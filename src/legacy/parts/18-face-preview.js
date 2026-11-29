@@ -8,9 +8,9 @@
          「帽子」(表示の切り替え。診断の色と別に使える: T-2R-3)を外すと、頭のピボットの子で頭・髪・目以外(帽子・フード、上位職で頭に載せた髪飾り・髭も)を隠す
          (戦騎士の装飾は waist に付くので隠れない)。武器は既定で隠す(顔の前に来るため)
        ・開いている間はキー入力をゲームへ渡さない(Esc で閉じる)
-       ・比較(DEC-039 Head Redesign): 新しい頭(V4、ゲームと同じ)/ 前の版(候補 B の V3)。組み立ての間だけ devHeadCompare・
+       ・比較(DEC-039 Head Redesign): 案2(縦長、ゲームと同じ)/ 案1 / 前の版(候補 B の V3)。組み立ての間だけ devHeadCompare・
          headV3Variant を差し替えて戻す(ゲームの姿は常に新しい頭)
-       ・頭蓋単体(髪・帽子を隠す)・ワイヤー(頭の面を線で)・均一照明(陰影で形をごまかさない)
+       ・頭蓋単体(髪・帽子・首から下を隠す)・ワイヤー(頭の面を線で)・均一照明(陰影で形をごまかさない)
      ゲームのシーン・プレイヤー・カメラには触れない: 自分のシーンとレンダラーを持ち、確認用の姿は
      buildPlayer()(本物の組み立て)で作る。buildPlayer / applyJobPromotionVisual が書く共有変数
      (playerMixerParts・player・state.job・state.classDef)は組み立ての間だけ差し替えて必ず戻し
@@ -52,7 +52,7 @@
     try{
       playerMixerParts = {};
       // 比較(DEC-039 Head Redesign、顔確認モードだけ): 'prev' = 前の版(候補 B の V3)、それ以外 = 新しい頭(V4)
-      devHeadCompare = facePreview && facePreview.compare === 'prev' ? 'prev' : null;
+      devHeadCompare = facePreview && (facePreview.compare === 'prev' || facePreview.compare === 'v4a') ? facePreview.compare : null;
       headV3Variant = 'B';
       const cd = Object.assign({}, CLASSES[entry.classKey]);
       state.classDef = cd;
@@ -91,6 +91,7 @@
     if(fp.wireMat){ fp.wireMat.dispose(); fp.wireMat = null; }
   }
 
+  const pivotOf = P => P && P.headLookPivot;
   /* 診断の表示: 頭 = 赤、髪の殻 = 緑。帽子・フード(頭のピボットの子で、頭・髪・目以外)を隠す */
   function applyFacePreviewDiag(fp){
     if(!fp.fig) return;
@@ -111,6 +112,15 @@
     strands.forEach(m=>{ if(m) m.material = on ? fp.diagStrand : fp.diagMats.get(m); });
     // 頭蓋単体: 髪(殻・房)も隠す。ワイヤー: 頭の面を線で(頭の Material は確認用の姿だけのもの)
     [hair, ...strands].forEach(m=>{ if(m) m.visible = !fp.skull; });
+    // 頭蓋単体: 首から下(胴・襟・腕・脚・武器)も隠す。頭のピボットの外のメッシュ(Review M-3: 襟が顎を隠していた)
+    if(pivotOf(P)){
+      const inPivot = new Set(); pivotOf(P).traverse(n => inPivot.add(n));
+      fp.fig.group.traverse(n=>{
+        if(!n.isMesh || inPivot.has(n) || n.userData.isOutline || n.userData.isXray) return;
+        if(n.userData.facePreviewBodyVisible == null) n.userData.facePreviewBodyVisible = n.visible;
+        n.visible = fp.skull ? false : n.userData.facePreviewBodyVisible;
+      });
+    }
     if(head && fp.wire && !on){
       // 肌の Material は首・手と共有なので、頭だけ複製した Material を線にする
       if(!fp.wireMat){ fp.wireMat = fp.diagMats.get(head).clone(); fp.wireMat.wireframe = true; }
@@ -150,7 +160,7 @@
       target.z + Math.cos(yaw)*Math.cos(elev)*dist);
     fp.camera.lookAt(target);
     fp.label.textContent = `${fp.entry.label} / ${v.label}${fp.yawOffset ? ` ${fp.yawOffset > 0 ? '+' : ''}${Math.round(fp.yawOffset)}°` : ''}`
-      + ` / ${fp.compare === 'prev' ? '前の版' : '新'} / ${fp.zoom === 'face' ? '顔' : '全身'}${fp.diag === 'off' ? '' : ' / 診断'}${fp.skull ? ' / 頭蓋' : fp.hat ? '' : ' / 帽子なし'}${fp.wire ? ' / 線' : ''}${fp.flat ? ' / 均一' : ''}`;
+      + ` / ${fp.compare === 'prev' ? '前の版' : fp.compare === 'v4a' ? '案1' : '案2'} / ${fp.zoom === 'face' ? '顔' : '全身'}${fp.diag === 'off' ? '' : ' / 診断'}${fp.skull ? ' / 頭蓋' : fp.hat ? '' : ' / 帽子なし'}${fp.wire ? ' / 線' : ''}${fp.flat ? ' / 均一' : ''}`;
   }
   function setFacePreviewEntry(fp, entry){
     disposeFacePreviewFigure(fp);
@@ -188,7 +198,8 @@
         <div class="fp-row fp-jobs"></div>
         <div class="fp-row fp-views"></div>
         <div class="fp-row">
-          <button type="button" class="fp-btn" data-fp-compare="new">新しい頭</button>
+          <button type="button" class="fp-btn" data-fp-compare="new">頭 案2(縦長・ゲーム)</button>
+          <button type="button" class="fp-btn" data-fp-compare="v4a">頭 案1</button>
           <button type="button" class="fp-btn" data-fp-compare="prev">前の版(候補B)</button>
           <button type="button" class="fp-btn" data-fp-skull>頭蓋単体</button>
           <button type="button" class="fp-btn" data-fp-wire>ワイヤー</button>

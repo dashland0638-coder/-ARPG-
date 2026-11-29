@@ -127,6 +127,9 @@ test.describe('顔の確認のプレビュー(CHARACTER-VIS-002 T-2R-2)', () => 
     await page.click('#face-preview [data-fp-compare="prev"]');
     await expect(page.locator('#face-preview .fp-label')).toContainText('前の版');
     expect(await headSig()).not.toBe(sigNew);
+    await page.click('#face-preview [data-fp-compare="v4a"]');
+    await expect(page.locator('#face-preview .fp-label')).toContainText('案1');
+    expect(await headSig()).not.toBe(sigNew);
     await page.click('#face-preview [data-fp-compare="new"]');
     expect(await headSig()).toBe(sigNew);
     // 頭蓋単体(髪の殻・房を隠す)・ワイヤー(頭だけ線)・均一照明
@@ -134,6 +137,9 @@ test.describe('顔の確認のプレビュー(CHARACTER-VIS-002 T-2R-2)', () => 
       return { hair: hg[1].visible, wire: !!hg[0].material.wireframe, hemi: fp.lights.hemi.intensity }; });
     await page.click('#face-preview [data-fp-skull]');
     expect((await vis()).hair).toBe(false);
+    // 首から下も隠れる(頭のピボットの外のメッシュがすべて非表示)
+    expect(await page.evaluate(() => { const fp = /** @type {any} */ (window).__facePreview, piv = fp.fig.parts.headLookPivot, inP = new Set(); piv.traverse(n => inP.add(n));
+      let shown = 0; fp.fig.group.traverse(n => { if (n.isMesh && !inP.has(n) && !n.userData.isOutline && !n.userData.isXray && n.visible) shown++; }); return shown; })).toBe(0);
     await page.click('#face-preview [data-fp-skull]');
     expect((await vis()).hair).toBe(true);
     await page.click('#face-preview [data-fp-wire]');
