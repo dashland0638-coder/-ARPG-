@@ -10,7 +10,7 @@ Analysis: .ai/reports/CHARACTER-BODY-001-analysis.md（branch `claude/character-
 | --- | --- | --- | --- | --- |
 | P0 | 現行構造の調査（モデル・リグ・モーション・依存・テスト） | DONE | [x] | ../reports/CHARACTER-BODY-001-analysis.md |
 | P1 | 体型（4.5 / 5.0 / 5.5 頭身）の比較プロトタイプ（?dev=1 の顔確認モード） | DONE | [x] | ../reports/CHARACTER-BODY-001-analysis.md |
-| P2 | 共通骨格・リグの本格構築 | BLOCKED | [ ] | （Gate 2 の Human の体型の選択の後） |
+| P2 | 5.0 頭身・4 職共通の骨格の正式化（2-A〜2-F） | TESTING | [x] | ../reports/CHARACTER-BODY-001-P2-analysis.md（branch `claude/character-body-001` @ `810042c944735f9fc1162295ec5b51fd4b926fa3`、blob `bba41d53c938fe0d213c6c2a22390f695b5328b8`） |
 
 ### P0 Approval
 - [x] Approved
@@ -33,17 +33,31 @@ Implementation (P0): ALLOWED
 Implementation (P1): ALLOWED
 
 ### P2 Approval
-- [ ] Approved
-- Approval type: Human Approval（Gate 2: Human が体型を選んだ後）
-- Escalation Check: E-1（体型の選択は Human の判断）
-- Approved by / date / where:
-- Scope of approval:
-- Persistence:
+- [x] Approved
+- Approval type: Human Approval（Gate 2: Human の「CHARACTER-BODY-001 Phase 2 実装指示」2026-11-29。DEC-040）
+- Escalation Check: None（大規模なリグの変更は要らないと判断。2-E。数値の大幅な変更は無し）
+- Approved by / date / where: Human（依頼文）/ 2026-11-29 / Claude Code セッション。記入: Planner（Agent）
+- Scope of approval: 5.0 頭身・4 職共通の骨格（BUILD の 4 職の行）、衣装の装着位置の基準、武器の位置・攻撃モーションの調整、関節構造の評価。影の旅人・PR #149・目・顔の候補 2・衣装と武器のデザイン・戦闘・判定・操作性・セーブは変えない
+- Persistence: 許可（branch: `claude/character-body-001`、PR #150 を更新）
 
-Implementation (P2): BLOCKED until approval
+Implementation (P2): ALLOWED
 
 ## Goal
-キャラクターの骨格・体型・モーションを再設計する。今回は Phase 0（現行構造の調査）と Phase 1（体型の比較プロトタイプ）まで。4.75 頭身の基準は解除。最終の体型は Human が選ぶ。
+キャラクターの骨格・体型・モーションを再設計する。Phase 0（現行構造の調査）と Phase 1（体型の比較プロトタイプ）の後、Gate 2 で Human が 5.0 頭身を採用（DEC-040）。Phase 2 で 4 職共通の体型・骨格の基盤を作る（可愛らしさと自然なアクション体型の両立）。
+
+## Implementation Plan (P2)
+- 2-A: `makeBodyStandardRow`（旧 4.75 の行 + 5.0 の共通基準 + 職の個性）。BUILD の 4 職の行をその値に
+- 2-B: 職の個性（身長・動きの係数・幅の順序・股下と腕の差）を unit で固定。8 職の E2E
+- 2-C: `bodyAnchors`（装着位置の基準）。床からの絶対値の装飾（盗賊の腰）を基準からの位置に
+- 2-D: 収納の位置（腰の短剣の x）。握り・弓・クリップは撮影で確認（破綻があれば最小の修正）
+- 2-E: 胸・手首・足首・股の横開きの必要性を評価（大規模なら設計案を出して止まる）
+- 2-F: Build・Unit・全 E2E・独立 Reviewer・比較画像・PR #150 の更新
+
+## Files To Change (P2)
+`src/core/body-proportion.js`、`src/legacy/parts/05-rendering-rig.js`（BUILD の 4 職の行・WEAPON_SOCKET の腰の x・コメント）、`src/legacy/parts/06-player-enemy.js`（bodyAnchors・盗賊の腰の装備）、`src/legacy/parts/18-face-preview.js`、`src/legacy/concat-plugin.js`、テスト（`tests/unit/body-proportion.test.js`・`tests/body-proportion-preview.spec.js`・`tests/character-motion.spec.js` の頭身の期待値）、`.ai/decisions/DEC-040-*`、`.ai/reports/CHARACTER-BODY-001-P2-analysis.md`・assets、本 Task
+
+## Files Not To Change (P2)
+`BUILD.wanderer`・影の旅人の関数・`wanderer-visual-freeze.test.js`、頭・目・髪の造形（PR #149）、衣装・武器の形、CLIPS の意図、戦闘・判定・操作・セーブ
 
 ## Request
 - Phase 0: モデル・リグ・モーション・戦闘の依存・テストを調べ、胴長の原因・影響範囲・再利用・再設計・リスク・推奨骨格・Phase 1 の計画を報告
@@ -99,6 +113,10 @@ Phase 0 §8（衣装の基準がまちまち・クリップの手の位置・WEA
 | B-3 | 比較の攻撃姿勢はゲームのクリップから機械的に 1 フレーム選ぶ（新しいモーションは作らない） | 範囲外「全攻撃モーションの実装」。現行の動きが新しい体型でどう見えるかが比較の目的 | 比較用に姿勢を手で作る |
 | B-4 | 「素体」（衣装を隠す）を足す | 剣士の長いパーカーが脚を隠し、体型の差が見えない（Phase 1 の目視）。衣装のデザインは変えない | 衣装を着たまま比べる（両方できる） |
 | B-5 | 新しいブランチ `claude/character-body-001` を `claude/character-vis-002-t2` から作り、新しい PR（base = 同ブランチ） | 案2 の頭で比べる必要。PR #149 を変えない（Phase 0 §11） | main から作る（案2 が無い）/ PR #149 に混ぜる（禁止） |
+| B-7 | 4 職の行は生成式の値を BUILD にリテラルで書き、unit で一致を検査する | BUILD の行を読むテスト（凍結・relaxed-idle 等）がソースの文字列を解析するため。値が見える | 起動時に生成して代入 |
+| B-8 | 職の個性 = 旧 4.75 の行での剣士との差（股下の割合・腕の割合）と幅の比を保つ | DEC-040「職ごとの身長・体格・個性は維持」 | 4 職に同じ割合（個性が消える） |
+| B-9 | 衣装の装着は既存の親（waist / 膝 / 頭）のまま、高さの基準を `bodyAnchors` に揃える。床からの絶対値は基準からの位置にする | 2-C「デザイン変更は禁止、装着位置・追従方法を調整」。親を変えると動きの見え方が変わる | 衣装を骨盤側へ付け替える |
+| B-10 | 関節（胸・手首・足首・股の横開き）は追加しない。足首は次の候補として記録 | 2-E。使うクリップが無い / 効果が小さい / 足首は接地の計算が要る大きな変更 | すべて追加 |
 | B-6 | 比較のプロトタイプは `?dev=1` の顔確認モードの中（本番の URL では入口を出さない） | 依頼「既存の開発用プレビュー」・DEV_UI の方針 | 別ページ |
 
 ## Escalation
@@ -134,3 +152,5 @@ None（Gate 2 の体型の選択は依頼どおり Human の判断。最終報�
 | 2026-11-29 | P1 | TESTING → REVIEWING | Reviewer | Round 1/3: PASS（Blocker / Major 0）。Minor 5（全身ワイヤーの複製の解放・上位職の装飾が並ばない・横画面の情報行・unit が 2 職だけ・Analysis 行の書式）→ Auto Fix |
 | 2026-11-29 | P1 | REVIEWING | Reviewer | Round 2/3: PASS（Nit 3） |
 | 2026-11-29 | P1 | REVIEWING → DONE | Orchestrator | PR #150（https://github.com/dashland0638-coder/-ARPG-/pull/150）。Gate 2: Human の体型の選択を待つ。P2 は未着手 |
+| 2026-11-29 | P2 | BLOCKED → APPROVED | Human | Gate 2: 5.0 頭身（DEC-040）。PR #149 は `1b5ec68` のまま（rebase 不要）|
+| 2026-11-29 | P2 | APPROVED → IMPLEMENTING → TESTING | Implementer / Tester | 2-A〜2-E（`9c662d8`）。Phase 2 の報告 `.ai/reports/CHARACTER-BODY-001-P2-analysis.md` |
