@@ -898,13 +898,13 @@
        (旧来の平らな顔の面 0.715 と目の基準 0.697 の差と同じ量)。ただし顔が曲面になり目を外へ 0.28 rad 回すため、
        白目の前面は顔の面より 0.024〜0.033 headR 手前に出る(T-1 はほぼ面と同じ。沈み込まず浮きすぎない範囲、
        T-2R-3 Review N-1)。目の大きさ・間隔・高さ・点数・傾きは T-1 の確定値のまま */
-    const EYE_RECESS = 0.018;
-    const EYE_RECESS_V3 = 0.043;
+    const EYE_RECESS_V3 = 0.043;   // DEC-039 の頭(4職)。T-2R-3 の前の版の 0.018 は使わない
     const eyeHeadDims = { width:headR, depth:headR*HEAD_DEPTH_MUL, height:headR*2, sections:headSections };
     const eyeFrontZAt = (x)=>{
       if(!softHead) return eyeFrontZ;
       const out = headOutlineAt(eyeHeadDims, 0.5 + 0.02/(headR*2));
-      // DEC-039(Review M-1): 眼窩の中に目を収める。面からの沈み込みを 0.018 → 0.043(白目の縁が面から浮かず、眉骨が目より前)
+      // DEC-039(Review M-1): 眼窩の中に目を収める。面からの沈み込みを 0.018 → 0.043(白目の縁が面から浮かない。案 A で眉骨と目の前面はほぼ同じ高さ。
+      // 白目の内側下の縁は面に少し隠れる: 案 A 約 9%)
       return out.frontZAt ? out.frontZAt(x) - headR*EYE_RECESS_V3 + HEAD_BACK_Z : eyeFrontZ;
     };
     const scleraFrontZ0 = eyeFrontZ + scleraHalfDepth*eyeScale;
