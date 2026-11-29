@@ -54,7 +54,7 @@ Implementation (P2): ALLOWED
 - 2-F: Build・Unit・全 E2E・独立 Reviewer・比較画像・PR #150 の更新
 
 ## Files To Change (P2)
-`src/core/body-proportion.js`、`src/legacy/parts/05-rendering-rig.js`（BUILD の 4 職の行・WEAPON_SOCKET の腰の x・コメント）、`src/legacy/parts/06-player-enemy.js`（bodyAnchors・盗賊の腰の装備）、`src/legacy/parts/18-face-preview.js`、`src/legacy/concat-plugin.js`、テスト（`tests/unit/body-proportion.test.js`・`tests/body-proportion-preview.spec.js`・`tests/character-motion.spec.js` の頭身の期待値）、`.ai/decisions/DEC-040-*`、`.ai/reports/CHARACTER-BODY-001-P2-analysis.md`・assets、本 Task
+`src/core/body-proportion.js`、`src/legacy/parts/05-rendering-rig.js`（BUILD の 4 職の行・WEAPON_SOCKET の腰の x と背中の y・コメント）、`src/legacy/parts/06-player-enemy.js`（bodyAnchors・盗賊の腰の装備）、`src/legacy/parts/18-face-preview.js`、`src/legacy/concat-plugin.js`、テスト（`tests/unit/body-proportion.test.js`・`tests/body-proportion-preview.spec.js`・`tests/body-standard-stow.spec.js`（新規）・`tests/character-motion.spec.js` の頭身の期待値）、`.ai/decisions/DEC-040-*`、`.ai/reports/CHARACTER-BODY-001-P2-analysis.md`・assets、本 Task
 
 ## Files Not To Change (P2)
 `BUILD.wanderer`・影の旅人の関数・`wanderer-visual-freeze.test.js`、頭・目・髪の造形（PR #149）、衣装・武器の形、CLIPS の意図、戦闘・判定・操作・セーブ

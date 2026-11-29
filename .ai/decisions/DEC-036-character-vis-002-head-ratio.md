@@ -28,3 +28,7 @@ Human の判断（比較画像の目視）。
 
 - CHARACTER-VIS-002 T-1（`.ai/tasks/CHARACTER-VIS-002.md`）
 - DEC-035（E-1 = A の比較画像の提示）、CHARACTER-VIS-001 D-1（4.5〜5.0 の範囲で Human が微調整）
+
+## 追記（2026-11-29、CHARACTER-BODY-001）
+
+- 4 職の頭身は DEC-040（Human Gate 2）で **5.0 頭身** に置き換えた。本決定の 4.75 頭身の値は `src/core/body-proportion.js` の `BODY_LEGACY_475` に残す（顔確認モードの比較用）。影の旅人は元から 5.0 頭身で不変

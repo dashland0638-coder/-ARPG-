@@ -137,9 +137,22 @@ test('Phase 2: 職の個性を保つ(身長・動きの係数・幅の順序・�
 });
 
 test('Phase 2-C: 衣装の装着位置の基準(bodyAnchors)。床からの絶対値で衣装を置かない', () => {
-  assert.match(player, /function bodyAnchors\(B\)\{/);
-  for (const name of ['head', 'neck', 'shoulder', 'chest', 'abdomen', 'belt', 'hipJoint', 'crotch', 'knee', 'ankle', 'sole'])
-    assert.match(player, new RegExp(`\\b${name}\\b`), name);
+  // 06 の bodyAnchors を取り出して数値で確かめる(hipJointY も同じソースから)
+  const grab = name => { const a = player.indexOf(`function ${name}(B){`); assert.ok(a >= 0, name);
+    let d = 0, i = player.indexOf('{', a); for (; i < player.length; i++){ if(player[i] === '{') d++; else if(player[i] === '}' && --d === 0) break; }
+    return player.slice(a, i + 1); };
+  const bodyAnchors = Function(`${grab('hipJointY')}\n${grab('bodyAnchors')}\nreturn bodyAnchors;`)();
+  for (const B of [WARRIOR, buildRow('warrior'), buildRow('rogue'), buildRow('wanderer')]) {
+    const A = bodyAnchors(B);
+    // 旧の式(膝 = hipY + 0.03 - hipJointDrop - thighLen)と同じ値
+    assert.equal(A.knee, B.hipY + 0.03 - (B.hipJointDrop || 0) - B.thighLen);
+    assert.equal(A.hipJoint, B.hipY + 0.03 - (B.hipJointDrop || 0));
+    assert.equal(A.belt, B.hipY);
+    assert.ok(Math.abs(A.crotch - bodyMetrics(B).crotch) < 1e-12);
+    assert.ok(Math.abs(A.ankle - 0.03) < 1e-9, '足首 = 0.03(ブーツは膝からの逆算で床)');
+    assert.ok(A.sole < A.ankle && A.ankle < A.knee && A.knee < A.crotch && A.crotch < A.belt && A.belt < A.abdomen
+      && A.abdomen < A.chest && A.chest < A.shoulder && A.shoulder < A.neck && A.neck < A.head);
+  }
   assert.match(player, /playerMixerParts\.anchors = A;/);
   assert.ok(!/position\.set\([^,]+, 0\.(72|86|7), 0\.02\)/.test(player), '盗賊の腰の装備は床からの絶対値で置かない');
 });

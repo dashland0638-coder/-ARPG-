@@ -30,6 +30,16 @@ Human が CHARACTER-BODY-001 Phase 1 の比較（`.ai/reports/CHARACTER-BODY-001
 
 Human の判断（Gate 2）。
 
+## Alternatives Considered
+
+- 4.5 頭身（可愛さは最大、動きの伸びは小さい）・5.5 頭身（動きは大きく見えるが、顔が小さく大人びる）・旧 4.75 頭身（胴長のまま）。Phase 1 の比較（PR #150）で Human が 5.0 を選んだ
+
+## Consequences
+
+- 4 職の `BUILD` の行が 5.0 頭身・股関節を骨盤の中に置く行になる（`makeBodyStandardRow`）。旧の行は `BODY_LEGACY_475` に残り、顔確認モードで比べられる
+- 頭が 4 職とも約 5% 小さくなる（顔・目の形は変えない）
+- 衣装の装着位置は `bodyAnchors` の基準に揃える。武器の収納の位置を体型に合わせて見直す
+
 ## Related Tasks
 
 - CHARACTER-BODY-001（`.ai/tasks/CHARACTER-BODY-001.md`）
