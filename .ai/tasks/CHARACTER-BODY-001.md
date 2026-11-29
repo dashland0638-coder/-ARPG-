@@ -2,14 +2,14 @@
 
 Status: ANALYZING
 
-Analysis: .ai/reports/CHARACTER-BODY-001-phase0-analysis.md（branch `claude/character-body-001` @ `1b5ec68`（分岐元）、blob `004f5c9b018415b22a6fe0ea8f656f91b41514dd`）
+Analysis: .ai/reports/CHARACTER-BODY-001-analysis.md（branch `claude/character-body-001` @ `7d9a720b27c00100326a643ad59335f3e80212e5`、blob `443c230cd0ca2a1e7f815b3f1e4b53cf2597e1d6`）
 
 ## Work Items
 
 | ID | Summary | Status | Approval | Analysis |
 | --- | --- | --- | --- | --- |
-| P0 | 現行構造の調査（モデル・リグ・モーション・依存・テスト） | DONE | [x] | ../reports/CHARACTER-BODY-001-phase0-analysis.md |
-| P1 | 体型（4.5 / 5.0 / 5.5 頭身）の比較プロトタイプ（?dev=1 の顔確認モード） | REVIEWING | [x] | ../reports/CHARACTER-BODY-001-phase0-analysis.md |
+| P0 | 現行構造の調査（モデル・リグ・モーション・依存・テスト） | DONE | [x] | ../reports/CHARACTER-BODY-001-analysis.md |
+| P1 | 体型（4.5 / 5.0 / 5.5 頭身）の比較プロトタイプ（?dev=1 の顔確認モード） | REVIEWING | [x] | ../reports/CHARACTER-BODY-001-analysis.md |
 | P2 | 共通骨格・リグの本格構築 | BLOCKED | [ ] | （Gate 2 の Human の体型の選択の後） |
 
 ### P0 Approval
@@ -17,7 +17,7 @@ Analysis: .ai/reports/CHARACTER-BODY-001-phase0-analysis.md（branch `claude/cha
 - Approval type: Human Approval（Human の依頼「CHARACTER-BODY-001 Phase 0 / Phase 1」2026-11-29）
 - Escalation Check: None
 - Approved by / date / where: Human（依頼文）/ 2026-11-29 / Claude Code セッション。記入: Planner（Agent）
-- Scope of approval: 調査と報告（.ai/reports/CHARACTER-BODY-001-phase0-analysis.md）
+- Scope of approval: 調査と報告（.ai/reports/CHARACTER-BODY-001-analysis.md）
 - Persistence: 許可（branch: `claude/character-body-001`、根拠: 依頼「必要なら新規ブランチ／PRを作成」）
 
 Implementation (P0): ALLOWED
@@ -57,7 +57,7 @@ Implementation (P2): BLOCKED until approval
 - main への merge 禁止。PR の base / head を変えない。Phase 2 は Human の承認の後
 
 ## Current Implementation
-Phase 0 の報告（Analysis）を参照。要点: Group のピボットだけのリグ（スキニング・IK なし）、股関節がベルトの上、骨盤が太腿の上 0.42m を覆う（股下 30%・顎〜股下 49%）。
+Phase 0 の報告（Analysis）を参照。要点: Group のピボットだけのリグ（スキニング・IK なし）、股関節がベルトの 3cm 上、骨盤がベルトから 0.42m 下まで垂れて太腿の上（股関節から 0.45m）を覆う（股下 30%・顎〜股下 49%）。
 
 ## Implementation Plan (P1)
 1. `src/core/body-proportion.js`: 頭身の案・BUILD 互換の行（`makeBodyProtoRow`）・整合（`bodyRowProblems`）・読み取り（`bodyMetrics`）・比較の姿勢（`pickProtoPoseFrames`）
@@ -113,9 +113,22 @@ None（Gate 2 の体型の選択は依頼どおり Human の判断。最終報�
 - Test Retry Count:
 - PR Created:
 
+## Implementation Result (P1)
+
+### Changed Files
+- 新規: `src/core/body-proportion.js`、`tests/unit/body-proportion.test.js`、`tests/body-proportion-preview.spec.js`、`.ai/reports/CHARACTER-BODY-001-analysis.md`、`.ai/tasks/CHARACTER-BODY-001.md`
+- 変更: `src/legacy/concat-plugin.js`（import 1 行）、`src/legacy/parts/06-player-enemy.js`（`hipJointY`・`torsoDepthMul`・`markBodyCore`・`checkBuild` の式。既存の行は同じ値）、`src/legacy/parts/18-face-preview.js`、`src/styles/main.css`
+
+### Test Report
+- Build: `npm run build` 成功
+- Unit: `npm run test:unit` 2349 件（pass 2348・fail 0・skip 1 は既存）。新規 `body-proportion.test.js` 7 件
+- E2E（86b1908、関連 18 spec）: 96 件 pass（base-class-comparison / base-class-identity / battle-knight-visual / bgm-lifecycle 16 件 + body-proportion-preview / character-clothing / character-motion / character-palette / character-visual-budget / character-weapon-visual / dev-preview / face-preview / head-hair-penetration / look-target / menu-character-layout / shadow-guide / wanderer-renewal / weapon-stow 80 件）。途中で作業環境が再起動したため 2 回に分けて実行
+- Review Round 1 の修正の後: body-proportion-preview（横画面の検査を追加）+ face-preview 5 件 pass
+
 ## Status History
 | Date | Target | From → To | By | Note |
 | --- | --- | --- | --- | --- |
 | 2026-11-29 | Task | DRAFT → ANALYZING | Orchestrator | Human の依頼（Phase 0 / Phase 1）。branch `claude/character-body-001`（`1b5ec68` から） |
 | 2026-11-29 | P0 | ANALYZING → DONE | Orchestrator | Phase 0 の報告 |
-| 2026-11-29 | P1 | APPROVED → IMPLEMENTING → TESTING | Implementer / Tester | プロトタイプ・unit・E2E |
+| 2026-11-29 | P1 | APPROVED → IMPLEMENTING → TESTING | Implementer / Tester | プロトタイプ・unit・E2E（86b1908） |
+| 2026-11-29 | P1 | TESTING → REVIEWING | Reviewer | Round 1/3: PASS（Blocker / Major 0）。Minor 5（全身ワイヤーの複製の解放・上位職の装飾が並ばない・横画面の情報行・unit が 2 職だけ・Analysis 行の書式）→ Auto Fix |

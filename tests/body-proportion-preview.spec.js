@@ -122,6 +122,7 @@ test.describe('体型の比較プロトタイプ(CHARACTER-BODY-001 Phase 1)', (
       return { heads: fp.figs.map(x => +(x.parts.build.stature / (2 * x.parts.build.headR)).toFixed(2)), rot: fp.figs.map(x => +x.group.rotation.y.toFixed(3)), xs: fp.figs.map(x => +x.group.position.x.toFixed(2)) }; });
     let L = await lineup();
     expect(L.heads).toEqual([4.75, 4.5, 5, 5.5]);
+    expect(f.info, '並べる時は 4 体それぞれの値').toContain('4.75 / 4.50 / 5.00 / 5.50頭身');
     expect(new Set(L.xs).size).toBe(4);
     await page.click('#face-preview [data-fp-view="side"]');
     L = await lineup();
@@ -148,6 +149,19 @@ test.describe('体型の比較プロトタイプ(CHARACTER-BODY-001 Phase 1)', (
     expect(await torsoWire()).toBe(true);
     await page.click('#face-preview [data-fp-toggle="bodyWire"]');
     expect(await torsoWire()).toBe(false);
+    // 上位職(魔導士): シーン直下の装飾(オーラ等)も姿と一緒に並び、素体では隠れる(Review Minor-2)
+    await page.locator('#face-preview [data-fp-job]').nth(3).click();
+    const extras = () => page.evaluate(() => { const fp = /** @type {any} */ (window).__facePreview;
+      return fp.figs.map(f => ({ n: f.extras.length, dx: f.extras.map(e => +(e.position.x - e.userData.fpBaseX - f.group.position.x).toFixed(4)),
+        shown: f.extras.filter(e => e.visible).length })); });
+    let E = await extras();
+    expect(E.length).toBe(4);
+    expect(E[0].n, '魔導士はシーン直下の装飾を持つ').toBeGreaterThan(0);
+    E.forEach(e => e.dx.forEach(d => expect(d).toBe(0)));
+    await page.click('#face-preview [data-fp-toggle="bare"]');
+    (await extras()).forEach(e => expect(e.shown).toBe(0));
+    await page.click('#face-preview [data-fp-toggle="bare"]');
+    expect((await extras()).map(e => e.shown)).toEqual(E.map(e => e.shown));
     await page.click('#face-preview [data-fp-toggle="lineup"]');
 
     // 弓師でも同じ案で組み立てられる(身長は弓師の行のまま)
@@ -167,5 +181,22 @@ test.describe('体型の比較プロトタイプ(CHARACTER-BODY-001 Phase 1)', (
       return B.warrior === R.warrior && B.archer === R.archer && B.wanderer === R.wanderer; })).toBe(true);
     expect(await page.evaluate(() => { const B = /** @type {any} */ (window).__game.BUILD; return JSON.stringify({ warrior: B.warrior, archer: B.archer, wanderer: B.wanderer }); })).toBe(build0);
     expect(errors).toEqual([]);
+  });
+
+  test.describe('横画面', () => {
+    test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+    test('体型の情報の行は表示の領域を削らない(Review Minor-3)', async ({ page }) => {
+      test.setTimeout(120_000);
+      const errors = watchErrors(page);
+      await openGame(page);
+      await page.click('#open-face-preview-btn');
+      const w0 = (await page.locator('#face-preview .fp-stage').boundingBox())?.width || 0;
+      await page.click('#face-preview [data-fp-body="5.0"]');
+      await expect(page.locator('#face-preview .fp-body-info')).toContainText('5.00頭身');
+      const w1 = (await page.locator('#face-preview .fp-stage').boundingBox())?.width || 0;
+      expect(w0).toBeGreaterThan(844 * 0.5);
+      expect(Math.abs(w1 - w0)).toBeLessThan(1);
+      expect(errors).toEqual([]);
+    });
   });
 });

@@ -107,6 +107,11 @@
   }
   function disposeFacePreviewFigure(fp){
     (fp.figs || []).forEach(f=>{
+      // 全身ワイヤーの複製: 元の Material へ戻してから(元は下の片付けで解放される)複製だけを解放する(Review Minor-1)
+      f.group.traverse(n=>{
+        if(n.userData.fpBaseMat){ n.material = n.userData.fpBaseMat; n.userData.fpBaseMat = null; }
+        if(n.userData.fpWireMat){ n.userData.fpWireMat.dispose(); n.userData.fpWireMat = null; }
+      });
       [f.group, ...f.extras].forEach(o=>{
         if(o.parent) o.parent.remove(o);
         disposePlayerPartTree(o, f.parts);
@@ -157,6 +162,11 @@
       if(!fig.wireMat){ fig.wireMat = fig.diagMats.get(head).clone(); fig.wireMat.wireframe = true; }
       head.material = fig.wireMat;
     }
+    // 素体: シーン直下の装飾(上位職のオーラ等)も隠す
+    fig.extras.forEach(e=>{
+      if(e.userData.fpExtraVisible == null) e.userData.fpExtraVisible = e.visible;
+      e.visible = fp.bare ? false : e.userData.fpExtraVisible;
+    });
     // 体型の比較のワイヤー: 全身の形(胴・骨盤・脚・腕)を線で見る。Material は確認用の姿の複製だけを線にする
     applyFacePreviewBodyWire(fp, fig);
     const pivot = P.headLookPivot;
@@ -455,6 +465,11 @@
   function applyFacePreviewPose(fp, fig){
     const x = fp.lineup ? fig.slot * FACE_PREVIEW_LINEUP_GAP : 0;
     fig.group.position.set(x, 0, 0);
+    // シーン直下の装飾(上位職のオーラの輪・魔法の玉等)も姿と同じだけ横へずらす(Review Minor-2)
+    fig.extras.forEach(e=>{
+      if(e.userData.fpBaseX == null) e.userData.fpBaseX = e.position.x;
+      e.position.x = e.userData.fpBaseX + x;
+    });
     const pose = facePreviewPoseFor(fp, fp.entry);
     fig.poseSource = pose ? (pose.source || fp.pose) : null;
     if(!pose){ fig.group.updateMatrixWorld(true); return; }
@@ -489,10 +504,17 @@
   }
   function facePreviewBodyLabel(fp){
     if(!fp.fig) return '';
-    const m = bodyMetrics(fp.fig.parts.build || BUILD.warrior);
-    const body = fp.lineup ? '並べる(左から 現行・4.5・5.0・5.5)' : (fp.body === 'current' ? '体型 現行' : `体型 ${fp.body}`);
     const pose = FACE_PREVIEW_POSES.find(p => p.key === fp.pose);
-    return `${body} ${m.heads.toFixed(2)}頭身・股下${Math.round(m.crotchFrac*100)}%`
+    let head;
+    if(fp.lineup && fp.figs.length > 1){
+      // 並べる時は 4 体それぞれの値(左から)
+      const ms = fp.figs.map(f => bodyMetrics(f.parts.build || BUILD.warrior));
+      head = `並べる(左から) ${ms.map(m => m.heads.toFixed(2)).join(' / ')}頭身・股下 ${ms.map(m => Math.round(m.crotchFrac*100)).join(' / ')}%`;
+    } else {
+      const m = bodyMetrics(fp.fig.parts.build || BUILD.warrior);
+      head = `${fp.body === 'current' ? '体型 現行' : `体型 ${fp.body}`} ${m.heads.toFixed(2)}頭身・股下${Math.round(m.crotchFrac*100)}%`;
+    }
+    return head
       + (fp.pose !== 'rest' ? ` / ${pose ? pose.label : fp.pose}${fp.fig.poseSource && fp.fig.poseSource !== fp.pose ? `(${fp.fig.poseSource})` : ''}` : '')
       + (fp.bare ? ' / 素体' : '') + (fp.bodyWire ? ' / 全身線' : '');
   }

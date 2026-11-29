@@ -2062,4 +2062,6 @@
   #face-preview .fp-head{ position:absolute; top:env(safe-area-inset-top); left:env(safe-area-inset-left); z-index:1; }
   #face-preview .fp-controls{ width:42%; overflow-y:auto; }
   #face-preview .fp-btn{ min-height:32px; font-size:12px; }
+  /* 体型の情報の行は表示の領域の上に重ねる(横の列にして領域を削らない: CHARACTER-BODY-001 Review Minor-3) */
+  #face-preview .fp-body-info{ position:absolute; top:calc(env(safe-area-inset-top) + 44px); left:env(safe-area-inset-left); z-index:1; max-width:56%; }
 }

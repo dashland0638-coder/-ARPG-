@@ -22,15 +22,15 @@ function buildRow(key){
   const open = rig.indexOf('{', k);
   return Function(`return (${rig.slice(open, rig.indexOf('}', open) + 1)});`)();
 }
-const WARRIOR = buildRow('warrior'), ARCHER = buildRow('archer');
+const WARRIOR = buildRow('warrior'), ARCHER = buildRow('archer'), MAGE = buildRow('mage'), ROGUE = buildRow('rogue');
 
 test('案は 4.5 / 5.0 / 5.5 頭身の 3 つ', () => {
   assert.deepEqual(BODY_PROTO_KEYS, ['4.5', '5.0', '5.5']);
   BODY_PROTO_KEYS.forEach(k => assert.equal(BODY_PROTO_SPECS[k].heads, Number(k)));
 });
 
-test('案の行: checkBuild の条件を満たし、身長は基礎職のまま、頭身は案のとおり(剣士・弓師)', () => {
-  for (const base of [WARRIOR, ARCHER]) {
+test('案の行: checkBuild の条件を満たし、身長は基礎職のまま、頭身は案のとおり(4 基礎職)', () => {
+  for (const base of [WARRIOR, ARCHER, MAGE, ROGUE]) {
     const snap = JSON.stringify(base);
     for (const k of BODY_PROTO_KEYS) {
       const row = makeBodyProtoRow(base, BODY_PROTO_SPECS[k]);
