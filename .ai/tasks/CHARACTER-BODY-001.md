@@ -10,7 +10,7 @@ Analysis: .ai/reports/CHARACTER-BODY-001-analysis.md（branch `claude/character-
 | --- | --- | --- | --- | --- |
 | P0 | 現行構造の調査（モデル・リグ・モーション・依存・テスト） | DONE | [x] | ../reports/CHARACTER-BODY-001-analysis.md |
 | P1 | 体型（4.5 / 5.0 / 5.5 頭身）の比較プロトタイプ（?dev=1 の顔確認モード） | DONE | [x] | ../reports/CHARACTER-BODY-001-analysis.md |
-| P2 | 5.0 頭身・4 職共通の骨格の正式化（2-A〜2-F） | TESTING | [x] | ../reports/CHARACTER-BODY-001-P2-analysis.md（branch `claude/character-body-001` @ `810042c944735f9fc1162295ec5b51fd4b926fa3`、blob `bba41d53c938fe0d213c6c2a22390f695b5328b8`） |
+| P2 | 5.0 頭身・4 職共通の骨格の正式化（2-A〜2-F） | TESTING | [x] | ../reports/CHARACTER-BODY-001-P2-analysis.md（branch `claude/character-body-001` @ `9bff08704ec61b372bb3bfe26094363faf1a5118`、blob `851e255918cf71a15a469071f3847ddfc253410b`） |
 
 ### P0 Approval
 - [x] Approved
@@ -54,7 +54,7 @@ Implementation (P2): ALLOWED
 - 2-F: Build・Unit・全 E2E・独立 Reviewer・比較画像・PR #150 の更新
 
 ## Files To Change (P2)
-`src/core/body-proportion.js`、`src/legacy/parts/05-rendering-rig.js`（BUILD の 4 職の行・WEAPON_SOCKET の腰の x と背中の y・コメント）、`src/legacy/parts/06-player-enemy.js`（bodyAnchors・盗賊の腰の装備）、`src/legacy/parts/18-face-preview.js`、`src/legacy/concat-plugin.js`、テスト（`tests/unit/body-proportion.test.js`・`tests/body-proportion-preview.spec.js`・`tests/body-standard-stow.spec.js`（新規）・`tests/character-motion.spec.js` の頭身の期待値）、`.ai/decisions/DEC-040-*`、`.ai/reports/CHARACTER-BODY-001-P2-analysis.md`・assets、本 Task
+`src/core/body-proportion.js`、`src/legacy/parts/05-rendering-rig.js`（BUILD の 4 職の行・WEAPON_SOCKET の腰の x と背中の y・コメント）、`src/legacy/parts/06-player-enemy.js`（bodyAnchors・盗賊の腰の装備）、`src/legacy/parts/18-face-preview.js`、`src/legacy/concat-plugin.js`、テスト（`tests/unit/body-proportion.test.js`・`tests/body-proportion-preview.spec.js`・`tests/body-standard-stow.spec.js`（新規）・`tests/character-motion.spec.js` の頭身の期待値）、`.ai/decisions/DEC-040-*`（新規）・`DEC-036`・`DEC-039`（追記）、`.ai/reports/CHARACTER-BODY-001-P2-analysis.md`・assets、本 Task
 
 ## Files Not To Change (P2)
 `BUILD.wanderer`・影の旅人の関数・`wanderer-visual-freeze.test.js`、頭・目・髪の造形（PR #149）、衣装・武器の形、CLIPS の意図、戦闘・判定・操作・セーブ
@@ -143,6 +143,19 @@ None（Gate 2 の体型の選択は依頼どおり Human の判断。最終報�
 - E2E（86b1908、関連 18 spec）: 96 件 pass（base-class-comparison / base-class-identity / battle-knight-visual / bgm-lifecycle 16 件 + body-proportion-preview / character-clothing / character-motion / character-palette / character-visual-budget / character-weapon-visual / dev-preview / face-preview / head-hair-penetration / look-target / menu-character-layout / shadow-guide / wanderer-renewal / weapon-stow 80 件）。途中で作業環境が再起動したため 2 回に分けて実行
 - Review Round 1 の修正の後: body-proportion-preview（横画面の検査を追加）+ face-preview 5 件 pass
 
+## Implementation Result (P2)
+
+### Changed Files
+- 変更: `src/core/body-proportion.js`（`BODY_LEGACY_475`・`makeBodyStandardRow`・職の差の式）、`src/legacy/parts/05-rendering-rig.js`（BUILD の 4 職の行 = 5.0 頭身の共通基準、WEAPON_SOCKET の腰の x・背中の y）、`src/legacy/parts/06-player-enemy.js`（`bodyAnchors`・膝の基準の一本化・盗賊の腰の装備）、`src/legacy/parts/18-face-preview.js`（旧 4.75 / 4.5 / 5.0 採用 / 5.5）、`src/legacy/concat-plugin.js`
+- テスト: `tests/unit/body-proportion.test.js`（4 職の基準・職の個性・装着位置の基準の数値）、`tests/body-proportion-preview.spec.js`（8 職・盗賊の腰の装備）、`tests/body-standard-stow.spec.js`（新規、背中の武器と髪の殻の間隔）、`tests/character-motion.spec.js`（頭身の期待値 4.75 → 5.0、DEC-040）
+- 記録: `.ai/decisions/DEC-040-*`（新規）・DEC-036 / DEC-039（追記）、`.ai/reports/CHARACTER-BODY-001-P2-analysis.md`、`.ai/reports/CHARACTER-BODY-001-assets/p2-*.jpg`
+
+### Test Report
+- Build: 成功。Unit: 2352 件（pass 2351・fail 0・skip 1 は既存）
+- E2E（`0d18b89`、関連 26 spec・126 件）: すべて pass。1 回目の実行の途中で開発サーバーが落ち（前の全体実行を止めた時に残ったサーバーの再利用）、後半 38 件が `ERR_CONNECTION_REFUSED` で失敗 → サーバーを片付けて 11 spec を再実行し 38 件 pass
+- それ以前: 全 E2E の最初の 47 件 pass（この環境では全 438 件に数時間かかるため中止し、全体は PR の CI で確認）。背中の収納の修正の後 weapon-stow + head-hair-penetration 11 件 pass。`body-standard-stow` は旧の値（戦騎士 0.42）で落ちることを確認（−0.009 m）
+- Review: Round 1 PASS（Minor 2: 背中の収納の記述 → 実測で戦騎士の大剣が髪の殻に入ることを確認して修正、Implementation Result）。Round 2 PASS（コード。Handoff: Analysis の新版の persist・push・本節 → 対応）
+
 ## Status History
 | Date | Target | From → To | By | Note |
 | --- | --- | --- | --- | --- |
@@ -154,3 +167,4 @@ None（Gate 2 の体型の選択は依頼どおり Human の判断。最終報�
 | 2026-11-29 | P1 | REVIEWING → DONE | Orchestrator | PR #150（https://github.com/dashland0638-coder/-ARPG-/pull/150）。Gate 2: Human の体型の選択を待つ。P2 は未着手 |
 | 2026-11-29 | P2 | BLOCKED → APPROVED | Human | Gate 2: 5.0 頭身（DEC-040）。PR #149 は `1b5ec68` のまま（rebase 不要）|
 | 2026-11-29 | P2 | APPROVED → IMPLEMENTING → TESTING | Implementer / Tester | 2-A〜2-E（`9c662d8`）。Phase 2 の報告 `.ai/reports/CHARACTER-BODY-001-P2-analysis.md` |
+| 2026-11-29 | P2 | TESTING → REVIEWING | Reviewer | Round 1/3 PASS（Minor 2）→ Auto Fix（背中の収納の y・記録）。Round 2/3 PASS（コード）。Analysis の新版 `9bff087`。関連 E2E 126 pass |
