@@ -2054,6 +2054,9 @@
 }
 #face-preview .fp-btn.selected{ background:#3d6a8c; border-color:#7fb3d8; }
 #face-preview .fp-close{ min-height:34px; }
+/* 体型の比較(CHARACTER-BODY-001 Phase 1): 縦画面でも表示の領域を半分以上残すよう、1 行ずつの小さめのボタン */
+#face-preview .fp-body-info{ padding:0 8px 2px; font-size:11px; color:#b8c4d8; min-height:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#face-preview .fp-bodies .fp-btn, #face-preview .fp-poses .fp-btn{ flex:1 1 auto; min-height:32px; padding:2px 4px; font-size:12px; }
 @media (orientation: landscape) and (max-height: 500px){
   #face-preview{ flex-direction:row; }
   #face-preview .fp-head{ position:absolute; top:env(safe-area-inset-top); left:env(safe-area-inset-left); z-index:1; }

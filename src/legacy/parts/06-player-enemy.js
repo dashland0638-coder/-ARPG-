@@ -522,11 +522,22 @@
      console.error で知らせるだけで、組み立ては続ける ―― E2E の watchErrors
      が拾う。正常時は何も出さない。キーごとに1回だけ。 */
   const _buildChecked = new Set();
+  /* 股関節のピボットの高さ(world)。現行の行はベルトの線(hipY)の 0.03 上。
+     hipJointDrop(CHARACTER-BODY-001 の体型の比較プロトタイプの行だけが持つ)は、そこから骨盤の中へ
+     下げる量。既存の行には無い = 0 で、値は今までの hipY + 0.03 と完全に同じ */
+  function hipJointY(B){
+    return B.hipY + 0.03 - (B.hipJointDrop || 0);
+  }
+  /* 素体の印(CHARACTER-BODY-001)。胴・骨盤・首・腕・手・脚・ブーツのメッシュに付ける。顔確認モードの
+     「素体」(衣装を隠して体型だけを見る)が読むだけで、ゲームの見た目・動きには関わらない */
+  function markBodyCore(...meshes){
+    meshes.forEach(m=>{ if(m) m.userData.bodyCore = true; });
+  }
   function checkBuild(key, B){
     if(_buildChecked.has(key)) return;
     _buildChecked.add(key);
     const EPS = 0.001, bad = [];
-    if(Math.abs(B.hipY - (B.thighLen + B.calfLen)) > EPS) bad.push('hipY != thighLen + calfLen');
+    if(Math.abs(B.hipY - (B.hipJointDrop || 0) - (B.thighLen + B.calfLen)) > EPS) bad.push('hipY - hipJointDrop != thighLen + calfLen');
     if(Math.abs(B.stature - (B.hipY + B.height + B.headGap + B.headR)) > EPS) bad.push('stature != hipY + height + headGap + headR');
     if(!(B.headGap - B.headR > 0)) bad.push('neck hidden (headGap <= headR)');
     if(B.stanceW + B.thigh > B.hipR * PELVIS_SECTION_RATIOS.hip.widthMul + EPS) bad.push('leg root outside pelvis (stanceW + thigh > hipR*1.10)');
@@ -651,21 +662,24 @@
     const legL = new THREE.Group(), legR = new THREE.Group();
     const kneeL = new THREE.Group(), kneeR = new THREE.Group();
     [[legL,kneeL,-B.stanceW],[legR,kneeR,B.stanceW]].forEach(([hip,knee,x])=>{
-      hip.position.set(x, HIP_Y + 0.03, 0);
+      hip.position.set(x, hipJointY(B), 0);
       const thigh = new THREE.Mesh(thighGeo, clothMat);
       thigh.position.y = -B.thighLen/2; thigh.castShadow = true;
       hip.add(thigh);
+      markBodyCore(thigh);
 
       knee.position.y = -B.thighLen;
       const shin = new THREE.Mesh(shinGeo, clothMat);
       shin.position.y = -B.calfLen/2; shin.castShadow = true;
       knee.add(shin);
+      markBodyCore(shin);
       // T-3: 太腿の下端(knee)とふくらはぎの上端(upperCalf)に揃える
       const kneeCapR = jointCapRadius(B.thigh*THIGH_SECTION_RATIOS.knee.widthMul,
                                       B.calf*CALF_SECTION_RATIOS.upperCalf.widthMul);
       const cap = new THREE.Mesh(new THREE.SphereGeometry(kneeCapR,8,6), trimMat);
       cap.scale.set(1,0.72,0.92);
       knee.add(cap);
+      markBodyCore(cap);
 
       // greave: a metal cuff on the shin, midway between the kneecap and
       // the boot - the calf alone read as a bare cloth leg with only the
@@ -678,10 +692,10 @@
 
       const bw = B.calf*1.62;
       /* Put the sole on the floor. The knee group sits at world
-         HIP_Y + 0.03 - thighLen, so anything at world height h belongs at
+         hipJointY(B) - thighLen, so anything at world height h belongs at
          h - that, in knee-local terms. A 0.15-high boot has its centre at
          0.075 when its sole is on y = 0. */
-      const kneeWorldY = HIP_Y + 0.03 - B.thighLen;
+      const kneeWorldY = hipJointY(B) - B.thighLen;
       const bootY = 0.075 - kneeWorldY;
       const boot = new THREE.Mesh(new THREE.BoxGeometry(bw,0.15,0.26), bootMat);
       boot.position.set(0, bootY, 0.03); boot.castShadow = true;
@@ -689,6 +703,7 @@
       const toe = new THREE.Mesh(new THREE.BoxGeometry(bw*0.88,0.09,0.10), bootMat);
       toe.position.set(0, 0.045 - kneeWorldY, 0.18); toe.castShadow = true;
       knee.add(toe);
+      markBodyCore(boot, toe);
       // ankle strap: a thin metal band across the boot, echoing the greave
       // above it - without it the boot was one flat-coloured box with no
       // relation to the armour on the rest of the leg
@@ -719,6 +734,7 @@
     pelvis.position.y = HIP_Y - B.pelvisDrop;   // T-2: 旧直値 0.80(D-6: 親は root のまま)
     pelvis.castShadow = true;
     group.add(pelvis);
+    markBodyCore(pelvis);
 
     // torso - グラフィック刷新: LatheGeometry(limbGeo/TORSO_PROFILE)から
     // makeCharacterTorso()(Loft、05-rendering-rig.js)へ置き換え。「あらゆる
@@ -727,10 +743,11 @@
     // TORSO_PROFILE/limbGeo自体は削除していない ―― ボス(templeGuardian等)
     // が今も直接使っているため
     const torso = new THREE.Mesh(
-      makeCharacterTorso({width:bodyR, depth:bodyR, height:bodyH}), clothMatFlat);
+      makeCharacterTorso({width:bodyR, depth:bodyR * (B.torsoDepthMul || 1), height:bodyH}), clothMatFlat);
     torso.position.y = HIP_Y + bodyH/2;
     torso.castShadow = true;
     group.add(torso);
+    markBodyCore(torso);
     playerMixerParts.torso = torso;
     playerMixerParts.torsoBaseScale = torso.scale.clone();
 
@@ -760,6 +777,7 @@
     }
     neck.castShadow = true;
     group.add(neck);
+    markBodyCore(neck);
 
     // belt / trim - 新しい胴体(makeCharacterTorso)の腰は、旧Lathe胴体
     // (u=0で半径0.96bodyR、ほぼ胸と同じ太さ=樽の原因そのもの)よりも
@@ -1315,7 +1333,7 @@
       ], {closedTop:true}), clothMat)));
       // ロング丈のマウンテンパーカー: 肩から膝まで。前はファスナー程度に細く
       // 開け、裾だけ広く開けて(A 字)歩行で脚が前へ出ても突き抜けにくくする
-      const parkaHemY = HIP_Y + 0.03 - B.thighLen + 0.02;
+      const parkaHemY = hipJointY(B) - B.thighLen + 0.02;
       addDecor(new THREE.Mesh(makeOpenGarmentLoft([
         { y:HIP_Y + bodyH*1.00, hw:bodyR*1.24, hd:bodyR*0.90, open:bodyR*0.12, t:bodyR*0.08 },
         { y:HIP_Y + bodyH*0.62, hw:bodyR*1.14, hd:bodyR*1.04, open:bodyR*0.12, t:bodyR*0.08 },
@@ -1384,7 +1402,7 @@
           warriorPantsRing(-B.thighLen,     B.thigh*1.50, B.thigh*1.40, outSign),
         ], {closedTop:true}), subMatFlat), hip);
         // 剣士はすねの中ほどで切る。影の旅人は裾まで長く、足首で少し絞る
-        const wandererHemY = 0.14 - (HIP_Y + 0.03 - B.thighLen);
+        const wandererHemY = 0.14 - (hipJointY(B) - B.thighLen);
         addDecor(new THREE.Mesh(makeGarmentLoft(isWanderer ? [
           warriorPantsRing(0,                B.thigh*1.50, B.thigh*1.40, outSign),
           warriorPantsRing(wandererHemY*0.5, B.thigh*1.55, B.thigh*1.45, outSign),
@@ -1402,7 +1420,7 @@
       });
       /* 短いブーツの胴: 既存のブーツ(BoxGeometry、全職共通)は変えず、足首から
          パンツの裾の内側まで。Material は既存のブーツのもの */
-      const warriorKneeWorldY = HIP_Y + 0.03 - B.thighLen;
+      const warriorKneeWorldY = hipJointY(B) - B.thighLen;
       [kneeL, kneeR].forEach(knee=>{
         addDecor(new THREE.Mesh(makeGarmentLoft([
           { y:-B.calfLen*0.52,              hw:B.calf*1.46, hd:B.calf*1.52 },
@@ -1552,7 +1570,7 @@
       const ROGUE_PANTS_INNER_LIMIT = B.stanceW - 0.004;
       const roguePantsRing = (y, hw, hd, outSign) =>
         ({ y, hw, hd, dx: outSign*Math.max(0, hw - ROGUE_PANTS_INNER_LIMIT) });
-      const rogueKneeWorldY = HIP_Y + 0.03 - B.thighLen;
+      const rogueKneeWorldY = hipJointY(B) - B.thighLen;
       const rogueHemY = -rogueKneeWorldY + 0.17;   // 膝ローカル。ブーツ(高さ 0.15)の上の足首で止める
       [[legL, kneeL, -1], [legR, kneeR, 1]].forEach(([hip, knee, outSign])=>{
         const upper = new THREE.Mesh(makeGarmentLoft([
@@ -1633,7 +1651,7 @@
       turtleneck.castShadow = true; group.add(turtleneck);
       /* 前開きのロングコート: 肩からすねの中ほどまで。前が開いているので
          歩行で脚が前へ出ても裾を突き抜けにくい。group → waist(胴と一緒に動く) */
-      const coatHemY = HIP_Y + 0.03 - B.thighLen - B.calfLen*0.40;
+      const coatHemY = hipJointY(B) - B.thighLen - B.calfLen*0.40;
       const coat = new THREE.Mesh(makeOpenGarmentLoft([
         { y:HIP_Y + bodyH*1.00, hw:bodyR*1.22, hd:bodyR*0.86, open:bodyR*0.30, t:bodyR*0.08 },
         { y:HIP_Y + bodyH*0.66, hw:bodyR*1.12, hd:bodyR*1.00, open:bodyR*0.38, t:bodyR*0.08 },
@@ -1649,7 +1667,7 @@
       const MAGE_PANTS_INNER_LIMIT = B.stanceW - 0.004;
       const magePantsRing = (y, hw, hd, outSign) =>
         ({ y, hw, hd, dx: outSign*Math.max(0, hw - MAGE_PANTS_INNER_LIMIT) });
-      const mageKneeWorldY = HIP_Y + 0.03 - B.thighLen;
+      const mageKneeWorldY = hipJointY(B) - B.thighLen;
       const mageHemY = -mageKneeWorldY + 0.12;   // 膝ローカル。ブーツ(高さ 0.15)にかぶせる
       [[legL, kneeL, -1], [legR, kneeR, 1]].forEach(([hip, knee, outSign])=>{
         const upper = new THREE.Mesh(makeGarmentLoft([
@@ -1781,7 +1799,7 @@
         const hw = B.thigh*hwMul;
         return { y, hw, hd:B.thigh*hdMul, dx: outSign*Math.max(0, hw - PANTS_INNER_LIMIT) };
       };
-      const archerKneeWorldY = HIP_Y + 0.03 - B.thighLen;
+      const archerKneeWorldY = hipJointY(B) - B.thighLen;
       const pantsHemY = -archerKneeWorldY + 0.17;   // 膝ローカル。ブーツ(高さ 0.15)の上で止める
       [[legL, kneeL, -1], [legR, kneeR, 1]].forEach(([hip, knee, outSign])=>{
         const upper = new THREE.Mesh(makeGarmentLoft([
@@ -1838,6 +1856,7 @@
       const upper = new THREE.Mesh(upperGeo, clothMat);
       upper.position.y = -UA/2; upper.castShadow = true;
       sh.add(upper);
+      markBodyCore(upper);
 
       el.position.y = -UA;
       const fore = new THREE.Mesh(foreGeo, clothMat);
@@ -1848,6 +1867,7 @@
                                        B.forearm*FOREARM_SECTION_RATIOS.upperForearm.widthMul);
       const elbowCap = new THREE.Mesh(new THREE.SphereGeometry(elbowCapR,8,6), clothMat);
       el.add(elbowCap);
+      markBodyCore(fore, elbowCap, hand);
       // vambrace: a metal cuff banded around the forearm just above the
       // hand, lathed the same way as the pauldron - the forearm alone read
       // as a bare cloth sleeve with nothing marking it as armoured。
@@ -1876,6 +1896,7 @@
         finger.rotation.x = -Math.PI*0.42;
         finger.castShadow = true;
         el.add(finger);
+        markBodyCore(finger);
       });
       const thumb = new THREE.Mesh(fingerGeo, skinMat);
       thumb.scale.setScalar(0.85);
@@ -1883,6 +1904,7 @@
       thumb.rotation.set(-Math.PI*0.18, 0, s*Math.PI*0.32);
       thumb.castShadow = true;
       el.add(thumb);
+      markBodyCore(thumb);
       sh.add(el);
 
       // lathed hex-cut dome instead of a squashed sphere - see
@@ -2729,7 +2751,7 @@
       ]), archCoatMat);
       capelet.castShadow = true; P.waist.add(capelet); meshes.push(capelet);
       // 白いレイヤー: コートの前開きから見える白いドレス(胸から膝下まで)
-      const kneeLocal = (HIP_Y + 0.03 - B.thighLen) - HIP_Y;
+      const kneeLocal = (hipJointY(B) - B.thighLen) - HIP_Y;
       const whiteDress = new THREE.Mesh(makeGarmentLoft([
         { y:bodyH*0.80,        hw:bodyR*0.98, hd:bodyR*0.93 },
         { y:bodyH*0.30,        hw:bodyR*0.92, hd:bodyR*0.95 },
