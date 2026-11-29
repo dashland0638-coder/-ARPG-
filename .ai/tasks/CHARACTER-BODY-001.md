@@ -10,7 +10,7 @@ Analysis: .ai/reports/CHARACTER-BODY-001-analysis.md（branch `claude/character-
 | --- | --- | --- | --- | --- |
 | P0 | 現行構造の調査（モデル・リグ・モーション・依存・テスト） | DONE | [x] | ../reports/CHARACTER-BODY-001-analysis.md |
 | P1 | 体型（4.5 / 5.0 / 5.5 頭身）の比較プロトタイプ（?dev=1 の顔確認モード） | DONE | [x] | ../reports/CHARACTER-BODY-001-analysis.md |
-| P2 | 5.0 頭身・4 職共通の骨格の正式化（2-A〜2-F） | DONE | [x] | ../reports/CHARACTER-BODY-001-P2-analysis.md（branch `claude/character-body-001` @ `9bff08704ec61b372bb3bfe26094363faf1a5118`、blob `851e255918cf71a15a469071f3847ddfc253410b`） |
+| P2 | 5.0 頭身・4 職共通の骨格の正式化（2-A〜2-F） | DONE | [x] | ../reports/CHARACTER-BODY-001-P2-analysis.md（branch `claude/character-body-001` @ `cdb1eb4e51e68e37a1b4e3501bc77e23493a3c68`、blob `b87d987384c7cb4610d149db5690ec376643bb8b`） |
 
 ### P0 Approval
 - [x] Approved
@@ -170,3 +170,5 @@ None（Gate 2 の体型の選択は依頼どおり Human の判断。最終報�
 | 2026-11-29 | P2 | APPROVED → IMPLEMENTING → TESTING | Implementer / Tester | 2-A〜2-E（`9c662d8`）。Phase 2 の報告 `.ai/reports/CHARACTER-BODY-001-P2-analysis.md` |
 | 2026-11-29 | P2 | TESTING → REVIEWING | Reviewer | Round 1/3 PASS（Minor 2）→ Auto Fix（背中の収納の y・記録）。Round 2/3 PASS（コード）。Analysis の新版 `9bff087`。関連 E2E 126 pass |
 | 2026-11-29 | P2 | REVIEWING → DONE | Orchestrator | PR #150 を更新（Phase 2）。CI の全 E2E は実行中（約 3.5 時間）。main への merge は Human の判断 |
+| 2026-11-29 | P2 | DONE | Human | 実装方針と 5.0 頭身の共通骨格を承認（最終の外観の承認は iPhone 実機の確認の後）。体型は変えず比較プレビューを維持。足首は設計提案だけ（実装しない）。PR #149 / #150 は merge しない |
+| 2026-11-29 | P2 | DONE | Orchestrator | CI（`8ecce16`）: 441 pass / 1 fail（mansion-enemies の猟犬の溜め。遅い CI での観察の打ち切り = テストのコメントにある既知の事象、ローカル 3/3 pass、体型に依存しない）→ 失敗したジョブを再実行。足首・接地の設計提案 `.ai/reports/CHARACTER-BODY-001-ankle-proposal.md`（「後ろ足のつま先が浮く」の記述を実測で訂正）|
