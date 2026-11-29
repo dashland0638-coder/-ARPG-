@@ -121,14 +121,30 @@ test.describe('顔の確認のプレビュー(CHARACTER-VIS-002 T-2R-2)', () => 
     expect(await weaponVisible()).toBe(true);
     await page.click('#face-preview [data-fp-weapon]');
     expect(await weaponVisible()).toBe(false);
-    // 顔の案(DEC-039): 案B に切り替えると頭の形が変わり、案A に戻すと元の形。ゲームの姿は変わらない(下の gameSnapshot)
+    // 比較(DEC-039 Head Redesign): 前の版に切り替えると頭の形が変わり、新しい頭に戻すと元の形。ゲームの姿は変わらない(下の gameSnapshot)
     const headSig = () => page.evaluate(() => { const p = /** @type {any} */ (window).__facePreview.fig.parts.headGroupParts[0].geometry.attributes.position; let s = 0; for (let i = 0; i < p.count; i++) s += p.getZ(i) * (i % 7 + 1); return +s.toFixed(5); });
-    const sigA = await headSig();
-    await page.click('#face-preview [data-fp-variant="B"]');
-    await expect(page.locator('#face-preview .fp-label')).toContainText('案B');
-    expect(await headSig()).not.toBe(sigA);
-    await page.click('#face-preview [data-fp-variant="A"]');
-    expect(await headSig()).toBe(sigA);
+    const sigNew = await headSig();
+    await page.click('#face-preview [data-fp-compare="prev"]');
+    await expect(page.locator('#face-preview .fp-label')).toContainText('前の版');
+    expect(await headSig()).not.toBe(sigNew);
+    await page.click('#face-preview [data-fp-compare="new"]');
+    expect(await headSig()).toBe(sigNew);
+    // 頭蓋単体(髪の殻・房を隠す)・ワイヤー(頭だけ線)・均一照明
+    const vis = () => page.evaluate(() => { const fp = /** @type {any} */ (window).__facePreview, P = fp.fig.parts, hg = P.headGroupParts;
+      return { hair: hg[1].visible, wire: !!hg[0].material.wireframe, hemi: fp.lights.hemi.intensity }; });
+    await page.click('#face-preview [data-fp-skull]');
+    expect((await vis()).hair).toBe(false);
+    await page.click('#face-preview [data-fp-skull]');
+    expect((await vis()).hair).toBe(true);
+    await page.click('#face-preview [data-fp-wire]');
+    expect((await vis()).wire).toBe(true);
+    await page.click('#face-preview [data-fp-wire]');
+    expect((await vis()).wire).toBe(false);
+    const h0 = (await vis()).hemi;
+    await page.click('#face-preview [data-fp-flat]');
+    expect((await vis()).hemi).toBeGreaterThan(h0);
+    await page.click('#face-preview [data-fp-flat]');
+    expect((await vis()).hemi).toBe(h0);
     // 描画している
     expect(await page.evaluate(() => /** @type {any} */ (window).__facePreview.renderer.info.render.calls)).toBeGreaterThan(0);
     await page.screenshot({ path: test.info().outputPath('face-preview-390x844.png') });

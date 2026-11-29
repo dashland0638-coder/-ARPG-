@@ -97,16 +97,18 @@ const PROBE = `
    横・後ろの点は同じ)、頭 +96・髪の殻 +56 = +152 × 4 = +608。T-2 からの合計 +2464(剣士 14,916 → 17,380)。
    DEC-039(顔造形方針の再定義: Stylized Realism / Geometry + Texture): 頭を 34 点 × 23 段の骨格の場で作り直し(鼻筋・鼻先・
    鼻翼・眉骨・眼窩・頬骨・唇・顎)、1 人 +3648。頭は本体と輪郭線 2 枚で描き、壁越しの影(X 線シェル)だけ前の版の 20 点 × 12 段の
-   粗い形にした。髪の殻は 20 点のまま。T-2 からの合計 +6112(剣士 14,916 → 21,028、約 +41%)。描画の数・Material は不変 */
+   粗い形にした。髪の殻は 20 点のまま。T-2 からの合計 +6112(剣士 14,916 → 21,028、約 +41%)。描画の数・Material は不変。
+   DEC-039 Head Redesign(頭蓋から再設計、HEAD_SECTIONS_V4): 段 23 → 26(下顎・こめかみ・頭頂の段)、髪の殻に頬骨の高さの輪
+   (0.48)を追加で 1 人 +772。T-2 からの合計 +6884(剣士 14,916 → 21,800、約 +46%) */
 const BUDGET = [
-  {key:'warrior', job:null,           name:'剣士',         body:82, total:292, tris:21028, mats:21},
-  {key:'warrior', job:'battleKnight', name:'戦騎士',       body:91, total:328, tris:22604, mats:24},
-  {key:'mage',    job:null,           name:'魔法使い',     body:74, total:269, tris:21360, mats:20},
-  {key:'mage',    job:'archmage',     name:'魔導士',       body:89, total:329, tris:22768, mats:22},
-  {key:'archer',  job:null,           name:'弓師',         body:78, total:285, tris:21508, mats:23},
-  {key:'archer',  job:'hawkEye',      name:'鷹の目',       body:88, total:325, tris:23332, mats:27},
-  {key:'rogue',   job:null,           name:'盗賊',         body:80, total:293, tris:20744, mats:24},
-  {key:'rogue',   job:'berserker',    name:'バーサーカー', body:85, total:313, tris:21520, mats:26},
+  {key:'warrior', job:null,           name:'剣士',         body:82, total:292, tris:21800, mats:21},
+  {key:'warrior', job:'battleKnight', name:'戦騎士',       body:91, total:328, tris:23376, mats:24},
+  {key:'mage',    job:null,           name:'魔法使い',     body:74, total:269, tris:22132, mats:20},
+  {key:'mage',    job:'archmage',     name:'魔導士',       body:89, total:329, tris:23540, mats:22},
+  {key:'archer',  job:null,           name:'弓師',         body:78, total:285, tris:22280, mats:23},
+  {key:'archer',  job:'hawkEye',      name:'鷹の目',       body:88, total:325, tris:24104, mats:27},
+  {key:'rogue',   job:null,           name:'盗賊',         body:80, total:293, tris:21516, mats:24},
+  {key:'rogue',   job:'berserker',    name:'バーサーカー', body:85, total:313, tris:22292, mats:26},
 ];
 const WANDERER = {
   mesh: {body:82, total:322, tris:15508, mats:16},

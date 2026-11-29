@@ -879,6 +879,75 @@
     HEAD_V3_YFRACS.forEach((y, i)=>{ out['r' + i] = Object.assign(headRatioAt(y, HEAD_V3_BASE), { v3:1 }); });
     return out;
   })();
+
+  /* =========================================================
+     CHARACTER-VIS-002 T-2R-3 再設計(DEC-039 Head Redesign / Stylized Realism B)
+     顔の部品だけでなく、頭蓋そのもののシルエットから設計し直す(.ai/tasks/CHARACTER-VIS-002.md「Head Redesign」)。
+     領域ごとに形を分ける:
+       頭頂 … 丸く膨らませすぎない(上の段を広く・低く: 0.89 / 0.95 / 1.00)
+       額   … 前へ適度に丸く、眉骨との境に面の変化(骨格の場の眉骨)
+       側頭(こめかみ)… 引き締める(headV4SkullField の temple: 横 80° 付近・高さ 0.64 を内へ)
+       頬骨 … 張り出し(cheekbone: 52°・0.47 を外へ)と、その下の面の変化(subCheek: 55°・0.34 を内へ)
+       下顎 … 顎の角(jaw: 95°・0.21 を外へ、後ろ半分の丸みの指数 2.3 で角を作る)から顎先へ細くなる
+       顎先 … 丸みを残して適度にシャープ(0.08 の段を細く、骨格の場の chin)
+       後頭部 … 帽子の下(0.72)より下で後ろへ張り出す(0.54〜0.66 の backMul 1.00〜1.02)。うなじ(0.30 より下)は細い
+     顔の起伏は候補 B(Human 決定)の骨格の場(鼻筋・鼻先・鼻翼・眉骨・眼窩・唇・顎の窪み・顎先)を使い、頬骨・頬は
+     上の頭蓋の場で作る。帽子の下(0.72 より上)は帽子の内側に収まる寸法(E2E の貫通の確認)。影の旅人は既定のまま */
+  const HEAD_V4_BASE = {
+    r00: { yFrac:0.00, widthMul:0.36, frontMul:0.30, backMul:0.26, nf:2.0, nb:2.0 },  // 顎の下
+    r08: { yFrac:0.08, widthMul:0.54, frontMul:0.52, backMul:0.44, nf:2.2, nb:2.0 },  // 顎先
+    r16: { yFrac:0.16, widthMul:0.78, frontMul:0.64, backMul:0.58, nf:2.4, nb:2.2 },  // 下顎
+    r22: { yFrac:0.22, widthMul:0.88, frontMul:0.70, backMul:0.68, nf:2.6, nb:2.3 },  // 顎の角(後ろの角を張る)
+    r30: { yFrac:0.30, widthMul:0.97, frontMul:0.75, backMul:0.80, nf:2.5, nb:2.2 },  // 口元・頬
+    r36: { yFrac:0.36, widthMul:1.00, frontMul:0.77, backMul:0.88, nf:2.4, nb:2.1 },
+    r42: { yFrac:0.42, widthMul:1.03, frontMul:0.78, backMul:0.94, nf:2.3, nb:2.1 },
+    r48: { yFrac:0.48, widthMul:1.05, frontMul:0.78, backMul:0.98, nf:2.3, nb:2.1 },  // 頬骨の高さ(最大幅)
+    r54: { yFrac:0.54, widthMul:1.04, frontMul:0.76, backMul:1.00, nf:2.3, nb:2.1 },
+    r60: { yFrac:0.60, widthMul:1.01, frontMul:0.75, backMul:1.02, nf:2.2, nb:2.1 },  // 後頭部の張り出し
+    r66: { yFrac:0.66, widthMul:0.98, frontMul:0.74, backMul:1.00, nf:2.2, nb:2.1 },
+    r72: { yFrac:0.72, widthMul:0.94, frontMul:0.70, backMul:0.92, nf:2.2, nb:2.0 },  // 帽子の下端(帽子の内側)
+    r78: { yFrac:0.78, widthMul:0.89, frontMul:0.64, backMul:0.84, nf:2.1, nb:2.0 },  // 額
+    r89: { yFrac:0.89, widthMul:0.76, frontMul:0.48, backMul:0.66, nf:2.0, nb:2.0 },  // 頭頂(広く・低く)
+    r95: { yFrac:0.95, widthMul:0.62, frontMul:0.36, backMul:0.52, nf:2.0, nb:2.0 },
+    r100:{ yFrac:1.00, widthMul:0.40, frontMul:0.20, backMul:0.28, nf:2.0, nb:2.0 },
+  };
+  const HEAD_V4_YFRACS = [0.00, 0.08, 0.13, 0.18, 0.22, 0.255, 0.285, 0.315, 0.345, 0.37, 0.385, 0.40, 0.415,
+    0.43, 0.45, 0.48, 0.52, 0.56, 0.60, 0.64, 0.68, 0.72, 0.78, 0.89, 0.95, 1.00];
+  /* 頭蓋の領域の場(全周の角度で効く。dr = その点の向き(外)へ、headR 比) */
+  function headV4SkullField(deg, y){
+    let dr = 0;
+    dr -= 0.045*gauss((deg - 82)/20)*gauss((y - 0.64)/0.06);   // こめかみを引き締める
+    dr += 0.065*gauss((deg - 52)/14)*gauss((y - 0.47)/0.05);   // 頬骨の張り出し
+    dr -= 0.025*gauss((deg - 56)/15)*gauss((y - 0.34)/0.05);   // 頬骨の下の面の変化
+    dr += 0.012*gauss((deg - 95)/18)*gauss((y - 0.21)/0.04);   // 顎の角(正面の可愛らしさのため控えめ)
+    return dr;
+  }
+  // 候補 B の顔の骨格の場(頬骨・頬は頭蓋の場で作るので 0)
+  const HEAD_V4_FACE = Object.assign({}, HEAD_V3_VARIANTS.B, { cheekbone:0, cheek:0 });
+  function headSectionPointsV4(o, r, degs){
+    const W = o.width;
+    const hw = W*r.widthMul, hf = W*r.frontMul, hb = W*r.backMul;
+    return (degs || HEAD_V3_DEGS).map(degFull=>{
+      const th = -degFull*Math.PI/180, sn = Math.sin(th), cs = Math.cos(th);
+      const front = cs >= 0;
+      const e = 2/(front ? r.nf : r.nb);
+      let x = hw*sgnPow(sn, e);
+      let z = (front ? hf : hb)*sgnPow(cs, e);
+      const deg = degFull > 180 ? 360 - degFull : degFull;
+      const f = headV3FaceField(deg, Math.abs(x)/W, r.yFrac, HEAD_V4_FACE);
+      const dr = headV4SkullField(deg, r.yFrac) + f.dr;
+      if(dr){ const len = Math.hypot(x, z) || 1; x += x/len*W*dr; z += z/len*W*dr; }
+      z += W*f.dz;
+      return [x, z];
+    });
+  }
+  const HEAD_SECTIONS_V4 = (()=>{
+    const out = {};
+    HEAD_V4_YFRACS.forEach((y, i)=>{ out['r' + i] = Object.assign(headRatioAt(y, HEAD_V4_BASE), { v3:1, v4:1 }); });
+    return out;
+  })();
+  /* 顔確認モードの比較(?dev=1 のみ): null = 新しい頭(V4)、'prev' = 前の版(候補 B の V3)。組み立ての間だけ差し替えて戻す */
+  let devHeadCompare = null;
   const isHeadV2 = r => r && r.frontMul != null;
   const sgnPow = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e);
   /* 断面の点の角度(顔の中心線からの度。巻き順は HEAD_HEX_TEMPLATE と同じ「前 → 左 → 後ろ → 右」)。
@@ -969,7 +1038,8 @@
     return Object.assign({}, secs[secs.length-1], {yFrac});
   }
   function headSectionPoints(o, r){
-    if(r && r.v3) return headSectionPointsV3(o, r);    // 4職(T-2R-3 / DEC-039)
+    if(r && r.v4) return headSectionPointsV4(o, r);    // 4職(T-2R-3 再設計 / DEC-039 B)
+    if(r && r.v3) return headSectionPointsV3(o, r);    // 4職(DEC-039 の最初の版)
     if(isHeadV2(r)) return headSectionPointsV2(o, r);   // T-2R-3 の前の版
     const hw = o.width*r.widthMul, hd = o.depth*r.depthMul;
     const facePts = HEAD_HEX_TEMPLATE.map(([fx,fz]) => [fx*hw, fz*hd]);
@@ -1026,10 +1096,10 @@
      (メッシュと一致させる。段の間で骨格の場を直接計算するとメッシュとずれるため) */
   function headOutlineAtV3(o, r, yFrac){
     const W = o.width, hw = W*r.widthMul, hb = W*r.backMul;
-    const ys = HEAD_V3_YFRACS;
+    const ys = Object.values(o.sections).map(q => q.yFrac);   // V3 / V4 の段の高さ
     let i = 0; while(i < ys.length-2 && yFrac > ys[i+1]) i++;
     const y0 = ys[i], y1 = ys[i+1], t = Math.max(0, Math.min(1, (yFrac - y0)/Math.max(1e-9, y1 - y0)));
-    const ringAt = y => headSectionPointsV3(o, headRatioAt(y, o.sections), HEAD_V3_DEGS_HALF.filter(d => d <= 90));
+    const ringAt = y => { const q = headRatioAt(y, o.sections), dd = HEAD_V3_DEGS_HALF.filter(d => d <= 90); return q.v4 ? headSectionPointsV4(o, q, dd) : headSectionPointsV3(o, q, dd); };
     const p0 = ringAt(y0), p1 = ringAt(y1);
     const half = p0.map((a, k)=> [Math.abs(a[0] + (p1[k][0] - a[0])*t), a[1] + (p1[k][1] - a[1])*t]);
     const frontZAt = (x)=>{
@@ -2141,6 +2211,8 @@
   /* 4職の髪の殻の輪の高さ: うなじ 0.34・頭の noseBase / eye / brow の段(0.42・0.54・0.66。頭が最も広く深い)・
      生え際 0.72・頭の upperHead 0.89・頭頂 1.00。頭の forehead(0.78)の段は生え際と近いので置かない */
   const HAIR_V2_YFRACS = [0.34, 0.42, 0.54, 0.66, 0.72, 0.89, 1.00];
+  const HAIR_V4_YFRACS = [0.34, 0.42, 0.48, 0.54, 0.66, 0.72, 0.89, 1.00];
+  const isHeadV4 = sections => !!(sections && Object.values(sections)[0] && Object.values(sections)[0].v4);
   const HAIR_V2_FRONT_DEG = 70, HAIR_V2_BACK_DEG = 105, HAIR_V2_SIDE_OUT_YFRAC = 0.45;
   function hairV2PointMul(x, z, yFrac){
     const deg = Math.atan2(Math.abs(x), z)*180/Math.PI;
@@ -2161,13 +2233,14 @@
       const o2 = Object.assign({}, o, { hairNoPenetrate:true });
       // 輪は HAIR_V2_YFRACS の高さだけ(頭の 10 段すべてには置かない: 輪を 1 つ増やすごとに三角形が 32 ×
       // 4(本体・輪郭線 2 枚・X 線)増えるため)。どの段を抜いても髪が頭の外にあることは E2E が確かめる
-      const yfs = HAIR_V2_YFRACS.slice();
+      // DEC-039 Head Redesign の頭(v4)は頬骨の高さ(0.48)が最大幅なので、そこにも髪の輪を置く
+      const yfs = isHeadV4(o.sections) ? HAIR_V4_YFRACS.slice() : HAIR_V2_YFRACS.slice();
       yfs.forEach((yf, i)=>{
         const yLocal = -hh + o.height*yf;
         const aboveHairline = yf >= HAIR_HAIRLINE_YFRAC - 1e-6;
         const rr = headRatioAt(yf, o.sections);
         // DEC-039 の頭は顔の前側の点が細かいが、髪の殻は V2 の 20 点の角度で頭の点を求める(顔側の点は頭の内側に隠れる)
-        const headPts = rr.v3 ? headSectionPointsV3(o, rr, HEAD_V2_RING_DEGS) : headSectionPoints(o, rr);
+        const headPts = rr.v4 ? headSectionPointsV4(o, rr, HEAD_V2_RING_DEGS) : rr.v3 ? headSectionPointsV3(o, rr, HEAD_V2_RING_DEGS) : headSectionPoints(o, rr);
         const pts = headPts.map(([x,z]) =>
           hairShellPointAt(classKey, o2, x, z, yLocal, aboveHairline ? HAIR_SHELL_MUL : hairV2PointMul(x, z, yf)));
         const isTop = (i === yfs.length-1);

@@ -8,8 +8,9 @@
          「帽子」(表示の切り替え。診断の色と別に使える: T-2R-3)を外すと、頭のピボットの子で頭・髪・目以外(帽子・フード、上位職で頭に載せた髪飾り・髭も)を隠す
          (戦騎士の装飾は waist に付くので隠れない)。武器は既定で隠す(顔の前に来るため)
        ・開いている間はキー入力をゲームへ渡さない(Esc で閉じる)
-       ・顔の案(DEC-039): 案A(標準・ゲームと同じ)/ 案B(骨格強め)を切り替えて比べる。組み立ての間だけ headV3Variant を
-         差し替えて戻す(ゲームの姿は常に案A)
+       ・比較(DEC-039 Head Redesign): 新しい頭(V4、ゲームと同じ)/ 前の版(候補 B の V3)。組み立ての間だけ devHeadCompare・
+         headV3Variant を差し替えて戻す(ゲームの姿は常に新しい頭)
+       ・頭蓋単体(髪・帽子を隠す)・ワイヤー(頭の面を線で)・均一照明(陰影で形をごまかさない)
      ゲームのシーン・プレイヤー・カメラには触れない: 自分のシーンとレンダラーを持ち、確認用の姿は
      buildPlayer()(本物の組み立て)で作る。buildPlayer / applyJobPromotionVisual が書く共有変数
      (playerMixerParts・player・state.job・state.classDef)は組み立ての間だけ差し替えて必ず戻し
@@ -45,12 +46,14 @@
 
   /* 確認用の姿を本物の組み立てで作る。共有変数は必ず戻す */
   function buildFacePreviewFigure(entry, previewScene){
-    const saved = { parts: playerMixerParts, player, job: state.job, classDef: state.classDef, variant: headV3Variant };
+    const saved = { parts: playerMixerParts, player, job: state.job, classDef: state.classDef, variant: headV3Variant, compare: devHeadCompare };
     const before = new Set(scene.children);
     let group = null, parts = null;
     try{
       playerMixerParts = {};
-      headV3Variant = facePreview && facePreview.variant || 'A';   // 顔の案(DEC-039、顔確認モードだけ)
+      // 比較(DEC-039 Head Redesign、顔確認モードだけ): 'prev' = 前の版(候補 B の V3)、それ以外 = 新しい頭(V4)
+      devHeadCompare = facePreview && facePreview.compare === 'prev' ? 'prev' : null;
+      headV3Variant = 'B';
       const cd = Object.assign({}, CLASSES[entry.classKey]);
       state.classDef = cd;
       state.job = entry.job;
@@ -64,6 +67,7 @@
       state.job = saved.job;
       state.classDef = saved.classDef;
       headV3Variant = saved.variant;
+      devHeadCompare = saved.compare;
       // ゲームのシーンへ足された部品(姿そのもの・上位職のオーラ等)を確認用のシーンへ移す。組み立ての途中で
       // 例外が出ても、ゲームのシーンに残さない(T-2R-2 Review S-1)
       scene.children.filter(o => !before.has(o)).forEach(o=>{ scene.remove(o); previewScene.add(o); });
@@ -84,6 +88,7 @@
     });
     fp.fig = null;
     fp.diagMats = null;
+    if(fp.wireMat){ fp.wireMat.dispose(); fp.wireMat = null; }
   }
 
   /* 診断の表示: 頭 = 赤、髪の殻 = 緑。帽子・フード(頭のピボットの子で、頭・髪・目以外)を隠す */
@@ -104,13 +109,20 @@
     if(head) head.material = on ? fp.diagRed : fp.diagMats.get(head);
     if(hair) hair.material = on ? fp.diagGreen : fp.diagMats.get(hair);
     strands.forEach(m=>{ if(m) m.material = on ? fp.diagStrand : fp.diagMats.get(m); });
+    // 頭蓋単体: 髪(殻・房)も隠す。ワイヤー: 頭の面を線で(頭の Material は確認用の姿だけのもの)
+    [hair, ...strands].forEach(m=>{ if(m) m.visible = !fp.skull; });
+    if(head && fp.wire && !on){
+      // 肌の Material は首・手と共有なので、頭だけ複製した Material を線にする
+      if(!fp.wireMat){ fp.wireMat = fp.diagMats.get(head).clone(); fp.wireMat.wireframe = true; }
+      head.material = fp.wireMat;
+    }
     const pivot = P.headLookPivot;
     if(pivot){
       const keepSet = new Set([...hg]);
       pivot.children.forEach(c=>{
         if(keepSet.has(c) || c.userData.isOutline || c.userData.isXray) return;
         if(c.userData.facePreviewVisible == null) c.userData.facePreviewVisible = c.visible;
-        c.visible = fp.hat ? c.userData.facePreviewVisible : false;
+        c.visible = (fp.hat && !fp.skull) ? c.userData.facePreviewVisible : false;
       });
     }
   }
@@ -138,7 +150,7 @@
       target.z + Math.cos(yaw)*Math.cos(elev)*dist);
     fp.camera.lookAt(target);
     fp.label.textContent = `${fp.entry.label} / ${v.label}${fp.yawOffset ? ` ${fp.yawOffset > 0 ? '+' : ''}${Math.round(fp.yawOffset)}°` : ''}`
-      + ` / 案${fp.variant} / ${fp.zoom === 'face' ? '顔' : '全身'}${fp.diag === 'off' ? '' : ' / 診断'}${fp.hat ? '' : ' / 帽子なし'}`;
+      + ` / ${fp.compare === 'prev' ? '前の版' : '新'} / ${fp.zoom === 'face' ? '顔' : '全身'}${fp.diag === 'off' ? '' : ' / 診断'}${fp.skull ? ' / 頭蓋' : fp.hat ? '' : ' / 帽子なし'}${fp.wire ? ' / 線' : ''}${fp.flat ? ' / 均一' : ''}`;
   }
   function setFacePreviewEntry(fp, entry){
     disposeFacePreviewFigure(fp);
@@ -176,8 +188,11 @@
         <div class="fp-row fp-jobs"></div>
         <div class="fp-row fp-views"></div>
         <div class="fp-row">
-          <button type="button" class="fp-btn" data-fp-variant="A">顔 案A(標準)</button>
-          <button type="button" class="fp-btn" data-fp-variant="B">顔 案B(骨格強め)</button>
+          <button type="button" class="fp-btn" data-fp-compare="new">新しい頭</button>
+          <button type="button" class="fp-btn" data-fp-compare="prev">前の版(候補B)</button>
+          <button type="button" class="fp-btn" data-fp-skull>頭蓋単体</button>
+          <button type="button" class="fp-btn" data-fp-wire>ワイヤー</button>
+          <button type="button" class="fp-btn" data-fp-flat>均一照明</button>
         </div>
         <div class="fp-row">
           <button type="button" class="fp-btn" data-fp-zoom="face">顔</button>
@@ -210,7 +225,8 @@
     const fp = facePreview = {
       root, stage, renderer, scene:pscene, camera:new THREE.PerspectiveCamera(30, 1, 0.02, 100),
       label: root.querySelector('.fp-label'), fig:null, entry:null,
-      view:'front', zoom:'face', diag:'off', hat:true, weapon:false, variant:'A', yawOffset:0, raf:0, drag:null,
+      view:'front', zoom:'face', diag:'off', hat:true, weapon:false, compare:'new', skull:false, wire:false, flat:false, yawOffset:0, raf:0, drag:null,
+      lights:{ hemi, key, rim },
     };
     const jobs = facePreviewJobs();
     const jobRow = root.querySelector('.fp-jobs'), viewRow = root.querySelector('.fp-views');
@@ -232,9 +248,12 @@
     root.querySelectorAll('[data-fp-diag]').forEach(b => b.addEventListener('click', ()=>{
       fp.diag = b.dataset.fpDiag; refreshFacePreviewButtons(fp); applyFacePreviewDiag(fp); placeFacePreviewCamera(fp);
     }));
-    root.querySelectorAll('[data-fp-variant]').forEach(b => b.addEventListener('click', ()=>{
-      fp.variant = b.dataset.fpVariant; refreshFacePreviewButtons(fp); setFacePreviewEntry(fp, fp.entry);
+    root.querySelectorAll('[data-fp-compare]').forEach(b => b.addEventListener('click', ()=>{
+      fp.compare = b.dataset.fpCompare; refreshFacePreviewButtons(fp); setFacePreviewEntry(fp, fp.entry);
     }));
+    root.querySelector('[data-fp-skull]').addEventListener('click', ()=>{ fp.skull = !fp.skull; refreshFacePreviewButtons(fp); applyFacePreviewDiag(fp); placeFacePreviewCamera(fp); });
+    root.querySelector('[data-fp-wire]').addEventListener('click', ()=>{ fp.wire = !fp.wire; refreshFacePreviewButtons(fp); applyFacePreviewDiag(fp); placeFacePreviewCamera(fp); });
+    root.querySelector('[data-fp-flat]').addEventListener('click', ()=>{ fp.flat = !fp.flat; refreshFacePreviewButtons(fp); applyFacePreviewLights(fp); placeFacePreviewCamera(fp); });
     root.querySelector('[data-fp-hat]').addEventListener('click', ()=>{
       fp.hat = !fp.hat; refreshFacePreviewButtons(fp); applyFacePreviewDiag(fp); placeFacePreviewCamera(fp);
     });
@@ -279,7 +298,17 @@
     fp.root.querySelectorAll('[data-fp-diag]').forEach(b => b.classList.toggle('selected', b.dataset.fpDiag === fp.diag));
     fp.root.querySelector('[data-fp-weapon]').classList.toggle('selected', fp.weapon);
     fp.root.querySelector('[data-fp-hat]').classList.toggle('selected', fp.hat);
-    fp.root.querySelectorAll('[data-fp-variant]').forEach(b => b.classList.toggle('selected', b.dataset.fpVariant === fp.variant));
+    fp.root.querySelectorAll('[data-fp-compare]').forEach(b => b.classList.toggle('selected', b.dataset.fpCompare === fp.compare));
+    fp.root.querySelector('[data-fp-skull]').classList.toggle('selected', fp.skull);
+    fp.root.querySelector('[data-fp-wire]').classList.toggle('selected', fp.wire);
+    fp.root.querySelector('[data-fp-flat]').classList.toggle('selected', fp.flat);
+  }
+  /* 均一照明: 陰影で形をごまかさないよう、主光を弱め環境光を強くした一様な照明(形は輪郭と面の明るさの差だけで見る) */
+  function applyFacePreviewLights(fp){
+    const L = fp.lights;
+    L.hemi.intensity = fp.flat ? 2.4 : 0.9;
+    L.key.intensity = fp.flat ? 0.6 : 2.2;
+    L.rim.intensity = fp.flat ? 0.0 : 0.6;
   }
   /* 武器: 既定は隠す(待機の姿では剣・杖・弓が顔の前に来るため)。「武器」で出す */
   function applyFacePreviewWeapon(fp){
