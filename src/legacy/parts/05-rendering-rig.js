@@ -2434,7 +2434,7 @@
 
      すべて絶対値(m)。相対倍率は持たない。構造上の派生値は buildPlayer 側で
      計算し、次の整合を checkBuild() が検査する:
-       hipY    = thighLen + calfLen
+       hipY - hipJointDrop = thighLen + calfLen     (hipJointDrop が無い行は 0)
        stature = hipY + height + headGap + headR   (頭頂)
        headGap > headR                              (首が見える)
        stanceW + thigh <= hipR * 1.10               (脚の付け根が骨盤に収まる)
@@ -2442,7 +2442,7 @@
      目的は「華奢で、横幅が狭く、縦にスッとしたシルエット」(DEC-T2-9)。
      旧 male/female の表(頭身 約3.4、肩の外幅 / 全高 0.43)からの置き換え。
 
-     頭身(CHARACTER-VIS-002 T-1、DEC-036): 4職は 4.75 頭身。
+     頭身(CHARACTER-VIS-002 T-1、DEC-036、CHARACTER-BODY-001 Phase 2 で 5.0 へ置き換え): 4職は 4.75 頭身だった。
        頭身の定義 = stature / (2 × headR)。stature は足の裏(y = 0)から頭頂
        (hipY + height + headGap + headR)までの体の高さで、被り物・髪の盛り上がり・
        武器は含まない。頭の高さは headR × 2(makeCharacterHead の height)
@@ -2451,6 +2451,13 @@
        headGap も dr だけ伸ばした分)を、脚 6 割(thighLen / calfLen を元の比で)・
        胴 4 割(height)で短くする。hairR は headR と同じ比で拡大。肩幅・腰・手足の
        太さ・動きの係数は変えない。影の旅人の行は変えない(5.0 頭身のまま、DEC-034)
+
+     頭身(CHARACTER-BODY-001 Phase 2、Human Gate 2): 4職は 5.0 頭身・4 職共通の骨格の基準。
+       上の 4.75 頭身の行は core/body-proportion.js の BODY_LEGACY_475 に残し、4 職の行は
+       makeBodyStandardRow(職) の値の写し(tests/unit/body-proportion.test.js が一致を検査)。
+       股関節のピボットを骨盤の中へ下ろす(hipJointDrop: ベルトから股関節までの下げ幅、身長 2.54 で 0.20)。
+       骨盤の下端 = 見える股下(剣士 43%。他の職は旧の行での剣士との差を保つ)。身長・動きの係数は旧のまま。
+       torsoDepthMul は胴の奥行きの倍率(幅 chest に対して)。影の旅人の行は変えない。
 
      height は胴(ベルト〜襟)、hipY はベルト線、headGap は胴上端〜頭の中心、
      upperLen / foreLen は上腕 / 前腕の長さ、pelvisH / pelvisDrop は骨盤の
@@ -2461,43 +2468,47 @@
   const BUILD = {
     // 剣士: 4人の中では一番しっかりした体格。ただし旧 male のゴツさは削る
     warrior: {
-      stature:2.54, headR:0.2674, hairR:0.2879, headGap:0.3034,
-      height:0.7853, hipY:1.1840, thighLen:0.6068, calfLen:0.5772,
-      upperLen:0.42, foreLen:0.40,
-      chest:0.24, shoulderOut:0.060, hipR:0.20, pelvisH:0.30, pelvisDrop:0.27,
-      stanceW:0.110, thigh:0.095, calf:0.075, upper:0.070, forearm:0.058, neck:0.065,
-      strideAmp:1.00, armSwing:1.00, hipSway:0.55, shoulderRoll:1.15,
-      bobAmp:1.05, kneeLift:1.00, idleShift:0.7
+      stature:2.54, headR:0.254, hairR:0.2735, headGap:0.294,
+      height:0.6648, hipY:1.3272, thighLen:0.5749, calfLen:0.5523,
+      upperLen:0.4177, foreLen:0.3856,
+      chest:0.24, shoulderOut:0.06, hipR:0.208, pelvisH:0.2489, pelvisDrop:0.1105,
+      stanceW:0.11, thigh:0.1026, calf:0.0795, upper:0.0714, forearm:0.0592, neck:0.065,
+      hipJointDrop:0.2, torsoDepthMul:1,
+      strideAmp:1, armSwing:1, hipSway:0.55, shoulderRoll:1.15,
+      bobAmp:1.05, kneeLift:1, idleShift:0.7
     },
     // 魔法使い: 肩・胴が最も細く、縦長
     mage: {
-      stature:2.40, headR:0.2526, hairR:0.2721, headGap:0.2926,
-      height:0.7299, hipY:1.1248, thighLen:0.5772, calfLen:0.5476,
-      upperLen:0.41, foreLen:0.38,
-      chest:0.20, shoulderOut:0.045, hipR:0.19, pelvisH:0.27, pelvisDrop:0.24,
-      stanceW:0.095, thigh:0.085, calf:0.066, upper:0.058, forearm:0.050, neck:0.056,
-      strideAmp:0.93, armSwing:1.18, hipSway:1.45, shoulderRoll:0.80,
+      stature:2.4, headR:0.24, hairR:0.2585, headGap:0.2778,
+      height:0.6019, hipY:1.2803, thighLen:0.5566, calfLen:0.5347,
+      upperLen:0.4024, foreLen:0.3715,
+      chest:0.2, shoulderOut:0.045, hipR:0.1976, pelvisH:0.2352, pelvisDrop:0.1028,
+      stanceW:0.095, thigh:0.0918, calf:0.07, upper:0.0592, forearm:0.051, neck:0.056,
+      hipJointDrop:0.189, torsoDepthMul:1,
+      strideAmp:0.93, armSwing:1.18, hipSway:1.45, shoulderRoll:0.8,
       bobAmp:0.92, kneeLift:1.12, idleShift:1.35
     },
     // 弓師: 細身で腕と脚がやや長め。肩は広げすぎない
     archer: {
-      stature:2.40, headR:0.2526, hairR:0.2721, headGap:0.2926,
-      height:0.6999, hipY:1.1548, thighLen:0.5922, calfLen:0.5626,
-      upperLen:0.41, foreLen:0.38,
-      chest:0.21, shoulderOut:0.050, hipR:0.19, pelvisH:0.27, pelvisDrop:0.24,
-      stanceW:0.100, thigh:0.088, calf:0.068, upper:0.060, forearm:0.052, neck:0.056,
-      strideAmp:0.93, armSwing:1.18, hipSway:1.45, shoulderRoll:0.80,
+      stature:2.4, headR:0.24, hairR:0.2585, headGap:0.2778,
+      height:0.5719, hipY:1.3103, thighLen:0.5719, calfLen:0.5494,
+      upperLen:0.4024, foreLen:0.3715,
+      chest:0.21, shoulderOut:0.05, hipR:0.1976, pelvisH:0.2352, pelvisDrop:0.1028,
+      stanceW:0.1, thigh:0.095, calf:0.0721, upper:0.0612, forearm:0.053, neck:0.056,
+      hipJointDrop:0.189, torsoDepthMul:1,
+      strideAmp:0.93, armSwing:1.18, hipSway:1.45, shoulderRoll:0.8,
       bobAmp:0.92, kneeLift:1.12, idleShift:1.35
     },
     // 盗賊: 小柄寄りの細身。肩幅が狭く身軽
     rogue: {
-      stature:2.42, headR:0.2547, hairR:0.2742, headGap:0.2927,
-      height:0.7478, hipY:1.1248, thighLen:0.5772, calfLen:0.5476,
-      upperLen:0.40, foreLen:0.38,
-      chest:0.215, shoulderOut:0.045, hipR:0.185, pelvisH:0.28, pelvisDrop:0.25,
-      stanceW:0.100, thigh:0.085, calf:0.066, upper:0.060, forearm:0.052, neck:0.058,
-      strideAmp:1.00, armSwing:1.00, hipSway:0.55, shoulderRoll:1.15,
-      bobAmp:1.05, kneeLift:1.00, idleShift:0.7
+      stature:2.42, headR:0.242, hairR:0.2605, headGap:0.2801,
+      height:0.6279, hipY:1.27, thighLen:0.5505, calfLen:0.5289,
+      upperLen:0.3973, foreLen:0.3668,
+      chest:0.215, shoulderOut:0.045, hipR:0.1924, pelvisH:0.2372, pelvisDrop:0.1039,
+      stanceW:0.1, thigh:0.0918, calf:0.07, upper:0.0612, forearm:0.053, neck:0.058,
+      hipJointDrop:0.1906, torsoDepthMul:1,
+      strideAmp:1, armSwing:1, hipSway:0.55, shoulderRoll:1.15,
+      bobAmp:1.05, kneeLift:1, idleShift:0.7
     },
     /* 影の旅人(CHARACTER-VIS-002 T-0): DEC-034 で完成した体格を固定する独立の行。
        値は剣士の行(2026-11-24 時点)の写しで、見た目は変わらない。以前は剣士の行を
@@ -3046,20 +3057,22 @@
        BUILD)になり、旧 x ±0.26 では短剣が腰から外へ浮いた(V-1 の正面で確認)。
        骨盤の表面との位置関係(表面の 0.0315 内側)を保つよう x だけ補正。
        旧値: ±0.26。武器・向き(wep)・y / z は変えない */
+    /* CHARACTER-BODY-001 Phase 2-D: 5.0 頭身で骨盤の半幅が 0.2035 → 0.2116(BUILD.rogue.hipR × 1.10)。
+       同じ関係(表面の 0.0315 内側)を保つよう x だけ ±0.172 → ±0.180 */
     rogue: {
-      main: {node:'waist', off:[ 0.172,-0.10,-0.04],
+      main: {node:'waist', off:[ 0.180,-0.10,-0.04],
              wep:[ 0.100,-0.940,-0.320,  0.000,-0.320, 0.940]},
-      off:  {node:'waist', off:[-0.172,-0.10,-0.04],
+      off:  {node:'waist', off:[-0.180,-0.10,-0.04],
              wep:[-0.100,-0.940,-0.320,  0.000, 0.320,-0.940]},
     },
     /* バーサーカー: 同じ双剣(×1.32)。盗賊より外へ開き、角度も荒い ――
        「きちんと鞘へ収めた」ではなく「腰へ引っ掛けてある」読み。 */
     /* T-2: 盗賊と同じ理由で x だけ補正。「盗賊より外へ開く」関係(骨盤の
-       表面の 0.0185 外側)は保つ。旧値: ±0.31 */
+       表面の 0.0185 外側)は保つ。旧値: ±0.31。CHARACTER-BODY-001 Phase 2-D: 骨盤の半幅 0.2116 に合わせ ±0.222 → ±0.230 */
     berserker: {
-      main: {node:'waist', off:[ 0.222,-0.06,-0.09],
+      main: {node:'waist', off:[ 0.230,-0.06,-0.09],
              wep:[ 0.260,-0.880,-0.400,  0.000,-0.414, 0.910]},
-      off:  {node:'waist', off:[-0.222,-0.06,-0.09],
+      off:  {node:'waist', off:[-0.230,-0.06,-0.09],
              wep:[-0.260,-0.880,-0.400,  0.000, 0.414,-0.910]},
     },
     /* 小弓を背中へ斜めに。弓幹は左下から右上へ流れ、弓の面は背中に沿う。 */

@@ -1,12 +1,14 @@
-/* CHARACTER-BODY-001 Phase 1: 体型(頭身)の比較プロトタイプの行(core/body-proportion.js)と、
-   ゲーム側の接続(06-player-enemy.js の hipJointY・torsoDepthMul・markBodyCore)が既存の行の見た目を変えないこと */
+/* CHARACTER-BODY-001: 4 職共通の 5.0 頭身の骨格の基準(Phase 2、core/body-proportion.js の makeBodyStandardRow と
+   BUILD の 4 職の行)、体型の比較(Phase 1)、ゲーム側の接続(06-player-enemy.js の hipJointY・bodyAnchors・torsoDepthMul・
+   markBodyCore)。影の旅人の行は変えない */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  BODY_PROTO_SPECS, BODY_PROTO_KEYS, makeBodyProtoRow, bodyRowProblems, bodyMetrics, pickProtoPoseFrames,
+  BODY_PROTO_SPECS, BODY_PROTO_KEYS, BODY_LEGACY_475, BODY_CLASS_KEYS, BODY_STANDARD_KEY,
+  makeBodyProtoRow, makeBodyStandardRow, bodyRowProblems, bodyMetrics, pickProtoPoseFrames,
 } from '../../src/core/body-proportion.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -22,7 +24,9 @@ function buildRow(key){
   const open = rig.indexOf('{', k);
   return Function(`return (${rig.slice(open, rig.indexOf('}', open) + 1)});`)();
 }
-const WARRIOR = buildRow('warrior'), ARCHER = buildRow('archer'), MAGE = buildRow('mage'), ROGUE = buildRow('rogue');
+// 比較の出発点は旧 4.75 頭身の行(Phase 2 で BUILD は 5.0 頭身の行になった)
+const { warrior: WARRIOR, archer: ARCHER, mage: MAGE, rogue: ROGUE } = BODY_LEGACY_475;
+const MOTION_KEYS = ['strideAmp', 'armSwing', 'hipSway', 'shoulderRoll', 'bobAmp', 'kneeLift', 'idleShift'];
 
 test('案は 4.5 / 5.0 / 5.5 頭身の 3 つ', () => {
   assert.deepEqual(BODY_PROTO_KEYS, ['4.5', '5.0', '5.5']);
@@ -33,7 +37,7 @@ test('案の行: checkBuild の条件を満たし、身長は基礎職のまま�
   for (const base of [WARRIOR, ARCHER, MAGE, ROGUE]) {
     const snap = JSON.stringify(base);
     for (const k of BODY_PROTO_KEYS) {
-      const row = makeBodyProtoRow(base, BODY_PROTO_SPECS[k]);
+      const row = makeBodyProtoRow(base, BODY_PROTO_SPECS[k]);   // ref なし = 職の差を足さない(Phase 1 の比較の行)
       assert.deepEqual(bodyRowProblems(row), [], `${k}`);
       assert.equal(row.stature, base.stature);
       const m = bodyMetrics(row);
@@ -58,7 +62,7 @@ test('頭身が上がるほど脚が長く、胴(顎〜股下)の割合が下が
   }
 });
 
-test('現行の剣士の読み取り(Phase 0 の胴長の数値): 股下 約30%・顎〜股下 約49%・股関節はベルトの上', () => {
+test('旧 4.75 頭身の剣士の読み取り(Phase 0 の胴長の数値): 股下 約30%・顎〜股下 約49%・股関節はベルトの上', () => {
   const m = bodyMetrics(WARRIOR);
   assert.ok(Math.abs(m.heads - 4.75) < 0.01);
   assert.ok(Math.abs(m.crotchFrac - 0.301) < 0.002, String(m.crotchFrac));
@@ -82,19 +86,65 @@ test('比較の姿勢: クリップから踏み込み・ひねり・跳躍のフ
   assert.equal(pickProtoPoseFrames({ basic: clips.basic }).jump, null, '跳ばない職は null');
 });
 
-test('ゲーム側の接続は既存の行で今と同じ値になる(hipJointY = hipY + 0.03、奥行き = bodyR)', () => {
+test('ゲーム側の接続: hipJointY の既定は hipY + 0.03(影の旅人の行は新しい値を持たず、今と同じ位置)', () => {
   assert.match(player, /function hipJointY\(B\)\{\s*return B\.hipY \+ 0\.03 - \(B\.hipJointDrop \|\| 0\);/);
   assert.ok(!player.includes('HIP_Y + 0.03'), '股関節の高さは hipJointY(B) に一本化');
   assert.match(player, /depth:bodyR \* \(B\.torsoDepthMul \|\| 1\)/);
-  // 既存の BUILD の行は新しい値を持たない(= 0 / 1 の既定のまま)
-  for (const key of ['warrior', 'mage', 'archer', 'rogue', 'wanderer']) {
-    const row = buildRow(key);
-    assert.equal(row.hipJointDrop, undefined, key);
-    assert.equal(row.torsoDepthMul, undefined, key);
-  }
+  const W = buildRow('wanderer');
+  assert.equal(W.hipJointDrop, undefined);
+  assert.equal(W.torsoDepthMul, undefined);
 });
 
-test('顔確認モード: 試作の行は組み立ての間だけ差し替えて戻す。影の旅人には使わない', () => {
+/* ---- Phase 2: 4 職共通の 5.0 頭身 ---- */
+test('Phase 2: BUILD の 4 職の行は makeBodyStandardRow(職) の値そのもの(5.0 頭身の共通基準)', () => {
+  assert.equal(BODY_STANDARD_KEY, '5.0');
+  assert.deepEqual(BODY_CLASS_KEYS, ['warrior', 'mage', 'archer', 'rogue']);
+  for (const k of BODY_CLASS_KEYS) {
+    const row = buildRow(k), std = makeBodyStandardRow(k);
+    assert.deepEqual(row, std, k);
+    assert.deepEqual(bodyRowProblems(row), [], k);
+    const m = bodyMetrics(row);
+    assert.ok(Math.abs(m.heads - 5.0) < 0.002, `${k} 頭身 ${m.heads}`);
+    assert.ok(m.hipJointBelowBelt > 0.15, `${k} 股関節はベルトより下(骨盤の中)`);
+    assert.ok(m.hipJoint > m.crotch + 0.05, `${k} 股関節は股下より上`);
+    assert.ok(Math.abs(row.hipY - row.pelvisDrop - row.pelvisH / 2 - m.crotch) < 1e-9, '骨盤の下端 = 股下');
+  }
+  // 剣士 = Phase 1 の 5.0 頭身の案(股下 43%)そのもの
+  assert.deepEqual(makeBodyStandardRow('warrior'), makeBodyProtoRow(WARRIOR, BODY_PROTO_SPECS['5.0']));
+  assert.ok(Math.abs(bodyMetrics(buildRow('warrior')).crotchFrac - 0.43) < 0.001);
+});
+
+test('Phase 2: 職の個性を保つ(身長・動きの係数・幅の順序・旧の行での剣士との脚と腕の差)', () => {
+  const legacyCrotch = B => bodyMetrics(B).crotchFrac;
+  const armFrac = B => (B.upperLen + B.foreLen) / B.stature;
+  for (const k of BODY_CLASS_KEYS) {
+    const row = buildRow(k), old = BODY_LEGACY_475[k];
+    assert.equal(row.stature, old.stature, `${k} 身長`);
+    for (const key of [...MOTION_KEYS, 'stanceW']) assert.equal(row[key], old[key], `${k} ${key}`);
+    // 股下の割合: 旧の行での剣士との差を保つ(弓師は脚が長め、盗賊・魔法使いは剣士に近い)
+    const dNew = bodyMetrics(row).crotchFrac - bodyMetrics(buildRow('warrior')).crotchFrac;
+    const dOld = legacyCrotch(old) - legacyCrotch(WARRIOR);
+    assert.ok(Math.abs(dNew - dOld) < 0.001, `${k} 股下の差 ${dNew} / ${dOld}`);
+    // 腕の長さの割合: 旧の行での剣士との比を保つ
+    const rNew = armFrac(row) / armFrac(buildRow('warrior')), rOld = armFrac(old) / armFrac(WARRIOR);
+    assert.ok(Math.abs(rNew - rOld) < 0.002, `${k} 腕の比 ${rNew} / ${rOld}`);
+  }
+  // 体格の順序(剣士が一番しっかり、魔法使いが一番細い)は旧のまま
+  const R = Object.fromEntries(BODY_CLASS_KEYS.map(k => [k, buildRow(k)]));
+  assert.ok(R.warrior.chest > R.rogue.chest && R.rogue.chest > R.archer.chest && R.archer.chest > R.mage.chest);
+  assert.ok(R.warrior.thigh > R.mage.thigh && R.warrior.upper > R.mage.upper);
+  assert.ok(bodyMetrics(R.archer).crotchFrac > bodyMetrics(R.warrior).crotchFrac, '弓師は脚が長め');
+});
+
+test('Phase 2-C: 衣装の装着位置の基準(bodyAnchors)。床からの絶対値で衣装を置かない', () => {
+  assert.match(player, /function bodyAnchors\(B\)\{/);
+  for (const name of ['head', 'neck', 'shoulder', 'chest', 'abdomen', 'belt', 'hipJoint', 'crotch', 'knee', 'ankle', 'sole'])
+    assert.match(player, new RegExp(`\\b${name}\\b`), name);
+  assert.match(player, /playerMixerParts\.anchors = A;/);
+  assert.ok(!/position\.set\([^,]+, 0\.(72|86|7), 0\.02\)/.test(player), '盗賊の腰の装備は床からの絶対値で置かない');
+});
+
+test('顔確認モード: 比較の行は組み立ての間だけ差し替えて戻す。影の旅人には使わない', () => {
   assert.match(preview, /savedRow = BUILD\[bk\];/);
   assert.match(preview, /if\(savedRow\) BUILD\[bk\] = savedRow;/);
   assert.ok(!/BUILD\.wanderer/.test(preview), '影の旅人の行に触れない');

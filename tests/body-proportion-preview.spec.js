@@ -1,6 +1,6 @@
 // @ts-check
-/* 体型(頭身)の比較プロトタイプ(CHARACTER-BODY-001 Phase 1。?dev=1 の顔確認モードだけ)。
-     ・現行 / 4.5 / 5.0 / 5.5 頭身を切り替えられ、組み立てた姿の BUILD がその案の行になる(身長は同じ・頭の大きさで頭身)
+/* 体型(頭身)の比較(CHARACTER-BODY-001。?dev=1 の顔確認モードだけ)。Phase 2 で 5.0 頭身を採用(ゲームの BUILD)。
+     ・旧 4.75 / 4.5 / 5.0(採用 = ゲームの BUILD)/ 5.5 頭身を切り替えられ、組み立てた姿の BUILD がその行になる(身長は同じ・頭の大きさで頭身)
      ・股関節のピボットが骨盤の中(ベルトより下)へ下がり、足の裏は床のまま
      ・ゲームの BUILD(剣士・弓師・影の旅人)は開く前と同じ値・同じオブジェクトのまま
      ・姿勢: A ポーズ / 待機 / 踏み込み / ひねり / 跳躍(ゲームのクリップから選ぶ)。A ポーズは武器を出さない
@@ -68,17 +68,23 @@ test.describe('体型の比較プロトタイプ(CHARACTER-BODY-001 Phase 1)', (
       const r = await b.boundingBox();
       expect(r && r.x >= 0 && r.x + r.width <= 390 && r.y + r.height <= 844).toBe(true);
     }
-    await expect(page.locator('#face-preview [data-fp-body]')).toHaveText(['現行', '4.5', '5.0', '5.5']);
+    await expect(page.locator('#face-preview [data-fp-body]')).toHaveText(['旧4.75', '4.5', '5.0採用', '5.5']);
 
-    // 現行: ゲームの剣士の行そのもの(股関節はベルトの 0.03 上)
-    await page.click('#face-preview [data-fp-body="current"]');
+    // 旧 4.75: Phase 2 の前の剣士の行(股関節はベルトの 0.03 上)
+    await page.click('#face-preview [data-fp-body="legacy"]');
     let f = await figInfo(page);
     expect(f.headR).toBe(0.2674);
     expect(f.drop).toBe(0);
     expect(f.hipJointY).toBeCloseTo(f.hipY + 0.03, 4);
     expect(f.info).toContain('4.75頭身');
+    // 5.0 採用: ゲームの剣士の行そのもの(Phase 2)
+    await page.click('#face-preview [data-fp-body="current"]');
+    f = await figInfo(page);
+    expect(f.headR).toBe(0.254);
+    expect(f.drop).toBe(0.2);
+    expect(await page.evaluate(() => { const fp = /** @type {any} */ (window).__facePreview; return fp.fig.parts.build === /** @type {any} */ (window).__game.BUILD.warrior; })).toBe(true);
 
-    for (const [key, heads] of [['4.5', 4.5], ['5.0', 5.0], ['5.5', 5.5]]) {
+    for (const [key, heads] of [['4.5', 4.5], ['current', 5.0], ['5.5', 5.5]]) {
       await page.click(`#face-preview [data-fp-body="${key}"]`);
       f = await figInfo(page);
       expect(f.heads, `${key} の頭身`).toBeCloseTo(/** @type {number} */ (heads), 2);
@@ -117,7 +123,7 @@ test.describe('体型の比較プロトタイプ(CHARACTER-BODY-001 Phase 1)', (
     await page.click('#face-preview [data-fp-toggle="lineup"]');
     f = await figInfo(page);
     expect(f.figs).toBe(4);
-    expect(f.bodyKeys).toEqual(['current', '4.5', '5.0', '5.5']);
+    expect(f.bodyKeys).toEqual(['legacy', '4.5', 'current', '5.5']);
     const lineup = () => page.evaluate(() => { const fp = /** @type {any} */ (window).__facePreview;
       return { heads: fp.figs.map(x => +(x.parts.build.stature / (2 * x.parts.build.headR)).toFixed(2)), rot: fp.figs.map(x => +x.group.rotation.y.toFixed(3)), xs: fp.figs.map(x => +x.group.position.x.toFixed(2)) }; });
     let L = await lineup();
@@ -166,11 +172,28 @@ test.describe('体型の比較プロトタイプ(CHARACTER-BODY-001 Phase 1)', (
 
     // 弓師でも同じ案で組み立てられる(身長は弓師の行のまま)
     await page.locator('#face-preview [data-fp-job="archer"]').click();
-    await page.click('#face-preview [data-fp-body="5.0"]');
+    await page.click('#face-preview [data-fp-body="current"]');
     f = await figInfo(page);
     expect(f.stature).toBe(2.40);
     expect(f.heads).toBeCloseTo(5.0, 2);
     expect(Math.abs(f.footMin)).toBeLessThan(0.02);
+    // Phase 2: 4 職(と上位職)のゲームの姿が 5.0 頭身・股関節は骨盤の中・足の裏は床
+    for (const job of ['warrior', 'battleKnight', 'mage', 'archmage', 'archer', 'hawkEye', 'rogue', 'berserker']) {
+      await page.locator(`#face-preview [data-fp-job="${job}"]`).click();
+      f = await figInfo(page);
+      expect(f.heads, `${job} 5.0 頭身`).toBeCloseTo(5.0, 2);
+      expect(f.drop, `${job} 股関節を骨盤の中へ`).toBeGreaterThan(0.15);
+      expect(Math.abs(f.footMin), `${job} 足の裏は床`).toBeLessThan(0.02);
+    }
+    // 盗賊の腰のナイフ・ポーチ(Phase 2-C): ベルトと股下の間(太腿の中ほどに浮かない)
+    await page.locator('#face-preview [data-fp-job="rogue"]').click();
+    const belt = await page.evaluate(() => { const fp = /** @type {any} */ (window).__facePreview, P = fp.fig.parts, A = P.anchors;
+      const V = fp.camera.position.constructor, out = [];
+      fp.fig.group.traverse(n => { if (n.isMesh && n.geometry && n.geometry.type === 'BoxGeometry' && n.parent === P.waist
+        && (n.geometry.parameters.height === 0.22 || n.geometry.parameters.height === 0.16)) out.push(n.getWorldPosition(new V()).y); });
+      return { ys: out, belt: A.belt, crotch: A.crotch, knee: A.knee }; });
+    expect(belt.ys.length).toBe(2);
+    belt.ys.forEach(y => { expect(y).toBeLessThan(belt.belt); expect(y).toBeGreaterThan(belt.crotch - 0.05); });
     await page.screenshot({ path: test.info().outputPath('body-proportion-390x844.png') });
 
     // 閉じる → ゲームのシーン・プレイヤー・BUILD は開く前のまま(同じオブジェクト)
@@ -191,7 +214,7 @@ test.describe('体型の比較プロトタイプ(CHARACTER-BODY-001 Phase 1)', (
       await openGame(page);
       await page.click('#open-face-preview-btn');
       const w0 = (await page.locator('#face-preview .fp-stage').boundingBox())?.width || 0;
-      await page.click('#face-preview [data-fp-body="5.0"]');
+      await page.click('#face-preview [data-fp-body="current"]');
       await expect(page.locator('#face-preview .fp-body-info')).toContainText('5.00頭身');
       const w1 = (await page.locator('#face-preview .fp-stage').boundingBox())?.width || 0;
       expect(w0).toBeGreaterThan(844 * 0.5);

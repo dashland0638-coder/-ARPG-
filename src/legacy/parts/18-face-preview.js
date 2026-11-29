@@ -17,7 +17,7 @@
      (applyJobPromotionVisual は _jobDecorLastFacing も null にするが、ゲームの旋回の検出が 1 フレーム止まるだけ)、
      ゲームのシーンへ足された部品は確認用のシーンへ移す。影の旅人は対象外(8 職に含めない)。
      本番の URL では入口も出さない(DEV_UI)。
-     体型の比較(CHARACTER-BODY-001 Phase 1、Gate 2 の Human の選択のための試作): 現行 / 4.5 / 5.0 / 5.5 頭身。
+     体型の比較(CHARACTER-BODY-001。Phase 1 の比較 → Phase 2 で 5.0 を採用): 旧 4.75 / 4.5 / 5.0(採用 = ゲームの BUILD)/ 5.5 頭身。
        組み立ての間だけ BUILD[基礎職] を core/body-proportion.js の行へ差し替えて戻す(ゲームの BUILD は変わらない。
        影の旅人は 8 職に含めないので差し替わらない)。姿勢 = 組み立てたまま / A ポーズ / 待機(STANCE)/ 踏み込み・
        ひねり・跳躍(その職の CLIPS から機械的に選んだ 1 フレーム。新しいモーションは作らない)。「並べる」で 4 体を横に並べる */
@@ -31,7 +31,17 @@
   ];
   const FACE_PREVIEW_CLASSES = ['warrior', 'mage', 'archer', 'rogue'];
   let facePreview = null;   // 開いている間だけ { overlay, renderer, scene, camera, fig, ... }
-  const FACE_PREVIEW_BODIES = [{ key:'current', label:'現行' }, ...BODY_PROTO_KEYS.map(k => ({ key:k, label:k }))];
+  // 'current' = ゲームの BUILD(Phase 2 の 5.0 頭身)。'legacy' = 旧 4.75 頭身の行。4.5 / 5.5 は旧の行から作る比較の案
+  const FACE_PREVIEW_BODIES = [
+    { key:'legacy', label:'旧4.75' }, { key:'4.5', label:'4.5' }, { key:'current', label:'5.0採用' }, { key:'5.5', label:'5.5' },
+  ];
+  function facePreviewBodyRow(classKey, bodyKey){
+    const legacy = BODY_LEGACY_475[classKey];
+    if(!legacy || bodyKey === 'current') return null;
+    if(bodyKey === 'legacy') return Object.assign({}, legacy);
+    if(!BODY_PROTO_SPECS[bodyKey] || bodyKey === BODY_STANDARD_KEY) return null;
+    return makeBodyProtoRow(legacy, BODY_PROTO_SPECS[bodyKey], BODY_LEGACY_475.warrior);
+  }
   const FACE_PREVIEW_POSES = [
     { key:'rest',  label:'組立のまま' },
     { key:'apose', label:'Aポーズ' },
@@ -67,10 +77,10 @@
     try{
       // 体型の比較: 組み立ての間だけ BUILD[基礎職] を試作の行へ。本物の行の整合は先に確かめる
       // (checkBuild はキーごとに 1 回なので、試作の行で本物のキーに印を付けない)
-      if(bodyKey && bodyKey !== 'current' && BODY_PROTO_SPECS[bodyKey] && BUILD[bk]){
+      const row = bodyKey ? facePreviewBodyRow(bk, bodyKey) : null;
+      if(row && BUILD[bk]){
         checkBuild(bk, BUILD[bk]);
         savedRow = BUILD[bk];
-        const row = makeBodyProtoRow(savedRow, BODY_PROTO_SPECS[bodyKey]);
         checkBuild(`${bk}@${bodyKey}`, row);
         BUILD[bk] = row;
       }
@@ -512,7 +522,8 @@
       head = `並べる(左から) ${ms.map(m => m.heads.toFixed(2)).join(' / ')}頭身・股下 ${ms.map(m => Math.round(m.crotchFrac*100)).join(' / ')}%`;
     } else {
       const m = bodyMetrics(fp.fig.parts.build || BUILD.warrior);
-      head = `${fp.body === 'current' ? '体型 現行' : `体型 ${fp.body}`} ${m.heads.toFixed(2)}頭身・股下${Math.round(m.crotchFrac*100)}%`;
+      const bd = FACE_PREVIEW_BODIES.find(b => b.key === fp.body);
+      head = `体型 ${bd ? bd.label : fp.body} ${m.heads.toFixed(2)}頭身・股下${Math.round(m.crotchFrac*100)}%`;
     }
     return head
       + (fp.pose !== 'rest' ? ` / ${pose ? pose.label : fp.pose}${fp.fig.poseSource && fp.fig.poseSource !== fp.pose ? `(${fp.fig.poseSource})` : ''}` : '')
