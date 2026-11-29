@@ -792,25 +792,20 @@
      ローポリの可愛い顔から、骨格・顔面の凹凸・自然な横顔を持つスタイライズド・リアリズムへ。顔の立体
      (眉骨・眼窩・鼻筋と鼻先・鼻翼と鼻下・頬骨と頬・口元・顎)はメッシュの形で作り、テクスチャ・陰影に頼らない。
      作り方(O1 の延長):
-       ・土台 … HEAD_SECTIONS_V2 と同じ「前後で深さと丸みが違う超楕円」の頭蓋(HEAD_V3_BASE)。後頭部・側頭部・
-         帽子の下(0.66 より上)は V2 と同じ形
+       ・土台 … HEAD_SECTIONS_V2 の幅・深さ・丸み・頬の値をそのまま使う頭蓋(HEAD_V3_BASE)。正面の輪郭・67.5° より
+         後ろの点・帽子の下(0.72 より上)は V2 と同じ形(眉骨だけ 0.66〜0.70 の前側にかかる)
        ・顔の起伏 … 土台の点に、顔の前側だけで効く連続した「骨格の場」(headV3FaceField: 眉骨・眼窩・鼻筋・鼻先・
          鼻翼・上唇・下唇・顎の窪み・顎先・頬骨・頬)を足す。どの角度・高さでも計算できる関数なので、点の密度に依らない
        ・点の密度 … 顔の前側だけ細かく(中心線の近くほど細かい角度 HEAD_V3_DEGS)、顔の高さだけ段を細かく
          (HEAD_V3_YFRACS)。横・後ろの角度(67.5° 以降)は V2 と同じ
      案(HEAD_V3_VARIANTS): A = 標準、B = 骨格を強めに。顔確認モード(?dev=1)で比較する。ゲームは A */
-  const HEAD_V3_BASE = {
-    chinBase:  { yFrac:0.00, widthMul:0.40, frontMul:0.36, backMul:0.30, nf:2.0, nb:2.0 },
-    chin:      { yFrac:0.08, widthMul:0.60, frontMul:0.56, backMul:0.52, nf:2.2, nb:2.0 },
-    jaw:       { yFrac:0.18, widthMul:0.86, frontMul:0.68, backMul:0.70, nf:2.4, nb:2.1 },
-    mouth:     { yFrac:0.30, widthMul:0.99, frontMul:0.74, backMul:0.84, nf:2.4, nb:2.1 },
-    noseBase:  { yFrac:0.42, widthMul:1.05, frontMul:0.76, backMul:0.92, nf:2.3, nb:2.1 },
-    eye:       { yFrac:0.54, widthMul:1.06, frontMul:0.76, backMul:0.95, nf:2.3, nb:2.1 },
-    brow:      { yFrac:0.66, widthMul:1.00, frontMul:0.74, backMul:0.93, nf:2.2, nb:2.1 },
-    forehead:  { yFrac:0.78, widthMul:0.88, frontMul:0.64, backMul:0.84, nf:2.1, nb:2.1 },
-    upperHead: { yFrac:0.89, widthMul:0.70, frontMul:0.46, backMul:0.64, nf:2.0, nb:2.0 },
-    crown:     { yFrac:1.00, widthMul:0.34, frontMul:0.18, backMul:0.26, nf:2.0, nb:2.0 },
-  };
+  /* 土台は T-2R-3 の前の版(HEAD_SECTIONS_V2)の幅・深さ・丸み・頬(cheek)の値をそのまま使う(Review M-2: 正面の輪郭・
+     67.5° より後ろの点を前の版と同じにする。顔の中心線(center)と眼窩(socket)だけは骨格の場で作り直すので使わない) */
+  const HEAD_V3_BASE = (()=>{
+    const out = {};
+    Object.entries(HEAD_SECTIONS_V2).forEach(([k, r])=>{ out[k] = { yFrac:r.yFrac, widthMul:r.widthMul, frontMul:r.frontMul, backMul:r.backMul, nf:r.nf, nb:r.nb, cheek:r.cheek }; });
+    return out;
+  })();
   // 顔の高さ(0.10〜0.60)は細かく。鼻先〜鼻の下(0.385〜0.45)は特に細かい
   const HEAD_V3_YFRACS = [0.00, 0.10, 0.18, 0.22, 0.255, 0.285, 0.315, 0.345, 0.37, 0.385, 0.40, 0.415,
     0.43, 0.45, 0.48, 0.52, 0.56, 0.60, 0.66, 0.72, 0.78, 0.89, 1.00];
@@ -819,16 +814,16 @@
   const HEAD_V3_DEGS = (()=>{ const a = [...HEAD_V3_DEGS_HALF]; for(let i=HEAD_V3_DEGS_HALF.length-2;i>=1;i--) a.push(360 - HEAD_V3_DEGS_HALF[i]); return a; })();
   /* 骨格の場の強さ(headR 比)。A = 標準、B = 骨格を強めに */
   const HEAD_V3_VARIANTS = {
-    A: { brow:0.040, socket:0.065, bridge:0.095, tip:0.035, alar:0.026, upperLip:0.032, lowerLip:0.026, sulcus:0.020, chin:0.040, cheekbone:0.050, cheek:0.020 },
-    B: { brow:0.055, socket:0.085, bridge:0.120, tip:0.040, alar:0.032, upperLip:0.036, lowerLip:0.030, sulcus:0.028, chin:0.050, cheekbone:0.068, cheek:0.016 },
+    A: { brow:0.040, socket:0.065, bridge:0.095, tip:0.035, alar:0.026, upperLip:0.032, lowerLip:0.026, sulcus:0.020, chin:0.075, cheekbone:0.050, cheek:0.020 },
+    B: { brow:0.055, socket:0.085, bridge:0.120, tip:0.040, alar:0.032, upperLip:0.036, lowerLip:0.030, sulcus:0.028, chin:0.090, cheekbone:0.068, cheek:0.016 },
   };
   let headV3Variant = 'A';   // 顔確認モードが案を切り替えるときだけ一時的に変える(ゲームは A)
   const gauss = a => Math.exp(-a*a);
   const smooth01 = t => { t = Math.max(0, Math.min(1, t)); return t*t*(3 - 2*t); };
   /* 骨格の場: 土台の点(角度 deg = 0〜180、横位置 xs = |x|/headR、高さ y = yFrac)に足す量。
-     dz … 前(+Z)へ、dr … その点の向き(外)へ。顔の前側(〜75°)だけで効く */
+     dz … 前(+Z)へ、dr … その点の向き(外)へ。顔の前側(〜67.5°)だけで効く */
   function headV3FaceField(deg, xs, y, V){
-    const front = 1 - smooth01((deg - 52)/23);           // 52° まで 1、75° で 0
+    const front = 1 - smooth01((deg - 45)/22.5);         // 45° まで 1、67.5° で 0(67.5° より後ろの点は前の版と同じ)
     if(front <= 0) return { dz:0, dr:0 };
     let dz = 0, dr = 0;
     // 眉骨: 目の上の横の張り(眉間も少し)
@@ -852,7 +847,7 @@
     dz += V.upperLip*gauss(xs/0.18)*gauss((y - 0.305)/0.045);
     dz += V.lowerLip*gauss(xs/0.15)*gauss((y - 0.255)/0.032);
     dz -= V.sulcus*gauss(xs/0.22)*gauss((y - 0.205)/0.035);
-    dz += V.chin*gauss(xs/0.17)*gauss((y - 0.115)/0.045);
+    dz += V.chin*gauss(xs/0.19)*gauss((y - 0.12)/0.055);   // 顎先(適度にシャープ。下唇より少し後ろまで出す: Review S-1)
     // 頬骨(目の外下)と頬
     dr += V.cheekbone*gauss((deg - 50)/13)*gauss((y - 0.47)/0.06);
     dr += V.cheek*gauss((deg - 38)/16)*gauss((y - 0.33)/0.07);
@@ -870,6 +865,8 @@
       let x = hw*sgnPow(sn, e);
       let z = (front ? hf : hb)*sgnPow(cs, e);
       const deg = degFull > 180 ? 360 - degFull : degFull;
+      // 前の版の頬の押し出し(土台の一部。67.5° の点にも 0.45 倍で効くので、横の点が前の版と同じになる)
+      if(r.cheek){ const wc = headV2Weights(deg, r).cheek; if(wc){ const len = Math.hypot(x, z) || 1; x += x/len*W*r.cheek*wc; z += z/len*W*r.cheek*wc; } }
       const f = headV3FaceField(deg, Math.abs(x)/W, r.yFrac, V);
       if(f.dr){ const len = Math.hypot(x, z) || 1; x += x/len*W*f.dr; z += z/len*W*f.dr; }
       z += W*f.dz;
