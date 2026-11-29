@@ -9,7 +9,7 @@ Analysis: .ai/reports/CHARACTER-BODY-001-analysis.md（branch `claude/character-
 | ID | Summary | Status | Approval | Analysis |
 | --- | --- | --- | --- | --- |
 | P0 | 現行構造の調査（モデル・リグ・モーション・依存・テスト） | DONE | [x] | ../reports/CHARACTER-BODY-001-analysis.md |
-| P1 | 体型（4.5 / 5.0 / 5.5 頭身）の比較プロトタイプ（?dev=1 の顔確認モード） | REVIEWING | [x] | ../reports/CHARACTER-BODY-001-analysis.md |
+| P1 | 体型（4.5 / 5.0 / 5.5 頭身）の比較プロトタイプ（?dev=1 の顔確認モード） | DONE | [x] | ../reports/CHARACTER-BODY-001-analysis.md |
 | P2 | 共通骨格・リグの本格構築 | BLOCKED | [ ] | （Gate 2 の Human の体型の選択の後） |
 
 ### P0 Approval
@@ -106,17 +106,17 @@ None（Gate 2 の体型の選択は依頼どおり Human の判断。最終報�
 
 ## Autonomy Metrics
 （完了処理で記入。`../AGENTS.md` §22。推測で埋めない）
-- Human Escalation Count:
-- Human Decision Count:
-- Auto Fix Count:
-- Reviewer Round Count:
-- Test Retry Count:
-- PR Created:
+- Human Escalation Count: 0
+- Human Decision Count: 0（Gate 2 の体型の選択はこれから。依頼どおりの停止点で、Escalation ではない）
+- Auto Fix Count: 1（Review Round 1 の Minor 5 件をまとめて修正）
+- Reviewer Round Count: 2
+- Test Retry Count: 1（作業環境の再起動で関連 E2E が途中で止まり、残りを再実行）
+- PR Created: Yes（#150、base `claude/character-vis-002-t2`）
 
 ## Implementation Result (P1)
 
 ### Changed Files
-- 新規: `src/core/body-proportion.js`、`tests/unit/body-proportion.test.js`、`tests/body-proportion-preview.spec.js`、`.ai/reports/CHARACTER-BODY-001-analysis.md`、`.ai/tasks/CHARACTER-BODY-001.md`
+- 新規: `.ai/reports/CHARACTER-BODY-001-assets/`（比較画像 7 枚）、`src/core/body-proportion.js`、`tests/unit/body-proportion.test.js`、`tests/body-proportion-preview.spec.js`、`.ai/reports/CHARACTER-BODY-001-analysis.md`、`.ai/tasks/CHARACTER-BODY-001.md`
 - 変更: `src/legacy/concat-plugin.js`（import 1 行）、`src/legacy/parts/06-player-enemy.js`（`hipJointY`・`torsoDepthMul`・`markBodyCore`・`checkBuild` の式。既存の行は同じ値）、`src/legacy/parts/18-face-preview.js`、`src/styles/main.css`
 
 ### Test Report
@@ -132,3 +132,5 @@ None（Gate 2 の体型の選択は依頼どおり Human の判断。最終報�
 | 2026-11-29 | P0 | ANALYZING → DONE | Orchestrator | Phase 0 の報告 |
 | 2026-11-29 | P1 | APPROVED → IMPLEMENTING → TESTING | Implementer / Tester | プロトタイプ・unit・E2E（86b1908） |
 | 2026-11-29 | P1 | TESTING → REVIEWING | Reviewer | Round 1/3: PASS（Blocker / Major 0）。Minor 5（全身ワイヤーの複製の解放・上位職の装飾が並ばない・横画面の情報行・unit が 2 職だけ・Analysis 行の書式）→ Auto Fix |
+| 2026-11-29 | P1 | REVIEWING | Reviewer | Round 2/3: PASS（Nit 3） |
+| 2026-11-29 | P1 | REVIEWING → DONE | Orchestrator | PR #150（https://github.com/dashland0638-coder/-ARPG-/pull/150）。Gate 2: Human の体型の選択を待つ。P2 は未着手 |
