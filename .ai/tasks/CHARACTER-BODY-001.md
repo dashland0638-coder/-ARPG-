@@ -11,6 +11,7 @@ Analysis: .ai/reports/CHARACTER-BODY-001-analysis.md（branch `claude/character-
 | P0 | 現行構造の調査（モデル・リグ・モーション・依存・テスト） | DONE | [x] | ../reports/CHARACTER-BODY-001-analysis.md |
 | P1 | 体型（4.5 / 5.0 / 5.5 頭身）の比較プロトタイプ（?dev=1 の顔確認モード） | DONE | [x] | ../reports/CHARACTER-BODY-001-analysis.md |
 | P2 | 5.0 頭身・4 職共通の骨格の正式化（2-A〜2-F） | DONE | [x] | ../reports/CHARACTER-BODY-001-P2-analysis.md（branch `claude/character-body-001` @ `cdb1eb4e51e68e37a1b4e3501bc77e23493a3c68`、blob `b87d987384c7cb4610d149db5690ec376643bb8b`） |
+| ANKLE | 足首の関節と足首の角度の規則（A。4 職、影の旅人は対象外） | REVIEWING | [x] | ../reports/CHARACTER-BODY-001-ANKLE-analysis.md（branch `claude/character-body-001` @ `6bd26b32aba61f76ceefe0b44618732f2f60f102`、blob `c25ac6ea8377d9a791ecd4489e6c1abbbe6ba101`） |
 
 ### P0 Approval
 - [x] Approved
@@ -41,6 +42,16 @@ Implementation (P1): ALLOWED
 - Persistence: 許可（branch: `claude/character-body-001`、PR #150 を更新）
 
 Implementation (P2): ALLOWED
+
+### ANKLE Approval
+- [x] Approved
+- Approval type: Human Approval（2026-11-30「足首関節（A）実装を承認」。設計提案 `.ai/reports/CHARACTER-BODY-001-ankle-proposal.md`）
+- Escalation Check: None（角度と高さの上限の矛盾は既存のクリップでは起きない。起きた場合の方法は Analysis §1 で報告）
+- Approved by / date / where: Human（依頼文）/ 2026-11-30 / Claude Code セッション。記入: Planner（Agent）
+- Scope of approval: 4 職の足首のピボットと足首の角度の規則（かかとの浮きの上限 10cm、常に上限まで上げない）。B（接地の補正）・C（Full IK）は実装しない。影の旅人・体型・顔・衣装・判定・時間・移動量・モーションの意図は変えない。比較プレビューを保つ
+- Persistence: 許可（branch: `claude/character-body-001`、PR #150 を更新）
+
+Implementation (ANKLE): ALLOWED
 
 ## Goal
 キャラクターの骨格・体型・モーションを再設計する。Phase 0（現行構造の調査）と Phase 1（体型の比較プロトタイプ）の後、Gate 2 で Human が 5.0 頭身を採用（DEC-040）。Phase 2 で 4 職共通の体型・骨格の基盤を作る（可愛らしさと自然なアクション体型の両立）。
@@ -157,6 +168,17 @@ None（Gate 2 の体型の選択は依頼どおり Human の判断。最終報�
 - それ以前: 全 E2E の最初の 47 件 pass（この環境では全 438 件に数時間かかるため中止し、全体は PR の CI で確認）。背中の収納の修正の後 weapon-stow + head-hair-penetration 11 件 pass。`body-standard-stow` は旧の値（戦騎士 0.42）で落ちることを確認（−0.009 m）
 - Review: Round 1 PASS（Minor 2: 背中の収納の記述 → 実測で戦騎士の大剣が髪の殻に入ることを確認して修正、Implementation Result）。Round 2 PASS（コード。Handoff: Analysis の新版の persist・push・本節 → 対応）
 
+## Implementation Result (ANKLE)
+
+### Changed Files
+- 新規: `src/core/foot-pose.js`、`tests/unit/foot-pose.test.js`、`tests/foot-ankle.spec.js`、`.ai/reports/CHARACTER-BODY-001-ANKLE-analysis.md`、`.ai/reports/CHARACTER-BODY-001-ground-contact-proposal.md`（B の設計提案）、`.ai/reports/CHARACTER-BODY-001-assets/ankle-*.jpg`
+- 変更: `src/legacy/parts/06-player-enemy.js`（足首のピボット・足の裏の長さ）、`src/legacy/parts/13-update-loop.js`（`updateFootPose`・呼ぶ所）、`src/legacy/parts/18-face-preview.js`（同じ規則・「足首off」）、`src/legacy/concat-plugin.js`
+
+### Test Report
+- Build 成功。Unit 2358（pass 2357・fail 0・skip 1 は既存）
+- 計測（4 職の主要なクリップの全キーフレーム、接地）: かかと ≤ 0.100 m（旧 0.237）・前足のつま先 ≤ 0.013 m（旧 0.129）・背屈 ≤ 28°・底屈 ≤ 23°。残り: `drop` による沈み 46 フレーム（最深 −0.265 m）→ B の設計提案
+- E2E: `foot-ankle` 2 pass。関連 28 spec は実行中（結果は Status History に追記）
+
 ## Status History
 | Date | Target | From → To | By | Note |
 | --- | --- | --- | --- | --- |
@@ -172,3 +194,5 @@ None（Gate 2 の体型の選択は依頼どおり Human の判断。最終報�
 | 2026-11-29 | P2 | REVIEWING → DONE | Orchestrator | PR #150 を更新（Phase 2）。CI の全 E2E は実行中（約 3.5 時間）。main への merge は Human の判断 |
 | 2026-11-29 | P2 | DONE | Human | 実装方針と 5.0 頭身の共通骨格を承認（最終の外観の承認は iPhone 実機の確認の後）。体型は変えず比較プレビューを維持。足首は設計提案だけ（実装しない）。PR #149 / #150 は merge しない |
 | 2026-11-29 | P2 | DONE | Orchestrator | CI（`8ecce16`）: 441 pass / 1 fail（mansion-enemies の猟犬の溜め。遅い CI での観察の打ち切り = テストのコメントにある既知の事象、ローカル 3/3 pass、体型に依存しない）→ 失敗したジョブを再実行。足首・接地の設計提案 `.ai/reports/CHARACTER-BODY-001-ankle-proposal.md`（「後ろ足のつま先が浮く」の記述を実測で訂正）|
+| 2026-11-30 | Task | — | Orchestrator | CI（`a07d219`、全 E2E）: success |
+| 2026-11-30 | ANKLE | APPROVED → IMPLEMENTING → TESTING → REVIEWING | Implementer / Tester | `5fab79a`。Analysis `6bd26b3`。B の再評価 → 必要と判断し設計提案（実装しない） |
