@@ -1,0 +1,250 @@
+{
+ "warrior": {
+  "dress_twist": {
+   "L": {
+    "elbowGap": 0.107,
+    "handGap": 0.463,
+    "abdDeg": 51,
+    "flexDeg": 9,
+    "elbowDeg": 25,
+    "elbowZ": -0.19,
+    "bodyZ": [
+     0.172,
+     0.313
+    ],
+    "handY": 1.598
+   },
+   "R": {
+    "elbowGap": -0.51,
+    "handGap": -0.694,
+    "abdDeg": -42,
+    "flexDeg": -13,
+    "elbowDeg": 33,
+    "elbowZ": 0.29,
+    "bodyZ": [
+     -0.166,
+     0.212
+    ],
+    "handY": 1.455
+   },
+   "waistYawDeg": -85,
+   "src": "warrior.crushSlash[4]"
+  },
+  "bare_twist": {
+   "L": {
+    "elbowGap": 0.277,
+    "handGap": 0.676,
+    "abdDeg": 51,
+    "flexDeg": 9,
+    "elbowDeg": 25,
+    "elbowZ": -0.19,
+    "bodyZ": [
+     null,
+     null
+    ],
+    "handY": 1.598
+   },
+   "R": {
+    "elbowGap": -0.51,
+    "handGap": -0.694,
+    "abdDeg": -42,
+    "flexDeg": -13,
+    "elbowDeg": 33,
+    "elbowZ": 0.29,
+    "bodyZ": [
+     -0.166,
+     -0.072
+    ],
+    "handY": 1.455
+   },
+   "waistYawDeg": -85,
+   "src": "warrior.crushSlash[4]"
+  }
+ },
+ "rogue": {
+  "dress_twist": {
+   "L": {
+    "elbowGap": 0.018,
+    "handGap": 0.234,
+    "abdDeg": 8,
+    "flexDeg": 31,
+    "elbowDeg": 43,
+    "elbowZ": 0.042,
+    "bodyZ": [
+     -0.201,
+     0.209
+    ],
+    "handY": 1.358
+   },
+   "R": {
+    "elbowGap": -0.378,
+    "handGap": -0.824,
+    "abdDeg": -62,
+    "flexDeg": 32,
+    "elbowDeg": 20,
+    "elbowZ": 0.296,
+    "bodyZ": [
+     -0.222,
+     0.265
+    ],
+    "handY": 1.622
+   },
+   "waistYawDeg": -41,
+   "src": "rogue.basic[2]"
+  },
+  "bare_twist": {
+   "L": {
+    "elbowGap": 0.018,
+    "handGap": 0.452,
+    "abdDeg": 8,
+    "flexDeg": 31,
+    "elbowDeg": 43,
+    "elbowZ": 0.042,
+    "bodyZ": [
+     -0.201,
+     0.209
+    ],
+    "handY": 1.358
+   },
+   "R": {
+    "elbowGap": -0.378,
+    "handGap": -0.618,
+    "abdDeg": -62,
+    "flexDeg": 32,
+    "elbowDeg": 20,
+    "elbowZ": 0.296,
+    "bodyZ": [
+     -0.222,
+     0.239
+    ],
+    "handY": 1.622
+   },
+   "waistYawDeg": -41,
+   "src": "rogue.basic[2]"
+  }
+ },
+ "mage": {
+  "dress_twist": {
+   "L": {
+    "elbowGap": -0.055,
+    "handGap": -0.003,
+    "abdDeg": 4,
+    "flexDeg": 68,
+    "elbowDeg": 63,
+    "elbowZ": 0.17,
+    "bodyZ": [
+     -0.269,
+     -0.042
+    ],
+    "handY": 1.9
+   },
+   "R": {
+    "elbowGap": -0.086,
+    "handGap": -0.335,
+    "abdDeg": -38,
+    "flexDeg": 24,
+    "elbowDeg": 83,
+    "elbowZ": 0.184,
+    "bodyZ": [
+     -0.038,
+     0.071
+    ],
+    "handY": 1.76
+   },
+   "waistYawDeg": -32,
+   "src": "mage.spin[1]"
+  },
+  "bare_twist": {
+   "L": {
+    "elbowGap": -0.011,
+    "handGap": 0.015,
+    "abdDeg": 4,
+    "flexDeg": 68,
+    "elbowDeg": 63,
+    "elbowZ": 0.17,
+    "bodyZ": [
+     -0.269,
+     -0.145
+    ],
+    "handY": 1.9
+   },
+   "R": {
+    "elbowGap": -0.086,
+    "handGap": -0.335,
+    "abdDeg": -38,
+    "flexDeg": 24,
+    "elbowDeg": 83,
+    "elbowZ": 0.184,
+    "bodyZ": [
+     null,
+     null
+    ],
+    "handY": 1.76
+   },
+   "waistYawDeg": -32,
+   "src": "mage.spin[1]"
+  }
+ },
+ "archer": {
+  "dress_twist": {
+   "L": {
+    "elbowGap": -0.196,
+    "handGap": -0.845,
+    "abdDeg": -51,
+    "flexDeg": 30,
+    "elbowDeg": 14,
+    "elbowZ": 0.313,
+    "bodyZ": [
+     -0.247,
+     0.194
+    ],
+    "handY": 1.432
+   },
+   "R": {
+    "elbowGap": -0.37,
+    "handGap": -0.287,
+    "abdDeg": -45,
+    "flexDeg": 29,
+    "elbowDeg": 66,
+    "elbowZ": -0.01,
+    "bodyZ": [
+     -0.247,
+     0.256
+    ],
+    "handY": 1.503
+   },
+   "waistYawDeg": 40,
+   "src": "archer.spin[1]"
+  },
+  "bare_twist": {
+   "L": {
+    "elbowGap": -0.158,
+    "handGap": -0.465,
+    "abdDeg": -51,
+    "flexDeg": 30,
+    "elbowDeg": 14,
+    "elbowZ": 0.313,
+    "bodyZ": [
+     null,
+     null
+    ],
+    "handY": 1.432
+   },
+   "R": {
+    "elbowGap": -0.128,
+    "handGap": -0.287,
+    "abdDeg": -45,
+    "flexDeg": 29,
+    "elbowDeg": 66,
+    "elbowZ": -0.01,
+    "bodyZ": [
+     null,
+     null
+    ],
+    "handY": 1.503
+   },
+   "waistYawDeg": 40,
+   "src": "archer.spin[1]"
+  }
+ }
+}

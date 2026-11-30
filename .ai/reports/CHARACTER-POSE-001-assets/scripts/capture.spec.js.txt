@@ -1,0 +1,45 @@
+// 一時ファイル。commit しない(CHARACTER-POSE-001 調査)
+import { test } from '@playwright/test';
+import { openGame } from './helpers.js';
+import fs from 'node:fs';
+const PROBE = `\n;window.__p = {
+  snap(){ const P = playerMixerParts, r = o => [o.rotation.x, o.rotation.y, o.rotation.z];
+    return { waist: r(P.waist), waistPos: [P.waist.position.x, P.waist.position.y, P.waist.position.z], armL: r(P.armL), armR: r(P.armR), elL: P.elbowL.rotation.x, elR: P.elbowR.rotation.x,
+      legL: r(P.legL), legR: r(P.legR), kneeL: P.kneeL.rotation.x, kneeR: P.kneeR.rotation.x, ankL: P.ankleL ? P.ankleL.rotation.x : 0, ankR: P.ankleR ? P.ankleR.rotation.x : 0,
+      head: r(P.headLookPivot), root: [player.rotation.x, player.rotation.z], lift: player.position.y - state.pos.y, scaleY: player.scale.y,
+      grounded: state.grounded, yVel: state.yVel, swinging: !!state.swinging, weapon: state.weapon ? state.weapon.phase : null }; },
+  st(){ return { grounded: state.grounded, yVel: state.yVel, dialog: state.dialogueActive }; },
+};`;
+for (const cls of ['warrior', 'rogue', 'mage', 'archer']) test(`capture ${cls}`, async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.route('**/__legacy-core-concatenated.js*', async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + PROBE }); });
+  await openGame(page);
+  await page.click('#open-testmode-btn');
+  await page.click(`.class-card[data-key="${cls}"]`);
+  await page.click('#testmode-start-btn');
+  await page.waitForFunction(() => !!document.querySelector('#canvas-wrap canvas'), null, { timeout: 20_000 });
+  const snap = () => page.evaluate(() => window.__p.snap());
+  const out = {};
+  await page.waitForTimeout(6000);                     // 非戦闘の休め(Relaxed Idle)へ寄り切る
+  out.relaxed = await snap();
+  // 歩き: 腕の振れが最大の瞬間
+  await page.keyboard.down('KeyW'); await page.waitForTimeout(1200);
+  let best = null;
+  for (let i = 0; i < 25; i++) { await page.waitForTimeout(60); const s = await snap(); const amp = Math.abs(s.armL[0] - out.relaxed.armL[0]); if (!best || amp > best.amp) best = { amp, s }; }
+  out.walk = best.s;
+  await page.keyboard.up('KeyW'); await page.waitForTimeout(1500);
+  // 跳躍: 上昇中(yVel 最大付近)と頂点、着地の直後
+  await page.keyboard.press('Space');
+  let rise = null, apex = null, land = null;
+  for (let i = 0; i < 80; i++) { await page.waitForTimeout(25); const s = await snap();
+    if (!s.grounded && s.yVel > 2 && !rise) rise = s;
+    if (!s.grounded && (!apex || Math.abs(s.yVel) < Math.abs(apex.yVel))) apex = s;
+    if (s.grounded && apex && !land) { land = s; break; } }
+  out.jumpRise = rise; out.jumpApex = apex;
+  await page.waitForTimeout(40); out.landing = await snap();
+  // 戦闘の構え(Combat Idle): 攻撃して振りが終わった後
+  await page.waitForTimeout(1500);
+  await page.keyboard.press('KeyJ'); await page.waitForTimeout(1400);
+  out.combat = await snap();
+  fs.writeFileSync(`${process.env.OUT}/${cls}.json`, JSON.stringify(out));
+});
