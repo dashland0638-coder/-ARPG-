@@ -12,7 +12,7 @@ Analysis: .ai/reports/CHARACTER-BODY-001-analysis.md（branch `claude/character-
 | P1 | 体型（4.5 / 5.0 / 5.5 頭身）の比較プロトタイプ（?dev=1 の顔確認モード） | DONE | [x] | ../reports/CHARACTER-BODY-001-analysis.md |
 | P2 | 5.0 頭身・4 職共通の骨格の正式化（2-A〜2-F） | DONE | [x] | ../reports/CHARACTER-BODY-001-P2-analysis.md（branch `claude/character-body-001` @ `cdb1eb4e51e68e37a1b4e3501bc77e23493a3c68`、blob `b87d987384c7cb4610d149db5690ec376643bb8b`） |
 | ANKLE | 足首の関節と足首の角度の規則（A。4 職、影の旅人は対象外） | DONE | [x] | ../reports/CHARACTER-BODY-001-ANKLE-analysis.md（branch `claude/character-body-001` @ `34840ca8c085f46564697bab93343f4ae335522c`、blob `7a015139c9ced54e43674241df1fdf8d65e43251`） |
-| GROUND | 接地の補正（B。沈んだ足だけ脚の 2 関節 IK、4 職） | REVIEWING | [x] | ../reports/CHARACTER-BODY-001-GROUND-analysis.md（branch `claude/character-body-001` @ `4a64a1e425219d0f908c769993e906ba7e6f6b11`、blob `5efd4e3132f8d7e27d1c4fbdde8ffd4d2c455601`） |
+| GROUND | 接地の補正（B。沈んだ足だけ脚の 2 関節 IK、4 職） | DONE | [x] | ../reports/CHARACTER-BODY-001-GROUND-analysis.md（branch `claude/character-body-001` @ `4a64a1e425219d0f908c769993e906ba7e6f6b11`、blob `5efd4e3132f8d7e27d1c4fbdde8ffd4d2c455601`） |
 
 ### P0 Approval
 - [x] Approved
@@ -211,7 +211,13 @@ None（Gate 2 の体型の選択は依頼どおり Human の判断。最終報�
 ### Test Report
 - Build 成功。Unit 2364（pass 2363・fail 0・skip 1 は既存）
 - 計測: 沈み 最大 −0.268 m → 0（全職・全クリップ）。待機は不変。膝の補正 最大 78°（剣士の崩し斬り）。背屈 最大 61°（かかと 10cm を優先）
-- E2E: `foot-ankle` 7 件・`body-proportion-preview`・`face-preview` pass。関連 30 spec は実行中
+- E2E（Review M-1 の修正の後、`a1bc356`）: 関連 30 spec・140 件 pass（`foot-ankle` の B の 2 件を含む）
+  - 1 回目の実行は、Review の指摘の修正で src を変えるため中止した
+  - 新しい待機の E2E は、修正の前のコードで落ちることを確認した（60/60 補正）
+- Review:
+  - Round 1 FAIL。Major M-1: ゲームの中で、待機の呼吸・上位職の構えの見た目だけの下がりを補正し、膝が屈伸していた
+  - 修正: 見た目だけの下がりは補正しない（Agent の判断。Human 判断事項に (b) を示す）
+  - Round 2 PASS
 
 ## Status History
 | Date | Target | From → To | By | Note |
@@ -232,3 +238,4 @@ None（Gate 2 の体型の選択は依頼どおり Human の判断。最終報�
 | 2026-11-30 | ANKLE | APPROVED → IMPLEMENTING → TESTING → REVIEWING | Implementer / Tester | `5fab79a`。Analysis `6bd26b3`。B の再評価 → 必要と判断し設計提案（実装しない） |
 | 2026-11-30 | ANKLE | REVIEWING → DONE | Orchestrator | Round 2/3 PASS。関連 E2E 134 pass。PR #150 を更新。B は設計提案（`.ai/reports/CHARACTER-BODY-001-ground-contact-proposal.md`）、実装しない |
 | 2026-11-30 | GROUND | APPROVED → IMPLEMENTING → TESTING → REVIEWING | Implementer / Tester | `c26f0ce`。Analysis（B の結果）を persist。接地の始まりのなめらかな帯は、待機の膝を変えるので採らない |
+| 2026-11-30 | GROUND | REVIEWING → DONE | Orchestrator | Round 2/3 PASS。関連 E2E 140 pass。PR #150 を更新。CI の全 E2E は実行中。Human 判断事項: 見た目だけの体の下がり（呼吸・構え）を補正しない (a) / 補正する (b) |
