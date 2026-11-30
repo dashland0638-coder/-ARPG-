@@ -320,7 +320,7 @@
       root, stage, renderer, scene:pscene, camera:new THREE.PerspectiveCamera(30, 1, 0.02, 100),
       label: root.querySelector('.fp-label'), bodyInfo: root.querySelector('.fp-body-info'), fig:null, entry:null,
       view:'front', zoom:'face', diag:'off', hat:true, weapon:false, compare:'new', skull:false, wire:false, flat:false, yawOffset:0, raf:0, drag:null,
-      figs:[], body:'current', pose:'rest', lineup:false, bare:false, bodyWire:false,
+      figs:[], body:'current', pose:'rest', lineup:false, bare:false, bodyWire:false, noAnkle:false,
       lights:{ hemi, key, rim }, floor,
     };
     const jobs = facePreviewJobs();
@@ -363,6 +363,13 @@
       b.addEventListener('click', ()=>{ fp.pose = ps.key; refreshFacePreviewButtons(fp); setFacePreviewEntry(fp, fp.entry); });
       poseRow.appendChild(b);
     });
+    // 足首の規則を外して比べる(CHARACTER-BODY-001 A。ゲームには関係しない)
+    {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'fp-btn'; b.dataset.fpToggle = 'noAnkle'; b.textContent = '足首off';
+      b.addEventListener('click', ()=>{ fp.noAnkle = !fp.noAnkle; refreshFacePreviewButtons(fp); setFacePreviewEntry(fp, fp.entry); });
+      poseRow.appendChild(b);
+    }
     root.querySelectorAll('[data-fp-zoom]').forEach(b => b.addEventListener('click', ()=>{
       fp.zoom = b.dataset.fpZoom; refreshFacePreviewButtons(fp); placeFacePreviewCamera(fp);
     }));
@@ -489,6 +496,8 @@
       player = fig.group;
       applyPose(pose);
       if(pose.legSpread){ fig.parts.legL.rotation.z = -pose.legSpread; fig.parts.legR.rotation.z = pose.legSpread; }
+      // 足首(CHARACTER-BODY-001 A): ゲームと同じ規則。体が浮く姿勢(lift)は空中として曲げない。「足首off」で比べる
+      if(!fp.noAnkle) updateFootPose(fig.parts, (pose.lift || 0) > 0 ? 0 : 1);
       fig.parts.weaponSockets = null;   // 構えの位置に置く(収納へ寄せない)
       updateGrip(fig.parts);
     } finally {
@@ -527,7 +536,7 @@
     }
     return head
       + (fp.pose !== 'rest' ? ` / ${pose ? pose.label : fp.pose}${fp.fig.poseSource && fp.fig.poseSource !== fp.pose ? `(${fp.fig.poseSource})` : ''}` : '')
-      + (fp.bare ? ' / 素体' : '') + (fp.bodyWire ? ' / 全身線' : '');
+      + (fp.bare ? ' / 素体' : '') + (fp.bodyWire ? ' / 全身線' : '') + (fp.noAnkle ? ' / 足首off' : '');
   }
   function closeFacePreview(){
     const fp = facePreview;

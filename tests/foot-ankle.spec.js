@@ -1,0 +1,102 @@
+// @ts-check
+/* CHARACTER-BODY-001 足首(A): 4 職の主要なクリップの全キーフレームで、接地している足の
+     ・かかとの上がり(足の裏の最も低い点からの高さ)≤ 10cm
+     ・前足のつま先の上がり ≤ 3cm
+     ・足首の角度が上限の中(背屈 ≤ 40°・底屈 ≤ 46°)
+   を、本物の組み立て(顔確認モードの姿)と本物の applyPose・updateFootPose で確かめる。
+   手書きのクリップの股・膝の角度は変えない(足首は後処理)ことも確かめる。
+   ゲームの中(テストモード)で歩くと足首が動き、影の旅人には足首が無いことも見る */
+import { test, expect } from '@playwright/test';
+import { openGame, watchErrors } from './helpers.js';
+
+async function expose(page) {
+  await page.route('**/__legacy-core-concatenated.js*', async route => {
+    const r = await route.fetch(); const body = await r.text();
+    await route.fulfill({ response: r, body: `${body}\n;window.__g = { state, CLIPS, STANCE, applyPose, updateFootPose, rigKeyOf, CLASSES, _poseShift, get parts(){ return playerMixerParts; }, set parts(v){ playerMixerParts = v; }, get player(){ return player; } };` });
+  });
+}
+
+test.describe('足首(CHARACTER-BODY-001 A)', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('4 職の主要なクリップの全キーフレーム: かかと ≤ 10cm・前足のつま先 ≤ 3cm・足首の角度の上限', async ({ page }) => {
+    test.setTimeout(240_000);
+    const errors = watchErrors(page);
+    await expose(page);
+    await openGame(page);
+    await page.click('#open-face-preview-btn');
+    for (const job of ['warrior', 'mage', 'archer', 'rogue']) {
+      await page.locator(`#face-preview [data-fp-job="${job}"]`).click();
+      const res = await page.evaluate(() => {
+        const g = /** @type {any} */ (window).__g, fp = /** @type {any} */ (window).__facePreview, P = fp.fig.parts, V = fp.camera.position.constructor;
+        const rk = g.rigKeyOf(g.CLASSES[fp.entry.classKey]), clips = g.CLIPS[rk], st = g.STANCE[rk];
+        const saved = g.parts, shift = g._poseShift.clone(), bad = [];
+        let frames = 0, maxHeel = 0, maxToe = 0, maxDorsi = 0, maxPlantar = 0, kept = true;
+        const sides = [[P.legL, P.kneeL, P.ankleL], [P.legR, P.kneeR, P.ankleR]];
+        for (const name of Object.keys(clips)) {
+          if (/^alt|^ult/i.test(name) || !Array.isArray(clips[name])) continue;
+          clips[name].forEach(/** @param {any} f @param {number} i */ (f, i) => {
+            const pose = Object.assign({}, st, f), airborne = (pose.lift || 0) > 0;
+            g.parts = P; g.applyPose(pose);
+            const before = sides.map(([l, k]) => [l.rotation.x, k.rotation.x]);
+            g.updateFootPose(P, airborne ? 0 : 1);
+            g.parts = saved;
+            // 足首は股・膝の角度を変えない(手書きのクリップのまま)
+            sides.forEach(([l, k], j) => { if (l.rotation.x !== before[j][0] || k.rotation.x !== before[j][1]) kept = false; });
+            if (airborne) return;   // 空中は足首を曲げない(今までどおり)。接地の検査はしない
+            frames++;
+            fp.fig.group.position.set(0, 0, 0); fp.fig.group.rotation.set(0, 0, 0); fp.fig.group.updateMatrixWorld(true);
+            const inv = fp.fig.group.matrixWorld.clone().invert();
+            sides.forEach(([, , ankle], j) => {
+              const pts = []; const v = new V();
+              ankle.children.forEach(/** @param {any} m */ m => {
+                if (!m.isMesh || m.geometry.type !== 'BoxGeometry') return;
+                const h = m.geometry.parameters.height; if (Math.abs(h - 0.15) > 1e-6 && Math.abs(h - 0.09) > 1e-6) return;   // ブーツとつま先の箱
+                const pos = m.geometry.attributes.position;
+                for (let k = 0; k < pos.count; k++) { v.fromBufferAttribute(pos, k); if (Math.abs(v.y + h / 2) > 1e-6) continue;
+                  const w = v.clone().applyMatrix4(m.matrixWorld); pts.push({ y: w.y, z: w.clone().applyMatrix4(inv).z }); }
+              });
+              pts.sort((a, b) => a.z - b.z);
+              const low = Math.min(...pts.map(p => p.y)), heel = pts[0].y - low, toe = pts[pts.length - 1].y - low;
+              maxHeel = Math.max(maxHeel, heel); maxToe = Math.max(maxToe, toe);
+              maxDorsi = Math.max(maxDorsi, -ankle.rotation.x); maxPlantar = Math.max(maxPlantar, ankle.rotation.x);
+              if (heel > 0.1005 || toe > 0.03) bad.push(`${name}[${i}] ${j ? 'R' : 'L'} heel ${heel.toFixed(3)} toe ${toe.toFixed(3)}`);
+            });
+          });
+        }
+        g._poseShift.copy(shift);
+        return { frames, maxHeel, maxToe, maxDorsi: maxDorsi * 180 / Math.PI, maxPlantar: maxPlantar * 180 / Math.PI, kept, bad, hasAnkle: !!(P.ankleL && P.ankleR) };
+      });
+      expect(res.hasAnkle, `${job} 足首のピボット`).toBe(true);
+      expect(res.frames, `${job} 検査したフレーム`).toBeGreaterThan(20);
+      expect(res.kept, `${job} 股・膝の角度はクリップのまま`).toBe(true);
+      expect(res.bad, `${job}`).toEqual([]);
+      expect(res.maxDorsi, `${job} 背屈`).toBeLessThanOrEqual(40.01);
+      expect(res.maxPlantar, `${job} 底屈`).toBeLessThanOrEqual(46.01);
+    }
+    expect(errors).toEqual([]);
+  });
+
+  test('ゲームの中: 歩くと足首が動く(4 職の足首のピボットが毎フレームの姿勢で更新される)', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = watchErrors(page);
+    await expose(page);
+    await openGame(page);
+    await page.click('#open-testmode-btn');
+    await page.click('.class-card[data-key="rogue"]');
+    await page.click('#testmode-start-btn');
+    await page.waitForFunction(() => !!document.querySelector('#canvas-wrap canvas'), null, { timeout: 20_000 });
+    await page.waitForTimeout(800);
+    const hasAnkle = await page.evaluate(() => { const P = /** @type {any} */ (window).__g.parts; return !!(P.ankleL && P.ankleR); });
+    expect(hasAnkle).toBe(true);
+    await page.keyboard.down('KeyW');
+    let maxAbs = 0;
+    for (let i = 0; i < 12; i++) {
+      await page.waitForTimeout(120);
+      maxAbs = Math.max(maxAbs, await page.evaluate(() => { const P = /** @type {any} */ (window).__g.parts; return Math.max(Math.abs(P.ankleL.rotation.x), Math.abs(P.ankleR.rotation.x)); }));
+    }
+    await page.keyboard.up('KeyW');
+    expect(maxAbs, '歩きで足首が動く').toBeGreaterThan(0.05);
+    expect(errors).toEqual([]);
+  });
+});

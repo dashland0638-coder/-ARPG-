@@ -1178,6 +1178,16 @@
     updateLocomotion(dt, w ? Math.hypot(w.vx || 0, w.vz || 0) : 0);
   }
 
+  /* 足首の角度の規則(CHARACTER-BODY-001 A、core/foot-pose.js)。足首のピボットを持つ姿(4 職)だけ。
+     手書きのクリップ・歩きの式が書いた股・膝の角度は読むだけで変えない。plant = 接地の重み(0 空中〜1 接地) */
+  let footPlantW = 1;
+  function updateFootPose(P, plant){
+    if(!P || !P.ankleL || !P.ankleR || !P.legL || !P.legR || !P.kneeL || !P.kneeR) return;
+    const L = P.footHeelToBall || 0.33;
+    P.ankleL.rotation.x = footAnklePitch(P.legL.rotation.x + P.kneeL.rotation.x, L, plant).ankle;
+    P.ankleR.rotation.x = footAnklePitch(P.legR.rotation.x + P.kneeR.rotation.x, L, plant).ankle;
+  }
+
   function updateLocomotion(dt, moveSpeed){
     const P = playerMixerParts;
     const moving = state.grounded && moveSpeed > 0.35;   // m/s
@@ -1413,6 +1423,9 @@
     updateLookRig(dt, moving);   // 視線 → 頭 → 体幹 の配分(core/look-rig.js)。
                          // applyCombatPose の後、updateGrip の前 ―― 体幹の
                          // 角度が決まってからでないと手の位置が確定しない
+    // 足首(CHARACTER-BODY-001 A): 股・膝の角度が全部決まった後に、足の裏を床へ沿わせる。空中では曲げない
+    footPlantW += ((state.grounded ? 1 : 0) - footPlantW) * Math.min(1, dt * 12);
+    updateFootPose(playerMixerParts, footPlantW);
     applyPoseShift();    // the lunge and the sink that give a blow its weight
     updateGrip();        // the weapon lands on wherever the hand ended up
     updateBowDraw();     // and the string on wherever the drawing hand ended up

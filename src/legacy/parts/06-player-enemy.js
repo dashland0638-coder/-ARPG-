@@ -679,6 +679,12 @@
     const shinGeo  = makeCharacterCalf({width:B.calf, depth:B.calf, height:B.calfLen});
     const legL = new THREE.Group(), legR = new THREE.Group();
     const kneeL = new THREE.Group(), kneeR = new THREE.Group();
+    /* 足首(CHARACTER-BODY-001 A): 4 職はブーツ・つま先・足首の帯を足首のピボットの子にし、毎フレームの姿勢の最後に
+       足首の角度の規則(core/foot-pose.js、updateFootPose)を当てる。影の旅人は対象外(今までどおり膝の子)。
+       ピボットは足首の高さ ANKLE_PIVOT_Y(world、ブーツの中)。ブーツの寸法・置き方(足の裏が床)は今のまま */
+    const useAnkle = classDef.charKey !== 'wanderer';
+    const ANKLE_PIVOT_Y = 0.08;
+    const ankles = [];
     [[legL,kneeL,-B.stanceW],[legR,kneeR,B.stanceW]].forEach(([hip,knee,x])=>{
       hip.position.set(x, A.hipJoint, 0);
       const thigh = new THREE.Mesh(thighGeo, clothMat);
@@ -728,6 +734,14 @@
       const strap = new THREE.Mesh(new THREE.BoxGeometry(bw*1.04,0.05,0.28), trimMatFlat);
       strap.position.set(0, bootY+0.02, 0.04); strap.castShadow = true;
       knee.add(strap);
+      if(useAnkle){
+        // 足首のピボット(膝ローカル)へ、ブーツ・つま先・帯を位置を保ったまま付け替える(world の位置は同じ)
+        const ankle = new THREE.Group();
+        ankle.position.y = ANKLE_PIVOT_Y - kneeWorldY;
+        [boot, toe, strap].forEach(m=>{ knee.remove(m); m.position.y -= ankle.position.y; ankle.add(m); });
+        knee.add(ankle);
+        ankles.push(ankle);
+      }
 
       hip.add(knee);
     });
@@ -736,6 +750,12 @@
     playerMixerParts.legR = legR;
     playerMixerParts.kneeL = kneeL;
     playerMixerParts.kneeR = kneeR;
+    playerMixerParts.ankleL = useAnkle ? ankles[0] : null;
+    playerMixerParts.ankleR = useAnkle ? ankles[1] : null;
+    /* かかと〜つま先の先端の長さ(足の裏の長さ)。ブーツ(奥行き 0.26、中心 z 0.03)とつま先(奥行き 0.10、中心 z 0.18)から。
+       足は 1 枚の板(つま先の関節は無い)なので、かかとを上げるとつま先の先端が支点になる。
+       かかとの上がり(つま先の先端 = 床に着く点からの高さ)の上限 10cm を角度に直すのに使う(core/foot-pose.js) */
+    playerMixerParts.footHeelToBall = (0.18 + 0.10/2) - (0.03 - 0.26/2);
 
     // hips, so the thighs meet something instead of hanging off the tunic.
     // グラフィック刷新: LatheGeometry(limbGeo/PELVIS_PROFILE)から
