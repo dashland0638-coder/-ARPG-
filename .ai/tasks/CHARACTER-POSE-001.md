@@ -77,6 +77,31 @@ None（Human の判断事項は Analysis §11）
 - Test Retry Count: 0
 - PR Created: Yes（base `claude/character-body-001`）
 
+## Work Item P1 — 腕の休め姿勢（idle）
+
+Status: IMPLEMENTED（Human Review 待ち。P2 へは進まない）
+
+Analysis: .ai/reports/CHARACTER-POSE-001-P1-analysis.md（branch `claude/character-pose-001` @ `607922aae9e13beed76dfa1ef719b5a887f29e17`、blob `b842dbe350abc1c6e71bbcf3bd5146efd089f4b8`）
+
+### Approval (P1)
+- [x] Approved
+- Approval type: Human Approval（「CHARACTER-POSE-001 Human Review Decision：P1実装承認」2026-11-30、D1〜D4）
+- Escalation Check: None
+- Approved by / date / where: Human / 2026-11-30 / Claude Code セッション。記入: Planner（Agent）
+- Scope of approval: `STANCE_RELAXED`・`JOB_RELAXED_STANCE`（職業別の上書き）の腕だけ。構え・跳躍・着地・攻撃・戦闘ロジック・武器・衣装・接地 IK・shoulderOut は変えない。影の旅人は対象外。PR #149 / #150 は変えない
+- Persistence: 許可（branch `claude/character-pose-001` / PR #151）
+
+### P1 Plan / Files
+- `src/legacy/parts/05-rendering-rig.js`（休めの腕の値）、`tests/arm-relaxed-pose.spec.js`（新規 E2E）、`.ai/reports/CHARACTER-POSE-001-P1-analysis.md`、`.ai/reports/CHARACTER-POSE-001-assets/p1-*.jpg`
+
+### P1 Agent Decisions
+| # | 決定 | 根拠ソース（AGENTS.md §17.2） | 代替案 |
+| --- | --- | --- | --- |
+| P1-1 | 判定はゲームの中の待機（武器を収納・呼吸込み）の最も悪い値で行う | D1「衣装着用時、正面から」・実際の見え方 | 顔確認モードの姿（呼吸・収納なし） |
+| P1-2 | バーサーカーの右肩はひねり 34° で肘を逃がす | D1「肩のひねりを組み合わせる」「横へ広げるだけは禁止」（開きだけでは手が 10cm 以上離れる） | 開きを 0.19 へ |
+| P1-3 | 歩きの基準（`RELAXED_WALK_ARM_BASE`）は変えない | P1 範囲「歩行の既存演出は維持」 | 歩きの開きも外へ |
+| P1-4 | 調査レポートの数値は書き換えず、P1 の Analysis で訂正する | 記録の保存（Analysis pin） | 調査レポートを改訂 |
+
 ## Implementation Result
 
 ### Changed Files
@@ -87,8 +112,14 @@ None（Human の判断事項は Analysis §11）
 - 調査のためテストの変更・実行は無し（コードを変えていない）
 - 計測は一時的な Playwright のスクリプト（`tests/` に一時的に置いて実行し、削除。写しは assets）で、ゲームの中の関節の値と顔確認モードの姿を使った
 
+### P1 Changed Files / Test Report
+- 変更: 上の P1 Files。`git diff 4372011..HEAD -- src/` は `05-rendering-rig.js` の休めの腕の値とコメントだけ
+- Unit 2363 pass / Build 成功 / 関連 E2E 86 pass・1 fail（`base-class-comparison:113`。P1 の前のコードでも並列で 2/8 失敗する既存の不安定さ。単独で pass）
+- 詳細は P1 Analysis §7
+
 ## Status History
 | Date | Target | From → To | By | Note |
 | --- | --- | --- | --- | --- |
 | 2026-11-30 | Task | DRAFT → ANALYZING | Orchestrator | Human の依頼（調査のみ）。Analysis `5feb456` |
 | 2026-11-30 | Task | ANALYZING | Reviewer | Round 1/3 PASS（Minor 3: ひねり・計測の再現性・Task の書式 → 修正）。Analysis の新版 |
+| 2026-11-30 | P1 | APPROVED → IMPLEMENTED | Orchestrator | Human の P1 承認。Analysis `607922a` |
