@@ -70,7 +70,7 @@ test('ゲーム側: 4 職だけ足首のピボット(影の旅人は膝の子の
   // 回避の間は曲げない(接地の重みの目標が 0)
   assert.match(loop, /const footPlantTarget = \(state\.grounded && !state\.dodging\) \? 1 : 0;/);
   // updateLocomotion の中で、applyPoseShift(体の移動)と updateGrip(武器)の前
-  const a = loop.indexOf('updateFootPose(playerMixerParts, footPlantW);');
+  const a = loop.indexOf('updateFootPose(playerMixerParts, footPlantW, footGroundY);');
   assert.ok(a > 0 && a < loop.indexOf('applyPoseShift();    // the lunge') && a > loop.indexOf('applyCombatPose(dt, moving);'));
   // 影の旅人の加入前の姿(14-dungeon-road.js)は足首を持たない
   assert.ok(!/ankle/i.test(read('src/legacy/parts/14-dungeon-road.js')));

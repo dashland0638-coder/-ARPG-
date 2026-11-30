@@ -1181,11 +1181,26 @@
   /* 足首の角度の規則(CHARACTER-BODY-001 A、core/foot-pose.js)。足首のピボットを持つ姿(4 職)だけ。
      手書きのクリップ・歩きの式が書いた股・膝の角度は読むだけで変えない。plant = 接地の重み(0 空中〜1 接地) */
   let footPlantW = 1;
-  function updateFootPose(P, plant){
+  /* groundY(root ローカルの地面の高さ)を渡したときだけ、接地の補正(B、core/leg-ik.js)をかける: 地面より下に沈んだ
+     足だけ股・膝を直す(体の下降は変えない)。渡さない = 補正しない(空中・回避・顔確認モードの「接地off」)。
+     補正の結果は P.legIKLast に残す(テスト・確認用) */
+  function updateFootPose(P, plant, groundY){
     if(!P || !P.ankleL || !P.ankleR || !P.legL || !P.legR || !P.kneeL || !P.kneeR) return;
     const L = P.footHeelToToe || 0.33;
-    P.ankleL.rotation.x = footAnklePitch(P.legL.rotation.x + P.kneeL.rotation.x, L, plant).ankle;
-    P.ankleR.rotation.x = footAnklePitch(P.legR.rotation.x + P.kneeR.rotation.x, L, plant).ankle;
+    const ankleOf = tilt => footAnklePitch(tilt, L, plant).ankle;
+    const useIK = groundY !== undefined && groundY !== null && !!P.legDims;
+    const last = P.legIKLast || (P.legIKLast = { L:null, R:null });
+    [['L', P.legL, P.kneeL, P.ankleL], ['R', P.legR, P.kneeR, P.ankleR]].forEach(([side, leg, knee, ankle])=>{
+      if(useIK){
+        const r = groundLegIK(P.legDims, leg.rotation.x, knee.rotation.x, groundY, ankleOf);
+        if(r.corrected){ leg.rotation.x = r.hip; knee.rotation.x = r.knee; }
+        ankle.rotation.x = r.ankle;
+        last[side] = r;
+      } else {
+        ankle.rotation.x = ankleOf(leg.rotation.x + knee.rotation.x);
+        last[side] = null;
+      }
+    });
   }
 
   function updateLocomotion(dt, moveSpeed){
@@ -1428,7 +1443,14 @@
     // 足だけが水平に折れて見える。回避の間は今までどおり足が脛に沿う(Review Minor-1)。入るときは速く(30/s)外す
     const footPlantTarget = (state.grounded && !state.dodging) ? 1 : 0;
     footPlantW += (footPlantTarget - footPlantW) * Math.min(1, dt * (footPlantTarget ? 12 : 30));
-    updateFootPose(playerMixerParts, footPlantW);
+    /* 接地の補正(B): 接地していて回避でない時だけ。地面 = 足元(state.pos.y、平らな地面)を体のローカルへ。体の高さは
+       この後の applyPoseShift でクリップの drop / lift が足されるので、その分を先に入れる(体の下降は変えない) */
+    let footGroundY = null;
+    if(footPlantTarget && player){
+      const rootY = player.position.y + _poseShift.y;
+      footGroundY = (state.pos.y - rootY) / (player.scale.y || 1);
+    }
+    updateFootPose(playerMixerParts, footPlantW, footGroundY);
     applyPoseShift();    // the lunge and the sink that give a blow its weight
     updateGrip();        // the weapon lands on wherever the hand ended up
     updateBowDraw();     // and the string on wherever the drawing hand ended up

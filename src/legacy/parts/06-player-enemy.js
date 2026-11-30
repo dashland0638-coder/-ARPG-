@@ -756,6 +756,12 @@
        足は 1 枚の板(つま先の関節は無い)なので、かかとを上げるとつま先の先端が支点になる。
        かかとの上がり(つま先の先端 = 床に着く点からの高さ)の上限 10cm を角度に直すのに使う(core/foot-pose.js) */
     playerMixerParts.footHeelToToe = (0.18 + 0.10/2) - (0.03 - 0.26/2);
+    /* 接地の補正(B、core/leg-ik.js)の脚の寸法(root ローカル、m)。股のピボットの高さ・太腿・膝〜足首のピボット・
+       足首のピボットから足の裏まで・かかと / つま先の先端の前後の位置(足首のピボットから)。足首を持つ 4 職だけ */
+    playerMixerParts.legDims = useAnkle ? {
+      hipY: A.hipJoint, thigh: B.thighLen, shin: A.knee - ANKLE_PIVOT_Y, soleBelow: ANKLE_PIVOT_Y,
+      heelZ: 0.03 - 0.26/2, toeZ: 0.18 + 0.10/2, heelToToe: playerMixerParts.footHeelToToe,
+    } : null;
 
     // hips, so the thighs meet something instead of hanging off the tunic.
     // グラフィック刷新: LatheGeometry(limbGeo/PELVIS_PROFILE)から

@@ -64,11 +64,19 @@ test.describe('体型の比較プロトタイプ(CHARACTER-BODY-001 Phase 1)', (
     // 縦画面: 体型・姿勢のボタンが画面に収まり、表示の領域は縦の半分以上
     const stage = await page.locator('#face-preview .fp-stage').boundingBox();
     expect(stage && stage.height).toBeGreaterThan(844 * 0.5);
-    for (const b of await page.locator('#face-preview [data-fp-body], #face-preview [data-fp-pose], #face-preview [data-fp-toggle]').all()) {
+    for (const b of await page.locator('#face-preview [data-fp-body], #face-preview [data-fp-pose], #face-preview [data-fp-toggle], #face-preview [data-fp-feet]').all()) {
       const r = await b.boundingBox();
       expect(r && r.x >= 0 && r.x + r.width <= 390 && r.y + r.height <= 844).toBe(true);
     }
     await expect(page.locator('#face-preview [data-fp-body]')).toHaveText(['旧4.75', '4.5', '5.0採用', '5.5']);
+    // 足の比較(足首 A・接地の補正 B)は 1 つのボタンで「A+B → A → off」を切り替える
+    const feet = page.locator('#face-preview [data-fp-feet]');
+    await expect(feet).toHaveText('足 A+B');
+    await feet.click(); await expect(feet).toHaveText('足 A');
+    expect(await page.evaluate(() => { const fp = /** @type {any} */ (window).__facePreview; return [fp.noIK, fp.noAnkle]; })).toEqual([true, false]);
+    await feet.click(); await expect(feet).toHaveText('足 off');
+    expect(await page.evaluate(() => { const fp = /** @type {any} */ (window).__facePreview; return [fp.noIK, fp.noAnkle]; })).toEqual([true, true]);
+    await feet.click(); await expect(feet).toHaveText('足 A+B');
 
     // 旧 4.75: Phase 2 の前の剣士の行(股関節はベルトの 0.03 上)
     await page.click('#face-preview [data-fp-body="legacy"]');

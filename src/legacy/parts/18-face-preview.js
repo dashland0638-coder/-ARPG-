@@ -320,7 +320,7 @@
       root, stage, renderer, scene:pscene, camera:new THREE.PerspectiveCamera(30, 1, 0.02, 100),
       label: root.querySelector('.fp-label'), bodyInfo: root.querySelector('.fp-body-info'), fig:null, entry:null,
       view:'front', zoom:'face', diag:'off', hat:true, weapon:false, compare:'new', skull:false, wire:false, flat:false, yawOffset:0, raf:0, drag:null,
-      figs:[], body:'current', pose:'rest', lineup:false, bare:false, bodyWire:false, noAnkle:false,
+      figs:[], body:'current', pose:'rest', lineup:false, bare:false, bodyWire:false, noAnkle:false, noIK:false,
       lights:{ hemi, key, rim }, floor,
     };
     const jobs = facePreviewJobs();
@@ -363,11 +363,18 @@
       b.addEventListener('click', ()=>{ fp.pose = ps.key; refreshFacePreviewButtons(fp); setFacePreviewEntry(fp, fp.entry); });
       poseRow.appendChild(b);
     });
-    // 足首の規則を外して比べる(CHARACTER-BODY-001 A。ゲームには関係しない)
+    /* 足の比較(CHARACTER-BODY-001 A / B。ゲームには関係しない): 1 つのボタンで「足首 + 接地の補正」→「足首だけ」→「どちらも無し」を
+       切り替える(縦画面で姿勢の行を 1 行に収めるため)。fp.noIK = 接地の補正なし、fp.noAnkle = 足首(と接地の補正)なし */
     {
+      const FEET = [['ab', '足 A+B'], ['a', '足 A'], ['none', '足 off']];
       const b = document.createElement('button');
-      b.type = 'button'; b.className = 'fp-btn'; b.dataset.fpToggle = 'noAnkle'; b.textContent = '足首off';
-      b.addEventListener('click', ()=>{ fp.noAnkle = !fp.noAnkle; refreshFacePreviewButtons(fp); setFacePreviewEntry(fp, fp.entry); });
+      b.type = 'button'; b.className = 'fp-btn'; b.dataset.fpFeet = 'ab'; b.textContent = FEET[0][1];
+      b.addEventListener('click', ()=>{
+        const i = (FEET.findIndex(f => f[0] === b.dataset.fpFeet) + 1) % FEET.length;
+        b.dataset.fpFeet = FEET[i][0]; b.textContent = FEET[i][1];
+        fp.noIK = FEET[i][0] !== 'ab'; fp.noAnkle = FEET[i][0] === 'none';
+        refreshFacePreviewButtons(fp); setFacePreviewEntry(fp, fp.entry);
+      });
       poseRow.appendChild(b);
     }
     root.querySelectorAll('[data-fp-zoom]').forEach(b => b.addEventListener('click', ()=>{
@@ -497,7 +504,9 @@
       applyPose(pose);
       if(pose.legSpread){ fig.parts.legL.rotation.z = -pose.legSpread; fig.parts.legR.rotation.z = pose.legSpread; }
       // 足首(CHARACTER-BODY-001 A): ゲームと同じ規則。体が浮く姿勢(lift)は空中として曲げない。「足首off」で比べる
-      if(!fp.noAnkle) updateFootPose(fig.parts, (pose.lift || 0) > 0 ? 0 : 1);
+      // 接地の補正(B): 地面(world 0)を姿のローカルへ(姿は lift − drop だけ上下する)。空中・「接地off」は補正しない
+      const airborne = (pose.lift || 0) > 0;
+      if(!fp.noAnkle) updateFootPose(fig.parts, airborne ? 0 : 1, (airborne || fp.noIK) ? null : -((pose.lift || 0) - (pose.drop || 0)));
       fig.parts.weaponSockets = null;   // 構えの位置に置く(収納へ寄せない)
       updateGrip(fig.parts);
     } finally {
@@ -536,7 +545,7 @@
     }
     return head
       + (fp.pose !== 'rest' ? ` / ${pose ? pose.label : fp.pose}${fp.fig.poseSource && fp.fig.poseSource !== fp.pose ? `(${fp.fig.poseSource})` : ''}` : '')
-      + (fp.bare ? ' / 素体' : '') + (fp.bodyWire ? ' / 全身線' : '') + (fp.noAnkle ? ' / 足首off' : '');
+      + (fp.bare ? ' / 素体' : '') + (fp.bodyWire ? ' / 全身線' : '') + (fp.noAnkle ? ' / 足首off' : '') + (fp.noIK ? ' / 接地off' : '');
   }
   function closeFacePreview(){
     const fp = facePreview;
