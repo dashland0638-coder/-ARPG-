@@ -107,7 +107,7 @@
 
 ## 7. Unit / E2E / Build / CI
 
-- Unit `node --test`: 2363 pass / 0 fail / 1 skip（既存の skip）。
+- Unit `npm run test:unit`（`node --test`、`tests/unit/` の外の test も含む）: 2363 pass / 0 fail / 1 skip（既存の skip）。`node --test tests/unit/*.test.js` では 2360 pass / 1 skip。
 - Build `vite build`: 成功。
 - E2E（関連 14 ファイル）: 86 pass / 1 fail。
   - 対象: `arm-relaxed-pose`（新）・`base-class-comparison`・`base-class-identity`・`battle-knight-visual`・`body-standard-stow`・`character-clothing`・`character-motion`・`character-visual-budget`・`character-weapon-visual`・`face-preview`・`foot-ankle`・`head-hair-penetration`・`weapon-stow`・`body-proportion-preview`。
@@ -116,7 +116,9 @@
 
 ## 8. 独立 Reviewer の結果
 
-Final Report に記載（Reviewer の判定は、この Analysis の commit の後に行う）。
+- **[事実]** Round 1/3 **PASS**（Critical 0・Major 0・Minor 1・Nit 4）。Reviewer は差分の範囲・unit・E2E（8 pass）・Euler の向き・計測の妥当性・画像を独立に確かめた。
+- Minor: `tests/unit/relaxed-idle.test.js` の「歩くときの休め」のテストは、休めの値として旧の剣士の値の写しを使っていて、コメントの「STANCE_RELAXED.warrior と同じ形」が誤りになった → コメントだけを「CH1 follow-up A の時点の例」に直した（検査は変えていない。§9）。
+- Nit: 肩の前後 x の範囲のコメント（−0.02〜+0.08 に修正）・unit の件数の数え方（§7 に追記）・Task の Status の値（§7 の遷移の値へ修正）・E2E のログの短剣の距離が他の職にも出る（判定は盗賊・バーサーカーだけ。そのまま）。
 
 ## 9. 残っている問題
 
@@ -126,4 +128,5 @@ Final Report に記載（Reviewer の判定は、この Analysis の commit の�
 - **[推測]** バーサーカーの右肩のひねり 34° は、左（6°）と非対称。腰のひねりで胴が回っているための補償で、正面・45° では自然に見える。iPhone で確かめる。
 - **[事実]** D3（shoulderOut）: 上腕の食い込みは、肩の開き・ひねりで解消できた。shoulderOut の変更の再提案は不要。
 - `base-class-comparison:113` の負荷による不安定さ（既存）。
+- **[事実]** `tests/unit/relaxed-idle.test.js` の「歩くときの休め」のテストの前提（休めの z は内向き・休めの肩は歩きより前）は、新しい休めの値では成り立たない。テストは旧の値の写しで relaxedWalkStance の性質を確かめていて、P1 の正しさには影響しない。新しい値で前提を書き直すかは Human の判断（テストの変更のため、P1 ではコメントの訂正だけ）。
 - P2（跳躍・着地）以降は、Human Review の後。
