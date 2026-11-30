@@ -12,7 +12,7 @@ Analysis: .ai/reports/CHARACTER-BODY-001-analysis.md（branch `claude/character-
 | P1 | 体型（4.5 / 5.0 / 5.5 頭身）の比較プロトタイプ（?dev=1 の顔確認モード） | DONE | [x] | ../reports/CHARACTER-BODY-001-analysis.md |
 | P2 | 5.0 頭身・4 職共通の骨格の正式化（2-A〜2-F） | DONE | [x] | ../reports/CHARACTER-BODY-001-P2-analysis.md（branch `claude/character-body-001` @ `cdb1eb4e51e68e37a1b4e3501bc77e23493a3c68`、blob `b87d987384c7cb4610d149db5690ec376643bb8b`） |
 | ANKLE | 足首の関節と足首の角度の規則（A。4 職、影の旅人は対象外） | DONE | [x] | ../reports/CHARACTER-BODY-001-ANKLE-analysis.md（branch `claude/character-body-001` @ `34840ca8c085f46564697bab93343f4ae335522c`、blob `7a015139c9ced54e43674241df1fdf8d65e43251`） |
-| GROUND | 接地の補正（B。沈んだ足だけ脚の 2 関節 IK、4 職） | REVIEWING | [x] | ../reports/CHARACTER-BODY-001-GROUND-analysis.md（branch `claude/character-body-001` @ `680abc8d9707059d2f2dfbc430028c2f81d4a72f`、blob `4fe61dce81df941cd9c4037f16f7f84d330ee019`） |
+| GROUND | 接地の補正（B。沈んだ足だけ脚の 2 関節 IK、4 職） | REVIEWING | [x] | ../reports/CHARACTER-BODY-001-GROUND-analysis.md（branch `claude/character-body-001` @ `4a64a1e425219d0f908c769993e906ba7e6f6b11`、blob `5efd4e3132f8d7e27d1c4fbdde8ffd4d2c455601`） |
 
 ### P0 Approval
 - [x] Approved
