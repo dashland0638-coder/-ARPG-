@@ -253,7 +253,8 @@ test('非戦闘の移動の係数(locomotionMix / RELAXED_WALK_*)', async t=>{
      手を体の中心へ寄せる向きで、歩くと手がベルトの前を通っていた。
      左は z が − で外、右は + で外(リグの Euler 順 XYZ。下の「手と肘が腰・胴の外」で確かめる) */
   await t.test('歩くときの休め: 腕を体の横へ下ろし、捻りを解いて少しだけ外へ開く(CH1 follow-up A)', ()=>{
-    // 剣士の休め姿勢(05-rendering-rig.js STANCE_RELAXED.warrior)と同じ形
+    // CH1 follow-up A の時点の剣士の休め姿勢(内向きの z)の例。CHARACTER-POSE-001 P1 で STANCE_RELAXED.warrior は
+    // 外向きの z に変わったが、ここで確かめる relaxedWalkStance の性質(歩くときは休めの値に依存しない)は同じ
     const RELAXED = Object.assign({}, STANCE, {
       shL:[-0.14, 0.06, 0.20], elL:-0.34, shR:[-0.12,-0.05,-0.18], elR:-0.30,
     });
