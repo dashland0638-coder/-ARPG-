@@ -12,6 +12,7 @@ Analysis: .ai/reports/CHARACTER-BODY-001-analysis.md（branch `claude/character-
 | P1 | 体型（4.5 / 5.0 / 5.5 頭身）の比較プロトタイプ（?dev=1 の顔確認モード） | DONE | [x] | ../reports/CHARACTER-BODY-001-analysis.md |
 | P2 | 5.0 頭身・4 職共通の骨格の正式化（2-A〜2-F） | DONE | [x] | ../reports/CHARACTER-BODY-001-P2-analysis.md（branch `claude/character-body-001` @ `cdb1eb4e51e68e37a1b4e3501bc77e23493a3c68`、blob `b87d987384c7cb4610d149db5690ec376643bb8b`） |
 | ANKLE | 足首の関節と足首の角度の規則（A。4 職、影の旅人は対象外） | DONE | [x] | ../reports/CHARACTER-BODY-001-ANKLE-analysis.md（branch `claude/character-body-001` @ `34840ca8c085f46564697bab93343f4ae335522c`、blob `7a015139c9ced54e43674241df1fdf8d65e43251`） |
+| GROUND | 接地の補正（B。沈んだ足だけ脚の 2 関節 IK、4 職） | REVIEWING | [x] | ../reports/CHARACTER-BODY-001-GROUND-analysis.md（branch `claude/character-body-001` @ `680abc8d9707059d2f2dfbc430028c2f81d4a72f`、blob `4fe61dce81df941cd9c4037f16f7f84d330ee019`） |
 
 ### P0 Approval
 - [x] Approved
@@ -52,6 +53,19 @@ Implementation (P2): ALLOWED
 - Persistence: 許可（branch: `claude/character-body-001`、PR #150 を更新）
 
 Implementation (ANKLE): ALLOWED
+
+### GROUND Approval
+- [x] Approved
+- Approval type: Human Approval（2026-11-30「地面接地補正 B 実装を承認」。設計提案 `.ai/reports/CHARACTER-BODY-001-ground-contact-proposal.md` の B2）
+- Escalation Check: None
+- Approved by / date / where: Human（依頼文）/ 2026-11-30 / Claude Code セッション。記入: Planner（Agent）
+- Scope of approval:
+  - 4 職。2 関節の脚の IK で、地面より下に沈んだ足だけを補正する
+  - 体の下降は変えない（体の下降量の制限は禁止）
+  - 対象外: 影の旅人・空中・回避・傾斜・全身 IK・歩きの作り直し・浮いた足の補正・判定 / 時間 / 移動量の変更
+- Persistence: 許可（branch: `claude/character-body-001`、PR #150 を更新）
+
+Implementation (GROUND): ALLOWED
 
 ## Goal
 キャラクターの骨格・体型・モーションを再設計する。Phase 0（現行構造の調査）と Phase 1（体型の比較プロトタイプ）の後、Gate 2 で Human が 5.0 頭身を採用（DEC-040）。Phase 2 で 4 職共通の体型・骨格の基盤を作る（可愛らしさと自然なアクション体型の両立）。
@@ -181,6 +195,24 @@ None（Gate 2 の体型の選択は依頼どおり Human の判断。最終報�
 - E2E: Review の修正の後（`55ffa71`）、関連 28 spec・134 件 pass（`foot-ankle` 3 件を含む）。1 回目の実行は src を編集したため中止（Vite の再読み込みで結果が汚れるため）
 - Review: Round 1 PASS（Minor 3: 回避で背屈が上限を超える → 回避の間は曲げない、衣装の重なりの確認の記録、影の旅人のゲームの中の検査 → 修正）、Round 2 PASS（Nit: 記述の範囲 → 修正）
 
+## Implementation Result (GROUND)
+
+### Changed Files
+- 新規: `src/core/leg-ik.js`、`tests/unit/leg-ik.test.js`、`.ai/reports/CHARACTER-BODY-001-GROUND-analysis.md`、`.ai/reports/CHARACTER-BODY-001-assets/ground-ik-*.jpg`・`ground-ik-metrics.json`
+- 変更:
+  - `src/legacy/parts/06-player-enemy.js`（`legDims`）
+  - `src/legacy/parts/13-update-loop.js`（`updateFootPose` に IK、地面の高さ）
+  - `src/legacy/parts/18-face-preview.js`（同じ補正、「足 A+B / A / off」）
+  - `src/legacy/concat-plugin.js`
+  - `tests/foot-ankle.spec.js`（B の 2 件）
+  - `tests/body-proportion-preview.spec.js`（足の比較のボタン）
+  - `tests/unit/foot-pose.test.js`（呼ぶ所の引数）
+
+### Test Report
+- Build 成功。Unit 2364（pass 2363・fail 0・skip 1 は既存）
+- 計測: 沈み 最大 −0.268 m → 0（全職・全クリップ）。待機は不変。膝の補正 最大 78°（剣士の崩し斬り）。背屈 最大 61°（かかと 10cm を優先）
+- E2E: `foot-ankle` 7 件・`body-proportion-preview`・`face-preview` pass。関連 30 spec は実行中
+
 ## Status History
 | Date | Target | From → To | By | Note |
 | --- | --- | --- | --- | --- |
@@ -199,3 +231,4 @@ None（Gate 2 の体型の選択は依頼どおり Human の判断。最終報�
 | 2026-11-30 | Task | — | Orchestrator | CI（`a07d219`、全 E2E）: success |
 | 2026-11-30 | ANKLE | APPROVED → IMPLEMENTING → TESTING → REVIEWING | Implementer / Tester | `5fab79a`。Analysis `6bd26b3`。B の再評価 → 必要と判断し設計提案（実装しない） |
 | 2026-11-30 | ANKLE | REVIEWING → DONE | Orchestrator | Round 2/3 PASS。関連 E2E 134 pass。PR #150 を更新。B は設計提案（`.ai/reports/CHARACTER-BODY-001-ground-contact-proposal.md`）、実装しない |
+| 2026-11-30 | GROUND | APPROVED → IMPLEMENTING → TESTING → REVIEWING | Implementer / Tester | `c26f0ce`。Analysis（B の結果）を persist。接地の始まりのなめらかな帯は、待機の膝を変えるので採らない |
