@@ -755,7 +755,7 @@
     /* かかと〜つま先の先端の長さ(足の裏の長さ)。ブーツ(奥行き 0.26、中心 z 0.03)とつま先(奥行き 0.10、中心 z 0.18)から。
        足は 1 枚の板(つま先の関節は無い)なので、かかとを上げるとつま先の先端が支点になる。
        かかとの上がり(つま先の先端 = 床に着く点からの高さ)の上限 10cm を角度に直すのに使う(core/foot-pose.js) */
-    playerMixerParts.footHeelToBall = (0.18 + 0.10/2) - (0.03 - 0.26/2);
+    playerMixerParts.footHeelToToe = (0.18 + 0.10/2) - (0.03 - 0.26/2);
 
     // hips, so the thighs meet something instead of hanging off the tunic.
     // グラフィック刷新: LatheGeometry(limbGeo/PELVIS_PROFILE)から

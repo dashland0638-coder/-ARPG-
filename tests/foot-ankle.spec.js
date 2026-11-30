@@ -12,7 +12,8 @@ import { openGame, watchErrors } from './helpers.js';
 async function expose(page) {
   await page.route('**/__legacy-core-concatenated.js*', async route => {
     const r = await route.fetch(); const body = await r.text();
-    await route.fulfill({ response: r, body: `${body}\n;window.__g = { state, CLIPS, STANCE, applyPose, updateFootPose, rigKeyOf, CLASSES, _poseShift, get parts(){ return playerMixerParts; }, set parts(v){ playerMixerParts = v; }, get player(){ return player; } };` });
+    await route.fulfill({ response: r, body: `${body}\n;window.__g = { state, CLIPS, STANCE, applyPose, updateFootPose, rigKeyOf, CLASSES, _poseShift, get parts(){ return playerMixerParts; }, set parts(v){ playerMixerParts = v; }, get player(){ return player; },
+      cast(k){ const g = {warrior:'male', mage:'female', rogue:'male', archer:'female', wanderer:'male'}[k]; switchProtagonist({classKey:k, gender:g, personality:'calm'}, true); if(player && !player.parent) scene.add(player); return state.classDef.charKey || state.classDef.key; } };` });
   });
 }
 
@@ -97,6 +98,30 @@ test.describe('足首(CHARACTER-BODY-001 A)', () => {
     }
     await page.keyboard.up('KeyW');
     expect(maxAbs, '歩きで足首が動く').toBeGreaterThan(0.05);
+    expect(errors).toEqual([]);
+  });
+
+  test('ゲームの中: 影の旅人には足首が無く(ブーツは膝の子のまま)、4 職にはある', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = watchErrors(page);
+    await expose(page);
+    await openGame(page);
+    await page.click('#open-testmode-btn');
+    await page.click('.class-card[data-key="warrior"]');
+    await page.click('#testmode-start-btn');
+    await page.waitForFunction(() => !!document.querySelector('#canvas-wrap canvas'), null, { timeout: 20_000 });
+    await page.waitForTimeout(800);
+    const probe = () => page.evaluate(() => { const P = /** @type {any} */ (window).__g.parts;
+      // ブーツ(足の裏の箱、高さ 0.15)の親が膝か足首か
+      let bootParent = null; P.kneeL.traverse(/** @param {any} n */ n => { if (n.isMesh && n.geometry && n.geometry.type === 'BoxGeometry' && Math.abs(n.geometry.parameters.height - 0.15) < 1e-6 && !bootParent) bootParent = n.parent === P.kneeL ? 'knee' : (n.parent === P.ankleL ? 'ankle' : 'other'); });
+      return { ankle: !!P.ankleL, bootParent }; });
+    for (const k of ['wanderer', 'warrior', 'mage', 'archer', 'rogue']) {
+      expect(await page.evaluate((k) => /** @type {any} */ (window).__g.cast(k), k)).toBe(k);
+      await page.waitForTimeout(200);
+      const r = await probe();
+      if (k === 'wanderer') expect(r, '影の旅人').toEqual({ ankle: false, bootParent: 'knee' });
+      else expect(r, k).toEqual({ ankle: true, bootParent: 'ankle' });
+    }
     expect(errors).toEqual([]);
   });
 });

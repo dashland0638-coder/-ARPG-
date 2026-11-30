@@ -9,7 +9,7 @@ import { FOOT_POSE, footAnklePitch, heelLiftMaxAngle } from '../../src/core/foot
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const D = Math.PI / 180;
-const L = 0.33;   // かかと〜つま先の先端(06 の footHeelToBall)
+const L = 0.33;   // かかと〜つま先の先端(06 の footHeelToToe)
 
 test('接地: 小さな脛の傾きは足首で吸収して足の裏を床と平行にする(前足・後ろ足)', () => {
   for (const deg of [-30, -10, -3, 0, 3, 10, 19.9]) {
@@ -66,7 +66,9 @@ test('ゲーム側: 4 職だけ足首のピボット(影の旅人は膝の子の
   const loop = read('src/legacy/parts/13-update-loop.js');
   assert.match(player, /const useAnkle = classDef\.charKey !== 'wanderer';/);
   assert.match(player, /playerMixerParts\.ankleL = useAnkle \? ankles\[0\] : null;/);
-  assert.match(player, /playerMixerParts\.footHeelToBall = \(0\.18 \+ 0\.10\/2\) - \(0\.03 - 0\.26\/2\);/);
+  assert.match(player, /playerMixerParts\.footHeelToToe = \(0\.18 \+ 0\.10\/2\) - \(0\.03 - 0\.26\/2\);/);
+  // 回避の間は曲げない(接地の重みの目標が 0)
+  assert.match(loop, /const footPlantTarget = \(state\.grounded && !state\.dodging\) \? 1 : 0;/);
   // updateLocomotion の中で、applyPoseShift(体の移動)と updateGrip(武器)の前
   const a = loop.indexOf('updateFootPose(playerMixerParts, footPlantW);');
   assert.ok(a > 0 && a < loop.indexOf('applyPoseShift();    // the lunge') && a > loop.indexOf('applyCombatPose(dt, moving);'));

@@ -1183,7 +1183,7 @@
   let footPlantW = 1;
   function updateFootPose(P, plant){
     if(!P || !P.ankleL || !P.ankleR || !P.legL || !P.legR || !P.kneeL || !P.kneeR) return;
-    const L = P.footHeelToBall || 0.33;
+    const L = P.footHeelToToe || 0.33;
     P.ankleL.rotation.x = footAnklePitch(P.legL.rotation.x + P.kneeL.rotation.x, L, plant).ankle;
     P.ankleR.rotation.x = footAnklePitch(P.legR.rotation.x + P.kneeR.rotation.x, L, plant).ankle;
   }
@@ -1423,8 +1423,11 @@
     updateLookRig(dt, moving);   // 視線 → 頭 → 体幹 の配分(core/look-rig.js)。
                          // applyCombatPose の後、updateGrip の前 ―― 体幹の
                          // 角度が決まってからでないと手の位置が確定しない
-    // 足首(CHARACTER-BODY-001 A): 股・膝の角度が全部決まった後に、足の裏を床へ沿わせる。空中では曲げない
-    footPlantW += ((state.grounded ? 1 : 0) - footPlantW) * Math.min(1, dt * 12);
+    // 足首(CHARACTER-BODY-001 A): 股・膝の角度が全部決まった後に、足の裏を床へ沿わせる。空中では曲げない。
+    // 回避(0.2 秒のロール)も曲げない: 脚を抱え込む(脛の傾き 60〜73°)ので、足の裏を床へ沿わせると背屈が上限を超えて
+    // 足だけが水平に折れて見える。回避の間は今までどおり足が脛に沿う(Review Minor-1)。入るときは速く(30/s)外す
+    const footPlantTarget = (state.grounded && !state.dodging) ? 1 : 0;
+    footPlantW += (footPlantTarget - footPlantW) * Math.min(1, dt * (footPlantTarget ? 12 : 30));
     updateFootPose(playerMixerParts, footPlantW);
     applyPoseShift();    // the lunge and the sink that give a blow its weight
     updateGrip();        // the weapon lands on wherever the hand ended up
