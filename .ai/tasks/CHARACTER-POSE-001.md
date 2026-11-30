@@ -72,16 +72,16 @@ None（Human の判断事項は Analysis §11）
 （完了処理で記入）
 - Human Escalation Count: 0
 - Human Decision Count: 0（判断事項は Analysis §11、Human Review で回答を待つ）
-- Auto Fix Count: 1（Review の Minor 3 件）
-- Reviewer Round Count: 1（PASS）＋ 修正の確認
+- Auto Fix Count: 1（Review の Minor 3 件）。P1: 1（Review の Minor 1・Nit 3）
+- Reviewer Round Count: 1（PASS）＋ 修正の確認。P1: 1（PASS）
 - Test Retry Count: 0
 - PR Created: Yes（base `claude/character-body-001`）
 
 ## Work Item P1 — 腕の休め姿勢（idle）
 
-Status: IMPLEMENTED（Human Review 待ち。P2 へは進まない）
+Status: DONE（Agent 側の P1 完了。Human Review 待ち。P2 へは進まない）
 
-Analysis: .ai/reports/CHARACTER-POSE-001-P1-analysis.md（branch `claude/character-pose-001` @ `607922aae9e13beed76dfa1ef719b5a887f29e17`、blob `b842dbe350abc1c6e71bbcf3bd5146efd089f4b8`）
+Analysis: .ai/reports/CHARACTER-POSE-001-P1-analysis.md（branch `claude/character-pose-001` @ `a48ebb37ee809f7247935ea956ae137bd0e04f69`、blob `1ba3e2dbf12f976bedbe8c36a6323d0f8005c0f1`）
 
 ### Approval (P1)
 - [x] Approved
@@ -114,7 +114,7 @@ Analysis: .ai/reports/CHARACTER-POSE-001-P1-analysis.md（branch `claude/charact
 
 ### P1 Changed Files / Test Report
 - 変更: 上の P1 Files。`git diff 4372011..HEAD -- src/` は `05-rendering-rig.js` の休めの腕の値とコメントだけ
-- Unit 2363 pass / Build 成功 / 関連 E2E 86 pass・1 fail（`base-class-comparison:113`。P1 の前のコードでも並列で 2/8 失敗する既存の不安定さ。単独で pass）
+- Unit 2363 pass（`npm run test:unit`）/ Build 成功 / 関連 E2E 86 pass・1 fail（`base-class-comparison:113`。P1 の前のコードでも並列で 2/8 失敗する既存の不安定さ。単独で pass）
 - 詳細は P1 Analysis §7
 
 ## Status History
@@ -122,4 +122,5 @@ Analysis: .ai/reports/CHARACTER-POSE-001-P1-analysis.md（branch `claude/charact
 | --- | --- | --- | --- | --- |
 | 2026-11-30 | Task | DRAFT → ANALYZING | Orchestrator | Human の依頼（調査のみ）。Analysis `5feb456` |
 | 2026-11-30 | Task | ANALYZING | Reviewer | Round 1/3 PASS（Minor 3: ひねり・計測の再現性・Task の書式 → 修正）。Analysis の新版 |
-| 2026-11-30 | P1 | APPROVED → IMPLEMENTED | Orchestrator | Human の P1 承認。Analysis `607922a` |
+| 2026-11-30 | P1 | APPROVED → IMPLEMENTING → TESTING → REVIEWING | Orchestrator | Human の P1 承認。Analysis `607922a` |
+| 2026-11-30 | P1 | REVIEWING → DONE | Reviewer → Orchestrator | Round 1/3 PASS（Minor 1・Nit 4 → コメント・記録を修正）。Analysis `a48ebb3`。Human Review 待ち |
