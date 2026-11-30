@@ -11,7 +11,7 @@ Analysis: .ai/reports/CHARACTER-BODY-001-analysis.md（branch `claude/character-
 | P0 | 現行構造の調査（モデル・リグ・モーション・依存・テスト） | DONE | [x] | ../reports/CHARACTER-BODY-001-analysis.md |
 | P1 | 体型（4.5 / 5.0 / 5.5 頭身）の比較プロトタイプ（?dev=1 の顔確認モード） | DONE | [x] | ../reports/CHARACTER-BODY-001-analysis.md |
 | P2 | 5.0 頭身・4 職共通の骨格の正式化（2-A〜2-F） | DONE | [x] | ../reports/CHARACTER-BODY-001-P2-analysis.md（branch `claude/character-body-001` @ `cdb1eb4e51e68e37a1b4e3501bc77e23493a3c68`、blob `b87d987384c7cb4610d149db5690ec376643bb8b`） |
-| ANKLE | 足首の関節と足首の角度の規則（A。4 職、影の旅人は対象外） | REVIEWING | [x] | ../reports/CHARACTER-BODY-001-ANKLE-analysis.md（branch `claude/character-body-001` @ `6bd26b32aba61f76ceefe0b44618732f2f60f102`、blob `c25ac6ea8377d9a791ecd4489e6c1abbbe6ba101`） |
+| ANKLE | 足首の関節と足首の角度の規則（A。4 職、影の旅人は対象外） | REVIEWING | [x] | ../reports/CHARACTER-BODY-001-ANKLE-analysis.md（branch `claude/character-body-001` @ `5da92acfa91f07055401b089d4535e7b8187f88b`、blob `929ac591d51b33b28ac8bb32cd4395d527ccd512`） |
 
 ### P0 Approval
 - [x] Approved
@@ -128,6 +128,7 @@ Phase 0 §8（衣装の基準がまちまち・クリップの手の位置・WEA
 | B-8 | 職の個性 = 旧 4.75 の行での剣士との差（股下の割合・腕の割合）と幅の比を保つ | DEC-040「職ごとの身長・体格・個性は維持」 | 4 職に同じ割合（個性が消える） |
 | B-9 | 衣装の装着は既存の親（waist / 膝 / 頭）のまま、高さの基準を `bodyAnchors` に揃える。床からの絶対値は基準からの位置にする | 2-C「デザイン変更は禁止、装着位置・追従方法を調整」。親を変えると動きの見え方が変わる | 衣装を骨盤側へ付け替える |
 | B-10 | 関節（胸・手首・足首・股の横開き）は追加しない。足首は次の候補として記録 | 2-E。使うクリップが無い / 効果が小さい / 足首は接地の計算が要る大きな変更 | すべて追加 |
+| B-11 | （2026-11-30、B-10 を更新）足首は Human の承認で追加した（A）。足首の角度の規則・かかとの上限 10cm（つま先の先端を支点）・回避の間は曲げない | Human の承認（ANKLE）。Review Minor-1 | B（接地の補正）・C（Full IK） |
 | B-6 | 比較のプロトタイプは `?dev=1` の顔確認モードの中（本番の URL では入口を出さない） | 依頼「既存の開発用プレビュー」・DEV_UI の方針 | 別ページ |
 
 ## Escalation
