@@ -185,19 +185,30 @@ test.describe('足首(CHARACTER-BODY-001 A)', () => {
     expect(errors).toEqual([]);
   });
 
-  test('ゲームの中: 接地の補正は待機で何もしない(地面の上の足)、空中では補正しない', async ({ page }) => {
-    test.setTimeout(120_000);
+  test('ゲームの中: 待機(呼吸の上下の 1 周期以上)・上位職の低い構えでは補正しない、空中では補正しない', async ({ page }) => {
+    test.setTimeout(150_000);
     const errors = watchErrors(page);
     await expose(page);
     await openGame(page);
     await page.click('#open-testmode-btn');
-    await page.click('.class-card[data-key="warrior"]');
+    await page.click('#testmode-rules-grid [data-test-rules="legacy"]');
+    await page.click('.class-card[data-key="rogue"]');
+    await page.waitForFunction(() => document.querySelectorAll('#testmode-job-grid .testmode-job-card').length >= 2);
+    await page.locator('#testmode-job-grid .testmode-job-card').nth(1).click();   // バーサーカー(構えで体が 0.045 沈む)
     await page.click('#testmode-start-btn');
     await page.waitForFunction(() => !!document.querySelector('#canvas-wrap canvas'), null, { timeout: 20_000 });
-    await page.waitForTimeout(1500);
-    const idle = await page.evaluate(() => { const P = /** @type {any} */ (window).__g.parts; return { L: P.legIKLast && P.legIKLast.L, R: P.legIKLast && P.legIKLast.R }; });
-    expect(idle.L && idle.R, '接地中は補正の判定が動いている').toBeTruthy();
-    expect(idle.L.corrected || idle.R.corrected, '待機は補正しない').toBe(false);
+    // 呼吸の上下(周期 約 4.5 秒、テスト環境ではシム時間が遅い)の 1 周期以上を、補正の判定が動いていることと一緒に見る
+    let samples = 0, corrected = 0;
+    for (let i = 0; i < 60; i++) {
+      await page.waitForTimeout(150);
+      const r = await page.evaluate(() => { const P = /** @type {any} */ (window).__g.parts, L = P.legIKLast;
+        if (!L || !L.L || !L.R) return null;
+        return { c: L.L.corrected || L.R.corrected }; });
+      if (!r) continue;
+      samples++; if (r.c) corrected++;
+    }
+    expect(samples, '接地中は補正の判定が動いている').toBeGreaterThan(40);
+    expect(corrected, '待機・構えでは補正しない(膝を屈伸させない)').toBe(0);
     // ジャンプ(空中)では地面を渡さない
     await page.keyboard.press('Space');
     let airNull = false;
@@ -208,4 +219,5 @@ test.describe('足首(CHARACTER-BODY-001 A)', () => {
     expect(airNull, '空中では補正しない').toBe(true);
     expect(errors).toEqual([]);
   });
+
 });

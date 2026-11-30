@@ -79,7 +79,8 @@ test('補正の量は沈みに対して連続(沈み始めで 0 から。刻み�
 test('ゲーム側: 接地していて回避でない時だけ地面を渡し、体の下降(drop)は変えない。4 職だけ', () => {
   const loop = read('src/legacy/parts/13-update-loop.js');
   const player = read('src/legacy/parts/06-player-enemy.js');
-  assert.match(loop, /if\(footPlantTarget && player\)\{\s*const rootY = player\.position\.y \+ _poseShift\.y;\s*footGroundY = \(state\.pos\.y - rootY\) \/ \(player\.scale\.y \|\| 1\);/);
+  // 見た目だけの体の下がり(呼吸の bob の下がる側・構えの沈み)は地面の計算から外す(待機・構えの見た目を変えない)
+  assert.match(loop, /const visualDown = Math\.min\(0, bob \+ jobCrouchY\);\s*const rootY = player\.position\.y - visualDown \+ _poseShift\.y;\s*footGroundY = \(state\.pos\.y - rootY\) \/ \(player\.scale\.y \|\| 1\);/);
   assert.match(loop, /updateFootPose\(playerMixerParts, footPlantW, footGroundY\);/);
   // 体の位置(_poseShift)・player.position は書き換えない
   const fn = loop.slice(loop.indexOf('function updateFootPose('), loop.indexOf('function updateLocomotion('));

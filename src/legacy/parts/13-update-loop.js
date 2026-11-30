@@ -1447,7 +1447,11 @@
        この後の applyPoseShift でクリップの drop / lift が足されるので、その分を先に入れる(体の下降は変えない) */
     let footGroundY = null;
     if(footPlantTarget && player){
-      const rootY = player.position.y + _poseShift.y;
+      /* 見た目だけの体の下がり(待機の呼吸の上下 bob の下がる側、上位職の構えの沈み jobCrouchY。例: バーサーカー −0.045)は
+         地面の計算から外す = 旧のとおり足がわずかに沈むのを許し、膝を屈伸させない(待機・構えの見た目を変えない。Review M-1)。
+         上がる側(歩きの上下)はそのまま入れる(足が浮いて見える所を沈みと取り違えない) */
+      const visualDown = Math.min(0, bob + jobCrouchY);
+      const rootY = player.position.y - visualDown + _poseShift.y;
       footGroundY = (state.pos.y - rootY) / (player.scale.y || 1);
     }
     updateFootPose(playerMixerParts, footPlantW, footGroundY);
