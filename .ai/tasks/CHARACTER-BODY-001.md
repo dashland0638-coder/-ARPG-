@@ -11,7 +11,7 @@ Analysis: .ai/reports/CHARACTER-BODY-001-analysis.md（branch `claude/character-
 | P0 | 現行構造の調査（モデル・リグ・モーション・依存・テスト） | DONE | [x] | ../reports/CHARACTER-BODY-001-analysis.md |
 | P1 | 体型（4.5 / 5.0 / 5.5 頭身）の比較プロトタイプ（?dev=1 の顔確認モード） | DONE | [x] | ../reports/CHARACTER-BODY-001-analysis.md |
 | P2 | 5.0 頭身・4 職共通の骨格の正式化（2-A〜2-F） | DONE | [x] | ../reports/CHARACTER-BODY-001-P2-analysis.md（branch `claude/character-body-001` @ `cdb1eb4e51e68e37a1b4e3501bc77e23493a3c68`、blob `b87d987384c7cb4610d149db5690ec376643bb8b`） |
-| ANKLE | 足首の関節と足首の角度の規則（A。4 職、影の旅人は対象外） | REVIEWING | [x] | ../reports/CHARACTER-BODY-001-ANKLE-analysis.md（branch `claude/character-body-001` @ `5da92acfa91f07055401b089d4535e7b8187f88b`、blob `929ac591d51b33b28ac8bb32cd4395d527ccd512`） |
+| ANKLE | 足首の関節と足首の角度の規則（A。4 職、影の旅人は対象外） | DONE | [x] | ../reports/CHARACTER-BODY-001-ANKLE-analysis.md（branch `claude/character-body-001` @ `34840ca8c085f46564697bab93343f4ae335522c`、blob `7a015139c9ced54e43674241df1fdf8d65e43251`） |
 
 ### P0 Approval
 - [x] Approved
@@ -178,7 +178,8 @@ None（Gate 2 の体型の選択は依頼どおり Human の判断。最終報�
 ### Test Report
 - Build 成功。Unit 2358（pass 2357・fail 0・skip 1 は既存）
 - 計測（4 職の主要なクリップの全キーフレーム、接地）: かかと ≤ 0.100 m（旧 0.237）・前足のつま先 ≤ 0.013 m（旧 0.129）・背屈 ≤ 28°・底屈 ≤ 23°。残り: `drop` による沈み 46 フレーム（最深 −0.265 m）→ B の設計提案
-- E2E: `foot-ankle` 2 pass。関連 28 spec は実行中（結果は Status History に追記）
+- E2E: Review の修正の後（`55ffa71`）、関連 28 spec・134 件 pass（`foot-ankle` 3 件を含む）。1 回目の実行は src を編集したため中止（Vite の再読み込みで結果が汚れるため）
+- Review: Round 1 PASS（Minor 3: 回避で背屈が上限を超える → 回避の間は曲げない、衣装の重なりの確認の記録、影の旅人のゲームの中の検査 → 修正）、Round 2 PASS（Nit: 記述の範囲 → 修正）
 
 ## Status History
 | Date | Target | From → To | By | Note |
@@ -197,3 +198,4 @@ None（Gate 2 の体型の選択は依頼どおり Human の判断。最終報�
 | 2026-11-29 | P2 | DONE | Orchestrator | CI（`8ecce16`）: 441 pass / 1 fail（mansion-enemies の猟犬の溜め。遅い CI での観察の打ち切り = テストのコメントにある既知の事象、ローカル 3/3 pass、体型に依存しない）→ 失敗したジョブを再実行。足首・接地の設計提案 `.ai/reports/CHARACTER-BODY-001-ankle-proposal.md`（「後ろ足のつま先が浮く」の記述を実測で訂正）|
 | 2026-11-30 | Task | — | Orchestrator | CI（`a07d219`、全 E2E）: success |
 | 2026-11-30 | ANKLE | APPROVED → IMPLEMENTING → TESTING → REVIEWING | Implementer / Tester | `5fab79a`。Analysis `6bd26b3`。B の再評価 → 必要と判断し設計提案（実装しない） |
+| 2026-11-30 | ANKLE | REVIEWING → DONE | Orchestrator | Round 2/3 PASS。関連 E2E 134 pass。PR #150 を更新。B は設計提案（`.ai/reports/CHARACTER-BODY-001-ground-contact-proposal.md`）、実装しない |
