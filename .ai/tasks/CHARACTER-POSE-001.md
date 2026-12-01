@@ -72,9 +72,9 @@ None（Human の判断事項は Analysis §11）
 （完了処理で記入）
 - Human Escalation Count: 0
 - Human Decision Count: 0（判断事項は Analysis §11、Human Review で回答を待つ）
-- Auto Fix Count: 1（Review の Minor 3 件）。P1: 1（Review の Minor 1・Nit 3）。P2: 2（E2E の判定の負荷依存・Review Round 1 の Major 1・Minor 2・Nit 3）
-- Reviewer Round Count: 1（PASS）＋ 修正の確認。P1: 1（PASS）。P2: 2（Round 1 CHANGES_REQUESTED → Round 2 PASS）
-- Test Retry Count: 0。P2: 1（`character-motion:144` の既存の不安定さの切り分け。P2 の前のコードでも同率で失敗）
+- Auto Fix Count: 1（Review の Minor 3 件）。P1: 1（Review の Minor 1・Nit 3）。P2: 2（E2E の判定の負荷依存・Review Round 1 の Major 1・Minor 2・Nit 3）。P3 試作: 3（攻撃の始まりの方式・Review Round 1・新規 E2E の負荷依存）
+- Reviewer Round Count: 1（PASS）＋ 修正の確認。P1: 1（PASS）。P2: 2（Round 1 CHANGES_REQUESTED → Round 2 PASS）。P3 試作: 2（Round 1 CHANGES_REQUESTED → Round 2 PASS）
+- Test Retry Count: 0。P2: 1（`character-motion:144` の既存の不安定さの切り分け。P2 の前のコードでも同率で失敗）。P3 試作: 1（`base-class-identity:87` の切り分け。P3 前のコードでも失敗）
 - PR Created: Yes（base `claude/character-body-001`）
 
 ## Work Item P1 — 腕の休め姿勢（idle）
@@ -137,7 +137,7 @@ Analysis: .ai/reports/CHARACTER-POSE-001-P2-analysis.md（branch `claude/charact
 
 ## Work Item P3 — 戦闘待機（構え）の腕
 
-Status: DRAFT（設計方針と現状調査を承認。**実装は未承認**）
+Status: DONE（基本職 4 職の段階的な試作。Reviewer PASS。**Human Review 待ち**。上位職への展開・PR・merge は未承認）
 
 Design: .ai/reports/CHARACTER-POSE-001-P3-design.md（§5-1 に決定）
 
@@ -145,20 +145,20 @@ Review: .ai/reports/CHARACTER-POSE-001-P3-design-review.md
 
 Baseline: .ai/reports/CHARACTER-POSE-001-P3-baseline.md（H-4）
 
-- Approval: 設計方針と現状調査のみ（DEC-042: D1〜D4・H-1〜H-5、2026-12-01）。P3 の実装は承認されていない
-- 方針: `STANCE` は変えない。静止中の戦闘待機だけで、手の位置を保って肘を外へ出す
-  - 例外: 魔法使いの左手は、手も斜め前へ動かしてよい
-  - 盗賊は量を小さくする
-- 対象外:
-  - 弓師・鷹の目の右腕
-  - サブ武器 4 種
-  - 歩きながらの構え
-  - 攻撃クリップ・判定・時間
-  - 構えたままの跳躍
-  - 腰の向き（別タスク）
-  - 影の旅人
-  - `shoulderOut`
-- 実装に進む前の判断事項: Baseline §6
+Prototype: .ai/reports/CHARACTER-POSE-001-P3-prototype.md（branch `claude/character-pose-001-p3`）
+
+- Approval
+  - 設計方針と現状調査: DEC-042（D1〜D4・H-1〜H-5）
+  - 基本職 4 職の段階的な試作: DEC-043（P-1 評価の定義・P-2 切り替え）
+  - 上位職への展開・最終仕様・PR・merge は未承認
+- 実装
+  - `src/core/stance-elbow.js`
+  - `13-update-loop.js` の `applyStanceElbowLayer`（P2 の層の直後）
+- 対象外: 上位職（`state.job`）・影の旅人・サブ武器・歩きながらの構え・攻撃クリップ・腰・衣装
+- Agent Decisions
+  - P3-1: 攻撃の始まりは、直前の静止の回し角を量の比で縮める（距離で解き直すと 13〜30 rad/s になった）
+  - P3-2: 魔法使いの左手の差分は、4 案から選んだ
+  - P3-3: 外向きの方向は、親から体の組みまでのローカル回転の積で求める（毎フレームの行列の更新をしない）
 
 ## Implementation Result
 
@@ -189,3 +189,6 @@ Baseline: .ai/reports/CHARACTER-POSE-001-P3-baseline.md（H-4）
 | 2026-12-01 | P3 | — → DRAFT（設計の整理のみ） | Orchestrator | Human の指示「P3 は設計・対象範囲・干渉リスクの整理まで、実装はしない」。`.ai/reports/CHARACTER-POSE-001-P3-design.md` |
 | 2026-12-01 | P3 | DRAFT（設計レビュー） | Orchestrator | Human の依頼「P3 設計レビュー準備」。`CHARACTER-POSE-001-P3-design-review.md`（branch `claude/character-pose-001-p3-review`） |
 | 2026-12-01 | P3 | DRAFT（方針と現状調査を承認） | Human → Orchestrator | DEC-042（D1〜D4・H-1〜H-5）。H-4 の現状計測・画像 → `CHARACTER-POSE-001-P3-baseline.md`。実装は未承認 |
+| 2026-12-01 | P3 | APPROVED（試作）→ IMPLEMENTING → TESTING → REVIEWING | Orchestrator | DEC-043。基本職 4 職の試作 `173b99e` |
+| 2026-12-01 | P3 | REVIEWING → CHANGES_REQUIRED → REVIEWING | Reviewer → Implementer → Reviewer | Round 1/3 CHANGES_REQUESTED（M-1: busy に skillAnim）。修正 `a3c41bf`・`3f5a4ad` |
+| 2026-12-01 | P3 | REVIEWING → DONE（試作） | Reviewer → Orchestrator | Round 2/3 PASS。関連 E2E 85/85。Human Review 待ち（上位職・PR は未承認） |
