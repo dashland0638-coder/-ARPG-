@@ -40,7 +40,7 @@ export const STANCE_ELBOW = Object.freeze({
    attack = 攻撃・溜め・照準が始まった時に 0 へ戻す速さ */
 export const STANCE_ELBOW_RATE = Object.freeze({ follow: 20, attack: 40 });
 
-/* 1 フレームで回す角度の上限(rad)。手を固定したまま肘を大きく張る「鶏の羽」を作らない */
+/* 回す角度そのものの上限(rad。フレームあたりではない)。手を固定したまま肘を大きく張る「鶏の羽」を作らない */
 export const STANCE_ELBOW_MAX_TURN = 0.9;
 
 /* 臨界減衰のばね(厳密解。P2 の stepJumpArmOffset と同じ式)。o = { x, v } を進める */

@@ -11,7 +11,7 @@ import {
 } from '../../src/core/stance-elbow.js';
 
 const dist = (a, b) => Math.hypot(a[0]-b[0], a[1]-b[1], a[2]-b[2]);
-// リグの寸法の例(上腕 0.30・前腕 0.28。肘は肩の下、手は肘の下)
+// リグの寸法の仮の値(実寸の UA / FA / HAND_Y ではない。手の不変は寸法に依らない。肘は肩の下、手は肘の下)
 const ELBOW = [0, -0.30, 0], HAND = [0, -0.30, 0];
 // 4 職の構え(STANCE の肩・肘)
 const POSES = {

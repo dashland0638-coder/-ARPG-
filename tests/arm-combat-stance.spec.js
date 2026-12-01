@@ -11,11 +11,12 @@
 import { test, expect } from '@playwright/test';
 import { openGame, watchErrors } from './helpers.js';
 
+/* out = 同じ時刻の現状から肘が外へ動く量の範囲(m)。目標 3〜5 cm(盗賊は小さく)。上限の 0.002 は計測の丸めの余裕 */
 const JOBS = [
-  { key: 'warrior', name: '剣士',     out: { L: [0.03, 0.06], R: [0.03, 0.06] } },
+  { key: 'warrior', name: '剣士',     out: { L: [0.03, 0.052], R: [0.03, 0.052] } },
   { key: 'rogue',   name: '盗賊',     out: { L: [0.01, 0.03], R: [0.01, 0.03] } },
-  { key: 'mage',    name: '魔法使い', out: { L: [0.03, 0.05], R: [0, 0] }, movesHandL: true },
-  { key: 'archer',  name: '弓師',     out: { L: [0.03, 0.05], R: [0, 0] } },
+  { key: 'mage',    name: '魔法使い', out: { L: [0.03, 0.052], R: [0, 0] }, movesHandL: true },
+  { key: 'archer',  name: '弓師',     out: { L: [0.03, 0.052], R: [0, 0] } },
 ];
 
 async function boot(page, key, upper) {
@@ -137,6 +138,9 @@ for (const j of JOBS) {
     await page.keyboard.press('KeyJ'); await page.waitForTimeout(1500);
     const atk = await page.evaluate(() => /** @type {any} */ (window).__stopRec());
     expect(atk.f.length).toBeGreaterThan(10);
+    expect(atk.f.some(f => f.sw), '攻撃が実際に出た').toBe(true);
+    const firstSw = atk.f.findIndex(f => f.sw);
+    expect(firstSw > 0 ? atk.f[firstSw - 1].k : atk.f[0].k, '攻撃の直前は量が入っていた').toBeGreaterThan(0.5);
     expect(Math.max(...atk.f.map(f => f.rate)), '攻撃の始まり・終わりでこの層が足す回転の速さ(rad/s)').toBeLessThanOrEqual(6);
     // 静止 → 歩行 → 静止(構えたまま)
     await page.waitForTimeout(800);

@@ -1237,7 +1237,8 @@
     stanceElbowPre.shR[0] = P.armR.rotation.x; stanceElbowPre.shR[1] = P.armR.rotation.y; stanceElbowPre.shR[2] = P.armR.rotation.z;
     stanceElbowPre.elL = P.elbowL.rotation.x; stanceElbowPre.elR = P.elbowR.rotation.x;
     if(!tab){ stanceElbowK.x = 0; stanceElbowK.v = 0; stanceElbowPre.k = 0; return; }
-    const busy = !!(state.swinging || state.skillCharging || state.ultAiming || state.dodging || !state.grounded);
+    // 攻撃・スキルの動き(必殺技の回転などは振りより長く続く)・溜め・照準・回避・空中。P2 の層と同じく skillAnim を含める
+    const busy = !!(state.swinging || state.skillAnim || state.skillCharging || state.ultAiming || state.dodging || !state.grounded);
     const t = stanceElbowTarget(combatStanceWeight(state.combatStanceT), moving, busy);
     // サブ武器の構えは対象外(D3): 静止 ↔ 歩行と同じ速さで 0 へ戻す
     stepStanceElbow(stanceElbowK, state.usingAltWeapon ? 0 : t.target, dt, t.rate);
@@ -1265,6 +1266,7 @@
         } else {
           // 体の外向き(左 −x / 右 +x)を、肩の親の座標系へ。親から体の組み(root)までの
           // ローカルの回転を掛け合わせる(行列の更新をしない ―― 毎フレームの負荷を増やさない)
+          // (外向きは視線のリグが腰を回す前の腰で求める。体幹の回転の分だけ外がわずかにずれる)
           _seQb.identity();
           for(let o = arm.parent; o && o !== root; o = o.parent) _seQb.premultiply(o.quaternion);
           _seV.set(side === 'L' ? -1 : 1, 0, 0).applyQuaternion(_seQb.invert());
