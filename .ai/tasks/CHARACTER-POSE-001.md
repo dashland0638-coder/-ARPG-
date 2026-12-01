@@ -137,7 +137,7 @@ Analysis: .ai/reports/CHARACTER-POSE-001-P2-analysis.md（branch `claude/charact
 
 ## Work Item P3 — 戦闘待機（構え）の腕
 
-Status: DONE（基本職 4 職の段階的な試作。Reviewer PASS。**Human Review 待ち**。上位職への展開・PR・merge は未承認）
+Status: DONE（基本職 4 職の段階的な試作。Reviewer PASS。値は Human が保つと決定、**見た目の最終確認待ち**。上位職への展開・PR は保留、merge は禁止。DEC-044）
 
 Design: .ai/reports/CHARACTER-POSE-001-P3-design.md（§5-1 に決定）
 
@@ -150,6 +150,7 @@ Prototype: .ai/reports/CHARACTER-POSE-001-P3-prototype.md（branch `claude/chara
 - Approval
   - 設計方針と現状調査: DEC-042（D1〜D4・H-1〜H-5）
   - 基本職 4 職の段階的な試作: DEC-043（P-1 評価の定義・P-2 切り替え）
+  - 試作の Human Review: DEC-044（剣士の左肘 5 cm を保つ・4 職の値を保つ・見た目の最終承認は保留・上位職は保留・PR は作らない）
   - 上位職への展開・最終仕様・PR・merge は未承認
 - 実装
   - `src/core/stance-elbow.js`
@@ -192,3 +193,4 @@ Prototype: .ai/reports/CHARACTER-POSE-001-P3-prototype.md（branch `claude/chara
 | 2026-12-01 | P3 | APPROVED（試作）→ IMPLEMENTING → TESTING → REVIEWING | Orchestrator | DEC-043。基本職 4 職の試作 `173b99e` |
 | 2026-12-01 | P3 | REVIEWING → CHANGES_REQUIRED → REVIEWING | Reviewer → Implementer → Reviewer | Round 1/3 CHANGES_REQUESTED（M-1: busy に skillAnim）。修正 `a3c41bf`・`3f5a4ad` |
 | 2026-12-01 | P3 | REVIEWING → DONE（試作） | Reviewer → Orchestrator | Round 2/3 PASS。関連 E2E 85/85。Human Review 待ち（上位職・PR は未承認） |
+| 2026-12-01 | P3 | DONE（試作。見た目の最終確認待ち） | Human → Orchestrator | DEC-044: 剣士の左肘 5 cm を保つ、4 職の値を保つ（見た目の最終承認は保留）、魔法使いの肩当ては残課題、上位職は保留、PR は作らない。確認の画像は prototype §10-1 |
