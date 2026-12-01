@@ -2338,11 +2338,6 @@
     });
   }
 
-  /* 装備欄で武器種を持ち替えた時、プレイヤーの手元の見た目を差し替える。
-     buildPlayer() で作った腕・waist などのリグはそのまま使い回し、
-     武器メッシュだけを buildWeaponMesh() で作り直して同じ握り位置に
-     据え直す。ダンジョン中は装備欄そのものを開けない(酒場限定)ため、
-     戦闘中にこれが呼ばれることはない。 */
   /* 腕の基準(armLBase / armRBase / elbowLBase / elbowRBase)を、今の職の構えから作り直す
      (CHARACTER-POSE-001 P3R)。buildPlayer は組み立ての時の構えから作るが、ゲーム中の転身では
      組み立て直さないので、構えの値が基本職と上位職で違う剣士・盗賊はここで合わせる。
@@ -2359,6 +2354,11 @@
     P.elbowLBase.x = st.elL; P.elbowRBase.x = st.elR;
   }
 
+  /* 装備欄で武器種を持ち替えた時、プレイヤーの手元の見た目を差し替える。
+     buildPlayer() で作った腕・waist などのリグはそのまま使い回し、
+     武器メッシュだけを buildWeaponMesh() で作り直して同じ握り位置に
+     据え直す。ダンジョン中は装備欄そのものを開けない(酒場限定)ため、
+     戦闘中にこれが呼ばれることはない。 */
   function swapPlayerWeaponVisual(){
     const P = playerMixerParts;
     if(!player || !P.weapon || !P.waist || !P.handL || !P.handR) return;
