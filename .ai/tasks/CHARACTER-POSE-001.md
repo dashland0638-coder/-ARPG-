@@ -74,7 +74,7 @@ None（Human の判断事項は Analysis §11）
 - Human Decision Count: 0（判断事項は Analysis §11、Human Review で回答を待つ）
 - Auto Fix Count: 1（Review の Minor 3 件）。P1: 1（Review の Minor 1・Nit 3）。P2: 2（E2E の判定の負荷依存・Review Round 1 の Major 1・Minor 2・Nit 3）。P3 試作: 3（攻撃の始まりの方式・Review Round 1・新規 E2E の負荷依存）
 - Reviewer Round Count: 1（PASS）＋ 修正の確認。P1: 1（PASS）。P2: 2（Round 1 CHANGES_REQUESTED → Round 2 PASS）。P3 試作: 2（Round 1 CHANGES_REQUESTED → Round 2 PASS）
-- Test Retry Count: 0。P2: 1（`character-motion:144` の既存の不安定さの切り分け。P2 の前のコードでも同率で失敗）。P3 試作: 1（`base-class-identity:87` の切り分け。P3 前のコードでも失敗）
+- Test Retry Count: 0。P2: 1（`character-motion:144` の既存の不安定さの切り分け。P2 の前のコードでも同率で失敗）。P3 試作: 1（`base-class-identity:87` の切り分け。P3 前のコードでも失敗）。P3R: 2（`jump-arm-pose:158` の原因の切り分け、`base-class-comparison:113` の既存の不安定さ）
 - PR Created: Yes（base `claude/character-body-001`）
 
 ## Work Item P1 — 腕の休め姿勢（idle）
@@ -163,7 +163,7 @@ Prototype: .ai/reports/CHARACTER-POSE-001-P3-prototype.md（branch `claude/chara
 
 ## Work Item P3R — 剣士・盗賊の戦闘待機ポーズと動作の再設計
 
-Status: BLOCKED（案 a・d を実装。P2 の E2E は成功。揺れの間に剣士の左の前腕が衣装に入ることが分かった（W-A3 の構えの問題）。Human の判断待ち。Design §13-7）
+Status: DONE（剣士 W-A3・盗賊 R-A4 の実装、案 a・d・f、Reviewer PASS（Round 3）、関連 E2E 93/93。**Human Review 待ち**。Design §13-8）
 
 Design: .ai/reports/CHARACTER-POSE-001-P3R-design.md（§12 が次の段階の設計）
 
@@ -214,3 +214,4 @@ Design: .ai/reports/CHARACTER-POSE-001-P3R-design.md（§12 が次の段階の�
 | 2026-12-01 | P3R | APPROVED → IMPLEMENTING → TESTING → BLOCKED | Orchestrator | Human の実装の承認。実装 `ea1b293`。関連 E2E 88/89（`jump-arm-pose:158`。P3R の前は成功）。停止の条件（保護対象 P2 の変更が要る）に当たるので報告 |
 | 2026-12-01 | P3R | BLOCKED → IMPLEMENTING → BLOCKED | Human → Orchestrator | 案 a（跳躍の武器の手の補正を左右対称）を承認・実装。`jump-arm-pose:158` はまだ 0.0314。原因は Combat Idle の揺れ（両手の間隔が待機中に 3.7 cm 変わる）。承認の範囲の外なので報告（Design §13-6） |
 | 2026-12-01 | P3R | BLOCKED → IMPLEMENTING → BLOCKED | Human → Orchestrator | 案 d（Combat Idle の揺れを両肩へ同じ量）を承認・実装 `023fbe7`。`jump-arm-pose:158` 成功（3/3）。揺れの間に左の前腕が衣装に入る（W-A3 の構え、案 d なしでも 17/30）。承認の範囲の外なので報告（Design §13-7） |
+| 2026-12-01 | P3R | BLOCKED → IMPLEMENTING → TESTING → REVIEWING → DONE | Human → Orchestrator → Reviewer | 案 f（W-A3 の左肘の向き −0.15 rad）を承認・実装 `ba796db`。Review Round 1（M-1 ゲーム中の転身の腕の基準、m-1 サブ武器の型）→ Round 2（M-1b サブ武器を持ったまま転身）→ Round 3 PASS。関連 E2E 93/93。比較画像 4 種。Human Review 待ち |
