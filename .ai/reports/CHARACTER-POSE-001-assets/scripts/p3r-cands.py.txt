@@ -1,0 +1,35 @@
+exec(open('ik.py').read().split("RIG=json")[0])
+import json
+def nz(v): v=np.array(v,float); return v/np.linalg.norm(v)
+C={}
+def wrap(a): return (a+np.pi)%(2*np.pi)-np.pi
+def closest(e, ref):
+    alt=[wrap(e[0]+np.pi), wrap(np.pi-e[1]), wrap(e[2]+np.pi)]
+    d=lambda v: sum(abs(wrap(v[i]-ref[i])) for i in range(3))
+    best=e if d(e)<=d(alt) else alt
+    return [ref[i]+wrap(best[i]-ref[i]) for i in range(3)]
+def two_hand(k, name, mid, b, poleL, poleR, xh, upper='R', sep=0.13):
+    r=json.load(open(f'{k}-rig.json')); A=-r['elbowPos'][1]; B=-r['handPos'][1]; b=nz(b); mid=np.array(mid)
+    hu=mid+b*sep/2; hl=mid-b*sep/2
+    hR,hL=(hu,hl) if upper=='R' else (hl,hu)
+    eL,elL=solve(r['shL'],hL,poleL,A,B); eR,elR=solve(r['shR'],hR,poleR,A,B)
+    eL=closest(eL,r['stance']['shL']); eR=closest(eR,r['stance']['shR'])
+    C[name]=dict(cls=k,shL=eL,elL=elL,shR=eR,elR=elR,wep=wep(b,xh),hL=hL.tolist(),hR=hR.tolist())
+def dual(k,name,hL,hR,poleL,poleR,b,xh):
+    r=json.load(open(f'{k}-rig.json')); A=-r['elbowPos'][1]; B=-r['handPos'][1]
+    eL,elL=solve(r['shL'],hL,poleL,A,B); eR,elR=solve(r['shR'],hR,poleR,A,B)
+    eL=closest(eL,r['stance']['shL']); eR=closest(eR,r['stance']['shR'])
+    C[name]=dict(cls=k,shL=eL,elL=elL,shR=eR,elR=elR,wep=wep(b,xh),hL=list(hL),hR=list(hR))
+# 剣士
+two_hand('warrior','W-A', mid=[0.10,0.16,0.34], b=[0.30,0.62,0.73], poleL=[-0.6,-0.8,-0.1], poleR=[0.5,-0.7,-0.5], xh=[1,0,0])
+two_hand('warrior','W-B', mid=[0.20,0.18,0.28], b=[0.38,0.55,-0.74], poleL=[-0.3,-0.95,0.1], poleR=[0.3,-0.7,-0.65], xh=[1,0,0])
+two_hand('warrior','W-C', mid=[0.22,0.04,0.22], b=[0.25,-0.35,-0.90], poleL=[-0.6,-0.6,0.5], poleR=[0.3,-0.7,-0.65], xh=[0,1,0])
+# 盗賊(逆手: 刃は手から下・後ろへ。もう一方の短剣は同じ向き)
+dual('rogue','R-A', hL=[-0.14,0.44,0.34], hR=[0.18,0.10,0.30], poleL=[-0.3,-0.95,0.1], poleR=[0.3,-0.7,-0.6], b=[0,-0.80,-0.60], xh=[1,0,0])
+dual('rogue','R-B', hL=[-0.14,0.20,0.42], hR=[0.22,0.46,0.18], poleL=[-0.4,-0.9,0.1], poleR=[0.25,-0.6,-0.75], b=[0,-0.80,-0.60], xh=[1,0,0])
+f=lambda v:'['+', '.join(f'{x:.3f}' for x in v)+']'
+out={}
+for n,c in C.items():
+    s=f"      shL:{f(c['shL'])}, elL:{c['elL']:.3f},\n      shR:{f(c['shR'])}, elR:{c['elR']:.3f},\n      wep:{f(c['wep'])},"
+    out[n]=dict(c, js=s); print(n, s.replace('\n',' | '))
+json.dump(out,open('cands.json','w'),indent=1)

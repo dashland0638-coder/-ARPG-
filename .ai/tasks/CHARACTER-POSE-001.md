@@ -161,6 +161,20 @@ Prototype: .ai/reports/CHARACTER-POSE-001-P3-prototype.md（branch `claude/chara
   - P3-2: 魔法使いの左手の差分は、4 案から選んだ
   - P3-3: 外向きの方向は、親から体の組みまでのローカル回転の積で求める（毎フレームの行列の更新をしない）
 
+## Work Item P3R — 剣士・盗賊の戦闘待機ポーズと動作の再設計【調査・設計・比較案のみ】
+
+Status: DRAFT（調査・設計・比較案。コードは変えていない。**Human の判断待ち**）
+
+Design: .ai/reports/CHARACTER-POSE-001-P3R-design.md
+
+- Approval: Human の依頼「P3 改訂：職業別戦闘待機ポーズ・動作再設計指示」（2026-12-01）。調査・設計・比較資料のみ。実装・上位職・PR は対象外
+- 比較案: 剣士 W-A 中段 / W-B 右上段寄り / W-C 脇構え、盗賊 R-A 高低 / R-B 低高
+  - 推奨: 剣士 W-B（対案 W-A）、盗賊 R-A
+- 既存の決定との矛盾（Design §9）
+  - DEC-042 D1「STANCE を変えない・手の位置を保つ」と依頼の「手・武器の位置は絶対条件ではない」
+  - DEC-044 の値は、新しい構えには使えない
+- Human の判断: Design §10（H-1〜H-6）
+
 ## Implementation Result
 
 ### Changed Files
@@ -194,3 +208,4 @@ Prototype: .ai/reports/CHARACTER-POSE-001-P3-prototype.md（branch `claude/chara
 | 2026-12-01 | P3 | REVIEWING → CHANGES_REQUIRED → REVIEWING | Reviewer → Implementer → Reviewer | Round 1/3 CHANGES_REQUESTED（M-1: busy に skillAnim）。修正 `a3c41bf`・`3f5a4ad` |
 | 2026-12-01 | P3 | REVIEWING → DONE（試作） | Reviewer → Orchestrator | Round 2/3 PASS。関連 E2E 85/85。Human Review 待ち（上位職・PR は未承認） |
 | 2026-12-01 | P3 | DONE（試作。見た目の最終確認待ち） | Human → Orchestrator | DEC-044: 剣士の左肘 5 cm を保つ、4 職の値を保つ（見た目の最終承認は保留）、魔法使いの肩当ては残課題、上位職は保留、PR は作らない。確認の画像は prototype §10-1 |
+| 2026-12-01 | P3R | — → DRAFT（調査・設計） | Orchestrator | Human の依頼「P3 改訂」。比較案 5 つをゲーム内で撮影・計測（コードは変えない）。`CHARACTER-POSE-001-P3R-design.md` |

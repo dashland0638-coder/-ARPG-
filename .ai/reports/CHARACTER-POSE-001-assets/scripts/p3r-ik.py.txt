@@ -1,0 +1,32 @@
+# 一時ファイル。P3 改訂の構え案: 手の目標(腰の座標系)から肩の Euler XYZ・肘 x を解く(2 関節の解析 IK)
+import numpy as np, json, sys
+def rx(t): c,s=np.cos(t),np.sin(t); return np.array([[1,0,0],[0,c,-s],[0,s,c]])
+def euler_xyz(R):
+    m13=R[0,2]; y=np.arcsin(np.clip(m13,-1,1))
+    if abs(m13)<0.9999999: x=np.arctan2(-R[1,2],R[2,2]); z=np.arctan2(-R[0,1],R[0,0])
+    else: x=np.arctan2(R[2,1],R[1,1]); z=0
+    return [float(x),float(y),float(z)]
+def mat_xyz(e):
+    x,y,z=e; cx,sx,cy,sy,cz,sz=np.cos(x),np.sin(x),np.cos(y),np.sin(y),np.cos(z),np.sin(z)
+    Rx=np.array([[1,0,0],[0,cx,-sx],[0,sx,cx]]); Ry=np.array([[cy,0,sy],[0,1,0],[-sy,0,cy]]); Rz=np.array([[cz,-sz,0],[sz,cz,0],[0,0,1]])
+    return Rx@Ry@Rz
+def basis(a,b):
+    u=a/np.linalg.norm(a); w=b-u*np.dot(b,u); w/=np.linalg.norm(w); return np.stack([u,w,np.cross(u,w)],1)
+def solve(sh, target, pole, A, B):
+    p=np.array(target)-np.array(sh); d=np.linalg.norm(p)
+    d=min(d,A+B-1e-4)
+    ce=(d*d-A*A-B*B)/(2*A*B); e=-np.arccos(np.clip(ce,-1,1))   # 0 = 伸びきり、負で前へ曲げる
+    E=np.array([0,-A,0]); H=E+rx(e)@np.array([0,-B,0])
+    # 目標側の肘: 肩→手の線から pole の方向へ
+    t=p/np.linalg.norm(p); cosA=np.dot(E,H)/(A*np.linalg.norm(H)); along=A*cosA; perp=A*np.sqrt(max(0,1-cosA*cosA))
+    q=np.array(pole,float); q=q-t*np.dot(q,t); q/=np.linalg.norm(q)
+    Et=t*along+q*perp
+    R=basis(Et if False else p, Et) @ basis(H, E).T
+    eu=euler_xyz(R)
+    # 確認
+    M=mat_xyz(eu); assert np.linalg.norm(M@H - p*(np.linalg.norm(H)/np.linalg.norm(p)))<1e-6
+    return eu, float(e)
+def wep(b, xhint):
+    b=np.array(b,float); b/=np.linalg.norm(b); x=np.array(xhint,float); x=x-b*np.dot(x,b); x/=np.linalg.norm(x)
+    return [round(float(v),3) for v in list(b)+list(x)]
+RIG=json.load(open(sys.argv[1]))
