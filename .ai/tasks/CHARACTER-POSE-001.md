@@ -163,7 +163,7 @@ Prototype: .ai/reports/CHARACTER-POSE-001-P3-prototype.md（branch `claude/chara
 
 ## Work Item P3R — 剣士・盗賊の戦闘待機ポーズと動作の再設計【調査・設計・比較案のみ】
 
-Status: DRAFT（調査・設計・比較案。コードは変えていない。**Human の判断待ち**）
+Status: DONE（調査・設計・比較案。Reviewer PASS。コードは変えていない。**Human の判断待ち**）
 
 Design: .ai/reports/CHARACTER-POSE-001-P3R-design.md
 
@@ -210,3 +210,4 @@ Design: .ai/reports/CHARACTER-POSE-001-P3R-design.md
 | 2026-12-01 | P3 | REVIEWING → DONE（試作） | Reviewer → Orchestrator | Round 2/3 PASS。関連 E2E 85/85。Human Review 待ち（上位職・PR は未承認） |
 | 2026-12-01 | P3 | DONE（試作。見た目の最終確認待ち） | Human → Orchestrator | DEC-044: 剣士の左肘 5 cm を保つ、4 職の値を保つ（見た目の最終承認は保留）、魔法使いの肩当ては残課題、上位職は保留、PR は作らない。確認の画像は prototype §10-1 |
 | 2026-12-01 | P3R | — → DRAFT（調査・設計） | Orchestrator | Human の依頼「P3 改訂」。比較案 5 つをゲーム内で撮影・計測（コードは変えない）。`CHARACTER-POSE-001-P3R-design.md` |
+| 2026-12-01 | P3R | DRAFT → REVIEWING → DONE | Reviewer → Orchestrator | Round 1/3 CHANGES_REQUESTED（M-2: W-B・W-C の手が柄の上に無い → 推奨を W-A へ）→ Round 2/3 PASS。Human の判断待ち |
