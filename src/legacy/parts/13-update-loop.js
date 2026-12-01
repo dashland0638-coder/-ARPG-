@@ -938,8 +938,10 @@
       if(blend > 0.0001 && sockets.off){
         socketLocal(P, sockets.off, _stowW);
         _gripW3b.lerp(_stowW, blend);
-        if(sockets.off.wep && P.weaponAimedWep){
-          aimWeapon(P.offhandWeapon, mixWep(P.weaponAimedWep, sockets.off.wep, blend));
+        // P3R: 左の短剣が自分の向き(wepL)を持つ時は、そこから収納の向きへ混ぜる
+        const offFrom = P.offhandAimedWep || P.weaponAimedWep;
+        if(sockets.off.wep && offFrom){
+          aimWeapon(P.offhandWeapon, mixWep(offFrom, sockets.off.wep, blend));
         }
       }
       P.offhandWeapon.position.copy(_gripW3b);

@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   STANCE_ELBOW, STANCE_ELBOW_RATE, STANCE_ELBOW_MAX_TURN,
-  stepStanceElbow, stanceElbowTarget, armPoints, swivelElbowOut, swivelByTurn, preOffset,
+  stepStanceElbow, stanceElbowTarget, armPoints, swivelElbowOut, swivelByTurn, preOffset, closestEulerXYZ,
 } from '../../src/core/stance-elbow.js';
 
 const dist = (a, b) => Math.hypot(a[0]-b[0], a[1]-b[1], a[2]-b[2]);
@@ -23,6 +23,8 @@ const POSES = {
 const OUT = { L: [-1, 0, 0], R: [1, 0, 0] };
 
 test('表: 基本職 4 職だけ。影の旅人は無い。杖の右手・弓の引き手は 0、盗賊は最も小さい', () => {
+  // P3R(DEC-045): 剣士・盗賊は新しい構えで肘がめり込まないので 0(tests/combat-stance-p3r.spec.js で確かめる)
+  for (const s of ['L', 'R']) { assert.equal(STANCE_ELBOW.warrior[s], 0); assert.equal(STANCE_ELBOW.rogue[s], 0); }
   assert.deepEqual(Object.keys(STANCE_ELBOW).sort(), ['archer', 'mage', 'rogue', 'warrior']);
   assert.equal(STANCE_ELBOW.wanderer, undefined);
   assert.equal(STANCE_ELBOW.mage.R, 0);
@@ -113,4 +115,21 @@ test('回す前の差分(魔法使いの左手の例外)は量に比例・無い
   assert.equal(preOffset(STANCE_ELBOW.mage, 'R', 1), null);
   assert.equal(preOffset(STANCE_ELBOW.warrior, 'L', 1), null);
   assert.equal(preOffset(STANCE_ELBOW.mage, 'L', 0), null);
+});
+
+test('closestEulerXYZ(P3R): 同じ回転のまま、基準に近い Euler の表し方を選ぶ', () => {
+  const R = e => { const [x, y, z] = e; const cx = Math.cos(x), sx = Math.sin(x), cy = Math.cos(y), sy = Math.sin(y), cz = Math.cos(z), sz = Math.sin(z);
+    // three.js の 'XYZ'(Rx・Ry・Rz)の行列
+    return [cy*cz, -cy*sz, sy, cx*sz + sx*sy*cz, cx*cz - sx*sy*sz, -sx*cy, sx*sz - cx*sy*cz, sx*cz + cx*sy*sz, cx*cy]; };
+  const same = (a, b) => R(a).every((v, i) => Math.abs(v - R(b)[i]) < 1e-9);
+  const cases = [[[0.3, 0.4, -0.2], [0.3, 0.4, -0.2]], [[0.3, 0.4, -0.2], [0.3 + Math.PI, Math.PI - 0.4, -0.2 + Math.PI]], [[-2.9, 1.2, 3.0], [0.1, 1.9, 0.0]], [[1.0, -0.5, 0.2], [1.0 + 2 * Math.PI, -0.5, 0.2]]];
+  for (const [e, ref] of cases) {
+    const out = closestEulerXYZ(e, ref);
+    assert.ok(same(out, e), '同じ回転');
+    for (let i = 0; i < 3; i++) assert.ok(Math.abs(out[i] - ref[i]) <= Math.PI + 1e-9, `成分 ${i} が基準から ±π`);
+  }
+  // 基準と同じ回転の別表現からは、基準そのものに戻る
+  const ref = [0.3, 0.4, -0.2];
+  const back = closestEulerXYZ([0.3 + Math.PI, Math.PI - 0.4, -0.2 + Math.PI], ref);
+  back.forEach((v, i) => assert.ok(Math.abs(v - ref[i]) < 1e-9));
 });

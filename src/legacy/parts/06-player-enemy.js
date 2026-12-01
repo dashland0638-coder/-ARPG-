@@ -2119,17 +2119,19 @@
       const offG = playerMixerParts.offhandGeo;
       const offHand = st.grip === 'L' ? handR : handL;
       const offGripOff = new THREE.Vector3(-go[0], go[1], go[2]);
-      aimWeapon(offG, st.wep);
+      aimWeapon(offG, st.wepL || st.wep);   // P3R: 盗賊の構えは左の短剣の向き(wepL)を持つ
       offG.position.copy(offHand === handL ? _hL : _hR).add(offGripOff);
       offG.traverse(c=>{ if(c.isMesh) c.castShadow = true; });
       group.add(offG);
       playerMixerParts.offhandWeapon = offG;
       playerMixerParts.offhandGripHand = offHand;
       playerMixerParts.offhandGripOff = offGripOff;
+      playerMixerParts.offhandAimedWep = st.wepL ? st.wepL.slice() : null;   // P3R: 収納の補間の起点
     } else {
       playerMixerParts.offhandWeapon = null;
       playerMixerParts.offhandGripHand = null;
       playerMixerParts.offhandGripOff = null;
+      playerMixerParts.offhandAimedWep = null;
     }
 
     /* Everything above the belt moves onto a waist pivot, so the torso can
@@ -2413,7 +2415,7 @@
       const offG = P.offhandGeo;
       const offHand = st.grip === 'L' ? P.handR : P.handL;
       const offGripOff = new THREE.Vector3(-go[0], go[1], go[2]);
-      aimWeapon(offG, st.wep);
+      aimWeapon(offG, st.wepL || st.wep);   // P3R: 盗賊の構えは左の短剣の向き(wepL)を持つ
       offG.position.copy(offHand === P.handL ? _hL : _hR).add(offGripOff);
       offG.position.y -= HIP_Y;
       offG.traverse(c=>{ if(c.isMesh) c.castShadow = true; });
@@ -2421,8 +2423,9 @@
       P.offhandWeapon = offG;
       P.offhandGripHand = offHand;
       P.offhandGripOff = offGripOff;
+      P.offhandAimedWep = st.wepL ? st.wepL.slice() : null;   // P3R: 収納の補間の起点
     } else {
-      P.offhandWeapon = null; P.offhandGripHand = null; P.offhandGripOff = null;
+      P.offhandWeapon = null; P.offhandGripHand = null; P.offhandGripOff = null; P.offhandAimedWep = null;
     }
     // T-7(S-3): 持ち替えた武器・オフハンドにも輪郭線と X 線シェル。特殊武器のオーラ
     // (エフェクト)は対象外 ―― buildPlayer() の生成時の武器は本体と一緒に付与される

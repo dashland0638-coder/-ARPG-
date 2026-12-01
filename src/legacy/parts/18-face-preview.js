@@ -464,14 +464,15 @@
   function facePreviewPoseFor(fp, entry){
     if(fp.pose === 'rest') return null;
     const rk = rigKeyOf(CLASSES[entry.classKey]);
-    const stance = STANCE[rk] || STANCE.warrior;
+    // 上位職は P3R の前の構え(STANCE_UPPER / CLIPS_UPPER。ゲームと同じ)
+    const stance = (entry.job && STANCE_UPPER[rk]) || STANCE[rk] || STANCE.warrior;
     if(fp.pose === 'apose'){
       // A ポーズ: 腕を体から約 35° 開き、肘をわずかに曲げ、足を少し開く(体の形と関節の位置を見る)
       return { waist:[0,0,0], shL:[0,0,-0.62], shR:[0,0,0.62], elL:-0.10, elR:-0.10,
                hipL:0, hipR:0, kneeL:0, kneeR:0, legSpread:0.06 };
     }
     if(fp.pose === 'idle') return Object.assign({}, stance);
-    const clips = CLIPS[rk] || CLIPS.warrior;
+    const clips = (entry.job && CLIPS_UPPER[rk]) || CLIPS[rk] || CLIPS.warrior;
     const pick = pickProtoPoseFrames(clips)[fp.pose];
     if(pick){
       // 選んだフレームに書かれていないチャンネルは構え(STANCE)で埋める

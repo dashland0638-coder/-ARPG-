@@ -13,8 +13,10 @@ import { openGame, watchErrors } from './helpers.js';
 
 /* out = 同じ時刻の現状から肘が外へ動く量の範囲(m)。目標 3〜5 cm(盗賊は小さく)。上限の 0.002 は計測の丸めの余裕 */
 const JOBS = [
-  { key: 'warrior', name: '剣士',     out: { L: [0.03, 0.052], R: [0.03, 0.052] } },
-  { key: 'rogue',   name: '盗賊',     out: { L: [0.01, 0.03], R: [0.01, 0.03] } },
+  /* 剣士・盗賊: DEC-045(P3R)で構えを W-A3 / R-A4 へ変え、肘の上乗せは 0 になった(仕様の変更。
+     新しい構えでは肘が体へめり込まないことを tests/combat-stance-p3r.spec.js で確かめる) */
+  { key: 'warrior', name: '剣士',     out: { L: [0, 0], R: [0, 0] } },
+  { key: 'rogue',   name: '盗賊',     out: { L: [0, 0], R: [0, 0] } },
   { key: 'mage',    name: '魔法使い', out: { L: [0.03, 0.052], R: [0, 0] }, movesHandL: true },
   { key: 'archer',  name: '弓師',     out: { L: [0.03, 0.052], R: [0, 0] } },
 ];

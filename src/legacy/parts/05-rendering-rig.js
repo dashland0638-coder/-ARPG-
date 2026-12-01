@@ -2804,17 +2804,26 @@
       // 深すぎる折り畳みを少し緩め、Forearmが胸内部へ埋まる量を減らした
       // ―― いずれも「両手で大剣を構えている」という読み取りを保った
       // ままの最小限の調整(Shoulder Pivot Positionは変更していない)
-      shL:[-0.34, 0.12, 0.56], elL:-1.82,
-      shR:[ 0.22,-0.06,-0.14], elR:-2.16,
-      wep:[0.340,0.740,-0.580,-0.479,0.667,0.570],
+      // CHARACTER-POSE-001 P3R(DEC-045、W-A3 中段): 両手を大剣の柄の上へ、刃の軸に沿って
+      // 並べる(柄は両手の中を通る)。切っ先は前・上・やや右 ―― 見下ろしでも攻撃の方向が分かる。
+      // 肩・肘は手の位置から解き、溜め(basic の 2 つ目のキーフレーム)へのひねりが小さい向きを選んだ。
+      // 旧値(Phase 10 の両手持ち)は上位職の構え(STANCE_UPPER)に残している
+      shL:[-0.403, 1.130, 0.158], elL:-1.207,
+      shR:[-0.050,-0.331,-0.123], elR:-1.564,
+      wep:[0.299,0.618,0.727,0.954,-0.193,-0.228],
       hipL:0.05, hipR:-0.05, kneeL:0.07, kneeR:0.07,
       grip:'BOTH', armSwing:0.22, tip:1.55
     },
     rogue: {              // low knife guard, point forward, off hand raised
       waist:[0.05, 0.14, 0],
-      shL:[-0.78, 0.10, 0.46], elL:-1.35,
-      shR:[-0.52,-0.08,-0.34], elR:-1.00,
-      wep:[0.120,0.281,0.952,-0.035,0.960,-0.278],
+      // CHARACTER-POSE-001 P3R(DEC-045、R-A4 高低): 左の短剣は胸の前で受け、右の短剣は腰の前で
+      // 攻撃に備える(左右の高さを変え、両手を胸の中心に集めない)。どちらも逆手。
+      // wep = 右(主武器): 刃は手から下・後ろ。wepL = 左(もう一方): 刃を前腕に沿わせて後ろ・下・外。
+      // 旧値は上位職の構え(STANCE_UPPER)に残している
+      shL:[-0.194, 0.235, 0.232], elL:-2.125,
+      shR:[ 0.180,-0.184,-0.024], elR:-1.554,
+      wep:[0.000,-0.800,-0.600,1.000,0.000,0.000],
+      wepL:[-0.200,-0.550,-0.811,0.980,-0.112,-0.166],
       hipL:0.09, hipR:-0.11, kneeL:0.14, kneeR:0.10,
       grip:'R', armSwing:0.62, tip:0.45
     },
@@ -2837,6 +2846,24 @@
       grip:'L', aimWorld:true, armSwing:0.65, tip:0.34, draw:0.0, trail:false
     }
   };
+
+  /* 上位職(戦騎士・バーサーカー)の構え(CHARACTER-POSE-001 P3R、DEC-045)。
+     剣士・盗賊の構えを W-A3 / R-A4 へ変えたが、上位職への展開は基本職の完成後なので、
+     上位職は P3R の前の腕・武器の値のまま。腕と武器以外(腰・脚・握り・armSwing 等)は
+     基本職の構えと同じ。activeStance() が state.job を見てこちらを返し、攻撃のクリップも
+     最初と最後のフレームをこの値へ戻した複製(CLIPS_UPPER)を引く。wepL は持たない */
+  const STANCE_UPPER_ARMS = {
+    warrior: { shL:[-0.34, 0.12, 0.56], elL:-1.82, shR:[ 0.22,-0.06,-0.14], elR:-2.16,
+               wep:[0.340,0.740,-0.580,-0.479,0.667,0.570] },
+    rogue:   { shL:[-0.78, 0.10, 0.46], elL:-1.35, shR:[-0.52,-0.08,-0.34], elR:-1.00,
+               wep:[0.120,0.281,0.952,-0.035,0.960,-0.278] },
+  };
+  const STANCE_UPPER = {};
+  Object.keys(STANCE_UPPER_ARMS).forEach(k=>{
+    const o = Object.assign({}, STANCE[k], STANCE_UPPER_ARMS[k]);
+    delete o.wepL;
+    STANCE_UPPER[k] = o;
+  });
 
   // where the weapon's origin sits relative to the hand carrying it
   // Phase 10 Priority 1-A: warriorのZを0.02→0.07へ(武器の握り位置を胸面
@@ -2900,12 +2927,14 @@
   }
   // usingAlt が true かつ、そのクラスのサブ武器に専用の構えが用意されて
   // いればそれを返す。無ければ従来通りクラスの基本構え(STANCE)を返す
-  function activeStance(clsKey, usingAlt){
+  // jobKey: 上位職(state.job)。剣士・盗賊の上位職は STANCE_UPPER(P3R の前の腕)を返す
+  function activeStance(clsKey, usingAlt, jobKey = state.job){
     if(usingAlt){
       const wt = WEAPON_TYPES[clsKey];
       const altKey = wt && wt.alt && wt.alt.key;
       if(altKey && STANCE_ALT[altKey]) return STANCE_ALT[altKey];
     }
+    if(jobKey && STANCE_UPPER[clsKey]) return STANCE_UPPER[clsKey];
     return STANCE[clsKey] || STANCE.warrior;
   }
 
@@ -3137,8 +3166,9 @@
     const ck = clsKey + '|' + (usingAlt ? 1 : 0) + '|' + (jobKey || '');
     const hit = _relaxedStanceCache.get(ck);
     if(hit) return hit;
-    const combat = activeStance(clsKey, usingAlt);
-    const authored = (combat === STANCE[clsKey]) ? STANCE_RELAXED[clsKey] : null;
+    const combat = activeStance(clsKey, usingAlt, jobKey);
+    // 上位職の構え(STANCE_UPPER)も「その職の書いた休め」を使う(P3R の前と同じ)
+    const authored = (combat === STANCE[clsKey] || combat === STANCE_UPPER[clsKey]) ? STANCE_RELAXED[clsKey] : null;
     let out = authored ? Object.assign({}, combat, authored) : deriveRelaxedStance(combat);
     const ov = JOB_RELAXED_STANCE[jobKey];
     if(ov) out = Object.assign({}, out, ov);
@@ -3735,6 +3765,44 @@
   if(CLIPS.mage.dur.skill2)    CLIPS.mage.dur.basic4    = CLIPS.mage.dur.skill2 * 0.95;
   if(CLIPS.archer.dur.skill2)  CLIPS.archer.dur.basic4  = CLIPS.archer.dur.skill2 * 0.95;
 
+  /* ---- 構えにつながる区間と、上位職の旧構えのクリップ(CHARACTER-POSE-001 P3R、DEC-045 方式 C) ----
+     剣士・盗賊のクリップの「構えの腕を写したフレーム」(最初と最後。必殺技は 2 つ目も)を印で覚える
+     (STANCE_ARM_FRAMES)。その印が付いたフレームにつながる区間だけ、sampleClip が肩を最短の回転で
+     補間する(成分ごとの補間だと、構えのひねりと溜めのひねりの差で腕が回り込む)。時間・キーフレームの
+     形・攻撃判定のフレームは変えない。
+     盗賊のクリップには wepL(左の短剣の向き)を通す印(WEPL_TRACK_CLIPS)を付ける(攻撃の間も構えの向きを保つ)。
+     上位職は、同じクリップの「構えの腕を写したフレーム」を P3R の前の値へ戻した複製(CLIPS_UPPER)を
+     引く(印も wepL も無いので、上位職の攻撃は P3R の前と同じ)。複製はクリップを全部入れ終えた後に作る */
+  const STANCE_ARM_FRAMES = new WeakSet();
+  const WEPL_TRACK_CLIPS = new WeakSet();
+  const CLIPS_UPPER = {};
+  Object.keys(STANCE_UPPER_ARMS).forEach(cls=>{
+    const st = STANCE[cls], old = STANCE_UPPER_ARMS[cls], lib = CLIPS[cls];
+    if(!lib) return;
+    const up = { dur: lib.dur };
+    const seen = new Map();   // 別名(basic3 = spin 等)は同じ複製を共有する
+    Object.keys(lib).forEach(name=>{
+      const frames = lib[name];
+      if(!Array.isArray(frames)) return;
+      if(seen.has(frames)){ up[name] = seen.get(frames); return; }
+      const copy = frames.map(f=>{
+        const hit = f.shL === st.shL || f.shR === st.shR || f.wep === st.wep;
+        if(!hit) return f;
+        STANCE_ARM_FRAMES.add(f);
+        const g = Object.assign({}, f);
+        ['shL','shR','wep'].forEach(k=>{ if(f[k] === st[k]) g[k] = old[k]; });
+        if(f.elL === st.elL) g.elL = old.elL;
+        if(f.elR === st.elR) g.elR = old.elR;
+        delete g.wepL;
+        return g;
+      });
+      if(st.wepL) WEPL_TRACK_CLIPS.add(frames);
+      seen.set(frames, copy);
+      up[name] = copy;
+    });
+    CLIPS_UPPER[cls] = up;
+  });
+
   /* ---- clip evaluation ------------------------------------------------ */
   function _smooth(k){ return k*k*(3-2*k); }
   const SHIFT_CH = {push:1, drop:1, lift:1};
@@ -3772,7 +3840,30 @@
       else if(typeof av === 'number') out[key] = av + (bv-av)*k;
       else out[key] = (k < 0.5 ? av : bv);
     }
+    // P3R: 構えのフレームにつながる区間は、肩を最短の回転で補間する(成分ごとの値に近い Euler の枝を選ぶ)
+    if(STANCE_ARM_FRAMES.has(a) || STANCE_ARM_FRAMES.has(b)){
+      for(const key of ['shL', 'shR']){
+        if(!Array.isArray(a[key]) || !Array.isArray(b[key]) || !out[key]) continue;
+        out[key] = slerpShoulder(a[key], b[key], k, out[key]);
+      }
+    }
+    /* P3R: 盗賊の左の短剣は、攻撃の間も構えの wepL の向きを保つ(体の座標系で一定)。
+       途中のフレームで主武器の向き(右手用)へ寄せる案も試したが、横薙ぎ・返し・3 段目の途中で
+       左の短剣が胴に入った(E2E の光線の判定)。P3R の前も左の短剣は振りに追従しない(向きは一定)ので、
+       それと同じ扱いで、向きだけ構えの wepL にした */
+    if(WEPL_TRACK_CLIPS.has(frames)){
+      const v = STANCE.rogue.wepL;
+      if(v) out.wepL = v;
+    }
     return out;
+  }
+  const _slQa = new THREE.Quaternion(), _slQb = new THREE.Quaternion(), _slE = new THREE.Euler();
+  function slerpShoulder(ea, eb, k, linear){
+    _slQa.setFromEuler(_slE.set(ea[0], ea[1], ea[2], 'XYZ'));
+    _slQb.setFromEuler(_slE.set(eb[0], eb[1], eb[2], 'XYZ'));
+    _slQa.slerp(_slQb, k);
+    _slE.setFromQuaternion(_slQa, 'XYZ');
+    return closestEulerXYZ([_slE.x, _slE.y, _slE.z], linear);
   }
 
   /* The weapon channel is [bladeX,bladeY,bladeZ, edgeX,edgeY,edgeZ]: which way
@@ -3835,6 +3926,12 @@
     if(p.hipR !== undefined) P.legR.rotation.x = p.hipR;
     if(p.kneeL !== undefined) P.kneeL.rotation.x = p.kneeL;
     if(p.kneeR !== undefined) P.kneeR.rotation.x = p.kneeR;
+    // P3R: 左の短剣の向き(盗賊)。組み立ての時の向きのままだったものを、ポーズの wepL で毎フレーム当てる
+    if(p.wepL && P.offhandWeapon){
+      aimWeapon(P.offhandWeapon, p.wepL);
+      const keepL = P.offhandAimedWep || (P.offhandAimedWep = new Array(6));
+      for(let i=0;i<6;i++) keepL[i] = p.wepL[i];
+    }
     if(p.wep && P.weapon){
       aimWeapon(P.weapon, p.wep);
       /* 収納との補間の起点。updateGrip() が「今フレーム構えとして当てた
@@ -4125,7 +4222,8 @@
   /* Runs after locomotion, so an attack always wins over the walk cycle. */
   function applyCombatPose(dt, moving){
     const rk = rigKeyOf(state.classDef);
-    const lib = CLIPS[rk];
+    // 上位職は P3R の前の構えのクリップ(CLIPS_UPPER)。時間(dur)は同じものを共有する
+    const lib = (state.job && CLIPS_UPPER[rk]) || CLIPS[rk];
     if(!lib) return;
     /* 弓の aimWorld 補正のウェイト。このフレームの aimWeapon() 呼び出しは
        ここから updateGrip() までの間に全部起きるので、先頭で1回入れれば

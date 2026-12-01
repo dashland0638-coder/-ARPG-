@@ -26,9 +26,12 @@
 export const STANCE_ELBOW = Object.freeze({
   /* 剣士: 両手持ち。両手の位置(= 大剣の位置)を保ったまま、左右の肘を外へ。
      左は胸の前を横切る腕なので少し多め */
-  warrior: { L: 0.05, R: 0.04 },
+  // P3R(DEC-045): 構えを W-A3 へ変え、肘は体へめり込まなくなった(計測)。肘の上乗せは 0
+  //   (P3 試作の 5 / 4 cm は DEC-044 の旧構えの値。新しい構えへは当てない)
+  warrior: { L: 0, R: 0 },
   /* 盗賊: コンパクトさを優先(H-3)。左右の短剣の位置は手で決まるので回すだけ */
-  rogue: { L: 0.02, R: 0.02 },
+  // P3R(DEC-045): 構えを R-A4 へ変え、肘は体へめり込まなくなった(計測)。肘の上乗せは 0
+  rogue: { L: 0, R: 0 },
   /* 魔法使い: 杖の右手は 0(D2)。左手は胸の前から斜め前へ(pre: 手が外へ約 2cm・前へ約 2cm)、
      そこから肘を外へ回す(pre と合わせて肘は約 4cm 外) */
   mage: { L: 0.02, R: 0, pre: { shL: [-0.06, 0.03, -0.05], elL: 0.06 } },
@@ -167,6 +170,17 @@ export function swivelByTurn(shoulderEuler, elbowPos, elbowX, handPos, turn){
   if(L < 1e-6) return shoulderEuler.slice();
   const n = [hand[0]/L, hand[1]/L, hand[2]/L];
   return eulerXYZFromQ(qMul(qAxis(n, turn), qFromEulerXYZ(shoulderEuler)));
+}
+
+/* Euler 'XYZ' の 2 つの表し方(x, y, z)と(x+π, π−y, z+π)のうち、ref(成分ごとの補間の値など)に
+   近い方を選び、各成分を ref から ±π の範囲へ寄せる(CHARACTER-POSE-001 P3R)。
+   同じ回転のまま、後で成分ごとに混ぜる処理(Combat Idle の blendPose 等)が大回りしないようにする */
+export function closestEulerXYZ(e, ref){
+  const wrap = a => { const t = (a + Math.PI) % (2*Math.PI); return (t < 0 ? t + 2*Math.PI : t) - Math.PI; };
+  const alt = [e[0] + Math.PI, Math.PI - e[1], e[2] + Math.PI];
+  const d = v => Math.abs(wrap(v[0]-ref[0])) + Math.abs(wrap(v[1]-ref[1])) + Math.abs(wrap(v[2]-ref[2]));
+  const best = d(e) <= d(alt) ? e : alt;
+  return [ref[0] + wrap(best[0]-ref[0]), ref[1] + wrap(best[1]-ref[1]), ref[2] + wrap(best[2]-ref[2])];
 }
 
 /* 魔法使いの左手の例外(D2)などの「回す前の差分」を、量 k(0〜1)で足す */
