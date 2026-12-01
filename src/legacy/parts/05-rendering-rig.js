@@ -3776,6 +3776,7 @@
      盗賊のクリップには wepL(左の短剣の向き)を通す印(WEPL_TRACK_CLIPS)を付ける(攻撃の間も構えの向きを保つ)。
      上位職は、同じクリップの「構えの腕を写したフレーム」を P3R の前の値へ戻した複製(CLIPS_UPPER)を
      引く(印も wepL も無いので、上位職の攻撃は P3R の前と同じ)。複製はクリップを全部入れ終えた後に作る */
+  // 構えの腕(shL / shR)か武器(wep)の配列をそのまま写したフレーム(wep だけ一致するフレーム = バリアの保持なども含む)
   const STANCE_ARM_FRAMES = new WeakSet();
   const WEPL_TRACK_CLIPS = new WeakSet();
   const CLIPS_UPPER = {};
@@ -4225,8 +4226,9 @@
   /* Runs after locomotion, so an attack always wins over the walk cycle. */
   function applyCombatPose(dt, moving){
     const rk = rigKeyOf(state.classDef);
-    // 上位職は P3R の前の構えのクリップ(CLIPS_UPPER)。時間(dur)は同じものを共有する
-    const lib = (state.job && CLIPS_UPPER[rk]) || CLIPS[rk];
+    // 上位職とサブ武器は P3R の前の構えのクリップ(CLIPS_UPPER)。時間(dur)は同じものを共有する。
+    // サブ武器(槍・刀)の型も最初と最後が基本職の構えを写しているが、サブ武器は P3 の対象外(D3)なので P3R の前のまま
+    const lib = ((state.job || state.usingAltWeapon) && CLIPS_UPPER[rk]) || CLIPS[rk];
     if(!lib) return;
     /* 弓の aimWorld 補正のウェイト。このフレームの aimWeapon() 呼び出しは
        ここから updateGrip() までの間に全部起きるので、先頭で1回入れれば
