@@ -1217,6 +1217,66 @@
        (weaponBlend で連続に混ぜる)。杖の右手は動かさない
      体の下降・着地のタイミング・脚・接地 IK には触れない(腕の回転だけ)。
   ========================================================= */
+  /* 戦闘待機の肘の向き(CHARACTER-POSE-001 P3、段階的な試作。core/stance-elbow.js)。
+     構え(STANCE)は変えず、静止中の戦闘待機の間だけ、手の位置を保って肘を外へ回す。
+     量 stanceElbowK.x(0〜1)は臨界減衰のばねで出入りする(静止 ↔ 歩行・戦闘態勢の出入りは
+     約 0.2 秒、攻撃・溜め・照準の始まりは速いばねで 0 へ)。1 フレームで肘を飛ばさないため、
+     攻撃の最初の数フレームは、直前の静止の回し角(stanceElbowTurn)を量に比例して縮めながら
+     回す(距離で解き直すと、クリップの形では角度が急に大きくなる)。手は動かないので武器の軌道は同じ。
+     stanceElbowPre はこのフレームの回す前の肩・肘(検証で同じ時刻の現状と比べるため) */
+  const stanceElbowK = { x: 0, v: 0 };
+  const stanceElbowPre = { k: 0, shL: [0,0,0], shR: [0,0,0], elL: 0, elR: 0 };
+  const stanceElbowTurn = { L: 0, R: 0, k: 0 };   // 最後の静止のフレームの回し角と、その時の量
+  const _seQb = new THREE.Quaternion(), _seV = new THREE.Vector3();
+  function applyStanceElbowLayer(dt, moving){
+    const P = playerMixerParts;
+    // 試作の範囲は基本職 4 職だけ(DEC-043)。上位職(state.job)と影の旅人(表に無い)は従来のまま
+    const tab = state.job ? null : STANCE_ELBOW[rigKeyOf(state.classDef)];
+    if(!P.armL || !P.armR || !P.elbowL || !P.elbowR || !P.handL || !P.handR || !P.waist) return;
+    stanceElbowPre.shL[0] = P.armL.rotation.x; stanceElbowPre.shL[1] = P.armL.rotation.y; stanceElbowPre.shL[2] = P.armL.rotation.z;
+    stanceElbowPre.shR[0] = P.armR.rotation.x; stanceElbowPre.shR[1] = P.armR.rotation.y; stanceElbowPre.shR[2] = P.armR.rotation.z;
+    stanceElbowPre.elL = P.elbowL.rotation.x; stanceElbowPre.elR = P.elbowR.rotation.x;
+    if(!tab){ stanceElbowK.x = 0; stanceElbowK.v = 0; stanceElbowPre.k = 0; return; }
+    const busy = !!(state.swinging || state.skillCharging || state.ultAiming || state.dodging || !state.grounded);
+    const t = stanceElbowTarget(combatStanceWeight(state.combatStanceT), moving, busy);
+    // サブ武器の構えは対象外(D3): 静止 ↔ 歩行と同じ速さで 0 へ戻す
+    stepStanceElbow(stanceElbowK, state.usingAltWeapon ? 0 : t.target, dt, t.rate);
+    const k = stanceElbowK.x;
+    stanceElbowPre.k = k;
+    if(!(k > 1e-4)){ stanceElbowTurn.L = 0; stanceElbowTurn.R = 0; stanceElbowTurn.k = 0; return; }
+    if(!busy) stanceElbowTurn.k = k;
+    const root = P.waist.parent;
+    for(const side of ['L', 'R']){
+      const dist = (tab[side] || 0) * k, pre = preOffset(tab, side, k);
+      if(!(dist > 0) && !pre) continue;
+      const arm = P['arm' + side], el = P['elbow' + side], hand = P['hand' + side];
+      if(pre){
+        arm.rotation.x += pre.sh[0]; arm.rotation.y += pre.sh[1]; arm.rotation.z += pre.sh[2];
+        el.rotation.x += pre.el;
+      }
+      if(dist > 0){
+        const sh = [arm.rotation.x, arm.rotation.y, arm.rotation.z];
+        const ep = [el.position.x, el.position.y, el.position.z], hp = [hand.position.x, hand.position.y, hand.position.z];
+        let e;
+        if(busy){
+          // 攻撃などの始まり: 直前の静止の角度を、量の比で縮める
+          const turn = stanceElbowTurn.k > 1e-4 ? stanceElbowTurn[side] * Math.min(1, k / stanceElbowTurn.k) : 0;
+          e = swivelByTurn(sh, ep, el.rotation.x, hp, turn);
+        } else {
+          // 体の外向き(左 −x / 右 +x)を、肩の親の座標系へ。親から体の組み(root)までの
+          // ローカルの回転を掛け合わせる(行列の更新をしない ―― 毎フレームの負荷を増やさない)
+          _seQb.identity();
+          for(let o = arm.parent; o && o !== root; o = o.parent) _seQb.premultiply(o.quaternion);
+          _seV.set(side === 'L' ? -1 : 1, 0, 0).applyQuaternion(_seQb.invert());
+          const r = swivelElbowOut(sh, ep, el.rotation.x, hp, [_seV.x, _seV.y, _seV.z], dist);
+          stanceElbowTurn[side] = r.turn;
+          e = r.euler;
+        }
+        arm.rotation.set(e[0], e[1], e[2]);
+      }
+    }
+  }
+
   let jumpArmOff = zeroJumpArm();
   let jumpLandT = 99, jumpLandK = 0;
   // 滞空の時間・離地の上向きの速さ・その滞空の gate の最大(跳んでいない浮きで形を出さない。jumpAirGate)
@@ -1495,6 +1555,7 @@
     // 攻撃・スキル・必殺技の分岐は従来どおりで、引数は見ていない
     applyCombatPose(dt, moving);   // an attack or a charge overrides the walk cycle
     applyJumpArmLayer(dt);         // 跳躍・着地の腕(CHARACTER-POSE-001 P2)。待機・構えの重ね合わせの後に足す
+    applyStanceElbowLayer(dt, moving);   // 戦闘待機の肘の向き(CHARACTER-POSE-001 P3 試作)。静止中の構えだけ
     updateLookRig(dt, moving);   // 視線 → 頭 → 体幹 の配分(core/look-rig.js)。
                          // applyCombatPose の後、updateGrip の前 ―― 体幹の
                          // 角度が決まってからでないと手の位置が確定しない

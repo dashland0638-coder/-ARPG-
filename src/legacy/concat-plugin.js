@@ -219,6 +219,10 @@ import {
   JUMP_ARM_POSE, jumpArmPhase, jumpArmTarget, stepJumpArmOffset, zeroJumpArm, jumpArmLead, jumpArmIsZero,
   jumpAirGate, resetJumpArm,
 } from '../core/jump-arms.js';
+/* 戦闘待機の肘の向き(CHARACTER-POSE-001 P3、基本職 4 職の段階的な試作。DEC-042 / DEC-043) */
+import {
+  STANCE_ELBOW, stepStanceElbow, stanceElbowTarget, swivelElbowOut, swivelByTurn, preOffset,
+} from '../core/stance-elbow.js';
 /* 武器の収納・抜刀・納刀。combatStanceT(= 戦闘状態)はそのままで、
    「武器がどこにあるか」だけを別の軸として持つ。キャラクター単位の
    状態なので Chapter 2 の 3 人パーティでもそのまま使える */
