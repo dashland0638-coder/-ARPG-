@@ -117,10 +117,15 @@ test('剣士 W-A3: 両手が柄の上・体に入らない・攻撃から構え�
       const P = /** @type {any} */ (window).__game.parts, T = /** @type {any} */ (window).__game.THREE;
       const O = P.weapon.getWorldPosition(new T.Vector3()), b = P.weaponTip.getWorldPosition(new T.Vector3()).sub(O).normalize();
       const hs = ['L', 'R'].map(sd => P['hand' + sd].getWorldPosition(new T.Vector3()));
-      return { gap: hs[0].distanceTo(hs[1]), on: hs.map(h => { const v = h.clone().sub(O), a = v.dot(b); return { axis: a, perp: v.sub(b.clone().multiplyScalar(a)).length() }; }) };
+      // 前腕に沿った点(肘〜手を 8 等分)が体・衣装に入らない(案 f: 揺れの全位相で確かめる)
+      const w = /** @type {any} */ (window), body = w.__body();
+      const armIn = ['L', 'R'].some(sd => { const el = P['elbow' + sd].getWorldPosition(new T.Vector3()), hd = P['hand' + sd].getWorldPosition(new T.Vector3());
+        for (let t = 0; t <= 1.0001; t += 0.125) if (w.__inside(el.clone().lerp(hd, t), body)) return true; return false; });
+      return { armIn, gap: hs[0].distanceTo(hs[1]), on: hs.map(h => { const v = h.clone().sub(O), a = v.dot(b); return { axis: a, perp: v.sub(b.clone().multiplyScalar(a)).length() }; }) };
     }));
     await page.waitForTimeout(150);
   }
+  expect(sway.filter(x => x.armIn).length, '揺れの間、前腕が体・衣装に入るフレーム数').toBe(0);
   const gaps = sway.map(x => x.gap);
   expect(Math.max(...gaps) - Math.min(...gaps), '揺れの間の両手の間隔の変化(m)').toBeLessThan(0.02);
   for (const x of sway) for (const h of x.on) {
