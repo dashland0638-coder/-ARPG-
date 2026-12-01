@@ -163,7 +163,7 @@ Prototype: .ai/reports/CHARACTER-POSE-001-P3-prototype.md（branch `claude/chara
 
 ## Work Item P3R — 剣士・盗賊の戦闘待機ポーズと動作の再設計
 
-Status: BLOCKED（実装は承認済み。実装した後、P2 の E2E 1 件（構えたままの跳躍の両手の間隔）が 0.030〜0.031 m で基準 0.03 m を超えた。Human の判断待ち。Design §13-4）
+Status: BLOCKED（案 a を実装したが、P2 の E2E 1 件が 0.031 m で残る。原因は Combat Idle の揺れ。Human の判断待ち。Design §13-6）
 
 Design: .ai/reports/CHARACTER-POSE-001-P3R-design.md（§12 が次の段階の設計）
 
@@ -212,3 +212,4 @@ Design: .ai/reports/CHARACTER-POSE-001-P3R-design.md（§12 が次の段階の�
 | 2026-12-01 | P3R | DRAFT（次の段階の設計） | Human → Orchestrator | DEC-045（W-A・R-A・方式 C、DEC-042 / 043 / 044 の改訂）、DEC-046（開発を速める）。W-A3・R-A4 の設計と、構え ↔ 攻撃の区間の計算。実装の承認待ち（Design §12-8） |
 | 2026-12-01 | P3R | DRAFT（次の段階の設計。Reviewer PASS） | Reviewer → Orchestrator | §12 の Round 1/3 CHANGES_REQUESTED（上位職の構えの保ち方・重大度）→ Round 2/3 PASS。実装の承認待ち |
 | 2026-12-01 | P3R | APPROVED → IMPLEMENTING → TESTING → BLOCKED | Orchestrator | Human の実装の承認。実装 `ea1b293`。関連 E2E 88/89（`jump-arm-pose:158`。P3R の前は成功）。停止の条件（保護対象 P2 の変更が要る）に当たるので報告 |
+| 2026-12-01 | P3R | BLOCKED → IMPLEMENTING → BLOCKED | Human → Orchestrator | 案 a（跳躍の武器の手の補正を左右対称）を承認・実装。`jump-arm-pose:158` はまだ 0.0314。原因は Combat Idle の揺れ（両手の間隔が待機中に 3.7 cm 変わる）。承認の範囲の外なので報告（Design §13-6） |
