@@ -210,3 +210,4 @@ Design: .ai/reports/CHARACTER-POSE-001-P3R-design.md（§12 が次の段階の�
 | 2026-12-01 | P3R | — → DRAFT（調査・設計） | Orchestrator | Human の依頼「P3 改訂」。比較案 5 つをゲーム内で撮影・計測（コードは変えない）。`CHARACTER-POSE-001-P3R-design.md` |
 | 2026-12-01 | P3R | DRAFT → REVIEWING → DONE | Reviewer → Orchestrator | Round 1/3 CHANGES_REQUESTED（M-2: W-B・W-C の手が柄の上に無い → 推奨を W-A へ）→ Round 2/3 PASS。Human の判断待ち |
 | 2026-12-01 | P3R | DRAFT（次の段階の設計） | Human → Orchestrator | DEC-045（W-A・R-A・方式 C、DEC-042 / 043 / 044 の改訂）、DEC-046（開発を速める）。W-A3・R-A4 の設計と、構え ↔ 攻撃の区間の計算。実装の承認待ち（Design §12-8） |
+| 2026-12-01 | P3R | DRAFT（次の段階の設計。Reviewer PASS） | Reviewer → Orchestrator | §12 の Round 1/3 CHANGES_REQUESTED（上位職の構えの保ち方・重大度）→ Round 2/3 PASS。実装の承認待ち |

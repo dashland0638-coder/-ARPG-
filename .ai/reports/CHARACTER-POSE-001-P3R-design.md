@@ -256,6 +256,7 @@
   - M-3: 既存の決定との矛盾（DEC-042 H-1・H-3、DEC-043）の漏れ
   - いずれも修正した
 - **Round 2: PASS**（Nit 1: 段階 5 の値を W-A / W-B に分けた → 修正済み）
+- §12（次の段階の設計）: Round 1 CHANGES_REQUESTED（M-1 上位職の構えの保ち方、M-2 重大度の分類）→ 修正 → Round 2 PASS（Nit 2 を §12-4 に反映）
 
 ## 12. 次の段階の設計（DEC-045: W-A・R-A・方式 C。実装は Human Review の後）
 
@@ -423,6 +424,8 @@
   - 構えそのもの（`activeStance`）も、上位職は旧の値を返す
   - そのため、`armLBase`（組み立ての時の構え）・`JOB_SWING_AMPLIFY` の基準・Combat Idle の構えは、上位職では今のまま
   - クリップの中ほどのキーフレームは共有のまま（複製は最初と最後だけ）
+    - 例外: 剣士の `ult`（core/ult-clips.js）は、2 番目のフレームにも構えの腕を写している。実装では「構えの値を写したフレームを全て置き換える」
+  - 複製は、必殺技（`buildUltClips`）・crushSlash・basic3 / basic4・ultSpear / ultKatana を CLIPS へ入れ終えた後に行う
 - E2E: 上位職の構え・攻撃の最初と最後のフレームが今の値のままであることを確かめる（§12-6 の 5）
 
 ### 12-5. 今の P3 の実装の再利用
