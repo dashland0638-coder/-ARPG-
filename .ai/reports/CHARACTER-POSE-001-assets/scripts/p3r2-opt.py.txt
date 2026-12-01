@@ -1,0 +1,40 @@
+# 一時ファイル。W-A・R-A の手の目標を保ったまま、肘の向き(φ)を探して、溜め・振り終わりのキーフレームとの関節の距離を小さくする
+import numpy as np, json
+exec(open('ik.py').read().split("RIG=json")[0])
+C=json.load(open('cands.json'))
+def wrap(a): return (a+np.pi)%(2*np.pi)-np.pi
+def closest(e, ref):
+    alt=[wrap(e[0]+np.pi), wrap(np.pi-e[1]), wrap(e[2]+np.pi)]
+    d=lambda v: sum(abs(wrap(v[i]-ref[i])) for i in range(3))
+    best=e if d(e)<=d(alt) else alt
+    return [ref[i]+wrap(best[i]-ref[i]) for i in range(3)]
+def edist(a,b): return sum(abs(a[i]-b[i]) for i in range(3))   # 成分ごとの補間で動く量
+KF={'warrior':{'in':dict(shL=[-0.16,0.20,0.90],elL=-2.10,shR=[0.46,-0.14,-0.34],elR=-2.55),'out':dict(shL=[-1.02,-0.16,0.40],elL=-0.30,shR=[-1.22,0.20,0.68],elR=-0.18),'out2':dict(shL=[-1.06,0.26,-0.20],elL=-0.52,shR=[-0.50,-0.24,-0.78],elR=-0.60)},
+    'rogue':{'in':dict(shL=[-1.05,-0.15,0.55],elL=-1.55,shR=[-0.35,0.20,0.80],elR=-1.35),'out':dict(shL=[-0.55,-0.10,0.20],elL=-0.75,shR=[-1.25,-0.20,-0.50],elR=-0.35),'out2':dict(shL=[-1.10,-0.16,0.50],elL=-1.50,shR=[-0.60,0.26,0.90],elR=-1.05)}}
+CUR={'warrior':dict(shL=[-0.34,0.12,0.56],shR=[0.22,-0.06,-0.14]),'rogue':dict(shL=[-0.78,0.10,0.46],shR=[-0.52,-0.08,-0.34])}
+res={}
+for n,cls in (('W-A','warrior'),('R-A','rogue')):
+    r=json.load(open(f'{cls}-rig.json')); A=-r['elbowPos'][1]; B=-r['handPos'][1]; c=C[n]; out=dict(c)
+    for sd,sg in (('L',-1),('R',1)):
+        sh=np.array(r['sh'+sd]); h=np.array(c['h'+sd]); t=(h-sh)/np.linalg.norm(h-sh)
+        # t に垂直な基底
+        u=np.cross(t,[0,0,1.0]); u/=np.linalg.norm(u); w=np.cross(t,u)
+        best=None
+        for phi in np.linspace(-np.pi,np.pi,181):
+            pole=np.cos(phi)*u+np.sin(phi)*w
+            e,el=solve(sh,h,pole,A,B)
+            # 肘の位置(腰の座標系)
+            E=sh+mat_xyz(e)@np.array([0,-A,0])
+            if E[0]*sg < (0.25 if cls=='warrior' else 0.17) or E[1] > sh[1]-0.05: continue      # 肘は胴の外・肩より下
+            ref=KF[cls]['in']['sh'+sd]
+            e2=closest(e, ref)
+            cost=edist(e2,KF[cls]['in']['sh'+sd])+0.5*edist(e2,KF[cls]['out']['sh'+sd])+0.5*edist(e2,KF[cls]['out2']['sh'+sd])
+            if best is None or cost<best[0]: best=(cost,e2,el,E.tolist(),float(phi))
+        out['sh'+sd]=best[1]; out['el'+sd]=best[2]; out['elbow'+sd]=best[3]
+        o=C[n]['sh'+sd]
+        print(n,sd,'old euler',[round(x,2) for x in o],'cost_old',round(edist(o,KF[cls]['in']['sh'+sd])+0.5*edist(o,KF[cls]['out']['sh'+sd])+0.5*edist(o,KF[cls]['out2']['sh'+sd]),2),'-> new',[round(x,2) for x in best[1]],'cost',round(best[0],2),'elbow',[round(x,3) for x in best[3]])
+        cur=CUR[cls]['sh'+sd]; print('   current stance cost',round(edist(cur,KF[cls]['in']['sh'+sd])+0.5*edist(cur,KF[cls]['out']['sh'+sd])+0.5*edist(cur,KF[cls]['out2']['sh'+sd]),2))
+    f=lambda v:'['+', '.join(f'{x:.3f}' for x in v)+']'
+    out['js']=f"      shL:{f(out['shL'])}, elL:{out['elL']:.3f},\n      shR:{f(out['shR'])}, elR:{out['elR']:.3f},\n      wep:{f(out['wep'])},"
+    res[n+'2']=out
+json.dump(res,open('opt.json','w'),indent=1)

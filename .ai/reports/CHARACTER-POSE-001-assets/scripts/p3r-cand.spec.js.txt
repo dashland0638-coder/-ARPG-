@@ -18,7 +18,7 @@ test(`cand ${name}`, async ({ page }) => {
   await page.route('**/__legacy-core-concatenated.js*', async route => { const r = await route.fetch(); let body = await r.text();
     const a = '      updatePlayer(dt);\n'; if (!body.includes(a)) throw new Error('no updatePlayer'); body = body.replace(a, a + '      window.__simT = (window.__simT || 0) + dt;\n');
     if (!name.startsWith('CUR-')) { if (!body.includes(CUR[cls])) throw new Error('no stance'); body = body.replace(CUR[cls], C[name].js); }
-    await route.fulfill({ response: r, body: `${body}\n;window.__game = { state, THREE, armWeaponNow, updateGrip, get renderer(){ return renderer; }, get scene(){ return scene; }, get camera(){ return camera; }, get parts(){ return playerMixerParts; }, get player(){ return player; } };` }); });
+    await route.fulfill({ response: r, body: `${body}\n;window.__game = { state, THREE, armWeaponNow, updateGrip, aimWeapon, get renderer(){ return renderer; }, get scene(){ return scene; }, get camera(){ return camera; }, get parts(){ return playerMixerParts; }, get player(){ return player; } };` }); });
   // 試作の肘の層は止める(構えそのものを見る)
   await page.route('**/core/stance-elbow.js*', async route => { const r = await route.fetch(); let body = await r.text();
     body = body.replace(/warrior: \{ L: [^}]*\}/, 'warrior: { L: 0, R: 0 }').replace(/rogue: \{ L: [^}]*\}/, 'rogue: { L: 0, R: 0 }');
@@ -29,8 +29,8 @@ test(`cand ${name}`, async ({ page }) => {
   await page.waitForFunction(() => { const g = window.__game; return g.state.weapon && g.state.weapon.blend > 0.98; }, null, { timeout: 40_000 });
   await page.evaluate(() => { const g = window.__game; g.state.combatStanceT = 1e6; g.armWeaponNow(g.state.weapon); });
   await page.waitForTimeout(3000);
-  const res = await page.evaluate(([cls]) => { const g = window.__game, P = g.parts, T = g.THREE, R = g.renderer, root = P.waist.parent;
-    g.state.paused = true; g.player.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert();
+  const res = await page.evaluate(([cls, wepL]) => { const g = window.__game, P = g.parts, T = g.THREE, R = g.renderer, root = P.waist.parent;
+    g.state.paused = true; if (wepL && P.offhandWeapon) g.aimWeapon(P.offhandWeapon, wepL); g.player.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert();
     const excl = new Set(); [P.armL, P.armR, P.headLookPivot, P.weapon, P.offhandWeapon].forEach(o => o && o.traverse(x => excl.add(x)));
     const isGear = x => (cls === 'rogue' && x.parent === P.waist && (x.geometry.type === 'ConeGeometry' || x.geometry.type === 'BoxGeometry') && x.position.y < 0);
     const body = [], core = [];
@@ -44,6 +44,8 @@ test(`cand ${name}`, async ({ page }) => {
     m.weapon = P.weapon ? r3(local(P.weapon)) : null; m.tip = P.weaponTip ? r3(local(P.weaponTip)) : null;
     if (P.weapon && P.weaponTip) { const a = wp(P.weapon), b = wp(P.weaponTip); m.bladeIn = [0.25, 0.5, 0.75].map(t => inside(a.clone().lerp(b, t), body)); }
     m.offhand = P.offhandWeapon ? r3(local(P.offhandWeapon)) : null;
+    if (P.offhandWeapon) { m.offIn = [0.12, 0.25, 0.38].map(y => inside(P.offhandWeapon.localToWorld(new T.Vector3(0, y, 0)), body)); m.offTip = r3(P.offhandWeapon.localToWorld(new T.Vector3(0, 0.38, 0)).applyMatrix4(inv)); }
+    if (P.weapon && cls === 'rogue') { m.mainIn = [0.12, 0.25, 0.38].map(y => inside(P.weapon.localToWorld(new T.Vector3(0, y, 0)), body)); m.mainTip = r3(P.weapon.localToWorld(new T.Vector3(0, 0.38, 0)).applyMatrix4(inv)); }
     m.handGap = +local(P.handL).distanceTo(local(P.handR)).toFixed(3);
     // 画像
     const pivot = new Set(); P.headLookPivot.traverse(x => pivot.add(x));
@@ -59,7 +61,7 @@ test(`cand ${name}`, async ({ page }) => {
         imgs[`${bare ? 'bare' : 'dressed'}-${v}`] = R.domElement.toDataURL('image/jpeg', 0.9); }
       hidden.forEach(x => x.visible = true); }
     R.setSize(size.x, size.y, false); R.render(g.scene, g.camera); imgs['game'] = R.domElement.toDataURL('image/jpeg', 0.9);
-    g.state.paused = false; return { m, imgs }; }, [cls]);
+    g.state.paused = false; return { m, imgs }; }, [cls, C[name] && C[name].wepL || null]);
   // 攻撃のつながり(通常攻撃 2 段 → 構え): 腕の回転の速さ・武器の先の速さ(ゲームの時間)
   await page.evaluate(() => { const g = window.__game, P = g.parts, T = g.THREE; const root = P.waist.parent; const rec = window.__rec = { f: [] }; let last = null;
     const tick = () => { if (window.__rec !== rec) return; root.updateMatrixWorld(true); const inv = root.matrixWorld.clone().invert();

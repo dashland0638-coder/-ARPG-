@@ -161,20 +161,18 @@ Prototype: .ai/reports/CHARACTER-POSE-001-P3-prototype.md（branch `claude/chara
   - P3-2: 魔法使いの左手の差分は、4 案から選んだ
   - P3-3: 外向きの方向は、親から体の組みまでのローカル回転の積で求める（毎フレームの行列の更新をしない）
 
-## Work Item P3R — 剣士・盗賊の戦闘待機ポーズと動作の再設計【調査・設計・比較案のみ】
+## Work Item P3R — 剣士・盗賊の戦闘待機ポーズと動作の再設計
 
-Status: DONE（調査・設計・比較案。Reviewer PASS。コードは変えていない。**Human の判断待ち**）
+Status: DRAFT（次の段階の設計が完了。**実装の承認待ち**。DEC-045・DEC-046）
 
-Design: .ai/reports/CHARACTER-POSE-001-P3R-design.md
+Design: .ai/reports/CHARACTER-POSE-001-P3R-design.md（§12 が次の段階の設計）
 
-- Approval: Human の依頼「P3 改訂：職業別戦闘待機ポーズ・動作再設計指示」（2026-12-01）。調査・設計・比較資料のみ。実装・上位職・PR は対象外
-- 比較案: 剣士 W-A 中段 / W-B 右上段寄り / W-C 脇構え、盗賊 R-A 高低 / R-B 低高
-  - 推奨: 剣士 W-A（対案 W-B。握りのずれのコードの変更が前提）、盗賊 R-A
-- 既存の決定との矛盾（Design §9）
-  - DEC-042 D1「STANCE を変えない・手の位置を保つ」と依頼の「手・武器の位置は絶対条件ではない」
-  - DEC-044 の値は、新しい構えには使えない可能性がある（H-6 で判断待ち）
-  - DEC-042 H-1・H-3・DEC-043（盗賊の左手とコンパクトさ、剣士の武器の位置・向き）との矛盾（H-7）
-- Human の判断: Design §10（H-1〜H-8）
+- Approval
+  - DEC-045: 剣士 W-A・盗賊 R-A・方式 C・腰と胴と脚は別タスク・左右の短剣は独立・DEC-044 は再計測・DEC-042 / 043 の改訂
+  - DEC-046: 開発を速める進め方
+  - 実装は未承認（承認をお願いする範囲は Design §12-8）
+- 採用の値: W-A3・R-A4（`p3r2-metrics.json`）
+- 上位職・PR・腰と胴と脚は、今回の対象外
 
 ## Implementation Result
 
@@ -211,3 +209,4 @@ Design: .ai/reports/CHARACTER-POSE-001-P3R-design.md
 | 2026-12-01 | P3 | DONE（試作。見た目の最終確認待ち） | Human → Orchestrator | DEC-044: 剣士の左肘 5 cm を保つ、4 職の値を保つ（見た目の最終承認は保留）、魔法使いの肩当ては残課題、上位職は保留、PR は作らない。確認の画像は prototype §10-1 |
 | 2026-12-01 | P3R | — → DRAFT（調査・設計） | Orchestrator | Human の依頼「P3 改訂」。比較案 5 つをゲーム内で撮影・計測（コードは変えない）。`CHARACTER-POSE-001-P3R-design.md` |
 | 2026-12-01 | P3R | DRAFT → REVIEWING → DONE | Reviewer → Orchestrator | Round 1/3 CHANGES_REQUESTED（M-2: W-B・W-C の手が柄の上に無い → 推奨を W-A へ）→ Round 2/3 PASS。Human の判断待ち |
+| 2026-12-01 | P3R | DRAFT（次の段階の設計） | Human → Orchestrator | DEC-045（W-A・R-A・方式 C、DEC-042 / 043 / 044 の改訂）、DEC-046（開発を速める）。W-A3・R-A4 の設計と、構え ↔ 攻撃の区間の計算。実装の承認待ち（Design §12-8） |
