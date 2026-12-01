@@ -1309,12 +1309,19 @@
     const jm = JUMP_AIR_MOTION[rk] || JUMP_AIR_MOTION.warrior;
     const rise = state.grounded ? 0 : Math.max(-1, Math.min(1, state.yVel/7));
     const tuck = (rise > 0 ? rise : rise*0.45) * jm.tuckMul;
-    const fallback = { L: -0.35*tuck*jm.armMul, R: -0.28*tuck*jm.armMul };
     const mageStaff = rk === 'mage' && !state.usingAltWeapon;
     const stowed = P.weaponSockets ? weaponBlend(state.weapon) : 0;
+    /* CHARACTER-POSE-001 P3R(Human 承認 2026-12-01、案 a): 剣士(基本職)が大剣を両手で抜いている間だけ、
+       武器の手の量を左右で同じにし(平均 −0.315)、ばねの速さも左右で同じにする。両肩へ同じ角度を足せば
+       両手の間隔は変わらない(肩の x の回転は親の座標系で前から掛かり、両肩は x 方向に並ぶ)。W-A3 の構えでは
+       左右の差(−0.35 / −0.28)で間隔が 3 cm を超えていた。休めの跳躍・他の職・上位職・サブ武器は従来のまま */
+    const twoHandDrawn = rk === 'warrior' && !state.job && !state.usingAltWeapon && stowed < 0.5;
+    const fallback = twoHandDrawn
+      ? { L: -0.315*tuck*jm.armMul, R: -0.315*tuck*jm.armMul }
+      : { L: -0.35*tuck*jm.armMul, R: -0.28*tuck*jm.armMul };
     const free = mageStaff ? { L: 1, R: 1 } : { L: stowed, R: stowed };
     const target = phase ? jumpArmTarget(rk, phase, free, fallback, state.usingAltWeapon, state.job) : null;
-    stepJumpArmOffset(jumpArmOff, target, dt, jumpArmLead(rk));
+    stepJumpArmOffset(jumpArmOff, target, dt, twoHandDrawn ? null : jumpArmLead(rk));
     // 目標が 0(回避中・待機)で、位置も速さも十分小さければ 0 にそろえる(待機に微小な値を残さない)
     if((!target || jumpArmIsZero(target)) && jumpArmIsZero(jumpArmOff)) resetJumpArm(jumpArmOff);
     const o = jumpArmOff;
