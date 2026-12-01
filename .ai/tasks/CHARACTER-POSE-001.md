@@ -135,15 +135,30 @@ Analysis: .ai/reports/CHARACTER-POSE-001-P2-analysis.md（branch `claude/charact
 | P2-7 | 跳んでいない浮きでは形を出さない（離地の速さ ≥ 2.5 m/s か、滞空 0.30 秒超から） | Review Major-1・依頼「移動は変えない（跳躍・着地だけ）」 | 跳躍の入力の印だけで絞る（段差からの落下で形が出ない） |
 | P2-6 | バーサーカーだけ上位職の補正（右腕の開き） | 計測（頂点で右手が右腰の袋へ入る）・依頼「衣装との干渉」 | 盗賊の形そのものを変える（盗賊に不要な変更） |
 
-## Work Item P3 — 戦闘待機（構え）の腕【設計の整理のみ】
+## Work Item P3 — 戦闘待機（構え）の腕
 
-Status: DRAFT（設計の整理だけ。実装は Human の承認まで行わない）
+Status: DRAFT（設計方針と現状調査を承認。**実装は未承認**）
 
-Design: .ai/reports/CHARACTER-POSE-001-P3-design.md
+Design: .ai/reports/CHARACTER-POSE-001-P3-design.md（§5-1 に決定）
 
-- Approval: 未承認（Human の判断 D1〜D4 待ち。Design §5）
-- 方針（案）: `STANCE` は変えない（全クリップの最初と最後のフレームのため）。戦闘待機の層だけで、手の位置を保って肘の向きを外へ出す
-- 範囲外: 攻撃クリップ・判定・時間、構えたままの跳躍、腰の向きの切り替わり（別タスク）、影の旅人、`shoulderOut`
+Review: .ai/reports/CHARACTER-POSE-001-P3-design-review.md
+
+Baseline: .ai/reports/CHARACTER-POSE-001-P3-baseline.md（H-4）
+
+- Approval: 設計方針と現状調査のみ（DEC-042: D1〜D4・H-1〜H-5、2026-12-01）。P3 の実装は承認されていない
+- 方針: `STANCE` は変えない。静止中の戦闘待機だけで、手の位置を保って肘を外へ出す
+  - 例外: 魔法使いの左手は、手も斜め前へ動かしてよい
+  - 盗賊は量を小さくする
+- 対象外:
+  - 弓師・鷹の目の右腕
+  - サブ武器 4 種
+  - 歩きながらの構え
+  - 攻撃クリップ・判定・時間
+  - 構えたままの跳躍
+  - 腰の向き（別タスク）
+  - 影の旅人
+  - `shoulderOut`
+- 実装に進む前の判断事項: Baseline §6
 
 ## Implementation Result
 
@@ -172,3 +187,5 @@ Design: .ai/reports/CHARACTER-POSE-001-P3-design.md
 | 2026-12-01 | P2 | REVIEWING → DONE | Reviewer → Orchestrator | Round 2/3 PASS（Nit 3: 1 件は許容として残課題へ、2 件は記録を修正）。Human Review 待ち |
 | 2026-12-01 | P2 | DONE（Human Review PASS） | Human → Orchestrator | CI `f4d3f69` success。Decision 1: 腰の向きは別タスク。Decision 2: 剣士の前への出方は今のまま。P2 Analysis §10 |
 | 2026-12-01 | P3 | — → DRAFT（設計の整理のみ） | Orchestrator | Human の指示「P3 は設計・対象範囲・干渉リスクの整理まで、実装はしない」。`.ai/reports/CHARACTER-POSE-001-P3-design.md` |
+| 2026-12-01 | P3 | DRAFT（設計レビュー） | Orchestrator | Human の依頼「P3 設計レビュー準備」。`CHARACTER-POSE-001-P3-design-review.md`（branch `claude/character-pose-001-p3-review`） |
+| 2026-12-01 | P3 | DRAFT（方針と現状調査を承認） | Human → Orchestrator | DEC-042（D1〜D4・H-1〜H-5）。H-4 の現状計測・画像 → `CHARACTER-POSE-001-P3-baseline.md`。実装は未承認 |
