@@ -2346,10 +2346,12 @@
   /* 腕の基準(armLBase / armRBase / elbowLBase / elbowRBase)を、今の職の構えから作り直す
      (CHARACTER-POSE-001 P3R)。buildPlayer は組み立ての時の構えから作るが、ゲーム中の転身では
      組み立て直さないので、構えの値が基本職と上位職で違う剣士・盗賊はここで合わせる。
-     サブ武器を持っている時は、持ち替えで基準を作り直さない従来の動きのまま(何もしない) */
+     基準はいつも主武器の構え(activeStance(..., false, job))から作る ―― buildPlayer も主武器の構えから
+     作る(呼ぶ前に usingAltWeapon を false にしている)ので、サブ武器を持ったまま転身して後で主武器に
+     戻した場合も、上位職の基準(P3R の前の値)になる。サブ武器の持ち替えで作り直さないのは従来どおり */
   function resetArmBasesFromStance(){
     const P = playerMixerParts;
-    if(!P || !P.armLBase || !P.armRBase || !P.elbowLBase || !P.elbowRBase || !state.classDef || state.usingAltWeapon) return;
+    if(!P || !P.armLBase || !P.armRBase || !P.elbowLBase || !P.elbowRBase || !state.classDef) return;
     const st = activeStance(rigKeyOf(state.classDef), false, state.job);
     if(!st || !st.shL || !st.shR) return;
     P.armLBase.set(st.shL[0], st.shL[1], st.shL[2]);

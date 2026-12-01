@@ -24,7 +24,7 @@ async function boot(page, key, upper) {
     const a = '      updatePlayer(dt);\n';
     if (!body.includes(a)) throw new Error('updatePlayer の呼び出しが見つからない');
     body = body.replace(a, a + '      window.__simT = (window.__simT || 0) + dt;\n');
-    await route.fulfill({ response: r, body: `${body}\n;window.__game = { state, THREE, armWeaponNow, STANCE, STANCE_UPPER, CLIPS, CLIPS_UPPER, activeStance, applyPendingJobPromotion, get parts(){ return playerMixerParts; }, get player(){ return player; } };` });
+    await route.fulfill({ response: r, body: `${body}\n;window.__game = { state, THREE, armWeaponNow, STANCE, STANCE_UPPER, CLIPS, CLIPS_UPPER, activeStance, applyPendingJobPromotion, swapPlayerWeaponVisual, get parts(){ return playerMixerParts; }, get player(){ return player; } };` });
   });
   await openGame(page);
   await page.click('#open-testmode-btn');
@@ -232,22 +232,25 @@ for (const [key, name] of [['warrior', '戦騎士'], ['rogue', 'バーサーカ�
 }
 
 /* ゲーム中の転身(酒場の転身の経路。buildPlayer をやり直さない): 腕の基準も上位職の構え(P3R の前)になる */
-for (const [key, job, name] of [['warrior', 'battleKnight', '戦騎士'], ['rogue', 'berserker', 'バーサーカー']]) {
+for (const [key, job, name, viaAlt] of [['warrior', 'battleKnight', '戦騎士', false], ['rogue', 'berserker', 'バーサーカー', false], ['warrior', 'battleKnight', '戦騎士(サブ武器を持ったまま転身 → 主武器)', true], ['rogue', 'berserker', 'バーサーカー(サブ武器を持ったまま転身 → 主武器)', true]]) {
   test(`基本職からゲーム中に${name}へ転身: 腕の基準・構えが P3R の前の値`, async ({ page }) => {
     test.setTimeout(120_000);
     const errors = watchErrors(page);
     await boot(page, key, false);
-    const r = await page.evaluate(([cls, job, legacy]) => {
+    const r = await page.evaluate(([cls, job, legacy, viaAlt]) => {
       const g = /** @type {any} */ (window).__game, P = g.parts;
       const before = [P.armLBase.x, P.armLBase.y, P.armLBase.z];
+      // viaAlt: サブ武器を持ったまま転身し、後で主武器に戻す(酒場の装備の持ち替えと同じく swapPlayerWeaponVisual だけ)
+      if (viaAlt) { g.state.usingAltWeapon = true; g.swapPlayerWeaponVisual(); }
       g.state.pendingJobPromotionKey = job;
       g.applyPendingJobPromotion();
+      if (viaAlt) { g.state.usingAltWeapon = false; g.swapPlayerWeaponVisual(); }
       const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 1e-6);
       return { job: g.state.job, before,
         baseL: near([P.armLBase.x, P.armLBase.y, P.armLBase.z], legacy.shL), baseR: near([P.armRBase.x, P.armRBase.y, P.armRBase.z], legacy.shR),
         elbow: Math.abs(P.elbowLBase.x - legacy.elL) < 1e-6 && Math.abs(P.elbowRBase.x - legacy.elR) < 1e-6,
         stance: near(g.activeStance(cls, false, g.state.job).shL, legacy.shL) };
-    }, [key, job, LEGACY[key]]);
+    }, [key, job, LEGACY[key], viaAlt]);
     expect(r.job, '転身した').toBe(job);
     expect(r.before.some((v, i) => Math.abs(v - LEGACY[key].shL[i]) > 1e-3), '転身の前は新しい構えの基準').toBe(true);
     expect(r.baseL && r.baseR && r.elbow, '転身の後、腕の基準 = P3R の前の構え').toBe(true);
