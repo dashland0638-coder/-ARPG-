@@ -163,7 +163,7 @@ Prototype: .ai/reports/CHARACTER-POSE-001-P3-prototype.md（branch `claude/chara
 
 ## Work Item P3R — 剣士・盗賊の戦闘待機ポーズと動作の再設計
 
-Status: DONE（剣士 W-A3・盗賊 R-A4 の実装、案 a・d・f、Reviewer PASS（Round 3）、関連 E2E 93/93。**Human Review 待ち**。Design §13-8）
+Status: DONE（Human Review PASS 2026-12-01。P3R 完了。既知の残課題: 構えたままの跳躍の下降・着地で剣士の左の前腕が衣装に入る（将来は独立した作業項目）。Design §13-8-1）
 
 Design: .ai/reports/CHARACTER-POSE-001-P3R-design.md（§12 が次の段階の設計）
 
@@ -215,3 +215,4 @@ Design: .ai/reports/CHARACTER-POSE-001-P3R-design.md（§12 が次の段階の�
 | 2026-12-01 | P3R | BLOCKED → IMPLEMENTING → BLOCKED | Human → Orchestrator | 案 a（跳躍の武器の手の補正を左右対称）を承認・実装。`jump-arm-pose:158` はまだ 0.0314。原因は Combat Idle の揺れ（両手の間隔が待機中に 3.7 cm 変わる）。承認の範囲の外なので報告（Design §13-6） |
 | 2026-12-01 | P3R | BLOCKED → IMPLEMENTING → BLOCKED | Human → Orchestrator | 案 d（Combat Idle の揺れを両肩へ同じ量）を承認・実装 `023fbe7`。`jump-arm-pose:158` 成功（3/3）。揺れの間に左の前腕が衣装に入る（W-A3 の構え、案 d なしでも 17/30）。承認の範囲の外なので報告（Design §13-7） |
 | 2026-12-01 | P3R | BLOCKED → IMPLEMENTING → TESTING → REVIEWING → DONE | Human → Orchestrator → Reviewer | 案 f（W-A3 の左肘の向き −0.15 rad）を承認・実装 `ba796db`。Review Round 1（M-1 ゲーム中の転身の腕の基準、m-1 サブ武器の型）→ Round 2（M-1b サブ武器を持ったまま転身）→ Round 3 PASS。関連 E2E 93/93。比較画像 4 種。Human Review 待ち |
+| 2026-12-01 | P3R | DONE（Human Review PASS） | Human → Orchestrator | P3R を完了。既知の残課題: 構えたままの跳躍の左の前腕（P2 × W-A3、将来は独立した作業項目で別の承認）。許容: 攻撃中に手が柄から離れる（既存のクリップ）・待機の間隔の変化 1.6 cm・正面で刃が顔を隠す。Design §13-8-1 |
