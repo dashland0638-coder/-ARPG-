@@ -673,6 +673,7 @@ Targeted の場合は「実行したもの」「選んだ理由」「実行し�
 | `.ai/tasks/` | Task（Status・計画・Approval） | 命名とテンプレート: `tasks/README.md` |
 | `.ai/reports/` | analysis / debug / review / retrospective | 命名: `reports/README.md`（Work Item 分は §7.2） |
 | `.ai/decisions/` | Human の決定と、Task を越えて効く Agent Decision の記録（§18） | 命名とテンプレート: `decisions/README.md` |
+| `.ai/design/` | 継続して参照する設計文書（設計方針・ビジュアル方針など。例: `VISUAL-DIRECTION-001.md`） | DEC-041（U-6）。調査・作業報告は `reports/`、作業管理は `tasks/` のまま |
 | `CLAUDE.md`（ルート） | Claude Code の起動時に Orchestrator として動くための入口 | ここ（§0） |
 | `.ai/decisions/DEC-003-agent-protocol-2.md` | Agent Protocol 2.0（DoD を PR 作成まで拡張、merge は Human） | ここ（§20〜§22） |
 

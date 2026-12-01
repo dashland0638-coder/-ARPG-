@@ -1,6 +1,8 @@
 # VISUAL-DIRECTION-001
 
-Status: DONE（Reviewer PASS。Human Review 待ち）
+Status: DONE（Human Review: 初版として承認 2026-12-01。DEC-041）
+
+Human Review: 初版として承認。映像 5 本は未確認のため、確定分析とは扱わない。U-1〜U-6 は DEC-041・Design §12-3
 
 Design: .ai/design/VISUAL-DIRECTION-001.md
 
@@ -57,9 +59,11 @@ Implementation: なし（文書のみ）
 - `.ai/design/VISUAL-DIRECTION-001.md`（新規）
 - 本 Task（新規）
 
+（Human Review の後に追加: `.ai/decisions/DEC-041-visual-direction-001.md`、`.ai/AGENTS.md` §16 の 1 行（U-6））
+
 ## Files Not To Change
 - `src/`・`tests/`・`docs/`・アセット
-- `.ai/AGENTS.md`
+- `.ai/AGENTS.md`（U-6 による §16 の 1 行の追加を除く）
 - CHARACTER-POSE-001 の全ファイル（Task・report・assets）
 
 ## Test Plan
@@ -102,7 +106,7 @@ Implementation: なし（文書のみ）
 - Reviewer Round Count: 2
 - Test Retry Count: 0
 - Human Escalation Count: 0
-- Human Decision Count: 0（未決定事項 U-1〜U-6 は Human Review で判断）
+- Human Decision Count: 6（U-1〜U-6、Human Review で決定。DEC-041）
 - PR Created: Yes（#152、base `claude/character-pose-001`）
 
 ## Status History
@@ -113,3 +117,4 @@ Implementation: なし（文書のみ）
 | 2026-12-01 | Task | IMPLEMENTING → REVIEWING → CHANGES_REQUIRED | Reviewer | Round 1/3 CHANGES_REQUESTED（Major 2: DEC-039 の顔の置き換え・Task の書式。Minor 4・Nit 4） |
 | 2026-12-01 | Task | CHANGES_REQUIRED → REVIEWING | Implementer | 指摘をすべて修正 |
 | 2026-12-01 | Task | REVIEWING → DONE | Reviewer → Orchestrator | Round 2/3 PASS（Nit 2 → 記録を修正）。文書のみのため PLANNED と TESTING は省略（Test Plan 参照）。PR #152。Human Review 待ち |
+| 2026-12-01 | Task | DONE（Human Review: 初版として承認） | Human → Orchestrator | DEC-041（U-1〜U-6）を記録。Design §12-3・AGENTS.md §16 に反映。P3 の実装には進まない |
