@@ -1,3 +1,4 @@
+# 注: 出力の名前は W-A2 / R-A2。文書の W-A3 は W-A の左腕 + W-A2 の右腕、R-A4 は R-A2 の腕 + 左右の短剣の向き(cand.spec の wepL)を足したもの
 # 一時ファイル。W-A・R-A の手の目標を保ったまま、肘の向き(φ)を探して、溜め・振り終わりのキーフレームとの関節の距離を小さくする
 import numpy as np, json
 exec(open('ik.py').read().split("RIG=json")[0])

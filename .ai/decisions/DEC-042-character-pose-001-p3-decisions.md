@@ -1,5 +1,7 @@
 # Decision
 
+> Revised in part by DEC-045（2026-12-01）: D1・H-1・H-3 の剣士・盗賊の部分。魔法使い・弓師は本文のまま。
+
 ## ID
 
 DEC-042（CHARACTER-POSE-001 P3 戦闘待機ポーズ: D1〜D4・H-1〜H-5。設計方針と現状調査の承認。実装の承認ではない）

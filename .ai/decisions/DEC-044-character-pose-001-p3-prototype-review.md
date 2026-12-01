@@ -1,5 +1,7 @@
 # Decision
 
+> Revised in part by DEC-045（2026-12-01）: 剣士・盗賊の肘の調整の値（新しい構えで測り直す）。魔法使い・弓師の値は本文のまま。
+
 ## ID
 
 DEC-044（CHARACTER-POSE-001 P3 基本職の試作の Human Review: 剣士の左肘・4 職の値・上位職の保留・PR の保留）
