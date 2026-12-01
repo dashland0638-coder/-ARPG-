@@ -1,6 +1,6 @@
 # VISUAL-DIRECTION-001
 
-Status: REVIEWING
+Status: DONE（Reviewer PASS。Human Review 待ち）
 
 Design: .ai/design/VISUAL-DIRECTION-001.md
 
@@ -102,6 +102,8 @@ Implementation: なし（文書のみ）
 - Reviewer Round Count: 2
 - Test Retry Count: 0
 - Human Escalation Count: 0
+- Human Decision Count: 0（未決定事項 U-1〜U-6 は Human Review で判断）
+- PR Created: Yes（#152、base `claude/character-pose-001`）
 
 ## Status History
 | Date | Target | From → To | By | Note |
@@ -110,3 +112,4 @@ Implementation: なし（文書のみ）
 | 2026-12-01 | Task | ANALYZING → APPROVED → IMPLEMENTING | Planner → Implementer | Human の依頼そのものが承認（文書のみ）。Design を作成し、`b0588c2` を push |
 | 2026-12-01 | Task | IMPLEMENTING → REVIEWING → CHANGES_REQUIRED | Reviewer | Round 1/3 CHANGES_REQUESTED（Major 2: DEC-039 の顔の置き換え・Task の書式。Minor 4・Nit 4） |
 | 2026-12-01 | Task | CHANGES_REQUIRED → REVIEWING | Implementer | 指摘をすべて修正 |
+| 2026-12-01 | Task | REVIEWING → DONE | Reviewer → Orchestrator | Round 2/3 PASS（Nit 2 → 記録を修正）。文書のみのため PLANNED と TESTING は省略（Test Plan 参照）。PR #152。Human Review 待ち |
