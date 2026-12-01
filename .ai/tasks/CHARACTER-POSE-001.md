@@ -102,6 +102,36 @@ Analysis: .ai/reports/CHARACTER-POSE-001-P1-analysis.md（branch `claude/charact
 | P1-3 | 歩きの基準（`RELAXED_WALK_ARM_BASE`）は変えない | P1 範囲「歩行の既存演出は維持」 | 歩きの開きも外へ |
 | P1-4 | 調査レポートの数値は書き換えず、P1 の Analysis で訂正する | 記録の保存（Analysis pin） | 調査レポートを改訂 |
 
+## Work Item P2 — 跳躍・着地の腕（職業別）
+
+Status: IMPLEMENTING
+
+Analysis: .ai/reports/CHARACTER-POSE-001-P2-analysis.md
+
+### Approval (P2)
+- [x] Approved
+- Approval type: Human Approval（「CHARACTER-POSE-001 P2：職業別ジャンプ・着地腕ポーズ再設計」2026-12-01）
+- Escalation Check: None
+- Approved by / date / where: Human / 2026-12-01 / Claude Code セッション。記入: Planner（Agent）
+- Scope of approval: 4 基本職の跳躍・着地の腕だけ（上位職は基礎職の形を使う）。P1 の休め・肩ピボット・5.0 頭身・武器・衣装・攻撃・接地 IK・体の下降と着地のタイミングは変えない。影の旅人は対象外。P3 へ進まない。PR #149 / #150 は変えない。PR #151 の base / head は変えない
+- 作業開始前: `relaxed-idle.test.js` の古い例示値の更新（assertion は変えない。P1 の Human Decision への回答）
+- Persistence: 許可（branch `claude/character-pose-001` / PR #151）
+
+### P2 Plan / Files
+- `src/core/jump-arms.js`（新規）、`src/legacy/parts/13-update-loop.js`（腕の層の呼び出し・空中の肩の前後の扱い・着地の山の開始）、`src/legacy/concat-plugin.js`（import）
+- `tests/unit/jump-arms.test.js`（新規）、`tests/jump-arm-pose.spec.js`（新規 E2E）、`tests/unit/relaxed-idle.test.js`（例示値）
+- `.ai/reports/CHARACTER-POSE-001-P2-analysis.md`、`.ai/reports/CHARACTER-POSE-001-assets/p2-*.jpg`
+
+### P2 Agent Decisions
+| # | 決定 | 根拠ソース（AGENTS.md §17.2） | 代替案 |
+| --- | --- | --- | --- |
+| P2-1 | 腕のオフセットを `applyCombatPose` の後に足す | 休めの重ね合わせが接地中に腕を絶対値で書く（05-rendering-rig.js `applyRelaxedIdlePose`）。着地の形が消えないため | 空中の処理（updateLocomotion）の中で書く（着地が消える） |
+| P2-2 | 追従は臨界減衰のばね（厳密解） | 依頼「腕が突然回らない」・フレームレートに依らない | 指数追従（目標の切り替わりで速さが最大から始まる。盗賊 9.8 rad/s） |
+| P2-3 | 抜刀中の武器の手は従来の肩の前後だけ（`weaponBlend` で混ぜる）、杖の右手は 0 | 依頼「武器の握り位置・弓と弦の関係を変えない」「杖の右手の位置・握り・向きを維持」 | 職の形を武器の手にも当てる（大剣の両手持ちが離れる） |
+| P2-4 | 腰のひねりの切り替わり（接地・踏み切り）は変えない | 依頼「腕の動きだけを対象」 | 休めの腰を空中でも保つ（腰の変更） |
+| P2-5 | `relaxed-idle.test.js` の locomotionArmBase の例は数値を変えない | Human「assertion の性質・条件・許容範囲は変更しない」（P1 の値では厳密な一致が丸めで崩れる） | P1 の値へ置き換え、deepEqual を近似へ（許容範囲の変更） |
+| P2-6 | バーサーカーだけ上位職の補正（右腕の開き） | 計測（頂点で右手が右腰の袋へ入る）・依頼「衣装との干渉」 | 盗賊の形そのものを変える（盗賊に不要な変更） |
+
 ## Implementation Result
 
 ### Changed Files
@@ -124,3 +154,4 @@ Analysis: .ai/reports/CHARACTER-POSE-001-P1-analysis.md（branch `claude/charact
 | 2026-11-30 | Task | ANALYZING | Reviewer | Round 1/3 PASS（Minor 3: ひねり・計測の再現性・Task の書式 → 修正）。Analysis の新版 |
 | 2026-11-30 | P1 | APPROVED → IMPLEMENTING → TESTING → REVIEWING | Orchestrator | Human の P1 承認。Analysis `607922a` |
 | 2026-11-30 | P1 | REVIEWING → DONE | Reviewer → Orchestrator | Round 1/3 PASS（Minor 1・Nit 4 → コメント・記録を修正）。Analysis `a48ebb3`。Human Review 待ち |
+| 2026-12-01 | P2 | APPROVED → IMPLEMENTING → TESTING | Orchestrator | Human の P2 指示。§0（relaxed-idle の例示値）を含む |

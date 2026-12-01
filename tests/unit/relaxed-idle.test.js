@@ -167,7 +167,7 @@ test('実際の重ね方(Combat Idle の結果 → 休め)が構えを壊さな�
   /* 本番(05-rendering-rig.js applyRelaxedIdlePose)と同じ手順:
      戦闘態勢が濃いほど休めのウェイトが 0 になり、構えが必ず勝つ。 */
   const relaxed = buildRelaxedIdleTarget(
-    Object.assign({}, STANCE, {shL:[-0.16,0.05,0.22], elL:-0.42}),
+    Object.assign({}, STANCE, {shL:[0.05,0.30,-0.16], elL:-0.28}),   // STANCE_RELAXED.mage の左腕(CHARACTER-POSE-001 P1)
     relaxedIdleProfile('mage', null), 2.0, 1, null).target;
   for(const combatW of [0, 0.25, 0.5, 0.75, 1]){
     const w = 1 * (1 - combatW);           // 停止中 × (1 - 戦闘態勢)
@@ -183,6 +183,10 @@ test('実際の重ね方(Combat Idle の結果 → 休め)が構えを壊さな�
 /* CHARACTER-VIS-001 T-1: 非戦闘の移動。腕の基準は 構え ↔ 休め を
    relaxCombatBlend(combatW)で混ぜる。combatW = 1 で従来(構え)と一致。 */
 test('移動中の腕の基準(locomotionArmBase)', async t=>{
+  /* 混ぜ方の一般的な入力(CH1 follow-up A 時点の剣士の休め姿勢の数値)。今の休め姿勢(P1)とは違うが、ここは
+     blendPose の性質を見るだけで休めの形には依らない。P1 の値へ置き換えると、下の「combatW=1 で構えと一致」の
+     厳密な一致(deepEqual)が浮動小数の丸め(0.40 + (0.08 − 0.40)·1 ≠ 0.08 など)で崩れるため、数値はこのまま
+     (CHARACTER-POSE-001 P2。assertion・許容範囲は変えない) */
   const RELAXED = Object.assign({}, STANCE, {
     shL:[-0.14, 0.06, 0.20], elL:-0.34, shR:[-0.12,-0.05,-0.18], elR:-0.30,
   });
@@ -252,9 +256,40 @@ test('非戦闘の移動の係数(locomotionMix / RELAXED_WALK_*)', async t=>{
   /* CH1 follow-up A: 横方向(捻り y・開き z)も歩くときの値にする。休め姿勢の z は
      手を体の中心へ寄せる向きで、歩くと手がベルトの前を通っていた。
      左は z が − で外、右は + で外(リグの Euler 順 XYZ。下の「手と肘が腰・胴の外」で確かめる) */
+  /* CHARACTER-POSE-001 P2(Human: 古い例示値を更新、assertion は変えない): 今の休め姿勢(P1 の STANCE_RELAXED.warrior、
+     外向きの z)でも、歩くときの形・止まりの補間・構えでの一致が同じに成り立つ。下の CH1 follow-up A の例の
+     assertion のうち、休めの値に依存しない性質(どの休め姿勢でも成り立つもの)をそのまま当てる */
+  await t.test('歩くときの休め: 今の休め姿勢(P1)でも、歩くときは休めの値に依存しない', ()=>{
+    const RELAXED = Object.assign({}, STANCE, {
+      shL:[0.06, 0.40,-0.17], elL:-0.30, shR:[0.06,-0.40, 0.17], elR:-0.30,
+    });
+    const w = relaxedWalkStance(RELAXED);
+    const W = RELAXED_WALK_ARM_BASE;
+    assert.deepEqual(w.shL, [W.sh, W.twist, -W.out]);
+    assert.deepEqual(w.shR, [W.sh, -W.twist, W.out]);
+    assert.ok(w.shL[2] < 0 && w.shR[2] > 0);
+    assert.equal(w.elL, RELAXED_WALK_ARM_BASE.el);
+    assert.equal(w.elR, RELAXED_WALK_ARM_BASE.el);
+    assert.ok(Math.abs(RELAXED_WALK_ARM_BASE.el) < Math.abs(RELAXED.elL));
+    const rest = relaxedWalkStance(RELAXED, 1);
+    assert.deepEqual([rest.shL, rest.shR, rest.elL, rest.elR], [RELAXED.shL, RELAXED.shR, RELAXED.elL, RELAXED.elR]);
+    const half = relaxedWalkStance(RELAXED, 0.5);
+    assert.ok(Math.abs(half.elL - (RELAXED_WALK_ARM_BASE.el + RELAXED.elL) / 2) < 1e-12);
+    let prev = relaxedWalkStance(RELAXED, 0);
+    for (let k = 0.05; k <= 1.0001; k += 0.05) {
+      const cur = relaxedWalkStance(RELAXED, k);
+      assert.ok([0, 1, 2].every(i => Math.abs(cur.shL[i] - prev.shL[i]) < 0.03 && Math.abs(cur.shR[i] - prev.shR[i]) < 0.03)
+        && Math.abs(cur.elL - prev.elL) < 0.02, `stopW ${k.toFixed(2)}`);
+      prev = cur;
+    }
+    const near = (a, b) => [a.shL, a.shR].flat().concat([a.elL, a.elR])
+      .every((v, i) => Math.abs(v - [b.shL, b.shR].flat().concat([b.elL, b.elR])[i]) < 1e-12);
+    assert.ok(near(locomotionArmBase(STANCE, w, 1), locomotionArmBase(STANCE, RELAXED, 1)));
+  });
+
   await t.test('歩くときの休め: 腕を体の横へ下ろし、捻りを解いて少しだけ外へ開く(CH1 follow-up A)', ()=>{
-    // CH1 follow-up A の時点の剣士の休め姿勢(内向きの z)の例。CHARACTER-POSE-001 P1 で STANCE_RELAXED.warrior は
-    // 外向きの z に変わったが、ここで確かめる relaxedWalkStance の性質(歩くときは休めの値に依存しない)は同じ
+    // CH1 follow-up A の時点の剣士の休め姿勢(内向きの z)の例。内向きの休めからでも歩くと外へ開くことを確かめるため、
+    // この例と assertion は当時のまま残す(今の休め姿勢での確認は上の P1 の例)
     const RELAXED = Object.assign({}, STANCE, {
       shL:[-0.14, 0.06, 0.20], elL:-0.34, shR:[-0.12,-0.05,-0.18], elR:-0.30,
     });
