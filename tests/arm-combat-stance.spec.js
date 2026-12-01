@@ -134,19 +134,28 @@ for (const j of JOBS) {
     }
     // 攻撃の始まり・終わり
     await page.evaluate(() => /** @type {any} */ (window).__startRec());
+    // 記録が攻撃の前のフレームを含むよう、数フレーム記録してから押す
+    await page.waitForFunction(() => (/** @type {any} */ (window).__rec.f.length >= 3), null, { timeout: 10_000 });
     await page.keyboard.press('KeyJ'); await page.waitForTimeout(1500);
     await page.keyboard.press('KeyJ'); await page.waitForTimeout(1500);
     const atk = await page.evaluate(() => /** @type {any} */ (window).__stopRec());
     expect(atk.f.length).toBeGreaterThan(10);
     expect(atk.f.some(f => f.sw), '攻撃が実際に出た').toBe(true);
     const firstSw = atk.f.findIndex(f => f.sw);
-    expect(firstSw > 0 ? atk.f[firstSw - 1].k : atk.f[0].k, '攻撃の直前は量が入っていた').toBeGreaterThan(0.5);
+    // 攻撃の出だし(振りの前のスキルの動きを含む)で量は下がり始めるので、振りより前の最大を見る
+    expect(Math.max(...atk.f.slice(0, Math.max(1, firstSw)).map(f => f.k)), '攻撃の前は量が入っていた').toBeGreaterThan(0.5);
     expect(Math.max(...atk.f.map(f => f.rate)), '攻撃の始まり・終わりでこの層が足す回転の速さ(rad/s)').toBeLessThanOrEqual(6);
     // 静止 → 歩行 → 静止(構えたまま)
     await page.waitForTimeout(800);
     await page.evaluate(() => /** @type {any} */ (window).__startRec());
-    await page.keyboard.down('KeyW'); await page.waitForTimeout(1200); await page.keyboard.up('KeyW');
-    await page.waitForTimeout(1400);
+    // 歩く・止まる時間はゲームの時間で数える(負荷で描画が遅いとゲームの時間は実時間より遅れる)
+    const simNow = () => page.evaluate(() => /** @type {any} */ (window).__simT || 0);
+    let t0 = await simNow();
+    await page.keyboard.down('KeyW');
+    await page.waitForFunction(t => (/** @type {any} */ (window).__simT || 0) >= t + 0.8, t0, { timeout: 20_000 });
+    await page.keyboard.up('KeyW');
+    t0 = await simNow();
+    await page.waitForFunction(t => (/** @type {any} */ (window).__simT || 0) >= t + 1.0, t0, { timeout: 20_000 });
     const walk = await page.evaluate(() => /** @type {any} */ (window).__stopRec());
     const ks = walk.f.map(f => f.k);
     expect(Math.min(...ks), '歩いている間は外れる').toBeLessThan(0.05);
