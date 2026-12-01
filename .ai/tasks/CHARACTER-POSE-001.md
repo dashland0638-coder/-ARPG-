@@ -72,9 +72,9 @@ None（Human の判断事項は Analysis §11）
 （完了処理で記入）
 - Human Escalation Count: 0
 - Human Decision Count: 0（判断事項は Analysis §11、Human Review で回答を待つ）
-- Auto Fix Count: 1（Review の Minor 3 件）。P1: 1（Review の Minor 1・Nit 3）
-- Reviewer Round Count: 1（PASS）＋ 修正の確認。P1: 1（PASS）
-- Test Retry Count: 0
+- Auto Fix Count: 1（Review の Minor 3 件）。P1: 1（Review の Minor 1・Nit 3）。P2: 2（E2E の判定の負荷依存・Review Round 1 の Major 1・Minor 2・Nit 3）
+- Reviewer Round Count: 1（PASS）＋ 修正の確認。P1: 1（PASS）。P2: 2（Round 1 CHANGES_REQUESTED → Round 2 PASS）
+- Test Retry Count: 0。P2: 1（`character-motion:144` の既存の不安定さの切り分け。P2 の前のコードでも同率で失敗）
 - PR Created: Yes（base `claude/character-body-001`）
 
 ## Work Item P1 — 腕の休め姿勢（idle）
@@ -104,9 +104,9 @@ Analysis: .ai/reports/CHARACTER-POSE-001-P1-analysis.md（branch `claude/charact
 
 ## Work Item P2 — 跳躍・着地の腕（職業別）
 
-Status: REVIEWING
+Status: DONE（Agent 側の P2 完了。Human Review 待ち。P3 へは進まない）
 
-Analysis: .ai/reports/CHARACTER-POSE-001-P2-analysis.md
+Analysis: .ai/reports/CHARACTER-POSE-001-P2-analysis.md（branch `claude/character-pose-001` @ `9e6bf9d6b803175f61910a9672ee83a38a6ba73e`、blob `89cca110841a67a5ce94aad16a1b3f1ff60409ad`）
 
 ### Approval (P2)
 - [x] Approved
@@ -156,4 +156,5 @@ Analysis: .ai/reports/CHARACTER-POSE-001-P2-analysis.md
 | 2026-11-30 | P1 | APPROVED → IMPLEMENTING → TESTING → REVIEWING | Orchestrator | Human の P1 承認。Analysis `607922a` |
 | 2026-11-30 | P1 | REVIEWING → DONE | Reviewer → Orchestrator | Round 1/3 PASS（Minor 1・Nit 4 → コメント・記録を修正）。Analysis `a48ebb3`。Human Review 待ち |
 | 2026-12-01 | P2 | APPROVED → IMPLEMENTING → TESTING → REVIEWING | Orchestrator | Human の P2 指示。§0（relaxed-idle の例示値）を含む。`bc47bc4` |
-| 2026-12-01 | P2 | REVIEWING | Reviewer → Implementer | Round 1/3 CHANGES_REQUESTED（Major 1: 坂の浮きで腕の形 → gate で修正・Minor 2・Nit 3） |
+| 2026-12-01 | P2 | REVIEWING → CHANGES_REQUIRED → REVIEWING | Reviewer → Implementer → Reviewer | Round 1/3 CHANGES_REQUESTED（Major 1: 坂の浮きで腕の形 → gate で修正・Minor 2・Nit 3）。修正 `9ef0ee8` |
+| 2026-12-01 | P2 | REVIEWING → DONE | Reviewer → Orchestrator | Round 2/3 PASS（Nit 3: 1 件は許容として残課題へ、2 件は記録を修正）。Human Review 待ち |
