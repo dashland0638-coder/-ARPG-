@@ -102,17 +102,33 @@ export function landEnvelope(t) {
   return 1 - smooth01((t - E.push - E.hold) / E.release);
 }
 
-/* 跳躍の段階の重み。空中は上下の速さで 上昇 / 頂点 / 下降 を分け(和は 1)、接地後は着地の山だけ。
-   v0 は踏み切りの初速(10-input.js tryJump の 8.0 m/s) */
-export function jumpArmPhase(yVel, grounded, landT, landK, v0 = 8) {
+/* 跳躍の段階の重み。空中は上下の速さで 上昇 / 頂点 / 下降 を分け(和は gate)、接地後は着地の山だけ。
+   v0 は踏み切りの初速(10-input.js tryJump の 8.0 m/s)。gate は jumpAirGate(跳んだときだけ 1) */
+export function jumpArmPhase(yVel, grounded, landT, landK, v0 = 8, gate = 1) {
   if (grounded) {
     const k = Number.isFinite(landK) ? Math.max(0, Math.min(1, landK)) : 0;
     return { rise: 0, apex: 0, fall: 0, land: landEnvelope(landT) * k };
   }
+  const g = Number.isFinite(gate) ? Math.max(0, Math.min(1, gate)) : 1;
   const v = Number.isFinite(yVel) ? yVel : 0;
   const rise = Math.max(0, Math.min(1, v / v0));
   const fall = Math.max(0, Math.min(1, -v / v0));
-  return { rise, apex: 1 - rise - fall, fall, land: 0 };
+  return { rise: rise * g, apex: (1 - rise - fall) * g, fall: fall * g, land: 0 };
+}
+
+/* 跳んでいない「浮き」では形を出さない(Review Major-1)。坂を下ると、下がり方が重力より速い間は毎フレーム
+   足が浮き、grounded が落ちる(13-update-loop.js の接地の処理。床へ吸い付けるのは road2 だけ)。そのとき
+   上下の速さは 0 付近なので、重みだけで決めると頂点の形と着地の山が出てしまう。
+     ・離地の最初のフレームの上向きの速さが launchVel 以上(跳躍・打ち上げ): すぐ 1
+     ・それ以外(坂・段差から落ちた): 滞空が fallDelay を超えてから fallRamp かけて 0 → 1。
+       坂の浮きは 1 回が 2·(下る速さ)/重力 22 秒(3 m/s で 0.27 秒)で、fallDelay に届かない
+   着地の山の強さには、その滞空の間の gate の最大を掛ける(浮きでは着地の山も出ない) */
+export const JUMP_ARM_GATE = Object.freeze({ launchVel: 2.5, fallDelay: 0.30, fallRamp: 0.15 });
+export function jumpAirGate(airT, liftoffVel) {
+  const G = JUMP_ARM_GATE;
+  if (Number.isFinite(liftoffVel) && liftoffVel >= G.launchVel) return 1;
+  const t = Number.isFinite(airT) ? airT : 0;
+  return smooth01((t - G.fallDelay) / G.fallRamp);
 }
 
 const addScaled = (out, pose, w) => {
@@ -120,6 +136,12 @@ const addScaled = (out, pose, w) => {
   for (let i = 0; i < 3; i++) { out.shL[i] += pose.shL[i] * w; out.shR[i] += pose.shR[i] * w; }
   out.elL += pose.elL * w; out.elR += pose.elR * w;
 };
+
+/* その場で 0 に戻す(毎フレーム新しいオブジェクトを作らない) */
+export function resetJumpArm(o) {
+  for (const t of [o, o.v]) { if (!t) continue; t.shL[0] = t.shL[1] = t.shL[2] = 0; t.shR[0] = t.shR[1] = t.shR[2] = 0; t.elL = 0; t.elR = 0; }
+  return o;
+}
 
 export function zeroJumpArm() {
   return { shL: [0, 0, 0], elL: 0, shR: [0, 0, 0], elR: 0, v: { shL: [0, 0, 0], elL: 0, shR: [0, 0, 0], elR: 0 } };

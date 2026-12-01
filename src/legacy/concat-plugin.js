@@ -217,6 +217,7 @@ import {
 /* 跳躍・着地の腕の層(CHARACTER-POSE-001 P2。13-update-loop.js の applyJumpArmLayer) */
 import {
   JUMP_ARM_POSE, jumpArmPhase, jumpArmTarget, stepJumpArmOffset, zeroJumpArm, jumpArmLead, jumpArmIsZero,
+  jumpAirGate, resetJumpArm,
 } from '../core/jump-arms.js';
 /* 武器の収納・抜刀・納刀。combatStanceT(= 戦闘状態)はそのままで、
    「武器がどこにあるか」だけを別の軸として持つ。キャラクター単位の

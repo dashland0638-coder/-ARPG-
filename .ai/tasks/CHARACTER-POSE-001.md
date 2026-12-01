@@ -104,7 +104,7 @@ Analysis: .ai/reports/CHARACTER-POSE-001-P1-analysis.md（branch `claude/charact
 
 ## Work Item P2 — 跳躍・着地の腕（職業別）
 
-Status: IMPLEMENTING
+Status: REVIEWING
 
 Analysis: .ai/reports/CHARACTER-POSE-001-P2-analysis.md
 
@@ -130,6 +130,7 @@ Analysis: .ai/reports/CHARACTER-POSE-001-P2-analysis.md
 | P2-3 | 抜刀中の武器の手は従来の肩の前後だけ（`weaponBlend` で混ぜる）、杖の右手は 0 | 依頼「武器の握り位置・弓と弦の関係を変えない」「杖の右手の位置・握り・向きを維持」 | 職の形を武器の手にも当てる（大剣の両手持ちが離れる） |
 | P2-4 | 腰のひねりの切り替わり（接地・踏み切り）は変えない | 依頼「腕の動きだけを対象」 | 休めの腰を空中でも保つ（腰の変更） |
 | P2-5 | `relaxed-idle.test.js` の locomotionArmBase の例は数値を変えない | Human「assertion の性質・条件・許容範囲は変更しない」（P1 の値では厳密な一致が丸めで崩れる） | P1 の値へ置き換え、deepEqual を近似へ（許容範囲の変更） |
+| P2-7 | 跳んでいない浮きでは形を出さない（離地の速さ ≥ 2.5 m/s か、滞空 0.30 秒超から） | Review Major-1・依頼「移動は変えない（跳躍・着地だけ）」 | 跳躍の入力の印だけで絞る（段差からの落下で形が出ない） |
 | P2-6 | バーサーカーだけ上位職の補正（右腕の開き） | 計測（頂点で右手が右腰の袋へ入る）・依頼「衣装との干渉」 | 盗賊の形そのものを変える（盗賊に不要な変更） |
 
 ## Implementation Result
@@ -154,4 +155,5 @@ Analysis: .ai/reports/CHARACTER-POSE-001-P2-analysis.md
 | 2026-11-30 | Task | ANALYZING | Reviewer | Round 1/3 PASS（Minor 3: ひねり・計測の再現性・Task の書式 → 修正）。Analysis の新版 |
 | 2026-11-30 | P1 | APPROVED → IMPLEMENTING → TESTING → REVIEWING | Orchestrator | Human の P1 承認。Analysis `607922a` |
 | 2026-11-30 | P1 | REVIEWING → DONE | Reviewer → Orchestrator | Round 1/3 PASS（Minor 1・Nit 4 → コメント・記録を修正）。Analysis `a48ebb3`。Human Review 待ち |
-| 2026-12-01 | P2 | APPROVED → IMPLEMENTING → TESTING | Orchestrator | Human の P2 指示。§0（relaxed-idle の例示値）を含む |
+| 2026-12-01 | P2 | APPROVED → IMPLEMENTING → TESTING → REVIEWING | Orchestrator | Human の P2 指示。§0（relaxed-idle の例示値）を含む。`bc47bc4` |
+| 2026-12-01 | P2 | REVIEWING | Reviewer → Implementer | Round 1/3 CHANGES_REQUESTED（Major 1: 坂の浮きで腕の形 → gate で修正・Minor 2・Nit 3） |

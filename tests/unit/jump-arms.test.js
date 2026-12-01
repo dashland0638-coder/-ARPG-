@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   JUMP_ARM_POSE, JUMP_ARM_RATE, JUMP_LAND_ENVELOPE, landEnvelope, jumpArmPhase, jumpArmTarget,
   stepJumpArmOffset, zeroJumpArm, jumpArmLead, jumpArmIsZero, isStaffHand, JOB_JUMP_ARM_ADJUST,
+  jumpAirGate, JUMP_ARM_GATE, resetJumpArm,
 } from '../../src/core/jump-arms.js';
 
 const CLASSES = ['warrior', 'rogue', 'mage', 'archer'];
@@ -155,4 +156,48 @@ test('上位職の補正: バーサーカーだけ右腕の開きを足す(他�
   assert.deepEqual(Object.keys(JOB_JUMP_ARM_ADJUST), ['berserker']);
   // 着地の段階には補正が無い(休めへ戻る形は基礎職と同じ)
   assert.deepEqual(vals(jumpArmTarget('rogue', jumpArmPhase(0, true, 0.1, 1), undefined, undefined, false, 'berserker')), vals(jumpArmTarget('rogue', jumpArmPhase(0, true, 0.1, 1))));
+});
+
+/* Review Major-1: 坂を下ると毎フレーム足が浮く(grounded が落ちる)。跳んでいない浮きでは形も着地の山も出さない。
+   13-update-loop.js と同じ手順(滞空の時間・離地の速さ → gate、接地で着地の強さ × その滞空の gate の最大)で、
+   坂の上を下る足取りを再現する: 毎フレーム重力で落ち、坂の面(下る速さ vs で下がる)より下へ行けば接地して yVel = 0 */
+function simulateSlope(cls, vs, dt = 1 / 60, seconds = 3) {
+  const off = zeroJumpArm();
+  let y = 0, v = 0, grounded = true, airT = 0, liftV = 0, peak = 0, landT = 99, landK = 0, maxAbs = 0, airFrames = 0, n = 0;
+  for (let t = 0; t < seconds; t += dt) {
+    const floor = -vs * (t + dt);
+    v -= 22 * dt; y += v * dt;
+    if (y <= floor) { if (!grounded) { landK = Math.min(1, Math.abs(v) / 11); landT = 0; } y = floor; v = 0; grounded = true; }
+    else grounded = false;
+    landT += dt;
+    let gate = 1;
+    if (!grounded) { if (airT === 0) { liftV = v; peak = 0; } airT += dt; gate = jumpAirGate(airT, liftV); peak = Math.max(peak, gate); airFrames++; }
+    else if (airT > 0) { landK *= peak; airT = 0; }
+    stepJumpArmOffset(off, jumpArmTarget(cls, jumpArmPhase(v, grounded, landT, landK, 8, gate)), dt, jumpArmLead(cls));
+    maxAbs = Math.max(maxAbs, ...vals(off).map(Math.abs)); n++;
+  }
+  return { maxAbs, airRatio: airFrames / n };
+}
+
+test('跳んでいない浮き(坂を下る)では腕の形も着地の山も出ない(Review Major-1)', () => {
+  for (const c of CLASSES) for (const vs of [1, 2, 3]) for (const dt of [1 / 60, 0.05]) {
+    const r = simulateSlope(c, vs, dt);
+    assert.ok(r.maxAbs <= 0.03, `${c} 下る速さ ${vs} m/s dt ${dt.toFixed(3)}: ${r.maxAbs.toFixed(3)} rad(空中 ${(r.airRatio * 100).toFixed(0)}%)`);
+  }
+  // 跳躍(離地の上向きの速さ ≥ launchVel)はすぐ 1、段差から落ちたときは滞空 fallDelay を過ぎてから
+  assert.equal(jumpAirGate(0.01, 7.6), 1);
+  assert.equal(jumpAirGate(JUMP_ARM_GATE.fallDelay, 0), 0);
+  assert.equal(jumpAirGate(JUMP_ARM_GATE.fallDelay + JUMP_ARM_GATE.fallRamp, 0), 1);
+  assert.equal(jumpAirGate(NaN, NaN), 0);
+  // gate は空中の重みだけを縮める(接地の着地の山には効かない)
+  const p = jumpArmPhase(0, false, 99, 0, 8, 0.5);
+  assert.ok(near(p.apex, 0.5) && p.rise === 0 && p.fall === 0);
+  assert.ok(near(jumpArmPhase(0, true, 0.1, 0.7, 8, 0).land, 0.7));
+});
+
+test('resetJumpArm: その場で位置も速さも 0 にする', () => {
+  const o = stepJumpArmOffset(zeroJumpArm(), jumpArmTarget('warrior', jumpArmPhase(0, false, 99, 0)), 0.1, 'L');
+  assert.ok(!jumpArmIsZero(o));
+  assert.equal(resetJumpArm(o), o);
+  assert.ok(jumpArmIsZero(o));
 });

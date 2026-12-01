@@ -31,6 +31,11 @@
   - `stepJumpArmOffset`: 目標へ臨界減衰のばねで寄せる（厳密解。フレームレートに依らない）。目標が切り替わっても腕の速さは 0 から立ち上がる。先に動く腕（lead）を固く（ω 18）、もう一方を少し遅く（ω 13）して、左右が同時に動き出さない。
   - `jumpArmTarget`: 杖の右手は常に 0。武器の手は「この層を使える度合い」（収納の進み具合 `weaponBlend`）で、職の形と従来の肩の前後の抱え込みを連続に混ぜる。
   - `JOB_JUMP_ARM_ADJUST`: 上位職の補正。バーサーカーだけ（§6）。
+  - `jumpAirGate`（Review Major-1 の修正）: 跳んでいない「浮き」では形を出さない。坂を下ると、下がり方が重力より速い間は毎フレーム足が浮き、`grounded` が落ちる（床へ吸い付けるのは road2 だけで、時計塔の坂は対象外）。
+    - 離地の最初のフレームの上向きの速さが 2.5 m/s 以上（跳躍・打ち上げ）: すぐ 1。
+    - それ以外（坂・段差から落ちた）: 滞空が 0.30 秒を超えてから 0.15 秒かけて 0 → 1。
+    - 着地の山の強さには、その滞空の間の gate の最大を掛ける。
+    - 坂の浮きは 1 回が 2·(下る速さ)/22 秒（3 m/s で 0.27 秒）で、0.30 秒に届かない。坂を再現した unit で、修正前は剣士 0.27〜0.30 rad・盗賊 0.40 rad 動いていた（空中のフレームが 80〜94%）。修正後は全職・下る速さ 1〜3 m/s で 0.03 rad 以内。
 - **`13-update-loop.js`**:
   - `applyJumpArmLayer(dt)` を `applyCombatPose` の直後に呼ぶ。休めの重ね合わせ（`applyRelaxedIdlePose`）は接地中に腕を絶対値で書くので、着地の形はその後でなければ消える。空中はどちらの待機も手を出さない。
   - 4 職は空中の処理で肩の前後を書かない（表を持たない影の旅人だけ従来のまま）。
@@ -104,6 +109,7 @@
   - 弓師の弓と弓の手: 距離は一定（差 0.000 m）。弦は引き手の位置から決まる仕組み（`updateBowDraw`）のままで、引き手の動きは旧と同じ量。
   - 盗賊の短剣・魔法使いの杖も、手との距離は一定（握りは手から決まる。`updateGrip` は変えていない）。
 - **[事実]** 収納した武器（剣士・弓師の背中、盗賊の腰）は動かない（ソケットは胴・腰から決まる）。
+- **[事実]** 杖と右手・弓と弓の手の距離が一定、という E2E の検査は、握りが手から決まる仕組み（`updateGrip`）なので、構造上ほぼ必ず成り立つ（Review Nit-1）。握りの崩れを見分けられるのは、剣士の両手の間隔の検査と、杖の右手の位置の検査（旧は約 4 cm 動く）。弓師の構えは、武器の手に職の形を当てない（従来の肩の前後だけ）ことで保っている。
 
 ## 6. 衣装との干渉
 
@@ -115,7 +121,7 @@
 
 ## 7. Unit / E2E / Build
 
-- Unit `npm run test:unit`: 2374 pass / 0 fail / 1 skip（既存の skip）。P1 の時の 2363 から、`relaxed-idle.test.js` の P1 の例 +1、新規 `tests/unit/jump-arms.test.js` +10。
+- Unit `npm run test:unit`: 2376 pass / 0 fail / 1 skip（既存の skip）。P1 の時の 2363 から、`relaxed-idle.test.js` の P1 の例 +1、新規 `tests/unit/jump-arms.test.js` +12（Review の修正で坂の浮き・その場の 0 戻しの 2 件を追加）。
 - Build `vite build`: 成功。
 - E2E 新規 `tests/jump-arm-pose.spec.js`（10 件、pass）:
   - 4 基本職: 角速度・職ごとの形・体の中へ入らない・着地後の復帰・杖
@@ -126,11 +132,20 @@
   - 対象: `arm-relaxed-pose`（P1、8 職）・`jump-arm-pose`・`air-actions`・`character-motion`・`weapon-stow`・`foot-ankle`・`body-standard-stow`・`character-weapon-visual`・`character-clothing`・`look-target`・`wanderer-renewal`・`battle-knight-visual`・`base-class-comparison`・`body-proportion-preview` ほか。
   - `jump-arm-pose` の盗賊・バーサーカー 2 件: 上記の 1 フレームの判定の問題。角速度に直したあと、並列 6 で 10 / 10 pass。
   - `character-motion.spec.js:144`（Visual Freeze の「FREEZE ON」の表示待ち 3 秒）: 単独では 3 / 3 pass。並列 6 で 6 回繰り返すと 3 / 6 で失敗し、**P2 の前のコード（`13-update-loop.js`・`concat-plugin.js` を戻したビルド）でも同じく 3 / 6 で失敗する**。魔法使いの待機のパネル表示で、跳躍を含まない。P2 による失敗ではない。
-- P1 への回帰: `arm-relaxed-pose`（8 職、休めの肘・手の輪郭からの距離・杖・短剣）は pass。待機中はこの層のオフセットが 0（着地の山が終わると 0 に落とす）なので、P1 の休め姿勢・歩行への補間（`RELAXED_WALK_ARM_BASE`・`relaxedWalkStance`）は変わらない。歩行中の空中ではない移動は、この層を通らない（目標 0）。
+- Review の修正の後: `jump-arm-pose`・`arm-relaxed-pose`・`air-actions`・`foot-ankle`・`wanderer-renewal` を並列 4 で 29 / 29 pass。
+- P1 への回帰: `arm-relaxed-pose`（8 職、休めの肘・手の輪郭からの距離・杖・短剣）は pass。接地中（跳躍の後でない）は目標が 0 で、オフセットは位置も速さも十分小さくなったところで 0 にそろえる。そのため、P1 の休め姿勢・歩行への補間（`RELAXED_WALK_ARM_BASE`・`relaxedWalkStance`）は変わらない。歩く・走るは層を通るが目標は 0。坂を下る浮きも、跳んでいないので 0（上の gate）。
 
 ## 8. 独立 Reviewer
 
-（Review の後に記録）
+- **[事実]** Round 1/3: CHANGES_REQUESTED（Critical 0・Major 1・Minor 2・Nit 3）。
+  - Major-1: 跳んでいない浮き（時計塔の下り坂）でも、頂点の形と着地の山が出る → `jumpAirGate` で修正（§2）。坂の unit を追加。
+  - Minor-1: 「待機中に 0 に落とす」が回避中だけだった → 目標が 0 のときにも 0 にそろえるよう修正。
+  - Minor-2: Task の Status と Analysis の固定 → 修正。
+  - Nit-1: 杖・弓の握りの距離の検査は構造上ほぼ必ず成り立つ → §5 に明記（検査は残す）。
+  - Nit-2: busy の間に毎フレーム新しいオブジェクトを作る → `resetJumpArm` でその場で 0 に。
+  - Nit-3: 「歩行はこの層を通らない」の書き方 → §7 で「通るが目標 0」に修正。
+- Reviewer が確かめた事項: 差分の範囲（`STANCE_RELAXED`・脚・腰・接地 IK・武器・衣装に差分なし）、影の旅人は従来の処理のまま、ばねの厳密解、積み上がりの経路が無いこと、`relaxed-idle.test.js` の assertion が削除・緩和されていないこと（浮動小数の主張も再現）、unit・E2E 18 件の pass、E2E が旧の挙動で落ちること、画像の妥当性。
+- Round 2: （下に記録）
 
 ## 9. 残課題
 

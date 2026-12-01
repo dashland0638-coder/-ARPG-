@@ -1219,15 +1219,28 @@
   ========================================================= */
   let jumpArmOff = zeroJumpArm();
   let jumpLandT = 99, jumpLandK = 0;
+  // 滞空の時間・離地の上向きの速さ・その滞空の gate の最大(跳んでいない浮きで形を出さない。jumpAirGate)
+  let jumpAirT = 0, jumpLiftV = 0, jumpGatePeak = 0;
   function applyJumpArmLayer(dt){
     const P = playerMixerParts;
     if(!P || !P.armL || !P.armR || !P.elbowL || !P.elbowR || !state.classDef) return;
     const rk = rigKeyOf(state.classDef);
     if(!JUMP_ARM_POSE[rk]) return;   // 影の旅人など、表の無い系列は従来の空中の処理のまま
-    jumpLandT += (dt > 0 ? dt : 0);
+    const d = dt > 0 ? dt : 0;
+    jumpLandT += d;
+    let gate = 1;
+    if(!state.grounded){
+      if(jumpAirT === 0){ jumpLiftV = state.yVel; jumpGatePeak = 0; }
+      jumpAirT += d;
+      gate = jumpAirGate(jumpAirT, jumpLiftV);
+      jumpGatePeak = Math.max(jumpGatePeak, gate);
+    } else if(jumpAirT > 0){
+      jumpLandK *= jumpGatePeak;   // 坂の浮きのような短い滞空では着地の山を出さない
+      jumpAirT = 0;
+    }
     const busy = state.swinging || state.skillAnim || state.skillCharging || state.ultAiming;
-    if(busy){ jumpArmOff = zeroJumpArm(); return; }
-    const phase = state.dodging ? null : jumpArmPhase(state.yVel, state.grounded, jumpLandT, jumpLandK);
+    if(busy){ resetJumpArm(jumpArmOff); return; }
+    const phase = state.dodging ? null : jumpArmPhase(state.yVel, state.grounded, jumpLandT, jumpLandK, 8, gate);
     // 抜刀中の武器の手の代わり: 従来の空中の肩の前後(updateLocomotion の旧式と同じ量)
     const jm = JUMP_AIR_MOTION[rk] || JUMP_AIR_MOTION.warrior;
     const rise = state.grounded ? 0 : Math.max(-1, Math.min(1, state.yVel/7));
@@ -1238,7 +1251,8 @@
     const free = mageStaff ? { L: 1, R: 1 } : { L: stowed, R: stowed };
     const target = phase ? jumpArmTarget(rk, phase, free, fallback, state.usingAltWeapon, state.job) : null;
     stepJumpArmOffset(jumpArmOff, target, dt, jumpArmLead(rk));
-    if(!target && jumpArmIsZero(jumpArmOff)) jumpArmOff = zeroJumpArm();
+    // 目標が 0(回避中・待機)で、位置も速さも十分小さければ 0 にそろえる(待機に微小な値を残さない)
+    if((!target || jumpArmIsZero(target)) && jumpArmIsZero(jumpArmOff)) resetJumpArm(jumpArmOff);
     const o = jumpArmOff;
     P.armL.rotation.x += o.shL[0]; P.armL.rotation.y += o.shL[1]; P.armL.rotation.z += o.shL[2];
     P.armR.rotation.x += o.shR[0]; P.armR.rotation.y += o.shR[1]; P.armR.rotation.z += o.shR[2];
