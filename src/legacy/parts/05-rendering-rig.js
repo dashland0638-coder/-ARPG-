@@ -4344,6 +4344,14 @@
        書いた分をそのまま消してしまう ―― 実際その退行が起きていた。 */
     const built = buildCombatIdleTarget(st, prof, strideT, w,
                                         settleBoost(state.postSwingT), state.job);
+    /* CHARACTER-POSE-001 P3R(Human 承認 2026-12-01、案 d): 剣士(基本職)が大剣を抜ききっている間だけ、
+       武器の揺れ(weaponSway)を左肩にも右肩と同じ量・向きで足す(通常は左は −0.4 倍)。両肩の x へ同じ角度を
+       足せば両手の間隔は変わらない ―― W-A3 は両手が柄の上に近く並ぶので、左右の差がそのまま両手が柄の上を
+       滑る動き(待機中に最大 3.7 cm)になっていた。揺れの大きさ・周期は同じ。休め・抜刀と収納の途中・
+       上位職・サブ武器・他の職は従来の式のまま */
+    if(rigKeyOf(state.classDef) === 'warrior' && !state.job && !state.usingAltWeapon && weaponBlend(state.weapon) < 1e-3){
+      built.target.shL = [st.shL[0] + built.idle.weaponSway, built.target.shL[1], built.target.shL[2]];
+    }
 
     const pose = blendPose(cur, built.target, w);
     // 腰の横移動(重心)は applyPose が扱わないチャンネル。ここでは

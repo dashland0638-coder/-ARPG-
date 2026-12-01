@@ -109,6 +109,25 @@ test('剣士 W-A3: 両手が柄の上・体に入らない・攻撃から構え�
   }
   expect(m.armIn.some(Boolean), '肘・前腕・手が体に入らない').toBe(false);
   expect(m.bladeIn.some(Boolean), '刃が体に入らない').toBe(false);
+  /* 戦闘待機の揺れの間(約 3 秒・20 回): 両手は柄の上のまま、間隔はほぼ一定(案 d で左右の肩へ同じ揺れ。
+     肘の揺れは左右で量が違うまま ―― 承認の範囲は肩だけ ―― なので、その分の 2 cm 未満の変化は残る) */
+  const sway = [];
+  for (let i = 0; i < 20; i++) {
+    sway.push(await page.evaluate(() => {
+      const P = /** @type {any} */ (window).__game.parts, T = /** @type {any} */ (window).__game.THREE;
+      const O = P.weapon.getWorldPosition(new T.Vector3()), b = P.weaponTip.getWorldPosition(new T.Vector3()).sub(O).normalize();
+      const hs = ['L', 'R'].map(sd => P['hand' + sd].getWorldPosition(new T.Vector3()));
+      return { gap: hs[0].distanceTo(hs[1]), on: hs.map(h => { const v = h.clone().sub(O), a = v.dot(b); return { axis: a, perp: v.sub(b.clone().multiplyScalar(a)).length() }; }) };
+    }));
+    await page.waitForTimeout(150);
+  }
+  const gaps = sway.map(x => x.gap);
+  expect(Math.max(...gaps) - Math.min(...gaps), '揺れの間の両手の間隔の変化(m)').toBeLessThan(0.02);
+  for (const x of sway) for (const h of x.on) {
+    expect(h.axis, '揺れの間も手が柄の範囲').toBeGreaterThanOrEqual(-0.28);
+    expect(h.axis, '揺れの間も手が柄の範囲').toBeLessThanOrEqual(0.08);
+    expect(h.perp, '揺れの間も柄が手の中を通る').toBeLessThan(m.r);
+  }
   // 攻撃 2 段 → 構えへ
   await page.evaluate(() => /** @type {any} */ (window).__startRec());
   await page.waitForFunction(() => (/** @type {any} */ (window).__rec.f.length >= 3));
