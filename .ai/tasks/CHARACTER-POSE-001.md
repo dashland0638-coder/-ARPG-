@@ -104,7 +104,9 @@ Analysis: .ai/reports/CHARACTER-POSE-001-P1-analysis.md（branch `claude/charact
 
 ## Work Item P2 — 跳躍・着地の腕（職業別）
 
-Status: DONE（Agent 側の P2 完了。Human Review 待ち。P3 へは進まない）
+Status: DONE（Human Review PASS 2026-12-01。P2 完了）
+
+Human Review: PASS（2026-12-01）。Decision 1: 腰の向きの急な切り替わりは今回直さず、P3 以降の別タスク（踏み切り〜着地の腰・胴・腕の回転の連続性をまとめて調べる）。Decision 2: 剣士の腕の前への出方（25〜30 cm）は今のまま（角度・移動量・補間は変えない）。詳細は P2 Analysis §10
 
 Analysis: .ai/reports/CHARACTER-POSE-001-P2-analysis.md（branch `claude/character-pose-001` @ `9e6bf9d6b803175f61910a9672ee83a38a6ba73e`、blob `89cca110841a67a5ce94aad16a1b3f1ff60409ad`）
 
@@ -133,6 +135,16 @@ Analysis: .ai/reports/CHARACTER-POSE-001-P2-analysis.md（branch `claude/charact
 | P2-7 | 跳んでいない浮きでは形を出さない（離地の速さ ≥ 2.5 m/s か、滞空 0.30 秒超から） | Review Major-1・依頼「移動は変えない（跳躍・着地だけ）」 | 跳躍の入力の印だけで絞る（段差からの落下で形が出ない） |
 | P2-6 | バーサーカーだけ上位職の補正（右腕の開き） | 計測（頂点で右手が右腰の袋へ入る）・依頼「衣装との干渉」 | 盗賊の形そのものを変える（盗賊に不要な変更） |
 
+## Work Item P3 — 戦闘待機（構え）の腕【設計の整理のみ】
+
+Status: DRAFT（設計の整理だけ。実装は Human の承認まで行わない）
+
+Design: .ai/reports/CHARACTER-POSE-001-P3-design.md
+
+- Approval: 未承認（Human の判断 D1〜D4 待ち。Design §5）
+- 方針（案）: `STANCE` は変えない（全クリップの最初と最後のフレームのため）。戦闘待機の層だけで、手の位置を保って肘の向きを外へ出す
+- 範囲外: 攻撃クリップ・判定・時間、構えたままの跳躍、腰の向きの切り替わり（別タスク）、影の旅人、`shoulderOut`
+
 ## Implementation Result
 
 ### Changed Files
@@ -158,3 +170,5 @@ Analysis: .ai/reports/CHARACTER-POSE-001-P2-analysis.md（branch `claude/charact
 | 2026-12-01 | P2 | APPROVED → IMPLEMENTING → TESTING → REVIEWING | Orchestrator | Human の P2 指示。§0（relaxed-idle の例示値）を含む。`bc47bc4` |
 | 2026-12-01 | P2 | REVIEWING → CHANGES_REQUIRED → REVIEWING | Reviewer → Implementer → Reviewer | Round 1/3 CHANGES_REQUESTED（Major 1: 坂の浮きで腕の形 → gate で修正・Minor 2・Nit 3）。修正 `9ef0ee8` |
 | 2026-12-01 | P2 | REVIEWING → DONE | Reviewer → Orchestrator | Round 2/3 PASS（Nit 3: 1 件は許容として残課題へ、2 件は記録を修正）。Human Review 待ち |
+| 2026-12-01 | P2 | DONE（Human Review PASS） | Human → Orchestrator | CI `f4d3f69` success。Decision 1: 腰の向きは別タスク。Decision 2: 剣士の前への出方は今のまま。P2 Analysis §10 |
+| 2026-12-01 | P3 | — → DRAFT（設計の整理のみ） | Orchestrator | Human の指示「P3 は設計・対象範囲・干渉リスクの整理まで、実装はしない」。`.ai/reports/CHARACTER-POSE-001-P3-design.md` |
