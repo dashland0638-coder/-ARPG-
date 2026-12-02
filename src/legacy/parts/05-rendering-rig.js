@@ -2793,7 +2793,8 @@
   // first and last keyframe of every clip, so moves always land back home
   const STANCE = {
     warrior: {            // greatsword shouldered, blade slung back over the right
-      waist:[0.03,-0.14,0.02],
+      // CHARACTER-POSE-001 再設計(体全体): 上体を前へ傾け(x 0.03 → 0.12)、大剣の重さを腰で受ける
+      waist:[0.12,-0.14,0.02],
       // Phase 10 Priority 1-A: 両手持ち構えでUpper Arm(円柱)がTorsoの
       // シルエットへ深く重なって見える問題(実機QAで確認)への対処。
       // grip:'BOTH'自体・武器のサイズ/Geometry・Torso幅は変更しない。
@@ -2814,20 +2815,25 @@
       shL:[-0.449, 1.253, 0.117], elL:-1.207,
       shR:[-0.050,-0.331,-0.123], elR:-1.564,
       wep:[0.299,0.618,0.727,0.954,-0.193,-0.228],
-      hipL:0.05, hipR:-0.05, kneeL:0.07, kneeR:0.07,
+      // 再設計: 左足を前・右足を後ろへ開き(前後差)、両脚を外へ(hipLz / hipRz = 股関節の開き)、
+      // 腰を落とす(drop。足は接地 IK で地面に着いたまま膝が曲がる)。低く安定した構え
+      hipL:-0.16, hipR:0.16, kneeL:0.22, kneeR:0.30, hipLz:-0.12, hipRz:0.12, drop:0.07,
       grip:'BOTH', armSwing:0.22, tip:1.55
     },
     rogue: {              // low knife guard, point forward, off hand raised
-      waist:[0.05, 0.14, 0],
+      // 再設計: 前傾を強め(x 0.05 → 0.14)、左肩を前へひねる(y 0.14 → 0.30)。受けの左手を前に出す半身
+      waist:[0.14, 0.30, 0],
       // CHARACTER-POSE-001 P3R(DEC-045、R-A4 高低): 左の短剣は胸の前で受け、右の短剣は腰の前で
       // 攻撃に備える(左右の高さを変え、両手を胸の中心に集めない)。どちらも逆手。
       // wep = 右(主武器): 刃は手から下・後ろ。wepL = 左(もう一方): 刃を前腕に沿わせて後ろ・下・外。
       // 旧値は上位職の構え(STANCE_UPPER)に残している
-      shL:[-0.194, 0.235, 0.232], elL:-2.125,
-      shR:[ 0.180,-0.184,-0.024], elR:-1.554,
+      // 再設計: 両手を体の中心から外へ(左 = 胸の高さで外・前、右 = 腰の高さで外)。左右の役割を正面から読めるように
+      shL:[-0.076, 0.336,-0.391], elL:-2.154,
+      shR:[ 0.349,-0.315, 0.356], elR:-1.585,
       wep:[0.000,-0.800,-0.600,1.000,0.000,0.000],
-      wepL:[-0.200,-0.550,-0.811,0.980,-0.112,-0.166],
-      hipL:0.09, hipR:-0.11, kneeL:0.14, kneeR:0.10,
+      wepL:[-0.400,-0.550,-0.733,0.900,-0.250,-0.300],
+      // 再設計: 左足を前・右足を後ろ(つま先寄りの軽い前後差)、脚を少し開き、腰を低く。すぐ動ける重心
+      hipL:-0.20, hipR:0.24, kneeL:0.20, kneeR:0.26, hipLz:-0.07, hipRz:0.07, drop:0.05,
       grip:'R', armSwing:0.62, tip:0.45
     },
     mage: {               // staff carried at the right side, free hand ready
@@ -2857,9 +2863,12 @@
      最初と最後のフレームをこの値へ戻した複製(CLIPS_UPPER)を引く。wepL は持たない */
   const STANCE_UPPER_ARMS = {
     warrior: { shL:[-0.34, 0.12, 0.56], elL:-1.82, shR:[ 0.22,-0.06,-0.14], elR:-2.16,
-               wep:[0.340,0.740,-0.580,-0.479,0.667,0.570] },
+               wep:[0.340,0.740,-0.580,-0.479,0.667,0.570],
+               // 再設計の体(腰・脚・腰の落とし)も上位職は従来の値
+               waist:[0.03,-0.14,0.02], hipL:0.05, hipR:-0.05, kneeL:0.07, kneeR:0.07, hipLz:0, hipRz:0, drop:0 },
     rogue:   { shL:[-0.78, 0.10, 0.46], elL:-1.35, shR:[-0.52,-0.08,-0.34], elR:-1.00,
-               wep:[0.120,0.281,0.952,-0.035,0.960,-0.278] },
+               wep:[0.120,0.281,0.952,-0.035,0.960,-0.278],
+               waist:[0.05, 0.14, 0], hipL:0.09, hipR:-0.11, kneeL:0.14, kneeR:0.10, hipLz:0, hipRz:0, drop:0 },
   };
   const STANCE_UPPER = {};
   Object.keys(STANCE_UPPER_ARMS).forEach(k=>{
@@ -3173,6 +3182,8 @@
     // 上位職の構え(STANCE_UPPER)も「その職の書いた休め」を使う(P3R の前と同じ)
     const authored = (combat === STANCE[clsKey] || combat === STANCE_UPPER[clsKey]) ? STANCE_RELAXED[clsKey] : null;
     let out = authored ? Object.assign({}, combat, authored) : deriveRelaxedStance(combat);
+    // 再設計の構えだけの体(股関節の開き・腰の落とし)は休めへ引き継がない(P1 の休めのまま)
+    if(out.hipLz || out.hipRz || out.drop) out = Object.assign({}, out, { hipLz:0, hipRz:0, drop:0 });
     const ov = JOB_RELAXED_STANCE[jobKey];
     if(ov) out = Object.assign({}, out, ov);
     _relaxedStanceCache.set(ck, out);
@@ -3794,9 +3805,9 @@
         if(!hit) return f;
         STANCE_ARM_FRAMES.add(f);
         const g = Object.assign({}, f);
-        ['shL','shR','wep'].forEach(k=>{ if(f[k] === st[k]) g[k] = old[k]; });
-        if(f.elL === st.elL) g.elL = old.elL;
-        if(f.elR === st.elR) g.elR = old.elR;
+        ['shL','shR','wep','waist'].forEach(k=>{ if(f[k] === st[k]) g[k] = old[k]; });
+        // 数値のチャンネル(肘・脚・腰の落とし・股関節の開き)は、構えを写したフレームで値が同じものを戻す
+        ['elL','elR','hipL','hipR','kneeL','kneeR','hipLz','hipRz','drop'].forEach(k=>{ if(f[k] !== undefined && f[k] === st[k]) g[k] = old[k]; });
         delete g.wepL;
         return g;
       });
@@ -3930,6 +3941,9 @@
     if(p.hipR !== undefined) P.legR.rotation.x = p.hipR;
     if(p.kneeL !== undefined) P.kneeL.rotation.x = p.kneeL;
     if(p.kneeR !== undefined) P.kneeR.rotation.x = p.kneeR;
+    // 再設計: 股関節の開き(z)。足の裏の傾きは updateFootPose が足首で打ち消す
+    if(p.hipLz !== undefined) P.legL.rotation.z = p.hipLz;
+    if(p.hipRz !== undefined) P.legR.rotation.z = p.hipRz;
     // P3R: 左の短剣の向き(盗賊)。組み立ての時の向きのままだったものを、ポーズの wepL で毎フレーム当てる
     if(p.wepL && P.offhandWeapon){
       aimWeapon(P.offhandWeapon, p.wepL);
@@ -4333,6 +4347,7 @@
       shR:[P.armR.rotation.x, P.armR.rotation.y, P.armR.rotation.z],
       elL:P.elbowL.rotation.x, elR:P.elbowR.rotation.x,
       hipL:P.legL ? P.legL.rotation.x : 0, hipR:P.legR ? P.legR.rotation.x : 0,
+      hipLz:P.legL ? P.legL.rotation.z : 0, hipRz:P.legR ? P.legR.rotation.z : 0,
       kneeL:P.kneeL ? P.kneeL.rotation.x : 0, kneeR:P.kneeR ? P.kneeR.rotation.x : 0,
     };
 
@@ -4357,6 +4372,9 @@
     if(rigKeyOf(state.classDef) === 'warrior' && !state.job && !state.usingAltWeapon && weaponBlend(state.weapon) < 1e-3){
       built.target.shL = [st.shL[0] + built.idle.weaponSway, built.target.shL[1], built.target.shL[2]];
     }
+
+    // 再設計: 構えの腰の落とし(drop)を、Combat Idle の沈み込みに足す(足は接地 IK で地面に着いたまま膝が曲がる)
+    if(st.drop) built.target.drop = (built.target.drop || 0) + st.drop;
 
     const pose = blendPose(cur, built.target, w);
     // 腰の横移動(重心)は applyPose が扱わないチャンネル。ここでは
@@ -4427,6 +4445,7 @@
       shR:[P.armR.rotation.x, P.armR.rotation.y, P.armR.rotation.z],
       elL:P.elbowL.rotation.x, elR:P.elbowR.rotation.x,
       hipL:P.legL ? P.legL.rotation.x : 0, hipR:P.legR ? P.legR.rotation.x : 0,
+      hipLz:P.legL ? P.legL.rotation.z : 0, hipRz:P.legR ? P.legR.rotation.z : 0,
       kneeL:P.kneeL ? P.kneeL.rotation.x : 0, kneeR:P.kneeR ? P.kneeR.rotation.x : 0,
       // 上記「cur に入れてある理由」を参照
       wep: activeStance(rigKeyOf(state.classDef), state.usingAltWeapon).wep,

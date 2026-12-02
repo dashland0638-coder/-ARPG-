@@ -1202,6 +1202,8 @@
         ankle.rotation.x = ankleOf(leg.rotation.x + knee.rotation.x);
         last[side] = null;
       }
+      // 再設計: 股関節の開き(z)の分だけ足首を逆へ傾け、足の裏を地面と平らに保つ
+      ankle.rotation.z = -leg.rotation.z;
     });
   }
 
@@ -1382,6 +1384,10 @@
     if(P.legL && P.legR){
       P.legL.rotation.x =  s * swing;
       P.legR.rotation.x = -s * swing;
+      // 再設計: 股関節の開き(z)は構え(applyPose)だけが書く。歩き・空中・休めでは毎フレーム 0 へ戻す
+      // (なめらかに。踏み切り・着地の 1 フレームで脚が跳ばない)。構えの間は applyPose が毎フレーム書き直す
+      const legZk = Math.exp(-(dt > 0 ? dt : 0) * 10);
+      P.legL.rotation.z *= legZk; P.legR.rotation.z *= legZk;
       if(P.kneeL && P.kneeR){
         // バーサーカーの低い構え(ユーザー指摘: 既存の前傾バイアスだけでは
         // 足りない、「姿勢を低くした」蛮族らしい構えそのもの)。常時の
