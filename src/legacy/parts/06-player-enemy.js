@@ -522,11 +522,38 @@
      console.error で知らせるだけで、組み立ては続ける ―― E2E の watchErrors
      が拾う。正常時は何も出さない。キーごとに1回だけ。 */
   const _buildChecked = new Set();
+  /* 股関節のピボットの高さ(world)。現行の行はベルトの線(hipY)の 0.03 上。
+     hipJointDrop(CHARACTER-BODY-001 の体型の比較プロトタイプの行だけが持つ)は、そこから骨盤の中へ
+     下げる量。既存の行には無い = 0 で、値は今までの hipY + 0.03 と完全に同じ */
+  function hipJointY(B){
+    return B.hipY + 0.03 - (B.hipJointDrop || 0);
+  }
+  /* 体の位置の基準(CHARACTER-BODY-001 Phase 2-C、衣装・装飾の装着位置の共通の基準)。world の高さ(m、足の裏 = 0)。
+     衣装・装飾はこの名前で高さを決める(床からの絶対値で置かない)。部位の親(waist / 膝 / 頭のピボット)は今のまま:
+       head      頭の中心(headLookPivot の原点)     neck      胴の上端(襟)
+       shoulder  肩のピボット                        chest     胸(胸当ての中心、胴の 0.66)
+       abdomen   腹(胴の断面 abdomen、胴の 0.33)    belt      ベルト線 = waist のピボット(hipY)
+       hipJoint  股関節のピボット(骨盤の中)         crotch    骨盤の下端 = 見える股下
+       knee      膝のピボット                        ankle     足首(脛の下端)       sole  足の裏(0) */
+  function bodyAnchors(B){
+    const hipJoint = hipJointY(B);
+    return {
+      head: B.hipY + B.height + B.headGap, neck: B.hipY + B.height,
+      shoulder: B.hipY + B.height * 0.90, chest: B.hipY + B.height * 0.66, abdomen: B.hipY + B.height * 0.33,
+      belt: B.hipY, hipJoint, crotch: B.hipY - B.pelvisDrop - B.pelvisH / 2,
+      knee: hipJoint - B.thighLen, ankle: hipJoint - B.thighLen - B.calfLen, sole: 0,
+    };
+  }
+  /* 素体の印(CHARACTER-BODY-001)。胴・骨盤・首・腕・手・脚・ブーツのメッシュに付ける。顔確認モードの
+     「素体」(衣装を隠して体型だけを見る)が読むだけで、ゲームの見た目・動きには関わらない */
+  function markBodyCore(...meshes){
+    meshes.forEach(m=>{ if(m) m.userData.bodyCore = true; });
+  }
   function checkBuild(key, B){
     if(_buildChecked.has(key)) return;
     _buildChecked.add(key);
     const EPS = 0.001, bad = [];
-    if(Math.abs(B.hipY - (B.thighLen + B.calfLen)) > EPS) bad.push('hipY != thighLen + calfLen');
+    if(Math.abs(B.hipY - (B.hipJointDrop || 0) - (B.thighLen + B.calfLen)) > EPS) bad.push('hipY - hipJointDrop != thighLen + calfLen');
     if(Math.abs(B.stature - (B.hipY + B.height + B.headGap + B.headR)) > EPS) bad.push('stature != hipY + height + headGap + headR');
     if(!(B.headGap - B.headR > 0)) bad.push('neck hidden (headGap <= headR)');
     if(B.stanceW + B.thigh > B.hipR * PELVIS_SECTION_RATIOS.hip.widthMul + EPS) bad.push('leg root outside pelvis (stanceW + thigh > hipR*1.10)');
@@ -559,6 +586,8 @@
     const headSections = softHead ? devHeadSections() : undefined;   // 4職 = 案 2(HEAD_SECTIONS_V4B)。顔確認モードの比較だけ差し替わる
     const bodyH = B.height;
     const HIP_Y = B.hipY;      // the belt line: legs below, torso above
+    const A = bodyAnchors(B);  // 体の位置の基準(衣装・装飾の装着位置。CHARACTER-BODY-001 Phase 2-C)
+    playerMixerParts.anchors = A;
     const bodyR = B.chest;
     playerMixerParts.build = B;
 
@@ -650,22 +679,31 @@
     const shinGeo  = makeCharacterCalf({width:B.calf, depth:B.calf, height:B.calfLen});
     const legL = new THREE.Group(), legR = new THREE.Group();
     const kneeL = new THREE.Group(), kneeR = new THREE.Group();
+    /* 足首(CHARACTER-BODY-001 A): 4 職はブーツ・つま先・足首の帯を足首のピボットの子にし、毎フレームの姿勢の最後に
+       足首の角度の規則(core/foot-pose.js、updateFootPose)を当てる。影の旅人は対象外(今までどおり膝の子)。
+       ピボットは足首の高さ ANKLE_PIVOT_Y(world、ブーツの中)。ブーツの寸法・置き方(足の裏が床)は今のまま */
+    const useAnkle = classDef.charKey !== 'wanderer';
+    const ANKLE_PIVOT_Y = 0.08;
+    const ankles = [];
     [[legL,kneeL,-B.stanceW],[legR,kneeR,B.stanceW]].forEach(([hip,knee,x])=>{
-      hip.position.set(x, HIP_Y + 0.03, 0);
+      hip.position.set(x, A.hipJoint, 0);
       const thigh = new THREE.Mesh(thighGeo, clothMat);
       thigh.position.y = -B.thighLen/2; thigh.castShadow = true;
       hip.add(thigh);
+      markBodyCore(thigh);
 
       knee.position.y = -B.thighLen;
       const shin = new THREE.Mesh(shinGeo, clothMat);
       shin.position.y = -B.calfLen/2; shin.castShadow = true;
       knee.add(shin);
+      markBodyCore(shin);
       // T-3: 太腿の下端(knee)とふくらはぎの上端(upperCalf)に揃える
       const kneeCapR = jointCapRadius(B.thigh*THIGH_SECTION_RATIOS.knee.widthMul,
                                       B.calf*CALF_SECTION_RATIOS.upperCalf.widthMul);
       const cap = new THREE.Mesh(new THREE.SphereGeometry(kneeCapR,8,6), trimMat);
       cap.scale.set(1,0.72,0.92);
       knee.add(cap);
+      markBodyCore(cap);
 
       // greave: a metal cuff on the shin, midway between the kneecap and
       // the boot - the calf alone read as a bare cloth leg with only the
@@ -678,10 +716,10 @@
 
       const bw = B.calf*1.62;
       /* Put the sole on the floor. The knee group sits at world
-         HIP_Y + 0.03 - thighLen, so anything at world height h belongs at
+         hipJointY(B) - thighLen, so anything at world height h belongs at
          h - that, in knee-local terms. A 0.15-high boot has its centre at
          0.075 when its sole is on y = 0. */
-      const kneeWorldY = HIP_Y + 0.03 - B.thighLen;
+      const kneeWorldY = A.knee;
       const bootY = 0.075 - kneeWorldY;
       const boot = new THREE.Mesh(new THREE.BoxGeometry(bw,0.15,0.26), bootMat);
       boot.position.set(0, bootY, 0.03); boot.castShadow = true;
@@ -689,12 +727,21 @@
       const toe = new THREE.Mesh(new THREE.BoxGeometry(bw*0.88,0.09,0.10), bootMat);
       toe.position.set(0, 0.045 - kneeWorldY, 0.18); toe.castShadow = true;
       knee.add(toe);
+      markBodyCore(boot, toe);
       // ankle strap: a thin metal band across the boot, echoing the greave
       // above it - without it the boot was one flat-coloured box with no
       // relation to the armour on the rest of the leg
       const strap = new THREE.Mesh(new THREE.BoxGeometry(bw*1.04,0.05,0.28), trimMatFlat);
       strap.position.set(0, bootY+0.02, 0.04); strap.castShadow = true;
       knee.add(strap);
+      if(useAnkle){
+        // 足首のピボット(膝ローカル)へ、ブーツ・つま先・帯を位置を保ったまま付け替える(world の位置は同じ)
+        const ankle = new THREE.Group();
+        ankle.position.y = ANKLE_PIVOT_Y - kneeWorldY;
+        [boot, toe, strap].forEach(m=>{ knee.remove(m); m.position.y -= ankle.position.y; ankle.add(m); });
+        knee.add(ankle);
+        ankles.push(ankle);
+      }
 
       hip.add(knee);
     });
@@ -703,6 +750,18 @@
     playerMixerParts.legR = legR;
     playerMixerParts.kneeL = kneeL;
     playerMixerParts.kneeR = kneeR;
+    playerMixerParts.ankleL = useAnkle ? ankles[0] : null;
+    playerMixerParts.ankleR = useAnkle ? ankles[1] : null;
+    /* かかと〜つま先の先端の長さ(足の裏の長さ)。ブーツ(奥行き 0.26、中心 z 0.03)とつま先(奥行き 0.10、中心 z 0.18)から。
+       足は 1 枚の板(つま先の関節は無い)なので、かかとを上げるとつま先の先端が支点になる。
+       かかとの上がり(つま先の先端 = 床に着く点からの高さ)の上限 10cm を角度に直すのに使う(core/foot-pose.js) */
+    playerMixerParts.footHeelToToe = (0.18 + 0.10/2) - (0.03 - 0.26/2);
+    /* 接地の補正(B、core/leg-ik.js)の脚の寸法(root ローカル、m)。股のピボットの高さ・太腿・膝〜足首のピボット・
+       足首のピボットから足の裏まで・かかと / つま先の先端の前後の位置(足首のピボットから)。足首を持つ 4 職だけ */
+    playerMixerParts.legDims = useAnkle ? {
+      hipY: A.hipJoint, thigh: B.thighLen, shin: A.knee - ANKLE_PIVOT_Y, soleBelow: ANKLE_PIVOT_Y,
+      heelZ: 0.03 - 0.26/2, toeZ: 0.18 + 0.10/2, heelToToe: playerMixerParts.footHeelToToe,
+    } : null;
 
     // hips, so the thighs meet something instead of hanging off the tunic.
     // グラフィック刷新: LatheGeometry(limbGeo/PELVIS_PROFILE)から
@@ -719,6 +778,7 @@
     pelvis.position.y = HIP_Y - B.pelvisDrop;   // T-2: 旧直値 0.80(D-6: 親は root のまま)
     pelvis.castShadow = true;
     group.add(pelvis);
+    markBodyCore(pelvis);
 
     // torso - グラフィック刷新: LatheGeometry(limbGeo/TORSO_PROFILE)から
     // makeCharacterTorso()(Loft、05-rendering-rig.js)へ置き換え。「あらゆる
@@ -727,10 +787,11 @@
     // TORSO_PROFILE/limbGeo自体は削除していない ―― ボス(templeGuardian等)
     // が今も直接使っているため
     const torso = new THREE.Mesh(
-      makeCharacterTorso({width:bodyR, depth:bodyR, height:bodyH}), clothMatFlat);
+      makeCharacterTorso({width:bodyR, depth:bodyR * (B.torsoDepthMul || 1), height:bodyH}), clothMatFlat);
     torso.position.y = HIP_Y + bodyH/2;
     torso.castShadow = true;
     group.add(torso);
+    markBodyCore(torso);
     playerMixerParts.torso = torso;
     playerMixerParts.torsoBaseScale = torso.scale.clone();
 
@@ -760,6 +821,7 @@
     }
     neck.castShadow = true;
     group.add(neck);
+    markBodyCore(neck);
 
     // belt / trim - 新しい胴体(makeCharacterTorso)の腰は、旧Lathe胴体
     // (u=0で半径0.96bodyR、ほぼ胸と同じ太さ=樽の原因そのもの)よりも
@@ -1315,7 +1377,7 @@
       ], {closedTop:true}), clothMat)));
       // ロング丈のマウンテンパーカー: 肩から膝まで。前はファスナー程度に細く
       // 開け、裾だけ広く開けて(A 字)歩行で脚が前へ出ても突き抜けにくくする
-      const parkaHemY = HIP_Y + 0.03 - B.thighLen + 0.02;
+      const parkaHemY = A.knee + 0.02;
       addDecor(new THREE.Mesh(makeOpenGarmentLoft([
         { y:HIP_Y + bodyH*1.00, hw:bodyR*1.24, hd:bodyR*0.90, open:bodyR*0.12, t:bodyR*0.08 },
         { y:HIP_Y + bodyH*0.62, hw:bodyR*1.14, hd:bodyR*1.04, open:bodyR*0.12, t:bodyR*0.08 },
@@ -1384,7 +1446,7 @@
           warriorPantsRing(-B.thighLen,     B.thigh*1.50, B.thigh*1.40, outSign),
         ], {closedTop:true}), subMatFlat), hip);
         // 剣士はすねの中ほどで切る。影の旅人は裾まで長く、足首で少し絞る
-        const wandererHemY = 0.14 - (HIP_Y + 0.03 - B.thighLen);
+        const wandererHemY = 0.14 - (A.knee);
         addDecor(new THREE.Mesh(makeGarmentLoft(isWanderer ? [
           warriorPantsRing(0,                B.thigh*1.50, B.thigh*1.40, outSign),
           warriorPantsRing(wandererHemY*0.5, B.thigh*1.55, B.thigh*1.45, outSign),
@@ -1402,7 +1464,7 @@
       });
       /* 短いブーツの胴: 既存のブーツ(BoxGeometry、全職共通)は変えず、足首から
          パンツの裾の内側まで。Material は既存のブーツのもの */
-      const warriorKneeWorldY = HIP_Y + 0.03 - B.thighLen;
+      const warriorKneeWorldY = A.knee;
       [kneeL, kneeR].forEach(knee=>{
         addDecor(new THREE.Mesh(makeGarmentLoft([
           { y:-B.calfLen*0.52,              hw:B.calf*1.46, hd:B.calf*1.52 },
@@ -1489,15 +1551,18 @@
       ponytail.rotation.set(-0.32, 0, 0);
       ponytail.castShadow = true; group.add(ponytail);
       // knife stock + pouch on the belt, one each side(軽装ゆえの最小限の防具)
+      /* CHARACTER-BODY-001 Phase 2-C: 旧は床からの絶対値(0.72 / 0.86 / 0.70)。5.0 頭身で骨盤が上がると太腿の中ほどに
+         浮くので、ベルト〜股下の間の同じ割合の位置に置く(旧の行: ベルト 1.1248・股下 0.7348 での割合)。形・大きさは同じ */
+      const beltToCrotch = t => A.belt - (A.belt - A.crotch) * t;
       const stock = new THREE.Mesh(new THREE.BoxGeometry(0.1,0.22,0.07), darkMat);
-      stock.position.set(-bodyR-0.06, 0.72, 0.02); group.add(stock);
+      stock.position.set(-bodyR-0.06, beltToCrotch(1.038), 0.02); group.add(stock);
       [0.05,-0.05].forEach(o=>{
         const kn = new THREE.Mesh(new THREE.ConeGeometry(0.025,0.16,4), metalMat);
-        kn.position.set(-bodyR-0.06+o, 0.86, 0.02); group.add(kn);
+        kn.position.set(-bodyR-0.06+o, beltToCrotch(0.679), 0.02); group.add(kn);
       });
       const pouch = new THREE.Mesh(new THREE.BoxGeometry(0.16,0.16,0.1),
         new THREE.MeshStandardMaterial({color:0x5a4630, roughness:0.85}));
-      pouch.position.set(bodyR+0.07, 0.7, 0.02); group.add(pouch);
+      pouch.position.set(bodyR+0.07, beltToCrotch(1.089), 0.02); group.add(pouch);
 
       /* パーカーの胴(胸元の上着部分): 胴を一周し、胸当て・腰まわりの内側へ
          入る。フードの背面に別パーツは置かない(Human Decision: 修正イメージ)。
@@ -1552,7 +1617,7 @@
       const ROGUE_PANTS_INNER_LIMIT = B.stanceW - 0.004;
       const roguePantsRing = (y, hw, hd, outSign) =>
         ({ y, hw, hd, dx: outSign*Math.max(0, hw - ROGUE_PANTS_INNER_LIMIT) });
-      const rogueKneeWorldY = HIP_Y + 0.03 - B.thighLen;
+      const rogueKneeWorldY = A.knee;
       const rogueHemY = -rogueKneeWorldY + 0.17;   // 膝ローカル。ブーツ(高さ 0.15)の上の足首で止める
       [[legL, kneeL, -1], [legR, kneeR, 1]].forEach(([hip, knee, outSign])=>{
         const upper = new THREE.Mesh(makeGarmentLoft([
@@ -1633,7 +1698,7 @@
       turtleneck.castShadow = true; group.add(turtleneck);
       /* 前開きのロングコート: 肩からすねの中ほどまで。前が開いているので
          歩行で脚が前へ出ても裾を突き抜けにくい。group → waist(胴と一緒に動く) */
-      const coatHemY = HIP_Y + 0.03 - B.thighLen - B.calfLen*0.40;
+      const coatHemY = A.knee - B.calfLen*0.40;
       const coat = new THREE.Mesh(makeOpenGarmentLoft([
         { y:HIP_Y + bodyH*1.00, hw:bodyR*1.22, hd:bodyR*0.86, open:bodyR*0.30, t:bodyR*0.08 },
         { y:HIP_Y + bodyH*0.66, hw:bodyR*1.12, hd:bodyR*1.00, open:bodyR*0.38, t:bodyR*0.08 },
@@ -1649,7 +1714,7 @@
       const MAGE_PANTS_INNER_LIMIT = B.stanceW - 0.004;
       const magePantsRing = (y, hw, hd, outSign) =>
         ({ y, hw, hd, dx: outSign*Math.max(0, hw - MAGE_PANTS_INNER_LIMIT) });
-      const mageKneeWorldY = HIP_Y + 0.03 - B.thighLen;
+      const mageKneeWorldY = A.knee;
       const mageHemY = -mageKneeWorldY + 0.12;   // 膝ローカル。ブーツ(高さ 0.15)にかぶせる
       [[legL, kneeL, -1], [legR, kneeR, 1]].forEach(([hip, knee, outSign])=>{
         const upper = new THREE.Mesh(makeGarmentLoft([
@@ -1781,7 +1846,7 @@
         const hw = B.thigh*hwMul;
         return { y, hw, hd:B.thigh*hdMul, dx: outSign*Math.max(0, hw - PANTS_INNER_LIMIT) };
       };
-      const archerKneeWorldY = HIP_Y + 0.03 - B.thighLen;
+      const archerKneeWorldY = A.knee;
       const pantsHemY = -archerKneeWorldY + 0.17;   // 膝ローカル。ブーツ(高さ 0.15)の上で止める
       [[legL, kneeL, -1], [legR, kneeR, 1]].forEach(([hip, knee, outSign])=>{
         const upper = new THREE.Mesh(makeGarmentLoft([
@@ -1838,6 +1903,7 @@
       const upper = new THREE.Mesh(upperGeo, clothMat);
       upper.position.y = -UA/2; upper.castShadow = true;
       sh.add(upper);
+      markBodyCore(upper);
 
       el.position.y = -UA;
       const fore = new THREE.Mesh(foreGeo, clothMat);
@@ -1848,6 +1914,7 @@
                                        B.forearm*FOREARM_SECTION_RATIOS.upperForearm.widthMul);
       const elbowCap = new THREE.Mesh(new THREE.SphereGeometry(elbowCapR,8,6), clothMat);
       el.add(elbowCap);
+      markBodyCore(fore, elbowCap, hand);
       // vambrace: a metal cuff banded around the forearm just above the
       // hand, lathed the same way as the pauldron - the forearm alone read
       // as a bare cloth sleeve with nothing marking it as armoured。
@@ -1876,6 +1943,7 @@
         finger.rotation.x = -Math.PI*0.42;
         finger.castShadow = true;
         el.add(finger);
+        markBodyCore(finger);
       });
       const thumb = new THREE.Mesh(fingerGeo, skinMat);
       thumb.scale.setScalar(0.85);
@@ -1883,6 +1951,7 @@
       thumb.rotation.set(-Math.PI*0.18, 0, s*Math.PI*0.32);
       thumb.castShadow = true;
       el.add(thumb);
+      markBodyCore(thumb);
       sh.add(el);
 
       // lathed hex-cut dome instead of a squashed sphere - see
@@ -2428,6 +2497,7 @@
     if(!uj || uj.key !== state.job) return;
 
     const B = P.build;
+    const A = P.anchors || bodyAnchors(B);   // 体の位置の基準(buildPlayer と同じ)
     const bodyH = B.height, HIP_Y = B.hipY, bodyR = B.chest;
     const meshes = [];
     const anim = {};
@@ -2729,7 +2799,7 @@
       ]), archCoatMat);
       capelet.castShadow = true; P.waist.add(capelet); meshes.push(capelet);
       // 白いレイヤー: コートの前開きから見える白いドレス(胸から膝下まで)
-      const kneeLocal = (HIP_Y + 0.03 - B.thighLen) - HIP_Y;
+      const kneeLocal = (A.knee) - HIP_Y;
       const whiteDress = new THREE.Mesh(makeGarmentLoft([
         { y:bodyH*0.80,        hw:bodyR*0.98, hd:bodyR*0.93 },
         { y:bodyH*0.30,        hw:bodyR*0.92, hd:bodyR*0.95 },
