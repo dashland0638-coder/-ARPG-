@@ -1203,6 +1203,62 @@
     });
   }
 
+  /* =========================================================
+     跳躍・着地の腕の層(CHARACTER-POSE-001 P2、core/jump-arms.js)
+
+     updateLocomotion → applyCombatPose が腕の基準(歩き / 休め / 構え)を書き終えた後に、
+     肩・肘のオフセットを足す。休めの重ね合わせ(applyRelaxedIdlePose)は接地中に腕を
+     絶対値で書くので、着地の形はその後でなければ消えてしまう。空中はどちらの待機も
+     手を出さない(grounded で戻る)ので、updateLocomotion の基準にそのまま乗る。
+
+     ・攻撃・スキル・溜め・必殺技の構え(busy)の間は、クリップが腕を持つので 0 に戻して触らない
+     ・回避の間は目標を 0 にして、足し続けたまま追従で消す(切り替えで跳ばない)
+     ・武器の手: 収納しきっていれば職の形、抜刀中は従来の肩の前後の抱え込みだけ
+       (weaponBlend で連続に混ぜる)。杖の右手は動かさない
+     体の下降・着地のタイミング・脚・接地 IK には触れない(腕の回転だけ)。
+  ========================================================= */
+  let jumpArmOff = zeroJumpArm();
+  let jumpLandT = 99, jumpLandK = 0;
+  // 滞空の時間・離地の上向きの速さ・その滞空の gate の最大(跳んでいない浮きで形を出さない。jumpAirGate)
+  let jumpAirT = 0, jumpLiftV = 0, jumpGatePeak = 0;
+  function applyJumpArmLayer(dt){
+    const P = playerMixerParts;
+    if(!P || !P.armL || !P.armR || !P.elbowL || !P.elbowR || !state.classDef) return;
+    const rk = rigKeyOf(state.classDef);
+    if(!JUMP_ARM_POSE[rk]) return;   // 影の旅人など、表の無い系列は従来の空中の処理のまま
+    const d = dt > 0 ? dt : 0;
+    jumpLandT += d;
+    let gate = 1;
+    if(!state.grounded){
+      if(jumpAirT === 0){ jumpLiftV = state.yVel; jumpGatePeak = 0; }
+      jumpAirT += d;
+      gate = jumpAirGate(jumpAirT, jumpLiftV);
+      jumpGatePeak = Math.max(jumpGatePeak, gate);
+    } else if(jumpAirT > 0){
+      jumpLandK *= jumpGatePeak;   // 坂の浮きのような短い滞空では着地の山を出さない
+      jumpAirT = 0;
+    }
+    const busy = state.swinging || state.skillAnim || state.skillCharging || state.ultAiming;
+    if(busy){ resetJumpArm(jumpArmOff); return; }
+    const phase = state.dodging ? null : jumpArmPhase(state.yVel, state.grounded, jumpLandT, jumpLandK, 8, gate);
+    // 抜刀中の武器の手の代わり: 従来の空中の肩の前後(updateLocomotion の旧式と同じ量)
+    const jm = JUMP_AIR_MOTION[rk] || JUMP_AIR_MOTION.warrior;
+    const rise = state.grounded ? 0 : Math.max(-1, Math.min(1, state.yVel/7));
+    const tuck = (rise > 0 ? rise : rise*0.45) * jm.tuckMul;
+    const fallback = { L: -0.35*tuck*jm.armMul, R: -0.28*tuck*jm.armMul };
+    const mageStaff = rk === 'mage' && !state.usingAltWeapon;
+    const stowed = P.weaponSockets ? weaponBlend(state.weapon) : 0;
+    const free = mageStaff ? { L: 1, R: 1 } : { L: stowed, R: stowed };
+    const target = phase ? jumpArmTarget(rk, phase, free, fallback, state.usingAltWeapon, state.job) : null;
+    stepJumpArmOffset(jumpArmOff, target, dt, jumpArmLead(rk));
+    // 目標が 0(回避中・待機)で、位置も速さも十分小さければ 0 にそろえる(待機に微小な値を残さない)
+    if((!target || jumpArmIsZero(target)) && jumpArmIsZero(jumpArmOff)) resetJumpArm(jumpArmOff);
+    const o = jumpArmOff;
+    P.armL.rotation.x += o.shL[0]; P.armL.rotation.y += o.shL[1]; P.armL.rotation.z += o.shL[2];
+    P.armR.rotation.x += o.shR[0]; P.armR.rotation.y += o.shR[1]; P.armR.rotation.z += o.shR[2];
+    P.elbowL.rotation.x += o.elL;  P.elbowR.rotation.x += o.elR;
+  }
+
   function updateLocomotion(dt, moveSpeed){
     const P = playerMixerParts;
     const moving = state.grounded && moveSpeed > 0.35;   // m/s
@@ -1353,7 +1409,9 @@
       P.legR.rotation.x = -0.22*tuck + 0.10;
       P.kneeL.rotation.x = Math.max(0.05, 1.15*tuck);
       P.kneeR.rotation.x = Math.max(0.05, 0.85*tuck);
-      if(!busy && P.armL && P.armR && armBase){
+      /* 4 職の腕は applyJumpArmLayer(下、CHARACTER-POSE-001 P2)が段階ごとの形を追従で重ねる。
+         ここで肩の前後を一気に書くのは、その表を持たない系列(影の旅人)だけ ―― 従来のまま */
+      if(!busy && P.armL && P.armR && armBase && !JUMP_ARM_POSE[rigKeyOf(state.classDef)]){
         P.armL.rotation.x = armBase.shL[0] - 0.35*tuck*jm.armMul;
         P.armR.rotation.x = armBase.shR[0] - 0.28*tuck*jm.armMul;
       }
@@ -1401,6 +1459,7 @@
     // landing: squash on the frame the feet touch down
     if(state.grounded && !wasGrounded){
       landSquash = Math.min(1, Math.abs(state.landVel || 6) / 11);
+      jumpLandT = 0; jumpLandK = landSquash;   // 着地の腕の山(applyJumpArmLayer)。強さは膝の沈みと同じ
       spawnLandingDust(state.pos, landSquash);
       addShake(0.03 * landSquash);
     }
@@ -1435,6 +1494,7 @@
     // dt と moving は非戦闘Idle(Exploration/Social)のクロスフェードが使う。
     // 攻撃・スキル・必殺技の分岐は従来どおりで、引数は見ていない
     applyCombatPose(dt, moving);   // an attack or a charge overrides the walk cycle
+    applyJumpArmLayer(dt);         // 跳躍・着地の腕(CHARACTER-POSE-001 P2)。待機・構えの重ね合わせの後に足す
     updateLookRig(dt, moving);   // 視線 → 頭 → 体幹 の配分(core/look-rig.js)。
                          // applyCombatPose の後、updateGrip の前 ―― 体幹の
                          // 角度が決まってからでないと手の位置が確定しない

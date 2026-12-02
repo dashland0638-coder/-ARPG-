@@ -1,0 +1,56 @@
+// 一時ファイル。commit しない(CHARACTER-POSE-001 調査)
+import { test } from '@playwright/test';
+import { openGame } from './helpers.js';
+import fs from 'node:fs';
+test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+test('pose measure twist', async ({ page }) => {
+  test.setTimeout(900_000);
+  await page.route('**/__legacy-core-concatenated.js*', async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + `\n;window.__q = { updateFootPose };` }); });
+  await openGame(page);
+  await page.click('#open-face-preview-btn');
+  await page.click('#face-preview [data-fp-zoom="body"]');
+  const S = process.env.S, res = {};
+  const jobIdx = { warrior: 0, mage: 2, archer: 4, rogue: 6 };
+  for (const cls of ['warrior', 'rogue', 'mage', 'archer']) {
+    await page.locator('#face-preview [data-fp-job]').nth(jobIdx[cls]).click();
+    await page.click('#face-preview [data-fp-pose="twist"]');
+    res[cls] = {};
+    for (const bare of [false, true]) {
+      if (bare) await page.click('#face-preview [data-fp-toggle="bare"]');
+      for (const name of ['twist']) {
+        const s = null;
+        const m = await page.evaluate(([s]) => {
+          const fp = window.__facePreview, P = fp.fig.parts, V = fp.camera.position.constructor;
+          const waistYaw = P.waist.rotation.y;
+          [P.weapon, P.offhandWeapon].forEach(w => { if (w) w.visible = false; });
+          const g = fp.fig.group; g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.updateMatrixWorld(true);
+          const inv = g.matrixWorld.clone().invert();
+          // 腕・頭・武器を除いた体(胴・衣装・骨盤・脚)の頂点
+          const excl = new Set(); [P.armL, P.armR, P.headLookPivot, P.weapon, P.offhandWeapon].forEach(o => o && o.traverse(n => excl.add(n)));
+          const pts = []; const v = new V();
+          g.traverse(n => { if (!n.isMesh || excl.has(n) || !n.visible || n.userData.isOutline || n.userData.isXray || !n.geometry) return;
+            let vis = true; for (let p = n; p; p = p.parent) if (p.visible === false) { vis = false; break; } if (!vis) return;
+            const pos = n.geometry.attributes.position; for (let i = 0; i < pos.count; i += 1) { v.fromBufferAttribute(pos, i).applyMatrix4(n.matrixWorld).applyMatrix4(inv); pts.push([v.x, v.y, v.z]); } });
+          const halfW = (y, side) => { let m = 0; for (const p of pts) if (Math.abs(p[1] - y) < 0.03 && p[0] * side > m) m = p[0] * side; return m; };
+          const depth = (y) => { let a = Infinity, b = -Infinity; for (const p of pts) if (Math.abs(p[1] - y) < 0.03) { a = Math.min(a, p[2]); b = Math.max(b, p[2]); } return [a, b]; };
+          const B = P.build, out = {};
+          for (const [side, sgn, sh, el, hand] of [['L', -1, P.armL, P.elbowL, P.handL], ['R', 1, P.armR, P.elbowR, P.handR]]) {
+            const sp = sh.getWorldPosition(new V()).applyMatrix4(inv), ep = el.getWorldPosition(new V()).applyMatrix4(inv), hp = hand.getWorldPosition(new V()).applyMatrix4(inv);
+            const eGap = ep.x * sgn - B.upper * 1.0 - halfW(ep.y, sgn), hGap = hp.x * sgn - B.forearm * 1.12 - halfW(hp.y, sgn);
+            const [z0, z1] = depth(ep.y);
+            // 上腕の外への開き(正面の角度: 鉛直から外へ +)、前後(側面: 前へ +)
+            const ua = ep.clone().sub(sp); const abd = Math.atan2(ua.x * sgn, -ua.y) * 180 / Math.PI, flex = Math.atan2(ua.z, -ua.y) * 180 / Math.PI;
+            out[side] = { elbowGap: +eGap.toFixed(3), handGap: +hGap.toFixed(3), abdDeg: Math.round(abd), flexDeg: Math.round(flex), elbowDeg: Math.round(-el.rotation.x * 180 / Math.PI),
+              elbowZ: +ep.z.toFixed(3), bodyZ: [+z0.toFixed(3), +z1.toFixed(3)], handY: +hp.y.toFixed(3) };
+          }
+          out.waistYawDeg = Math.round(waistYaw * 180 / Math.PI); out.src = fp.fig.poseSource; return out; }, [s]);
+        res[cls][(bare ? 'bare_' : 'dress_') + name] = m;
+        for (const v of ['front', 'q45', 'side']) { await page.click(`#face-preview [data-fp-view="${v}"]`); await page.waitForTimeout(80);
+          // カメラを置き直すと姿勢は保たれる(組み立て直さない)
+          await page.locator('#face-preview .fp-stage').screenshot({ path: `${S}/${cls}-${bare ? 'bare' : 'dress'}-${name}-${v}.png` }); }
+      }
+      if (bare) await page.click('#face-preview [data-fp-toggle="bare"]');
+    }
+  }
+  fs.writeFileSync(`${S}/metrics-twist.json`, JSON.stringify(res, null, 1));
+});
