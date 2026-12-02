@@ -72,9 +72,9 @@ None（Human の判断事項は Analysis §11）
 （完了処理で記入）
 - Human Escalation Count: 0
 - Human Decision Count: 0（判断事項は Analysis §11、Human Review で回答を待つ）
-- Auto Fix Count: 1（Review の Minor 3 件）。P1: 1（Review の Minor 1・Nit 3）。P2: 2（E2E の判定の負荷依存・Review Round 1 の Major 1・Minor 2・Nit 3）
-- Reviewer Round Count: 1（PASS）＋ 修正の確認。P1: 1（PASS）。P2: 2（Round 1 CHANGES_REQUESTED → Round 2 PASS）
-- Test Retry Count: 0。P2: 1（`character-motion:144` の既存の不安定さの切り分け。P2 の前のコードでも同率で失敗）
+- Auto Fix Count: 1（Review の Minor 3 件）。P1: 1（Review の Minor 1・Nit 3）。P2: 2（E2E の判定の負荷依存・Review Round 1 の Major 1・Minor 2・Nit 3）。P3 試作: 3（攻撃の始まりの方式・Review Round 1・新規 E2E の負荷依存）
+- Reviewer Round Count: 1（PASS）＋ 修正の確認。P1: 1（PASS）。P2: 2（Round 1 CHANGES_REQUESTED → Round 2 PASS）。P3 試作: 2（Round 1 CHANGES_REQUESTED → Round 2 PASS）
+- Test Retry Count: 0。P2: 1（`character-motion:144` の既存の不安定さの切り分け。P2 の前のコードでも同率で失敗）。P3 試作: 1（`base-class-identity:87` の切り分け。P3 前のコードでも失敗）。P3R: 2（`jump-arm-pose:158` の原因の切り分け、`base-class-comparison:113` の既存の不安定さ）
 - PR Created: Yes（base `claude/character-body-001`）
 
 ## Work Item P1 — 腕の休め姿勢（idle）
@@ -135,15 +135,44 @@ Analysis: .ai/reports/CHARACTER-POSE-001-P2-analysis.md（branch `claude/charact
 | P2-7 | 跳んでいない浮きでは形を出さない（離地の速さ ≥ 2.5 m/s か、滞空 0.30 秒超から） | Review Major-1・依頼「移動は変えない（跳躍・着地だけ）」 | 跳躍の入力の印だけで絞る（段差からの落下で形が出ない） |
 | P2-6 | バーサーカーだけ上位職の補正（右腕の開き） | 計測（頂点で右手が右腰の袋へ入る）・依頼「衣装との干渉」 | 盗賊の形そのものを変える（盗賊に不要な変更） |
 
-## Work Item P3 — 戦闘待機（構え）の腕【設計の整理のみ】
+## Work Item P3 — 戦闘待機（構え）の腕
 
-Status: DRAFT（設計の整理だけ。実装は Human の承認まで行わない）
+Status: DONE（基本職 4 職の段階的な試作。Reviewer PASS。値は Human が保つと決定、**見た目の最終確認待ち**。上位職への展開・PR は保留、merge は禁止。DEC-044）
 
-Design: .ai/reports/CHARACTER-POSE-001-P3-design.md
+Design: .ai/reports/CHARACTER-POSE-001-P3-design.md（§5-1 に決定）
 
-- Approval: 未承認（Human の判断 D1〜D4 待ち。Design §5）
-- 方針（案）: `STANCE` は変えない（全クリップの最初と最後のフレームのため）。戦闘待機の層だけで、手の位置を保って肘の向きを外へ出す
-- 範囲外: 攻撃クリップ・判定・時間、構えたままの跳躍、腰の向きの切り替わり（別タスク）、影の旅人、`shoulderOut`
+Review: .ai/reports/CHARACTER-POSE-001-P3-design-review.md
+
+Baseline: .ai/reports/CHARACTER-POSE-001-P3-baseline.md（H-4）
+
+Prototype: .ai/reports/CHARACTER-POSE-001-P3-prototype.md（branch `claude/character-pose-001-p3`）
+
+- Approval
+  - 設計方針と現状調査: DEC-042（D1〜D4・H-1〜H-5）
+  - 基本職 4 職の段階的な試作: DEC-043（P-1 評価の定義・P-2 切り替え）
+  - 試作の Human Review: DEC-044（剣士の左肘 5 cm を保つ・4 職の値を保つ・見た目の最終承認は保留・上位職は保留・PR は作らない）
+  - 上位職への展開・最終仕様・PR・merge は未承認
+- 実装
+  - `src/core/stance-elbow.js`
+  - `13-update-loop.js` の `applyStanceElbowLayer`（P2 の層の直後）
+- 対象外: 上位職（`state.job`）・影の旅人・サブ武器・歩きながらの構え・攻撃クリップ・腰・衣装
+- Agent Decisions
+  - P3-1: 攻撃の始まりは、直前の静止の回し角を量の比で縮める（距離で解き直すと 13〜30 rad/s になった）
+  - P3-2: 魔法使いの左手の差分は、4 案から選んだ
+  - P3-3: 外向きの方向は、親から体の組みまでのローカル回転の積で求める（毎フレームの行列の更新をしない）
+
+## Work Item P3R — 剣士・盗賊の戦闘待機ポーズと動作の再設計
+
+Status: DONE（Human Review PASS 2026-12-01。P3R 完了。既知の残課題: 構えたままの跳躍の下降・着地で剣士の左の前腕が衣装に入る（将来は独立した作業項目）。Design §13-8-1）
+
+Design: .ai/reports/CHARACTER-POSE-001-P3R-design.md（§12 が次の段階の設計）
+
+- Approval
+  - DEC-045: 剣士 W-A・盗賊 R-A・方式 C・腰と胴と脚は別タスク・左右の短剣は独立・DEC-044 は再計測・DEC-042 / 043 の改訂
+  - DEC-046: 開発を速める進め方
+  - 実装は未承認（承認をお願いする範囲は Design §12-8）
+- 採用の値: W-A3・R-A4（`p3r2-metrics.json`）
+- 上位職・PR・腰と胴と脚は、今回の対象外
 
 ## Implementation Result
 
@@ -172,3 +201,18 @@ Design: .ai/reports/CHARACTER-POSE-001-P3-design.md
 | 2026-12-01 | P2 | REVIEWING → DONE | Reviewer → Orchestrator | Round 2/3 PASS（Nit 3: 1 件は許容として残課題へ、2 件は記録を修正）。Human Review 待ち |
 | 2026-12-01 | P2 | DONE（Human Review PASS） | Human → Orchestrator | CI `f4d3f69` success。Decision 1: 腰の向きは別タスク。Decision 2: 剣士の前への出方は今のまま。P2 Analysis §10 |
 | 2026-12-01 | P3 | — → DRAFT（設計の整理のみ） | Orchestrator | Human の指示「P3 は設計・対象範囲・干渉リスクの整理まで、実装はしない」。`.ai/reports/CHARACTER-POSE-001-P3-design.md` |
+| 2026-12-01 | P3 | DRAFT（設計レビュー） | Orchestrator | Human の依頼「P3 設計レビュー準備」。`CHARACTER-POSE-001-P3-design-review.md`（branch `claude/character-pose-001-p3-review`） |
+| 2026-12-01 | P3 | DRAFT（方針と現状調査を承認） | Human → Orchestrator | DEC-042（D1〜D4・H-1〜H-5）。H-4 の現状計測・画像 → `CHARACTER-POSE-001-P3-baseline.md`。実装は未承認 |
+| 2026-12-01 | P3 | APPROVED（試作）→ IMPLEMENTING → TESTING → REVIEWING | Orchestrator | DEC-043。基本職 4 職の試作 `173b99e` |
+| 2026-12-01 | P3 | REVIEWING → CHANGES_REQUIRED → REVIEWING | Reviewer → Implementer → Reviewer | Round 1/3 CHANGES_REQUESTED（M-1: busy に skillAnim）。修正 `a3c41bf`・`3f5a4ad` |
+| 2026-12-01 | P3 | REVIEWING → DONE（試作） | Reviewer → Orchestrator | Round 2/3 PASS。関連 E2E 85/85。Human Review 待ち（上位職・PR は未承認） |
+| 2026-12-01 | P3 | DONE（試作。見た目の最終確認待ち） | Human → Orchestrator | DEC-044: 剣士の左肘 5 cm を保つ、4 職の値を保つ（見た目の最終承認は保留）、魔法使いの肩当ては残課題、上位職は保留、PR は作らない。確認の画像は prototype §10-1 |
+| 2026-12-01 | P3R | — → DRAFT（調査・設計） | Orchestrator | Human の依頼「P3 改訂」。比較案 5 つをゲーム内で撮影・計測（コードは変えない）。`CHARACTER-POSE-001-P3R-design.md` |
+| 2026-12-01 | P3R | DRAFT → REVIEWING → DONE | Reviewer → Orchestrator | Round 1/3 CHANGES_REQUESTED（M-2: W-B・W-C の手が柄の上に無い → 推奨を W-A へ）→ Round 2/3 PASS。Human の判断待ち |
+| 2026-12-01 | P3R | DRAFT（次の段階の設計） | Human → Orchestrator | DEC-045（W-A・R-A・方式 C、DEC-042 / 043 / 044 の改訂）、DEC-046（開発を速める）。W-A3・R-A4 の設計と、構え ↔ 攻撃の区間の計算。実装の承認待ち（Design §12-8） |
+| 2026-12-01 | P3R | DRAFT（次の段階の設計。Reviewer PASS） | Reviewer → Orchestrator | §12 の Round 1/3 CHANGES_REQUESTED（上位職の構えの保ち方・重大度）→ Round 2/3 PASS。実装の承認待ち |
+| 2026-12-01 | P3R | APPROVED → IMPLEMENTING → TESTING → BLOCKED | Orchestrator | Human の実装の承認。実装 `ea1b293`。関連 E2E 88/89（`jump-arm-pose:158`。P3R の前は成功）。停止の条件（保護対象 P2 の変更が要る）に当たるので報告 |
+| 2026-12-01 | P3R | BLOCKED → IMPLEMENTING → BLOCKED | Human → Orchestrator | 案 a（跳躍の武器の手の補正を左右対称）を承認・実装。`jump-arm-pose:158` はまだ 0.0314。原因は Combat Idle の揺れ（両手の間隔が待機中に 3.7 cm 変わる）。承認の範囲の外なので報告（Design §13-6） |
+| 2026-12-01 | P3R | BLOCKED → IMPLEMENTING → BLOCKED | Human → Orchestrator | 案 d（Combat Idle の揺れを両肩へ同じ量）を承認・実装 `023fbe7`。`jump-arm-pose:158` 成功（3/3）。揺れの間に左の前腕が衣装に入る（W-A3 の構え、案 d なしでも 17/30）。承認の範囲の外なので報告（Design §13-7） |
+| 2026-12-01 | P3R | BLOCKED → IMPLEMENTING → TESTING → REVIEWING → DONE | Human → Orchestrator → Reviewer | 案 f（W-A3 の左肘の向き −0.15 rad）を承認・実装 `ba796db`。Review Round 1（M-1 ゲーム中の転身の腕の基準、m-1 サブ武器の型）→ Round 2（M-1b サブ武器を持ったまま転身）→ Round 3 PASS。関連 E2E 93/93。比較画像 4 種。Human Review 待ち |
+| 2026-12-01 | P3R | DONE（Human Review PASS） | Human → Orchestrator | P3R を完了。既知の残課題: 構えたままの跳躍の左の前腕（P2 × W-A3、将来は独立した作業項目で別の承認）。許容: 攻撃中に手が柄から離れる（既存のクリップ）・待機の間隔の変化 1.6 cm・正面で刃が顔を隠す。Design §13-8-1 |

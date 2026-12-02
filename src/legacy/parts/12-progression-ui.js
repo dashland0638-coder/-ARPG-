@@ -2065,6 +2065,10 @@
     // applyJobPromotionVisual()が上位職の装飾を足す前に、武器メッシュ
     // 自体をここで作り直す
     swapPlayerWeaponVisual();
+    // CHARACTER-POSE-001 P3R: 腕の基準(armLBase 等)は組み立ての時の構えから作るので、転身で構えが
+    // 変わる職(剣士・盗賊 → STANCE_UPPER)は作り直す。歩きの腕の基準・上位職の振りの誇張の中心が
+    // 基本職の新しい構えのまま残らないようにする
+    resetArmBasesFromStance();
     applyJobPromotionVisual();
     spawnToast(`✨ ${uj.name}へ転身した! ――${uj.flavor}`, null, 'system');
     sfx('levelUp');

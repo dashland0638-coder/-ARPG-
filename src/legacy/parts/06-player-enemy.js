@@ -2119,17 +2119,19 @@
       const offG = playerMixerParts.offhandGeo;
       const offHand = st.grip === 'L' ? handR : handL;
       const offGripOff = new THREE.Vector3(-go[0], go[1], go[2]);
-      aimWeapon(offG, st.wep);
+      aimWeapon(offG, st.wepL || st.wep);   // P3R: 盗賊の構えは左の短剣の向き(wepL)を持つ
       offG.position.copy(offHand === handL ? _hL : _hR).add(offGripOff);
       offG.traverse(c=>{ if(c.isMesh) c.castShadow = true; });
       group.add(offG);
       playerMixerParts.offhandWeapon = offG;
       playerMixerParts.offhandGripHand = offHand;
       playerMixerParts.offhandGripOff = offGripOff;
+      playerMixerParts.offhandAimedWep = st.wepL ? st.wepL.slice() : null;   // P3R: 収納の補間の起点
     } else {
       playerMixerParts.offhandWeapon = null;
       playerMixerParts.offhandGripHand = null;
       playerMixerParts.offhandGripOff = null;
+      playerMixerParts.offhandAimedWep = null;
     }
 
     /* Everything above the belt moves onto a waist pivot, so the torso can
@@ -2336,6 +2338,22 @@
     });
   }
 
+  /* 腕の基準(armLBase / armRBase / elbowLBase / elbowRBase)を、今の職の構えから作り直す
+     (CHARACTER-POSE-001 P3R)。buildPlayer は組み立ての時の構えから作るが、ゲーム中の転身では
+     組み立て直さないので、構えの値が基本職と上位職で違う剣士・盗賊はここで合わせる。
+     基準はいつも主武器の構え(activeStance(..., false, job))から作る ―― buildPlayer も主武器の構えから
+     作る(呼ぶ前に usingAltWeapon を false にしている)ので、サブ武器を持ったまま転身して後で主武器に
+     戻した場合も、上位職の基準(P3R の前の値)になる。サブ武器の持ち替えで作り直さないのは従来どおり */
+  function resetArmBasesFromStance(){
+    const P = playerMixerParts;
+    if(!P || !P.armLBase || !P.armRBase || !P.elbowLBase || !P.elbowRBase || !state.classDef) return;
+    const st = activeStance(rigKeyOf(state.classDef), false, state.job);
+    if(!st || !st.shL || !st.shR) return;
+    P.armLBase.set(st.shL[0], st.shL[1], st.shL[2]);
+    P.armRBase.set(st.shR[0], st.shR[1], st.shR[2]);
+    P.elbowLBase.x = st.elL; P.elbowRBase.x = st.elR;
+  }
+
   /* 装備欄で武器種を持ち替えた時、プレイヤーの手元の見た目を差し替える。
      buildPlayer() で作った腕・waist などのリグはそのまま使い回し、
      武器メッシュだけを buildWeaponMesh() で作り直して同じ握り位置に
@@ -2413,7 +2431,7 @@
       const offG = P.offhandGeo;
       const offHand = st.grip === 'L' ? P.handR : P.handL;
       const offGripOff = new THREE.Vector3(-go[0], go[1], go[2]);
-      aimWeapon(offG, st.wep);
+      aimWeapon(offG, st.wepL || st.wep);   // P3R: 盗賊の構えは左の短剣の向き(wepL)を持つ
       offG.position.copy(offHand === P.handL ? _hL : _hR).add(offGripOff);
       offG.position.y -= HIP_Y;
       offG.traverse(c=>{ if(c.isMesh) c.castShadow = true; });
@@ -2421,8 +2439,9 @@
       P.offhandWeapon = offG;
       P.offhandGripHand = offHand;
       P.offhandGripOff = offGripOff;
+      P.offhandAimedWep = st.wepL ? st.wepL.slice() : null;   // P3R: 収納の補間の起点
     } else {
-      P.offhandWeapon = null; P.offhandGripHand = null; P.offhandGripOff = null;
+      P.offhandWeapon = null; P.offhandGripHand = null; P.offhandGripOff = null; P.offhandAimedWep = null;
     }
     // T-7(S-3): 持ち替えた武器・オフハンドにも輪郭線と X 線シェル。特殊武器のオーラ
     // (エフェクト)は対象外 ―― buildPlayer() の生成時の武器は本体と一緒に付与される
