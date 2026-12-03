@@ -29,7 +29,7 @@ Decision: .ai/decisions/DEC-047-visual-direction-002.md、.ai/decisions/DEC-048-
 |---|---|---|---|---|
 | 1 | VR-0a | 既存資料・実装の調査、現状の撮影（Analysis） | DONE | #156 |
 | 2 | VR-0b | VISUAL-DIRECTION-002 の文書化、DEC-047、撮影の道具 `tools/visual-capture/capture.mjs` | DONE | #156 |
-| 3 | VR-1 | Material Foundation（第一章の剣士だけ。DEC-048 で範囲を変更、下の「VR-1 の実行」） | PR（Human 承認待ち） | PR-1 |
+| 3 | VR-1 | Material Foundation（第一章の剣士だけ。DEC-048 で範囲を変更、下の「VR-1 の実行」） | PR（Human 承認待ち） | #157 |
 | 3 | VR-2 | 剣士の体型の量感・関節・手 | PLANNED | PR-2 |
 | 3 | VR-3 | 剣士の顔（質感）・髪の束・帽子 | PLANNED | PR-3 |
 | 3 | VR-4 | 剣士の衣装の厚み・素材・大剣 | PLANNED | PR-4 |
@@ -219,7 +219,7 @@ Decision: .ai/decisions/DEC-047-visual-direction-002.md、.ai/decisions/DEC-048-
 
 ### Status History（VR-1）
 - 2026-12-03 実装・撮影・計測（Orchestrator / Implementer / Tester）
-- 2026-12-03 Review Round 1: PASS（非 blocking 9 件を反映）→ PR（Human の承認待ち。マージは Human）
+- 2026-12-03 Review Round 1: PASS（非 blocking 9 件を反映）→ PR #157（Human の承認待ち。マージは Human）
 
 ### Autonomy Metrics（VR-1）
 - Human Escalation Count: 0
