@@ -9,6 +9,7 @@
      <職>-body-<光>-<向き>.png   全身(正面 front / 45° q45 / 側面 side / 背面 back)
      <職>-head-<光>-<向き>.png   顔の寄り
      <職>-metrics.json            描画回数・三角形・メッシュ数
+   一覧画像(レポートの jpg)は tools/visual-capture/montage.sh で作る(ImageMagick)。
    ブラウザ: このコンテナは /opt/pw-browsers/chromium(VC_CHROME で変えられる)。 */
 import { chromium } from 'playwright';
 import fs from 'fs';
@@ -82,6 +83,12 @@ for (const mode of ['body', 'head']) {
         g.rim.color.setHex(L.rim); g.rim.intensity = L.rimI;
         g.renderer.toneMappingExposure = L.exp;
         g.player.updateMatrixWorld(true);
+        // プレイヤー以外の X 線の殻(敵・人形の「壁越しの輪郭」、addXrayShell)を、この描画の間だけ隠す。
+        // 寄りのカメラはプレイヤーの後ろの人形を写し、その殻がプレイヤー越しに見えて、造形の確認を汚すため
+        const hidden = [];
+        g.scene.traverse(o => { if (o.userData && o.userData.isXray && o.visible) {
+          let mine = false; for (let p = o; p; p = p.parent) if (p === g.player) mine = true;
+          if (!mine) { o.visible = false; hidden.push(o); } } });
         const root = g.P.waist.parent;
         const bb = new T.Box3();
         root.traverse(o => { if (o.isMesh && !o.userData.isOutline && !o.userData.isXray && o.visible) {
@@ -95,7 +102,9 @@ for (const mode of ['body', 'head']) {
         cam.position.set(c.x + Math.sin(a) * d, c.y + h * (mode === 'head' ? 0.03 : 0.16), c.z + Math.cos(a) * d);
         cam.lookAt(c);
         g.renderer.render(g.scene, cam);
-        return g.renderer.domElement.toDataURL('image/png');
+        const png = g.renderer.domElement.toDataURL('image/png');
+        hidden.forEach(o => { o.visible = true; });
+        return png;
       }, [L, yaw, mode, W, H]);
       fs.writeFileSync(`${OUT}/${tag}-${mode}-${ln}-${vn}.png`, Buffer.from(url.split(',')[1], 'base64'));
     }

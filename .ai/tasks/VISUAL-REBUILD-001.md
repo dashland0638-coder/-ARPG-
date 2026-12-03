@@ -44,12 +44,11 @@ Decision: .ai/decisions/DEC-047-visual-direction-002.md
 
 改修案の番号（B-1・H-1 など）は Analysis §7。
 
-**VR-1 描画と Material の土台**（剣士で確認、見た目が変わるのは R-1 と M-4 の布の織りだけ）
-- R-1: X 線の殻が自分の体で透けない（ステンシル案 A）。`addXrayShell` / `renderScene` の範囲。敵・ボスの X 線の殻の見え方を変えない
+**VR-1 描画と Material の土台**（剣士で確認、見た目が変わるのは M-2 の肌と M-4 の布の織りだけ）
 - M-1: 役割の Material の分離（leather・metal・inner・bodyBase を足す）。色は今の配色表の値のまま。`applyPlayerPalette`・`P.roleMats`（M-5）
 - M-2: 肌の回り込み（`onBeforeCompile`）。値は剣士で決め、4 職の肌に同じ拡張（影の旅人は対象外）
 - M-4: 布の織りのテクスチャ（`textures.js` に関数を 1 つ追加）
-- 変更予定ファイル: `05-rendering-rig.js`（X 線の殻）・`06-player-enemy.js`（`buildPlayer` の Material）・`src/render/player-palette.js`・`src/textures/textures.js`・unit（`player-palette.test.js`）・E2E（`character-palette.spec.js` の役割の追加、X 線の殻の自己遮蔽の新しいテスト）
+- 変更予定ファイル: `06-player-enemy.js`（`buildPlayer` の Material）・`src/render/player-palette.js`・`src/textures/textures.js`・unit（`player-palette.test.js`）・E2E（`character-palette.spec.js` の役割の追加）
 - 検証: Build・Unit・`character-palette`・`character-visual-budget`（期待値は変えない。新しいシェーダーで描画回数が増えないこと）・`wanderer-visual-freeze`・撮影（前後）
 
 **VR-2 体型**（B-1〜B-4、R-3 の部品のまとめ）
@@ -77,17 +76,17 @@ Decision: .ai/decisions/DEC-047-visual-direction-002.md
 - **AD-1 代表キャラクター = 剣士**。第一章の固定の主人公で露出が最大、布・革・金属・毛皮と帽子・髪・長いコート・両手の大剣を全部含むので、ここで作る共通関数が他の 3 職にそのまま使える。P3R の W-A が確定済み。影の旅人は `charKey` の分岐と凍結のテストで分ける（Analysis §8）
 - **AD-2 撮影の道具を `tools/visual-capture/capture.mjs` に置く**。前後の比較を同じ条件（同じ光・同じ向き・同じ画角）で撮るため。ゲームのコードは変えず、テストと同じ作法（連結スクリプトの末尾に参照を足す）で撮る。光の 5 条件は撮影の中だけの一時的な差し替え（マップの光は第 3 段まで変えない。VISUAL-DIRECTION-002 §5）
 - **AD-3 第 1 段ではマップの光を変えない**。キャラクターの魅力は Material（肌の回り込み・髪の光沢・素材の差）で 5 つの光の条件に耐えるようにする。全体の補助光・露出（W3-3 は未承認）は第 3 段
-- **AD-4 X 線の殻の自己遮蔽（Analysis §4 R-1）は VR-1 で直す**。既存の不具合の修正（見た目が壊れている）で、仕様の変更ではない
+- **AD-4（取り下げ）**: 最初の撮影の背面の黄色い斑点は、後ろのトレーニング人形の X 線の殻（仕様どおり）だった（独立 Reviewer の指摘、Analysis §4 R-1 の訂正）。直す対象から外し、`capture.mjs` が寄りの描画の間だけプレイヤー以外の X 線の殻を隠すようにした
 - **AD-5 Phase 1・2 の成果を 1 つの PR（PR-0）にする**。依頼 §15 が報告の区切りをここに置いているため。Phase 3 以降は Work Item ごとに PR を分ける（同じ PR に混ぜない）
 
 ## Escalation
 
 ## Escalation E-1: 再構築したキャラクターの輪郭線（常時の暗い線 + 明るい縁取りの線）をどうするか
 - Trigger: E-2（既存の Human の指示「常時アウトライン」2026-08-31、`addOutline` の `always`）
-- Facts: 1 メッシュにつき殻 2 枚（暗い線 0.022〜0.032・明るい線 `0xdcd0b0` 0.014）を法線方向へ押し出して描く（`05-rendering-rig.js:2575-2623`）。明るい線が「金色の縁取り」に見え、硬い・プラスチックの印象の一因（撮影 `baseline-warrior-head-5lights.jpg`）。描画回数の約 2/3 が輪郭線の殻（Analysis §6）。`flatShading` の部品では線が切れる
+- Facts: 1 メッシュにつき殻 2 枚（暗い線 0.022〜0.032・明るい線 `0xdcd0b0` 0.014）を法線方向へ押し出して描く（`05-rendering-rig.js:2575-2623`）。明るい線が「金色の縁取り」に見え、硬い・プラスチックの印象の一因（撮影 `baseline-warrior-head-5lights.jpg`）。剣士の見えるメッシュ 291 のうち輪郭線の殻が 140（約 48%。Analysis §4 R-2）。`flatShading` の部品では線が切れる
 - Why Agent cannot decide: 常時の輪郭線は Human の指示で入ったもので、002 の文面からは残すか外すかが一意に決まらない
 - Options:
-  - A（推奨）: 暗い線は残し、細く（0.012〜0.016）・色を服の暗い色に寄せる。明るい縁取りの線はプレイヤーから外し、輪郭の分離は Material と縁取りの光で作る — 影響: セミリアルの質感に合う／描画回数が約 1/3 減る／見下ろしの輪郭の読みやすさは暗い線で保つ／値の表だけで戻せる
+  - A（推奨）: 暗い線は残し、細く（0.012〜0.016）・色を服の暗い色に寄せる。明るい縁取りの線はプレイヤーから外し、輪郭の分離は Material と縁取りの光で作る — 影響: セミリアルの質感に合う／明るい線の殻（約 70）が減り、描画対象が約 24% 減る／見下ろしの輪郭の読みやすさは暗い線で保つ／値の表だけで戻せる
   - B: 今のまま（2 枚とも残す） — 影響: 今の見た目に近い／描画回数は減らない
   - C: 輪郭線を全部外す — 影響: 最もリアル寄り／暗い場所で背景に沈みやすい（001 §9 の「シルエットは必ず見える」に反する恐れ）
 - Recommendation: A。002 の「セミリアル・人形のような立体感」と「iPhone の性能」の両方に効き、001 §9 の読みやすさも保てるため
@@ -115,6 +114,7 @@ Decision: .ai/decisions/DEC-047-visual-direction-002.md
 - `.ai/decisions/DEC-047-visual-direction-002.md`（新規）
 - `.ai/tasks/VISUAL-REBUILD-001.md`（本ファイル、新規）
 - `tools/visual-capture/capture.mjs`（新規。開発用の撮影の道具。ゲームのコード・テストの設定は変えない）
+- `tools/visual-capture/montage.sh`（新規。撮影からレポートの一覧画像を作る）
 
 ### Test Report
 - ゲームのコードの変更なし。撮影の道具で 4 職を撮影し、ページのエラー 0 件（`*-metrics.json` の `errors`）
