@@ -196,6 +196,16 @@
       gem.position.set(0, 0.12, 0.07);
       weapon.add(blade, tip, fuller, guard, wingL, wingR, hilt, pommel, gem);
       weapon.position.set(0, HIP_Y+bodyH*0.55, 0.30);
+      /* VISUAL-REBUILD-001 VR-1(DEC-048): 剣士の大剣の素材(形・寸法・位置は変えない)。刀身 = 研いだ鋼、
+         鎬の溝 = 暗い鋼、鍔・柄頭 = 金具(金属)、柄 = 巻き革。戦騎士・影の旅人は従来のまま */
+      if(isVr1PaletteKey(paletteKeyFor(classDef.key, state.job, classDef.charKey)) && classDef.charKey !== 'wanderer'){
+        const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+        [steel, darkSteel, goldTrim, gripMat].forEach(m => attachCharacterShading(m, v3));
+        vr1SetMaterial(steel, null, 'weaponSteel');
+        vr1SetMaterial(darkSteel, null, 'weaponDarkSteel');
+        vr1SetMaterial(goldTrim, null, 'weaponTrim');
+        vr1SetMaterial(gripMat, 0x5a1c1c, 'leather');
+      }
       }
 
     } else if(weaponKey==='spear'){
@@ -583,6 +593,10 @@
     /* CHARACTER-VIS-002 T-1(DEC-036): 4職だけが選ぶ頭・顔の改善(頭の下半分の丸い断面、
        角の目立たない目、頭へ埋まる首)。影の旅人(charKey)は既定のまま(DEC-034 の完成形、AD-3) */
     const softHead = classDef.charKey !== 'wanderer';
+    /* VISUAL-REBUILD-001 VR-1(DEC-048): 剣士の系列だけが素材の差し込み(character-shading.js)と細い暗色の
+       輪郭線を持つ。影の旅人(charKey)は対象外。どの質感を使うかは applyPlayerPalette() が配色表の行で
+       決める(VR1_PALETTE_KEYS。戦騎士の行は従来の質感に戻すので、戦騎士の見た目は輪郭線のほかは変わらない) */
+    const vr1Build = classDef.key === 'warrior' && classDef.charKey !== 'wanderer';
     const headSections = softHead ? devHeadSections() : undefined;   // 4職 = 案 2(HEAD_SECTIONS_V4B)。顔確認モードの比較だけ差し替わる
     const bodyH = B.height;
     const HIP_Y = B.hipY;      // the belt line: legs below, torso above
@@ -2250,9 +2264,18 @@
       accent:clothAcc, layer:layerMat, hat:hatMat,
       trim:trimMat, trimFlat:trimMatFlat, belt:beltMat, boot:bootMat,
     };
+    if(vr1Build){
+      // VR-1: 肌・髪も役割に入れる(質感の表で書き、武器の差し替え・転身の解除で破棄しない)
+      playerMixerParts.roleMats.skin = skinMat;
+      playerMixerParts.roleMats.hair = hairMat;
+      const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+      Object.values(playerMixerParts.roleMats).forEach(m => attachCharacterShading(m, v3));
+    }
     playerMixerParts.basePaletteKey = palKey;
     applyPlayerPalette(playerMixerParts, palKey);
-    addOutline(group, {always: true});
+    // E-1 = A(DEC-048): 剣士の系列は明るい縁取りの線を付けず、細い暗色の線だけ。後から足す武器・装飾も同じ
+    playerMixerParts.outlineOpts = vr1Build ? {always:true, rim:false, dark:'player'} : {always:true};
+    addOutline(group, playerMixerParts.outlineOpts);
     addXrayShell(group);   // visible through walls/terrain when they occlude the player
 
     group.position.set(0,0,4);
@@ -2267,10 +2290,97 @@
      残らない、HDR-T5-10)。leather / metal の色はテクスチャに焼き込まれている
      (.color では変わらない)ため、map を同じ作り方(textures.js のキャッシュ)で
      差し替え、bump も付け直す */
+  /* VR-1: 金属の映り込み。空(上)・地平・地面(下)の 3 段の中立な灰色のグラデーションを 1 回だけ作る。
+     色と明るさは場面の半球光の空の色で染める(character-shading.js の envTint)ので、夜に金属だけが
+     光らない。場面の environment には入れない(プレイヤーの金属の Material だけが参照する) */
+  let _charEnvMap = null;
+  function characterEnvMap(){
+    if(_charEnvMap || !renderer) return _charEnvMap;
+    const c = document.createElement('canvas'); c.width = 64; c.height = 32;
+    const cx = c.getContext('2d');
+    const g = cx.createLinearGradient(0, 0, 0, 32);
+    g.addColorStop(0.00, '#d8dce2'); g.addColorStop(0.42, '#9aa0a8');
+    g.addColorStop(0.50, '#c8c4bc'); g.addColorStop(0.58, '#55524e'); g.addColorStop(1.00, '#2a2826');
+    cx.fillStyle = g; cx.fillRect(0, 0, 64, 32);
+    const tex = new THREE.CanvasTexture(c);
+    tex.mapping = THREE.EquirectangularReflectionMapping;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const pm = new THREE.PMREMGenerator(renderer);
+    _charEnvMap = pm.fromEquirectangular(tex).texture;
+    pm.dispose(); tex.dispose();
+    return _charEnvMap;
+  }
+
+  /* VR-1: 素材の質感の表(PLAYER_FINISH_VR1)で役割の Material を書く。色は配色表の値(テクスチャの色)のまま */
+  /* srgb: 従来は無地の色だった Material(帽子・ゲイター・ブーツ・レイヤー)は、テクスチャの色を sRGB として
+     読み、無地の時と同じ色の見え方に保つ。従来から革・金属のテクスチャだった Material(パーカー・パンツ・
+     ベルト・金属)は従来と同じ読み方(承認済みの配色の見え方を変えない) */
+  function vr1TexFor(kind, hex, rep, srgb){
+    const h = hexStr(hex);
+    if(kind === 'cloth') return makeClothTexture(h, rep, rep, {srgb});
+    if(kind === 'fur') return makeFurTexture(h, rep, rep, {srgb});
+    if(kind === 'leather') return makeLeatherTexture(h, rep, rep, {srgb});
+    if(kind === 'metal') return makeMetalTexture(h, rep, 1);
+    return null;
+  }
+  function vr1SetMaterial(mat, hex, finishKey){
+    if(!mat) return;
+    const F = PLAYER_FINISH_VR1[finishKey];
+    if(mat.userData.vr1Srgb === undefined){
+      mat.userData.vr1Srgb = !mat.map;   // 最初に書く時の、従来の状態
+      // 従来の map・bump を覚えておき、戦騎士(従来の行)へ戻る時にそのまま戻す(列挙しない: 複製・JSON に入れない)
+      Object.defineProperty(mat.userData, 'vr1Legacy', { value: { map: mat.map, bumpMap: mat.bumpMap, bumpScale: mat.bumpScale,
+        envMap: mat.envMap, envMapIntensity: mat.envMapIntensity }, enumerable: false, configurable: true });
+    }
+    if(F.tex){
+      mat.map = vr1TexFor(F.tex, hex, F.rep, mat.userData.vr1Srgb);
+      mat.color.setHex(0xffffff);
+      mat.bumpMap = null; applyBump(mat, F.bump);
+    } else {
+      mat.map = null; mat.bumpMap = null;
+      if(hex != null) mat.color.setHex(hex);
+    }
+    mat.roughness = F.roughness; mat.metalness = F.metalness;
+    if(mat.emissive) mat.emissive.setHex(0x000000);
+    mat.envMap = F.envMapIntensity ? characterEnvMap() : null;
+    if(F.envMapIntensity) mat.envMapIntensity = F.envMapIntensity;
+    setCharacterShading(mat, F.shade);
+    if(hex != null) mat.userData.paletteHex = hex;
+    mat.userData.vr1Finish = finishKey;
+    mat.needsUpdate = true;
+  }
+  // VR-1 の行から従来の行へ戻る時(剣士 → 戦騎士の転身)、VR-1 が付けたものを外す。値は従来の setter が書き直す
+  function vr1Reset(mat, legacy){
+    if(!mat || !mat.userData.vr1Finish) return;
+    setCharacterShading(mat, 'none');
+    const L = mat.userData.vr1Legacy;
+    if(L) Object.assign(mat, L); else { mat.map = null; mat.bumpMap = null; mat.envMap = null; }
+    if(legacy) Object.assign(mat, legacy);
+    delete mat.userData.vr1Finish;
+    mat.needsUpdate = true;
+  }
+
   function applyPlayerPalette(P, key){
     const R = P && P.roleMats;
     const pal = resolvePalette(key);
     if(!R || !pal) return;
+    if(isVr1PaletteKey(key) && R.main && R.main.userData.csUniforms){
+      vr1SetMaterial(R.main, pal.main, 'cloth'); vr1SetMaterial(R.mainFlat, pal.main, 'cloth');
+      vr1SetMaterial(R.sub, pal.sub, 'inner');   vr1SetMaterial(R.subFlat, pal.sub, 'inner');
+      vr1SetMaterial(R.layer, pal.layer, 'inner');
+      vr1SetMaterial(R.accent, pal.accent, 'fur');      // 剣士の accent はネックゲイター(毛皮)だけ
+      vr1SetMaterial(R.hat, pal.hat, 'hat');
+      vr1SetMaterial(R.trim, pal.trim, 'metal'); vr1SetMaterial(R.trimFlat, pal.trim, 'metal');
+      vr1SetMaterial(R.belt, pal.trim, 'leather');      // ベルトは革(色は従来どおり trim の色。素材だけ金属 → 革)
+      vr1SetMaterial(R.boot, pal.boot, 'leather');
+      vr1SetMaterial(R.skin, null, 'skin');             // 肌の色は職ごとの SKIN_COLOR のまま
+      vr1SetMaterial(R.hair, null, 'hair');             // 髪の色は CLASSES の hairColor のまま
+      P.paletteKey = key;
+      return;
+    }
+    [R.main, R.mainFlat, R.sub, R.subFlat, R.layer, R.accent, R.hat, R.trim, R.trimFlat, R.belt, R.boot].forEach(m => vr1Reset(m));
+    vr1Reset(R.skin, {roughness:0.8, metalness:0});
+    vr1Reset(R.hair, {roughness:0.7, metalness:0});
     const setLeather = (mat, hex)=>{
       if(!mat) return;
       mat.map = makeLeatherTexture(hexStr(hex), 2, 2);
@@ -2333,7 +2443,7 @@
     };
     roots.forEach(r=>{
       if(!r) return;
-      addOutline(r, {always:true, filter:pick(doneO)});
+      addOutline(r, Object.assign({}, playerMixerParts.outlineOpts || {always:true}, {filter:pick(doneO)}));
       addXrayShell(r, {filter:pick(doneX)});
     });
   }

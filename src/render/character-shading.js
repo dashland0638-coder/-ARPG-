@@ -1,0 +1,106 @@
+/* VISUAL-REBUILD-001 VR-1(Material Foundation): キャラクターの素材の見え方を、MeshStandardMaterial の
+   シェーダーの最後に小さな項を足して整える。新しい Material の種類は作らない(onBeforeCompile で
+   標準のシェーダーに数行を差し込むだけ。プログラムは全素材で 1 つを共有: customProgramCacheKey)。
+
+   足す項(すべて uniform。値 0 なら元の MeshStandardMaterial と同じ結果):
+   ・hueKeep  : 光の色に染まりすぎた色を、素材の色相へ引き戻す(明るさは光のまま)。
+                夕方の赤茶色・夜の灰色を防ぐ(肌で強く、布は弱く)
+   ・lift     : 素材の色そのものを少しだけ足す(暗所で顔・形が潰れない下限。光源の色を使わない)
+   ・sss      : 明暗の境目(中間の明るさ)に暖かい色を足す(肌の柔らかさ。擬似的な表面下散乱)
+   ・sheen    : 視線に対して斜めの面の縁に柔らかい光(布の毛羽・毛皮・髪の光沢)
+   ・envTint  : 映り込み(envMap)を半球光の空の色で染め、明るさも合わせる(金属が夜に光らない)
+   THREE に依存しない(色は [r,g,b] の線形値)。unit テストで差し込みを確かめる */
+
+export const CHARACTER_SHADING_KEY = 'vr1-character-shading';
+
+/* 素材の役割ごとの値。色は線形の [r,g,b]。値は 5 つの光の条件(tools/visual-capture)で決めた */
+export const CHARACTER_SHADING = {
+  none:    { hueKeep: 0,    lift: 0,     sss: [0, 0, 0],          sheen: [0, 0, 0],          sheenPow: 3,   envTint: 0 },
+  skin:    { hueKeep: 0.55, lift: 0.055, sss: [0.42, 0.10, 0.05], sheen: [0.10, 0.075, 0.065], sheenPow: 3.0, envTint: 0 },
+  cloth:   { hueKeep: 0.25, lift: 0.018, sss: [0, 0, 0],          sheen: [0.075, 0.08, 0.09], sheenPow: 2.4, envTint: 0 },
+  inner:   { hueKeep: 0.25, lift: 0.014, sss: [0, 0, 0],          sheen: [0.05, 0.055, 0.06], sheenPow: 2.6, envTint: 0 },
+  fur:     { hueKeep: 0.30, lift: 0.030, sss: [0.06, 0.04, 0.02], sheen: [0.26, 0.24, 0.21], sheenPow: 1.6, envTint: 0 },
+  leather: { hueKeep: 0.20, lift: 0.012, sss: [0, 0, 0],          sheen: [0.03, 0.025, 0.02], sheenPow: 4.0, envTint: 0 },
+  metal:   { hueKeep: 0.10, lift: 0.010, sss: [0, 0, 0],          sheen: [0, 0, 0],          sheenPow: 3,   envTint: 2.4 },
+  hair:    { hueKeep: 0.20, lift: 0.016, sss: [0, 0, 0],          sheen: [0.26, 0.26, 0.32], sheenPow: 0.7, envTint: 0 },
+};
+
+const FRAG_HEAD = [
+  'uniform float csHueKeep;',
+  'uniform float csLift;',
+  'uniform vec3 csSss;',
+  'uniform vec3 csSheen;',
+  'uniform float csSheenPow;',
+  'uniform float csEnvTint;',
+].join('\n');
+
+// 間接光の映り込みを、半球光の空の色(色 × 強さ)で染める。半球光が無い場面では何もしない
+const FRAG_ENV = [
+  '#include <lights_fragment_end>',
+  '#if NUM_HEMI_LIGHTS > 0',
+  '  if ( csEnvTint > 0.0 ) reflectedLight.indirectSpecular *= hemisphereLights[ 0 ].skyColor * csEnvTint;',
+  '#endif',
+].join('\n');
+
+const FRAG_TAIL = [
+  '{',
+  '  const vec3 csW = vec3( 0.2126, 0.7152, 0.0722 );',
+  '  float csLum = dot( outgoingLight, csW );',
+  '  vec3 csHue = diffuseColor.rgb / max( dot( diffuseColor.rgb, csW ), 1e-4 );',
+  '  outgoingLight = mix( outgoingLight, csHue * csLum, csHueKeep );',
+  '  float csMid = smoothstep( 0.0, 0.18, csLum ) * ( 1.0 - smoothstep( 0.18, 0.75, csLum ) );',
+  '  outgoingLight += csSss * csMid * csLum;',
+  '  outgoingLight += diffuseColor.rgb * csLift;',
+  '  vec3 csN = normalize( normal );',
+  '  vec3 csV = normalize( vViewPosition );',
+  '  float csFres = pow( 1.0 - clamp( abs( dot( csN, csV ) ), 0.0, 1.0 ), csSheenPow );',
+  '  outgoingLight += csSheen * csFres * ( 0.3 + csLum );',
+  '}',
+].join('\n');
+
+/* fragmentShader の文字列へ項を差し込む(純粋関数。unit テスト用に分けている)。
+   three r154 の最後の段は <opaque_fragment>(古い版は <output_fragment>) */
+export function injectCharacterShading(fragmentShader){
+  let s = fragmentShader;
+  const tailAt = s.includes('#include <opaque_fragment>') ? '#include <opaque_fragment>'
+    : (s.includes('#include <output_fragment>') ? '#include <output_fragment>' : null);
+  if(!tailAt || !s.includes('#include <lights_fragment_end>') || !s.includes('void main()')) return null;
+  s = s.replace('void main()', FRAG_HEAD + '\nvoid main()');
+  s = s.replace('#include <lights_fragment_end>', FRAG_ENV);
+  s = s.replace(tailAt, FRAG_TAIL + '\n' + tailAt);
+  return s;
+}
+
+/* Material に差し込みを付ける(1 回だけ)。uniform の入れ物は mat.userData.cs(値は setCharacterShading で) */
+export function attachCharacterShading(mat, makeVec3){
+  if(!mat || mat.userData.csUniforms) return mat;
+  const u = {
+    csHueKeep: { value: 0 }, csLift: { value: 0 }, csSss: { value: makeVec3(0, 0, 0) },
+    csSheen: { value: makeVec3(0, 0, 0) }, csSheenPow: { value: 3 }, csEnvTint: { value: 0 },
+  };
+  Object.defineProperty(mat.userData, 'csUniforms', { value: u, enumerable: false, configurable: true });
+  mat.onBeforeCompile = (shader) => {
+    const fs = injectCharacterShading(shader.fragmentShader);
+    if(!fs) return;
+    shader.fragmentShader = fs;
+    Object.assign(shader.uniforms, u);
+  };
+  mat.customProgramCacheKey = () => CHARACTER_SHADING_KEY;
+  mat.needsUpdate = true;
+  return mat;
+}
+
+/* 役割の値を uniform へ書く。差し込みの無い Material には何もしない */
+export function setCharacterShading(mat, role){
+  const u = mat && mat.userData && mat.userData.csUniforms;
+  if(!u) return false;
+  const p = CHARACTER_SHADING[role] || CHARACTER_SHADING.none;
+  u.csHueKeep.value = p.hueKeep;
+  u.csLift.value = p.lift;
+  u.csSss.value.set(p.sss[0], p.sss[1], p.sss[2]);
+  u.csSheen.value.set(p.sheen[0], p.sheen[1], p.sheen[2]);
+  u.csSheenPow.value = p.sheenPow;
+  u.csEnvTint.value = p.envTint;
+  mat.userData.csRole = role;
+  return true;
+}

@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # capture.mjs の出力から、レポート用の一覧画像を作る(ImageMagick の convert / montage)。
 #   bash tools/visual-capture/montage.sh <capture の出力フォルダ> <書き出し先> [接頭辞 baseline]
-# 書き出し: <接頭辞>-warrior-body-5lights.jpg / -warrior-head-5lights.jpg /
+# 書き出し: <接頭辞>-warrior-body-5lights.jpg / -warrior-mid-5lights.jpg / -warrior-head-5lights.jpg /
 #           -warrior-gamecam-field-stance-attack.jpg / -4classes.jpg(撮った職だけ)
 set -euo pipefail
 IN="$1"; OUT="$2"; PRE="${3:-baseline}"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$OUT"
 LIGHTS="day morning dusk night dungeon"; VIEWS="front q45 side back"
-for m in body head; do
+for m in body mid head; do
   files=()
   for l in $LIGHTS; do for v in $VIEWS; do
     convert "$IN/warrior-$m-$l-$v.png" -gravity center -crop 320x390+0+0 +repage "$TMP/$m-$l-$v.png"
