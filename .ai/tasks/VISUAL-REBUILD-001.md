@@ -104,6 +104,13 @@ Decision: .ai/decisions/DEC-047-visual-direction-002.md
 
 ## Status History
 - 2026-12-03 Phase 1・2: 調査・撮影・VISUAL-DIRECTION-002・DEC-047・撮影の道具・計画（Orchestrator / Analyzer / Planner）。REVIEWING
+- 2026-12-03 Review Round 1: CHANGES_REQUIRED（B-1: 背面の黄色い斑点の原因の誤り。非 blocking 4 件）→ 修正（`2cd063f`）
+- 2026-12-03 Review Round 2: PASS（独立 Reviewer = 別のサブエージェント。Unit を再実行、撮り直した画像を目視で確認）
+
+## Review
+- Reviewer: 独立のサブエージェント（実装者と別のコンテキスト。読み取りのみ）
+- Round 1: CHANGES_REQUIRED — B-1: 斑点はトレーニング人形の X 線の殻（仕様どおり）で、プレイヤー自身の透けではない（プレイヤーの殻を隠しても消えず、プレイヤー以外を隠すと消えることで確認）。非 blocking: 輪郭線の割合（約 48%）、全体光 3 灯 + 点光源、一覧画像の再現の手順、後頭部の記述
+- Round 2: PASS — 指摘はすべて反映済み。新しい指摘なし
 
 ## Implementation Result（Phase 1・2）
 
@@ -118,12 +125,14 @@ Decision: .ai/decisions/DEC-047-visual-direction-002.md
 
 ### Test Report
 - ゲームのコードの変更なし。撮影の道具で 4 職を撮影し、ページのエラー 0 件（`*-metrics.json` の `errors`）
-- Build・Unit は Tester の欄（下）
+- Build: 成功（`npm run build`）
+- Unit / Protocol: `npm run test:unit` 2385 件（pass 2384・fail 0・skip 1。`ai-protocol.test.js` を含む）
+- E2E: 対象外（ゲームのコード・テストの設定の変更なし）
 
 ### Autonomy Metrics
 - Human Escalation Count: 1（E-1・E-2 を 1 回にまとめて報告）
 - Human Decision Count: 0
-- Auto Fix Count: 0
-- Reviewer Round Count: 下の Review 欄
+- Auto Fix Count: 1（Review Fix Loop Round 1）
+- Reviewer Round Count: 2
 - Test Retry Count: 0
 - PR Created: 下の PR 欄
