@@ -2793,7 +2793,8 @@
   // first and last keyframe of every clip, so moves always land back home
   const STANCE = {
     warrior: {            // greatsword shouldered, blade slung back over the right
-      waist:[0.03,-0.14,0.02],
+      // CHARACTER-POSE-001 再設計(体全体): 上体を前へ丸め(x 0.03 → 0.18、参照の重量武器の構えの前傾)、大剣の重さを腰で受ける
+      waist:[0.18,-0.14,0.02],
       // Phase 10 Priority 1-A: 両手持ち構えでUpper Arm(円柱)がTorsoの
       // シルエットへ深く重なって見える問題(実機QAで確認)への対処。
       // grip:'BOTH'自体・武器のサイズ/Geometry・Torso幅は変更しない。
@@ -2811,23 +2812,36 @@
       // 左肩(案 f、Human 承認 2026-12-01): 手の位置を保ったまま、肘の向きだけを肩→手の線の周りに −0.15 rad
       // 回した値(元は [-0.403, 1.130, 0.158])。Combat Idle の揺れの 1 周期(40 フレーム)で左の前腕が
       // パーカーの胸の面に入らない、最も小さい回し方の一つ(−0.10 でも入らないが、余裕を見た)
-      shL:[-0.449, 1.253, 0.117], elL:-1.207,
-      shR:[-0.050,-0.331,-0.123], elR:-1.564,
-      wep:[0.299,0.618,0.727,0.954,-0.193,-0.228],
-      hipL:0.05, hipR:-0.05, kneeL:0.07, kneeR:0.07,
+      // 再設計(参照: 重量武器の戦闘の動画): 胸の前で縦に立てる中段をやめ、腰の前・やや右で柄を両手で持つ
+      // 下段(切っ先は前・下・右)。重さが体の輪郭の外・低い位置に出て、両肘は体の外へ開く。
+      // 右手が鍔の側(上)、左手が柄頭の側(下)。肩・肘は手の目標(腰の座標系の柄の中心 (0.10, 0.14, 0.38))から解き、
+      // 肘は体の横で締める向き(左 = 外・後ろ、右 = 後ろ)を選んだ。逆袈裟(basic2)の始めの形へ構えから入る時の
+      // 肩の回転が P3R の W-A3 より小さい(左 80° / 右 79°、W-A3 は 84° / 85°)
+      // P3R の W-A3 の値: shL:[-0.449, 1.253, 0.117], elL:-1.207, shR:[-0.050,-0.331,-0.123], elR:-1.564,
+      // wep:[0.299,0.618,0.727,0.954,-0.193,-0.228]
+      // 刃の向き(0.60, −0.30, 0.74): 後ろ上からのゲームのカメラでも切っ先が体の輪郭の外(右)に出る開き
+      shL:[-0.377, 1.163, 0.016], elL:-1.290,
+      shR:[-0.140,-0.282,-0.103], elR:-1.276,
+      wep:[0.601,-0.300,0.741,0.189,0.954,0.233],
+      // 再設計: 左足を前・右足を後ろへ開き(前後差)、両脚を外へ(hipLz / hipRz = 股関節の開き)、
+      // 腰を落とす(drop。足は接地 IK で地面に着いたまま膝が曲がる)。低く安定した構え
+      hipL:-0.16, hipR:0.16, kneeL:0.22, kneeR:0.30, hipLz:-0.12, hipRz:0.12, drop:0.07,
       grip:'BOTH', armSwing:0.22, tip:1.55
     },
     rogue: {              // low knife guard, point forward, off hand raised
-      waist:[0.05, 0.14, 0],
+      // 再設計: 前傾を強め(x 0.05 → 0.14)、左肩を前へひねる(y 0.14 → 0.30)。受けの左手を前に出す半身
+      waist:[0.14, 0.30, 0],
       // CHARACTER-POSE-001 P3R(DEC-045、R-A4 高低): 左の短剣は胸の前で受け、右の短剣は腰の前で
       // 攻撃に備える(左右の高さを変え、両手を胸の中心に集めない)。どちらも逆手。
       // wep = 右(主武器): 刃は手から下・後ろ。wepL = 左(もう一方): 刃を前腕に沿わせて後ろ・下・外。
       // 旧値は上位職の構え(STANCE_UPPER)に残している
-      shL:[-0.194, 0.235, 0.232], elL:-2.125,
-      shR:[ 0.180,-0.184,-0.024], elR:-1.554,
+      // 再設計: 両手を体の中心から外へ(左 = 胸の高さで外・前、右 = 腰の高さで外)。左右の役割を正面から読めるように
+      shL:[-0.076, 0.336,-0.391], elL:-2.154,
+      shR:[ 0.349,-0.315, 0.356], elR:-1.585,
       wep:[0.000,-0.800,-0.600,1.000,0.000,0.000],
-      wepL:[-0.200,-0.550,-0.811,0.980,-0.112,-0.166],
-      hipL:0.09, hipR:-0.11, kneeL:0.14, kneeR:0.10,
+      wepL:[-0.400,-0.550,-0.733,0.900,-0.250,-0.300],
+      // 再設計: 左足を前・右足を後ろ(つま先寄りの軽い前後差)、脚を少し開き、腰を低く。すぐ動ける重心
+      hipL:-0.20, hipR:0.24, kneeL:0.20, kneeR:0.26, hipLz:-0.07, hipRz:0.07, drop:0.05,
       grip:'R', armSwing:0.62, tip:0.45
     },
     mage: {               // staff carried at the right side, free hand ready
@@ -2857,9 +2871,12 @@
      最初と最後のフレームをこの値へ戻した複製(CLIPS_UPPER)を引く。wepL は持たない */
   const STANCE_UPPER_ARMS = {
     warrior: { shL:[-0.34, 0.12, 0.56], elL:-1.82, shR:[ 0.22,-0.06,-0.14], elR:-2.16,
-               wep:[0.340,0.740,-0.580,-0.479,0.667,0.570] },
+               wep:[0.340,0.740,-0.580,-0.479,0.667,0.570],
+               // 再設計の体(腰・脚・腰の落とし)も上位職は従来の値
+               waist:[0.03,-0.14,0.02], hipL:0.05, hipR:-0.05, kneeL:0.07, kneeR:0.07, hipLz:0, hipRz:0, drop:0 },
     rogue:   { shL:[-0.78, 0.10, 0.46], elL:-1.35, shR:[-0.52,-0.08,-0.34], elR:-1.00,
-               wep:[0.120,0.281,0.952,-0.035,0.960,-0.278] },
+               wep:[0.120,0.281,0.952,-0.035,0.960,-0.278],
+               waist:[0.05, 0.14, 0], hipL:0.09, hipR:-0.11, kneeL:0.14, kneeR:0.10, hipLz:0, hipRz:0, drop:0 },
   };
   const STANCE_UPPER = {};
   Object.keys(STANCE_UPPER_ARMS).forEach(k=>{
@@ -3173,6 +3190,8 @@
     // 上位職の構え(STANCE_UPPER)も「その職の書いた休め」を使う(P3R の前と同じ)
     const authored = (combat === STANCE[clsKey] || combat === STANCE_UPPER[clsKey]) ? STANCE_RELAXED[clsKey] : null;
     let out = authored ? Object.assign({}, combat, authored) : deriveRelaxedStance(combat);
+    // 再設計の構えだけの体(股関節の開き・腰の落とし)は休めへ引き継がない(P1 の休めのまま)
+    if(out.hipLz || out.hipRz || out.drop) out = Object.assign({}, out, { hipLz:0, hipRz:0, drop:0 });
     const ov = JOB_RELAXED_STANCE[jobKey];
     if(ov) out = Object.assign({}, out, ov);
     _relaxedStanceCache.set(ck, out);
@@ -3794,9 +3813,9 @@
         if(!hit) return f;
         STANCE_ARM_FRAMES.add(f);
         const g = Object.assign({}, f);
-        ['shL','shR','wep'].forEach(k=>{ if(f[k] === st[k]) g[k] = old[k]; });
-        if(f.elL === st.elL) g.elL = old.elL;
-        if(f.elR === st.elR) g.elR = old.elR;
+        ['shL','shR','wep','waist'].forEach(k=>{ if(f[k] === st[k]) g[k] = old[k]; });
+        // 数値のチャンネル(肘・脚・腰の落とし・股関節の開き)は、構えを写したフレームで値が同じものを戻す
+        ['elL','elR','hipL','hipR','kneeL','kneeR','hipLz','hipRz','drop'].forEach(k=>{ if(f[k] !== undefined && f[k] === st[k]) g[k] = old[k]; });
         delete g.wepL;
         return g;
       });
@@ -3806,6 +3825,75 @@
     });
     CLIPS_UPPER[cls] = up;
   });
+  /* 再設計(剣士の下段構え): 構え → 袈裟斬りの溜め(肩の上)は、下段からだと大剣を大きく持ち上げる。
+     重い剣を持ち上げて溜めの頂点で止まる形にするため、基本職の basic の最初の区間の緩急を
+     'slow'(終わりが最も速い)から 'smooth'(始めと終わりがゆっくり)へ替える。区間の時間・キーフレームは
+     同じ(攻撃の時間・判定は変えない)。上位職の複製(CLIPS_UPPER、上で作った)は 'slow' のまま */
+  CLIPS.warrior.basic[0].e = 'smooth';
+
+  /* 再設計(攻撃のキーフレーム、基本職の剣士・盗賊の basic / basic2 だけ)。上位職・サブ武器は上で作った
+     CLIPS_UPPER(元の配列)を引くので変わらない。キーフレームの時刻・dur は同じ(攻撃の時間・判定は
+     core/swing-timing.js の時間で決まり、ポーズには依らない)。
+     ・剣士(参照: 重量武器の動画): 溜めで重心を後ろへ深く巻き、打ちで前足を深く踏み込み(腰を落とす)、
+       振り抜きで剣の重さに体が持っていかれる(腰が回りすぎ・剣先が下・左へ流れる)。腕の値は元の型のまま
+     ・盗賊: 1 段目 = 右の短剣の横薙ぎ(右手が右 → 左)。その間に左手は胸の横へ引いて溜める(体の回転の反動)。
+       2 段目 = 左の逆手のフック(左手が左 → 前・右、刃は前腕に沿う)。右手は腰の外へ引き戻す。左右で手の役割と軌道が違う
+     左の短剣の向き(wepL)は、フレームが持っていればその値の間を補間し、持たなければ構えの向き(sampleClip) */
+  (function redesignBaseAttacks(){
+    const W = CLIPS.warrior, R = CLIPS.rogue;
+    const reg = (lib, name, frames, track) => {
+      const st = STANCE[lib === W ? 'warrior' : 'rogue'];
+      frames.forEach(f => { if(f.shL === st.shL || f.shR === st.shR || f.wep === st.wep) STANCE_ARM_FRAMES.add(f); });
+      if(track) WEPL_TRACK_CLIPS.add(frames);
+      lib[name] = frames;
+    };
+    reg(W, 'basic', [
+      F(0.00, Object.assign({}, S('warrior'), {e:'smooth', push:-0.10})),
+      F(0.20, {e:'snap', push:0.06, drop:0.14, waist:[-0.14, 0.70, 0.12], shL:[-0.16, 0.20, 0.90], elL:-2.10,
+               shR:[ 0.46,-0.14,-0.34], elR:-2.55, wep:[0.420,0.799,-0.430,-0.613,0.599,0.516],
+               hipL:0.10, hipR:-0.30, kneeL:0.18, kneeR:0.24, grip:'BOTH'}),
+      F(0.44, {e:'settle', push:0.44, drop:0.24, waist:[ 0.40,-0.74,-0.18], shL:[-0.88,-0.12, 0.28], elL:-0.42,
+               shR:[-1.02, 0.16, 0.52], elR:-0.28, wep:[-0.703,-0.281,0.653,0.239,-0.958,-0.155],
+               hipL:-0.40, hipR:0.42, kneeL:0.46, kneeR:0.05, grip:'BOTH'}),
+      F(0.66, {e:'settle', push:0.36, drop:0.18, waist:[ 0.46,-1.02,-0.24], shL:[-1.02,-0.16, 0.40], elL:-0.30,
+               shR:[-1.22, 0.20, 0.68], elR:-0.18, wep:[-0.800,-0.560,0.220,0.394,-0.868,-0.301],
+               hipL:-0.42, hipR:0.44, kneeL:0.46, kneeR:0.06, grip:'BOTH'}),
+      F(1.00, S('warrior'))
+    ], false);
+    /* 2 段目は構えから始める: 攻撃のクールダウン(剣士 0.52 秒・盗賊 0.38 秒)は 1 段目の長さ(0.36 / 0.22 秒)より
+       長いので、2 段目はいつも構えへ戻った後に始まる。元の型の最初のフレーム(1 段目の打ちの形)だと、構えから
+       そこへ 1 フレームで跳ぶ(下段の構えでは跳びが大きい)。下段から斬り上げる形になる */
+    reg(W, 'basic2', [
+      F(0.00, Object.assign({}, S('warrior'), {e:'snap', push:0.10, drop:0.10})),
+      F(0.34, {e:'settle', push:0.36, drop:0.04, waist:[-0.22, 0.72, 0.18], shL:[-0.94, 0.22,-0.10], elL:-0.44,
+               shR:[-0.66,-0.20,-0.62], elR:-0.36, wep:[0.620,0.550,0.560,0.561,0.188,-0.806],
+               hipL:0.24, hipR:-0.30, kneeL:0.10, kneeR:0.28, grip:'BOTH'}),
+      F(0.58, {e:'settle', push:0.28, waist:[-0.26, 0.86, 0.22], shL:[-1.06, 0.26,-0.20], elL:-0.52,
+               shR:[-0.50,-0.24,-0.78], elR:-0.60, wep:[0.720,0.620,0.310,0.372,0.032,-0.928],
+               hipL:0.28, hipR:-0.32, kneeL:0.08, kneeR:0.30, grip:'BOTH'}),
+      F(1.00, S('warrior'))
+    ], false);
+    // 盗賊の左手の溜め(胸の横、肘は後ろ・外)とフック(前・やや右、胸の高さ)。肩・肘は手の目標から解いた
+    const CH = { shL:[0.459,0.061,-0.755], elL:-2.288 };
+    const HK = { shL:[0.450,1.312,-1.784], elL:-1.635, wepL:[-0.807,-0.265,-0.527,0.587,-0.455,-0.670], shR:[0.854,-0.464,0.822], elR:-1.683 };
+    reg(R, 'basic', [
+      F(0.00, Object.assign({}, S('rogue'), {e:'slow', push:-0.04})),
+      F(0.22, {e:'snap', push:0.30, drop:0.08, waist:[-0.06, 0.62,-0.10], shL:[-1.05,-0.15, 0.55], elL:-1.55,
+               shR:[-0.35, 0.20, 0.80], elR:-1.35, wep:[0.743,0.221,-0.632,-0.192,0.975,0.115],
+               hipL:0.16, hipR:-0.18, kneeL:0.14, kneeR:0.18, grip:'R'}),
+      F(0.46, {e:'settle', push:0.36, drop:0.06, waist:[ 0.10,-0.72, 0.12], shL:CH.shL, elL:CH.elL,
+               shR:[-1.25,-0.20,-0.50], elR:-0.35, wep:[-0.762,0.140,0.632,-0.085,-0.989,0.117],
+               hipL:-0.22, hipR:0.26, kneeL:0.26, kneeR:0.08, grip:'R'}),
+      F(1.00, S('rogue'))
+    ], true);
+    reg(R, 'basic2', [
+      F(0.00, Object.assign({}, S('rogue'), {e:'snap', push:0.08, drop:0.04})),
+      F(0.42, {e:'settle', push:0.34, drop:0.06, waist:[-0.04, 0.70,-0.12], shL:HK.shL, elL:HK.elL, wepL:HK.wepL,
+               shR:HK.shR, elR:HK.elR, wep:[0.000,-0.800,-0.600,1.000,0.000,0.000],
+               hipL:0.22, hipR:-0.24, kneeL:0.12, kneeR:0.22, grip:'R'}),
+      F(1.00, S('rogue'))
+    ], true);
+  })();
 
   /* ---- clip evaluation ------------------------------------------------ */
   function _smooth(k){ return k*k*(3-2*k); }
@@ -3857,7 +3945,13 @@
        それと同じ扱いで、向きだけ構えの wepL にした */
     if(WEPL_TRACK_CLIPS.has(frames)){
       const v = STANCE.rogue.wepL;
-      if(v) out.wepL = v;
+      // 再設計: フレームが wepL を持つ型(基本職の盗賊の basic / basic2)は、その値の間を補間する(持たない側は構えの向き)
+      const wa = a.wepL || v, wb = b.wepL || v;
+      if(wa && wb && (a.wepL || b.wepL)){
+        const o = new Array(6);
+        for(let j=0;j<6;j++) o[j] = wa[j] + (wb[j] - wa[j])*k;
+        out.wepL = o;
+      } else if(v) out.wepL = v;
     }
     return out;
   }
@@ -3930,6 +4024,9 @@
     if(p.hipR !== undefined) P.legR.rotation.x = p.hipR;
     if(p.kneeL !== undefined) P.kneeL.rotation.x = p.kneeL;
     if(p.kneeR !== undefined) P.kneeR.rotation.x = p.kneeR;
+    // 再設計: 股関節の開き(z)。足の裏の傾きは updateFootPose が足首で打ち消す
+    if(p.hipLz !== undefined) P.legL.rotation.z = p.hipLz;
+    if(p.hipRz !== undefined) P.legR.rotation.z = p.hipRz;
     // P3R: 左の短剣の向き(盗賊)。組み立ての時の向きのままだったものを、ポーズの wepL で毎フレーム当てる
     if(p.wepL && P.offhandWeapon){
       aimWeapon(P.offhandWeapon, p.wepL);
@@ -4333,6 +4430,7 @@
       shR:[P.armR.rotation.x, P.armR.rotation.y, P.armR.rotation.z],
       elL:P.elbowL.rotation.x, elR:P.elbowR.rotation.x,
       hipL:P.legL ? P.legL.rotation.x : 0, hipR:P.legR ? P.legR.rotation.x : 0,
+      hipLz:P.legL ? P.legL.rotation.z : 0, hipRz:P.legR ? P.legR.rotation.z : 0,
       kneeL:P.kneeL ? P.kneeL.rotation.x : 0, kneeR:P.kneeR ? P.kneeR.rotation.x : 0,
     };
 
@@ -4357,6 +4455,9 @@
     if(rigKeyOf(state.classDef) === 'warrior' && !state.job && !state.usingAltWeapon && weaponBlend(state.weapon) < 1e-3){
       built.target.shL = [st.shL[0] + built.idle.weaponSway, built.target.shL[1], built.target.shL[2]];
     }
+
+    // 再設計: 構えの腰の落とし(drop)を、Combat Idle の沈み込みに足す(足は接地 IK で地面に着いたまま膝が曲がる)
+    if(st.drop) built.target.drop = (built.target.drop || 0) + st.drop;
 
     const pose = blendPose(cur, built.target, w);
     // 腰の横移動(重心)は applyPose が扱わないチャンネル。ここでは
@@ -4427,6 +4528,7 @@
       shR:[P.armR.rotation.x, P.armR.rotation.y, P.armR.rotation.z],
       elL:P.elbowL.rotation.x, elR:P.elbowR.rotation.x,
       hipL:P.legL ? P.legL.rotation.x : 0, hipR:P.legR ? P.legR.rotation.x : 0,
+      hipLz:P.legL ? P.legL.rotation.z : 0, hipRz:P.legR ? P.legR.rotation.z : 0,
       kneeL:P.kneeL ? P.kneeL.rotation.x : 0, kneeR:P.kneeR ? P.kneeR.rotation.x : 0,
       // 上記「cur に入れてある理由」を参照
       wep: activeStance(rigKeyOf(state.classDef), state.usingAltWeapon).wep,

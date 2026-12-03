@@ -1186,6 +1186,7 @@
   /* groundY(root ローカルの地面の高さ)を渡したときだけ、接地の補正(B、core/leg-ik.js)をかける: 地面より下に沈んだ
      足だけ股・膝を直す(体の下降は変えない)。渡さない = 補正しない(空中・回避・顔確認モードの「接地off」)。
      補正の結果は P.legIKLast に残す(テスト・確認用) */
+  const _footQa = new THREE.Quaternion(), _footQb = new THREE.Quaternion(), _footE = new THREE.Euler();
   function updateFootPose(P, plant, groundY){
     if(!P || !P.ankleL || !P.ankleR || !P.legL || !P.legR || !P.kneeL || !P.kneeR) return;
     const L = P.footHeelToToe || 0.33;
@@ -1201,6 +1202,16 @@
       } else {
         ankle.rotation.x = ankleOf(leg.rotation.x + knee.rotation.x);
         last[side] = null;
+      }
+      /* 再設計: 股関節の開き(z)がある時は、足の向きを「開きが無い時と同じ」(股・膝・足首の x の和で
+         前後に傾くだけ)にする足首の回転を、股・膝の回転の逆から求める。膝が曲がっていても足の裏が
+         左右に傾かない(z を逆へ回すだけでは、膝の曲げと順序が入れ替わって傾きが残る)。開きが 0 なら今までどおり */
+      if(leg.rotation.z){
+        _footQa.setFromEuler(leg.rotation).multiply(_footQb.setFromEuler(knee.rotation)).invert();
+        _footE.set(leg.rotation.x + knee.rotation.x + ankle.rotation.x, 0, 0, 'XYZ');
+        ankle.quaternion.copy(_footQa.multiply(_footQb.setFromEuler(_footE)));
+      } else if(ankle.rotation.z || ankle.rotation.y){
+        ankle.rotation.set(ankle.rotation.x, 0, 0);
       }
     });
   }
@@ -1382,6 +1393,10 @@
     if(P.legL && P.legR){
       P.legL.rotation.x =  s * swing;
       P.legR.rotation.x = -s * swing;
+      // 再設計: 股関節の開き(z)は構え(applyPose)だけが書く。歩き・空中・休めでは毎フレーム 0 へ戻す
+      // (なめらかに。踏み切り・着地の 1 フレームで脚が跳ばない)。構えの間は applyPose が毎フレーム書き直す
+      const legZk = Math.exp(-(dt > 0 ? dt : 0) * 10);
+      P.legL.rotation.z *= legZk; P.legR.rotation.z *= legZk;
       if(P.kneeL && P.kneeR){
         // バーサーカーの低い構え(ユーザー指摘: 既存の前傾バイアスだけでは
         // 足りない、「姿勢を低くした」蛮族らしい構えそのもの)。常時の
