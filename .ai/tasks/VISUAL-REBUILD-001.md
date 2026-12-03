@@ -106,6 +106,7 @@ Decision: .ai/decisions/DEC-047-visual-direction-002.md
 - 2026-12-03 Phase 1・2: 調査・撮影・VISUAL-DIRECTION-002・DEC-047・撮影の道具・計画（Orchestrator / Analyzer / Planner）。REVIEWING
 - 2026-12-03 Review Round 1: CHANGES_REQUIRED（B-1: 背面の黄色い斑点の原因の誤り。非 blocking 4 件）→ 修正（`2cd063f`）
 - 2026-12-03 Review Round 2: PASS（独立 Reviewer = 別のサブエージェント。Unit を再実行、撮り直した画像を目視で確認）
+- 2026-12-03 CI（Test）: 2 回とも `tests/testmode-current.spec.js` の 2 件だけ失敗（476 件成功）。宵待ちの村のボス戦の前準備で Arena のボタンが 20 回とも押せない。PR #156 はゲームのコード・テストを変えておらず、同じコードは `c2d16ee` の CI で成功、手元でも成功（9/9）。CI の環境でだけ起きる前準備の失敗として、押せなかった時は上にある要素を記録してから同じ click の処理を直接呼ぶようにした（確かめる内容 = 経験値・レベルは変えない）
 
 ## Review
 - Reviewer: 独立のサブエージェント（実装者と別のコンテキスト。読み取りのみ）

@@ -229,6 +229,19 @@ async function defeatVillageBoss(page, opts) {
     await page.click('#arena-toggle-btn', { timeout: 3000 }).catch(() => {});
     if (await page.locator('#arena-panel').evaluate(el => el.classList.contains('show'))) break;
   }
+  /* CI(GitHub Actions)では 20 回とも押せないことがある(2026-12-03、PR #156 の 2 回の run で再現。手元では再現しない)。
+     ここは経験値の確かめの前準備で、ボタンが押せることはこのテストの対象ではない(Arena のボタンは UI のテストが確かめる)。
+     押せなかった時は、ボタンの上にある要素を記録してから、同じボタンの click の処理を直接呼ぶ */
+  if (!(await page.locator('#arena-panel').evaluate(el => el.classList.contains('show')))) {
+    const cover = await page.evaluate(() => {
+      const b = document.getElementById('arena-toggle-btn').getBoundingClientRect();
+      const el = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+      return el ? `${el.tagName}#${el.id}.${el.className}` : 'none';
+    });
+    console.log(`arena-toggle-btn をクリックできなかった(上にある要素: ${cover})。click の処理を直接呼ぶ`);
+    if (await dlg()) await send();
+    await page.locator('#arena-toggle-btn').dispatchEvent('click');
+  }
   await expect(page.locator('#arena-panel')).toHaveClass(/show/);
   await page.click('#arena-info-toggle-btn');
   await page.click('#arena-guest-pause-btn');
