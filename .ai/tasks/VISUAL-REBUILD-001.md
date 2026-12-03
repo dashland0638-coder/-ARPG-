@@ -1,6 +1,6 @@
 # VISUAL-REBUILD-001
 
-Status: IN_PROGRESS（Phase 1・2 = REVIEWING。Phase 3 以降 = 計画済み、未着手）
+Status: IN_PROGRESS（Phase 1・2 = DONE、PR #156。Phase 3 以降 = 計画済み、未着手）
 
 Design: .ai/design/VISUAL-DIRECTION-002.md
 Analysis: .ai/reports/VISUAL-REBUILD-001-P1-analysis.md
@@ -27,8 +27,8 @@ Decision: .ai/decisions/DEC-047-visual-direction-002.md
 
 | Phase | Work Item | 内容 | Status | PR |
 |---|---|---|---|---|
-| 1 | VR-0a | 既存資料・実装の調査、現状の撮影（Analysis） | REVIEWING | PR-0 |
-| 2 | VR-0b | VISUAL-DIRECTION-002 の文書化、DEC-047、撮影の道具 `tools/visual-capture/capture.mjs` | REVIEWING | PR-0 |
+| 1 | VR-0a | 既存資料・実装の調査、現状の撮影（Analysis） | DONE | #156 |
+| 2 | VR-0b | VISUAL-DIRECTION-002 の文書化、DEC-047、撮影の道具 `tools/visual-capture/capture.mjs` | DONE | #156 |
 | 3 | VR-1 | 描画と Material の土台（剣士で確認、全職に効く無害な部分のみ） | PLANNED | PR-1 |
 | 3 | VR-2 | 剣士の体型の量感・関節・手 | PLANNED | PR-2 |
 | 3 | VR-3 | 剣士の顔（質感）・髪の束・帽子 | PLANNED | PR-3 |
@@ -135,4 +135,4 @@ Decision: .ai/decisions/DEC-047-visual-direction-002.md
 - Auto Fix Count: 1（Review Fix Loop Round 1）
 - Reviewer Round Count: 2
 - Test Retry Count: 0
-- PR Created: 下の PR 欄
+- PR Created: Yes（#156）
