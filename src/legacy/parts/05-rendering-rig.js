@@ -3860,10 +3860,11 @@
                hipL:-0.42, hipR:0.44, kneeL:0.46, kneeR:0.06, grip:'BOTH'}),
       F(1.00, S('warrior'))
     ], false);
+    /* 2 段目は構えから始める: 攻撃のクールダウン(剣士 0.52 秒・盗賊 0.38 秒)は 1 段目の長さ(0.36 / 0.22 秒)より
+       長いので、2 段目はいつも構えへ戻った後に始まる。元の型の最初のフレーム(1 段目の打ちの形)だと、構えから
+       そこへ 1 フレームで跳ぶ(下段の構えでは跳びが大きい)。下段から斬り上げる形になる */
     reg(W, 'basic2', [
-      F(0.00, {e:'snap', push:0.30, drop:0.16, waist:[ 0.44,-0.98,-0.22], shL:[-1.00,-0.16, 0.40], elL:-0.30,
-               shR:[-1.20, 0.20, 0.66], elR:-0.20, wep:[-0.800,-0.560,0.220,0.160,0.327,0.931],
-               hipL:-0.40, hipR:0.42, kneeL:0.44, kneeR:0.06, grip:'BOTH'}),
+      F(0.00, Object.assign({}, S('warrior'), {e:'snap', push:0.10, drop:0.10})),
       F(0.34, {e:'settle', push:0.36, drop:0.04, waist:[-0.22, 0.72, 0.18], shL:[-0.94, 0.22,-0.10], elL:-0.44,
                shR:[-0.66,-0.20,-0.62], elR:-0.36, wep:[0.620,0.550,0.560,0.561,0.188,-0.806],
                hipL:0.24, hipR:-0.30, kneeL:0.10, kneeR:0.28, grip:'BOTH'}),
@@ -3886,9 +3887,7 @@
       F(1.00, S('rogue'))
     ], true);
     reg(R, 'basic2', [
-      F(0.00, {e:'smooth', push:0.26, drop:0.06, waist:[ 0.08,-0.66, 0.10], shL:CH.shL, elL:CH.elL,
-               shR:[-1.20,-0.20,-0.48], elR:-0.38, wep:[-0.762,0.140,0.632,0.647,0.191,0.738],
-               hipL:-0.20, hipR:0.24, kneeL:0.24, kneeR:0.08, grip:'R'}),
+      F(0.00, Object.assign({}, S('rogue'), {e:'snap', push:0.08, drop:0.04})),
       F(0.42, {e:'settle', push:0.34, drop:0.06, waist:[-0.04, 0.70,-0.12], shL:HK.shL, elL:HK.elL, wepL:HK.wepL,
                shR:HK.shR, elR:HK.elR, wep:[0.000,-0.800,-0.600,1.000,0.000,0.000],
                hipL:0.22, hipR:-0.24, kneeL:0.12, kneeR:0.22, grip:'R'}),
