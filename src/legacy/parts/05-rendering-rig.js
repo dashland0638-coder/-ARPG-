@@ -3831,6 +3831,71 @@
      同じ(攻撃の時間・判定は変えない)。上位職の複製(CLIPS_UPPER、上で作った)は 'slow' のまま */
   CLIPS.warrior.basic[0].e = 'smooth';
 
+  /* 再設計(攻撃のキーフレーム、基本職の剣士・盗賊の basic / basic2 だけ)。上位職・サブ武器は上で作った
+     CLIPS_UPPER(元の配列)を引くので変わらない。キーフレームの時刻・dur は同じ(攻撃の時間・判定は
+     core/swing-timing.js の時間で決まり、ポーズには依らない)。
+     ・剣士(参照: 重量武器の動画): 溜めで重心を後ろへ深く巻き、打ちで前足を深く踏み込み(腰を落とす)、
+       振り抜きで剣の重さに体が持っていかれる(腰が回りすぎ・剣先が下・左へ流れる)。腕の値は元の型のまま
+     ・盗賊: 1 段目 = 右の短剣の横薙ぎ(右手が右 → 左)。その間に左手は胸の横へ引いて溜める(体の回転の反動)。
+       2 段目 = 左の逆手のフック(左手が左 → 前・右、刃は前腕に沿う)。右手は腰の外へ引き戻す。左右で手の役割と軌道が違う
+     左の短剣の向き(wepL)は、フレームが持っていればその値の間を補間し、持たなければ構えの向き(sampleClip) */
+  (function redesignBaseAttacks(){
+    const W = CLIPS.warrior, R = CLIPS.rogue;
+    const reg = (lib, name, frames, track) => {
+      const st = STANCE[lib === W ? 'warrior' : 'rogue'];
+      frames.forEach(f => { if(f.shL === st.shL || f.shR === st.shR || f.wep === st.wep) STANCE_ARM_FRAMES.add(f); });
+      if(track) WEPL_TRACK_CLIPS.add(frames);
+      lib[name] = frames;
+    };
+    reg(W, 'basic', [
+      F(0.00, Object.assign({}, S('warrior'), {e:'smooth', push:-0.10})),
+      F(0.20, {e:'snap', push:0.06, drop:0.14, waist:[-0.14, 0.70, 0.12], shL:[-0.16, 0.20, 0.90], elL:-2.10,
+               shR:[ 0.46,-0.14,-0.34], elR:-2.55, wep:[0.420,0.799,-0.430,-0.613,0.599,0.516],
+               hipL:0.10, hipR:-0.30, kneeL:0.18, kneeR:0.24, grip:'BOTH'}),
+      F(0.44, {e:'settle', push:0.44, drop:0.24, waist:[ 0.40,-0.74,-0.18], shL:[-0.88,-0.12, 0.28], elL:-0.42,
+               shR:[-1.02, 0.16, 0.52], elR:-0.28, wep:[-0.703,-0.281,0.653,0.239,-0.958,-0.155],
+               hipL:-0.40, hipR:0.42, kneeL:0.46, kneeR:0.05, grip:'BOTH'}),
+      F(0.66, {e:'settle', push:0.36, drop:0.18, waist:[ 0.46,-1.02,-0.24], shL:[-1.02,-0.16, 0.40], elL:-0.30,
+               shR:[-1.22, 0.20, 0.68], elR:-0.18, wep:[-0.800,-0.560,0.220,0.394,-0.868,-0.301],
+               hipL:-0.42, hipR:0.44, kneeL:0.46, kneeR:0.06, grip:'BOTH'}),
+      F(1.00, S('warrior'))
+    ], false);
+    reg(W, 'basic2', [
+      F(0.00, {e:'snap', push:0.30, drop:0.16, waist:[ 0.44,-0.98,-0.22], shL:[-1.00,-0.16, 0.40], elL:-0.30,
+               shR:[-1.20, 0.20, 0.66], elR:-0.20, wep:[-0.800,-0.560,0.220,0.160,0.327,0.931],
+               hipL:-0.40, hipR:0.42, kneeL:0.44, kneeR:0.06, grip:'BOTH'}),
+      F(0.34, {e:'settle', push:0.36, drop:0.04, waist:[-0.22, 0.72, 0.18], shL:[-0.94, 0.22,-0.10], elL:-0.44,
+               shR:[-0.66,-0.20,-0.62], elR:-0.36, wep:[0.620,0.550,0.560,0.561,0.188,-0.806],
+               hipL:0.24, hipR:-0.30, kneeL:0.10, kneeR:0.28, grip:'BOTH'}),
+      F(0.58, {e:'settle', push:0.28, waist:[-0.26, 0.86, 0.22], shL:[-1.06, 0.26,-0.20], elL:-0.52,
+               shR:[-0.50,-0.24,-0.78], elR:-0.60, wep:[0.720,0.620,0.310,0.372,0.032,-0.928],
+               hipL:0.28, hipR:-0.32, kneeL:0.08, kneeR:0.30, grip:'BOTH'}),
+      F(1.00, S('warrior'))
+    ], false);
+    // 盗賊の左手の溜め(胸の横、肘は後ろ・外)とフック(前・やや右、胸の高さ)。肩・肘は手の目標から解いた
+    const CH = { shL:[0.459,0.061,-0.755], elL:-2.288 };
+    const HK = { shL:[0.450,1.312,-1.784], elL:-1.635, wepL:[-0.807,-0.265,-0.527,0.587,-0.455,-0.670], shR:[0.854,-0.464,0.822], elR:-1.683 };
+    reg(R, 'basic', [
+      F(0.00, Object.assign({}, S('rogue'), {e:'slow', push:-0.04})),
+      F(0.22, {e:'snap', push:0.30, drop:0.08, waist:[-0.06, 0.62,-0.10], shL:[-1.05,-0.15, 0.55], elL:-1.55,
+               shR:[-0.35, 0.20, 0.80], elR:-1.35, wep:[0.743,0.221,-0.632,-0.192,0.975,0.115],
+               hipL:0.16, hipR:-0.18, kneeL:0.14, kneeR:0.18, grip:'R'}),
+      F(0.46, {e:'settle', push:0.36, drop:0.06, waist:[ 0.10,-0.72, 0.12], shL:CH.shL, elL:CH.elL,
+               shR:[-1.25,-0.20,-0.50], elR:-0.35, wep:[-0.762,0.140,0.632,-0.085,-0.989,0.117],
+               hipL:-0.22, hipR:0.26, kneeL:0.26, kneeR:0.08, grip:'R'}),
+      F(1.00, S('rogue'))
+    ], true);
+    reg(R, 'basic2', [
+      F(0.00, {e:'smooth', push:0.26, drop:0.06, waist:[ 0.08,-0.66, 0.10], shL:CH.shL, elL:CH.elL,
+               shR:[-1.20,-0.20,-0.48], elR:-0.38, wep:[-0.762,0.140,0.632,0.647,0.191,0.738],
+               hipL:-0.20, hipR:0.24, kneeL:0.24, kneeR:0.08, grip:'R'}),
+      F(0.42, {e:'settle', push:0.34, drop:0.06, waist:[-0.04, 0.70,-0.12], shL:HK.shL, elL:HK.elL, wepL:HK.wepL,
+               shR:HK.shR, elR:HK.elR, wep:[0.000,-0.800,-0.600,1.000,0.000,0.000],
+               hipL:0.22, hipR:-0.24, kneeL:0.12, kneeR:0.22, grip:'R'}),
+      F(1.00, S('rogue'))
+    ], true);
+  })();
+
   /* ---- clip evaluation ------------------------------------------------ */
   function _smooth(k){ return k*k*(3-2*k); }
   const SHIFT_CH = {push:1, drop:1, lift:1};
@@ -3881,7 +3946,13 @@
        それと同じ扱いで、向きだけ構えの wepL にした */
     if(WEPL_TRACK_CLIPS.has(frames)){
       const v = STANCE.rogue.wepL;
-      if(v) out.wepL = v;
+      // 再設計: フレームが wepL を持つ型(基本職の盗賊の basic / basic2)は、その値の間を補間する(持たない側は構えの向き)
+      const wa = a.wepL || v, wb = b.wepL || v;
+      if(wa && wb && (a.wepL || b.wepL)){
+        const o = new Array(6);
+        for(let j=0;j<6;j++) o[j] = wa[j] + (wb[j] - wa[j])*k;
+        out.wepL = o;
+      } else if(v) out.wepL = v;
     }
     return out;
   }
