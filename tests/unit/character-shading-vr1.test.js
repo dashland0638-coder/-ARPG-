@@ -15,8 +15,9 @@ const standardFrag = THREE.ShaderLib.standard.fragmentShader;
 test('three の MeshStandardMaterial の fragmentShader へ差し込める(最後の段・光の段・uniform)', () => {
   const fs = injectCharacterShading(standardFrag);
   assert.ok(fs, '差し込めた');
-  for (const u of ['csHueKeep', 'csLift', 'csSss', 'csSheen', 'csSheenPow', 'csEnvTint']) {
-    assert.ok(fs.includes('uniform ' ) && fs.includes(u), `${u} がある`);
+  const decl = { csHueKeep:'float', csLift:'float', csSss:'vec3', csSheen:'vec3', csSheenPow:'float', csEnvTint:'float' };
+  for (const [u, t] of Object.entries(decl)) {
+    assert.ok(fs.includes(`uniform ${t} ${u};`), `uniform ${t} ${u} の宣言がある`);
   }
   assert.ok(fs.indexOf('uniform float csHueKeep;') < fs.indexOf('void main()'), 'uniform は main の前');
   const tail = fs.indexOf('csHueKeep )');

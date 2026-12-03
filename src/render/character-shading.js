@@ -18,6 +18,8 @@ export const CHARACTER_SHADING = {
   none:    { hueKeep: 0,    lift: 0,     sss: [0, 0, 0],          sheen: [0, 0, 0],          sheenPow: 3,   envTint: 0 },
   skin:    { hueKeep: 0.55, lift: 0.055, sss: [0.42, 0.10, 0.05], sheen: [0.10, 0.075, 0.065], sheenPow: 3.0, envTint: 0 },
   cloth:   { hueKeep: 0.25, lift: 0.018, sss: [0, 0, 0],          sheen: [0.075, 0.08, 0.09], sheenPow: 2.4, envTint: 0 },
+  // 帽子: 布と同じ素材。暗い背景で頭の上端が沈まないよう、斜めの面の光(縁)を布より強く・広く(E-1 = A の輪郭の分離)
+  hat:     { hueKeep: 0.25, lift: 0.018, sss: [0, 0, 0],          sheen: [0.13, 0.14, 0.16], sheenPow: 1.8, envTint: 0 },
   inner:   { hueKeep: 0.25, lift: 0.014, sss: [0, 0, 0],          sheen: [0.05, 0.055, 0.06], sheenPow: 2.6, envTint: 0 },
   fur:     { hueKeep: 0.30, lift: 0.030, sss: [0.06, 0.04, 0.02], sheen: [0.26, 0.24, 0.21], sheenPow: 1.6, envTint: 0 },
   leather: { hueKeep: 0.20, lift: 0.012, sss: [0, 0, 0],          sheen: [0.03, 0.025, 0.02], sheenPow: 4.0, envTint: 0 },
@@ -34,11 +36,13 @@ const FRAG_HEAD = [
   'uniform float csEnvTint;',
 ].join('\n');
 
-// 間接光の映り込みを、半球光の空の色(色 × 強さ)で染める。半球光が無い場面では何もしない
+// 間接光の映り込みを、半球光の空の色(色 × 強さ)で染める。半球光が無い場面では弱めるだけ
 const FRAG_ENV = [
   '#include <lights_fragment_end>',
   '#if NUM_HEMI_LIGHTS > 0',
   '  if ( csEnvTint > 0.0 ) reflectedLight.indirectSpecular *= hemisphereLights[ 0 ].skyColor * csEnvTint;',
+  '#else',
+  '  if ( csEnvTint > 0.0 ) reflectedLight.indirectSpecular *= 0.25;',   // 半球光が無い場面: 中立の灰色で光らないよう弱める
   '#endif',
 ].join('\n');
 

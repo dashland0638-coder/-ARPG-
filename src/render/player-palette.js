@@ -121,7 +121,7 @@ export const PLAYER_FINISH_VR1 = {
   hair:    { roughness: 0.46, metalness: 0,    shade: 'hair' },
   cloth:   { roughness: 0.94, metalness: 0,    shade: 'cloth',   tex: 'cloth', rep: 3, bump: 0.018 },   // 外衣(パーカー・フード・ポケット)・素体
   inner:   { roughness: 0.96, metalness: 0,    shade: 'inner',   tex: 'cloth', rep: 4, bump: 0.014 },   // 内側・下に着る布(パンツ・インナー)
-  hat:     { roughness: 0.92, metalness: 0,    shade: 'cloth',   tex: 'cloth', rep: 2, bump: 0.016 },   // 布のキャップ
+  hat:     { roughness: 0.92, metalness: 0,    shade: 'hat',   tex: 'cloth', rep: 2, bump: 0.016 },   // 布のキャップ
   fur:     { roughness: 1.00, metalness: 0,    shade: 'fur',     tex: 'fur',   rep: 2, bump: 0.05 },    // ネックゲイター(毛皮)
   leather: { roughness: 0.48, metalness: 0,    shade: 'leather', tex: 'leather', rep: 2, bump: 0.06 },  // ベルト・ストラップ・ブーツ
   metal:   { roughness: 0.34, metalness: 0.85, shade: 'metal',   tex: 'metal', rep: 3, bump: 0.03, envMapIntensity: 1.0 },  // 膝・脛当て・胸当て・籠手・肩当て

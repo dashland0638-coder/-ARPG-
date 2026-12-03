@@ -8,6 +8,8 @@
      <職>-field-gamecam.png / -combat-stance-gamecam.png / -combat-attack-gamecam.png   ゲームのカメラ(844×390)
      <職>-body-<光>-<向き>.png   全身(正面 front / 45° q45 / 側面 side / 背面 back)
      <職>-mid-<光>-<向き>.png    腰から上(素材の見分け)
+     <職>-low-<光>-<向き>.png    腰から下(布・革の見分け)
+     <職>-night-gamecam.png / -dungeon-gamecam.png   暗い場面のゲームのカメラ
      <職>-head-<光>-<向き>.png   顔の寄り
      <職>-metrics.json            描画回数・三角形・メッシュ数
    一覧画像(レポートの jpg)は tools/visual-capture/montage.sh で作る(ImageMagick)。
@@ -73,7 +75,7 @@ for (let i = 0; i < 3; i++) {
 await page.waitForTimeout(1500);
 
 // 造形の確認: 光 × 向き × (全身 / 顔)
-for (const mode of ['body', 'mid', 'head']) {
+for (const mode of ['body', 'mid', 'low', 'head']) {
   for (const [ln, L] of Object.entries(LIGHTS)) {
     for (const [vn, yaw] of Object.entries(VIEWS)) {
       const url = await page.evaluate(([L, yaw, mode, W, H]) => {
@@ -99,7 +101,8 @@ for (const mode of ['body', 'mid', 'head']) {
         const c = new T.Vector3(g.player.position.x, (bb.min.y + bb.max.y) / 2, g.player.position.z);
         if (mode === 'head') g.P.headLookPivot.getWorldPosition(c), c.y += h * 0.06;
         if (mode === 'mid') c.y = bb.min.y + h * 0.58;
-        const a = g.player.rotation.y + yaw, d = mode === 'head' ? h * 0.62 : (mode === 'mid' ? h * 1.25 : h * 2.5);
+        if (mode === 'low') c.y = bb.min.y + h * 0.24;
+        const a = g.player.rotation.y + yaw, d = mode === 'head' ? h * 0.62 : (mode === 'mid' || mode === 'low' ? h * 1.25 : h * 2.5);
         const cam = new T.PerspectiveCamera(28, W / H, 0.05, 100);
         cam.position.set(c.x + Math.sin(a) * d, c.y + h * (mode === 'head' ? 0.03 : 0.16), c.z + Math.cos(a) * d);
         cam.lookAt(c);
@@ -113,6 +116,17 @@ for (const mode of ['body', 'mid', 'head']) {
   }
 }
 
+// 暗い場面のゲームのカメラ(シルエットが背景に沈まないかの確認)。光だけを差し替え、ゲームの描画のまま撮る
+for (const ln of ['night', 'dungeon']) {
+  await page.evaluate((L) => { const g = window.__vc, T = g.THREE;
+    g.scene.background = new T.Color(L.sky); g.sun.color.setHex(L.sun); g.sun.intensity = L.sunI;
+    g.hemi.color.setHex(L.hemiSky); g.hemi.groundColor.setHex(L.hemiGnd); g.hemi.intensity = L.hemi;
+    g.rim.color.setHex(L.rim); g.rim.intensity = L.rimI; g.renderer.toneMappingExposure = L.exp; }, LIGHTS[ln]);
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: `${OUT}/${tag}-${ln}-gamecam.png` });
+}
+
+/* 計測: sceneDrawCalls / sceneTriangles は最後に描いたフレーム(上の暗い場面のゲームのカメラ)の renderer.info */
 const metrics = await page.evaluate(() => {
   const g = window.__vc; let meshes = 0, body = 0, tris = 0; const mats = new Set();
   g.player.traverseVisible(o => { if (!o.isMesh) return; meshes++; const geo = o.geometry;

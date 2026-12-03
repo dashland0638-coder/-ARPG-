@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # capture.mjs の出力から、レポート用の一覧画像を作る(ImageMagick の convert / montage)。
 #   bash tools/visual-capture/montage.sh <capture の出力フォルダ> <書き出し先> [接頭辞 baseline]
-# 書き出し: <接頭辞>-warrior-body-5lights.jpg / -warrior-mid-5lights.jpg / -warrior-head-5lights.jpg /
+# 書き出し: <接頭辞>-warrior-body-5lights.jpg / -warrior-mid-5lights.jpg / -warrior-low-5lights.jpg / -warrior-head-5lights.jpg /
 #           -warrior-gamecam-field-stance-attack.jpg / -4classes.jpg(撮った職だけ)
 set -euo pipefail
 IN="$1"; OUT="$2"; PRE="${3:-baseline}"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$OUT"
 LIGHTS="day morning dusk night dungeon"; VIEWS="front q45 side back"
-for m in body mid head; do
+for m in body mid low head; do
   files=()
   for l in $LIGHTS; do for v in $VIEWS; do
     convert "$IN/warrior-$m-$l-$v.png" -gravity center -crop 320x390+0+0 +repage "$TMP/$m-$l-$v.png"
@@ -16,7 +16,8 @@ for m in body mid head; do
   done; done
   montage -label '%t' "${files[@]}" -tile 4x5 -geometry 220x268+2+2 -pointsize 11 -background '#222' -fill '#ddd' -quality 85 "$OUT/$PRE-warrior-$m-5lights.jpg"
 done
-montage "$IN/warrior-field-gamecam.png" "$IN/warrior-combat-stance-gamecam.png" "$IN/warrior-combat-attack-gamecam.png" -tile 1x3 -geometry +0+2 -quality 85 "$OUT/$PRE-warrior-gamecam-field-stance-attack.jpg"
+dark=(); for l in night dungeon; do [ -f "$IN/warrior-$l-gamecam.png" ] && dark+=("$IN/warrior-$l-gamecam.png"); done
+montage "$IN/warrior-field-gamecam.png" "$IN/warrior-combat-stance-gamecam.png" "$IN/warrior-combat-attack-gamecam.png" "${dark[@]}" -tile 1x -geometry +0+2 -quality 85 "$OUT/$PRE-warrior-gamecam-field-stance-attack.jpg"
 files=(); night=()
 for k in warrior rogue mage archer; do
   [ -f "$IN/$k-body-day-front.png" ] || continue

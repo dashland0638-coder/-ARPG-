@@ -189,7 +189,41 @@ Decision: .ai/decisions/DEC-047-visual-direction-002.md、.ai/decisions/DEC-048-
 | 戦騎士の描画メッシュ | 327 | 248 |
 | 他の 6 職・影の旅人 | — | 変化なし（形と Material のシグネチャが一致） |
 
+- 表の「場面全体」は計測用のスクリプト（ゲームのカメラで 1 フレームを描いた直後の `renderer.info`）の値。`vr1-warrior-metrics.json` の `sceneDrawCalls` / `sceneTriangles` は撮影の道具が最後に描いたフレーム（暗い場面のゲームのカメラ。光の差し替えで影の描画が変わる）の値なので一致しない（Review N-4）。剣士自身の値（メッシュ 221・三角形 16,198）はどちらも同じ
 - SwiftShader は CPU の描画なので、時間は実機の値ではない（前後の比較だけ）。iPhone の負荷は描画回数が主で、描画回数が 24% 減り、断片の計算は 1 素材あたり十数行の追加。テクスチャは 64〜128 px の CanvasTexture を共有のキャッシュから（新しい種類は布・毛皮・環境マップの 3 つ）
 
+- **AD-13 帽子は布の質感のまま、縁の光を布より強く・広く**（`CHARACTER_SHADING.hat`、Review N-2）。明るい縁取りの線を外した後、暗い背景で頭の上端が沈むのを、色を変えずに斜めの面の光で分ける
+- 範囲の注記（Review N-6）: 剣士が大剣以外の武器へ持ち替えた場合、その武器は従来の質感のまま（VR-1 の素材は大剣だけ）
+
+### Review（VR-1）
+- Reviewer: 独立のサブエージェント（実装者と別のコンテキスト。読み取りのみ。スクリーンショットを 5 光 × 4 方向で目視）
+- Round 1: **PASS**（blocking なし）。非 blocking 9 件 → 次のとおり対応
+  - N-1 革の証拠 → 腰から下の撮影（`low`）を追加（`vr1-compare-warrior-low-5x4.jpg`）。ブーツは焦げ茶で光の向きに艶が出て、マットなズボンと分かれる
+  - N-2 暗い背景の頭の上端 → AD-13。暗い場面のゲームのカメラ（夜・ダンジョン）を撮影に追加（`vr1-compare-warrior-gamecam.jpg`。左 = 前、右 = 後。行は 攻撃・戦闘待機・ダンジョン・通常・夜）。床に対してシルエットは読める
+  - N-3 戦騎士の輪郭線 → AD-11 と Final Report に明記
+  - N-4 計測値 → 上の注記
+  - N-5 戻す値の手書き → 作成時の値（map・bump・envMap・roughness・metalness・emissive・color）を `vr1Legacy` に保存して戻す
+  - N-6 武器の判定の重複 → 削除、範囲を注記
+  - N-7 半球光が無い場面の映り込み → 弱める（×0.25）
+  - N-8 unit の確認 → uniform の型と名前まで確かめる
+  - N-9 予算の変更は E-2 = A の範囲内（指摘なし）
+  - 修正後: 形と Material のシグネチャを再確認（剣士の Material だけが違い、他の 7 体は前と一致）。関連 E2E 34 件・Unit を再実行して成功
+- 要確認（Human の目視）: 昼・朝の肌がやや白っぽく、血色が控えめ（Reviewer の注意。肌を明るくしない要件との兼ね合い）
+
 ### Test Report（VR-1）
-（下の Status History と PR の本文に結果を記録）
+- Build: 成功（`npm run build`）
+- Unit / Protocol: `npm run test:unit` 2392 件（pass 2391・fail 0・skip 1。`ai-protocol.test.js` を含む）
+- E2E（関連 21 ファイル、127 件）: 成功（`character-material-vr1`・`character-palette`・`character-visual-budget`・`character-clothing`・`character-weapon-visual`・`character-motion`・`combat-stance-p3r`・`arm-combat-stance`・`arm-relaxed-pose`・`battle-knight-visual`・`body-proportion-preview`・`body-standard-stow`・`face-preview`・`foot-ankle`・`head-hair-penetration`・`jump-arm-pose`・`menu-character-layout`・`wanderer-renewal`・`weapon-stow`・`save-load`・`road2-join`）。Review 修正後に 6 ファイル 34 件を再実行して成功
+- 全 E2E は PR の CI（Test）で実行
+- 撮影: 5 光 × 4 方向 × 全身 / 腰から上 / 腰から下 / 顔、ゲームのカメラ 5 場面。ページのエラー 0 件
+
+### Status History（VR-1）
+- 2026-12-03 実装・撮影・計測（Orchestrator / Implementer / Tester）
+- 2026-12-03 Review Round 1: PASS（非 blocking 9 件を反映）→ PR（Human の承認待ち。マージは Human）
+
+### Autonomy Metrics（VR-1）
+- Human Escalation Count: 0
+- Human Decision Count: 2（E-1 = A・E-2 = A。前の段の Escalation への回答）
+- Auto Fix Count: 1（Review の非 blocking の反映）
+- Reviewer Round Count: 1
+- Test Retry Count: 0

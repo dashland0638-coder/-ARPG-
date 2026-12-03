@@ -55,7 +55,7 @@ test.describe('VR-1 Material Foundation(剣士だけ)', () => {
     const errors = watchErrors(page);
     const r = await startTestMode(page, 'warrior', false);
     const expectRole = { main:'cloth', mainFlat:'cloth', sub:'inner', subFlat:'inner', layer:'inner', accent:'fur',
-      hat:'cloth', trim:'metal', trimFlat:'metal', belt:'leather', boot:'leather', skin:'skin', hair:'hair' };
+      hat:'hat', trim:'metal', trimFlat:'metal', belt:'leather', boot:'leather', skin:'skin', hair:'hair' };
     for (const [k, role] of Object.entries(expectRole)) {
       expect(r.roles[k], `${k} がある`).toBeTruthy();
       expect(r.roles[k].role, `${k} の役割`).toBe(role);

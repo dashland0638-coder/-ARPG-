@@ -198,7 +198,7 @@
       weapon.position.set(0, HIP_Y+bodyH*0.55, 0.30);
       /* VISUAL-REBUILD-001 VR-1(DEC-048): 剣士の大剣の素材(形・寸法・位置は変えない)。刀身 = 研いだ鋼、
          鎬の溝 = 暗い鋼、鍔・柄頭 = 金具(金属)、柄 = 巻き革。戦騎士・影の旅人は従来のまま */
-      if(isVr1PaletteKey(paletteKeyFor(classDef.key, state.job, classDef.charKey)) && classDef.charKey !== 'wanderer'){
+      if(isVr1PaletteKey(paletteKeyFor(classDef.key, state.job, classDef.charKey))){   // 影の旅人の行は 'wanderer'(対象外)
         const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
         [steel, darkSteel, goldTrim, gripMat].forEach(m => attachCharacterShading(m, v3));
         vr1SetMaterial(steel, null, 'weaponSteel');
@@ -2330,7 +2330,8 @@
       mat.userData.vr1Srgb = !mat.map;   // 最初に書く時の、従来の状態
       // 従来の map・bump を覚えておき、戦騎士(従来の行)へ戻る時にそのまま戻す(列挙しない: 複製・JSON に入れない)
       Object.defineProperty(mat.userData, 'vr1Legacy', { value: { map: mat.map, bumpMap: mat.bumpMap, bumpScale: mat.bumpScale,
-        envMap: mat.envMap, envMapIntensity: mat.envMapIntensity }, enumerable: false, configurable: true });
+        envMap: mat.envMap, envMapIntensity: mat.envMapIntensity, roughness: mat.roughness, metalness: mat.metalness,
+        emissive: mat.emissive ? mat.emissive.clone() : null, color: mat.color.clone() }, enumerable: false, configurable: true });
     }
     if(F.tex){
       mat.map = vr1TexFor(F.tex, hex, F.rep, mat.userData.vr1Srgb);
@@ -2354,7 +2355,12 @@
     if(!mat || !mat.userData.vr1Finish) return;
     setCharacterShading(mat, 'none');
     const L = mat.userData.vr1Legacy;
-    if(L) Object.assign(mat, L); else { mat.map = null; mat.bumpMap = null; mat.envMap = null; }
+    if(L){
+      mat.map = L.map; mat.bumpMap = L.bumpMap; mat.bumpScale = L.bumpScale; mat.envMap = L.envMap;
+      mat.envMapIntensity = L.envMapIntensity; mat.roughness = L.roughness; mat.metalness = L.metalness;
+      if(L.emissive && mat.emissive) mat.emissive.copy(L.emissive);
+      mat.color.copy(L.color);   // 色は従来の setter が配色表の値で書き直す(肌・髪は作成時の色)
+    } else { mat.map = null; mat.bumpMap = null; mat.envMap = null; }
     if(legacy) Object.assign(mat, legacy);
     delete mat.userData.vr1Finish;
     mat.needsUpdate = true;
@@ -2379,8 +2385,8 @@
       return;
     }
     [R.main, R.mainFlat, R.sub, R.subFlat, R.layer, R.accent, R.hat, R.trim, R.trimFlat, R.belt, R.boot].forEach(m => vr1Reset(m));
-    vr1Reset(R.skin, {roughness:0.8, metalness:0});
-    vr1Reset(R.hair, {roughness:0.7, metalness:0});
+    vr1Reset(R.skin);   // 作成時の値(vr1Legacy)へ戻る
+    vr1Reset(R.hair);
     const setLeather = (mat, hex)=>{
       if(!mat) return;
       mat.map = makeLeatherTexture(hexStr(hex), 2, 2);
