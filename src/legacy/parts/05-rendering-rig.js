@@ -2579,6 +2579,15 @@
     }
     return [_outlineDark, _outlineRim];
   }
+  /* VISUAL-REBUILD-001 VR-1(DEC-048 E-1 = A): 剣士の細い暗色の輪郭線。明るい縁取りの線(rim)は付けず、
+     暗い線だけを既定(0.022 / ドット 0.032)より細く・服の暗い色に寄せる。敵・影の旅人・他の職は
+     従来の共有 Material(_outlineDark / _outlineRim)のまま */
+  const PLAYER_OUTLINE_WIDTH = { normal: 0.015, dot: 0.026 };
+  let _outlinePlayerDark = null;
+  function playerOutlineDarkMat(){
+    if(!_outlinePlayerDark) _outlinePlayerDark = makeOutlineMat(dotOn() ? PLAYER_OUTLINE_WIDTH.dot : PLAYER_OUTLINE_WIDTH.normal, 0x15111c);
+    return _outlinePlayerDark;
+  }
 
   /* rim=false gives just the dark contour, which is what the common mobs get:
      a second shell per mesh across a screen full of enemies is a lot of draw
@@ -2597,7 +2606,8 @@
      wider rollout). */
   function addOutline(root, opts){
     opts = opts || {};
-    const [dark, rim] = outlineMats();
+    const [sharedDark, rim] = outlineMats();
+    const dark = opts.dark === 'player' ? playerOutlineDarkMat() : sharedDark;
     const targets = [];
     root.traverse(n=>{
       if(!n.isMesh || n.userData.isOutline || n.userData.noOutline) return;
@@ -2765,6 +2775,7 @@
     const on = dotOn();
     if(_outlineRim) _outlineRim.uniforms.uWidth.value = on ? 0.014 : 0.008;
     if(_outlineDark) _outlineDark.uniforms.uWidth.value = on ? 0.032 : 0.022;
+    if(_outlinePlayerDark) _outlinePlayerDark.uniforms.uWidth.value = on ? PLAYER_OUTLINE_WIDTH.dot : PLAYER_OUTLINE_WIDTH.normal;
     scene.traverse(n=>{
       const k = n.userData && n.userData.outlineKind;
       if(!k) return;

@@ -1,10 +1,10 @@
 # VISUAL-REBUILD-001
 
-Status: IN_PROGRESS（Phase 1・2 = DONE、PR #156。Phase 3 以降 = 計画済み、未着手）
+Status: IN_PROGRESS（Phase 1・2 = DONE、PR #156 merged。Phase 3 VR-1 = PR（Human の承認待ち。マージは Human）。VR-2 以降 = 計画済み、未着手）
 
 Design: .ai/design/VISUAL-DIRECTION-002.md
 Analysis: .ai/reports/VISUAL-REBUILD-001-P1-analysis.md
-Decision: .ai/decisions/DEC-047-visual-direction-002.md
+Decision: .ai/decisions/DEC-047-visual-direction-002.md、.ai/decisions/DEC-048-vr1-material-foundation.md（E-1 = A・E-2 = A・VR-1 の範囲）
 
 ## Approval
 - [x] Approved（Phase 1・2）
@@ -29,7 +29,7 @@ Decision: .ai/decisions/DEC-047-visual-direction-002.md
 |---|---|---|---|---|
 | 1 | VR-0a | 既存資料・実装の調査、現状の撮影（Analysis） | DONE | #156 |
 | 2 | VR-0b | VISUAL-DIRECTION-002 の文書化、DEC-047、撮影の道具 `tools/visual-capture/capture.mjs` | DONE | #156 |
-| 3 | VR-1 | 描画と Material の土台（剣士で確認、全職に効く無害な部分のみ） | PLANNED | PR-1 |
+| 3 | VR-1 | Material Foundation（第一章の剣士だけ。DEC-048 で範囲を変更、下の「VR-1 の実行」） | PR（Human 承認待ち） | #157 |
 | 3 | VR-2 | 剣士の体型の量感・関節・手 | PLANNED | PR-2 |
 | 3 | VR-3 | 剣士の顔（質感）・髪の束・帽子 | PLANNED | PR-3 |
 | 3 | VR-4 | 剣士の衣装の厚み・素材・大剣 | PLANNED | PR-4 |
@@ -137,3 +137,93 @@ Decision: .ai/decisions/DEC-047-visual-direction-002.md
 - Reviewer Round Count: 2
 - Test Retry Count: 0
 - PR Created: Yes（#156）
+
+---
+
+## VR-1 の実行（Phase 3、2026-12-03）
+
+### Approval
+- [x] Approved（VR-1）
+- Approval type: Human の依頼「VISUAL-REBUILD-001 Phase 3 — VR-1 Material Foundation 実行指示」（2026-12-03）。E-1 = A・E-2 = A の回答を含む（DEC-048）
+- Escalation Check: E-1・E-2 は回答済み。VR-1 の実装は E-1〜E-9 に当たらない（Material・シェーダーの項・テクスチャ・輪郭線の色と幅だけ。形・判定・操作・能力値・ストーリー・セーブは変えない）
+- Scope of approval: 第一章の剣士の素材の役割の分離（肌・布・内布・革・金属・毛皮・髪・アクセント）、E-1（剣士の系列の rim を外す）、E-2（予算の三角形の上限 35,000）。**マージは Human の承認を得てから**。VR-2 は別の Work Item（VR-1 と混ぜない）
+- Persistence: 許可（branch `claude/visual-rebuild-001-crvz3j` を #156 のマージ後の `main` から作り直す）
+
+### Phase 1・2 の計画からの変更（DEC-048）
+- 計画の VR-1 は「肌の回り込みを 4 職へ同じ拡張」だったが、Human が**剣士だけ**に限定した。質感は配色表の行 `warrior` のときだけ（`VR1_PALETTE_KEYS`）
+- 計画の M-1（役割の Material の分離）は、新しい Material を足さず、既存の役割別 Material（`P.roleMats`）の質感の割り当てで行った（描画対象・Material の数を増やさない）
+
+### Agent Decisions（VR-1）
+- **AD-6 新しい Material の種類を作らず、MeshStandardMaterial に小さな項を差し込む**（`src/render/character-shading.js`、`onBeforeCompile`）。値 0 で元の結果と同じ、プログラムは全素材で 1 つのキー（`customProgramCacheKey`）を共有。既存の輪郭線（ShaderMaterial の殻）・X 線の殻は変えない
+- **AD-7 肌は「明るくする」のではなく「色相を保つ」**: 光に染まった色を肌の色相へ引き戻し（明るさは光のまま）、中間調にだけ暖かい色を足す。下限（lift）は肌の色の 5.5% だけ。夜の灰色・夕方の赤茶色・赤黒さを防ぐ
+- **AD-8 金属の映り込みは小さな環境マップ（64×32 のグラデーションを PMREM、1 回だけ作る）を半球光の空の色で染める**。光の向き（太陽）で変わる鏡面反射は標準のまま。夜・ダンジョンで金属が光りすぎない
+- **AD-9 色は変えない**: 配色表・肌の色・髪の色はそのまま。従来は無地だった Material（帽子・ゲイター・ブーツ・レイヤー）のテクスチャは sRGB として読み、色の見え方を保つ
+- **AD-10 大剣の素材も VR-1 に含める**（刀身・溝・鍔・柄頭 = 金属、柄 = 革）。コートが胸当て・肩当てを覆うため、見える金属の大半は大剣。形・寸法・位置は変えない（形のシグネチャで確認）
+- **AD-11 戦騎士は体の線だけ剣士と同じ**: 転身は体を作り直さず装飾を足すので、輪郭線は剣士のまま（rim 無し）。役割別 Material の質感は戦騎士の行で従来へ戻す（変更前と Material・形のシグネチャが一致）。予算の戦騎士の描画メッシュも実測へ下げた
+- **AD-12 髪は色を変えず、斜めの面の柔らかい光（sheen）の範囲を広くする**（承認済みの髪色 `0x1b140f` はほぼ黒で、下限を上げても見えないため）。後頭部の丸みが読めるようにする（形は変えない）
+
+### Changed Files（VR-1）
+- `src/render/character-shading.js`（新規）
+- `src/render/player-palette.js`（`PLAYER_FINISH_VR1`・`VR1_PALETTE_KEYS`・`isVr1PaletteKey` を追加。既存の表は変えない）
+- `src/textures/textures.js`（`makeClothTexture`・`makeFurTexture` を追加。`makeLeatherTexture` に `srgb` の指定。既存の呼び出しの結果とキャッシュのキーは同じ）
+- `src/legacy/concat-plugin.js`（import の追加）
+- `src/legacy/parts/05-rendering-rig.js`（プレイヤーの細い暗色の線 `playerOutlineDarkMat`、`addOutline` の `dark:'player'`）
+- `src/legacy/parts/06-player-enemy.js`（剣士の役割別 Material の質感・肌と髪を役割へ・輪郭線の指定・大剣の素材・環境マップ・従来の行へ戻す処理）
+- `tests/character-visual-budget.spec.js`（三角形の上限 35,000。剣士 221・戦騎士 248 へ下げる）
+- `tests/character-material-vr1.spec.js`（新規）・`tests/unit/character-shading-vr1.test.js`（新規）
+- `tools/visual-capture/capture.mjs`（腰から上の撮影 `mid`）・`montage.sh`
+- `.ai/decisions/DEC-048-vr1-material-foundation.md`（新規）・`.ai/design/VISUAL-DIRECTION-002.md`（§9-1 追記）・本ファイル
+- `.ai/reports/VISUAL-REBUILD-001-assets/`（`vr1-*`・`baseline-warrior-mid-5lights.jpg`）
+
+### 計測（VR-1、2026-12-03。SwiftShader・844×390 = iPhone の横持ちの CSS 寸法、テストモードのトレーニング空間）
+
+| 項目 | 変更前 | 変更後 |
+|---|---|---|
+| 剣士の描画メッシュ（輪郭線・X 線を含む、MESH 行） | 291 | **221**（−24%） |
+| 剣士の三角形（MESH 行） | 21,928 | **16,198**（上限 35,000） |
+| 剣士の本体メッシュ / 本体の Material | 81 / 21 | 81 / 21（同じ） |
+| 場面全体の描画回数 / 三角形（`renderer.info`） | 306 / 22,936 | **236 / 17,206** |
+| 自キャラクターだけの描画時間（60 回の平均） | 6.5 ms | 6.2〜7.0 ms（誤差の範囲） |
+| 場面全体の描画時間（40 回の平均） | 48〜50 ms | 46〜47 ms |
+| シェーダーのプログラム数 | 12 | 17（初回の 1 回だけのコンパイル。毎フレームの負荷ではない） |
+| 戦騎士の描画メッシュ | 327 | 248 |
+| 他の 6 職・影の旅人 | — | 変化なし（形と Material のシグネチャが一致） |
+
+- 表の「場面全体」は計測用のスクリプト（ゲームのカメラで 1 フレームを描いた直後の `renderer.info`）の値。`vr1-warrior-metrics.json` の `sceneDrawCalls` / `sceneTriangles` は撮影の道具が最後に描いたフレーム（暗い場面のゲームのカメラ。光の差し替えで影の描画が変わる）の値なので一致しない（Review N-4）。剣士自身の値（メッシュ 221・三角形 16,198）はどちらも同じ
+- SwiftShader は CPU の描画なので、時間は実機の値ではない（前後の比較だけ）。iPhone の負荷は描画回数が主で、描画回数が 24% 減り、断片の計算は 1 素材あたり十数行の追加。テクスチャは 64〜128 px の CanvasTexture を共有のキャッシュから（新しい種類は布・毛皮・環境マップの 3 つ）
+
+- **AD-13 帽子は布の質感のまま、縁の光を布より強く・広く**（`CHARACTER_SHADING.hat`、Review N-2）。明るい縁取りの線を外した後、暗い背景で頭の上端が沈むのを、色を変えずに斜めの面の光で分ける
+- 範囲の注記（Review N-6）: 剣士が大剣以外の武器へ持ち替えた場合、その武器は従来の質感のまま（VR-1 の素材は大剣だけ）
+
+### Review（VR-1）
+- Reviewer: 独立のサブエージェント（実装者と別のコンテキスト。読み取りのみ。スクリーンショットを 5 光 × 4 方向で目視）
+- Round 1: **PASS**（blocking なし）。非 blocking 9 件 → 次のとおり対応
+  - N-1 革の証拠 → 腰から下の撮影（`low`）を追加（`vr1-compare-warrior-low-5x4.jpg`）。ブーツは焦げ茶で光の向きに艶が出て、マットなズボンと分かれる
+  - N-2 暗い背景の頭の上端 → AD-13。暗い場面のゲームのカメラ（夜・ダンジョン）を撮影に追加（`vr1-compare-warrior-gamecam.jpg`。左 = 前、右 = 後。行は 攻撃・戦闘待機・ダンジョン・通常・夜）。床に対してシルエットは読める
+  - N-3 戦騎士の輪郭線 → AD-11 と Final Report に明記
+  - N-4 計測値 → 上の注記
+  - N-5 戻す値の手書き → 作成時の値（map・bump・envMap・roughness・metalness・emissive・color）を `vr1Legacy` に保存して戻す
+  - N-6 武器の判定の重複 → 削除、範囲を注記
+  - N-7 半球光が無い場面の映り込み → 弱める（×0.25）
+  - N-8 unit の確認 → uniform の型と名前まで確かめる
+  - N-9 予算の変更は E-2 = A の範囲内（指摘なし）
+  - 修正後: 形と Material のシグネチャを再確認（剣士の Material だけが違い、他の 7 体は前と一致）。関連 E2E 34 件・Unit を再実行して成功
+- 要確認（Human の目視）: 昼・朝の肌がやや白っぽく、血色が控えめ（Reviewer の注意。肌を明るくしない要件との兼ね合い）
+
+### Test Report（VR-1）
+- Build: 成功（`npm run build`）
+- Unit / Protocol: `npm run test:unit` 2392 件（pass 2391・fail 0・skip 1。`ai-protocol.test.js` を含む）
+- E2E（関連 21 ファイル、127 件）: 成功（`character-material-vr1`・`character-palette`・`character-visual-budget`・`character-clothing`・`character-weapon-visual`・`character-motion`・`combat-stance-p3r`・`arm-combat-stance`・`arm-relaxed-pose`・`battle-knight-visual`・`body-proportion-preview`・`body-standard-stow`・`face-preview`・`foot-ankle`・`head-hair-penetration`・`jump-arm-pose`・`menu-character-layout`・`wanderer-renewal`・`weapon-stow`・`save-load`・`road2-join`）。Review 修正後に 6 ファイル 34 件を再実行して成功
+- 全 E2E は PR の CI（Test）で実行
+- 撮影: 5 光 × 4 方向 × 全身 / 腰から上 / 腰から下 / 顔、ゲームのカメラ 5 場面。ページのエラー 0 件
+
+### Status History（VR-1）
+- 2026-12-03 実装・撮影・計測（Orchestrator / Implementer / Tester）
+- 2026-12-03 Review Round 1: PASS（非 blocking 9 件を反映）→ PR #157（Human の承認待ち。マージは Human）
+
+### Autonomy Metrics（VR-1）
+- Human Escalation Count: 0
+- Human Decision Count: 2（E-1 = A・E-2 = A。前の段の Escalation への回答）
+- Auto Fix Count: 1（Review の非 blocking の反映）
+- Reviewer Round Count: 1
+- Test Retry Count: 0

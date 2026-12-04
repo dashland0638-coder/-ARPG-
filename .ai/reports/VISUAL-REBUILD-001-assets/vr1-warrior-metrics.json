@@ -1,0 +1,10 @@
+{
+  "key": "warrior",
+  "visibleMeshesInclOutline": 221,
+  "bodyMeshes": 81,
+  "triangles": 16198,
+  "bodyMaterials": 21,
+  "sceneDrawCalls": 245,
+  "sceneTriangles": 18098,
+  "errors": []
+}

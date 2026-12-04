@@ -106,3 +106,27 @@ export function resolvePalette(key){
   delete out.inherit;
   return out;
 }
+
+/* VISUAL-REBUILD-001 VR-1(Material Foundation、DEC-048): 素材の役割と質感の表。
+   色は配色表(PLAYER_PALETTE)のまま変えず、素材(布・内側の布・革・金属・毛皮・肌・髪)ごとの
+   質感だけをこの表で持つ。どの部品がどの素材かは buildPlayer()(06)が決める。
+   VR-1 は剣士だけ(VR1_PALETTE_KEYS)。他の職・上位職・影の旅人は従来の PLAYER_FINISH のまま
+   (Phase 5 でこの集合に職を足して展開する)。
+   shade は character-shading.js の役割名(足す項の値) */
+export const VR1_PALETTE_KEYS = new Set(['warrior']);
+export function isVr1PaletteKey(key){ return VR1_PALETTE_KEYS.has(key); }
+
+export const PLAYER_FINISH_VR1 = {
+  skin:    { roughness: 0.62, metalness: 0,    shade: 'skin' },
+  hair:    { roughness: 0.46, metalness: 0,    shade: 'hair' },
+  cloth:   { roughness: 0.94, metalness: 0,    shade: 'cloth',   tex: 'cloth', rep: 3, bump: 0.018 },   // 外衣(パーカー・フード・ポケット)・素体
+  inner:   { roughness: 0.96, metalness: 0,    shade: 'inner',   tex: 'cloth', rep: 4, bump: 0.014 },   // 内側・下に着る布(パンツ・インナー)
+  hat:     { roughness: 0.92, metalness: 0,    shade: 'hat',   tex: 'cloth', rep: 2, bump: 0.016 },   // 布のキャップ
+  fur:     { roughness: 1.00, metalness: 0,    shade: 'fur',     tex: 'fur',   rep: 2, bump: 0.05 },    // ネックゲイター(毛皮)
+  leather: { roughness: 0.48, metalness: 0,    shade: 'leather', tex: 'leather', rep: 2, bump: 0.06 },  // ベルト・ストラップ・ブーツ
+  metal:   { roughness: 0.34, metalness: 0.85, shade: 'metal',   tex: 'metal', rep: 3, bump: 0.03, envMapIntensity: 1.0 },  // 膝・脛当て・胸当て・籠手・肩当て
+  // 大剣(VR-1 は素材だけ。形は変えない)。色は WEAPON_FINISH の時と同じ Material の色のまま
+  weaponSteel:     { roughness: 0.28, metalness: 0.90, shade: 'metal', envMapIntensity: 1.0 },
+  weaponDarkSteel: { roughness: 0.40, metalness: 0.85, shade: 'metal', envMapIntensity: 0.8 },
+  weaponTrim:      { roughness: 0.32, metalness: 0.85, shade: 'metal', envMapIntensity: 1.0 },
+};

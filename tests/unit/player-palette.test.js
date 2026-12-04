@@ -206,7 +206,8 @@ test('T-7: 武器・上位職の装飾の破棄は共有 Material を dispose �
 test('T-7: 持ち替えた武器・上位職の装飾に既存の輪郭線と X 線シェル、エフェクトは対象外(S-3 / S-4 / P-D4)', ()=>{
   const src = readPart('06-player-enemy.js');
   const helper = fnBody(src, 'addPartOutlines');
-  assert.match(helper, /addOutline\(r, \{always:true/);
+  // VR-1(DEC-048 E-1 = A): 体と同じ線の指定(剣士の系列は rim 無し・細い暗色)を引き継ぐ。指定が無ければ従来の {always:true}
+  assert.match(helper, /addOutline\(r, Object\.assign\(\{\}, playerMixerParts\.outlineOpts \|\| \{always:true\}/);
   assert.match(helper, /addXrayShell\(r,/);
   assert.match(fnBody(src, 'swapPlayerWeaponVisual'), /addPartOutlines\(\[weapon, P\.offhandWeapon\]/);
   assert.match(fnBody(src, 'applyJobPromotionVisual'), /addPartOutlines\(meshes\)/);

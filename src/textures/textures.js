@@ -151,8 +151,8 @@ function applyOverride(name, tex){
      at a few different scales. */
   function makeLeatherTexture(base, rx, ry, opts){
     opts = opts || {};
-    const key = 'leather|'+base+'|'+rx+'|'+ry+'|'+(opts.seed||0);
-    return makeSurface(key, 96, rx, ry, opts.bump || 0.05, (cx,hx,S)=>{
+    const key = 'leather|'+base+'|'+rx+'|'+ry+'|'+(opts.seed||0)+(opts.srgb?'|srgb':'');
+    const tex = makeSurface(key, 96, rx, ry, opts.bump || 0.05, (cx,hx,S)=>{
       cx.fillStyle = base; cx.fillRect(0,0,S,S);
       // mottled blotches - overlapping soft-edged patches of slightly
       // different shade, the variation leather naturally has hide to hide
@@ -186,6 +186,8 @@ function applyOverride(name, tex){
         cx.fillRect(Math.random()*S, Math.random()*S, 1, 1);
       }
     }, opts.name);
+    if(opts.srgb) tex.colorSpace = THREE.SRGBColorSpace;   // VR-1: 無地だった Material(ブーツ)に貼る時
+    return tex;
   }
 
   /* 顔をCanvasに描いてUVマッピングする案(2026-08-31、「参考画像のような
@@ -244,6 +246,68 @@ function applyOverride(name, tex){
         cx.fillRect(Math.random()*S, Math.random()*S, 1, 1);
       }
     }, opts.name);
+  }
+
+  /* ---- cloth / fur(VISUAL-REBUILD-001 VR-1): プレイヤーの布と毛皮 -------------------
+     布: 細かな綾織り(斜めの畝)と、ごく弱い色むら。革の型押し(makeLeatherTexture)と違い、
+     模様は細かく均一で、凹凸も浅い。毛皮: 短い毛の向きのそろった細い線と柔らかい明暗の塊。
+     どちらも色は base の明度の上下だけ(配色表の色を変えない) */
+  /* opts.srgb: 色を sRGB として読む(無地の色だった Material に貼る時、色の見え方を無地の時と同じにする)。
+     既定(false)は従来の革・金属のテクスチャと同じ読み方(パーカー・パンツは従来どおりの明るさ) */
+  function _srgb(tex, on){ if(on) tex.colorSpace = THREE.SRGBColorSpace; return tex; }
+  function makeClothTexture(base, rx, ry, opts){
+    opts = opts || {};
+    const key = 'cloth|'+base+'|'+rx+'|'+ry+'|'+(opts.seed||0)+'|'+(opts.srgb?1:0);
+    return _srgb(makeSurface(key, 96, rx, ry, opts.bump || 0.018, (cx,hx,S)=>{
+      cx.fillStyle = base; cx.fillRect(0,0,S,S);
+      // ごく弱い色むら(布の染めのむら)
+      for(let i=0;i<10;i++){
+        const x = Math.random()*S, y = Math.random()*S, r = 10 + Math.random()*18;
+        const k = 0.94 + Math.random()*0.12;
+        const grad = cx.createRadialGradient(x,y,0,x,y,r);
+        grad.addColorStop(0, _shade(base, k)); grad.addColorStop(1, base);
+        cx.fillStyle = grad; cx.beginPath(); cx.arc(x,y,r,0,Math.PI*2); cx.fill();
+      }
+      // 綾織り: 3px 間隔の斜めの畝(継ぎ目で途切れないよう S の外まで引く)
+      const step = 3;
+      for(let d=-S; d<S*2; d+=step){
+        cx.strokeStyle = _shade(base, 0.90); cx.lineWidth = 1;
+        cx.beginPath(); cx.moveTo(d, 0); cx.lineTo(d + S, S); cx.stroke();
+        hx.strokeStyle = _grey(112); hx.lineWidth = 1;
+        hx.beginPath(); hx.moveTo(d, 0); hx.lineTo(d + S, S); hx.stroke();
+      }
+      // 糸の細かな明るい点(毛羽)
+      for(let i=0;i<140;i++){
+        cx.fillStyle = _shade(base, 1.04 + Math.random()*0.10);
+        cx.fillRect(Math.random()*S, Math.random()*S, 1, 1);
+      }
+    }, opts.name), opts.srgb);
+  }
+
+  function makeFurTexture(base, rx, ry, opts){
+    opts = opts || {};
+    const key = 'fur|'+base+'|'+rx+'|'+ry+'|'+(opts.seed||0)+'|'+(opts.srgb?1:0);
+    return _srgb(makeSurface(key, 96, rx, ry, opts.bump || 0.05, (cx,hx,S)=>{
+      cx.fillStyle = base; cx.fillRect(0,0,S,S);
+      // 柔らかい明暗の塊(毛の房)
+      for(let i=0;i<22;i++){
+        const x = Math.random()*S, y = Math.random()*S, r = 5 + Math.random()*9;
+        const k = 0.86 + Math.random()*0.22;
+        const grad = cx.createRadialGradient(x,y,0,x,y,r);
+        grad.addColorStop(0, _shade(base, k)); grad.addColorStop(1, base);
+        cx.fillStyle = grad; cx.beginPath(); cx.arc(x,y,r,0,Math.PI*2); cx.fill();
+        hx.fillStyle = _grey(128 + (k-1)*120); hx.beginPath(); hx.arc(x,y,r,0,Math.PI*2); hx.fill();
+      }
+      // 向きのそろった短い毛
+      for(let i=0;i<260;i++){
+        const x = Math.random()*S, y = Math.random()*S, len = 2 + Math.random()*4;
+        const k = 0.80 + Math.random()*0.32;
+        cx.strokeStyle = _shade(base, k); cx.lineWidth = 0.7;
+        cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x + len*0.25, y + len); cx.stroke();
+        hx.strokeStyle = _grey(100 + Math.random()*80); hx.lineWidth = 0.7;
+        hx.beginPath(); hx.moveTo(x, y); hx.lineTo(x + len*0.25, y + len); hx.stroke();
+      }
+    }, opts.name), opts.srgb);
   }
 
   /* Wires a material's `.map` up with its matching procedural bump map (see
@@ -617,4 +681,4 @@ function applyOverride(name, tex){
     return tex;
   }
 
-export { makePlankTexture, makeMasonryTexture, makeCobbleTexture, makeWallpaperTexture, makeStoneTileTexture, makeGrassTexture, applySurfaceDetail, makeNoiseTexture, makeTileTexture, getMaxAnisotropy, makeLeatherTexture, makeMetalTexture, applyBump };
+export { makePlankTexture, makeMasonryTexture, makeCobbleTexture, makeWallpaperTexture, makeStoneTileTexture, makeGrassTexture, applySurfaceDetail, makeNoiseTexture, makeTileTexture, getMaxAnisotropy, makeLeatherTexture, makeMetalTexture, makeClothTexture, makeFurTexture, applyBump };
