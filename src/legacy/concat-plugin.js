@@ -278,6 +278,8 @@ import { makeTrapezoidBox, makeWedge, makePlate, makePrism, makeLoft } from '../
 import { PLAYER_FINISH, WEAPON_FINISH, paletteKeyFor, resolvePalette, PLAYER_FINISH_VR1, isVr1PaletteKey } from '../render/player-palette.js';
 /* VISUAL-REBUILD-001 VR-1: キャラクターの素材の見え方(MeshStandardMaterial への小さな差し込み) */
 import { attachCharacterShading, setCharacterShading } from '../render/character-shading.js';
+/* VISUAL-REBUILD-001 VR-2a: 剣士の系列の体の断面(12〜14 点・6〜9 段) */
+import { vr2Sections, roundSection } from '../core/body-shape-vr2.js';
 /* Chapter 1 のスキル進行(全体基本仕様 §17-19)。Skill 1 だけで出発し、
    ダンジョン中盤で同行者の行動から Skill 2 を閃いて自動装備する ―― その
    「閃いたか」と「今それを組み替えていいか」だけを持つ。既存のスキル基盤

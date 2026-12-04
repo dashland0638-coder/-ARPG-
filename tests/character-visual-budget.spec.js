@@ -104,10 +104,14 @@ const PROBE = `
    VISUAL-REBUILD-001 VR-1(DEC-048): E-2 = A(Human 判断)で三角形の上限を 1 人 35,000 にした(描画の数の上限は
    そのまま。三角形を増やすためだけに増やさない)。E-1 = A で剣士の系列(剣士・戦騎士。戦騎士は剣士の体に転身の
    装飾を足す)の明るい縁取りの線を外したので、描画メッシュを 2026-12-03 の実測へ下げた(剣士 291 → 221、
-   戦騎士 327 → 248)。本体メッシュも実測(81・90)へ。他の職の値はそのまま */
+   戦騎士 327 → 248)。本体メッシュも実測(81・90)へ。他の職の値はそのまま
+   VISUAL-REBUILD-001 VR-2a(DEC-049): 剣士の系列の体の断面を 12〜14 点・6〜9 段にし、手を 1 メッシュの握りの手に
+   した(指・親指の 4 メッシュ × 2 手を手へまとめる)。描画メッシュを実測へ下げた(剣士 221 → 197、戦騎士 248 → 224。
+   本体 81 → 73・90 → 82)。胴・骨盤は滑らかな陰影の布(clothMat)にしたので固有 Material も 1 つ減る(21 → 20、
+   24 → 23)。三角形は剣士 16,198 → 18,958(+2,760、上限 35,000 の内) */
 const BUDGET = [
-  {key:'warrior', job:null,           name:'剣士',         body:81, total:221, tris:35000, mats:21},
-  {key:'warrior', job:'battleKnight', name:'戦騎士',       body:90, total:248, tris:35000, mats:24},
+  {key:'warrior', job:null,           name:'剣士',         body:73, total:197, tris:35000, mats:20},
+  {key:'warrior', job:'battleKnight', name:'戦騎士',       body:82, total:224, tris:35000, mats:23},
   {key:'mage',    job:null,           name:'魔法使い',     body:74, total:269, tris:35000, mats:20},
   {key:'mage',    job:'archmage',     name:'魔導士',       body:89, total:329, tris:35000, mats:22},
   {key:'archer',  job:null,           name:'弓師',         body:78, total:285, tris:35000, mats:23},
