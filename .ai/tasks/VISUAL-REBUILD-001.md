@@ -297,5 +297,5 @@ Agent Decisions（VR-2a）:
 
 Tests:
 - Unit: `tests/unit/body-shape-vr2.test.js`（新規: 点の数・巻き順・段・閉じた立体・長さは BUILD のまま・骨盤の上端 = 胴の下端・骨盤が太腿の付け根を覆う・外形 +5% 以内）
-- E2E: 関連 17 ファイル（下の結果）
+- E2E: 関連 17 ファイル 108 件成功（17.1 分。character-motion・combat-stance-p3r・arm-*・character-clothing・body-standard-stow・weapon-stow・foot-ankle・jump-arm-pose・head-hair-penetration・character-material-vr1・character-palette・face-preview・body-proportion-preview・save-load・character-visual-budget・wanderer-*）。Unit 2,396 件成功（失敗 0、skip 1）。Build 成功
 
