@@ -254,7 +254,7 @@ Baseline: `.ai/reports/VISUAL-REBUILD-001-assets/vr2-baseline-*`（素体 / 着�
 
 | Work Item | 内容 | Status |
 |---|---|---|
-| VR-2a | 剣士の体の断面と関節（12〜14 点・6〜9 段、首・肩・胸郭・腰・骨盤・四肢、握りの手）。硬い部品のまま | IMPLEMENTED（Review 待ち） |
+| VR-2a | 剣士の体の断面と関節（12〜14 点・6〜9 段、首・肩・胸郭・腰・骨盤・四肢、握りの手）。硬い部品のまま | PR（Review PASS。マージは Human） |
 | VR-2m1 | 歩行・走行の接地（距離で進む立脚 / 遊脚、接地中の足の固定は届く範囲だけ、骨盤の運動、加減速、停止、向きと進む向き）。足の接地のデバッグ表示 | PLANNED（H-5 = A の場合。B なら同期だけ） |
 | VR-2b | 連続した体とスキニング（今のピボット + `chest` を骨に。輪郭線・X 線・影の殻の対応） | PLANNED（H-2 = A の場合） |
 | VR-2m2 | 攻撃の全身の連鎖と遷移（踏み込みを足の運びに、骨盤 → 胸 → 肩 → 腕 → 武器の時間差と慣性、攻撃中の移動の下半身、慣性の補間）。判定・時間は不変 | PLANNED |
@@ -298,4 +298,13 @@ Agent Decisions（VR-2a）:
 Tests:
 - Unit: `tests/unit/body-shape-vr2.test.js`（新規: 点の数・巻き順・段・閉じた立体・長さは BUILD のまま・骨盤の上端 = 胴の下端・骨盤が太腿の付け根を覆う・外形 +5% 以内）
 - E2E: 関連 17 ファイル 108 件成功（17.1 分。character-motion・combat-stance-p3r・arm-*・character-clothing・body-standard-stow・weapon-stow・foot-ankle・jump-arm-pose・head-hair-penetration・character-material-vr1・character-palette・face-preview・body-proportion-preview・save-load・character-visual-budget・wanderer-*）。Unit 2,396 件成功（失敗 0、skip 1）。Build 成功
+
+Review（VR-2a）:
+- 2026-12-04 独立 Reviewer Round 1: **PASS**（Blocking なし、Non-blocking 5 件）。Reviewer はいつものモデルの利用上限のため別のモデルで実施
+  - N1（外形の検証が最大の幅だけ）→ 反映: 奥行き（前後の倍率を含む）も今の体の +5% 以内にした（骨盤のお尻 1.10 → 1.08・最大の段の後ろ 1.06 → 1.04、太腿の前 1.04 → 1.03、ふくらはぎの山の奥行き 0.92 → 0.86、上腕の前 1.06 → 1.02）。unit に奥行きの検証を追加。着衣の姿勢（踏み込み・ひねり・跳び × 45°・側面）の比較 `vr2a-compare-clothed-poses.jpg` を追加（貫通なし）
+  - N2（砂時計の印象・腕の細さ・三角筋のつながりの弱さ・肩の上の丸みで肩が狭く見える）・N3（着衣ではほぼ変わらない）→ VR-2b（スキニング）・VR-2c（衣装の追従）で見直す。Q-1 の最終判断は VR-2c の後
+  - N4（動画は未確認）: モーションは変えていないので、足の計測 JSON が前後で同じことを確認済み
+  - N5（首とネックゲイター）: 着衣の正面・側面・姿勢で干渉なし
+- 反映後: Build 成功、Unit 2,396 件成功、`character-visual-budget`・`character-clothing` 18 件成功
+- 設計書の 2 回目の独立レビュー（設計全体）は、いつものモデルの利用上限が戻り次第行う
 

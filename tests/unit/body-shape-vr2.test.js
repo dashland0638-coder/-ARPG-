@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { roundSection, VR2_SECTIONS, vr2Sections, vr2MaxWidthMul } from '../../src/core/body-shape-vr2.js';
+import { roundSection, VR2_SECTIONS, vr2Sections, vr2MaxWidthMul, vr2MaxDepthMul } from '../../src/core/body-shape-vr2.js';
 import { makeLoft } from '../../src/render/lowpoly-primitives.js';
 import { makeBodyStandardRow } from '../../src/core/body-proportion.js';
 
@@ -75,5 +75,10 @@ test('外形は今の体の外形からはみ出さない(衣装の内側に収�
   const OLD_MAX = { torso:1.15, pelvis:1.10, thigh:1.10, calf:1.05, upperArm:1.00, forearm:1.00 };
   for (const [part, m] of Object.entries(OLD_MAX)) {
     assert.ok(vr2MaxWidthMul(part) <= m * 1.05, `${part}: ${vr2MaxWidthMul(part)} ≤ ${m}×1.05`);
+  }
+  // 奥行き(前の胸・後ろのお尻・ふくらはぎの山を含む)も同じ。今の表の最大の depthMul
+  const OLD_MAX_D = { torso:0.90, pelvis:0.95, thigh:0.95, calf:0.92, upperArm:0.88, forearm:0.87 };
+  for (const [part, m] of Object.entries(OLD_MAX_D)) {
+    assert.ok(vr2MaxDepthMul(part) <= m * 1.05, `${part} の奥行き: ${vr2MaxDepthMul(part).toFixed(3)} ≤ ${m}×1.05`);
   }
 });
