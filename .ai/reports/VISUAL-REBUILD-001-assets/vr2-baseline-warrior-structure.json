@@ -1,0 +1,1196 @@
+{
+ "build": {
+  "stature": 2.54,
+  "headR": 0.254,
+  "hairR": 0.2735,
+  "headGap": 0.294,
+  "height": 0.6648,
+  "hipY": 1.3272,
+  "thighLen": 0.5749,
+  "calfLen": 0.5523,
+  "upperLen": 0.4177,
+  "foreLen": 0.3856,
+  "chest": 0.24,
+  "shoulderOut": 0.06,
+  "hipR": 0.208,
+  "pelvisH": 0.2489,
+  "pelvisDrop": 0.1105,
+  "stanceW": 0.11,
+  "thigh": 0.1026,
+  "calf": 0.0795,
+  "upper": 0.0714,
+  "forearm": 0.0592,
+  "neck": 0.065,
+  "hipJointDrop": 0.2,
+  "torsoDepthMul": 1,
+  "strideAmp": 1,
+  "armSwing": 1,
+  "hipSway": 0.55,
+  "shoulderRoll": 1.15,
+  "bobAmp": 1.05,
+  "kneeLift": 1,
+  "idleShift": 0.7
+ },
+ "bones": {
+  "legL": [
+   454.89,
+   1.179,
+   -14
+  ],
+  "legR": [
+   455.11,
+   1.179,
+   -14
+  ],
+  "kneeL": [
+   454.89,
+   0.604,
+   -14.017
+  ],
+  "kneeR": [
+   455.11,
+   0.604,
+   -13.983
+  ],
+  "ankleL": [
+   454.89,
+   0.107,
+   -14.092
+  ],
+  "ankleR": [
+   455.11,
+   0.102,
+   -13.993
+  ],
+  "armR": [
+   455.295,
+   1.952,
+   -13.975
+  ],
+  "armL": [
+   454.696,
+   1.942,
+   -14.005
+  ],
+  "elbowL": [
+   454.637,
+   1.528,
+   -14.009
+  ],
+  "elbowR": [
+   455.368,
+   1.54,
+   -13.98
+  ],
+  "weaponTip": [
+   454.532,
+   0.528,
+   -14.377
+  ],
+  "waist": [
+   455.005,
+   1.349,
+   -14
+  ],
+  "headLookPivot": [
+   454.989,
+   2.307,
+   -13.984
+  ],
+  "eyePivot": [
+   454.989,
+   2.307,
+   -13.984
+  ],
+  "weapon": [
+   455.158,
+   1.94,
+   -14.242
+  ]
+ },
+ "parts": [
+  {
+   "body": true,
+   "bone": "legL",
+   "geo": "BufferGeometry",
+   "tris": 44,
+   "vis": true,
+   "size": [
+    0.226,
+    0.58,
+    0.212
+   ],
+   "minY": 0.601,
+   "maxY": 1.181,
+   "mat": "cloth"
+  },
+  {
+   "body": true,
+   "bone": "kneeL",
+   "geo": "BufferGeometry",
+   "tris": 44,
+   "vis": true,
+   "size": [
+    0.167,
+    0.568,
+    0.227
+   ],
+   "minY": 0.047,
+   "maxY": 0.615,
+   "mat": "cloth"
+  },
+  {
+   "body": true,
+   "bone": "kneeL",
+   "geo": "SphereGeometry",
+   "tris": 80,
+   "vis": true,
+   "size": [
+    0.147,
+    0.124,
+    0.149
+   ],
+   "minY": 0.542,
+   "maxY": 0.666,
+   "mat": "metal"
+  },
+  {
+   "body": false,
+   "bone": "kneeL",
+   "geo": "LatheGeometry",
+   "tris": 64,
+   "vis": true,
+   "size": [
+    0.199,
+    0.158,
+    0.216
+   ],
+   "minY": 0.186,
+   "maxY": 0.344,
+   "mat": "metal"
+  },
+  {
+   "body": true,
+   "bone": "ankleL",
+   "geo": "BoxGeometry",
+   "tris": 12,
+   "vis": true,
+   "size": [
+    0.129,
+    0.15,
+    0.26
+   ],
+   "minY": 0.027,
+   "maxY": 0.177,
+   "mat": "leather"
+  },
+  {
+   "body": true,
+   "bone": "ankleL",
+   "geo": "BoxGeometry",
+   "tris": 12,
+   "vis": true,
+   "size": [
+    0.113,
+    0.09,
+    0.1
+   ],
+   "minY": 0.027,
+   "maxY": 0.117,
+   "mat": "leather"
+  },
+  {
+   "body": false,
+   "bone": "ankleL",
+   "geo": "BoxGeometry",
+   "tris": 12,
+   "vis": true,
+   "size": [
+    0.134,
+    0.05,
+    0.28
+   ],
+   "minY": 0.097,
+   "maxY": 0.147,
+   "mat": "metal"
+  },
+  {
+   "body": false,
+   "bone": "kneeL",
+   "geo": "BufferGeometry",
+   "tris": 32,
+   "vis": true,
+   "size": [
+    0.318,
+    0.395,
+    0.347
+   ],
+   "minY": 0.265,
+   "maxY": 0.66,
+   "mat": "inner"
+  },
+  {
+   "body": false,
+   "bone": "kneeL",
+   "geo": "BufferGeometry",
+   "tris": 20,
+   "vis": true,
+   "size": [
+    0.232,
+    0.199,
+    0.264
+   ],
+   "minY": 0.139,
+   "maxY": 0.338,
+   "mat": "leather"
+  },
+  {
+   "body": false,
+   "bone": "legL",
+   "geo": "BufferGeometry",
+   "tris": 32,
+   "vis": true,
+   "size": [
+    0.308,
+    0.623,
+    0.305
+   ],
+   "minY": 0.6,
+   "maxY": 1.223,
+   "mat": "inner"
+  },
+  {
+   "body": true,
+   "bone": "legR",
+   "geo": "BufferGeometry",
+   "tris": 44,
+   "vis": true,
+   "size": [
+    0.226,
+    0.58,
+    0.212
+   ],
+   "minY": 0.601,
+   "maxY": 1.181,
+   "mat": "cloth"
+  },
+  {
+   "body": true,
+   "bone": "kneeR",
+   "geo": "BufferGeometry",
+   "tris": 44,
+   "vis": true,
+   "size": [
+    0.167,
+    0.555,
+    0.157
+   ],
+   "minY": 0.05,
+   "maxY": 0.605,
+   "mat": "cloth"
+  },
+  {
+   "body": true,
+   "bone": "kneeR",
+   "geo": "SphereGeometry",
+   "tris": 80,
+   "vis": true,
+   "size": [
+    0.147,
+    0.108,
+    0.137
+   ],
+   "minY": 0.55,
+   "maxY": 0.658,
+   "mat": "metal"
+  },
+  {
+   "body": false,
+   "bone": "kneeR",
+   "geo": "LatheGeometry",
+   "tris": 64,
+   "vis": true,
+   "size": [
+    0.199,
+    0.134,
+    0.201
+   ],
+   "minY": 0.195,
+   "maxY": 0.329,
+   "mat": "metal"
+  },
+  {
+   "body": true,
+   "bone": "ankleR",
+   "geo": "BoxGeometry",
+   "tris": 12,
+   "vis": true,
+   "size": [
+    0.129,
+    0.15,
+    0.26
+   ],
+   "minY": 0.022,
+   "maxY": 0.172,
+   "mat": "leather"
+  },
+  {
+   "body": true,
+   "bone": "ankleR",
+   "geo": "BoxGeometry",
+   "tris": 12,
+   "vis": true,
+   "size": [
+    0.113,
+    0.09,
+    0.1
+   ],
+   "minY": 0.022,
+   "maxY": 0.112,
+   "mat": "leather"
+  },
+  {
+   "body": false,
+   "bone": "ankleR",
+   "geo": "BoxGeometry",
+   "tris": 12,
+   "vis": true,
+   "size": [
+    0.134,
+    0.05,
+    0.28
+   ],
+   "minY": 0.092,
+   "maxY": 0.142,
+   "mat": "metal"
+  },
+  {
+   "body": false,
+   "bone": "kneeR",
+   "geo": "BufferGeometry",
+   "tris": 32,
+   "vis": true,
+   "size": [
+    0.318,
+    0.361,
+    0.305
+   ],
+   "minY": 0.281,
+   "maxY": 0.641,
+   "mat": "inner"
+  },
+  {
+   "body": false,
+   "bone": "kneeR",
+   "geo": "BufferGeometry",
+   "tris": 20,
+   "vis": true,
+   "size": [
+    0.232,
+    0.17,
+    0.245
+   ],
+   "minY": 0.149,
+   "maxY": 0.319,
+   "mat": "leather"
+  },
+  {
+   "body": false,
+   "bone": "legR",
+   "geo": "BufferGeometry",
+   "tris": 32,
+   "vis": true,
+   "size": [
+    0.308,
+    0.623,
+    0.305
+   ],
+   "minY": 0.6,
+   "maxY": 1.223,
+   "mat": "inner"
+  },
+  {
+   "body": true,
+   "bone": "-",
+   "geo": "BufferGeometry",
+   "tris": 32,
+   "vis": true,
+   "size": [
+    0.458,
+    0.249,
+    0.395
+   ],
+   "minY": 1.114,
+   "maxY": 1.363,
+   "mat": "cloth"
+  },
+  {
+   "body": true,
+   "bone": "waist",
+   "geo": "BufferGeometry",
+   "tris": 44,
+   "vis": true,
+   "size": [
+    0.595,
+    0.682,
+    0.479
+   ],
+   "minY": 1.34,
+   "maxY": 2.022,
+   "mat": "cloth"
+  },
+  {
+   "body": false,
+   "bone": "waist",
+   "geo": "CylinderGeometry",
+   "tris": 40,
+   "vis": true,
+   "size": [
+    0.353,
+    0.288,
+    0.237
+   ],
+   "minY": 1.641,
+   "maxY": 1.929,
+   "mat": "metal"
+  },
+  {
+   "body": true,
+   "bone": "waist",
+   "geo": "CylinderGeometry",
+   "tris": 32,
+   "vis": true,
+   "size": [
+    0.159,
+    0.145,
+    0.159
+   ],
+   "minY": 1.961,
+   "maxY": 2.106,
+   "mat": "skin"
+  },
+  {
+   "body": false,
+   "bone": "waist",
+   "geo": "TorusGeometry",
+   "tris": 192,
+   "vis": true,
+   "size": [
+    0.401,
+    0.1,
+    0.401
+   ],
+   "minY": 1.299,
+   "maxY": 1.398,
+   "mat": "leather"
+  },
+  {
+   "body": false,
+   "bone": "waist",
+   "geo": "BufferGeometry",
+   "tris": 32,
+   "vis": true,
+   "size": [
+    0.513,
+    0.149,
+    0.493
+   ],
+   "minY": 1.979,
+   "maxY": 2.128,
+   "mat": "fur"
+  },
+  {
+   "body": false,
+   "bone": "waist",
+   "geo": "BufferGeometry",
+   "tris": 32,
+   "vis": true,
+   "size": [
+    0.497,
+    0.272,
+    0.239
+   ],
+   "minY": 1.906,
+   "maxY": 2.178,
+   "mat": "cloth"
+  },
+  {
+   "body": false,
+   "bone": "waist",
+   "geo": "BufferGeometry",
+   "tris": 176,
+   "vis": true,
+   "size": [
+    0.739,
+    1.411,
+    0.675
+   ],
+   "minY": 0.613,
+   "maxY": 2.024,
+   "mat": "cloth"
+  },
+  {
+   "body": false,
+   "bone": "waist",
+   "geo": "BufferGeometry",
+   "tris": 20,
+   "vis": true,
+   "size": [
+    0.109,
+    0.122,
+    0.031
+   ],
+   "minY": 1.74,
+   "maxY": 1.862,
+   "mat": "cloth"
+  },
+  {
+   "body": false,
+   "bone": "waist",
+   "geo": "BufferGeometry",
+   "tris": 20,
+   "vis": true,
+   "size": [
+    0.138,
+    0.183,
+    0.034
+   ],
+   "minY": 1.141,
+   "maxY": 1.323,
+   "mat": "cloth"
+  },
+  {
+   "body": false,
+   "bone": "waist",
+   "geo": "BufferGeometry",
+   "tris": 20,
+   "vis": true,
+   "size": [
+    0.138,
+    0.183,
+    0.034
+   ],
+   "minY": 1.145,
+   "maxY": 1.328,
+   "mat": "cloth"
+  },
+  {
+   "body": true,
+   "bone": "armL",
+   "geo": "BufferGeometry",
+   "tris": 44,
+   "vis": true,
+   "size": [
+    0.234,
+    0.439,
+    0.171
+   ],
+   "minY": 1.516,
+   "maxY": 1.955,
+   "mat": "cloth"
+  },
+  {
+   "body": true,
+   "bone": "elbowL",
+   "geo": "BufferGeometry",
+   "tris": 44,
+   "vis": true,
+   "size": [
+    0.16,
+    0.411,
+    0.237
+   ],
+   "minY": 1.137,
+   "maxY": 1.548,
+   "mat": "cloth"
+  },
+  {
+   "body": true,
+   "bone": "elbowL",
+   "geo": "SphereGeometry",
+   "tris": 80,
+   "vis": true,
+   "size": [
+    0.161,
+    0.16,
+    0.183
+   ],
+   "minY": 1.448,
+   "maxY": 1.608,
+   "mat": "cloth"
+  },
+  {
+   "body": true,
+   "bone": "elbowL",
+   "geo": "SphereGeometry",
+   "tris": 112,
+   "vis": true,
+   "size": [
+    0.168,
+    0.186,
+    0.184
+   ],
+   "minY": 1.045,
+   "maxY": 1.23,
+   "mat": "skin"
+  },
+  {
+   "body": true,
+   "bone": "elbowL",
+   "geo": "CapsuleGeometry",
+   "tris": 130,
+   "vis": true,
+   "size": [
+    0.034,
+    0.02,
+    0.048
+   ],
+   "minY": 1.107,
+   "maxY": 1.126,
+   "mat": "skin"
+  },
+  {
+   "body": true,
+   "bone": "elbowL",
+   "geo": "CapsuleGeometry",
+   "tris": 130,
+   "vis": true,
+   "size": [
+    0.034,
+    0.02,
+    0.048
+   ],
+   "minY": 1.102,
+   "maxY": 1.122,
+   "mat": "skin"
+  },
+  {
+   "body": true,
+   "bone": "elbowL",
+   "geo": "CapsuleGeometry",
+   "tris": 130,
+   "vis": true,
+   "size": [
+    0.034,
+    0.02,
+    0.048
+   ],
+   "minY": 1.098,
+   "maxY": 1.117,
+   "mat": "skin"
+  },
+  {
+   "body": true,
+   "bone": "elbowL",
+   "geo": "CapsuleGeometry",
+   "tris": 130,
+   "vis": true,
+   "size": [
+    0.04,
+    0.03,
+    0.04
+   ],
+   "minY": 1.123,
+   "maxY": 1.153,
+   "mat": "skin"
+  },
+  {
+   "body": false,
+   "bone": "elbowL",
+   "geo": "BufferGeometry",
+   "tris": 32,
+   "vis": true,
+   "size": [
+    0.277,
+    0.371,
+    0.335
+   ],
+   "minY": 1.194,
+   "maxY": 1.565,
+   "mat": "cloth"
+  },
+  {
+   "body": false,
+   "bone": "armL",
+   "geo": "LatheGeometry",
+   "tris": 48,
+   "vis": true,
+   "size": [
+    0.231,
+    0.158,
+    0.231
+   ],
+   "minY": 1.843,
+   "maxY": 2.001,
+   "mat": "metal"
+  },
+  {
+   "body": false,
+   "bone": "armL",
+   "geo": "BufferGeometry",
+   "tris": 32,
+   "vis": true,
+   "size": [
+    0.356,
+    0.505,
+    0.292
+   ],
+   "minY": 1.507,
+   "maxY": 2.012,
+   "mat": "cloth"
+  },
+  {
+   "body": true,
+   "bone": "armR",
+   "geo": "BufferGeometry",
+   "tris": 44,
+   "vis": true,
+   "size": [
+    0.254,
+    0.444,
+    0.181
+   ],
+   "minY": 1.524,
+   "maxY": 1.968,
+   "mat": "cloth"
+  },
+  {
+   "body": true,
+   "bone": "elbowR",
+   "geo": "BufferGeometry",
+   "tris": 44,
+   "vis": true,
+   "size": [
+    0.169,
+    0.412,
+    0.237
+   ],
+   "minY": 1.148,
+   "maxY": 1.56,
+   "mat": "cloth"
+  },
+  {
+   "body": true,
+   "bone": "elbowR",
+   "geo": "SphereGeometry",
+   "tris": 80,
+   "vis": true,
+   "size": [
+    0.168,
+    0.16,
+    0.188
+   ],
+   "minY": 1.461,
+   "maxY": 1.62,
+   "mat": "cloth"
+  },
+  {
+   "body": true,
+   "bone": "elbowR",
+   "geo": "SphereGeometry",
+   "tris": 112,
+   "vis": true,
+   "size": [
+    0.174,
+    0.186,
+    0.189
+   ],
+   "minY": 1.055,
+   "maxY": 1.241,
+   "mat": "skin"
+  },
+  {
+   "body": true,
+   "bone": "elbowR",
+   "geo": "CapsuleGeometry",
+   "tris": 130,
+   "vis": true,
+   "size": [
+    0.038,
+    0.022,
+    0.048
+   ],
+   "minY": 1.105,
+   "maxY": 1.127,
+   "mat": "skin"
+  },
+  {
+   "body": true,
+   "bone": "elbowR",
+   "geo": "CapsuleGeometry",
+   "tris": 130,
+   "vis": true,
+   "size": [
+    0.038,
+    0.022,
+    0.048
+   ],
+   "minY": 1.111,
+   "maxY": 1.132,
+   "mat": "skin"
+  },
+  {
+   "body": true,
+   "bone": "elbowR",
+   "geo": "CapsuleGeometry",
+   "tris": 130,
+   "vis": true,
+   "size": [
+    0.038,
+    0.022,
+    0.048
+   ],
+   "minY": 1.116,
+   "maxY": 1.138,
+   "mat": "skin"
+  },
+  {
+   "body": true,
+   "bone": "elbowR",
+   "geo": "CapsuleGeometry",
+   "tris": 130,
+   "vis": true,
+   "size": [
+    0.04,
+    0.03,
+    0.041
+   ],
+   "minY": 1.134,
+   "maxY": 1.164,
+   "mat": "skin"
+  },
+  {
+   "body": false,
+   "bone": "elbowR",
+   "geo": "BufferGeometry",
+   "tris": 32,
+   "vis": true,
+   "size": [
+    0.29,
+    0.371,
+    0.342
+   ],
+   "minY": 1.206,
+   "maxY": 1.576,
+   "mat": "cloth"
+  },
+  {
+   "body": false,
+   "bone": "armR",
+   "geo": "LatheGeometry",
+   "tris": 48,
+   "vis": true,
+   "size": [
+    0.245,
+    0.168,
+    0.239
+   ],
+   "minY": 1.848,
+   "maxY": 2.016,
+   "mat": "metal"
+  },
+  {
+   "body": false,
+   "bone": "armR",
+   "geo": "BufferGeometry",
+   "tris": 32,
+   "vis": true,
+   "size": [
+    0.383,
+    0.515,
+    0.307
+   ],
+   "minY": 1.513,
+   "maxY": 2.028,
+   "mat": "cloth"
+  },
+  {
+   "body": false,
+   "bone": "eyePivot",
+   "geo": "ExtrudeGeometry",
+   "tris": 60,
+   "vis": true,
+   "size": [
+    0.099,
+    0.114,
+    0.074
+   ],
+   "minY": 2.267,
+   "maxY": 2.381,
+   "mat": "MeshBasicMaterial"
+  },
+  {
+   "body": false,
+   "bone": "eyePivot",
+   "geo": "ExtrudeGeometry",
+   "tris": 44,
+   "vis": true,
+   "size": [
+    0.073,
+    0.066,
+    0.055
+   ],
+   "minY": 2.29,
+   "maxY": 2.357,
+   "mat": "MeshBasicMaterial"
+  },
+  {
+   "body": false,
+   "bone": "eyePivot",
+   "geo": "ExtrudeGeometry",
+   "tris": 28,
+   "vis": true,
+   "size": [
+    0.021,
+    0.019,
+    0.015
+   ],
+   "minY": 2.329,
+   "maxY": 2.347,
+   "mat": "MeshBasicMaterial"
+  },
+  {
+   "body": false,
+   "bone": "eyePivot",
+   "geo": "ExtrudeGeometry",
+   "tris": 60,
+   "vis": true,
+   "size": [
+    0.101,
+    0.114,
+    0.078
+   ],
+   "minY": 2.27,
+   "maxY": 2.384,
+   "mat": "MeshBasicMaterial"
+  },
+  {
+   "body": false,
+   "bone": "eyePivot",
+   "geo": "ExtrudeGeometry",
+   "tris": 44,
+   "vis": true,
+   "size": [
+    0.075,
+    0.067,
+    0.058
+   ],
+   "minY": 2.294,
+   "maxY": 2.36,
+   "mat": "MeshBasicMaterial"
+  },
+  {
+   "body": false,
+   "bone": "eyePivot",
+   "geo": "ExtrudeGeometry",
+   "tris": 28,
+   "vis": true,
+   "size": [
+    0.021,
+    0.019,
+    0.016
+   ],
+   "minY": 2.332,
+   "maxY": 2.351,
+   "mat": "MeshBasicMaterial"
+  },
+  {
+   "body": false,
+   "bone": "headLookPivot",
+   "geo": "BufferGeometry",
+   "tris": 1900,
+   "vis": true,
+   "size": [
+    0.569,
+    0.529,
+    0.53
+   ],
+   "minY": 2.044,
+   "maxY": 2.573,
+   "mat": "skin"
+  },
+  {
+   "body": false,
+   "bone": "head",
+   "geo": "ExtrudeGeometry",
+   "tris": 68,
+   "vis": true,
+   "size": [
+    0.067,
+    0.018,
+    0.011
+   ],
+   "minY": 2.183,
+   "maxY": 2.201,
+   "mat": "MeshBasicMaterial"
+  },
+  {
+   "body": false,
+   "bone": "headLookPivot",
+   "geo": "BufferGeometry",
+   "tris": 348,
+   "vis": true,
+   "size": [
+    0.515,
+    0.367,
+    0.503
+   ],
+   "minY": 2.219,
+   "maxY": 2.586,
+   "mat": "hair"
+  },
+  {
+   "body": false,
+   "bone": "headLookPivot",
+   "geo": "BufferGeometry",
+   "tris": 12,
+   "vis": true,
+   "size": [
+    0.054,
+    0.168,
+    0.068
+   ],
+   "minY": 2.218,
+   "maxY": 2.386,
+   "mat": "hair"
+  },
+  {
+   "body": false,
+   "bone": "headLookPivot",
+   "geo": "BufferGeometry",
+   "tris": 12,
+   "vis": true,
+   "size": [
+    0.053,
+    0.168,
+    0.068
+   ],
+   "minY": 2.225,
+   "maxY": 2.393,
+   "mat": "hair"
+  },
+  {
+   "body": false,
+   "bone": "headLookPivot",
+   "geo": "BufferGeometry",
+   "tris": 12,
+   "vis": true,
+   "size": [
+    0.079,
+    0.169,
+    0.145
+   ],
+   "minY": 2.212,
+   "maxY": 2.381,
+   "mat": "hair"
+  },
+  {
+   "body": false,
+   "bone": "headLookPivot",
+   "geo": "BufferGeometry",
+   "tris": 12,
+   "vis": true,
+   "size": [
+    0.076,
+    0.163,
+    0.135
+   ],
+   "minY": 2.214,
+   "maxY": 2.377,
+   "mat": "hair"
+  },
+  {
+   "body": false,
+   "bone": "headLookPivot",
+   "geo": "BufferGeometry",
+   "tris": 12,
+   "vis": true,
+   "size": [
+    0.071,
+    0.164,
+    0.13
+   ],
+   "minY": 2.215,
+   "maxY": 2.379,
+   "mat": "hair"
+  },
+  {
+   "body": false,
+   "bone": "headLookPivot",
+   "geo": "BufferGeometry",
+   "tris": 44,
+   "vis": true,
+   "size": [
+    0.6,
+    0.217,
+    0.6
+   ],
+   "minY": 2.405,
+   "maxY": 2.623,
+   "mat": "hat"
+  },
+  {
+   "body": false,
+   "bone": "headLookPivot",
+   "geo": "BufferGeometry",
+   "tris": 20,
+   "vis": true,
+   "size": [
+    0.319,
+    0.019,
+    0.107
+   ],
+   "minY": 2.409,
+   "maxY": 2.429,
+   "mat": "hat"
+  },
+  {
+   "body": false,
+   "bone": "headLookPivot",
+   "geo": "BufferGeometry",
+   "tris": 20,
+   "vis": true,
+   "size": [
+    0.108,
+    0.085,
+    0.108
+   ],
+   "minY": 2.574,
+   "maxY": 2.659,
+   "mat": "hat"
+  },
+  {
+   "body": false,
+   "bone": "headLookPivot",
+   "geo": "BufferGeometry",
+   "tris": 20,
+   "vis": true,
+   "size": [
+    0.108,
+    0.085,
+    0.108
+   ],
+   "minY": 2.578,
+   "maxY": 2.662,
+   "mat": "hat"
+  },
+  {
+   "body": false,
+   "bone": "-",
+   "geo": "RingGeometry",
+   "tris": 40,
+   "vis": true,
+   "size": [
+    0.84,
+    0,
+    0.84
+   ],
+   "minY": 0.181,
+   "maxY": 0.181,
+   "mat": "MeshBasicMaterial"
+  }
+ ],
+ "bodyTris": 2092,
+ "clothTris": 3860,
+ "groundY": 0.021
+}

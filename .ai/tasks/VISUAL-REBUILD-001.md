@@ -1,6 +1,6 @@
 # VISUAL-REBUILD-001
 
-Status: IN_PROGRESS（Phase 1・2 = DONE、PR #156 merged。Phase 3 VR-1 = PR（Human の承認待ち。マージは Human）。VR-2 以降 = 計画済み、未着手）
+Status: IN_PROGRESS（Phase 1・2 = DONE、PR #156 merged。Phase 3 VR-1 = DONE、PR #157 merged（2026-12-04）。VR-2 = 調査・設計済み、Human の承認待ち（実装は未着手）。VR-3 以降 = 計画済み、未着手）
 
 Design: .ai/design/VISUAL-DIRECTION-002.md
 Analysis: .ai/reports/VISUAL-REBUILD-001-P1-analysis.md
@@ -220,6 +220,8 @@ Decision: .ai/decisions/DEC-047-visual-direction-002.md、.ai/decisions/DEC-048-
 ### Status History（VR-1）
 - 2026-12-03 実装・撮影・計測（Orchestrator / Implementer / Tester）
 - 2026-12-03 Review Round 1: PASS（非 blocking 9 件を反映）→ PR #157（Human の承認待ち。マージは Human）
+- 2026-12-03 Human が iPhone 実機（844×390）で確認、問題なし。Human の依頼「VR-1完了処理・VR-2先行準備」で CI 成功後の squash merge を承認
+- 2026-12-04 CI 成功（`96afbe3`: build・Test ワークフロー E2E 481 件、3.4 時間）。Reviewer の PASS（`eb3fafb`）後の差分は記録 2 行だけ → PR #157 を squash merge（`77c0d9f`）
 
 ### Autonomy Metrics（VR-1）
 - Human Escalation Count: 0
@@ -227,3 +229,50 @@ Decision: .ai/decisions/DEC-047-visual-direction-002.md、.ai/decisions/DEC-048-
 - Auto Fix Count: 1（Review の非 blocking の反映）
 - Reviewer Round Count: 1
 - Test Retry Count: 0
+
+---
+
+## VR-2 Body Shape & Motion Redesign（Phase 3、2026-12-03 調査・設計）
+
+Design: `.ai/design/VR-2-body-shape-design.md`（第 1 部 体型: 調査・目標の体型・骨格とウェイト・衣装・互換・テスト・撮影・性能 / 第 2 部 モーション: 計測・問題の分類・原因と対策・歩行・攻撃・回避・被弾・評価 / PR の分け方・Human の判断事項）
+Baseline: `.ai/reports/VISUAL-REBUILD-001-assets/vr2-baseline-*`（素体 / 着衣 × 4 方向、動きの代表の姿勢、部品ごとの計測）・`vr2-before-*.mp4`（改修前の動画 5 場面、足の接地のデバッグ表示つき）・`vr2-before-foot.json`（足の裏の毎フレームの位置）
+
+### Approval
+- [x] Approved（設計方針）— **DEC-049**（2026-12-04）: H-1 = 現状維持、H-2〜H-5 = A。追加の品質条件 Q-1〜Q-3
+- [ ] 実装の開始条件: **設計書の 2 回目の独立レビューで PASS**（未実施。Reviewer の利用上限が 12/6 09:00 UTC に戻ってから）
+- 受け入れ条件（DEC-049、各 PR 共通）:
+  - Q-1 体型: 断面の数だけでなく、肩・胸・腰・骨盤・太腿の立体的なつながりを改善。5 頭身の可愛さと職業ごとのシルエットを保つ
+  - Q-2 滑り: 前進・後退・方向転換・攻撃を**個別に**計測し、どの動作も悪化しない（平均で判断しない）
+  - Q-3 動作: **動画で判断**。滑りの数値に加え、歩幅・重心・腰の動き・攻撃の勢い・動作間のつながりが自然で魅力的であることが必須
+  - 各 PR で動画・計測結果・変更前後の比較を提示し、独立 Reviewer の PASS を得る。最初の PR は VR-2a（体の形、部品は硬いまま）に限定。6 本の PR を分ける。`main` へのマージは Human
+- Approval type: Human の依頼「VISUAL-REBUILD-001 VR-1完了処理・VR-2先行準備」（2026-12-03）§3 は**調査と設計まで**。実装は §4「設計資料を Human に提示し、承認を得てから」。「VR-2追加要件：全身アクション・モーション再設計」（同日）でモーションが VR-2 に入った
+- Escalation Check: E-9（DEC-040 の「大規模なリグの変更は設計案から」= H-2・H-5）、E-2（DEC-035 E-2 = A の衣装 = H-3、戦騎士の承認済みの外見と DEC-046 = H-4）。H-1（肩幅）は推奨 A が承認済みの範囲を守るだけなので Agent が A で進め、B を望む場合だけ回答
+- Scope（承認された場合）: 剣士（H-4 = A なら戦騎士も）。骨の長さ・ピボット・CLIPS の値・判定・ダメージの時間・操作・バランス・顔・頭・衣装のデザインは変えない。影の旅人・他の職・敵は対象外
+- Persistence: 調査・設計の文書は VR-1 のマージ後の `main` から作り直したブランチへ（VR-1 の PR に混ぜない）
+
+### Work Items（予定）
+
+| Work Item | 内容 | Status |
+|---|---|---|
+| VR-2a | 剣士の体の断面と関節（12〜16 点・6〜9 段、首・肩・胸郭・腰・骨盤・四肢、手・足の形）。硬い部品のまま。膝・肘の球は曲げの撮影で確かめてから外す | PLANNED（Human 承認待ち） |
+| VR-2m1 | 歩行・走行の接地（距離で進む立脚 / 遊脚、接地中の足の固定は届く範囲だけ、骨盤の運動、加減速、停止、向きと進む向き）。足の接地のデバッグ表示 | PLANNED（H-5 = A の場合。B なら同期だけ） |
+| VR-2b | 連続した体とスキニング（今のピボット + `chest` を骨に。輪郭線・X 線・影の殻の対応） | PLANNED（H-2 = A の場合） |
+| VR-2m2 | 攻撃の全身の連鎖と遷移（踏み込みを足の運びに、骨盤 → 胸 → 肩 → 腕 → 武器の時間差と慣性、攻撃中の移動の下半身、慣性の補間）。判定・時間は不変 | PLANNED |
+| VR-2c | 衣装の追従（断面を体 + ゆとりから、パンツ・袖のスキニング） | PLANNED（H-3 = A の場合） |
+| VR-2m3 | 回避・被弾・全動作の通しの確認と調整（動画 8 項目、独立 Reviewer の動きの評価） | PLANNED |
+
+### Agent Decisions（VR-2 設計）
+- **AD-14 骨の長さとピボットは変えず、太さ・断面・関節のつながり・衣装の追従で体型を作り直す**。調査で、長さ（頭身・股下・腕）は基準どおりで、問題は棒の人形の断面・骨盤の板・関節の球・衣装が体に沿わないことと分かったため。CLIPS・判定・STANCE・接地の IK を守れる
+- **AD-15（H-2 = A の場合）スキニングは今の `Object3D` の階層（root・`waist`・脚・腕）と、新設の回転しない `chest` を骨にする**（three r154 で動作を確認。`chest` は呼吸・回避の拡大縮小を胴だけに掛けるため）。骨を作り直す R-C は採らない（クリップの書き直し、CHARACTER-BODY-001 2-E）
+- **AD-16 手は大きさ・位置を保ち、指のカプセル 4 本を 1 メッシュの握りの手へ**（遠目で指は見えず、両手で 1,040 三角形 = 素体の約半分）
+- **AD-17 PR は VR-2a → 2m1 → 2b → 2m2 → 2c → 2m3 に分ける**（原因の切り分けと Human の確認のため。最重要の滑りを早く直し、攻撃の連鎖は `chest` の後）
+- **AD-18 コートの裾の二次動作は VR-5**（VR-2 に入れない）。腰・胴・脚の連動は、追加要件（2026-12-03）で VR-2（VR-2m2）に入れる（当初の「VR-5」を改める）
+- **AD-19 歩行の位相は距離で進め、接地中の足の固定は届く範囲の内だけ（超える前に離す）**。IK で体を引っ張らない（依頼の禁止事項）
+- **AD-20 判定・ダメージの時間に関わる値（クリップの時刻・`dur`・`clipFracAt`・踏み込み・移動の速さ）は読むだけ**。全身の連鎖は見た目の姿勢の層で足す
+- **AD-21 モーションの品質は動画と滑りの計測で判断する**（静止画で PASS にしない。改修前の動画と同じ場面・入力・フレーム数で比べる）
+
+### Status History（VR-2）
+- 2026-12-03 調査・撮影（基準）・設計（Orchestrator / Analyzer / Planner）。独立 Reviewer の設計レビュー 1 回目 CHANGES_REQUIRED（B-1〜B-4・N-1〜N-10）→ 反映
+- 2026-12-04 Human が設計方針を承認（DEC-049: H-1 = 現状維持、H-2〜H-5 = A、品質条件 Q-1〜Q-3）。実装は 2 回目の独立レビューの PASS の後
+- 2026-12-04 設計レビュー 2 回目は、Reviewer の利用上限（12/6 09:00 UTC まで）で未実施。実装前（Human の承認の後）に行う
+- 2026-12-03 追加要件（全身のアクション・モーション）: 実際のゲームの固定 60fps の計測と改修前の動画。接地中の足の滑りは体の速さの 101〜117%（攻撃の最大 25〜32 m/s）。問題の分類 P-1〜P-9 と原因と対策の表を設計書の第 2 部へ。実装は未着手（Human の承認待ち）
