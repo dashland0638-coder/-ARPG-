@@ -54,10 +54,8 @@
       worldFx.mist = makeGroundMist(atm.mist, 36);
       scene.add(worldFx.mist);
     }
-    if(!contactShadowMesh){
-      contactShadowMesh = makeContactShadows();
-      scene.add(contactShadowMesh);
-    }
+    if(!contactShadowMesh) contactShadowMesh = makeContactShadows();
+    if(contactShadowMesh.parent !== scene) scene.add(contactShadowMesh);   // 前の buildWorld が失敗して外されていても戻す
     contactShadowMesh.material.uniforms.uStrength.value = atm.contact ? atm.contact.strength : 0.5;
     applyAtmosphereSun(atm);
     buildLocationShafts(key);
@@ -183,7 +181,7 @@
       setContactShadow(mesh, n++, state.pos.x, floorY, state.pos.z, 0.62 * (0.6 + 0.4 * k), 0.95 * k);
       if(guestCompanion && guestCompanion.group && guestCompanion.group.visible){
         const g = guestCompanion.group.position;
-        setContactShadow(mesh, n++, g.x, g.y, g.z, 0.6, 0.9);
+        setContactShadow(mesh, n++, g.x, allyFloorY(guestCompanion.pos), g.z, 0.6, 0.9);   // 見た目の上下の揺れでなく床に置く
       }
       for(let i=0;i<enemies.length && n < CONTACT_MAX;i++){
         const e = enemies[i];

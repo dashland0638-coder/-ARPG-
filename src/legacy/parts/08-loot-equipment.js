@@ -1100,7 +1100,10 @@
     const A = gc.anim, P = gc.fig.parts, g = gc.group;
     const d = Math.max(1e-4, dt || 0.016);
     // 歩く速さ(見た目の位置の差から)
-    const sp = Math.hypot(g.position.x - A.lastX, g.position.z - A.lastZ) / d;
+    let sp = Math.hypot(g.position.x - A.lastX, g.position.z - A.lastZ) / d;
+    // 最初のフレーム・瞬間移動(呼び寄せ・待機地点への移動)は歩きではないので、速さ 0・向きはそのまま合わせる
+    const jumped = !A.init || sp > 20;
+    if(jumped){ sp = 0; A.yaw = g.rotation.y; A.init = true; }
     A.lastX = g.position.x; A.lastZ = g.position.z;
     A.speed += (Math.min(9, sp) - A.speed) * Math.min(1, d * 10);
     const moving = A.speed > 0.35;
@@ -1436,7 +1439,10 @@
     }
     if(guestCompanion){
       scene.remove(guestCompanion.group);
-      if(guestCompanion.fig) disposePlayerPartTree(guestCompanion.group, guestCompanion.fig.parts);   // 本物の組み立ての姿(GAME-VISUAL-REBUILD-001)
+      if(guestCompanion.fig){   // 本物の組み立ての姿(GAME-VISUAL-REBUILD-001)。roleMats は disposePlayerPartTree が残す(武器の掛け替え用)ので、ここで捨てる
+        disposePlayerPartTree(guestCompanion.group, guestCompanion.fig.parts);
+        Object.values(guestCompanion.fig.parts.roleMats || {}).forEach(m => m && m.dispose && m.dispose());
+      }
       guestCompanion = null;
     }
     if(state.guestClassKey && CLASSES[state.guestClassKey]){
