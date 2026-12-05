@@ -620,14 +620,55 @@
   function makeVr2BodyLoft(part, opts){
     return makeLoft({ sections: vr2Sections(part, opts), closedTop:true, closedBottom:true });
   }
+  /* CHARACTER-REBUILD-001 W6(DEC-050): プレイヤー 8 職の衣装は、体(VR-2a)と同じ丸い断面で作る。
+     6 点の角を切った四角(makeBodyProfile)の衣装は、丸くなった体の上で箱に見えていた。
+     ・断面: 12 点の超楕円(指数 GARMENT_ROUND_P)。左右の幅・前後の奥行きは同じ値で、6 点の角(0.6 hw, hd)の
+       ほぼ外を通る(体が衣装の外へ出ない)。斜めの面はわずかに膨らむ = 布の厚み
+     ・段: 指定の段の間に 1 段ずつ、隣の段を通る曲線(Catmull-Rom)で補った段を入れる(裾・袖の折れ線を曲線に)
+     buildPlayer / applyJobPromotionVisual が、影の旅人以外のプレイヤーを作る間だけ withRoundGarments で有効にする
+     (敵・NPC・影の旅人の衣装は今のまま) */
+  const GARMENT_ROUND_P = 3.6, GARMENT_ROUND_N = 12;
+  let garmentRound = false;
+  function withRoundGarments(on, fn){
+    const prev = garmentRound; garmentRound = !!on;
+    try { return fn(); } finally { garmentRound = prev; }
+  }
+  function garmentRingsSmooth(rings){
+    if(rings.length < 3) return rings;
+    const out = [];
+    const cr = (p0, p1, p2, p3, t) => {
+      const t2 = t*t, t3 = t2*t;
+      return 0.5*((2*p1) + (-p0 + p2)*t + (2*p0 - 5*p1 + 4*p2 - p3)*t2 + (-p0 + 3*p1 - 3*p2 + p3)*t3);
+    };
+    const keys = ['y', 'hw', 'hd', 'dx', 'dz'];
+    for(let i = 0; i < rings.length - 1; i++){
+      const r0 = rings[Math.max(0, i - 1)], r1 = rings[i], r2 = rings[i + 1], r3 = rings[Math.min(rings.length - 1, i + 2)];
+      out.push(r1);
+      const m = {};
+      keys.forEach(k => { m[k] = cr(r0[k] || 0, r1[k] || 0, r2[k] || 0, r3[k] || 0, 0.5); });
+      // 補った段は隣の 2 段の間に収める(曲線が行き過ぎて、細い所で体へ食い込む・太い所で張り出すのを防ぐ)
+      ['hw', 'hd'].forEach(k => {
+        const lo = Math.min(r1[k], r2[k]), hi = Math.max(r1[k], r2[k]);
+        m[k] = Math.max(lo, Math.min(hi * 1.04, m[k]));
+      });
+      m.y = 0.5 * (r1.y + r2.y);
+      out.push(m);
+    }
+    out.push(rings[rings.length - 1]);
+    return out;
+  }
   function makeGarmentLoft(rings, opts){
     const o = Object.assign({ closedTop:false, closedBottom:true }, opts || {});
-    const sections = rings.map(r => ({
+    const round = garmentRound;
+    const src = round ? garmentRingsSmooth(rings) : rings;
+    const sections = src.map(r => ({
       y: r.y,
-      points: makeBodyProfile(r.hw, r.hd).map(([x, z]) => [x + (r.dx || 0), z + (r.dz || 0)]),
+      points: (round ? roundSection(r.hw, r.hd, { n:GARMENT_ROUND_N, p:GARMENT_ROUND_P }) : makeBodyProfile(r.hw, r.hd))
+        .map(([x, z]) => [x + (r.dx || 0), z + (r.dz || 0)]),
     }));
     const geo = makeLoft({ sections, closedTop:o.closedTop, closedBottom:o.closedBottom });
     geo.userData.garment = true;   // 衣服の構築数の確認用(HDR-T4-14、motionBodySnapshot の cloth)
+    if(round) geo.userData.garmentRound = true;
     return geo;
   }
 
@@ -639,12 +680,20 @@
      戻るので、外周・内周とも面の向きが外(布の表面)を向く。上下は塞がない */
   const OPEN_GARMENT_SEGMENTS = 10;
   function makeOpenGarmentLoft(rings){
-    const sections = rings.map(r => {
+    // W6: プレイヤー(影の旅人以外)は分割を増やし、段の間を曲線で補う(makeGarmentLoft と同じ)
+    const segs = garmentRound ? 18 : OPEN_GARMENT_SEGMENTS;
+    const src = garmentRound ? garmentRingsSmooth(rings.map(r => Object.assign({}, r))).map((r, i, arr) => {
+      // 補った段の開口・厚みは隣の段の平均
+      if(r.open !== undefined) return r;
+      const a = arr[i - 1], b = arr[i + 1];
+      return Object.assign(r, { open: 0.5*(a.open + b.open), t: 0.5*(a.t + b.t) });
+    }) : rings;
+    const sections = src.map(r => {
       const a0 = Math.asin(Math.min(0.95, r.open / r.hw));
       const outer = [], inner = [];
-      for(let i=0;i<=OPEN_GARMENT_SEGMENTS;i++){
+      for(let i=0;i<=segs;i++){
         // 角度は前(+z)から測る。左前(2π - a0)から後ろを回って右前(a0)へ
-        const th = (Math.PI*2 - a0) - (Math.PI*2 - 2*a0)*i/OPEN_GARMENT_SEGMENTS;
+        const th = (Math.PI*2 - a0) - (Math.PI*2 - 2*a0)*i/segs;
         outer.push([r.hw*Math.sin(th), r.hd*Math.cos(th)]);
         inner.push([(r.hw - r.t)*Math.sin(th), (r.hd - r.t)*Math.cos(th)]);
       }
@@ -2343,6 +2392,61 @@
       sections.push({ y: yLocal + (isTop ? o.height*HAIR_TOP_LIFT : 0), points: pts });
     });
     return makeLoft({ sections, closedTop:true, closedBottom:true });
+  }
+
+  /* CHARACTER-REBUILD-001 W5: 同じ親の下のメッシュ(同じ Material)の形を 1 つにまとめる(各メッシュの position・rotation・
+     scale を頂点へ焼き込む)。面ごとの法線(房の角を残す)。描画の数を減らすためだけで、見た目は元と同じ */
+  function mergeMeshGeometries(meshes){
+    const pos = [];
+    meshes.forEach(m => {
+      m.updateMatrix();
+      let g = m.geometry.clone().applyMatrix4(m.matrix);
+      if(g.index) g = g.toNonIndexed();
+      const a = g.attributes.position;
+      for(let i = 0; i < a.count; i++) pos.push(a.getX(i), a.getY(i), a.getZ(i));
+      g.dispose();
+    });
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  /* CHARACTER-REBUILD-001 W5: 髪の殻(makeCharacterHairShell の Loft、輪ごとに同じ y)の、高さ y・左右 x での後ろの面の z
+     (殻のローカル座標。最も後ろ = 最も小さい z)。輪の後ろ半分の辺と x の縦線の交点を取り、輪の間は y で補間する。
+     y が殻の下端より下・上端より上なら端の輪の値。x が殻の幅の外なら null。後頭部の束を殻の面の上に置くために使う */
+  function hairShellBackZ(geo, x, y){
+    const pos = geo.attributes.position;
+    const rings = new Map();
+    for(let i = 0; i < pos.count; i++){
+      const ry = Math.round(pos.getY(i) * 1e5) / 1e5;
+      if(!rings.has(ry)) rings.set(ry, []);
+      rings.get(ry).push([pos.getX(i), pos.getZ(i)]);
+    }
+    const zAt = pts => {
+      let best = null, n = pts.length;
+      for(let i = 0; i < n; i++){
+        const a = pts[i], b = pts[(i + 1) % n];
+        if((a[0] - x) * (b[0] - x) > 0 || a[0] === b[0]) continue;
+        const t = (x - a[0]) / (b[0] - a[0]);
+        const z = a[1] + (b[1] - a[1]) * t;
+        if(best === null || z < best) best = z;
+      }
+      return best;
+    };
+    const ys = [...rings.keys()].filter(ry => rings.get(ry).length >= 6).sort((p, q) => p - q);
+    if(!ys.length) return null;
+    if(y <= ys[0]) return zAt(rings.get(ys[0]));
+    if(y >= ys[ys.length - 1]) return zAt(rings.get(ys[ys.length - 1]));
+    for(let k = 0; k < ys.length - 1; k++){
+      if(y >= ys[k] && y <= ys[k + 1]){
+        const t = (y - ys[k]) / (ys[k + 1] - ys[k]);
+        const a = zAt(rings.get(ys[k])), b = zAt(rings.get(ys[k + 1]));
+        if(a === null || b === null) return null;
+        return a * (1 - t) + b * t;
+      }
+    }
+    return null;
   }
 
   /* Bangs(前髪束): 「トゲ」に見えるConeGeometry(円形断面・軸上の1点へ

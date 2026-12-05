@@ -15,7 +15,7 @@ const standardFrag = THREE.ShaderLib.standard.fragmentShader;
 test('three の MeshStandardMaterial の fragmentShader へ差し込める(最後の段・光の段・uniform)', () => {
   const fs = injectCharacterShading(standardFrag);
   assert.ok(fs, '差し込めた');
-  const decl = { csHueKeep:'float', csLift:'float', csSss:'vec3', csSheen:'vec3', csSheenPow:'float', csEnvTint:'float' };
+  const decl = { csHueKeep:'float', csLift:'float', csSss:'vec3', csSheen:'vec3', csSheenPow:'float', csEnvTint:'float', csBand:'vec3', csBandRange:'vec3' };
   for (const [u, t] of Object.entries(decl)) {
     assert.ok(fs.includes(`uniform ${t} ${u};`), `uniform ${t} ${u} の宣言がある`);
   }
@@ -89,4 +89,17 @@ test('VR-1 の質感表: 対象は 8 職の行(影の旅人は対象外)。布�
   assert.ok(F.leather.roughness > F.metal.roughness, '革はプラスチック・金属ほど艶を出さない');
   assert.ok(F.metal.roughness >= 0.25, '金属は鏡面にしない');
   for (const k of Object.keys(F)) assert.ok(CHARACTER_SHADING[F[k].shade], `${k} の shade は表にある`);
+});
+
+test('W5: 髪だけ上面の光沢の帯(エンジェルリング)を持つ。他の役割は帯 0(元の見え方)', () => {
+  const m = attachCharacterShading(new THREE.MeshStandardMaterial(), v3);
+  setCharacterShading(m, 'hair');
+  const u = m.userData.csUniforms;
+  assert.ok(u.csBand.value.x > 0 && u.csBandRange.value.x < u.csBandRange.value.y && u.csBandRange.value.y <= 1);
+  for (const role of Object.keys(CHARACTER_SHADING).filter(r => r !== 'hair')) {
+    setCharacterShading(m, role);
+    assert.equal(u.csBand.value.x + u.csBand.value.y + u.csBand.value.z, 0, role);
+  }
+  const fs = injectCharacterShading(standardFrag);
+  assert.ok(fs.includes('viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 )'), '帯はワールドの上に対する面の向きで決める(カメラが回っても頭の上面に残る)');
 });

@@ -9,6 +9,9 @@
    ・sss      : 明暗の境目(中間の明るさ)に暖かい色を足す(肌の柔らかさ。擬似的な表面下散乱)
    ・sheen    : 視線に対して斜めの面の縁に柔らかい光(布の毛羽・毛皮・髪の光沢)
    ・envTint  : 映り込み(envMap)を半球光の空の色で染め、明るさも合わせる(金属が夜に光らない)
+   ・band     : 髪の上面の柔らかい光沢の帯(エンジェルリング。CHARACTER-REBUILD-001 W5)。面の向きがワールドの上から
+                斜め上(法線の上向きの成分 bandLo〜bandHi)の所に、素材の色に依らない明るさで足す。暗い髪色が
+                背面から黒い穴(一色の塊)に見えるのを防ぐ。光の明るさに合わせて弱める(暗所で光らない)
    THREE に依存しない(色は [r,g,b] の線形値)。unit テストで差し込みを確かめる */
 
 export const CHARACTER_SHADING_KEY = 'vr1-character-shading';
@@ -24,7 +27,10 @@ export const CHARACTER_SHADING = {
   fur:     { hueKeep: 0.30, lift: 0.030, sss: [0.06, 0.04, 0.02], sheen: [0.26, 0.24, 0.21], sheenPow: 1.6, envTint: 0 },
   leather: { hueKeep: 0.20, lift: 0.012, sss: [0, 0, 0],          sheen: [0.03, 0.025, 0.02], sheenPow: 4.0, envTint: 0 },
   metal:   { hueKeep: 0.10, lift: 0.010, sss: [0, 0, 0],          sheen: [0, 0, 0],          sheenPow: 3,   envTint: 2.4 },
-  hair:    { hueKeep: 0.20, lift: 0.016, sss: [0, 0, 0],          sheen: [0.26, 0.26, 0.32], sheenPow: 0.7, envTint: 0 },
+  // 髪: 縁の光(sheen)を広く強くすると、凸の後頭部の中央だけが暗く残り「穴」に見えた(W5)。縁は細く弱く、
+  // 光沢の帯は帽子の下から見える後頭部(法線が水平〜斜め上)にも掛かる範囲にする
+  hair:    { hueKeep: 0.20, lift: 0.016, sss: [0, 0, 0],          sheen: [0.12, 0.12, 0.14], sheenPow: 2.2, envTint: 0,
+             band: [0.075, 0.070, 0.068], bandLo: -0.30, bandHi: 0.70 },
 };
 
 const FRAG_HEAD = [
@@ -34,6 +40,8 @@ const FRAG_HEAD = [
   'uniform vec3 csSheen;',
   'uniform float csSheenPow;',
   'uniform float csEnvTint;',
+  'uniform vec3 csBand;',
+  'uniform vec3 csBandRange;',
 ].join('\n');
 
 // 間接光の映り込みを、半球光の空の色(色 × 強さ)で染める。半球光が無い場面では弱めるだけ
@@ -59,6 +67,13 @@ const FRAG_TAIL = [
   '  vec3 csV = normalize( vViewPosition );',
   '  float csFres = pow( 1.0 - clamp( abs( dot( csN, csV ) ), 0.0, 1.0 ), csSheenPow );',
   '  outgoingLight += csSheen * csFres * ( 0.3 + csLum );',
+  '  if ( csBand.r + csBand.g + csBand.b > 0.0 ) {',
+  '    vec3 csUp = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz );',
+  '    float csNy = dot( csN, csUp );',
+  '    float csMidB = 0.5 * ( csBandRange.x + csBandRange.y );',
+  '    float csB = smoothstep( csBandRange.x, csMidB, csNy ) * ( 1.0 - smoothstep( csMidB, csBandRange.y, csNy ) );',
+  '    outgoingLight += csBand * csB * clamp( 0.25 + csLum * 6.0, 0.0, 1.0 );',
+  '  }',
   '}',
 ].join('\n');
 
@@ -81,6 +96,7 @@ export function attachCharacterShading(mat, makeVec3){
   const u = {
     csHueKeep: { value: 0 }, csLift: { value: 0 }, csSss: { value: makeVec3(0, 0, 0) },
     csSheen: { value: makeVec3(0, 0, 0) }, csSheenPow: { value: 3 }, csEnvTint: { value: 0 },
+    csBand: { value: makeVec3(0, 0, 0) }, csBandRange: { value: makeVec3(0.3, 0.8, 0) },
   };
   Object.defineProperty(mat.userData, 'csUniforms', { value: u, enumerable: false, configurable: true });
   mat.onBeforeCompile = (shader) => {
@@ -105,6 +121,9 @@ export function setCharacterShading(mat, role){
   u.csSheen.value.set(p.sheen[0], p.sheen[1], p.sheen[2]);
   u.csSheenPow.value = p.sheenPow;
   u.csEnvTint.value = p.envTint;
+  const bd = p.band || [0, 0, 0];
+  u.csBand.value.set(bd[0], bd[1], bd[2]);
+  u.csBandRange.value.set(p.bandLo ?? 0.3, p.bandHi ?? 0.8, 0);
   mat.userData.csRole = role;
   return true;
 }

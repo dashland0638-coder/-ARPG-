@@ -594,7 +594,11 @@
     return Math.max(aHalfWidth, bHalfWidth) * JOINT_CAP_K;
   }
 
+  /* CHARACTER-REBUILD-001 W6: 影の旅人以外のプレイヤーの衣装は丸い断面(makeGarmentLoft、05-rendering-rig.js) */
   function buildPlayer(classDef, gender){
+    return withRoundGarments(classDef && classDef.charKey !== 'wanderer', () => buildPlayerParts(classDef, gender));
+  }
+  function buildPlayerParts(classDef, gender){
     const group = new THREE.Group();
     const isFemale = gender === 'female';   // 髪色など見た目の既存用途だけ(体格は BUILD)
     // CHARACTER-VIS-001 T-2: 体格はキャラクター系列ごとの固定 BUILD。上位職は
@@ -672,6 +676,8 @@
     const subMat = applyBump(new THREE.MeshStandardMaterial({
       map: makeLeatherTexture(hexStr(pal.sub), 2, 2), ...PLAYER_FINISH.cloth}));
     const subMatFlat = subMat.clone(); subMatFlat.flatShading = true;
+    // W6: 丸い断面の衣装は滑らかな陰影で(面の角を見せない)。箱の部品は面ごとの法線なので見え方は変わらない
+    if(vr1Build){ clothMatFlat.flatShading = false; trimMatFlat.flatShading = false; subMatFlat.flatShading = false; }
     const layerMat = new THREE.MeshStandardMaterial({color:pal.layer, ...PLAYER_FINISH.layer});
     const hatMat = new THREE.MeshStandardMaterial({color:pal.hat, ...PLAYER_FINISH.hat, side:THREE.DoubleSide});
     // Archmage昇格時の色差し替え(clothMat/trimMat)は.clone()で複製した
@@ -1268,7 +1274,10 @@
        Hair Shellが覆う範囲より下(生え際〜うなじ)に移し、頭の実際の
        後頭部点(backZ / backHalfWidth)から BACK_OUT_MUL 倍だけ外側に
        置く。後頭部も上ほど深いテーパーに合わせて傾きを実寸から計算。 */
-    const BACK_ROOT_YFRAC = 0.62, BACK_TIP_YFRAC = 0.34, BACK_OUT_MUL = 1.08;
+    /* CHARACTER-REBUILD-001 W5(VISUAL-DIRECTION-002 §3-3): 8 職は、うなじの毛先を少し下(0.34 → 0.27)まで伸ばし、
+       束を 5 本(中央・左右・その間)の太い束にする。帽子の下から見える後頭部が、1 色の殻の面だけで黒い塊に
+       見えていた ―― 束の間の影と毛先のぎざぎざで、髪の流れ(後頭部 → うなじ)が読めるようにする */
+    const BACK_ROOT_YFRAC = 0.62, BACK_TIP_YFRAC = softHead ? 0.27 : 0.34, BACK_OUT_MUL = 1.08;
     const bRootOut = headOut(BACK_ROOT_YFRAC), bTipOut = headOut(BACK_TIP_YFRAC);
     const backLenFull = bRootOut.y - bTipOut.y;
     const backRootZ = bRootOut.backZ*BACK_OUT_MUL, backTipZ = bTipOut.backZ*BACK_OUT_MUL;
@@ -1284,26 +1293,68 @@
     // b.xMulの符号をそのまま使うため中央は回転0のまま)。
     const BACK_HAIR_SPLAY = 0.16;   // ラジアン(約9°)、翼のように大きく開かない程度
     const backHairMeshes = [];
-    [
+    (softHead ? [
+      { xMul: 0.00, rootR:headR*0.230, tipR:headR*0.095, tipDrop:0.00 },
+      { xMul:-0.50, rootR:headR*0.215, tipR:headR*0.090, tipDrop:0.04 },
+      { xMul: 0.50, rootR:headR*0.215, tipR:headR*0.090, tipDrop:0.04 },
+      { xMul:-0.95, rootR:headR*0.190, tipR:headR*0.080, tipDrop:0.10 },
+      { xMul: 0.95, rootR:headR*0.190, tipR:headR*0.080, tipDrop:0.10 },
+    ] : [
       { xMul: 0.00, rootR:headR*0.185, tipR:headR*0.090 },
       { xMul:-1.00, rootR:headR*0.150, tipR:headR*0.072 },
       { xMul: 1.00, rootR:headR*0.150, tipR:headR*0.072 },
-    ].forEach(b=>{
-      const angle = Math.atan2(b.xMul*bTipOut.backHalfWidth, backTipZ);
+    ]).forEach(b=>{
+      // W5: 8 職の束は髪の殻の幅(頭の幅 × 0.58)に広げて並べる(旧の backHalfWidth は 4.5 cm で、5 本が中央に重なった)
+      const bx = softHead ? b.xMul*headR*0.58 : b.xMul*bTipOut.backHalfWidth;
+      const angle = Math.atan2(bx, backTipZ);
       // root(生え際下)がHeadwear Coverageの内側にある場合、Strandが
       // 伸びる方向(root→tip)に沿ってHEADWEARから抜け出す境界を探す
       const exit = findCoverageExitAlongStrand(hairCoverageKey, HEAD_DIMS, angle, bTipOut.y, bRootOut.y);
       if(exit.covered) return;   // Back Hair全体がHeadwearの内側 ―― 生成しない
-      const backLen = exit.y - bTipOut.y;
-      const backHair = new THREE.Mesh(
-        makeHairBang({rootR:b.rootR, tipR:b.tipR, length:backLen}), hairMat);
-      backHair.position.set(b.xMul*bTipOut.backHalfWidth, head.position.y + bTipOut.y,
-                            backTipZ + HEAD_BACK_Z);
-      backHair.rotation.set(backTilt, b.xMul*BACK_HAIR_SPLAY, 0);
+      const tipY = bTipOut.y + (b.tipDrop || 0)*headR;   // W5: 外側の束ほど毛先が上(うなじの中央が最も長い)
+      const backLen = exit.y - tipY;
+      if(backLen <= headR*0.04) return;
+      let backHair;
+      if(softHead){
+        /* W5: 束は髪の殻の後ろの面の上に置く(頭の輪郭 × 倍率で置くと、殻(後頭部ほど頭より大きく外へ出る)の内側に
+           埋もれ、うなじの下に毛先が数 mm 見えるだけだった)。付け根・毛先の z = その高さの殻の後ろの面から、
+           束の太さの 0.45 倍だけ外。毛先は殻の下端より下(うなじ)なので、殻の下端の面を使う */
+        // 外側の束は、殻の幅に収まる所まで内へ寄せる(殻の幅の外では面が無い)
+        let x = bx, zR0 = null, zT0 = null;
+        for(let k = 0; k < 8; k++){
+          zR0 = hairShellBackZ(hair.geometry, x, exit.y); zT0 = hairShellBackZ(hair.geometry, x, tipY);
+          if(zR0 !== null && zT0 !== null && zR0 < -headR*0.3 && zT0 < -headR*0.3) break;
+          x *= 0.85; zR0 = null;
+        }
+        if(zR0 === null || zT0 === null) return;
+        const zR = zR0 - b.rootR*0.45;
+        const zT = zT0 - b.tipR*0.45;
+        const dy = exit.y - tipY, dz = zR - zT;
+        backHair = new THREE.Mesh(makeHairBang({rootR:b.rootR, tipR:b.tipR, length:Math.hypot(dy, dz)}), hairMat);
+        backHair.position.set(x, head.position.y + tipY, zT + HEAD_BACK_Z);
+        backHair.rotation.set(Math.atan2(dz, dy), b.xMul*BACK_HAIR_SPLAY*0.6, 0);
+      } else {
+        backHair = new THREE.Mesh(
+          makeHairBang({rootR:b.rootR, tipR:b.tipR, length:backLen}), hairMat);
+        backHair.position.set(b.xMul*bTipOut.backHalfWidth, head.position.y + tipY,
+                              backTipZ + HEAD_BACK_Z);
+        backHair.rotation.set(backTilt, b.xMul*BACK_HAIR_SPLAY, 0);
+      }
+      backHair.userData.backHair = true;
       backHair.castShadow = true;
       group.add(backHair);
       backHairMeshes.push(backHair);
     });
+    /* W5: 8 職の後頭部の束(5 本)は 1 つのメッシュにまとめる(描画の数を増やさない: 輪郭線・X 線を含めて 1 本ごとに
+       3 つずつ増えていた。まとめると旧の 3 本より少ない) */
+    if(softHead && backHairMeshes.length > 1){
+      const merged = mergeMeshGeometries(backHairMeshes);
+      backHairMeshes.forEach(m => { group.remove(m); m.geometry.dispose(); });
+      const bh = new THREE.Mesh(merged, hairMat);
+      bh.userData.backHair = true; bh.castShadow = true;
+      group.add(bh);
+      backHairMeshes.length = 0; backHairMeshes.push(bh);
+    }
 
     // Phase 8設計方針(8職業の独自性強化): Mageは「長髪キャラクターでは
     // ない」―― 髪は帽子の下に収まっている設定に統一し、Phase 7で追加した
@@ -2042,7 +2093,7 @@
       // 旧: 半径 upper×1.52 / 高さ upper×2.1。盗賊の 0.6 倍は維持
       const pauldronScale = lightArmor ? 0.6 : 1.0;
       const pauldron = new THREE.Mesh(
-        limbGeo(PAULDRON_PROFILE, B.upper*1.30*pauldronScale, B.upper*1.80*pauldronScale, 6), trimMatFlat);
+        limbGeo(PAULDRON_PROFILE, B.upper*1.30*pauldronScale, B.upper*1.80*pauldronScale, vr1Build ? 12 : 6), trimMatFlat);   // W6: 8 職は丸い肩当て
       pauldron.position.y = -0.02;
       pauldron.castShadow = true;
       sh.add(pauldron);
@@ -2130,7 +2181,15 @@
     }
     if(classDef.key === 'mage'){
       [armL, armR].forEach(sh=>{
-        const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.21,0.4,10), clothMat);
+        /* W6: 8 職(vr1Build)は、肩から袖口へなだらかに広がるベル形の袖。袖口は厚みを持って内側へ折り返す
+           (円錐の筒の縁が紙のように薄く見えていた)。大きさ・位置(半径 0.1 → 0.21、長さ 0.4)は同じ */
+        const sleeveGeo = vr1Build
+          ? new THREE.LatheGeometry([
+              [0.180, -0.185], [0.198, -0.204], [0.212, -0.198], [0.204, -0.175], [0.172, -0.085],
+              [0.140, 0.020], [0.114, 0.120], [0.100, 0.200],
+            ].map(([r, y]) => new THREE.Vector2(r, y)), 16)
+          : new THREE.CylinderGeometry(0.1,0.21,0.4,10);
+        const sleeve = new THREE.Mesh(sleeveGeo, clothMat);
         sleeve.position.set(0, -0.16, 0);
         sleeve.castShadow = true;
         sh.add(sleeve);
@@ -2406,6 +2465,10 @@
     } else {
       mat.map = null; mat.bumpMap = null;
       if(hex != null) mat.color.setHex(hex);
+    }
+    if(F.minLight){
+      const hsl = {}; mat.color.getHSL(hsl, THREE.SRGBColorSpace);
+      if(hsl.l < F.minLight) mat.color.setHSL(hsl.h, Math.min(hsl.s, 0.45), F.minLight, THREE.SRGBColorSpace);
     }
     mat.roughness = F.roughness; mat.metalness = F.metalness;
     if(mat.emissive) mat.emissive.setHex(0x000000);
@@ -2697,6 +2760,8 @@
     if(!player || !P.waist || !P.build || !state.job) return;
     const uj = upperJobFor(state.classDef.key);
     if(!uj || uj.key !== state.job) return;
+    // W6: 上位職の装飾の衣装も丸い断面(影の旅人以外。終わりで戻す)
+    const garmentPrev = garmentRound; garmentRound = !!P.vr1Build;
 
     const B = P.build;
     const A = P.anchors || bodyAnchors(B);   // 体の位置の基準(buildPlayer と同じ)
@@ -3128,6 +3193,7 @@
     addPartOutlines(meshes);
     P.jobDecorMeshes = meshes;
     P.jobDecorAnim = anim;
+    garmentRound = garmentPrev;
   }
 
   // 浮遊魔法石・闘気オーラ・肩の鷹・マント・逆立つ髪など、常時アニメーション

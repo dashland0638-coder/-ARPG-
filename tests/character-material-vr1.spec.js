@@ -3,8 +3,8 @@
  *
  * ・剣士: 役割別 Material(肌・髪・布・内布・毛皮・革・金属)に VR-1 の質感と役割の項(character-shading.js)が
  *   入る。大剣の鋼・金具は金属、柄は革。明るい縁取りの線(rim)が無く、細い暗色の線だけ(E-1 = A)
- * ・戦騎士(剣士の転身): 体の線は剣士のまま(rim 無し)、役割別 Material の質感は従来へ戻る(VR-1 は剣士だけ)
- * ・盗賊(他の職の代表): 従来どおり rim がある。役割の項も付かない
+ * ・CHARACTER-REBUILD-001 W2(DEC-050): 同じことを 8 職すべてで確かめる(役割の素材は職ごとの VR1_ROLE_FINISH)。
+ *   上位職の装飾(光るもの・半透明以外)も役割の項を持つ
  * ・影の旅人は character-visual-budget.spec.js の形のシグネチャ(Material の値を含む)で固定済み
  * 見た目の良し悪しはここでは決めない(5 つの光 × 4 方向のスクリーンショットで判断する)。
  */
@@ -23,7 +23,13 @@ const PROBE = `
   const weapon = [];
   if(P.weapon) P.weapon.traverse(o => { if(o.isMesh && !o.userData.isOutline && !o.userData.isXray)
     weapon.push(o.material.userData.csRole || null); });
-  return { roles, rim, dark, playerDark, weapon, outlineOpts: P.outlineOpts || null };
+  const decor = { total: 0, shaded: 0 }, seen = new Set();
+  (P.jobDecorMeshes || []).forEach(root => root.traverse(o => {
+    if(!o.isMesh || o.userData.noOutline || o.userData.isOutline || o.userData.isXray) return;
+    const m = o.material; if(!m || !m.isMeshStandardMaterial || seen.has(m)) return; seen.add(m);
+    if(m.transparent || (m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b) > 0.05 && m.emissiveIntensity > 0)) return;
+    decor.total++; if(m.userData.csRole && m.userData.csRole !== 'none') decor.shaded++; }));
+  return { roles, rim, dark, playerDark, weapon, decor, outlineOpts: P.outlineOpts || null };
 };
 `;
 
@@ -49,7 +55,7 @@ async function startTestMode(page, key, job){
   return page.evaluate(() => /** @type {any} */ (window).__vr1());
 }
 
-test.describe('VR-1 Material Foundation(剣士だけ)', () => {
+test.describe('VR-1 Material Foundation(8 職。DEC-048 → DEC-050)', () => {
   test('剣士: 役割別の質感・大剣の素材・細い暗色の線だけ', async ({ page }) => {
     test.setTimeout(90_000);
     const errors = watchErrors(page);
@@ -75,29 +81,44 @@ test.describe('VR-1 Material Foundation(剣士だけ)', () => {
     expect(errors, `コンソールエラーが無いこと:\n${errors.join('\n')}`).toEqual([]);
   });
 
-  test('戦騎士: 体の線は剣士のまま、役割別の質感は従来へ戻る', async ({ page }) => {
-    test.setTimeout(90_000);
-    const errors = watchErrors(page);
-    const r = await startTestMode(page, 'warrior', true);
-    for (const k of ['main', 'sub', 'accent', 'hat', 'trim', 'belt', 'boot', 'skin', 'hair'])
-      expect(r.roles[k].role, `${k} は役割の項なし`).toBe('none');
-    expect(r.roles.main.finish).toBeNull();
-    expect(r.roles.trim.env).toBe(false);
-    expect(r.weapon, '戦騎士の武器は従来').not.toContain('metal');
-    expect(r.rim).toBe(0);
-    expect(r.playerDark).toBeGreaterThan(50);
-    expect(errors, `コンソールエラーが無いこと:\n${errors.join('\n')}`).toEqual([]);
-  });
-
-  test('盗賊: 従来どおり(明るい縁取りの線あり・役割の項なし)', async ({ page }) => {
-    test.setTimeout(90_000);
-    const errors = watchErrors(page);
-    const r = await startTestMode(page, 'rogue', false);
-    expect(r.rim, '明るい縁取りの線がある').toBeGreaterThan(50);
-    expect(r.dark).toBeGreaterThan(50);
-    expect(r.playerDark).toBe(0);
-    for (const k of Object.keys(r.roles)) expect(r.roles[k].role, `${k}`).toBeNull();
-    expect(r.roles.skin, '肌・髪は役割別に入らない').toBeUndefined();
-    expect(errors, `コンソールエラーが無いこと:\n${errors.join('\n')}`).toEqual([]);
-  });
+  /* CHARACTER-REBUILD-001 W2(DEC-050): VR-1 の質感・役割の項・細い暗色の線だけ(E-1 = A)を 8 職へ広げた。
+     旧の「戦騎士は従来へ戻る」「盗賊は従来どおり rim」は DEC-048 の範囲(剣士だけ)の確認で、DEC-050 で範囲が
+     変わったため、同じ強さの確認を 8 職について行う(役割ごとの値は player-palette.js の VR1_ROLE_FINISH) */
+  const SHADE = { cloth:'cloth', canvas:'cloth', inner:'inner', knit:'inner', fur:'fur', hat:'hat', metal:'metal', leather:'leather' };
+  const BASE = { main:'cloth', sub:'inner', layer:'inner', accent:'cloth', hat:'hat', trim:'metal', belt:'leather', boot:'leather' };
+  const OVER = {
+    warrior: { accent:'fur' }, rogue: { main:'canvas', sub:'canvas' }, mage: { accent:'knit' }, archer: { accent:'fur', trim:'leather' },
+  };
+  const JOBS = [
+    { name:'戦騎士', key:'warrior', job:true }, { name:'盗賊', key:'rogue', job:false }, { name:'バーサーカー', key:'rogue', job:true },
+    { name:'魔法使い', key:'mage', job:false }, { name:'魔導士', key:'mage', job:true },
+    { name:'弓師', key:'archer', job:false }, { name:'鷹の目', key:'archer', job:true },
+  ];
+  for (const J of JOBS) {
+    test(`${J.name}: 役割別の質感・役割の項・細い暗色の線だけ(DEC-050)`, async ({ page }) => {
+      test.setTimeout(90_000);
+      const errors = watchErrors(page);
+      const r = await startTestMode(page, J.key, J.job);
+      const fin = Object.assign({}, BASE, OVER[J.key]);
+      for (const [k, f] of Object.entries(fin)) {
+        expect(r.roles[k], `${k} がある`).toBeTruthy();
+        expect(r.roles[k].role, `${k} の役割`).toBe(SHADE[f]);
+        expect(r.roles[k].finish, `${k} の質感`).not.toBeNull();
+      }
+      expect(r.roles.skin.role).toBe('skin');
+      expect(r.roles.hair.role).toBe('hair');
+      expect(r.roles.main.metal).toBe(0);
+      expect(r.roles.main.env, '布は映り込まない').toBe(false);
+      expect(r.roles.trim.env, '金具が金属の職だけ映り込み').toBe(fin.trim === 'metal');
+      expect(r.weapon.filter(x => x), '武器にも素材の項').not.toHaveLength(0);
+      expect(r.rim, '明るい縁取りの線は無い').toBe(0);
+      expect(r.dark, '共有の暗色の線も使わない').toBe(0);
+      expect(r.playerDark, '細い暗色の線はある').toBeGreaterThan(50);
+      if (J.job) {
+        expect(r.decor.total, '上位職の装飾がある').toBeGreaterThan(0);
+        expect(r.decor.shaded, '上位職の装飾(光るもの・半透明以外)は全部、役割の項を持つ').toBe(r.decor.total);
+      }
+      expect(errors, `コンソールエラーが無いこと:\n${errors.join('\n')}`).toEqual([]);
+    });
+  }
 });

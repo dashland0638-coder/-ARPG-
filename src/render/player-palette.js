@@ -135,7 +135,9 @@ export function isVr1PaletteKey(key){ return VR1_PALETTE_KEYS.has(key); }
 
 export const PLAYER_FINISH_VR1 = {
   skin:    { roughness: 0.62, metalness: 0,    shade: 'skin' },
-  hair:    { roughness: 0.46, metalness: 0,    shade: 'hair' },
+  // minLight(W5): 髪の色の明るさ(sRGB の HSL の L)の下限。黒に近い髪(剣士 #1b140f・バーサーカー等)は、どの光でも
+  // 1 色の黒い塊(背面の「穴」)になっていた。色相は保ち、ごく暗い茶・紫の黒髪に上げる(VISUAL-DIRECTION-002 §3-3)
+  hair:    { roughness: 0.46, metalness: 0,    shade: 'hair', minLight: 0.15 },
   cloth:   { roughness: 0.94, metalness: 0,    shade: 'cloth',   tex: 'cloth', rep: 3, bump: 0.018 },   // 外衣(パーカー・フード・ポケット)・素体
   inner:   { roughness: 0.96, metalness: 0,    shade: 'inner',   tex: 'cloth', rep: 4, bump: 0.014 },   // 内側・下に着る布(パンツ・インナー)
   hat:     { roughness: 0.92, metalness: 0,    shade: 'hat',   tex: 'cloth', rep: 2, bump: 0.016 },   // 布のキャップ
