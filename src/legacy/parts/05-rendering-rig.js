@@ -649,7 +649,7 @@
       // 補った段は隣の 2 段の間に収める(曲線が行き過ぎて、細い所で体へ食い込む・太い所で張り出すのを防ぐ)
       ['hw', 'hd'].forEach(k => {
         const lo = Math.min(r1[k], r2[k]), hi = Math.max(r1[k], r2[k]);
-        m[k] = Math.max(lo, Math.min(hi * 1.04, m[k]));
+        m[k] = Math.max(lo, Math.min(hi, m[k]));
       });
       m.y = 0.5 * (r1.y + r2.y);
       out.push(m);

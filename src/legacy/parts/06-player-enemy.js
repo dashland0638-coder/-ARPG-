@@ -2970,7 +2970,9 @@
       const outer = new THREE.Mesh(makeOpenGarmentLoft([
         { y:bodyH*1.02, hw:bodyR*1.30, hd:bodyR*0.96, open:bodyR*0.40, t:bodyR*0.07 },
         { y:bodyH*0.66, hw:bodyR*1.22, hd:bodyR*1.14, open:bodyR*0.52, t:bodyR*0.07 },
-        { y:bodyH*0.28, hw:bodyR*1.12, hd:bodyR*1.10, open:bodyR*0.56, t:bodyR*0.07 },
+        // W6: 分割 10 → 18 で裾の横の点が幅どおりに出る(旧は横の点が間引かれて約 3% 内側)。
+        // 休め姿勢の肘(裾の高さ)との隙間を旧と同じに保つため、裾の幅を 1.12 → 1.09
+        { y:bodyH*0.28, hw:bodyR*1.09, hd:bodyR*1.10, open:bodyR*0.56, t:bodyR*0.07 },
       ]), outerMat);
       outer.castShadow = true; P.waist.add(outer); meshes.push(outer);
       [P.armL, P.armR].forEach(arm=>{
