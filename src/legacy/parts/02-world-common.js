@@ -188,11 +188,16 @@
      make five dungeons feel like five locations. */
   const WORLD_MOOD = {
     tavern:       {sky:0x0d1117, fog:0.016, sun:0xffe3b0, sunI:0.62, hemi:0.34, hemiSky:0x8fa8c9, hemiGnd:0x1a140f, rim:0xff9a5a, rimI:0.16, exp:0.80},
-    mansion:      {sky:0x0b0e14, fog:0.018, sun:0xffe3b0, sunI:0.55, hemi:0.28, hemiSky:0x7f96b8, hemiGnd:0x14100c, rim:0x6a7ad0, rimI:0.20, exp:0.76},
+    // GAME-VISUAL-REBUILD-001: 夜の森。主光は冷たい月光(以前は昼の暖色の太陽で、夜に見えなかった)。灯り・窓の暖色は点光源のまま
+    mansion:      {sky:0x0b0e18, fog:0.018, sun:0xa8bce8, sunI:0.62, hemi:0.26, hemiSky:0x5c6c9c, hemiGnd:0x16110c, rim:0x7a86d8, rimI:0.22, exp:0.78},
     ghostship:    {sky:0x0e1620, fog:0.026, sun:0xbcd6ea, sunI:0.46, hemi:0.26, hemiSky:0x6f8cae, hemiGnd:0x101a22, rim:0x7ecbe8, rimI:0.26, exp:0.74},
     waterway:     {sky:0x050b10, fog:0.034, sun:0x9fd4e0, sunI:0.34, hemi:0.22, hemiSky:0x4f7a92, hemiGnd:0x081014, rim:0x9a6ae0, rimI:0.30, exp:0.72},
-    temple:       {sky:0x171208, fog:0.013, sun:0xffdf9a, sunI:0.74, hemi:0.34, hemiSky:0xc0a878, hemiGnd:0x2e2214, rim:0xffb347, rimI:0.18, exp:0.80},
-    conservatory: {sky:0x0b150e, fog:0.022, sun:0xdaf0b8, sunI:0.56, hemi:0.28, hemiSky:0x7fb488, hemiGnd:0x121e16, rim:0xa8ff5a, rimI:0.28, exp:0.76},
+    // GAME-VISUAL-REBUILD-001: 昼の光が差し込む遺跡。日向は暖色の太陽、影は空の青み(以前は空の光も黄色で、画面全体が黄一色)
+    temple:       {sky:0x1a160e, fog:0.013, sun:0xffecc8, sunI:0.78, hemi:0.26, hemiSky:0x9a8a6a, hemiGnd:0x2e2014, rim:0xffb347, rimI:0.18, exp:0.76},
+    // GAME-VISUAL-REBUILD-001: 硝子越しの月光(冷たい白)+ 緑の靄。以前は光も空も緑で、床・壁・植物が同じ緑の板に見えた
+    conservatory: {sky:0x0b150f, fog:0.022, sun:0xc8dce8, sunI:0.62, hemi:0.26, hemiSky:0x5a8a80, hemiGnd:0x121a12, rim:0xa8ff5a, rimI:0.26, exp:0.78},
+    // GAME-VISUAL-REBUILD-001: 時計塔(七時十三分の夕暮れ)。以前は表に行が無く洋館の値で照らされていた。空・霧・露出は高さの帯(ALTITUDE_BANDS)
+    clocktower:   {sky:0x0d1016, fog:0.020, sun:0xffa868, sunI:0.72, hemi:0.27, hemiSky:0x6a6aa0, hemiGnd:0x22160e, rim:0xff9a50, rimI:0.22, exp:0.78},
     // duskvillageの基準値(入口=夕焼け)。実際の色はupdateDuskProgress()が
     // 進行度に応じて夕焼け→夜へ毎フレーム補間する(DUSK_BANDS参照、
     // 15-dungeon-duskvillage.js) ―― ここはワールド構築直後、補間が
@@ -463,6 +468,7 @@
       if(!state.routePath || !state.routePath.length) routeReset(); // disposeWorld が潰した分を戻す
       setWorldBounds(key);
       applyWorldMood(key);
+      initWorldAtmosphere(key);   // 場所の空気: 地面の濃淡・粒子・地表の霧・影の向き(GAME-VISUAL-REBUILD-001、02-world-atmosphere.js)
       if(!shadowOn) applyShadowSetting();   // new meshes default to casting
       spawnEnemiesForWorld(key);
       spawnChestsForWorld(key);

@@ -1880,6 +1880,7 @@
     const clouds = weldParts(cloudParts, cloudMat);
     clouds.castShadow = false; clouds.receiveShadow = false; scene.add(clouds);
     const seaMat = new THREE.MeshStandardMaterial({color:0x16354e, roughness:0.25, metalness:0.35, transparent:true, opacity:0.94});
+    attachWaterSurface(seaMat, {strength:1.0, scale:0.2, fres:0.5});   // 水面の揺れと空の映り込み(GAME-VISUAL-REBUILD-001、render/world-surface.js)
     const sea = new THREE.Mesh(new THREE.PlaneGeometry(720, 520), seaMat);
     sea.rotation.x = -Math.PI/2; sea.position.set(-250, -0.6, 270); scene.add(sea);
     [clouds, sea].forEach(o=> o.userData.towerTier = -1);

@@ -1451,6 +1451,7 @@
       updateItemDrops(dt);
       updateCompanion(dt);
       updateGuestCompanion(dt);
+      guestFigureAnimate(dt);   // 支援の姿の歩き・構え・振り(見た目だけ。GAME-VISUAL-REBUILD-001)
       updateGuestArrows(dt);   // 支援の矢(時計塔。CLOCKTOWER-002)
       updateManorSmith(dt);   // 洋館で同行中の鍛冶屋(仕様 8)。戦闘には関与しない
       updateCamera(dt);

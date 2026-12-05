@@ -153,6 +153,7 @@
       grassHigh: road2SwayMaterial(0xc8bc72, 0.16),   // 高原の草はゆっくり小さく揺れる(静けさ)
       fern:      road2SwayMaterial(0x3e5a2e, 0.08),
     };
+    attachWaterSurface(road2MatCache.water, {strength:0.7, scale:0.4, fres:0.45});   // 水面の揺れと空の映り込み(GAME-VISUAL-REBUILD-001、render/world-surface.js)
     return road2MatCache;
   }
 

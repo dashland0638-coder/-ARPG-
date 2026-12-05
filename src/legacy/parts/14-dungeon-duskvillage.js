@@ -248,7 +248,7 @@
     duskGateOpenT = 0; duskGateOpening = false;
     duskLagProp = null; duskLagT = 0; duskLagCD = 12;
 
-    const plankTex  = makePlankTexture('#4a3a2a', 4, 6, 3);
+    const plankTex  = makePlankTexture('#463d34', 4, 6, 3);   // 赤みを抑えた灰褐色(GAME-VISUAL-REBUILD-001 P-3: 西日の橙と重なって画面が赤茶一色になっていた)
     const plankMat  = new THREE.MeshStandardMaterial({map:plankTex, roughness:0.85});
     const stoneTex  = makeStoneTileTexture('#57544e', '#2e2c28', '#6e6a62', 4, 8, 6, {bump:0.05});
     const stoneMat  = new THREE.MeshStandardMaterial({map:stoneTex, roughness:0.8});
@@ -265,6 +265,7 @@
     const potMat    = new THREE.MeshStandardMaterial({color:0x6b6157, roughness:0.85});
     const waterMat  = new THREE.MeshStandardMaterial({color:0x0b1c26, roughness:0.28, metalness:0.25,
       transparent:true, opacity:0.86, emissive:0x0a2a32, emissiveIntensity:0.12});
+    attachWaterSurface(waterMat, {strength:0.8, scale:0.3, fres:0.55});   // 水面の揺れと空の映り込み(GAME-VISUAL-REBUILD-001、render/world-surface.js)
 
     /* ---- 水面 ----
        村のどこからでも見える、この場所の主役。板ではなく分割した平面にして

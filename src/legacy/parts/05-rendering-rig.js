@@ -144,6 +144,7 @@
      mode is on, otherwise renders straight to the canvas as before. */
   function renderScene(){
     if(!renderer) return;
+    updateWorldAtmosphere(atmFrameDt());   // 場所の空気(粒子・霧・接地の影。GAME-VISUAL-REBUILD-001)
     if(dotOn()){
       resizeDotRenderTarget(dotScale());
       dotBlitQuad.material.uniforms.levels.value = DOT_STEPS[dotIdx].levels;

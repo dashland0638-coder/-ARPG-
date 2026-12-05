@@ -26,10 +26,13 @@
 
 // 時間帯の帯。夕暮れ(入口)→薄暮(広場/商店街)→夜に近づく(水門)→夜(奥/ボス)
 export const DUSK_BANDS = Object.freeze([
-  Object.freeze({z:284, sky:0x3a2038, fog:0.013, sun:0xff9a5a, sunI:0.58, hemi:0.34, hemiSky:0x9a6a6a, hemiGnd:0x1e1420, rim:0xff8a4a, rimI:0.24, exp:0.84}),  // 夕暮れ
-  Object.freeze({z:352, sky:0x2a1d3c, fog:0.018, sun:0xd08aa8, sunI:0.44, hemi:0.28, hemiSky:0x76629a, hemiGnd:0x18122a, rim:0xa06ac8, rimI:0.22, exp:0.78}),  // 薄暮
-  Object.freeze({z:438, sky:0x141428, fog:0.026, sun:0x6a7ac0, sunI:0.26, hemi:0.19, hemiSky:0x3a4a7a, hemiGnd:0x0a0a16, rim:0x5a7ad0, rimI:0.20, exp:0.70}),  // 夜に近づく
-  Object.freeze({z:534, sky:0x080814, fog:0.034, sun:0x3a4a90, sunI:0.15, hemi:0.13, hemiSky:0x22305a, hemiGnd:0x06060c, rim:0x3a5ac0, rimI:0.18, exp:0.64}),  // 夜
+  /* GAME-VISUAL-REBUILD-001(DEC-051): 空・霧の色と帯の位置は変えず、光の組み立てを「暖色の低い太陽 + 寒色の空の光」に
+     分けた。以前は太陽・半球光の空と地面・霧がすべて赤茶の同系色で、画面全体が一色に見えていた(変更前の撮影)。
+     日の当たる所は橙、影は空の青紫になり、灯りの暖色とも分かれる。太陽の方向(低い西日)は core/location-atmosphere.js */
+  Object.freeze({z:284, sky:0x3a2038, fog:0.013, sun:0xffa05a, sunI:0.80, hemi:0.40, hemiSky:0x7078b8, hemiGnd:0x1c1a20, rim:0x8c98d8, rimI:0.26, exp:0.84}),  // 夕暮れ
+  Object.freeze({z:352, sky:0x2a1d3c, fog:0.018, sun:0xf08a64, sunI:0.58, hemi:0.27, hemiSky:0x5c5c9e, hemiGnd:0x14121e, rim:0x8a86d0, rimI:0.24, exp:0.80}),  // 薄暮
+  Object.freeze({z:438, sky:0x141428, fog:0.026, sun:0x7a8ad0, sunI:0.30, hemi:0.20, hemiSky:0x3c4c84, hemiGnd:0x0c0a18, rim:0x5a7ad0, rimI:0.22, exp:0.72}),  // 夜に近づく
+  Object.freeze({z:534, sky:0x080814, fog:0.034, sun:0x4a5aa0, sunI:0.18, hemi:0.15, hemiSky:0x26346a, hemiGnd:0x06060c, rim:0x3a5ac0, rimI:0.20, exp:0.66}),  // 夜
 ]);
 // 撃破後の夜明け
 export const DUSK_DAWN = Object.freeze({sky:0x5a6a8a, fog:0.016, sun:0xffd2a0, sunI:0.62, hemi:0.42, hemiSky:0xbcc8e0, hemiGnd:0x2a2a30, rim:0xffb070, rimI:0.22, exp:0.88});

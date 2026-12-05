@@ -278,6 +278,10 @@ import { makeTrapezoidBox, makeWedge, makePlate, makePrism, makeLoft } from '../
 import { PLAYER_FINISH, WEAPON_FINISH, paletteKeyFor, resolvePalette, PLAYER_FINISH_VR1, isVr1PaletteKey, vr1RoleFinish } from '../render/player-palette.js';
 /* VISUAL-REBUILD-001 VR-1: キャラクターの素材の見え方(MeshStandardMaterial への小さな差し込み) */
 import { attachCharacterShading, setCharacterShading } from '../render/character-shading.js';
+// 場所の空気(GAME-VISUAL-REBUILD-001): 表(core)・地面の濃淡と水面(render)・粒子 / 地表の霧 / 接地の影 / 光の筋(render)
+import { atmosphereFor, particleOpacity, mistOpacity } from '../core/location-atmosphere.js';
+import { applyWorldSurface, setWorldSurface, setWorldSurfaceTime, attachWaterSurface } from '../render/world-surface.js';
+import { makeParticleField, makeGroundMist, makeContactShadows, setContactShadow, commitContactShadows, CONTACT_MAX, makeLightShafts, shaftMaterials } from '../render/atmosphere-fx.js';
 /* VISUAL-REBUILD-001 VR-2a: 剣士の系列の体の断面(12〜14 点・6〜9 段) */
 import { vr2Sections, roundSection } from '../core/body-shape-vr2.js';
 /* VISUAL-REBUILD-001 VR-2m1: 歩行・走行の接地(距離で進む立脚 / 遊脚、脚の 2 関節 + 開きの閉じた式) */
