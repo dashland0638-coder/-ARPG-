@@ -202,4 +202,4 @@ TEST_RESULTS
 ゲームの論理（AI・戦闘・セーブ・シナリオ・速さ・攻撃のタイミング）に触れていないこと、盗賊の経路が変更前と同じ値になること、画面全体の後処理を足していないこと、テストを弱めていないこと（`ui-foundation.spec.js` の期待値の変更は DEC-051 で認めた新しい見た目への追従で、検査は消していない）、HUD の id・data 属性を保ったことを Reviewer が確認した。
 
 ## 16. PR
-PR_NUMBER
+#161（https://github.com/dashland0638-coder/-ARPG-/pull/161）。main への merge は Human Decision
