@@ -36,6 +36,7 @@ const BASE_OF = { battleKnight: 'warrior', berserker: 'rogue', archmage: 'mage',
 const LIST = (process.argv[3] && !process.argv[3].startsWith('--') ? process.argv[3].split(',') : ALL);
 const FRAMES = process.argv.includes('--frames');
 const RELAXED = process.argv.includes('--relaxed');   // 探索(戦闘態勢を毎フレーム解く。訓練場の的で構えない)
+const DUMP = process.argv.includes('--log');         // フレームごとの記録も保存する(<職>-log.json)
 const URL = process.env.VC_BASE || 'http://localhost:5173/';
 fs.mkdirSync(OUT, { recursive: true });
 const W = 844, H = 390;
@@ -129,6 +130,7 @@ for (const job of LIST) {
   await page.evaluate(() => window.__vc.setTouch(0, 0)); await step(45, 'E-stop'); await flush();
   const log = await page.evaluate(() => window.__log);
   const legLen = await page.evaluate(() => window.__legLen);
+  if (DUMP) fs.writeFileSync(`${OUT}/${job}-log.json`, JSON.stringify(log));
   result[job] = { job: await page.evaluate(() => window.__vc.state.job || null), dims: await page.evaluate(() => window.__legDims), ...measure(log, legLen), errors: errors.slice(0, 3) };
   console.log(job, JSON.stringify(result[job]));
   await page.close();
