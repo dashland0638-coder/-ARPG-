@@ -196,16 +196,6 @@
       gem.position.set(0, 0.12, 0.07);
       weapon.add(blade, tip, fuller, guard, wingL, wingR, hilt, pommel, gem);
       weapon.position.set(0, HIP_Y+bodyH*0.55, 0.30);
-      /* VISUAL-REBUILD-001 VR-1(DEC-048): 剣士の大剣の素材(形・寸法・位置は変えない)。刀身 = 研いだ鋼、
-         鎬の溝 = 暗い鋼、鍔・柄頭 = 金具(金属)、柄 = 巻き革。戦騎士・影の旅人は従来のまま */
-      if(isVr1PaletteKey(paletteKeyFor(classDef.key, state.job, classDef.charKey))){   // 影の旅人の行は 'wanderer'(対象外)
-        const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
-        [steel, darkSteel, goldTrim, gripMat].forEach(m => attachCharacterShading(m, v3));
-        vr1SetMaterial(steel, null, 'weaponSteel');
-        vr1SetMaterial(darkSteel, null, 'weaponDarkSteel');
-        vr1SetMaterial(goldTrim, null, 'weaponTrim');
-        vr1SetMaterial(gripMat, 0x5a1c1c, 'leather');
-      }
       }
 
     } else if(weaponKey==='spear'){
@@ -515,6 +505,30 @@
       playerMixerParts.nockArrow = arrow;
       weapon.position.set(0.06, HIP_Y+bodyH*0.62, isHawkEye?0.30:0.34);
     }
+    /* VISUAL-REBUILD-001 VR-1(DEC-048)/ CHARACTER-REBUILD-001 W2(DEC-050): 武器の素材(形・寸法・位置は変えない)。
+       8 職の全武器で、鋼 = 研いだ鋼、暗い鋼、金具 = 金属、木部 = 木、柄の巻き(艶の少ない Material)= 革。
+       ジェム(発光)・オーラ・矢羽の布は対象外。影の旅人の行は 'wanderer'(対象外) */
+    if(isVr1PaletteKey(paletteKeyFor(classDef.key, state.job, classDef.charKey))){
+      const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+      const done = new Set();
+      weapon.traverse(o => {
+        const m = o.isMesh && o.material;
+        if(!m || !m.isMeshStandardMaterial || done.has(m) || m.userData.vr1Finish) return;
+        if(m.emissive && m.emissive.getHex() !== 0 && m !== goldTrim) return;   // ジェム
+        if(m.transparent) return;
+        done.add(m);
+        let key, hex = null;
+        if(m === steel) key = 'weaponSteel';
+        else if(m === darkSteel) key = 'weaponDarkSteel';
+        else if(m === goldTrim) key = 'weaponTrim';
+        else if(m === woodMat) key = 'weaponWood';
+        else if(m.metalness >= 0.3) key = 'weaponSteel';
+        else if(m.roughness >= 0.85) return;   // 矢羽・布の飾り(従来のまま)
+        else { key = 'leather'; hex = m.color.getHex(); }   // 柄の巻き
+        attachCharacterShading(m, v3);
+        vr1SetMaterial(m, hex, key);
+      });
+    }
     const auraColor = SPECIAL_WEAPON_AURA[specialId];
     if(auraColor){
       const aura = buildWeaponAura(auraColor);
@@ -595,8 +609,8 @@
     const softHead = classDef.charKey !== 'wanderer';
     /* VISUAL-REBUILD-001 VR-1(DEC-048): 剣士の系列だけが素材の差し込み(character-shading.js)と細い暗色の
        輪郭線を持つ。影の旅人(charKey)は対象外。どの質感を使うかは applyPlayerPalette() が配色表の行で
-       決める(VR1_PALETTE_KEYS。戦騎士の行は従来の質感に戻すので、戦騎士の見た目は輪郭線のほかは変わらない) */
-    const vr1Build = classDef.key === 'warrior' && classDef.charKey !== 'wanderer';
+       決める(VR1_PALETTE_KEYS)。CHARACTER-REBUILD-001 W2(DEC-050)で 8 職すべてへ広げた */
+    const vr1Build = classDef.charKey !== 'wanderer';   // CHARACTER-REBUILD-001 W2(DEC-050): 8 職すべて
     /* VISUAL-REBUILD-001 VR-2a(DEC-049 H-4 = A): 剣士の系列(戦騎士を含む)だけ、体の部位を 12〜14 点・6〜9 段の断面
        (core/body-shape-vr2.js)にし、手を 1 メッシュの握りの手にする。骨の長さ・ピボット・BUILD は変えない。
        影の旅人・他の職は今のまま */
@@ -2322,6 +2336,7 @@
       const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
       Object.values(playerMixerParts.roleMats).forEach(m => attachCharacterShading(m, v3));
     }
+    playerMixerParts.vr1Build = vr1Build;
     playerMixerParts.basePaletteKey = palKey;
     applyPlayerPalette(playerMixerParts, palKey);
     // E-1 = A(DEC-048): 剣士の系列は明るい縁取りの線を付けず、細い暗色の線だけ。後から足す武器・装飾も同じ
@@ -2422,14 +2437,15 @@
     const pal = resolvePalette(key);
     if(!R || !pal) return;
     if(isVr1PaletteKey(key) && R.main && R.main.userData.csUniforms){
-      vr1SetMaterial(R.main, pal.main, 'cloth'); vr1SetMaterial(R.mainFlat, pal.main, 'cloth');
-      vr1SetMaterial(R.sub, pal.sub, 'inner');   vr1SetMaterial(R.subFlat, pal.sub, 'inner');
-      vr1SetMaterial(R.layer, pal.layer, 'inner');
-      vr1SetMaterial(R.accent, pal.accent, 'fur');      // 剣士の accent はネックゲイター(毛皮)だけ
-      vr1SetMaterial(R.hat, pal.hat, 'hat');
-      vr1SetMaterial(R.trim, pal.trim, 'metal'); vr1SetMaterial(R.trimFlat, pal.trim, 'metal');
-      vr1SetMaterial(R.belt, pal.trim, 'leather');      // ベルトは革(色は従来どおり trim の色。素材だけ金属 → 革)
-      vr1SetMaterial(R.boot, pal.boot, 'leather');
+      const RF = vr1RoleFinish(key);   // 職ごとの role → 素材(player-palette.js VR1_ROLE_FINISH)
+      vr1SetMaterial(R.main, pal.main, RF.main); vr1SetMaterial(R.mainFlat, pal.main, RF.main);
+      vr1SetMaterial(R.sub, pal.sub, RF.sub);   vr1SetMaterial(R.subFlat, pal.sub, RF.sub);
+      vr1SetMaterial(R.layer, pal.layer, RF.layer);
+      vr1SetMaterial(R.accent, pal.accent, RF.accent);
+      vr1SetMaterial(R.hat, pal.hat, RF.hat);
+      vr1SetMaterial(R.trim, pal.trim, RF.trim); vr1SetMaterial(R.trimFlat, pal.trim, RF.trim);
+      vr1SetMaterial(R.belt, pal.trim, RF.belt);        // ベルトは革(色は従来どおり trim の色。素材だけ金属 → 革)
+      vr1SetMaterial(R.boot, pal.boot, RF.boot);
       vr1SetMaterial(R.skin, null, 'skin');             // 肌の色は職ごとの SKIN_COLOR のまま
       vr1SetMaterial(R.hair, null, 'hair');             // 髪の色は CLASSES の hairColor のまま
       P.paletteKey = key;
@@ -2931,6 +2947,7 @@
       // 上のarchmageブロック参照)
       const archHairMat = new THREE.MeshStandardMaterial({
         color:0xcac6d2, roughness:0.5});
+      archHairMat.userData.decorRole = 'hair';
       function archSeg(rootP, tipP, rootR, tipR){
         const len = rootP.y - tipP.y;
         const tiltX = Math.atan2(tipP.z-rootP.z, len);
@@ -3042,6 +3059,7 @@
          マントは作らない。鷹(肩に乗る)は職の記号として残す。寸法は候補値 */
       const hawk = new THREE.Group();
       const featherMat = new THREE.MeshStandardMaterial({color:0x5a4530, roughness:0.7});
+      featherMat.userData.decorRole = 'fur';
       const hawkBody = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), featherMat);
       hawkBody.scale.set(1, 0.85, 1.3);
       hawk.add(hawkBody);
@@ -3087,6 +3105,25 @@
       });
     }
 
+    // CHARACTER-REBUILD-001 W2: 上位職の装飾にも VR-1 の質感の項(色相の保持・暗所の下限・斜めの面の光)。
+    // 従来の map・色はそのまま(装飾は職ごとの意匠)。光るもの(宝石・結晶・オーラ)と半透明は除く
+    if(P.vr1Build){
+      const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+      const seen = new Set();
+      meshes.forEach(root => root.traverse(o => {
+        if(!o.isMesh || o.userData.noOutline) return;
+        const m = o.material;
+        if(!m || !m.isMeshStandardMaterial || seen.has(m) || m.userData.vr1Finish) return;
+        seen.add(m);
+        if(m.transparent) return;
+        if(m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b) > 0.05 && m.emissiveIntensity > 0) return;
+        attachCharacterShading(m, v3);
+        const role = (m.metalness >= 0.2 || m.metalnessMap) ? 'metal'
+          : (m.userData.decorRole || (m.roughness >= 0.9 ? 'fur' : 'cloth'));
+        setCharacterShading(m, role);
+        m.needsUpdate = true;
+      }));
+    }
     // T-7(S-4): 上位職の装飾にも輪郭線と X 線シェル(エフェクトは noOutline で除外)
     addPartOutlines(meshes);
     P.jobDecorMeshes = meshes;

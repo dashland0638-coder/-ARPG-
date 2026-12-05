@@ -18,7 +18,8 @@ export const GAIT = Object.freeze({
   minSpeed: 0.35,          // m/s。これ未満は止まっている(updateLocomotion の moving と同じ)
   walkSpeed: 1.5,          // 歩き(この速さ以下は歩きの値)
   runSpeed: 5.0,           // 走り(この速さ以上は走りの値)
-  maxSpeed: 6.5,           // これより速い間(回避の滑りの残り等)は層を外す
+  maxSpeed: 6.5,           // これより速い間(回避の滑りの残り等)は層を外す。職の移動の速さ(spd)× maxOverSpd が上なら、そちら
+  maxOverSpd: 1.15,        // 盗賊(spd 7.0)・成長で速くなった職でも、普通の移動は層の中に入れる(回避は spd の 3.6 倍で外れる)
   strideWalk: 0.90,        // 両足 1 周期の距離(m)= 2 歩。歩き(1 歩 0.45 m)
   strideRun: 2.00,         // 走り(1 歩 1.0 m。5.0 頭身の短い脚は歩数を多く = 5 m/s で毎秒約 5 歩)
   stanceWalk: 0.62,        // 立脚の割合 β。歩き(両足が着く時間がある)
@@ -64,13 +65,16 @@ export function runFactor(v){
 /** 速さに応じた歩行の値 */
 export function gaitParams(v){
   const r = runFactor(v);
+  // 走りより速い間(盗賊など)は、歩幅を √(v / 走り) で伸ばし、立脚の割合を同じ比で縮める
+  // (立脚の間に体が進む距離 = 歩幅 × 割合 を走りと同じにする = 足が届く範囲に収まる)
+  const over = v > GAIT.runSpeed ? Math.sqrt(v / GAIT.runSpeed) : 1;
   const stride = v < GAIT.walkSpeed
     ? GAIT.strideWalk * Math.max(0.55, v / GAIT.walkSpeed)     // ゆっくり歩く時は歩幅も詰める
-    : lerp(GAIT.strideWalk, GAIT.strideRun, r);
+    : lerp(GAIT.strideWalk, GAIT.strideRun, r) * over;
   return {
     run: r,
     stride,
-    stance: lerp(GAIT.stanceWalk, GAIT.stanceRun, r),
+    stance: lerp(GAIT.stanceWalk, GAIT.stanceRun, r) / over,
     lift: lerp(GAIT.liftWalk, GAIT.liftRun, r),
     crouch: lerp(GAIT.crouchWalk, GAIT.crouchRun, r),
     bob: lerp(GAIT.bobWalk, GAIT.bobRun, r),

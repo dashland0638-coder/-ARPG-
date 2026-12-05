@@ -1208,6 +1208,7 @@
       R: { anchor: new THREE.Vector3(), lift: new THREE.Vector3(), cur: new THREE.Vector3(), restS: new THREE.Vector3(), planted: true, t: -1, rate: 5 },
     },
     debug: null,
+    preZ: { L: 0, R: 0 }, preZOk: false,
   };
   const _gv = new THREE.Vector3(), _gHip = new THREE.Vector3(), _gRest = { L: new THREE.Vector3(), R: new THREE.Vector3() };
   const _gNowH = { L: 0, R: 0 };
@@ -1231,7 +1232,7 @@
     vr2G.speed = Math.hypot(nvx, nvz);
     // 走りより大きく速い間(回避の滑りの残り等)も層を外す(足を止めても体が離れていくだけ)
     vr2G.eligible = !!(state.grounded && !busy && !state.dodging && !state.paralyzed && !state.motionFreeze)
-                    && vr2G.speed < GAIT.maxSpeed;
+                    && vr2G.speed < Math.max(GAIT.maxSpeed, ((state.classDef && state.classDef.spd) || 0) * GAIT.maxOverSpd);
     vr2G.moving = vr2G.eligible && vr2G.speed > GAIT.minSpeed;
     // 強い減速(入力を離した等): 歩幅の位相では遊脚が宙で止まるので、止まる所へ時間で置きに行く
     const along = vr2G.speed > 0.05 ? (vr2G.ax * vr2G.vx + vr2G.az * vr2G.vz) / vr2G.speed : 0;
@@ -1352,7 +1353,9 @@
       } else {
         // 止まる・置き直す: 時間で進める遊脚。着地点 = 待機の位置。足の裏は平らへ戻す
         const other = vr2G.feet[sd === 'L' ? 'R' : 'L'];
-        if(F.planted && F.reachOut && !F.free && (other.planted || other.t > 0.5 || vr2G.stopping)){   // もう片方が着く直前なら一瞬両足が浮いてよい(走りからの止まり)
+        // (待機の位置の杭で届かないのは、元の待機の姿勢の足が地面からわずかに浮いている時 = 魔法使いなど。置き直しても同じ所なので上げない)
+        const farFromRest = F.anchor.distanceTo(_gRest[sd]) >= GAIT.settleDist;
+        if(F.planted && F.reachOut && farFromRest && !F.free && (other.planted || other.t > 0.5 || vr2G.stopping)){   // もう片方が着く直前なら一瞬両足が浮いてよい(走りからの止まり)
           // 立っている足が届かなくなった(止まるまでに体が進んだ): 宙に浮かせたままにせず、持ち上げて置きに行く
           F.planted = false; F.free = true; F.lift.copy(F.anchor); F.h0 = 0; F.t = 0; F.rate = 1 / settleDur(F);
         }
@@ -1412,6 +1415,7 @@
       dbg[sd].pin.position.copy(F.anchor); dbg[sd].m.visible = dbg[sd].pin.visible = vr2G.wl > 0; }
     if(vr2G.wl <= 0) return;
     const w = vr2G.wl;
+    vr2G.preZOk = true;
     for(const sd of ['L','R']){ const an = legs[sd][2]; if(an) _gAnk[sd].copy(an.quaternion); }   // 元の姿勢の足首(重みで混ぜる)
     for(const sd of ['L','R']){
       const F = vr2G.feet[sd], [leg, knee] = legs[sd];
@@ -1432,6 +1436,7 @@
         _gv.set(leg.position.x + back.x, leg.position.y + back.y - D.soleBelow, leg.position.z + back.z);
         player.localToWorld(_gv); _gv.y = groundY; F.anchor.copy(_gv); F.cur.copy(_gv);
       }
+      vr2G.preZ[sd] = leg.rotation.z;   // 元の姿勢の股の開き(次のフレームの初めに戻す。下の updateLocomotion)
       leg.rotation.x += (r.hipX - leg.rotation.x) * w;
       leg.rotation.z += (r.hipZ - leg.rotation.z) * w;
       knee.rotation.x += (r.knee - knee.rotation.x) * w;
@@ -1693,6 +1698,10 @@
     if(P.legL && P.legR){
       P.legL.rotation.x =  s * swing;
       P.legR.rotation.x = -s * swing;
+      // VR-2m1: 前のフレームに歩行の層が書いた股の開きを、元の姿勢の値へ戻す(股の開きは構え applyPose だけが書き、
+      // 書かない職・場面では前の値が残る。層の値が残ると、次のフレームの「待機の位置」がそれで決まり、
+      // 魔法使い・弓師で足が置き直しを繰り返して浮いていた)
+      if(vr2G.preZOk){ P.legL.rotation.z = vr2G.preZ.L; P.legR.rotation.z = vr2G.preZ.R; vr2G.preZOk = false; }
       // 再設計: 股関節の開き(z)は構え(applyPose)だけが書く。歩き・空中・休めでは毎フレーム 0 へ戻す
       // (なめらかに。踏み切り・着地の 1 フレームで脚が跳ばない)。構えの間は applyPose が毎フレーム書き直す
       const legZk = Math.exp(-(dt > 0 ? dt : 0) * 10);

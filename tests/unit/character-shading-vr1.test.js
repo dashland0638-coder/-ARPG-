@@ -7,7 +7,7 @@ import {
   CHARACTER_SHADING, CHARACTER_SHADING_KEY, injectCharacterShading,
   attachCharacterShading, setCharacterShading,
 } from '../../src/render/character-shading.js';
-import { PLAYER_FINISH_VR1, VR1_PALETTE_KEYS, isVr1PaletteKey, PLAYER_PALETTE } from '../../src/render/player-palette.js';
+import { PLAYER_FINISH_VR1, VR1_PALETTE_KEYS, isVr1PaletteKey, PLAYER_PALETTE, vr1RoleFinish } from '../../src/render/player-palette.js';
 
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const standardFrag = THREE.ShaderLib.standard.fragmentShader;
@@ -71,12 +71,18 @@ test('役割の値: 肌が最も色相を保ち、肌だけが暖かい SSS を�
   for (const r of Object.keys(S)) assert.ok(S[r].lift < 0.1, `${r}: 下限は小さく(肌を単純に明るくしない)`);
 });
 
-test('VR-1 の質感表: 対象は剣士の行だけ。布は艶を抑え、革は布より艶、金属だけが金属', () => {
-  assert.deepEqual([...VR1_PALETTE_KEYS], ['warrior']);
-  assert.ok(isVr1PaletteKey('warrior'));
-  for (const k of Object.keys(PLAYER_PALETTE)) if (k !== 'warrior') assert.ok(!isVr1PaletteKey(k), `${k} は対象外`);
+test('VR-1 の質感表: 対象は 8 職の行(影の旅人は対象外)。布は艶を抑え、革は布より艶、金属だけが金属', () => {
+  // CHARACTER-REBUILD-001 W2(DEC-050): 剣士だけ → 8 職(上位職を含む)。影の旅人は従来のまま
+  for (const k of Object.keys(PLAYER_PALETTE)) assert.equal(isVr1PaletteKey(k), k !== 'wanderer', `${k}`);
+  assert.equal(VR1_PALETTE_KEYS.size, 8);
+  for (const k of VR1_PALETTE_KEYS) {
+    const RF = vr1RoleFinish(k);
+    assert.ok(RF, `${k} の role → 素材`);
+    for (const role of ['main', 'sub', 'layer', 'accent', 'hat', 'trim', 'belt', 'boot']) assert.ok(PLAYER_FINISH_VR1[RF[role]], `${k}.${role} = ${RF[role]} は質感表にある`);
+  }
+  assert.equal(vr1RoleFinish('wanderer'), null);
   const F = PLAYER_FINISH_VR1;
-  for (const k of ['skin', 'hair', 'cloth', 'inner', 'hat', 'fur', 'leather']) assert.equal(F[k].metalness, 0, `${k} は金属でない`);
+  for (const k of ['skin', 'hair', 'cloth', 'inner', 'hat', 'fur', 'leather', 'canvas', 'knit', 'weaponWood']) assert.equal(F[k].metalness, 0, `${k} は金属でない`);
   for (const k of ['metal', 'weaponSteel', 'weaponDarkSteel', 'weaponTrim']) assert.ok(F[k].metalness >= 0.8, `${k} は金属`);
   assert.ok(F.cloth.roughness >= 0.9 && F.inner.roughness >= 0.9, '布は艶を抑える');
   assert.ok(F.leather.roughness < F.cloth.roughness - 0.3, '革は布とはっきり違う艶');

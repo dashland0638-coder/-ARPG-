@@ -53,7 +53,7 @@ test('速さの表: 走りほど歩幅が長く・立脚が短く・足を高く
   // 立脚の間に足が体に対して動く前後の幅(= 立脚の割合 × 歩幅 / 2)が、骨盤を下げた高さで脚の届く前後の範囲に収まる
   // (剣士の脚: 太腿 0.575・すね 0.47、股の高さ 1.127、足首のピボットは足の裏の 0.08 上。立った脚はほぼ伸び切っている)
   const a = 0.575, b = 0.47, hipY = 1.127, sole = 0.08;
-  for (const v of [0.5, 1.5, 3, 5.2, 6]) {
+  for (const v of [0.5, 1.5, 3, 5.2, 6, 7.0, 8.5]) {   // 7.0・8.5: 盗賊・成長した速さ
     const g = gaitParams(v);
     const vert = hipY - g.crouch - g.bob - sole;          // 両足の時(最も低い所ではない側で厳しめに: 下げ量は crouch だけでも可)
     const vertSafe = hipY - g.crouch - sole;
@@ -86,4 +86,12 @@ test('かかとの上がり: 立脚の前半は 0、離れる時に上限。上�
   assert.ok(heelPitch(0.8) > heelPitch(0.6));
   assert.ok(ankleRiseAtPitch(GAIT.heelPitch, 0.23, 0.08) >= GAIT.heelMax);
   assert.equal(ankleRiseAtPitch(0, 0.23, 0.08), 0);
+});
+
+test('走りより速い間: 立脚の間に体が進む距離(歩幅 × 割合)は走りと同じ。歩幅は伸び、周期は速くなりすぎない', () => {
+  const r = gaitParams(GAIT.runSpeed), f = gaitParams(7.0);
+  assert.ok(near(f.stride * f.stance, r.stride * r.stance));
+  assert.ok(f.stride > r.stride);
+  assert.ok(7.0 / f.stride < 3.2, '1 秒あたりの周期(2 歩)');
+  assert.ok(GAIT.maxOverSpd > 1 && GAIT.maxOverSpd < 3.6 / 2);
 });
