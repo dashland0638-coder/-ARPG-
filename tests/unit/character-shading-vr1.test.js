@@ -7,7 +7,7 @@ import {
   CHARACTER_SHADING, CHARACTER_SHADING_KEY, injectCharacterShading,
   attachCharacterShading, setCharacterShading,
 } from '../../src/render/character-shading.js';
-import { PLAYER_FINISH_VR1, VR1_PALETTE_KEYS, isVr1PaletteKey, PLAYER_PALETTE } from '../../src/render/player-palette.js';
+import { PLAYER_FINISH_VR1, VR1_PALETTE_KEYS, isVr1PaletteKey, PLAYER_PALETTE, vr1RoleFinish } from '../../src/render/player-palette.js';
 
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const standardFrag = THREE.ShaderLib.standard.fragmentShader;
@@ -15,7 +15,7 @@ const standardFrag = THREE.ShaderLib.standard.fragmentShader;
 test('three の MeshStandardMaterial の fragmentShader へ差し込める(最後の段・光の段・uniform)', () => {
   const fs = injectCharacterShading(standardFrag);
   assert.ok(fs, '差し込めた');
-  const decl = { csHueKeep:'float', csLift:'float', csSss:'vec3', csSheen:'vec3', csSheenPow:'float', csEnvTint:'float' };
+  const decl = { csHueKeep:'float', csLift:'float', csSss:'vec3', csSheen:'vec3', csSheenPow:'float', csEnvTint:'float', csBand:'vec3', csBandRange:'vec3' };
   for (const [u, t] of Object.entries(decl)) {
     assert.ok(fs.includes(`uniform ${t} ${u};`), `uniform ${t} ${u} の宣言がある`);
   }
@@ -71,16 +71,35 @@ test('役割の値: 肌が最も色相を保ち、肌だけが暖かい SSS を�
   for (const r of Object.keys(S)) assert.ok(S[r].lift < 0.1, `${r}: 下限は小さく(肌を単純に明るくしない)`);
 });
 
-test('VR-1 の質感表: 対象は剣士の行だけ。布は艶を抑え、革は布より艶、金属だけが金属', () => {
-  assert.deepEqual([...VR1_PALETTE_KEYS], ['warrior']);
-  assert.ok(isVr1PaletteKey('warrior'));
-  for (const k of Object.keys(PLAYER_PALETTE)) if (k !== 'warrior') assert.ok(!isVr1PaletteKey(k), `${k} は対象外`);
+test('VR-1 の質感表: 対象は 8 職の行(影の旅人は対象外)。布は艶を抑え、革は布より艶、金属だけが金属', () => {
+  // CHARACTER-REBUILD-001 W2(DEC-050): 剣士だけ → 8 職(上位職を含む)。影の旅人は従来のまま
+  for (const k of Object.keys(PLAYER_PALETTE)) assert.equal(isVr1PaletteKey(k), k !== 'wanderer', `${k}`);
+  assert.equal(VR1_PALETTE_KEYS.size, 8);
+  for (const k of VR1_PALETTE_KEYS) {
+    const RF = vr1RoleFinish(k);
+    assert.ok(RF, `${k} の role → 素材`);
+    for (const role of ['main', 'sub', 'layer', 'accent', 'hat', 'trim', 'belt', 'boot']) assert.ok(PLAYER_FINISH_VR1[RF[role]], `${k}.${role} = ${RF[role]} は質感表にある`);
+  }
+  assert.equal(vr1RoleFinish('wanderer'), null);
   const F = PLAYER_FINISH_VR1;
-  for (const k of ['skin', 'hair', 'cloth', 'inner', 'hat', 'fur', 'leather']) assert.equal(F[k].metalness, 0, `${k} は金属でない`);
+  for (const k of ['skin', 'hair', 'cloth', 'inner', 'hat', 'fur', 'leather', 'canvas', 'knit', 'weaponWood']) assert.equal(F[k].metalness, 0, `${k} は金属でない`);
   for (const k of ['metal', 'weaponSteel', 'weaponDarkSteel', 'weaponTrim']) assert.ok(F[k].metalness >= 0.8, `${k} は金属`);
   assert.ok(F.cloth.roughness >= 0.9 && F.inner.roughness >= 0.9, '布は艶を抑える');
   assert.ok(F.leather.roughness < F.cloth.roughness - 0.3, '革は布とはっきり違う艶');
   assert.ok(F.leather.roughness > F.metal.roughness, '革はプラスチック・金属ほど艶を出さない');
   assert.ok(F.metal.roughness >= 0.25, '金属は鏡面にしない');
   for (const k of Object.keys(F)) assert.ok(CHARACTER_SHADING[F[k].shade], `${k} の shade は表にある`);
+});
+
+test('W5: 髪だけ上面の光沢の帯(エンジェルリング)を持つ。他の役割は帯 0(元の見え方)', () => {
+  const m = attachCharacterShading(new THREE.MeshStandardMaterial(), v3);
+  setCharacterShading(m, 'hair');
+  const u = m.userData.csUniforms;
+  assert.ok(u.csBand.value.x > 0 && u.csBandRange.value.x < u.csBandRange.value.y && u.csBandRange.value.y <= 1);
+  for (const role of Object.keys(CHARACTER_SHADING).filter(r => r !== 'hair')) {
+    setCharacterShading(m, role);
+    assert.equal(u.csBand.value.x + u.csBand.value.y + u.csBand.value.z, 0, role);
+  }
+  const fs = injectCharacterShading(standardFrag);
+  assert.ok(fs.includes('viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 )'), '帯はワールドの上に対する面の向きで決める(カメラが回っても頭の上面に残る)');
 });

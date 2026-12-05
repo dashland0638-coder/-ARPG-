@@ -196,16 +196,6 @@
       gem.position.set(0, 0.12, 0.07);
       weapon.add(blade, tip, fuller, guard, wingL, wingR, hilt, pommel, gem);
       weapon.position.set(0, HIP_Y+bodyH*0.55, 0.30);
-      /* VISUAL-REBUILD-001 VR-1(DEC-048): 剣士の大剣の素材(形・寸法・位置は変えない)。刀身 = 研いだ鋼、
-         鎬の溝 = 暗い鋼、鍔・柄頭 = 金具(金属)、柄 = 巻き革。戦騎士・影の旅人は従来のまま */
-      if(isVr1PaletteKey(paletteKeyFor(classDef.key, state.job, classDef.charKey))){   // 影の旅人の行は 'wanderer'(対象外)
-        const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
-        [steel, darkSteel, goldTrim, gripMat].forEach(m => attachCharacterShading(m, v3));
-        vr1SetMaterial(steel, null, 'weaponSteel');
-        vr1SetMaterial(darkSteel, null, 'weaponDarkSteel');
-        vr1SetMaterial(goldTrim, null, 'weaponTrim');
-        vr1SetMaterial(gripMat, 0x5a1c1c, 'leather');
-      }
       }
 
     } else if(weaponKey==='spear'){
@@ -515,6 +505,30 @@
       playerMixerParts.nockArrow = arrow;
       weapon.position.set(0.06, HIP_Y+bodyH*0.62, isHawkEye?0.30:0.34);
     }
+    /* VISUAL-REBUILD-001 VR-1(DEC-048)/ CHARACTER-REBUILD-001 W2(DEC-050): 武器の素材(形・寸法・位置は変えない)。
+       8 職の全武器で、鋼 = 研いだ鋼、暗い鋼、金具 = 金属、木部 = 木、柄の巻き(艶の少ない Material)= 革。
+       ジェム(発光)・オーラ・矢羽の布は対象外。影の旅人の行は 'wanderer'(対象外) */
+    if(isVr1PaletteKey(paletteKeyFor(classDef.key, state.job, classDef.charKey))){
+      const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+      const done = new Set();
+      weapon.traverse(o => {
+        const m = o.isMesh && o.material;
+        if(!m || !m.isMeshStandardMaterial || done.has(m) || m.userData.vr1Finish) return;
+        if(m.emissive && m.emissive.getHex() !== 0 && m !== goldTrim) return;   // ジェム
+        if(m.transparent) return;
+        done.add(m);
+        let key, hex = null;
+        if(m === steel) key = 'weaponSteel';
+        else if(m === darkSteel) key = 'weaponDarkSteel';
+        else if(m === goldTrim) key = 'weaponTrim';
+        else if(m === woodMat) key = 'weaponWood';
+        else if(m.metalness >= 0.3) key = 'weaponSteel';
+        else if(m.roughness >= 0.85) return;   // 矢羽・布の飾り(従来のまま)
+        else { key = 'leather'; hex = m.color.getHex(); }   // 柄の巻き
+        attachCharacterShading(m, v3);
+        vr1SetMaterial(m, hex, key);
+      });
+    }
     const auraColor = SPECIAL_WEAPON_AURA[specialId];
     if(auraColor){
       const aura = buildWeaponAura(auraColor);
@@ -580,7 +594,11 @@
     return Math.max(aHalfWidth, bHalfWidth) * JOINT_CAP_K;
   }
 
+  /* CHARACTER-REBUILD-001 W6: 影の旅人以外のプレイヤーの衣装は丸い断面(makeGarmentLoft、05-rendering-rig.js) */
   function buildPlayer(classDef, gender){
+    return withRoundGarments(classDef && classDef.charKey !== 'wanderer', () => buildPlayerParts(classDef, gender));
+  }
+  function buildPlayerParts(classDef, gender){
     const group = new THREE.Group();
     const isFemale = gender === 'female';   // 髪色など見た目の既存用途だけ(体格は BUILD)
     // CHARACTER-VIS-001 T-2: 体格はキャラクター系列ごとの固定 BUILD。上位職は
@@ -595,11 +613,11 @@
     const softHead = classDef.charKey !== 'wanderer';
     /* VISUAL-REBUILD-001 VR-1(DEC-048): 剣士の系列だけが素材の差し込み(character-shading.js)と細い暗色の
        輪郭線を持つ。影の旅人(charKey)は対象外。どの質感を使うかは applyPlayerPalette() が配色表の行で
-       決める(VR1_PALETTE_KEYS。戦騎士の行は従来の質感に戻すので、戦騎士の見た目は輪郭線のほかは変わらない) */
-    const vr1Build = classDef.key === 'warrior' && classDef.charKey !== 'wanderer';
-    /* VISUAL-REBUILD-001 VR-2a(DEC-049 H-4 = A): 剣士の系列(戦騎士を含む)だけ、体の部位を 12〜14 点・6〜9 段の断面
-       (core/body-shape-vr2.js)にし、手を 1 メッシュの握りの手にする。骨の長さ・ピボット・BUILD は変えない。
-       影の旅人・他の職は今のまま */
+       決める(VR1_PALETTE_KEYS)。CHARACTER-REBUILD-001 W2(DEC-050)で 8 職すべてへ広げた */
+    const vr1Build = classDef.charKey !== 'wanderer';   // CHARACTER-REBUILD-001 W2(DEC-050): 8 職すべて
+    /* VISUAL-REBUILD-001 VR-2a(DEC-049 H-4 = A): 体の部位を 12〜14 点・6〜9 段の断面(core/body-shape-vr2.js)にし、
+       手を 1 メッシュの握りの手にする。骨の長さ・ピボット・BUILD は変えない。CHARACTER-REBUILD-001 で剣士の系列から
+       8 職へ広げた(影の旅人は今のまま) */
     const vr2Body = vr1Build;
     const headSections = softHead ? devHeadSections() : undefined;   // 4職 = 案 2(HEAD_SECTIONS_V4B)。顔確認モードの比較だけ差し替わる
     const bodyH = B.height;
@@ -658,6 +676,8 @@
     const subMat = applyBump(new THREE.MeshStandardMaterial({
       map: makeLeatherTexture(hexStr(pal.sub), 2, 2), ...PLAYER_FINISH.cloth}));
     const subMatFlat = subMat.clone(); subMatFlat.flatShading = true;
+    // W6: 丸い断面の衣装は滑らかな陰影で(面の角を見せない)。箱の部品は面ごとの法線なので見え方は変わらない
+    if(vr1Build){ clothMatFlat.flatShading = false; trimMatFlat.flatShading = false; subMatFlat.flatShading = false; }
     const layerMat = new THREE.MeshStandardMaterial({color:pal.layer, ...PLAYER_FINISH.layer});
     const hatMat = new THREE.MeshStandardMaterial({color:pal.hat, ...PLAYER_FINISH.hat, side:THREE.DoubleSide});
     // Archmage昇格時の色差し替え(clothMat/trimMat)は.clone()で複製した
@@ -780,6 +800,8 @@
     playerMixerParts.footHeelToToe = (0.18 + 0.10/2) - (0.03 - 0.26/2);
     /* 接地の補正(B、core/leg-ik.js)の脚の寸法(root ローカル、m)。股のピボットの高さ・太腿・膝〜足首のピボット・
        足首のピボットから足の裏まで・かかと / つま先の先端の前後の位置(足首のピボットから)。足首を持つ 4 職だけ */
+    /* VR-2m1(DEC-049 H-5 = A): 8 職(影の旅人以外、足首を持つ職)は歩行・走行の接地の層(13-update-loop.js applyVr2GaitLayer)を使う */
+    playerMixerParts.vr2Gait = vr2Body && useAnkle;
     playerMixerParts.legDims = useAnkle ? {
       hipY: A.hipJoint, thigh: B.thighLen, shin: A.knee - ANKLE_PIVOT_Y, soleBelow: ANKLE_PIVOT_Y,
       heelZ: 0.03 - 0.26/2, toeZ: 0.18 + 0.10/2, heelToToe: playerMixerParts.footHeelToToe,
@@ -937,6 +959,16 @@
     // いればそちらを使う(現状は参考画像に合わせた魔法使いの緑目のみ)
     const pupilMat = new THREE.MeshBasicMaterial({color: classDef.eyeColor!=null ? classDef.eyeColor : 0x241a14});
     const highlightMat = new THREE.MeshBasicMaterial({color:0xffffff});
+    if(softHead){
+      /* CHARACTER-REBUILD-001 W4(VISUAL-DIRECTION-002 §3-2): 目の形・大きさ・間隔・点数は T-1 の確定値のまま、
+         瞳と白目に階調の絵を貼る(メッシュは増やさない)。瞳: 中心の暗い瞳孔・下ほど明るい虹彩・縁の暗い輪・
+         右下の小さな光の点。白目: 上のまぶたの影(上ほど灰色)。板の前の面の UV は形の x, y(makePlate =
+         ExtrudeGeometry)なので、半径で 0〜1 へ合わせる(下の eyeTexFit) */
+      pupilMat.map = makeIrisTexture(pupilMat.color.getHex());
+      pupilMat.color.setHex(0xffffff);
+      scleraMat.map = makeScleraTexture(scleraMat.color.getHex());
+      scleraMat.color.setHex(0xffffff);
+    }
     // 見下ろし視点のカメラ(かなり上から見下ろす角度)で検証した結果、
     // 2つの落とし穴があった: (1) 瞳(pupil)を白目の中心と同じ奥行きに
     // 置くと、白目自体の膨らみの内側に収まってしまい隠れて見えなく
@@ -1035,6 +1067,10 @@
       group.add(sclera);
       faceMeshes.push(sclera);
       const pupil = new THREE.Mesh(makeEyePupil(pupilR*eyeScale, pupilHalfDepth*eyeScale, eyePts.pupil), pupilMat);
+      if(softHead){
+        eyeTexFit(sclera.geometry, scleraR*eyeScale, scleraR*eyeScale*EYE_SCLERA_ASPECT);
+        eyeTexFit(pupil.geometry, pupilR*eyeScale, pupilR*eyeScale);
+      }
       pupil.position.set(x, head.position.y+0.02, scleraFrontZ - pupilHalfDepth*eyeScale + pupilPoke*eyeScale);
       group.add(pupil);
       faceMeshes.push(pupil);
@@ -1178,11 +1214,20 @@
     // Bangs生成には一切影響しない)。Side Hair/Back Hairは対象外(今回
     // Face Visibility問題として報告されていないため変更しない)
     const bangMeshes = [];
-    [
+    /* CHARACTER-REBUILD-001 W5(VISUAL-DIRECTION-002 §3-3): 8 職の前髪は、太い 3 本(額の上の黒い台形の塊に見え、
+       眉の位置で目を隠していた)から、細い 5 本の束へ。長さを互い違いにし(中央が短い分け目、その隣が長い)、
+       毛先は目(高さ 0.53)より上で止める。束は前後に薄くして(scale.z)額に沿わせる。外側ほど外へ流す */
+    (softHead ? [
+      { x:0,             tipYFrac:0.640, rootR:headR*0.130, tipR:headR*0.035, tiltZ: 0.00 },
+      { x:-headR*0.22,   tipYFrac:0.600, rootR:headR*0.140, tipR:headR*0.035, tiltZ:-0.10 },
+      { x: headR*0.22,   tipYFrac:0.600, rootR:headR*0.140, tipR:headR*0.035, tiltZ: 0.10 },
+      { x:-headR*0.46,   tipYFrac:0.615, rootR:headR*0.130, tipR:headR*0.032, tiltZ:-0.24 },
+      { x: headR*0.46,   tipYFrac:0.615, rootR:headR*0.130, tipR:headR*0.032, tiltZ: 0.24 },
+    ] : [
       { x:0,             tipYFrac:0.550, rootR:headR*0.20, tipR:headR*0.090, tiltZ: 0.00 },
       { x:-headR*0.42,   tipYFrac:0.585, rootR:headR*0.18, tipR:headR*0.080, tiltZ:-0.18 },
       { x: headR*0.42,   tipYFrac:0.585, rootR:headR*0.18, tipR:headR*0.080, tiltZ: 0.18 },
-    ].forEach(b=>{
+    ]).forEach(b=>{
       // Warrior/Archer(Hawk Eyeはこの時点でclassDef.key==='archer'固定
       // のためここに含まれる)は、Face Openingの実効角度幅に3本すべてが
       // 収まるため、生成自体を行わない
@@ -1203,10 +1248,24 @@
         makeHairBang({rootR:b.rootR, tipR:b.tipR, length:rootY-tipY}), hairMat);
       bang.position.set(b.x, tipY, bangZ + HEAD_BACK_Z);
       bang.rotation.z = b.tiltZ;
+      if(softHead){
+        // 額の曲面に沿わせる: 束の位置の顔の面(frontZAt)の少し前。前後に薄く(0.62)
+        const fz = tipOut.frontZAt ? tipOut.frontZAt(b.x) : tipOut.frontZ;
+        bang.position.z = fz*BANG_FRONT_MUL + HEAD_BACK_Z;
+        bang.scale.z = 0.62;
+      }
       bang.castShadow = true;
       group.add(bang);
       bangMeshes.push(bang);
     });
+    // W5: 8 職の前髪の束は 1 つのメッシュに(描画の数を増やさない)
+    if(softHead && bangMeshes.length > 1){
+      const merged = mergeMeshGeometries(bangMeshes);
+      bangMeshes.forEach(m => { group.remove(m); m.geometry.dispose(); });
+      const bm = new THREE.Mesh(merged, hairMat);
+      bm.castShadow = true; group.add(bm);
+      bangMeshes.length = 0; bangMeshes.push(bm);
+    }
 
     /* ---- Side Hair(左右の髪束): 側頭部〜頬の外側シルエットを担当 ----
        旧実装は X=headR*0.98(頬の実半幅0.393より内側)・Z=headR*0.12
@@ -1252,7 +1311,10 @@
        Hair Shellが覆う範囲より下(生え際〜うなじ)に移し、頭の実際の
        後頭部点(backZ / backHalfWidth)から BACK_OUT_MUL 倍だけ外側に
        置く。後頭部も上ほど深いテーパーに合わせて傾きを実寸から計算。 */
-    const BACK_ROOT_YFRAC = 0.62, BACK_TIP_YFRAC = 0.34, BACK_OUT_MUL = 1.08;
+    /* CHARACTER-REBUILD-001 W5(VISUAL-DIRECTION-002 §3-3): 8 職は、うなじの毛先を少し下(0.34 → 0.27)まで伸ばし、
+       束を 5 本(中央・左右・その間)の太い束にする。帽子の下から見える後頭部が、1 色の殻の面だけで黒い塊に
+       見えていた ―― 束の間の影と毛先のぎざぎざで、髪の流れ(後頭部 → うなじ)が読めるようにする */
+    const BACK_ROOT_YFRAC = 0.62, BACK_TIP_YFRAC = softHead ? 0.27 : 0.34, BACK_OUT_MUL = 1.08;
     const bRootOut = headOut(BACK_ROOT_YFRAC), bTipOut = headOut(BACK_TIP_YFRAC);
     const backLenFull = bRootOut.y - bTipOut.y;
     const backRootZ = bRootOut.backZ*BACK_OUT_MUL, backTipZ = bTipOut.backZ*BACK_OUT_MUL;
@@ -1268,26 +1330,68 @@
     // b.xMulの符号をそのまま使うため中央は回転0のまま)。
     const BACK_HAIR_SPLAY = 0.16;   // ラジアン(約9°)、翼のように大きく開かない程度
     const backHairMeshes = [];
-    [
+    (softHead ? [
+      { xMul: 0.00, rootR:headR*0.230, tipR:headR*0.095, tipDrop:0.00 },
+      { xMul:-0.50, rootR:headR*0.215, tipR:headR*0.090, tipDrop:0.04 },
+      { xMul: 0.50, rootR:headR*0.215, tipR:headR*0.090, tipDrop:0.04 },
+      { xMul:-0.95, rootR:headR*0.190, tipR:headR*0.080, tipDrop:0.10 },
+      { xMul: 0.95, rootR:headR*0.190, tipR:headR*0.080, tipDrop:0.10 },
+    ] : [
       { xMul: 0.00, rootR:headR*0.185, tipR:headR*0.090 },
       { xMul:-1.00, rootR:headR*0.150, tipR:headR*0.072 },
       { xMul: 1.00, rootR:headR*0.150, tipR:headR*0.072 },
-    ].forEach(b=>{
-      const angle = Math.atan2(b.xMul*bTipOut.backHalfWidth, backTipZ);
+    ]).forEach(b=>{
+      // W5: 8 職の束は髪の殻の幅(頭の幅 × 0.58)に広げて並べる(旧の backHalfWidth は 4.5 cm で、5 本が中央に重なった)
+      const bx = softHead ? b.xMul*headR*0.58 : b.xMul*bTipOut.backHalfWidth;
+      const angle = Math.atan2(bx, backTipZ);
       // root(生え際下)がHeadwear Coverageの内側にある場合、Strandが
       // 伸びる方向(root→tip)に沿ってHEADWEARから抜け出す境界を探す
       const exit = findCoverageExitAlongStrand(hairCoverageKey, HEAD_DIMS, angle, bTipOut.y, bRootOut.y);
       if(exit.covered) return;   // Back Hair全体がHeadwearの内側 ―― 生成しない
-      const backLen = exit.y - bTipOut.y;
-      const backHair = new THREE.Mesh(
-        makeHairBang({rootR:b.rootR, tipR:b.tipR, length:backLen}), hairMat);
-      backHair.position.set(b.xMul*bTipOut.backHalfWidth, head.position.y + bTipOut.y,
-                            backTipZ + HEAD_BACK_Z);
-      backHair.rotation.set(backTilt, b.xMul*BACK_HAIR_SPLAY, 0);
+      const tipY = bTipOut.y + (b.tipDrop || 0)*headR;   // W5: 外側の束ほど毛先が上(うなじの中央が最も長い)
+      const backLen = exit.y - tipY;
+      if(backLen <= headR*0.04) return;
+      let backHair;
+      if(softHead){
+        /* W5: 束は髪の殻の後ろの面の上に置く(頭の輪郭 × 倍率で置くと、殻(後頭部ほど頭より大きく外へ出る)の内側に
+           埋もれ、うなじの下に毛先が数 mm 見えるだけだった)。付け根・毛先の z = その高さの殻の後ろの面から、
+           束の太さの 0.45 倍だけ外。毛先は殻の下端より下(うなじ)なので、殻の下端の面を使う */
+        // 外側の束は、殻の幅に収まる所まで内へ寄せる(殻の幅の外では面が無い)
+        let x = bx, zR0 = null, zT0 = null;
+        for(let k = 0; k < 8; k++){
+          zR0 = hairShellBackZ(hair.geometry, x, exit.y); zT0 = hairShellBackZ(hair.geometry, x, tipY);
+          if(zR0 !== null && zT0 !== null && zR0 < -headR*0.3 && zT0 < -headR*0.3) break;
+          x *= 0.85; zR0 = null;
+        }
+        if(zR0 === null || zT0 === null) return;
+        const zR = zR0 - b.rootR*0.45;
+        const zT = zT0 - b.tipR*0.45;
+        const dy = exit.y - tipY, dz = zR - zT;
+        backHair = new THREE.Mesh(makeHairBang({rootR:b.rootR, tipR:b.tipR, length:Math.hypot(dy, dz)}), hairMat);
+        backHair.position.set(x, head.position.y + tipY, zT + HEAD_BACK_Z);
+        backHair.rotation.set(Math.atan2(dz, dy), b.xMul*BACK_HAIR_SPLAY*0.6, 0);
+      } else {
+        backHair = new THREE.Mesh(
+          makeHairBang({rootR:b.rootR, tipR:b.tipR, length:backLen}), hairMat);
+        backHair.position.set(b.xMul*bTipOut.backHalfWidth, head.position.y + tipY,
+                              backTipZ + HEAD_BACK_Z);
+        backHair.rotation.set(backTilt, b.xMul*BACK_HAIR_SPLAY, 0);
+      }
+      backHair.userData.backHair = true;
       backHair.castShadow = true;
       group.add(backHair);
       backHairMeshes.push(backHair);
     });
+    /* W5: 8 職の後頭部の束(5 本)は 1 つのメッシュにまとめる(描画の数を増やさない: 輪郭線・X 線を含めて 1 本ごとに
+       3 つずつ増えていた。まとめると旧の 3 本より少ない) */
+    if(softHead && backHairMeshes.length > 1){
+      const merged = mergeMeshGeometries(backHairMeshes);
+      backHairMeshes.forEach(m => { group.remove(m); m.geometry.dispose(); });
+      const bh = new THREE.Mesh(merged, hairMat);
+      bh.userData.backHair = true; bh.castShadow = true;
+      group.add(bh);
+      backHairMeshes.length = 0; backHairMeshes.push(bh);
+    }
 
     // Phase 8設計方針(8職業の独自性強化): Mageは「長髪キャラクターでは
     // ない」―― 髪は帽子の下に収まっている設定に統一し、Phase 7で追加した
@@ -1381,7 +1485,7 @@
       // キャップ(WARRIOR_CAP_*、warriorCapCoverageAt と共有、05-rendering-rig.js)
       warriorKnightHidden.push(addDecor(new THREE.Mesh(makeGarmentLoft(WARRIOR_CAP_RINGS.map(r => (
         { y:hY + headR*r.y, hw:headR*r.r, hd:headR*r.r, dz:headR*r.dz + HEAD_BACK_Z }))
-      , {closedTop:true}), warriorHelmMat), null, true));
+      , {closedTop:true, cap:true}), warriorHelmMat), null, true));
       warriorKnightHidden.push(addDecor(new THREE.Mesh(makeGarmentLoft([
         { y:hY + headR*WARRIOR_CAP_BRIM.yTop,    hw:headR*WARRIOR_CAP_BRIM.hw, hd:headR*WARRIOR_CAP_BRIM.hd, dz:headR*WARRIOR_CAP_BRIM.dz + HEAD_BACK_Z },
         { y:hY + headR*WARRIOR_CAP_BRIM.yBottom, hw:headR*WARRIOR_CAP_BRIM.hw, hd:headR*WARRIOR_CAP_BRIM.hd, dz:headR*WARRIOR_CAP_BRIM.dz + HEAD_BACK_Z },
@@ -1547,7 +1651,7 @@
          使わない */
       const hood = new THREE.Mesh(
         makeHawkEyeHood({width:headR*ROGUE_PARKA_HOOD_WIDTH_MUL, depth:headR*ROGUE_PARKA_HOOD_WIDTH_MUL,
-                         height:headR*ROGUE_PARKA_HOOD_HEIGHT_MUL}), clothAcc);
+                         height:headR*ROGUE_PARKA_HOOD_HEIGHT_MUL, smooth:vr1Build}), clothAcc);
       hood.position.set(0, hY + headR*ROGUE_PARKA_HOOD_BOTTOM_OFFSET_MUL, HEAD_BACK_Z);
       hood.castShadow = true; group.add(hood); headwearMeshes.push(hood);
       playerMixerParts.rogueParkaHood = hood;   // バーサーカーでフードを大きくする(Step 6)
@@ -1561,7 +1665,7 @@
         { y:hY + headR*1.05, hw:headR*0.60, hd:headR*0.60, dz:HEAD_BACK_Z },
         { y:hY + headR*0.75, hw:headR*1.05, hd:headR*1.05, dz:HEAD_BACK_Z },
         { y:hY + headR*0.30, hw:headR*1.20, hd:headR*1.20, dz:HEAD_BACK_Z },
-      ], {closedTop:true}), rogueHoodMat);
+      ], {closedTop:true, pBack:2.2}), rogueHoodMat);   // W5: 帽子の山の後ろ半分は円に近い断面(角の張りがフードの外へ出ない)
       capCrown.castShadow = true; group.add(capCrown); headwearMeshes.push(capCrown);
       const capBrim = new THREE.Mesh(makeGarmentLoft([
         { y:hY + headR*0.44, hw:headR*0.62, hd:headR*0.23, dz:headR*1.22 + HEAD_BACK_Z },
@@ -1581,10 +1685,12 @@
          既存の目をそのまま表示するだけ(HDR-T4-15) */
       // 長髪: 頭頂の短い髪(hair)の下から、背中を伝って垂れる房を追加
       const longHairMat = new THREE.MeshStandardMaterial({color:isFemale?0x2c1e14:0x1b140f, roughness:0.7});
-      const ponytail = new THREE.Mesh(new THREE.ConeGeometry(0.075, bodyH*0.5, 7), longHairMat);
+      // W5: 8 職は髪の Material(質感の表の hair・暗所の下限)を共有し、断面を 12 分割に(真っ黒な七角錐に見えていた)
+      const ponytail = new THREE.Mesh(new THREE.ConeGeometry(0.075, bodyH*0.5, vr1Build ? 12 : 7), vr1Build ? hairMat : longHairMat);
       ponytail.position.set(0, hY-headR*1.9, -headR*0.85);
       ponytail.rotation.set(-0.32, 0, 0);
       ponytail.castShadow = true; group.add(ponytail);
+      playerMixerParts.roguePonytail = ponytail;   // W6: バーサーカーの上着の外へ出す(applyJobPromotionVisual)
       // knife stock + pouch on the belt, one each side(軽装ゆえの最小限の防具)
       /* CHARACTER-BODY-001 Phase 2-C: 旧は床からの絶対値(0.72 / 0.86 / 0.70)。5.0 頭身で骨盤が上がると太腿の中ほどに
          浮くので、ベルト〜股下の間の同じ割合の位置に置く(旧の行: ベルト 1.1248・股下 0.7348 での割合)。形・大きさは同じ */
@@ -1606,7 +1712,7 @@
         { y:HIP_Y + bodyH*1.00, hw:bodyR*1.20, hd:bodyR*0.82 },
         { y:HIP_Y + bodyH*0.80, hw:bodyR*1.08, hd:bodyR*0.98 },
         { y:HIP_Y + bodyH*0.45, hw:bodyR*0.92, hd:bodyR*0.93 },
-      ], {closedTop:true}), clothAcc);
+      ], {closedTop:true, pBack:2.4}), clothAcc);   // W6: 背中は円に近く(超楕円の斜め後ろの張りが、バーサーカーの上着の外へ出ていた)
       hoodieBody.castShadow = true; group.add(hoodieBody);
 
       /* CHARACTER-VIS-001 T-4 盗賊 A(Human Decision: オーバーオール案):
@@ -1700,7 +1806,7 @@
          (hatMatCone / hatMatBrim、魔導士の色差し替えもそのまま効く) */
       const capCrown = new THREE.Mesh(makeGarmentLoft(MAGE_CAP_RINGS.map(r => (
         { y:hY + headR*r.y, hw:headR*r.r, hd:headR*r.r, dz:headR*r.dz + HEAD_BACK_Z }))
-      , {closedTop:true}), hatMatCone);
+      , {closedTop:true, cap:true}), hatMatCone);
       capCrown.castShadow = true; group.add(capCrown); headwearMeshes.push(capCrown);
       const capBrim = new THREE.Mesh(makeGarmentLoft([
         { y:hY + headR*MAGE_CAP_BRIM.yTop,    hw:headR*MAGE_CAP_BRIM.hw, hd:headR*MAGE_CAP_BRIM.hd, dz:headR*MAGE_CAP_BRIM.dz + HEAD_BACK_Z },
@@ -1790,6 +1896,8 @@
       const capTop = new THREE.Mesh(new THREE.CircleGeometry(headR*ARCHER_CAP_TOP_R_MUL, capSegs), clothMat);
       capTop.rotation.x = -Math.PI/2;
       capTop.position.set(0, capCenterY+capH/2, HEAD_BACK_Z); capTop.castShadow = true; group.add(capTop); headwearMeshes.push(capTop);
+      // W5: 平らな円板の輪郭線の殻は、法線(真上)へずれた板として帽子の上に浮いて見えていた。帽子の山の殻が外周を描く
+      if(vr1Build) capTop.userData.noOutline = true;
       // Priority 1-1(設計図との差分レポート): 幅の広いつば(Brim)。
       // makeArcherBrim()(05-rendering-rig.js、Mage Hatのつばアウトラインを
       // そのまま再利用)を、Capの下端(生え際のすぐ上)のさらに少し下に
@@ -1899,6 +2007,8 @@
       });
       // 短丈上着: 襟〜胸下で止める(ベルト線の上)。胴の断面より一回り外側
       const jacket = new THREE.Mesh(makeGarmentLoft([
+        // W6: 肩の上の段(首の付け根へ絞る)。上端を水平に切った筒の肩が、箱の角に見えていた
+        ...(vr1Build ? [{ y:HIP_Y + bodyH*1.04, hw:bodyR*0.80, hd:bodyR*0.74 }] : []),
         { y:HIP_Y + bodyH*0.97, hw:bodyR*1.20, hd:bodyR*0.95 },
         { y:HIP_Y + bodyH*0.70, hw:bodyR*1.10, hd:bodyR*1.02 },
         { y:HIP_Y + bodyH*0.42, hw:bodyR*1.08, hd:bodyR*1.02 },
@@ -2026,7 +2136,7 @@
       // 旧: 半径 upper×1.52 / 高さ upper×2.1。盗賊の 0.6 倍は維持
       const pauldronScale = lightArmor ? 0.6 : 1.0;
       const pauldron = new THREE.Mesh(
-        limbGeo(PAULDRON_PROFILE, B.upper*1.30*pauldronScale, B.upper*1.80*pauldronScale, 6), trimMatFlat);
+        limbGeo(PAULDRON_PROFILE, B.upper*1.30*pauldronScale, B.upper*1.80*pauldronScale, vr1Build ? 12 : 6), trimMatFlat);   // W6: 8 職は丸い肩当て
       pauldron.position.y = -0.02;
       pauldron.castShadow = true;
       sh.add(pauldron);
@@ -2114,7 +2224,15 @@
     }
     if(classDef.key === 'mage'){
       [armL, armR].forEach(sh=>{
-        const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.21,0.4,10), clothMat);
+        /* W6: 8 職(vr1Build)は、肩から袖口へなだらかに広がるベル形の袖。袖口は厚みを持って内側へ折り返す
+           (円錐の筒の縁が紙のように薄く見えていた)。大きさ・位置(半径 0.1 → 0.21、長さ 0.4)は同じ */
+        const sleeveGeo = vr1Build
+          ? new THREE.LatheGeometry([
+              [0.180, -0.185], [0.198, -0.204], [0.212, -0.198], [0.204, -0.175], [0.172, -0.085],
+              [0.140, 0.020], [0.114, 0.120], [0.100, 0.200], [0.060, 0.214], [0.000, 0.218],   // 肩の上は閉じる(背面から袖の中の暗い穴が見えていた)
+            ].map(([r, y]) => new THREE.Vector2(r, y)), 16)
+          : new THREE.CylinderGeometry(0.1,0.21,0.4,10);
+        const sleeve = new THREE.Mesh(sleeveGeo, clothMat);
         sleeve.position.set(0, -0.16, 0);
         sleeve.castShadow = true;
         sh.add(sleeve);
@@ -2320,6 +2438,7 @@
       const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
       Object.values(playerMixerParts.roleMats).forEach(m => attachCharacterShading(m, v3));
     }
+    playerMixerParts.vr1Build = vr1Build;
     playerMixerParts.basePaletteKey = palKey;
     applyPlayerPalette(playerMixerParts, palKey);
     // E-1 = A(DEC-048): 剣士の系列は明るい縁取りの線を付けず、細い暗色の線だけ。後から足す武器・装飾も同じ
@@ -2390,6 +2509,10 @@
       mat.map = null; mat.bumpMap = null;
       if(hex != null) mat.color.setHex(hex);
     }
+    if(F.minLight){
+      const hsl = {}; mat.color.getHSL(hsl, THREE.SRGBColorSpace);
+      if(hsl.l < F.minLight) mat.color.setHSL(hsl.h, Math.min(hsl.s, 0.45), F.minLight, THREE.SRGBColorSpace);
+    }
     mat.roughness = F.roughness; mat.metalness = F.metalness;
     if(mat.emissive) mat.emissive.setHex(0x000000);
     mat.envMap = F.envMapIntensity ? characterEnvMap() : null;
@@ -2420,14 +2543,15 @@
     const pal = resolvePalette(key);
     if(!R || !pal) return;
     if(isVr1PaletteKey(key) && R.main && R.main.userData.csUniforms){
-      vr1SetMaterial(R.main, pal.main, 'cloth'); vr1SetMaterial(R.mainFlat, pal.main, 'cloth');
-      vr1SetMaterial(R.sub, pal.sub, 'inner');   vr1SetMaterial(R.subFlat, pal.sub, 'inner');
-      vr1SetMaterial(R.layer, pal.layer, 'inner');
-      vr1SetMaterial(R.accent, pal.accent, 'fur');      // 剣士の accent はネックゲイター(毛皮)だけ
-      vr1SetMaterial(R.hat, pal.hat, 'hat');
-      vr1SetMaterial(R.trim, pal.trim, 'metal'); vr1SetMaterial(R.trimFlat, pal.trim, 'metal');
-      vr1SetMaterial(R.belt, pal.trim, 'leather');      // ベルトは革(色は従来どおり trim の色。素材だけ金属 → 革)
-      vr1SetMaterial(R.boot, pal.boot, 'leather');
+      const RF = vr1RoleFinish(key);   // 職ごとの role → 素材(player-palette.js VR1_ROLE_FINISH)
+      vr1SetMaterial(R.main, pal.main, RF.main); vr1SetMaterial(R.mainFlat, pal.main, RF.main);
+      vr1SetMaterial(R.sub, pal.sub, RF.sub);   vr1SetMaterial(R.subFlat, pal.sub, RF.sub);
+      vr1SetMaterial(R.layer, pal.layer, RF.layer);
+      vr1SetMaterial(R.accent, pal.accent, RF.accent);
+      vr1SetMaterial(R.hat, pal.hat, RF.hat);
+      vr1SetMaterial(R.trim, pal.trim, RF.trim); vr1SetMaterial(R.trimFlat, pal.trim, RF.trim);
+      vr1SetMaterial(R.belt, pal.trim, RF.belt);        // ベルトは革(色は従来どおり trim の色。素材だけ金属 → 革)
+      vr1SetMaterial(R.boot, pal.boot, RF.boot);
       vr1SetMaterial(R.skin, null, 'skin');             // 肌の色は職ごとの SKIN_COLOR のまま
       vr1SetMaterial(R.hair, null, 'hair');             // 髪の色は CLASSES の hairColor のまま
       P.paletteKey = key;
@@ -2654,6 +2778,7 @@
       P.rogueParkaHood.scale.setScalar(1);
       if(P.rogueParkaHoodBaseMat) P.rogueParkaHood.material = P.rogueParkaHoodBaseMat;
     }
+    if(P.roguePonytail && P.roguePonytailBaseZ != null) P.roguePonytail.position.z = P.roguePonytailBaseZ;
     // 戦騎士の兜で隠した球目(sclera/pupil/highlight)も可視へ戻す。
     // head/hairも含め一括で可視にしておく(誤って隠れたまま残る事故を防ぐ)
     if(P.headGroupParts) P.headGroupParts.forEach(m=>{ m.visible = true; });
@@ -2679,6 +2804,9 @@
     if(!player || !P.waist || !P.build || !state.job) return;
     const uj = upperJobFor(state.classDef.key);
     if(!uj || uj.key !== state.job) return;
+    // W6: 上位職の装飾の衣装も丸い断面(影の旅人以外。終わりで戻す)
+    const garmentPrev = garmentRound; garmentRound = !!P.vr1Build;
+    try {   // 途中で例外が出ても、敵・NPC の衣装を丸い断面のまま作らないよう必ず戻す
 
     const B = P.build;
     const A = P.anchors || bodyAnchors(B);   // 体の位置の基準(buildPlayer と同じ)
@@ -2850,9 +2978,16 @@
       const outer = new THREE.Mesh(makeOpenGarmentLoft([
         { y:bodyH*1.02, hw:bodyR*1.30, hd:bodyR*0.96, open:bodyR*0.40, t:bodyR*0.07 },
         { y:bodyH*0.66, hw:bodyR*1.22, hd:bodyR*1.14, open:bodyR*0.52, t:bodyR*0.07 },
-        { y:bodyH*0.28, hw:bodyR*1.12, hd:bodyR*1.10, open:bodyR*0.56, t:bodyR*0.07 },
+        // W6: 分割 10 → 18 で裾の横の点が幅どおりに出る(旧は横の点が間引かれて約 3% 内側)。
+        // 休め姿勢の肘(裾の高さ)との隙間を旧と同じに保つため、裾の幅を 1.12 → 1.09
+        { y:bodyH*0.28, hw:bodyR*1.09, hd:bodyR*1.10, open:bodyR*0.56, t:bodyR*0.07 },
       ]), outerMat);
       outer.castShadow = true; P.waist.add(outer); meshes.push(outer);
+      // W6: 盗賊の後ろ髪(円錐)は上着の背中を突き抜けていた。上着の厚みの分だけ後ろへ出す(戻すのは上の解除)
+      if(P.roguePonytail){
+        if(P.roguePonytailBaseZ == null) P.roguePonytailBaseZ = P.roguePonytail.position.z;
+        P.roguePonytail.position.z = P.roguePonytailBaseZ - bodyR*0.16;
+      }
       [P.armL, P.armR].forEach(arm=>{
         if(!arm) return;
         const sleeve = new THREE.Mesh(makeGarmentLoft([
@@ -2929,6 +3064,7 @@
       // 上のarchmageブロック参照)
       const archHairMat = new THREE.MeshStandardMaterial({
         color:0xcac6d2, roughness:0.5});
+      archHairMat.userData.decorRole = 'hair';
       function archSeg(rootP, tipP, rootR, tipR){
         const len = rootP.y - tipP.y;
         const tiltX = Math.atan2(tipP.z-rootP.z, len);
@@ -3040,6 +3176,7 @@
          マントは作らない。鷹(肩に乗る)は職の記号として残す。寸法は候補値 */
       const hawk = new THREE.Group();
       const featherMat = new THREE.MeshStandardMaterial({color:0x5a4530, roughness:0.7});
+      featherMat.userData.decorRole = 'fur';
       const hawkBody = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), featherMat);
       hawkBody.scale.set(1, 0.85, 1.3);
       hawk.add(hawkBody);
@@ -3085,10 +3222,30 @@
       });
     }
 
+    // CHARACTER-REBUILD-001 W2: 上位職の装飾にも VR-1 の質感の項(色相の保持・暗所の下限・斜めの面の光)。
+    // 従来の map・色はそのまま(装飾は職ごとの意匠)。光るもの(宝石・結晶・オーラ)と半透明は除く
+    if(P.vr1Build){
+      const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+      const seen = new Set();
+      meshes.forEach(root => root.traverse(o => {
+        if(!o.isMesh || o.userData.noOutline) return;
+        const m = o.material;
+        if(!m || !m.isMeshStandardMaterial || seen.has(m) || m.userData.vr1Finish) return;
+        seen.add(m);
+        if(m.transparent) return;
+        if(m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b) > 0.05 && m.emissiveIntensity > 0) return;
+        attachCharacterShading(m, v3);
+        const role = (m.metalness >= 0.2 || m.metalnessMap) ? 'metal'
+          : (m.userData.decorRole || (m.roughness >= 0.9 ? 'fur' : 'cloth'));
+        setCharacterShading(m, role);
+        m.needsUpdate = true;
+      }));
+    }
     // T-7(S-4): 上位職の装飾にも輪郭線と X 線シェル(エフェクトは noOutline で除外)
     addPartOutlines(meshes);
     P.jobDecorMeshes = meshes;
     P.jobDecorAnim = anim;
+    } finally { garmentRound = garmentPrev; }
   }
 
   // 浮遊魔法石・闘気オーラ・肩の鷹・マント・逆立つ髪など、常時アニメーション

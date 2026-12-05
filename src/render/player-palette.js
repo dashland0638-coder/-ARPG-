@@ -110,23 +110,45 @@ export function resolvePalette(key){
 /* VISUAL-REBUILD-001 VR-1(Material Foundation、DEC-048): 素材の役割と質感の表。
    色は配色表(PLAYER_PALETTE)のまま変えず、素材(布・内側の布・革・金属・毛皮・肌・髪)ごとの
    質感だけをこの表で持つ。どの部品がどの素材かは buildPlayer()(06)が決める。
-   VR-1 は剣士だけ(VR1_PALETTE_KEYS)。他の職・上位職・影の旅人は従来の PLAYER_FINISH のまま
-   (Phase 5 でこの集合に職を足して展開する)。
+   VR-1 は剣士だけだった。CHARACTER-REBUILD-001 W2(DEC-050)で 8 職(上位職を含む)へ広げた(VR1_PALETTE_KEYS)。
+   影の旅人は従来の PLAYER_FINISH のまま。
    shade は character-shading.js の役割名(足す項の値) */
-export const VR1_PALETTE_KEYS = new Set(['warrior']);
+export const VR1_PALETTE_KEYS = new Set(['warrior', 'battleKnight', 'rogue', 'berserker', 'mage', 'archmage', 'archer', 'hawkEye']);
+
+/* CHARACTER-REBUILD-001 W2(DEC-050): 役割(role)ごとの素材。職ごとに、その role の部品が何でできているかで決める。
+   main = 上着、sub = パンツ・袖、layer = 中に着る布、accent = 職ごとの布の差し色(剣士 = 毛皮のゲイター、
+   盗賊・バーサーカー = パーカー、魔法使い・魔導士 = タートルネックの編み、弓師・鷹の目 = 毛皮の襟と矢羽)、
+   hat = 帽子・フード、trim = 金具・防具、belt = ベルト・ストラップ、boot = ブーツ */
+const ROLE_FINISH_BASE = { main: 'cloth', sub: 'inner', layer: 'inner', accent: 'cloth', hat: 'hat', trim: 'metal', belt: 'leather', boot: 'leather' };
+export const VR1_ROLE_FINISH = {
+  warrior:      { ...ROLE_FINISH_BASE, accent: 'fur' },
+  battleKnight: { ...ROLE_FINISH_BASE, accent: 'fur' },
+  rogue:        { ...ROLE_FINISH_BASE, main: 'canvas', sub: 'canvas' },
+  berserker:    { ...ROLE_FINISH_BASE, main: 'canvas', sub: 'canvas' },
+  mage:         { ...ROLE_FINISH_BASE, accent: 'knit' },
+  archmage:     { ...ROLE_FINISH_BASE, accent: 'knit' },
+  archer:       { ...ROLE_FINISH_BASE, accent: 'fur', trim: 'leather' },
+  hawkEye:      { ...ROLE_FINISH_BASE, accent: 'fur', trim: 'leather' },
+};
+export function vr1RoleFinish(key){ return VR1_ROLE_FINISH[key] || null; }
 export function isVr1PaletteKey(key){ return VR1_PALETTE_KEYS.has(key); }
 
 export const PLAYER_FINISH_VR1 = {
   skin:    { roughness: 0.62, metalness: 0,    shade: 'skin' },
-  hair:    { roughness: 0.46, metalness: 0,    shade: 'hair' },
+  // minLight(W5): 髪の色の明るさ(sRGB の HSL の L)の下限。黒に近い髪(剣士 #1b140f・バーサーカー等)は、どの光でも
+  // 1 色の黒い塊(背面の「穴」)になっていた。色相は保ち、ごく暗い茶・紫の黒髪に上げる(VISUAL-DIRECTION-002 §3-3)
+  hair:    { roughness: 0.46, metalness: 0,    shade: 'hair', minLight: 0.15 },
   cloth:   { roughness: 0.94, metalness: 0,    shade: 'cloth',   tex: 'cloth', rep: 3, bump: 0.018 },   // 外衣(パーカー・フード・ポケット)・素体
   inner:   { roughness: 0.96, metalness: 0,    shade: 'inner',   tex: 'cloth', rep: 4, bump: 0.014 },   // 内側・下に着る布(パンツ・インナー)
   hat:     { roughness: 0.92, metalness: 0,    shade: 'hat',   tex: 'cloth', rep: 2, bump: 0.016 },   // 布のキャップ
   fur:     { roughness: 1.00, metalness: 0,    shade: 'fur',     tex: 'fur',   rep: 2, bump: 0.05 },    // ネックゲイター(毛皮)
+  canvas:  { roughness: 0.90, metalness: 0,    shade: 'cloth',   tex: 'cloth', rep: 5, bump: 0.026 },   // 厚手の綿(盗賊・バーサーカーのオーバーオール)
+  knit:    { roughness: 0.98, metalness: 0,    shade: 'inner',   tex: 'cloth', rep: 6, bump: 0.03 },    // 編み(タートルネック)
   leather: { roughness: 0.48, metalness: 0,    shade: 'leather', tex: 'leather', rep: 2, bump: 0.06 },  // ベルト・ストラップ・ブーツ
   metal:   { roughness: 0.34, metalness: 0.85, shade: 'metal',   tex: 'metal', rep: 3, bump: 0.03, envMapIntensity: 1.0 },  // 膝・脛当て・胸当て・籠手・肩当て
   // 大剣(VR-1 は素材だけ。形は変えない)。色は WEAPON_FINISH の時と同じ Material の色のまま
   weaponSteel:     { roughness: 0.28, metalness: 0.90, shade: 'metal', envMapIntensity: 1.0 },
   weaponDarkSteel: { roughness: 0.40, metalness: 0.85, shade: 'metal', envMapIntensity: 0.8 },
   weaponTrim:      { roughness: 0.32, metalness: 0.85, shade: 'metal', envMapIntensity: 1.0 },
+  weaponWood:      { roughness: 0.72, metalness: 0,    shade: 'leather' },   // 弓・杖・槍の柄の木
 };

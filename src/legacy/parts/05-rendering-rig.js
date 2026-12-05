@@ -620,14 +620,68 @@
   function makeVr2BodyLoft(part, opts){
     return makeLoft({ sections: vr2Sections(part, opts), closedTop:true, closedBottom:true });
   }
+  /* CHARACTER-REBUILD-001 W6(DEC-050): プレイヤー 8 職の衣装は、体(VR-2a)と同じ丸い断面で作る。
+     6 点の角を切った四角(makeBodyProfile)の衣装は、丸くなった体の上で箱に見えていた。
+     ・断面: 12 点の超楕円(指数 GARMENT_ROUND_P)。左右の幅・前後の奥行きは同じ値で、6 点の角(0.6 hw, hd)の
+       ほぼ外を通る(体が衣装の外へ出ない)。斜めの面はわずかに膨らむ = 布の厚み
+     ・段: 指定の段の間に 1 段ずつ、隣の段を通る曲線(Catmull-Rom)で補った段を入れる(裾・袖の折れ線を曲線に)
+     buildPlayer / applyJobPromotionVisual が、影の旅人以外のプレイヤーを作る間だけ withRoundGarments で有効にする
+     (敵・NPC・影の旅人の衣装は今のまま) */
+  const GARMENT_ROUND_P = 3.6, GARMENT_ROUND_N = 12;
+  const GARMENT_LIMB_MAX = 0.12, GARMENT_LIMB_P = 2.5;   // 半幅・半奥行きがこれ未満 = 腕・脚の太さの衣装
+  const GARMENT_CAP_N = 20, GARMENT_CAP_P = 2.6;   // 帽子の山
+  let garmentRound = false;
+  function withRoundGarments(on, fn){
+    const prev = garmentRound; garmentRound = !!on;
+    try { return fn(); } finally { garmentRound = prev; }
+  }
+  function catmullRom1(p0, p1, p2, p3, t){
+    const t2 = t*t, t3 = t2*t;
+    return 0.5*((2*p1) + (-p0 + p2)*t + (2*p0 - 5*p1 + 4*p2 - p3)*t2 + (-p0 + 3*p1 - 3*p2 + p3)*t3);
+  }
+  function garmentRingsSmooth(rings){
+    if(rings.length < 3) return rings;
+    const out = [];
+    const cr = catmullRom1;
+    const keys = ['y', 'hw', 'hd', 'dx', 'dz'];
+    for(let i = 0; i < rings.length - 1; i++){
+      const r0 = rings[Math.max(0, i - 1)], r1 = rings[i], r2 = rings[i + 1], r3 = rings[Math.min(rings.length - 1, i + 2)];
+      out.push(r1);
+      const m = {};
+      keys.forEach(k => { m[k] = cr(r0[k] || 0, r1[k] || 0, r2[k] || 0, r3[k] || 0, 0.5); });
+      // 補った段は隣の 2 段の間に収める(曲線が行き過ぎて、細い所で体へ食い込む・太い所で張り出すのを防ぐ)
+      ['hw', 'hd'].forEach(k => {
+        const lo = Math.min(r1[k], r2[k]), hi = Math.max(r1[k], r2[k]);
+        m[k] = Math.max(lo, Math.min(hi, m[k]));
+      });
+      m.y = 0.5 * (r1.y + r2.y);
+      out.push(m);
+    }
+    out.push(rings[rings.length - 1]);
+    return out;
+  }
   function makeGarmentLoft(rings, opts){
     const o = Object.assign({ closedTop:false, closedBottom:true }, opts || {});
-    const sections = rings.map(r => ({
+    const round = garmentRound;
+    let src = round ? garmentRingsSmooth(rings) : rings;
+    // 腕・脚の太さの衣装(袖など)は円に近い断面(胴の衣装の角の張りは要らない)。上を塞ぐ袖は肩の上を丸く閉じる
+    // (平らな蓋の縁が箱の角に見えていた)。蓋の前に、縮めた段を 2 段足す
+    // o.pBack: 後ろ半分だけの指数(帽子など)。o.cap: 帽子の山(分割を増やし、円に近い断面。キャスケットの平らな頭頂はそのまま)
+    const limbP = r => o.cap ? GARMENT_CAP_P : ((r.hw < GARMENT_LIMB_MAX && r.hd < GARMENT_LIMB_MAX) ? GARMENT_LIMB_P : GARMENT_ROUND_P);
+    const ringN = round && o.cap ? GARMENT_CAP_N : GARMENT_ROUND_N;
+    if(round && o.closedTop && src[0].y > src[src.length - 1].y && !o.cap && src[0].hw < GARMENT_LIMB_MAX && src[0].hd < GARMENT_LIMB_MAX){
+      const t = src[0], R = Math.min(t.hw, t.hd);
+      const dome = (dy, k) => Object.assign({}, t, { y: t.y + R*dy, hw: t.hw*k, hd: t.hd*k });
+      src = [dome(0.42, 0.55), dome(0.22, 0.88)].concat(src);
+    }
+    const sections = src.map(r => ({
       y: r.y,
-      points: makeBodyProfile(r.hw, r.hd).map(([x, z]) => [x + (r.dx || 0), z + (r.dz || 0)]),
+      points: (round ? roundSection(r.hw, r.hd, { n:ringN, pFront:limbP(r), pBack:o.pBack || limbP(r) }) : makeBodyProfile(r.hw, r.hd))
+        .map(([x, z]) => [x + (r.dx || 0), z + (r.dz || 0)]),
     }));
     const geo = makeLoft({ sections, closedTop:o.closedTop, closedBottom:o.closedBottom });
     geo.userData.garment = true;   // 衣服の構築数の確認用(HDR-T4-14、motionBodySnapshot の cloth)
+    if(round) geo.userData.garmentRound = true;
     return geo;
   }
 
@@ -639,12 +693,20 @@
      戻るので、外周・内周とも面の向きが外(布の表面)を向く。上下は塞がない */
   const OPEN_GARMENT_SEGMENTS = 10;
   function makeOpenGarmentLoft(rings){
-    const sections = rings.map(r => {
+    // W6: プレイヤー(影の旅人以外)は分割を増やし、段の間を曲線で補う(makeGarmentLoft と同じ)
+    const segs = garmentRound ? 18 : OPEN_GARMENT_SEGMENTS;
+    const src = garmentRound ? garmentRingsSmooth(rings.map(r => Object.assign({}, r))).map((r, i, arr) => {
+      // 補った段の開口・厚みは隣の段の平均
+      if(r.open !== undefined) return r;
+      const a = arr[i - 1], b = arr[i + 1];
+      return Object.assign(r, { open: 0.5*(a.open + b.open), t: 0.5*(a.t + b.t) });
+    }) : rings;
+    const sections = src.map(r => {
       const a0 = Math.asin(Math.min(0.95, r.open / r.hw));
       const outer = [], inner = [];
-      for(let i=0;i<=OPEN_GARMENT_SEGMENTS;i++){
+      for(let i=0;i<=segs;i++){
         // 角度は前(+z)から測る。左前(2π - a0)から後ろを回って右前(a0)へ
-        const th = (Math.PI*2 - a0) - (Math.PI*2 - 2*a0)*i/OPEN_GARMENT_SEGMENTS;
+        const th = (Math.PI*2 - a0) - (Math.PI*2 - 2*a0)*i/segs;
         outer.push([r.hw*Math.sin(th), r.hd*Math.cos(th)]);
         inner.push([(r.hw - r.t)*Math.sin(th), (r.hd - r.t)*Math.cos(th)]);
       }
@@ -1444,20 +1506,39 @@
   /* makeHawkEyeHood({width, depth, height}): makeWarriorBaseHelm()と同じ
      引数規約(半幅・半奥行き基準値、高さはローカルy=0(下端=襟元)〜
      y=height(頭頂))。呼び出し側は下端の世界座標にposition.yを合わせる。 */
+  /* CHARACTER-REBUILD-001 W5(DEC-050): smooth = 弧の点の間・段の間を、点を通る曲線(Catmull-Rom)で補う。
+     7 点 × 5 段のままだと、丸いはずのフードの輪郭が八角形に見え、面の陰影も角張る。元の点はそのまま通る */
+  function hoodSubdivide(list, div, keys){
+    // 開いた列(端は端の点を繰り返す)。各区間を div 等分
+    const out = [];
+    for(let i = 0; i < list.length - 1; i++){
+      const a = list[Math.max(0, i - 1)], b = list[i], c = list[i + 1], d = list[Math.min(list.length - 1, i + 2)];
+      for(let k = 0; k < div; k++){
+        const t = k / div;
+        out.push(keys.map(key => catmullRom1(a[key], b[key], c[key], d[key], t)));
+      }
+    }
+    out.push(keys.map(key => list[list.length - 1][key]));
+    return out;
+  }
   function makeHawkEyeHood(opts){
-    const o = Object.assign({ width:0.39, depth:0.39, height:0.68 }, opts || {});
-    const n = HAWKEYE_HOOD_ARC_TEMPLATE.length;
+    const o = Object.assign({ width:0.39, depth:0.39, height:0.68, smooth:false }, opts || {});
+    const arc = o.smooth ? hoodSubdivide(HAWKEYE_HOOD_ARC_TEMPLATE, 3, [0, 1]) : HAWKEYE_HOOD_ARC_TEMPLATE;
+    const rings = o.smooth
+      ? hoodSubdivide(HAWKEYE_HOOD_RINGS, 2, ['yFrac', 'widthMul', 'depthMul']).map(([yFrac, widthMul, depthMul]) => ({ yFrac, widthMul, depthMul }))
+      : HAWKEYE_HOOD_RINGS;
+    const n = arc.length;
     const verts = [];
-    HAWKEYE_HOOD_RINGS.forEach(r=>{
+    rings.forEach(r=>{
       const hw = o.width*r.widthMul, hd = o.depth*r.depthMul;
-      HAWKEYE_HOOD_ARC_TEMPLATE.forEach(([fx,fz])=>{
+      arc.forEach(([fx,fz])=>{
         verts.push(fx*hw, o.height*r.yFrac, fz*hd);
       });
     });
     const idx = [];
-    for(let ri=0; ri<HAWKEYE_HOOD_RINGS.length-1; ri++){
+    for(let ri=0; ri<rings.length-1; ri++){
       const base = ri*n, next = (ri+1)*n;
-      const closed = (HAWKEYE_HOOD_RINGS[ri].yFrac >= HAWKEYE_HOOD_OPENING_TOP_YFRAC);
+      const closed = (rings[ri].yFrac >= HAWKEYE_HOOD_OPENING_TOP_YFRAC - 1e-6);
       const edges = closed ? n : n-1;
       for(let i=0;i<edges;i++){
         const j=(i+1)%n;
@@ -1465,7 +1546,7 @@
         idx.push(a,bTop,b, a,aTop,bTop);
       }
     }
-    const topBase = (HAWKEYE_HOOD_RINGS.length-1)*n;
+    const topBase = (rings.length-1)*n;
     for(let i=1;i<n-1;i++) idx.push(topBase, topBase+i+1, topBase+i);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
@@ -2345,6 +2426,61 @@
     return makeLoft({ sections, closedTop:true, closedBottom:true });
   }
 
+  /* CHARACTER-REBUILD-001 W5: 同じ親の下のメッシュ(同じ Material)の形を 1 つにまとめる(各メッシュの position・rotation・
+     scale を頂点へ焼き込む)。面ごとの法線(房の角を残す)。描画の数を減らすためだけで、見た目は元と同じ */
+  function mergeMeshGeometries(meshes){
+    const pos = [];
+    meshes.forEach(m => {
+      m.updateMatrix();
+      let g = m.geometry.clone().applyMatrix4(m.matrix);
+      if(g.index) g = g.toNonIndexed();
+      const a = g.attributes.position;
+      for(let i = 0; i < a.count; i++) pos.push(a.getX(i), a.getY(i), a.getZ(i));
+      g.dispose();
+    });
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  /* CHARACTER-REBUILD-001 W5: 髪の殻(makeCharacterHairShell の Loft、輪ごとに同じ y)の、高さ y・左右 x での後ろの面の z
+     (殻のローカル座標。最も後ろ = 最も小さい z)。輪の後ろ半分の辺と x の縦線の交点を取り、輪の間は y で補間する。
+     y が殻の下端より下・上端より上なら端の輪の値。x が殻の幅の外なら null。後頭部の束を殻の面の上に置くために使う */
+  function hairShellBackZ(geo, x, y){
+    const pos = geo.attributes.position;
+    const rings = new Map();
+    for(let i = 0; i < pos.count; i++){
+      const ry = Math.round(pos.getY(i) * 1e5) / 1e5;
+      if(!rings.has(ry)) rings.set(ry, []);
+      rings.get(ry).push([pos.getX(i), pos.getZ(i)]);
+    }
+    const zAt = pts => {
+      let best = null, n = pts.length;
+      for(let i = 0; i < n; i++){
+        const a = pts[i], b = pts[(i + 1) % n];
+        if((a[0] - x) * (b[0] - x) > 0 || a[0] === b[0]) continue;
+        const t = (x - a[0]) / (b[0] - a[0]);
+        const z = a[1] + (b[1] - a[1]) * t;
+        if(best === null || z < best) best = z;
+      }
+      return best;
+    };
+    const ys = [...rings.keys()].filter(ry => rings.get(ry).length >= 6).sort((p, q) => p - q);
+    if(!ys.length) return null;
+    if(y <= ys[0]) return zAt(rings.get(ys[0]));
+    if(y >= ys[ys.length - 1]) return zAt(rings.get(ys[ys.length - 1]));
+    for(let k = 0; k < ys.length - 1; k++){
+      if(y >= ys[k] && y <= ys[k + 1]){
+        const t = (y - ys[k]) / (ys[k + 1] - ys[k]);
+        const a = zAt(rings.get(ys[k])), b = zAt(rings.get(ys[k + 1]));
+        if(a === null || b === null) return null;
+        return a * (1 - t) + b * t;
+      }
+    }
+    return null;
+  }
+
   /* Bangs(前髪束): 「トゲ」に見えるConeGeometry(円形断面・軸上の1点へ
      収束)ではなく、makePrism()(既存のLow Poly Primitive、断面を保った
      まま先細りにする押し出し)を六角形の小さな断面で使い、太さのある
@@ -2388,6 +2524,59 @@
      球のままにしていた)、この閾値を踏まえてPupil/Highlightの厚みも
      Scleraと同じ安全な比率(半径の0.6倍)にしてある ―― 完全な0厚みの
      Planeにはしていない。 */
+  /* CHARACTER-REBUILD-001 W4: 目の板(makePlate)の UV を、形の半径 rx・ry で 0〜1 に合わせる(中心 0.5)。
+     ExtrudeGeometry の UV は形の x, y そのまま(単位 m)なので、絵の中心と板の中心を揃える */
+  function eyeTexFit(geo, rx, ry){
+    const uv = geo.attributes.uv; if(!uv) return;
+    const pos = geo.attributes.position;
+    for(let i = 0; i < uv.count; i++) uv.setXY(i, 0.5 + pos.getX(i) / (2 * rx), 0.5 + pos.getY(i) / (2 * ry));
+    uv.needsUpdate = true;
+  }
+  const _eyeTexCache = new Map();
+  function eyeCanvasTex(key, draw){
+    if(_eyeTexCache.has(key)) return _eyeTexCache.get(key);
+    const S = 64, c = document.createElement('canvas'); c.width = c.height = S;
+    draw(c.getContext('2d'), S);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    _eyeTexCache.set(key, t);
+    return t;
+  }
+  const _eyeHex = (hex, k, add) => {
+    const r = Math.min(255, Math.round(((hex >> 16) & 255) * k + (add || 0)));
+    const g = Math.min(255, Math.round(((hex >> 8) & 255) * k + (add || 0)));
+    const b = Math.min(255, Math.round((hex & 255) * k + (add || 0)));
+    return `rgb(${r},${g},${b})`;
+  };
+  /* 瞳: 外の暗い輪 → 虹彩(上は暗く、下ほど明るい)→ 中心の瞳孔(暗い)→ 右下の小さな光の点。
+     暗い瞳(焦げ茶 0x241a14 など)でも虹彩が読めるよう、下の明るさは足し算(add)で持ち上げる */
+  function makeIrisTexture(hex){
+    return eyeCanvasTex('iris|' + hex, (cx, S) => {
+      const h = S / 2;
+      cx.fillStyle = _eyeHex(hex, 0.55); cx.fillRect(0, 0, S, S);
+      const lin = cx.createLinearGradient(0, 0, 0, S);
+      lin.addColorStop(0.0, _eyeHex(hex, 0.62));
+      lin.addColorStop(0.5, _eyeHex(hex, 1.0, 6));
+      lin.addColorStop(1.0, _eyeHex(hex, 1.55, 46));
+      cx.fillStyle = lin; cx.beginPath(); cx.arc(h, h, h * 0.86, 0, Math.PI * 2); cx.fill();
+      const rad = cx.createRadialGradient(h, h * 1.04, 0, h, h * 1.04, h * 0.5);
+      rad.addColorStop(0.0, _eyeHex(hex, 0.18)); rad.addColorStop(0.75, _eyeHex(hex, 0.22)); rad.addColorStop(1.0, 'rgba(0,0,0,0)');
+      cx.fillStyle = rad; cx.beginPath(); cx.arc(h, h * 1.04, h * 0.5, 0, Math.PI * 2); cx.fill();
+      cx.fillStyle = 'rgba(255,255,255,0.85)';
+      cx.beginPath(); cx.arc(h * 1.42, h * 1.40, h * 0.11, 0, Math.PI * 2); cx.fill();
+    });
+  }
+  /* 白目: 上のまぶたの影(上の 3 割ほどを灰色へ)。下は元の色 */
+  function makeScleraTexture(hex){
+    return eyeCanvasTex('sclera|' + hex, (cx, S) => {
+      cx.fillStyle = _eyeHex(hex, 1.0); cx.fillRect(0, 0, S, S);
+      const g = cx.createLinearGradient(0, S, 0, 0);   // canvas の y は下向き。UV の v は上向き(flipY)
+      g.addColorStop(0.0, _eyeHex(hex, 1.0)); g.addColorStop(0.62, _eyeHex(hex, 0.97));
+      g.addColorStop(0.86, _eyeHex(hex, 0.80)); g.addColorStop(1.0, _eyeHex(hex, 0.66));
+      cx.fillStyle = g; cx.fillRect(0, 0, S, S);
+    });
+  }
+
   function makeEyeOutline(n, rx, ry){
     const pts = [];
     for(let i=0;i<n;i++){
@@ -2567,7 +2756,27 @@
     'void main(){ gl_FragColor = vec4(uColor, 1.0); }'
   ].join('\n');
 
-  function makeOutlineMat(width, color){
+  /* CHARACTER-REBUILD-001 W4(DEC-050): プレイヤーの暗い輪郭線は、殻を視線の奥へ少し下げる。法線方向へ広げた殻は、
+     頬と髪の付け根・顎の下のような凹んだ所で自分の表面より手前に出て、顔の上に細い暗い線(しわ)を描いていた。
+     奥へ下げた殻は凹みでは表面に隠れ、外周(背景・離れた部位の手前)では今までどおり見える */
+  const OUTLINE_VS_PUSH = [
+    'uniform float uWidth;',
+    'uniform float uPush;',
+    'void main(){',
+    '  vec3 p = position + normalize(normal) * uWidth;',
+    '  vec4 mv = modelViewMatrix * vec4(p, 1.0);',
+    '  mv.xyz += normalize(mv.xyz) * uPush;',
+    '  gl_Position = projectionMatrix * mv;',
+    '}'
+  ].join('\n');
+  function makeOutlineMat(width, color, push){
+    if(push) return new THREE.ShaderMaterial({
+      uniforms: {uWidth:{value:width}, uPush:{value:push}, uColor:{value:new THREE.Color(color)}},
+      vertexShader: OUTLINE_VS_PUSH,
+      fragmentShader: OUTLINE_FS,
+      side: THREE.BackSide,
+      fog: false
+    });
     return new THREE.ShaderMaterial({
       uniforms: {uWidth:{value:width}, uColor:{value:new THREE.Color(color)}},
       vertexShader: OUTLINE_VS,
@@ -2589,9 +2798,10 @@
      暗い線だけを既定(0.022 / ドット 0.032)より細く・服の暗い色に寄せる。敵・影の旅人・他の職は
      従来の共有 Material(_outlineDark / _outlineRim)のまま */
   const PLAYER_OUTLINE_WIDTH = { normal: 0.015, dot: 0.026 };
+  const PLAYER_OUTLINE_PUSH = 0.03;   // 殻を視線の奥へ下げる量(m)。凹みで殻が表面から出る高さ(幅 0.015〜0.026)より大きく
   let _outlinePlayerDark = null;
   function playerOutlineDarkMat(){
-    if(!_outlinePlayerDark) _outlinePlayerDark = makeOutlineMat(dotOn() ? PLAYER_OUTLINE_WIDTH.dot : PLAYER_OUTLINE_WIDTH.normal, 0x15111c);
+    if(!_outlinePlayerDark) _outlinePlayerDark = makeOutlineMat(dotOn() ? PLAYER_OUTLINE_WIDTH.dot : PLAYER_OUTLINE_WIDTH.normal, 0x15111c, PLAYER_OUTLINE_PUSH);
     return _outlinePlayerDark;
   }
 
