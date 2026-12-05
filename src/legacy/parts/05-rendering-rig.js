@@ -628,7 +628,8 @@
      buildPlayer / applyJobPromotionVisual が、影の旅人以外のプレイヤーを作る間だけ withRoundGarments で有効にする
      (敵・NPC・影の旅人の衣装は今のまま) */
   const GARMENT_ROUND_P = 3.6, GARMENT_ROUND_N = 12;
-  const GARMENT_LIMB_MAX = 0.12, GARMENT_LIMB_P = 2.5;   // 半幅・半奥行きがこれ未満 = 腕・脚の太さの衣装
+  const GARMENT_LIMB_MAX = 0.12, GARMENT_LIMB_P = 2.5;
+  const GARMENT_CAP_N = 20, GARMENT_CAP_P = 2.6;   // 帽子の山   // 半幅・半奥行きがこれ未満 = 腕・脚の太さの衣装
   let garmentRound = false;
   function withRoundGarments(on, fn){
     const prev = garmentRound; garmentRound = !!on;
@@ -664,15 +665,17 @@
     let src = round ? garmentRingsSmooth(rings) : rings;
     // 腕・脚の太さの衣装(袖など)は円に近い断面(胴の衣装の角の張りは要らない)。上を塞ぐ袖は肩の上を丸く閉じる
     // (平らな蓋の縁が箱の角に見えていた)。蓋の前に、縮めた段を 2 段足す
-    const limbP = r => ((r.hw < GARMENT_LIMB_MAX && r.hd < GARMENT_LIMB_MAX) ? GARMENT_LIMB_P : GARMENT_ROUND_P);   // o.pBack: 後ろ半分だけの指数(帽子など)
-    if(round && o.closedTop && src[0].y > src[src.length - 1].y && src[0].hw < GARMENT_LIMB_MAX && src[0].hd < GARMENT_LIMB_MAX){
+    // o.pBack: 後ろ半分だけの指数(帽子など)。o.cap: 帽子の山(分割を増やし、円に近い断面。キャスケットの平らな頭頂はそのまま)
+    const limbP = r => o.cap ? GARMENT_CAP_P : ((r.hw < GARMENT_LIMB_MAX && r.hd < GARMENT_LIMB_MAX) ? GARMENT_LIMB_P : GARMENT_ROUND_P);
+    const ringN = round && o.cap ? GARMENT_CAP_N : GARMENT_ROUND_N;
+    if(round && o.closedTop && src[0].y > src[src.length - 1].y && !o.cap && src[0].hw < GARMENT_LIMB_MAX && src[0].hd < GARMENT_LIMB_MAX){
       const t = src[0], R = Math.min(t.hw, t.hd);
       const dome = (dy, k) => Object.assign({}, t, { y: t.y + R*dy, hw: t.hw*k, hd: t.hd*k });
       src = [dome(0.42, 0.55), dome(0.22, 0.88)].concat(src);
     }
     const sections = src.map(r => ({
       y: r.y,
-      points: (round ? roundSection(r.hw, r.hd, { n:GARMENT_ROUND_N, pFront:limbP(r), pBack:o.pBack || limbP(r) }) : makeBodyProfile(r.hw, r.hd))
+      points: (round ? roundSection(r.hw, r.hd, { n:ringN, pFront:limbP(r), pBack:o.pBack || limbP(r) }) : makeBodyProfile(r.hw, r.hd))
         .map(([x, z]) => [x + (r.dx || 0), z + (r.dz || 0)]),
     }));
     const geo = makeLoft({ sections, closedTop:o.closedTop, closedBottom:o.closedBottom });
@@ -2756,7 +2759,27 @@
     'void main(){ gl_FragColor = vec4(uColor, 1.0); }'
   ].join('\n');
 
-  function makeOutlineMat(width, color){
+  /* CHARACTER-REBUILD-001 W4(DEC-050): プレイヤーの暗い輪郭線は、殻を視線の奥へ少し下げる。法線方向へ広げた殻は、
+     頬と髪の付け根・顎の下のような凹んだ所で自分の表面より手前に出て、顔の上に細い暗い線(しわ)を描いていた。
+     奥へ下げた殻は凹みでは表面に隠れ、外周(背景・離れた部位の手前)では今までどおり見える */
+  const OUTLINE_VS_PUSH = [
+    'uniform float uWidth;',
+    'uniform float uPush;',
+    'void main(){',
+    '  vec3 p = position + normalize(normal) * uWidth;',
+    '  vec4 mv = modelViewMatrix * vec4(p, 1.0);',
+    '  mv.xyz += normalize(mv.xyz) * uPush;',
+    '  gl_Position = projectionMatrix * mv;',
+    '}'
+  ].join('\n');
+  function makeOutlineMat(width, color, push){
+    if(push) return new THREE.ShaderMaterial({
+      uniforms: {uWidth:{value:width}, uPush:{value:push}, uColor:{value:new THREE.Color(color)}},
+      vertexShader: OUTLINE_VS_PUSH,
+      fragmentShader: OUTLINE_FS,
+      side: THREE.BackSide,
+      fog: false
+    });
     return new THREE.ShaderMaterial({
       uniforms: {uWidth:{value:width}, uColor:{value:new THREE.Color(color)}},
       vertexShader: OUTLINE_VS,
@@ -2778,9 +2801,10 @@
      暗い線だけを既定(0.022 / ドット 0.032)より細く・服の暗い色に寄せる。敵・影の旅人・他の職は
      従来の共有 Material(_outlineDark / _outlineRim)のまま */
   const PLAYER_OUTLINE_WIDTH = { normal: 0.015, dot: 0.026 };
+  const PLAYER_OUTLINE_PUSH = 0.03;   // 殻を視線の奥へ下げる量(m)。凹みで殻が表面から出る高さ(幅 0.015〜0.026)より大きく
   let _outlinePlayerDark = null;
   function playerOutlineDarkMat(){
-    if(!_outlinePlayerDark) _outlinePlayerDark = makeOutlineMat(dotOn() ? PLAYER_OUTLINE_WIDTH.dot : PLAYER_OUTLINE_WIDTH.normal, 0x15111c);
+    if(!_outlinePlayerDark) _outlinePlayerDark = makeOutlineMat(dotOn() ? PLAYER_OUTLINE_WIDTH.dot : PLAYER_OUTLINE_WIDTH.normal, 0x15111c, PLAYER_OUTLINE_PUSH);
     return _outlinePlayerDark;
   }
 

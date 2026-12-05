@@ -1485,7 +1485,7 @@
       // キャップ(WARRIOR_CAP_*、warriorCapCoverageAt と共有、05-rendering-rig.js)
       warriorKnightHidden.push(addDecor(new THREE.Mesh(makeGarmentLoft(WARRIOR_CAP_RINGS.map(r => (
         { y:hY + headR*r.y, hw:headR*r.r, hd:headR*r.r, dz:headR*r.dz + HEAD_BACK_Z }))
-      , {closedTop:true}), warriorHelmMat), null, true));
+      , {closedTop:true, cap:true}), warriorHelmMat), null, true));
       warriorKnightHidden.push(addDecor(new THREE.Mesh(makeGarmentLoft([
         { y:hY + headR*WARRIOR_CAP_BRIM.yTop,    hw:headR*WARRIOR_CAP_BRIM.hw, hd:headR*WARRIOR_CAP_BRIM.hd, dz:headR*WARRIOR_CAP_BRIM.dz + HEAD_BACK_Z },
         { y:hY + headR*WARRIOR_CAP_BRIM.yBottom, hw:headR*WARRIOR_CAP_BRIM.hw, hd:headR*WARRIOR_CAP_BRIM.hd, dz:headR*WARRIOR_CAP_BRIM.dz + HEAD_BACK_Z },
@@ -1804,7 +1804,7 @@
          (hatMatCone / hatMatBrim、魔導士の色差し替えもそのまま効く) */
       const capCrown = new THREE.Mesh(makeGarmentLoft(MAGE_CAP_RINGS.map(r => (
         { y:hY + headR*r.y, hw:headR*r.r, hd:headR*r.r, dz:headR*r.dz + HEAD_BACK_Z }))
-      , {closedTop:true}), hatMatCone);
+      , {closedTop:true, cap:true}), hatMatCone);
       capCrown.castShadow = true; group.add(capCrown); headwearMeshes.push(capCrown);
       const capBrim = new THREE.Mesh(makeGarmentLoft([
         { y:hY + headR*MAGE_CAP_BRIM.yTop,    hw:headR*MAGE_CAP_BRIM.hw, hd:headR*MAGE_CAP_BRIM.hd, dz:headR*MAGE_CAP_BRIM.dz + HEAD_BACK_Z },
@@ -2223,7 +2223,7 @@
         const sleeveGeo = vr1Build
           ? new THREE.LatheGeometry([
               [0.180, -0.185], [0.198, -0.204], [0.212, -0.198], [0.204, -0.175], [0.172, -0.085],
-              [0.140, 0.020], [0.114, 0.120], [0.100, 0.200],
+              [0.140, 0.020], [0.114, 0.120], [0.100, 0.200], [0.060, 0.214], [0.000, 0.218],   // 肩の上は閉じる(背面から袖の中の暗い穴が見えていた)
             ].map(([r, y]) => new THREE.Vector2(r, y)), 16)
           : new THREE.CylinderGeometry(0.1,0.21,0.4,10);
         const sleeve = new THREE.Mesh(sleeveGeo, clothMat);
