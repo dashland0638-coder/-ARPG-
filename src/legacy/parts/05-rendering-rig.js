@@ -2492,6 +2492,59 @@
      球のままにしていた)、この閾値を踏まえてPupil/Highlightの厚みも
      Scleraと同じ安全な比率(半径の0.6倍)にしてある ―― 完全な0厚みの
      Planeにはしていない。 */
+  /* CHARACTER-REBUILD-001 W4: 目の板(makePlate)の UV を、形の半径 rx・ry で 0〜1 に合わせる(中心 0.5)。
+     ExtrudeGeometry の UV は形の x, y そのまま(単位 m)なので、絵の中心と板の中心を揃える */
+  function eyeTexFit(geo, rx, ry){
+    const uv = geo.attributes.uv; if(!uv) return;
+    const pos = geo.attributes.position;
+    for(let i = 0; i < uv.count; i++) uv.setXY(i, 0.5 + pos.getX(i) / (2 * rx), 0.5 + pos.getY(i) / (2 * ry));
+    uv.needsUpdate = true;
+  }
+  const _eyeTexCache = new Map();
+  function eyeCanvasTex(key, draw){
+    if(_eyeTexCache.has(key)) return _eyeTexCache.get(key);
+    const S = 64, c = document.createElement('canvas'); c.width = c.height = S;
+    draw(c.getContext('2d'), S);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    _eyeTexCache.set(key, t);
+    return t;
+  }
+  const _eyeHex = (hex, k, add) => {
+    const r = Math.min(255, Math.round(((hex >> 16) & 255) * k + (add || 0)));
+    const g = Math.min(255, Math.round(((hex >> 8) & 255) * k + (add || 0)));
+    const b = Math.min(255, Math.round((hex & 255) * k + (add || 0)));
+    return `rgb(${r},${g},${b})`;
+  };
+  /* 瞳: 外の暗い輪 → 虹彩(上は暗く、下ほど明るい)→ 中心の瞳孔(暗い)→ 右下の小さな光の点。
+     暗い瞳(焦げ茶 0x241a14 など)でも虹彩が読めるよう、下の明るさは足し算(add)で持ち上げる */
+  function makeIrisTexture(hex){
+    return eyeCanvasTex('iris|' + hex, (cx, S) => {
+      const h = S / 2;
+      cx.fillStyle = _eyeHex(hex, 0.55); cx.fillRect(0, 0, S, S);
+      const lin = cx.createLinearGradient(0, 0, 0, S);
+      lin.addColorStop(0.0, _eyeHex(hex, 0.62));
+      lin.addColorStop(0.5, _eyeHex(hex, 1.0, 6));
+      lin.addColorStop(1.0, _eyeHex(hex, 1.55, 46));
+      cx.fillStyle = lin; cx.beginPath(); cx.arc(h, h, h * 0.86, 0, Math.PI * 2); cx.fill();
+      const rad = cx.createRadialGradient(h, h * 1.04, 0, h, h * 1.04, h * 0.5);
+      rad.addColorStop(0.0, _eyeHex(hex, 0.18)); rad.addColorStop(0.75, _eyeHex(hex, 0.22)); rad.addColorStop(1.0, 'rgba(0,0,0,0)');
+      cx.fillStyle = rad; cx.beginPath(); cx.arc(h, h * 1.04, h * 0.5, 0, Math.PI * 2); cx.fill();
+      cx.fillStyle = 'rgba(255,255,255,0.85)';
+      cx.beginPath(); cx.arc(h * 1.42, h * 1.40, h * 0.11, 0, Math.PI * 2); cx.fill();
+    });
+  }
+  /* 白目: 上のまぶたの影(上の 3 割ほどを灰色へ)。下は元の色 */
+  function makeScleraTexture(hex){
+    return eyeCanvasTex('sclera|' + hex, (cx, S) => {
+      cx.fillStyle = _eyeHex(hex, 1.0); cx.fillRect(0, 0, S, S);
+      const g = cx.createLinearGradient(0, S, 0, 0);   // canvas の y は下向き。UV の v は上向き(flipY)
+      g.addColorStop(0.0, _eyeHex(hex, 1.0)); g.addColorStop(0.62, _eyeHex(hex, 0.97));
+      g.addColorStop(0.86, _eyeHex(hex, 0.80)); g.addColorStop(1.0, _eyeHex(hex, 0.66));
+      cx.fillStyle = g; cx.fillRect(0, 0, S, S);
+    });
+  }
+
   function makeEyeOutline(n, rx, ry){
     const pts = [];
     for(let i=0;i<n;i++){

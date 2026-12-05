@@ -959,6 +959,16 @@
     // いればそちらを使う(現状は参考画像に合わせた魔法使いの緑目のみ)
     const pupilMat = new THREE.MeshBasicMaterial({color: classDef.eyeColor!=null ? classDef.eyeColor : 0x241a14});
     const highlightMat = new THREE.MeshBasicMaterial({color:0xffffff});
+    if(softHead){
+      /* CHARACTER-REBUILD-001 W4(VISUAL-DIRECTION-002 §3-2): 目の形・大きさ・間隔・点数は T-1 の確定値のまま、
+         瞳と白目に階調の絵を貼る(メッシュは増やさない)。瞳: 中心の暗い瞳孔・下ほど明るい虹彩・縁の暗い輪・
+         右下の小さな光の点。白目: 上のまぶたの影(上ほど灰色)。板の前の面の UV は形の x, y(makePlate =
+         ExtrudeGeometry)なので、半径で 0〜1 へ合わせる(下の eyeTexFit) */
+      pupilMat.map = makeIrisTexture(pupilMat.color.getHex());
+      pupilMat.color.setHex(0xffffff);
+      scleraMat.map = makeScleraTexture(scleraMat.color.getHex());
+      scleraMat.color.setHex(0xffffff);
+    }
     // 見下ろし視点のカメラ(かなり上から見下ろす角度)で検証した結果、
     // 2つの落とし穴があった: (1) 瞳(pupil)を白目の中心と同じ奥行きに
     // 置くと、白目自体の膨らみの内側に収まってしまい隠れて見えなく
@@ -1057,6 +1067,10 @@
       group.add(sclera);
       faceMeshes.push(sclera);
       const pupil = new THREE.Mesh(makeEyePupil(pupilR*eyeScale, pupilHalfDepth*eyeScale, eyePts.pupil), pupilMat);
+      if(softHead){
+        eyeTexFit(sclera.geometry, scleraR*eyeScale, scleraR*eyeScale*EYE_SCLERA_ASPECT);
+        eyeTexFit(pupil.geometry, pupilR*eyeScale, pupilR*eyeScale);
+      }
       pupil.position.set(x, head.position.y+0.02, scleraFrontZ - pupilHalfDepth*eyeScale + pupilPoke*eyeScale);
       group.add(pupil);
       faceMeshes.push(pupil);
@@ -1200,11 +1214,20 @@
     // Bangs生成には一切影響しない)。Side Hair/Back Hairは対象外(今回
     // Face Visibility問題として報告されていないため変更しない)
     const bangMeshes = [];
-    [
+    /* CHARACTER-REBUILD-001 W5(VISUAL-DIRECTION-002 §3-3): 8 職の前髪は、太い 3 本(額の上の黒い台形の塊に見え、
+       眉の位置で目を隠していた)から、細い 5 本の束へ。長さを互い違いにし(中央が短い分け目、その隣が長い)、
+       毛先は目(高さ 0.53)より上で止める。束は前後に薄くして(scale.z)額に沿わせる。外側ほど外へ流す */
+    (softHead ? [
+      { x:0,             tipYFrac:0.640, rootR:headR*0.130, tipR:headR*0.035, tiltZ: 0.00 },
+      { x:-headR*0.22,   tipYFrac:0.600, rootR:headR*0.140, tipR:headR*0.035, tiltZ:-0.10 },
+      { x: headR*0.22,   tipYFrac:0.600, rootR:headR*0.140, tipR:headR*0.035, tiltZ: 0.10 },
+      { x:-headR*0.46,   tipYFrac:0.615, rootR:headR*0.130, tipR:headR*0.032, tiltZ:-0.24 },
+      { x: headR*0.46,   tipYFrac:0.615, rootR:headR*0.130, tipR:headR*0.032, tiltZ: 0.24 },
+    ] : [
       { x:0,             tipYFrac:0.550, rootR:headR*0.20, tipR:headR*0.090, tiltZ: 0.00 },
       { x:-headR*0.42,   tipYFrac:0.585, rootR:headR*0.18, tipR:headR*0.080, tiltZ:-0.18 },
       { x: headR*0.42,   tipYFrac:0.585, rootR:headR*0.18, tipR:headR*0.080, tiltZ: 0.18 },
-    ].forEach(b=>{
+    ]).forEach(b=>{
       // Warrior/Archer(Hawk Eyeはこの時点でclassDef.key==='archer'固定
       // のためここに含まれる)は、Face Openingの実効角度幅に3本すべてが
       // 収まるため、生成自体を行わない
@@ -1225,10 +1248,24 @@
         makeHairBang({rootR:b.rootR, tipR:b.tipR, length:rootY-tipY}), hairMat);
       bang.position.set(b.x, tipY, bangZ + HEAD_BACK_Z);
       bang.rotation.z = b.tiltZ;
+      if(softHead){
+        // 額の曲面に沿わせる: 束の位置の顔の面(frontZAt)の少し前。前後に薄く(0.62)
+        const fz = tipOut.frontZAt ? tipOut.frontZAt(b.x) : tipOut.frontZ;
+        bang.position.z = fz*BANG_FRONT_MUL + HEAD_BACK_Z;
+        bang.scale.z = 0.62;
+      }
       bang.castShadow = true;
       group.add(bang);
       bangMeshes.push(bang);
     });
+    // W5: 8 職の前髪の束は 1 つのメッシュに(描画の数を増やさない)
+    if(softHead && bangMeshes.length > 1){
+      const merged = mergeMeshGeometries(bangMeshes);
+      bangMeshes.forEach(m => { group.remove(m); m.geometry.dispose(); });
+      const bm = new THREE.Mesh(merged, hairMat);
+      bm.castShadow = true; group.add(bm);
+      bangMeshes.length = 0; bangMeshes.push(bm);
+    }
 
     /* ---- Side Hair(左右の髪束): 側頭部〜頬の外側シルエットを担当 ----
        旧実装は X=headR*0.98(頬の実半幅0.393より内側)・Z=headR*0.12
