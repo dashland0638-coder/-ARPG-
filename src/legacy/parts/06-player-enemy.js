@@ -597,6 +597,10 @@
        輪郭線を持つ。影の旅人(charKey)は対象外。どの質感を使うかは applyPlayerPalette() が配色表の行で
        決める(VR1_PALETTE_KEYS。戦騎士の行は従来の質感に戻すので、戦騎士の見た目は輪郭線のほかは変わらない) */
     const vr1Build = classDef.key === 'warrior' && classDef.charKey !== 'wanderer';
+    /* VISUAL-REBUILD-001 VR-2a(DEC-049 H-4 = A): 剣士の系列(戦騎士を含む)だけ、体の部位を 12〜14 点・6〜9 段の断面
+       (core/body-shape-vr2.js)にし、手を 1 メッシュの握りの手にする。骨の長さ・ピボット・BUILD は変えない。
+       影の旅人・他の職は今のまま */
+    const vr2Body = vr1Build;
     const headSections = softHead ? devHeadSections() : undefined;   // 4職 = 案 2(HEAD_SECTIONS_V4B)。顔確認モードの比較だけ差し替わる
     const bodyH = B.height;
     const HIP_Y = B.hipY;      // the belt line: legs below, torso above
@@ -684,13 +688,17 @@
     // 「あらゆる高さで断面が円」という制約なしに表現している(詳細は
     // makeCharacterThigh()側のコメント参照)。LIMB_PROFILE.thigh/limbGeo自体
     // は削除していない
-    const thighGeo = makeCharacterThigh({width:B.thigh, depth:B.thigh, height:B.thighLen});
+    const thighGeo = vr2Body
+      ? makeVr2BodyLoft('thigh', {width:B.thigh, depth:B.thigh, height:B.thighLen})
+      : makeCharacterThigh({width:B.thigh, depth:B.thigh, height:B.thighLen});
     // 同様にCalf(脛)もmakeCharacterCalf()(Loft)へ置き換え。ThighのLoftとは
     // 逆に単調なテーパーではなく、Knee側→中腹(ふくらはぎの量感)→Ankle側
     // (絞る)という山型のシルエットにしている(詳細はmakeCharacterCalf()側の
     // コメント参照)。LIMB_PROFILE.calf/limbGeo自体は削除していない。Knee飾り球・
     // Ankle・Boot(Foot)は今回変更しないため、以降のコードは従来通り
-    const shinGeo  = makeCharacterCalf({width:B.calf, depth:B.calf, height:B.calfLen});
+    const shinGeo  = vr2Body
+      ? makeVr2BodyLoft('calf', {width:B.calf, depth:B.calf, height:B.calfLen})
+      : makeCharacterCalf({width:B.calf, depth:B.calf, height:B.calfLen});
     const legL = new THREE.Group(), legR = new THREE.Group();
     const kneeL = new THREE.Group(), kneeR = new THREE.Group();
     /* 足首(CHARACTER-BODY-001 A): 4 職はブーツ・つま先・足首の帯を足首のピボットの子にし、毎フレームの姿勢の最後に
@@ -787,8 +795,11 @@
     // 旧コードのpelvis.scale.z=0.94(円形断面を無理やり前後に潰す
     // ハック)は、新しいジオメトリ自体が幅≠厚みを持つため不要になった
     const pelvisH = B.pelvisH;   // T-2: 旧 性別の直値 0.30 / 0.34
-    const pelvis = new THREE.Mesh(
-      makeCharacterPelvis({width:B.hipR, depth:B.hipR, height:pelvisH}), clothMatFlat);
+    /* VR-2a: 骨盤の上端を胴の下端(TORSO の腰の段)と同じ形・わずかに内側にして、腰から骨盤への板の縁の段差を無くす */
+    const pelvis = new THREE.Mesh(vr2Body
+      ? makeVr2BodyLoft('pelvis', {width:B.hipR, depth:B.hipR, height:pelvisH,
+          topW: bodyR*0.62*0.97, topD: bodyR*(B.torsoDepthMul || 1)*0.55*0.97})
+      : makeCharacterPelvis({width:B.hipR, depth:B.hipR, height:pelvisH}), vr2Body ? clothMat : clothMatFlat);
     pelvis.position.y = HIP_Y - B.pelvisDrop;   // T-2: 旧直値 0.80(D-6: 親は root のまま)
     pelvis.castShadow = true;
     group.add(pelvis);
@@ -800,8 +811,10 @@
     // シルエットにした(詳細はmakeCharacterTorso()側のコメント参照)。
     // TORSO_PROFILE/limbGeo自体は削除していない ―― ボス(templeGuardian等)
     // が今も直接使っているため
-    const torso = new THREE.Mesh(
-      makeCharacterTorso({width:bodyR, depth:bodyR * (B.torsoDepthMul || 1), height:bodyH}), clothMatFlat);
+    const torso = new THREE.Mesh(vr2Body
+      ? makeVr2BodyLoft('torso', {width:bodyR, depth:bodyR * (B.torsoDepthMul || 1), height:bodyH})
+      : makeCharacterTorso({width:bodyR, depth:bodyR * (B.torsoDepthMul || 1), height:bodyH}),
+      vr2Body ? clothMat : clothMatFlat);   // VR-2a: 丸い断面は滑らかな陰影で(面の角を見せない)
     torso.position.y = HIP_Y + bodyH/2;
     torso.castShadow = true;
     group.add(torso);
@@ -825,8 +838,16 @@
     if(softHead){
       const neckBottom = HIP_Y + bodyH*0.925;
       const neckTop = HIP_Y + bodyH + B.headGap - B.headR + NECK_INTO_HEAD;
-      neck = new THREE.Mesh(
-        new THREE.CylinderGeometry(B.neck, B.neck*1.15, neckTop - neckBottom, 8), skinMat);
+      /* VR-2a: 剣士の系列は、首の付け根を太くして肩(僧帽筋)へ流す(円柱を胴の上面に刺さない)。上端は今と同じ太さ */
+      const neckLen = neckTop - neckBottom;
+      neck = new THREE.Mesh(vr2Body
+        ? makeLoft({ closedTop:true, closedBottom:true, sections:[
+            { y:-neckLen/2,       points: roundSection(B.neck*1.70, B.neck*1.25, {n:10}) },
+            { y:-neckLen/2 + neckLen*0.22, points: roundSection(B.neck*1.22, B.neck*1.10, {n:10}) },
+            { y: neckLen*0.10,    points: roundSection(B.neck*1.02, B.neck*1.0, {n:10}) },
+            { y: neckLen/2,       points: roundSection(B.neck, B.neck, {n:10}) },
+          ]})
+        : new THREE.CylinderGeometry(B.neck, B.neck*1.15, neckLen, 8), skinMat);
       neck.position.set(0, (neckTop + neckBottom)/2, HEAD_BACK_Z*0.5);
     } else {
       neck = new THREE.Mesh(
@@ -1898,14 +1919,18 @@
     // CHARACTER-VIS-001 T-2: 腕長は BUILD の絶対値(upperLen / foreLen)。
     // 配置は旧直値(上腕 0.32 / 前腕 0.30)と同じ比の式 ―― 旧値なら旧座標に一致する
     const UA = B.upperLen, FA = B.foreLen, HAND_Y = -(FA + 0.02);
-    const upperGeo = makeCharacterUpperArm({width:B.upper, depth:B.upper, height:UA});
+    const upperGeo = vr2Body
+      ? makeVr2BodyLoft('upperArm', {width:B.upper, depth:B.upper, height:UA})
+      : makeCharacterUpperArm({width:B.upper, depth:B.upper, height:UA});
     // 同様にForearm(前腕)もmakeCharacterForearm()(Loft)へ置き換え。
     // UpperArm/Thigh/Calfとは違い、Elbow側からMidForearmまでほぼ太さを
     // 保ち、そこからWristへ向けてだけ緩やかに絞るシルエットにしている
     // (詳細はmakeCharacterForearm()側のコメント参照)。LIMB_PROFILE.forearm/
     // limbGeo自体は削除していない。Elbow飾り球・Vambrace・Hand(Wrist)は
     // 今回変更しないため、以降のコードは従来通り
-    const foreGeo  = makeCharacterForearm({width:B.forearm, depth:B.forearm, height:FA});
+    const foreGeo  = vr2Body
+      ? makeVr2BodyLoft('forearm', {width:B.forearm, depth:B.forearm, height:FA})
+      : makeCharacterForearm({width:B.forearm, depth:B.forearm, height:FA});
     const armL = new THREE.Group(), armR = new THREE.Group();
     const elbowL = new THREE.Group(), elbowR = new THREE.Group();
     const handL = new THREE.Mesh(new THREE.SphereGeometry(B.forearm*1.12,8,8), skinMat);
@@ -1943,6 +1968,28 @@
       }
       hand.position.y = HAND_Y; hand.castShadow = true;
       el.add(hand);
+      if(vr2Body){
+        /* VR-2a(AD-16): 手のひら + 3 本の指 + 親指を 1 つのメッシュ(握りの手)へ。大きさ・位置・向きは今の部品と同じ
+           (手のひらの楕円・指の位置と角度をジオメトリへ焼き込む)。指のカプセルは段を減らす(遠目で指は見えない) */
+        const parts = [];
+        const palm = new THREE.SphereGeometry(B.forearm*1.12, 8, 7);
+        palm.scale(1, 1.12, 0.82); parts.push(palm);
+        const fg = () => new THREE.CapsuleGeometry(B.forearm*0.16, B.forearm*0.42, 2, 5);
+        const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
+        const bake = (geo, pos, rot, sc) => {
+          _q.setFromEuler(_e.set(rot[0], rot[1], rot[2]));
+          _m.compose(new THREE.Vector3(pos[0], pos[1], pos[2]), _q, new THREE.Vector3(sc, sc, sc));
+          geo.applyMatrix4(_m); return geo;
+        };
+        [-0.6, 0, 0.6].forEach(fxMul => parts.push(bake(fg(),
+          [fxMul*B.forearm, -B.forearm*0.55, B.forearm*0.35], [-Math.PI*0.42, 0, 0], 1)));
+        parts.push(bake(fg(), [s*B.forearm*0.85, -B.forearm*0.15, B.forearm*0.15], [-Math.PI*0.18, 0, s*Math.PI*0.32], 0.85));
+        const handGeo = weldGeometries(parts);   // 法線は各部品のまま(焼き込みで変換済み)
+        handGeo.userData.vr2Hand = true;
+        hand.geometry.dispose();
+        hand.geometry = handGeo;
+        hand.scale.set(1, 1, 1);
+      }
       // fingers: a bare scaled sphere read as a mitten from any distance
       // closer than the previous armor pass's camera - three short fingers
       // plus a thumb, angled to close around a grip, is enough to break
@@ -1951,7 +1998,7 @@
       /* CHARACTER-VIS-001 T-7(S-7、Human Decision): 指の左右位置は手の大きさ
          (B.forearm)に比例させる。旧 ±0.16 の絶対値は T-2 で手を細くした後も
          そのままで、外側の2本が手の球(半径 forearm×1.12)から離れて浮いていた */
-      [-0.6, 0, 0.6].forEach(fxMul=>{
+      if(!vr2Body) [-0.6, 0, 0.6].forEach(fxMul=>{
         const finger = new THREE.Mesh(fingerGeo, skinMat);
         finger.position.set(fxMul*B.forearm, HAND_Y - B.forearm*0.55, B.forearm*0.35);
         finger.rotation.x = -Math.PI*0.42;
@@ -1959,13 +2006,15 @@
         el.add(finger);
         markBodyCore(finger);
       });
-      const thumb = new THREE.Mesh(fingerGeo, skinMat);
-      thumb.scale.setScalar(0.85);
-      thumb.position.set(s*B.forearm*0.85, HAND_Y - B.forearm*0.15, B.forearm*0.15);
-      thumb.rotation.set(-Math.PI*0.18, 0, s*Math.PI*0.32);
-      thumb.castShadow = true;
-      el.add(thumb);
-      markBodyCore(thumb);
+      if(!vr2Body){
+        const thumb = new THREE.Mesh(fingerGeo, skinMat);
+        thumb.scale.setScalar(0.85);
+        thumb.position.set(s*B.forearm*0.85, HAND_Y - B.forearm*0.15, B.forearm*0.15);
+        thumb.rotation.set(-Math.PI*0.18, 0, s*Math.PI*0.32);
+        thumb.castShadow = true;
+        el.add(thumb);
+        markBodyCore(thumb);
+      }
       sh.add(el);
 
       // lathed hex-cut dome instead of a squashed sphere - see

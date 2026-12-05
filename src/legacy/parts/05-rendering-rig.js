@@ -614,6 +614,12 @@
      しただけの薄いラッパー ―― 新しい衣服システムではない。rings は
      makeCharacter*() と同じく上から下の順(y の降順)で渡す(面の向きが揃う)。
      寸法はすべて呼び出し側で BUILD / headR 由来の式にする。 */
+  /* VISUAL-REBUILD-001 VR-2a(DEC-049): 剣士の系列の体の部位。断面 12〜14 点・6〜9 段(core/body-shape-vr2.js の表)。
+     引数は makeCharacterX と同じ基準(width / depth = 半幅・半奥行きの基準、height = 長さ)。骨盤だけ、上端を
+     胴の下端に揃える topW / topD を渡す。法線は makeLoft の頂点の共有で滑らかになる */
+  function makeVr2BodyLoft(part, opts){
+    return makeLoft({ sections: vr2Sections(part, opts), closedTop:true, closedBottom:true });
+  }
   function makeGarmentLoft(rings, opts){
     const o = Object.assign({ closedTop:false, closedBottom:true }, opts || {});
     const sections = rings.map(r => ({
