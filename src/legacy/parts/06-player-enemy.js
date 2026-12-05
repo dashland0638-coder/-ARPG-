@@ -780,6 +780,8 @@
     playerMixerParts.footHeelToToe = (0.18 + 0.10/2) - (0.03 - 0.26/2);
     /* 接地の補正(B、core/leg-ik.js)の脚の寸法(root ローカル、m)。股のピボットの高さ・太腿・膝〜足首のピボット・
        足首のピボットから足の裏まで・かかと / つま先の先端の前後の位置(足首のピボットから)。足首を持つ 4 職だけ */
+    /* VR-2m1(DEC-049 H-5 = A): 剣士の系列だけ、歩行・走行の接地の層(13-update-loop.js applyVr2GaitLayer)を使う */
+    playerMixerParts.vr2Gait = vr2Body && useAnkle;
     playerMixerParts.legDims = useAnkle ? {
       hipY: A.hipJoint, thigh: B.thighLen, shin: A.knee - ANKLE_PIVOT_Y, soleBelow: ANKLE_PIVOT_Y,
       heelZ: 0.03 - 0.26/2, toeZ: 0.18 + 0.10/2, heelToToe: playerMixerParts.footHeelToToe,

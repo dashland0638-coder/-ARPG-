@@ -1183,6 +1183,303 @@
   /* 足首の角度の規則(CHARACTER-BODY-001 A、core/foot-pose.js)。足首のピボットを持つ姿(4 職)だけ。
      手書きのクリップ・歩きの式が書いた股・膝の角度は読むだけで変えない。plant = 接地の重み(0 空中〜1 接地) */
   let footPlantW = 1;
+
+  /* =========================================================
+     VISUAL-REBUILD-001 VR-2m1(DEC-049 H-5 = A): 歩行・走行の接地の層(剣士の系列だけ、P.vr2Gait)
+
+     今の歩きは脚を正弦波で振るだけで、接地中の足が体と同じ速さで滑っていた(設計書 §15、前進 101%)。
+     ここでは位相 φ を移動した距離 / 歩幅で進め(core/foot-gait.js)、足ごとに
+
+       立脚: 足はワールドの杭(anchor)に止める
+       遊脚: 離れた位置 → 次の着地点(骨盤の位置 + 速さ × 着地までの時間 + 立脚の半分)へ、弧を描いて運ぶ
+
+     脚の角度は足首の目標へ届く股(前後・開き)と膝を閉じた式で解く(solveLegXYZ)。届く範囲を超える杭は
+     体へ寄せる(IK で体を引っ張らない・脚を伸ばし切らない)。骨盤の上下・左右・回旋と、それに合わせた腕・胴の
+     振り(strideT を φ から決める)は updateLocomotion。止まる時は、遊脚の足を待機の位置へ置いて終え、
+     待機の位置から離れた足は置き直す 1 歩を出してから、層の重みを 0 へ戻す(待機・構えの姿勢は今のまま)。
+     攻撃・スキル・回避・空中の間は層を外す(VR-2m2 で攻撃の踏み込み・全身の連鎖を入れる)。
+     判定・移動の速さ・操作は変えない(見た目の脚の角度と root の見た目の位置・向きだけ)
+     ========================================================= */
+  const vr2G = {
+    w: 0, wl: 0, phi: 0, moving: false, stopping: false, stepPrev: false, eligPrev: false, eligible: false, g: null, speed: 0,
+    vx: 0, vz: 0, ax: 0, az: 0, px: null, pz: null,
+    feet: {
+      L: { anchor: new THREE.Vector3(), lift: new THREE.Vector3(), cur: new THREE.Vector3(), restS: new THREE.Vector3(), planted: true, t: -1, rate: 5 },
+      R: { anchor: new THREE.Vector3(), lift: new THREE.Vector3(), cur: new THREE.Vector3(), restS: new THREE.Vector3(), planted: true, t: -1, rate: 5 },
+    },
+    debug: null,
+  };
+  const _gv = new THREE.Vector3(), _gHip = new THREE.Vector3(), _gRest = { L: new THREE.Vector3(), R: new THREE.Vector3() };
+  const _gNowH = { L: 0, R: 0 };
+  const _gNow = { L: new THREE.Vector3(), R: new THREE.Vector3() }, _gAnk = { L: new THREE.Quaternion(), R: new THREE.Quaternion() };
+  const _gLand = new THREE.Vector3(), _gQ = new THREE.Quaternion(), _gQp = new THREE.Quaternion(), _gQy = new THREE.Quaternion();
+  const _gUp = new THREE.Vector3(0, 1, 0);
+  const wrapAngle = x => { while(x > Math.PI) x -= Math.PI * 2; while(x < -Math.PI) x += Math.PI * 2; return x; };
+  function vr2GaitAdvance(dt, busy){
+    const P = playerMixerParts;
+    if(!P.vr2Gait || !(dt > 0)){ vr2G.moving = false; vr2G.eligible = false; return null; }
+    let dx = 0, dz = 0;
+    if(vr2G.px !== null){ dx = state.pos.x - vr2G.px; dz = state.pos.z - vr2G.pz; }
+    vr2G.px = state.pos.x; vr2G.pz = state.pos.z;
+    const jump = Math.hypot(dx, dz) > 1.5;   // 瞬間移動(場面の切り替え等)は移動として数えない
+    if(jump){ dx = 0; dz = 0; vr2G.w = 0; vr2G.wl = 0; }
+    const k = 1 - Math.exp(-dt * 14);
+    const nvx = vr2G.vx + (dx / dt - vr2G.vx) * k, nvz = vr2G.vz + (dz / dt - vr2G.vz) * k;
+    const ka = 1 - Math.exp(-dt * 6);
+    vr2G.ax += ((nvx - vr2G.vx) / dt - vr2G.ax) * ka; vr2G.az += ((nvz - vr2G.vz) / dt - vr2G.az) * ka;
+    vr2G.vx = nvx; vr2G.vz = nvz;
+    vr2G.speed = Math.hypot(nvx, nvz);
+    // 走りより大きく速い間(回避の滑りの残り等)も層を外す(足を止めても体が離れていくだけ)
+    vr2G.eligible = !!(state.grounded && !busy && !state.dodging && !state.paralyzed && !state.motionFreeze)
+                    && vr2G.speed < GAIT.maxSpeed;
+    vr2G.moving = vr2G.eligible && vr2G.speed > GAIT.minSpeed;
+    // 強い減速(入力を離した等): 歩幅の位相では遊脚が宙で止まるので、止まる所へ時間で置きに行く
+    const along = vr2G.speed > 0.05 ? (vr2G.ax * vr2G.vx + vr2G.az * vr2G.vz) / vr2G.speed : 0;
+    vr2G.stopping = vr2G.moving && along < -GAIT.stopDecel && vr2G.speed < GAIT.stopSpeed;
+    if(!vr2G.moving){ vr2G.ax *= Math.max(0, 1 - dt * 10); vr2G.az *= Math.max(0, 1 - dt * 10); }
+    if(vr2G.moving){
+      vr2G.g = gaitParams(vr2G.speed);
+      vr2G.phi = advancePhase(vr2G.phi, Math.hypot(dx, dz), vr2G.g.stride);
+    }
+    return vr2G;
+  }
+  function vr2FootDebug(){
+    if(vr2G.debug === null){
+      let on = false;
+      try { const q = new URLSearchParams(location.search); on = q.get('footdebug') === '1' && q.get('dev') === '1'; } catch(e){}
+      vr2G.debug = on ? {} : false;
+      if(on){
+        ['L','R'].forEach(sd => {
+          const m = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), new THREE.MeshBasicMaterial({ color:0xff3030, depthTest:false }));
+          const pin = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), new THREE.MeshBasicMaterial({ color:0xffd000, depthTest:false }));
+          m.renderOrder = pin.renderOrder = 999; scene.add(m, pin);
+          vr2G.debug[sd] = { m, pin };
+        });
+      }
+    }
+    return vr2G.debug;
+  }
+  function applyVr2GaitLayer(dt, walkPose){
+    const P = playerMixerParts;
+    if(!P.vr2Gait || !P.legDims || !player || !P.legL || !P.legR || !P.kneeL || !P.kneeR) return;
+    const D = P.legDims, a = D.thigh, b = D.shin;
+    const groundY = state.pos.y;
+    player.updateMatrixWorld(true);
+    const legs = { L: [P.legL, P.kneeL, P.ankleL], R: [P.legR, P.kneeR, P.ankleR] };
+    // 待機の位置(止まった時に戻る所)= 今の(元の)姿勢の足の位置。元の姿勢がまだ歩きの正弦波(walkPose)の間は、
+    // 股の真下を待機の位置とする(振っている途中の足を追わない)。_gNow = 元の姿勢の足の位置(層に入る時の杭)
+    for(const sd of ['L','R']){
+      const [leg, knee] = legs[sd];
+      const f = legAnkleXYZ(a, b, leg.rotation.x, leg.rotation.z, knee.rotation.x);
+      _gNow[sd].set(leg.position.x + f.x, leg.position.y + f.y - D.soleBelow, leg.position.z + f.z);
+      player.localToWorld(_gNow[sd]); _gNowH[sd] = _gNow[sd].y - groundY; _gNow[sd].y = groundY;
+      if(walkPose){ _gRest[sd].set(leg.position.x, 0, leg.position.z); player.localToWorld(_gRest[sd]); _gRest[sd].y = groundY; }
+      else _gRest[sd].copy(_gNow[sd]);
+    }
+    const stepping = vr2G.moving && !vr2G.stopping;
+    if(vr2G.stopping && vr2G.speed > 0.05){
+      // 強く減速している間: 止まる所(今の速さ・減速から)の待機の位置へ置く
+      const decel = Math.max(4, -(vr2G.ax * vr2G.vx + vr2G.az * vr2G.vz) / vr2G.speed);
+      const k = Math.min(0.9, vr2G.speed / (2 * decel));
+      for(const sd of ['L','R']){ _gRest[sd].x += vr2G.vx * k; _gRest[sd].z += vr2G.vz * k; }
+    }
+    // 置きに行く先(待機の位置)はなめらかに動かす(歩き → 止まるの切り替え・減速の見込みの変化で、着地の直前の足が跳ねない)
+    const kr = 1 - Math.exp(-dt * 10);
+    for(const sd of ['L','R']){
+      const F = vr2G.feet[sd];
+      if(!F.restOk || vr2G.wl <= 0.001){ F.restS.copy(_gRest[sd]); F.restOk = true; }
+      else F.restS.lerp(_gRest[sd], kr);
+    }
+    // 置き直す 1 歩: 遠いほど時間をかけ、高く上げる(地面の近くで長く足を運ばない)
+    const settleDur = (F) => {
+      const d = Math.hypot(F.restS.x - F.cur.x, F.restS.z - F.cur.z);
+      F.sLift = Math.min(GAIT.liftWalk * 1.6, GAIT.settleLift + d * 0.16);
+      return GAIT.settleTime + d * 0.25;
+    };
+    let want = vr2G.eligible ? 1 : 0;
+    const chooseLead = () => {
+      // 進む向きに対して後ろの足から遊脚を始める(立っている足は杭のまま)
+      const g0 = vr2G.g, sp = Math.max(1e-3, vr2G.speed);
+      const back = (sd) => ((vr2G.feet[sd].cur.x - state.pos.x) * vr2G.vx + (vr2G.feet[sd].cur.z - state.pos.z) * vr2G.vz) / sp;
+      // 立つ足は「骨盤の真下 = 立脚の landLead の所」から始める(立脚の初めから始めると、立つ間に体が離れて届かなくなる)。
+      // もう片方の足は遊脚の途中から(今の位置から、残りの遊脚で着地点へ運ぶ。swing の u0)
+      const pStance = g0.stance * GAIT.landLead;
+      vr2G.phi = back('L') <= back('R') ? (pStance + 0.5) % 1 : pStance;
+      for(const sd of ['L','R']){ const F = vr2G.feet[sd]; if(!F.planted){ F.free = true; } }
+    };
+    if(stepping && !vr2G.stepPrev && vr2G.wl > 0.001) chooseLead();   // 止まる途中・置き直しの途中から、また歩き出す
+    vr2G.stepPrev = stepping;
+    const resumed = vr2G.eligible && !vr2G.eligPrev;   // 攻撃・回避・空中の後: 足の状態は古いので入り直す
+    vr2G.eligPrev = vr2G.eligible;
+    if(want && (vr2G.wl <= 0.001 || resumed)){
+      // 入る: 杭 = 元の姿勢の足の位置(脚の角度は入る前と同じになるので、脚の重みをすぐ 1 にしても跳ねない)。
+      // 動いていれば、進む向きに対して後ろの足から遊脚を始める
+      for(const sd of ['L','R']){ const F = vr2G.feet[sd]; F.anchor.copy(_gNow[sd]); F.cur.copy(F.anchor); F.planted = true; F.t = -1; F.pitch = 0; F.liftPitch = 0; F.yawOk = false; F.free = false; F.u0 = 0; F.h0 = 0; }
+      if(stepping) chooseLead();
+    }
+    const g = vr2G.g || gaitParams(GAIT.walkSpeed);
+    const settled = [];
+    for(const sd of ['L','R']){
+      const F = vr2G.feet[sd], [leg] = legs[sd];
+      leg.getWorldPosition(_gHip);
+      if(stepping){
+        const p = footPhase(vr2G.phi, sd), u = swingProgress(p, g.stance);
+        if(u < 0){
+          if(!F.planted){ F.planted = true; F.u0 = 0; F.h0 = 0; F.anchor.copy(F.cur); F.anchor.y = groundY; vr2Touchdown(F.anchor, g.run); }
+          F.cur.copy(F.anchor);
+          // 立脚の初め: かかとで着いた傾きを平らへ下ろす(かかとが支点)。後半: かかとを上げる(つま先の先端が支点)
+          const q = p / g.stance;
+          F.pitch = q < GAIT.rollIn ? GAIT.landPitch * (1 - swingEase(q / GAIT.rollIn)) : heelPitch(q);
+          F.liftPitch = F.pitch; F.free = false;
+        } else {
+          if(F.planted || F.free){
+            // 遊脚の始まり。途中から始まる時(歩き出し・止まる途中からの再開)は、その u を 0 と読み替える(跳ねない)
+            F.lift.copy(F.planted ? F.anchor : F.cur); F.h0 = F.planted ? 0 : Math.max(0, F.cur.y - groundY);
+            F.lift.y = groundY; F.u0 = u < 0.9 ? u : 0; F.planted = false; F.free = false;
+          }
+          const cycle = g.stride / Math.max(0.5, vr2G.speed);
+          const lead = (1 - p) * cycle + g.stance * cycle * GAIT.landLead;
+          // 着地点(骨盤の真下からの距離は landMax まで。回避の直後など、走りより速い間に脚の届かない所へ出さない)
+          const ll = Math.min(vr2G.speed * lead, GAIT.landMax) / Math.max(1e-3, vr2G.speed);
+          _gLand.set(_gHip.x + vr2G.vx * ll, groundY, _gHip.z + vr2G.vz * ll);
+          const uu = Math.max(0, Math.min(1, (u - (F.u0 || 0)) / (1 - (F.u0 || 0))));
+          F.cur.lerpVectors(F.lift, _gLand, swingEase(uu));
+          F.cur.y = groundY + (F.h0 || 0) * (1 - swingEase(uu)) + swingHeight(uu, g.lift);
+          // 遊脚: 離れた時の傾き → 着地の前につま先を少し上げる(かかとから着く)
+          F.pitch = F.liftPitch + (GAIT.landPitch - F.liftPitch) * swingEase(uu);
+          F.t = uu;
+        }
+      } else {
+        // 止まる・置き直す: 時間で進める遊脚。着地点 = 待機の位置。足の裏は平らへ戻す
+        const other = vr2G.feet[sd === 'L' ? 'R' : 'L'];
+        if(F.planted && F.reachOut && !F.free && (other.planted || other.t > 0.5 || vr2G.stopping)){   // もう片方が着く直前なら一瞬両足が浮いてよい(走りからの止まり)
+          // 立っている足が届かなくなった(止まるまでに体が進んだ): 宙に浮かせたままにせず、持ち上げて置きに行く
+          F.planted = false; F.free = true; F.lift.copy(F.anchor); F.h0 = 0; F.t = 0; F.rate = 1 / settleDur(F);
+        }
+        if(!F.planted && !F.free){
+          // 歩きの遊脚の途中で止まった: 今の位置・高さから置きに行く(離れた所へ戻らない)
+          F.free = true; F.lift.copy(F.cur); F.h0 = F.cur.y - groundY; F.lift.y = groundY; F.t = 0; F.rate = 1 / settleDur(F);
+        }
+        F.pitch = (F.pitch || 0) * Math.max(0, 1 - dt * 14);
+        F.liftPitch = 0;
+        if(!F.planted){
+          F.t = Math.min(1, Math.max(0, F.t) + dt * F.rate);
+          // 前後は足が上がってから運ぶ(地面の近くで足を引きずらない)
+          const hi = (F.h0 || 0) > 0.03;   // 宙から置きに行く時は上げる所が無いので、すぐ運び始めて着地の前に終える
+          const e = swingEase(F.t), eh = swingEase(hi ? F.t / 0.8 : (F.t - 0.15) / 0.7);
+          F.cur.lerpVectors(F.lift, F.restS, eh);
+          F.cur.y = groundY + (F.h0 || 0) * (1 - e) + swingHeight(F.t, F.sLift || GAIT.settleLift);
+          if(F.t >= 1){ F.planted = true; F.free = false; F.h0 = 0; F.u0 = 0; F.anchor.copy(F.restS); F.cur.copy(F.anchor); vr2Touchdown(F.anchor, 0); }
+        } else {
+          F.cur.copy(F.anchor);
+        }
+        const dr = F.anchor.distanceTo(_gRest[sd]);
+        settled.push(F.planted && dr < GAIT.settleDist);
+        F.release = F.planted && dr < GAIT.releaseDist;
+      }
+    }
+    let slowOut = false;
+    if(!stepping && want){
+      const L = vr2G.feet.L, R = vr2G.feet.R;
+      if(L.planted && R.planted && !vr2G.stopping){
+        // 両足が待機の位置のごく近く → 層を外す(残りの 1 cm 余りはゆっくり寄せる)。置き直すほどではないが離れている間は、
+        // 足を杭に止めたまま(層を外すと足が地面の上を滑る)
+        if(settled[0] && settled[1]){ if(L.release && R.release) want = 0; }
+        else {
+          // 待機の位置から遠い方の足を置き直す
+          const dL = L.anchor.distanceTo(_gRest.L), dR = R.anchor.distanceTo(_gRest.R);
+          const F = dL >= dR ? L : R;
+          F.planted = false; F.free = true; F.h0 = 0; F.lift.copy(F.anchor); F.t = 0; F.rate = 1 / settleDur(F);
+        }
+      }
+      slowOut = true;
+    }
+    // 体の重み(骨盤の上下・左右・回旋、updateLocomotion)はなめらかに、脚の重みは歩いている間は 1
+    vr2G.w += (want - vr2G.w) * Math.min(1, dt * (want ? GAIT.blendIn : GAIT.blendOut));
+    if(want === 0 && vr2G.w < 0.01) vr2G.w = 0;
+    if(want){
+      // 歩いている間の脚の重みは 1。元の姿勢の足が地面から離れている時(回避の後に脚を抱えた姿勢)だけ、重みで混ぜて入る
+      const nearGround = Math.max(_gNowH.L, _gNowH.R) < 0.15;
+      vr2G.wl = stepping ? (nearGround ? 1 : vr2G.wl + (1 - vr2G.wl) * Math.min(1, dt * GAIT.blendIn)) : Math.max(vr2G.wl, vr2G.w);
+    }
+    else {
+      vr2G.wl += (0 - vr2G.wl) * Math.min(1, dt * (slowOut || vr2G.eligible ? GAIT.settleOut : GAIT.blendOut * 2));
+      if(vr2G.wl < 0.01) vr2G.wl = 0;
+    }
+    const dbg = vr2FootDebug();
+    if(dbg) for(const sd of ['L','R']){ const F = vr2G.feet[sd];
+      dbg[sd].m.position.copy(F.cur); dbg[sd].m.material.color.setHex(F.planted ? 0xff3030 : 0x3070ff);
+      dbg[sd].pin.position.copy(F.anchor); dbg[sd].m.visible = dbg[sd].pin.visible = vr2G.wl > 0; }
+    if(vr2G.wl <= 0) return;
+    const w = vr2G.wl;
+    for(const sd of ['L','R']){ const an = legs[sd][2]; if(an) _gAnk[sd].copy(an.quaternion); }   // 元の姿勢の足首(重みで混ぜる)
+    for(const sd of ['L','R']){
+      const F = vr2G.feet[sd], [leg, knee] = legs[sd];
+      // 足首のピボット = 足の裏の点 + 足の裏からの高さ(体のローカルへ)。足を傾ける時は、地面に残る端(かかとを上げる =
+      // つま先の先端、つま先を上げる = かかとの後ろの端)を同じ所に残して足首を動かす(足の裏が地面へ沈まない)
+      const th = F.pitch || 0;
+      _gv.copy(F.cur); player.worldToLocal(_gv);
+      const Z = th >= 0 ? D.toeZ : D.heelZ;
+      _gv.y += D.soleBelow * Math.cos(th) + Z * Math.sin(th);
+      _gv.z += Z - Z * Math.cos(th) + D.soleBelow * Math.sin(th);
+      const tx = _gv.x - leg.position.x, ty = _gv.y - leg.position.y, tz = _gv.z - leg.position.z;
+      // 止まっている間は、待機の姿勢の脚の伸び(今の待機の姿勢は REACH より伸びている)まで届く
+      const r = solveLegXYZ(a, b, tx, ty, tz, stepping ? GAIT.reach : GAIT.reachIdle);
+      F.reachOut = r.clamped;
+      if(r.clamped && F.planted && stepping){
+        // 届く範囲を超えた杭は体へ寄せる(脚を伸ばし切らない)。滑りとして計測に出る(例外の時だけ)
+        const back = legAnkleXYZ(a, b, r.hipX, r.hipZ, r.knee);
+        _gv.set(leg.position.x + back.x, leg.position.y + back.y - D.soleBelow, leg.position.z + back.z);
+        player.localToWorld(_gv); _gv.y = groundY; F.anchor.copy(_gv); F.cur.copy(_gv);
+      }
+      leg.rotation.x += (r.hipX - leg.rotation.x) * w;
+      leg.rotation.z += (r.hipZ - leg.rotation.z) * w;
+      knee.rotation.x += (r.knee - knee.rotation.x) * w;
+    }
+    updateFootPose(P, footPlantW, null);   // 足首の向き(股の開きの補正を含む)を股・膝が決まった後で作り直す
+    // 足の裏の地面に対する傾きを pitch にする(+ = かかとが上がる)。体の前傾・股の開きを含めたワールドの傾きから直す
+    // (足首の規則は脛の傾きだけを見るので、前傾・膝を曲げた立脚で、つま先が地面へ刺さっていた)。最後に元の足首と重みで混ぜる
+    for(const sd of ['L','R']){
+      const an = legs[sd][2]; if(!an) continue;
+      an.updateMatrixWorld(true);
+      an.getWorldQuaternion(_gQ); _gv.set(0, 0, 1).applyQuaternion(_gQ);
+      const now = Math.asin(Math.max(-1, Math.min(1, -_gv.y)));
+      an.rotateX((vr2G.feet[sd].pitch || 0) - now);
+      // 足の向き(ワールドの y): 立っている足は着いた時の向きのまま(体が回っても足の裏を地面の上で回さない。
+      // 脚のねじれの上限 twistMax を超えた分だけ足が回る)。遊脚は離れた時の向き → 体の向きへ
+      const F = vr2G.feet[sd];
+      const yawNow = Math.atan2(_gv.x, _gv.z);
+      if(!F.yawOk){ F.yaw = yawNow; F.liftYaw = yawNow; F.yawOk = true; }
+      let dYaw;
+      if(F.planted){
+        const raw = wrapAngle(F.yaw - yawNow);
+        dYaw = Math.max(-GAIT.twistMax, Math.min(GAIT.twistMax, raw));
+        const ex = raw - dYaw;   // 上限を超えて足が回る分: つま先の付け根を支点に回す(杭を動かす。次のフレームの脚に効く)
+        if(Math.abs(ex) > 1e-5){
+          const tz = D.toeZ * 0.6, y0 = F.yaw, y1 = F.yaw - ex;
+          F.anchor.x += tz * (Math.sin(y0) - Math.sin(y1)); F.anchor.z += tz * (Math.cos(y0) - Math.cos(y1));
+          F.cur.copy(F.anchor);
+        }
+        F.yaw = yawNow + dYaw; F.liftYaw = F.yaw;
+      } else {
+        dYaw = wrapAngle(F.liftYaw - yawNow) * (1 - swingEase(F.t));
+        F.yaw = yawNow + dYaw;
+      }
+      if(Math.abs(dYaw) > 1e-5){
+        an.parent.getWorldQuaternion(_gQp);
+        _gQy.setFromAxisAngle(_gUp, dYaw);
+        an.quaternion.premultiply(_gQp).premultiply(_gQy).premultiply(_gQp.invert());
+      }
+      if(w < 1) an.quaternion.copy(_gAnk[sd].slerp(an.quaternion, w));
+    }
+  }
+  function vr2Touchdown(at, run){
+    if(stepDustCD > 0) return;
+    _stepAt.copy(at);
+    spawnLandingDust(_stepAt, 0.26 + run * 0.22);
+    stepDustCD = 0.10;
+    if(!state.dodging) playFootstep(run);
+  }
   /* groundY(root ローカルの地面の高さ)を渡したときだけ、接地の補正(B、core/leg-ik.js)をかける: 地面より下に沈んだ
      足だけ股・膝を直す(体の下降は変えない)。渡さない = 補正しない(空中・回避・顔確認モードの「接地off」)。
      補正の結果は P.legIKLast に残す(テスト・確認用) */
@@ -1346,6 +1643,8 @@
     const moving = state.grounded && moveSpeed > 0.35;   // m/s
     const busy = state.swinging || state.skillAnim
               || state.skillCharging || state.ultAiming;
+    const gait = vr2GaitAdvance(dt, busy);              // VR-2m1: 剣士の系列だけ(他は null)
+    const gaitMove = !!(gait && gait.moving);
     // state.maxHpが未確定(0)の間はhpRatio=1(苦しんでいない)扱いにする安全弁
     const hpRatio = state.maxHp>0 ? state.hp/state.maxHp : 1;
     const lhm = (hpRatio>0 && hpRatio<=LOW_HP_RATIO)
@@ -1353,7 +1652,8 @@
 
     // stride phase advances with ground covered
     // roughly 0.85 strides per metre covered, so the feet track the ground
-    if(moving) strideT += moveSpeed * dt * 2.7;
+    if(gaitMove) strideT = strideFromPhase(gait.phi, gait.g.stance);   // VR-2m1: 腕・胴の振りを実際の足の運びに合わせる
+    else if(moving) strideT += moveSpeed * dt * 2.7;
     else       strideT += dt * 1.4;               // idle breathing keeps ticking
 
     const B = P.build || BUILD.warrior;   // T-2: BUILD はキャラクター系列キー
@@ -1366,7 +1666,7 @@
        the floor, and its absence is a large part of why a walk reads as a
        slide even once the legs are moving. Fired on the phase crossing, so
        each puff lands under the foot that is actually planting. */
-    if(moving && state.grounded){
+    if(moving && state.grounded && !gaitMove){   // VR-2m1 の層は土煙・足音を実際の着地で出す(vr2Touchdown)
       const half = Math.floor(strideT / Math.PI);
       if(half !== lastStrideHalf){
         lastStrideHalf = half;
@@ -1455,7 +1755,9 @@
     // While a strike owns the trunk we leave it alone entirely - it eases
     // back to the stride pose on its own once the swing releases.
     if(P.waist && !busy){
-      const twist = -s * swing * 0.30 * B.shoulderRoll;
+      /* VR-2m1: 骨盤(root)が前へ出る足の側へ回る分、胴は逆へ回る(右足が前 = 左の肩が前。腕の振りと同じ向き) */
+      const twist = gaitMove ? s * (gait.g.yaw + 0.05 + 0.06 * gait.g.run) * B.shoulderRoll
+                             : -s * swing * 0.30 * B.shoulderRoll;
       // 上位ジョブ「バーサーカー」の常時前傾姿勢(資料16.2番「常に敵へ
       // 飛びかかりそうなシルエット」)。以前はapplyJobPromotionVisual側で
       // P.waist.rotation.xへ一度だけ書いていたが、この関数が毎フレーム
@@ -1475,7 +1777,8 @@
       // differ most: a wider pelvis swings further for the same stride.
       // 低HP時のふらつき(職業ごとの上乗せ、LOW_HP_MOTION参照)
       const lowHpSwayMul = lhm ? lhm.swayMul : 1;
-      const sway = (moving ? -s * swing * 0.055 * B.hipSway
+      const sway = (gaitMove ? 0   // VR-2m1: 骨盤の左右は root(脚ごと)で動かす(下)。胴はその上に乗る
+                  : moving ? -s * swing * 0.055 * B.hipSway
                            : Math.sin(strideT*0.55) * 0.008 * B.idleShift) * lowHpSwayMul;
       /* Combat Idle の重心移動も「目標値」として合成してから同じ lerp に
          載せる。以前は lerp の後で position.x へ直接足していたため、
@@ -1539,8 +1842,14 @@
     // lean into the direction of travel, and out of it when stopping
     const targetLean = moving ? Math.min(0.13, moveSpeed*0.019) * locomotionMix(RELAXED_WALK_UPPER.lean, 1, walkW) : 0;
     const rel = state.facing;
-    leanX += ((Math.sin(rel)*targetLean) - leanX) * Math.min(1, dt*8);
-    leanZ += ((Math.cos(rel)*targetLean) - leanZ) * Math.min(1, dt*8);
+    /* VR-2m1: 加速で前へ、減速で後ろへ重心を傾ける(加速度 × 0.012、上限 0.10 rad) */
+    let accLX = 0, accLZ = 0;
+    if(gait && gait.eligible){
+      accLX = Math.max(-0.10, Math.min(0.10, gait.ax * 0.012));
+      accLZ = Math.max(-0.10, Math.min(0.10, gait.az * 0.012));
+    }
+    leanX += ((Math.sin(rel)*targetLean + accLX) - leanX) * Math.min(1, dt*8);
+    leanZ += ((Math.cos(rel)*targetLean + accLZ) - leanZ) * Math.min(1, dt*8);
 
     // landing: squash on the frame the feet touch down
     if(state.grounded && !wasGrounded){
@@ -1567,8 +1876,15 @@
       const breath = 1 + (moving ? 0.012 : 0.028) * lowHpBreathMul * Math.sin(strideT * (moving ? 1.0 : 0.62));
       P.torso.scale.set(P.torsoBaseScale.x*breath, P.torsoBaseScale.y, P.torsoBaseScale.z*breath);
     }
-    const bob = (moving ? Math.abs(Math.sin(strideT))*(0.05 + runUpper*0.035)
+    const bob = gaitMove ? pelvisBob(strideT, gait.g) * gait.w   // VR-2m1: 立脚 / 遊脚に合わせた骨盤の上下(脚の層が足を地面に保つ)
+              : (moving ? Math.abs(Math.sin(strideT))*(0.05 + runUpper*0.035)
                         : Math.sin(strideT)*0.022) * B.bobAmp;
+    if(gaitMove && gait.w > 0){
+      // 骨盤の左右(立脚の足の側へ)と回旋(前へ出る足の側の骨盤が前へ)。root の見た目だけ(判定・向きの state は変えない)
+      const yaw = player.rotation.y, side = -gait.g.sway * Math.cos(strideT) * gait.w;
+      player.position.x += Math.cos(yaw) * side; player.position.z -= Math.sin(yaw) * side;
+      player.rotation.y = yaw - gait.g.yaw * Math.sin(strideT) * gait.w;
+    }
     // バーサーカーの低い構え(続き): 膝の曲がりだけでなく、全身をわずかに
     // 沈めて姿勢そのものの低さを見せる。state.pos.y(当たり判定・接地)
     // には触れず、bobと同じくplayerメッシュの見た目のY位置だけを動かす
@@ -1603,6 +1919,7 @@
     }
     updateFootPose(playerMixerParts, footPlantW, footGroundY);
     applyPoseShift();    // the lunge and the sink that give a blow its weight
+    applyVr2GaitLayer(dt, moving);   // VR-2m1: 歩行・走行の接地(剣士の系列だけ)。体の位置が全部決まった後に脚を解く
     updateGrip();        // the weapon lands on wherever the hand ended up
     updateBowDraw();     // and the string on wherever the drawing hand ended up
     updateBladeTrail(dt);
