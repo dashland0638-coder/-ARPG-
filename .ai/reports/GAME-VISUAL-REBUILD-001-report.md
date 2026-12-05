@@ -189,7 +189,16 @@ Branch: `claude/visual-rebuild-001-crvz3j`（`main` @ `146f552` から）。merg
 `motion/<職>-combat.mp4` / `<職>-explore.mp4` と連続画 `<職>-*-sheet.jpg`（前進・停止・方向転換・移動しながら攻撃・回避・ゆっくり歩き）を全 8 職で見た。変更後は歩幅が伸び、立脚の脚が伸び、骨盤が高く、空いた手が振れる。停止は 1〜2 歩で収まり（惰性の一歩）、攻撃・回避への移りで姿勢が跳ねない。
 
 ## 14. 検証
-TEST_RESULTS
+最終のコード（`src` は `fe126cf` 以降変えていない）で実行:
+
+| 検証 | 結果 |
+|---|---|
+| Build（`npm run build`） | 成功（チャンクの大きさの警告だけ、main と同じ） |
+| Unit + Protocol（`npm run test:unit`） | 2423 件: 2422 pass / 0 fail / 1 skip（`ui-glyphs` の SVG の照合。照合元がこの checkout に無い時に飛ばす、main と同じ） |
+| E2E（`npx playwright test --workers=3`） | 486 passed（1.2 時間） |
+| 見た目の検証 | 29 地点 × 4 方向 + 戦闘の変更前後（§6）・UI 6 画面・実プレイ動画 10 本（§7）・全 8 職 × 2 の歩行の動画と連続画（§13-5）を目で確認 |
+| 性能 | 29 地点の描画回数・三角形・テクスチャ・点光源（§8、`perf.md`）・支援の姿の描画回数（`figure-cost.mjs`）・支援の姿を 5 回組み直してジオメトリ・プログラムの数が増えないこと |
+| CI | PR #161 の Test ワークフロー（最終の HEAD の結果は PR に記載） |
 
 ## 15. 独立 Reviewer
 独立 Reviewer（実装に関わっていない別のエージェント。コードの差分 `146f552..HEAD` を全て読み、unit・build を自分で実行）:
