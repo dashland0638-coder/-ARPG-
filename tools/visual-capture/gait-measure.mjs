@@ -35,6 +35,7 @@ const ALL = ['warrior', 'rogue', 'mage', 'archer', 'battleKnight', 'berserker', 
 const BASE_OF = { battleKnight: 'warrior', berserker: 'rogue', archmage: 'mage', hawkEye: 'archer' };
 const LIST = (process.argv[3] && !process.argv[3].startsWith('--') ? process.argv[3].split(',') : ALL);
 const FRAMES = process.argv.includes('--frames');
+const RELAXED = process.argv.includes('--relaxed');   // 探索(戦闘態勢を毎フレーム解く。訓練場の的で構えない)
 const URL = process.env.VC_BASE || 'http://localhost:5173/';
 fs.mkdirSync(OUT, { recursive: true });
 const W = 844, H = 390;
@@ -48,7 +49,7 @@ for (const job of LIST) {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await page.route('**://fonts.googleapis.com/**', r => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
   await page.route('**/__legacy-core-concatenated.js*', async route => { const r = await route.fetch();
-    await route.fulfill({ response: r, body: (await r.text()) + `\n;window.__vc = { state, THREE, get scene(){return scene;}, get renderer(){return renderer;}, get camera(){return camera;}, get player(){return player;}, get P(){return playerMixerParts;}, attackInputDown, attackInputUp, setTouch(x, y){ touchMove.x = x; touchMove.y = y; }, get rcb(){ return relaxCombatBlend; }, get ps(){ return _poseShift; } };` }); });
+    await route.fulfill({ response: r, body: (await r.text()) + `\n;window.__vc = { state, THREE, get scene(){return scene;}, get renderer(){return renderer;}, get camera(){return camera;}, get player(){return player;}, get P(){return playerMixerParts;}, attackInputDown, attackInputUp, setTouch(x, y){ touchMove.x = x; touchMove.y = y; }, get enemies(){ return enemies; }, get rcb(){ return relaxCombatBlend; }, get ps(){ return _poseShift; } };` }); });
   // 自動テストのブラウザで時間を遅くする仕組み(sim-time.js)を外し、通常のプレイと同じ時間にする
   await page.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }); });
   await page.goto(URL + '?dev=1');
@@ -60,7 +61,7 @@ for (const job of LIST) {
   await page.click('#testmode-start-btn');
   await page.waitForFunction(() => window.__vc && window.__vc.player && window.__vc.state.weapon, null, { timeout: 60000 });
   await page.waitForTimeout(2500);
-  await page.evaluate((FR) => {
+  await page.evaluate(([FR, RX]) => {
     let t = performance.now(); const q = [];
     performance.now = () => t;
     window.requestAnimationFrame = cb => { q.push(cb); return q.length; };
@@ -73,6 +74,7 @@ for (const job of LIST) {
     window.__step = (n, tag) => {
       for (let i = 0; i < n; i++) {
         t += 1000 / 60;
+        if (RX) { g.state.combatStanceT = 0; (g.enemies || []).forEach(e => { if (e) e.dormant = true; }); }
         q.splice(0).forEach(cb => cb(t));
         const P = g.P; g.player.updateMatrixWorld(true);
         const L = sole(P.ankleL), R = sole(P.ankleR), gy = g.state.pos.y;
@@ -93,8 +95,8 @@ for (const job of LIST) {
       }
     };
     const D = g.P.legDims || { thigh: 0.4, shin: 0.4, soleBelow: 0.08 };
-    window.__legLen = D.thigh + D.shin + D.soleBelow;
-  }, FRAMES);
+    window.__legLen = D.thigh + D.shin + D.soleBelow; window.__legDims = { a: D.thigh, b: D.shin, sole: D.soleBelow, toeZ: D.toeZ, heelZ: D.heelZ };
+  }, [FRAMES, RELAXED]);
   const key = (k, d) => d ? page.keyboard.down(k) : page.keyboard.up(k);
   const step = (n, tag) => page.evaluate(([n, tag]) => window.__step(n, tag), [n, tag]);
   const flush = async () => {
@@ -127,7 +129,7 @@ for (const job of LIST) {
   await page.evaluate(() => window.__vc.setTouch(0, 0)); await step(45, 'E-stop'); await flush();
   const log = await page.evaluate(() => window.__log);
   const legLen = await page.evaluate(() => window.__legLen);
-  result[job] = { ...measure(log, legLen), errors: errors.slice(0, 3) };
+  result[job] = { job: await page.evaluate(() => window.__vc.state.job || null), dims: await page.evaluate(() => window.__legDims), ...measure(log, legLen), errors: errors.slice(0, 3) };
   console.log(job, JSON.stringify(result[job]));
   await page.close();
 }
@@ -204,6 +206,9 @@ function measure(log, legLen){
     for (let i = 1; i < a.length; i++) for (const s of ['L', 'R']) if (a[i][s][2] < C && a[i - 1][s][2] < C) v = Math.max(v, Math.hypot(a[i][s][0] - a[i - 1][s][0], a[i][s][1] - a[i - 1][s][1]) / dt);
     out['slip_' + tag] = r3(v);
   }
+  { const a = seg('E-walk', 40); let v = 0;
+    for (let i = 1; i < a.length; i++) for (const s of ['L', 'R']) if (a[i][s][2] < C && a[i - 1][s][2] < C) v = Math.max(v, Math.hypot(a[i][s][0] - a[i - 1][s][0], a[i][s][1] - a[i - 1][s][1]) / dt);
+    out['slip_E-steady'] = r3(v); }
   const ew = seg('E-walk', 30);
   if (ew.length > 2) { const s2 = ew.slice(1).map((e, i) => Math.hypot(e.px - ew[i].px, e.pz - ew[i].pz) / dt); out.walkSpeed = r3(s2.reduce((a, b) => a + b, 0) / s2.length); }
   return out;

@@ -1200,6 +1200,9 @@
      攻撃・スキル・回避・空中の間は層を外す(VR-2m2 で攻撃の踏み込み・全身の連鎖を入れる)。
      判定・移動の速さ・操作は変えない(見た目の脚の角度と root の見た目の位置・向きだけ)
      ========================================================= */
+  /* 歩いている度合い(0..1、なめらか)。戦闘態勢のまま走る間の構えの緩め(05 applyCombatIdlePose)と、上位職の恒久の
+     姿勢の緩め(updateLocomotion)が使う(CHARACTER-MOTION-REBUILD-001) */
+  let gaitMoveK = 0;
   const vr2G = {
     w: 0, wl: 0, phi: 0, moving: false, stopping: false, stepPrev: false, eligPrev: false, eligible: false, g: null, speed: 0,
     vx: 0, vz: 0, ax: 0, az: 0, px: null, pz: null,
@@ -1224,6 +1227,10 @@
     vr2G.w = 0; vr2G.wl = 0; vr2G.preZOk = false; vr2G.px = null; vr2G.pz = null;
     vr2G.moving = false; vr2G.stopping = false; vr2G.swingStill = false;
     ['L', 'R'].forEach(sd => { const F = vr2G.feet[sd]; F.restOk = false; F.planted = true; F.t = -1; });
+  }
+  /* 職の歩行の個性(CHARACTER-MOTION-REBUILD-001)。上位職の表があればそれ、無ければ基礎職。盗賊は null = 今のまま */
+  function vr2GaitProfile(){
+    return gaitProfileFor(state.classDef && state.classDef.key, state.job);
   }
   function vr2GaitAdvance(dt, busy){
     const P = playerMixerParts;
@@ -1253,7 +1260,7 @@
     vr2G.stopping = vr2G.moving && along < -GAIT.stopDecel && vr2G.speed < GAIT.stopSpeed;
     if(!vr2G.moving){ vr2G.ax *= Math.max(0, 1 - dt * 10); vr2G.az *= Math.max(0, 1 - dt * 10); }
     if(vr2G.moving){
-      vr2G.g = gaitParams(vr2G.speed);
+      vr2G.g = gaitParams(vr2G.speed, vr2GaitProfile());   // CHARACTER-MOTION-REBUILD-001: 職ごとの歩幅・沈み・上下(core/foot-gait.js GAIT_PROFILES)
       vr2G.phi = advancePhase(vr2G.phi, Math.hypot(dx, dz), vr2G.g.stride);
     }
     return vr2G;
@@ -1320,7 +1327,7 @@
       const back = (sd) => ((vr2G.feet[sd].cur.x - state.pos.x) * vr2G.vx + (vr2G.feet[sd].cur.z - state.pos.z) * vr2G.vz) / sp;
       // 立つ足は「骨盤の真下 = 立脚の landLead の所」から始める(立脚の初めから始めると、立つ間に体が離れて届かなくなる)。
       // もう片方の足は遊脚の途中から(今の位置から、残りの遊脚で着地点へ運ぶ。swing の u0)
-      const pStance = g0.stance * GAIT.landLead;
+      const pStance = g0.stance * g0.landLead;
       vr2G.phi = back('L') <= back('R') ? (pStance + 0.5) % 1 : pStance;
       for(const sd of ['L','R']){ const F = vr2G.feet[sd]; if(!F.planted){ F.free = true; } }
     };
@@ -1334,7 +1341,7 @@
       for(const sd of ['L','R']){ const F = vr2G.feet[sd]; F.anchor.copy(_gNow[sd]); F.cur.copy(F.anchor); F.planted = true; F.t = -1; F.pitch = 0; F.liftPitch = 0; F.yawOk = false; F.free = false; F.u0 = 0; F.h0 = 0; }
       if(stepping) chooseLead();
     }
-    const g = vr2G.g || gaitParams(GAIT.walkSpeed);
+    const g = vr2G.g || gaitParams(GAIT.walkSpeed, vr2GaitProfile());
     const settled = [];
     for(const sd of ['L','R']){
       const F = vr2G.feet[sd], [leg] = legs[sd];
@@ -1355,7 +1362,7 @@
             F.lift.y = groundY; F.u0 = u < 0.9 ? u : 0; F.planted = false; F.free = false;
           }
           const cycle = g.stride / Math.max(0.5, vr2G.speed);
-          const lead = (1 - p) * cycle + g.stance * cycle * GAIT.landLead;
+          const lead = (1 - p) * cycle + g.stance * cycle * g.landLead;
           // 着地点(骨盤の真下からの距離は landMax まで。回避の直後など、走りより速い間に脚の届かない所へ出さない)
           const ll = Math.min(vr2G.speed * lead, GAIT.landMax) / Math.max(1e-3, vr2G.speed);
           _gLand.set(_gHip.x + vr2G.vx * ll, groundY, _gHip.z + vr2G.vz * ll);
@@ -1457,7 +1464,7 @@
       _gv.z += Z - Z * Math.cos(th) + D.soleBelow * Math.sin(th);
       const tx = _gv.x - leg.position.x, ty = _gv.y - leg.position.y, tz = _gv.z - leg.position.z;
       // 止まっている間は、待機の姿勢の脚の伸び(今の待機の姿勢は REACH より伸びている)まで届く
-      const r = solveLegXYZ(a, b, tx, ty, tz, stepping ? GAIT.reach : GAIT.reachIdle);
+      const r = solveLegXYZ(a, b, tx, ty, tz, stepping ? g.reach : GAIT.reachIdle);
       F.reachOut = r.clamped;
       if(r.clamped && F.planted && stepping){
         // 届く範囲を超えた杭は体へ寄せる(脚を伸ばし切らない)。滑りとして計測に出る(例外の時だけ)
@@ -1684,6 +1691,10 @@
     const gaitBusy = state.skillAnim || state.skillCharging || state.ultAiming;
     const gait = vr2GaitAdvance(dt, gaitBusy);          // VR-2m1: 8 職(影の旅人は null)
     const gaitMove = !!(gait && gait.moving);
+    gaitMoveK += ((gaitMove && !gait.stopping ? 1 : 0) - gaitMoveK) * Math.min(1, (dt > 0 ? dt : 0) * (gaitMove ? 8 : 6));
+    if(gaitMoveK < 1e-4) gaitMoveK = 0;
+    const crun = combatRunFor(state.classDef && state.classDef.key, state.job);
+    const postureK = 1 - (crun ? crun.postureRelief : 0) * gaitMoveK;   // 上位職の恒久の前傾・沈みを移動中に弱める
     // state.maxHpが未確定(0)の間はhpRatio=1(苦しんでいない)扱いにする安全弁
     const hpRatio = state.maxHp>0 ? state.hp/state.maxHp : 1;
     const lhm = (hpRatio>0 && hpRatio<=LOW_HP_RATIO)
@@ -1750,7 +1761,7 @@
         // バーサーカーの低い構え。値の出どころは core/combat-stance.js の
         // JOB_POSTURE_BIAS 一箇所 ―― Combat Idle 側も同じ表を読むので、
         // 構えを当てた瞬間にここで書いた分が消える、という事故が起きない
-        const jobKneeBias = jobPostureBias(state.job).knee;
+        const jobKneeBias = jobPostureBias(state.job).knee * postureK;
         P.kneeL.rotation.x = Math.max(0,  s) * swing * 1.55 * B.kneeLift + 0.05 + jobKneeBias;
         P.kneeR.rotation.x = Math.max(0, -s) * swing * 1.55 * B.kneeLift + 0.05 + jobKneeBias;
       }
@@ -1808,7 +1819,7 @@
       // pitchを上書きするため即座に消えてしまっていた。恒久的な前傾は
       // ここのpitch自体に加算する
       // バーサーカーの常時前傾。上の膝と同じく JOB_POSTURE_BIAS が出どころ
-      const jobPitchBias = jobPostureBias(state.job).waistPitch;
+      const jobPitchBias = jobPostureBias(state.job).waistPitch * postureK;
       // 低HP時の前傾(職業ごとの上乗せ、LOW_HP_MOTION参照)
       const lowHpPitchBias = lhm ? lhm.pitchBias : 0;
       const pitch = (moving ? 0.02 + runUpper*0.11 : Math.sin(strideT*0.8)*0.014) + jobPitchBias + lowHpPitchBias;
@@ -1932,7 +1943,7 @@
     // バーサーカーの低い構え(続き): 膝の曲がりだけでなく、全身をわずかに
     // 沈めて姿勢そのものの低さを見せる。state.pos.y(当たり判定・接地)
     // には触れず、bobと同じくplayerメッシュの見た目のY位置だけを動かす
-    const jobCrouchY = jobPostureBias(state.job).bodyY;
+    const jobCrouchY = jobPostureBias(state.job).bodyY * postureK;
     player.position.y += bob + jobCrouchY;
     player.rotation.x = -leanZ*0.55;
     player.rotation.z =  leanX*0.55;

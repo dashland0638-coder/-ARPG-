@@ -95,3 +95,81 @@ test('走りより速い間: 立脚の間に体が進む距離(歩幅 × 割合)
   assert.ok(7.0 / f.stride < 3.2, '1 秒あたりの周期(2 歩)');
   assert.ok(GAIT.maxOverSpd > 1 && GAIT.maxOverSpd < 3.6 / 2);
 });
+
+/* CHARACTER-MOTION-REBUILD-001: 職ごとの歩行の個性(GAIT_PROFILES)と、戦闘態勢で走る間の構えの緩め(COMBAT_RUN) */
+import { GAIT_PROFILES, gaitProfileFor, COMBAT_RUN, combatRunFor, applyCombatRun } from '../../src/core/foot-gait.js';
+
+const JOBS = [['warrior', null], ['warrior', 'battleKnight'], ['rogue', null], ['rogue', 'berserker'],
+              ['mage', null], ['mage', 'archmage'], ['archer', null], ['archer', 'hawkEye']];
+// 職の速さ(01-character-creation.js の spd。計測では体の速さはこの 1.08〜1.09 倍)
+const SPD = { warrior: 5.0, rogue: 7.0, mage: 4.4, archer: 5.6 };
+
+test('盗賊は今のまま: 個性の表は null で、歩行・構えの値は変わらない', () => {
+  assert.equal(gaitProfileFor('rogue', null), null);
+  assert.equal(combatRunFor('rogue', null), null);
+  for (const v of [1.2, 3, 5, 7, 7.6]) assert.deepEqual(gaitParams(v, gaitProfileFor('rogue', null)), gaitParams(v));
+  const pose = { shL: [0.1, 0, 0], shR: [0.2, 0, 0], waist: [0, 0, 0], drop: 0.05 };
+  assert.equal(applyCombatRun(pose, null, 1, 1, 1), pose);
+});
+
+test('上位職の表が優先され、無い上位職は基礎職の表', () => {
+  assert.equal(gaitProfileFor('warrior', 'battleKnight'), GAIT_PROFILES.battleKnight);
+  assert.equal(gaitProfileFor('mage', 'unknownJob'), GAIT_PROFILES.mage);
+  assert.equal(combatRunFor('archer', 'hawkEye'), COMBAT_RUN.hawkEye);
+});
+
+test('全職(盗賊以外): 走りの歩幅が伸び歩数が減る。立脚の脚が着地・蹴り出しで伸びる(常時屈膝にならない)、届かない所が無い', () => {
+  // 剣士の脚(計測の寸法): 太腿 0.5749・すね 0.5023・足首の下 0.08、待機の股の高さ 1.136、つま先 0.23
+  const a = 0.5749, b = 0.5023, sole = 0.08, H = 1.136;
+  for (const [cls, job] of JOBS) {
+    const prof = gaitProfileFor(cls, job);
+    if (!prof) continue;
+    const v = SPD[cls] * 1.08;
+    const g0 = gaitParams(v), g = gaitParams(v, prof);
+    assert.ok(g.stride > g0.stride * 1.05, `${job || cls}: 歩幅 ${g.stride.toFixed(2)} > 今 ${g0.stride.toFixed(2)}`);
+    assert.ok(2 * v / g.stride < Math.min(5.2, 0.88 * 2 * v / g0.stride), `${job || cls}: 歩数 ${(2 * v / g.stride).toFixed(2)} /s(今 ${(2 * v / g0.stride).toFixed(2)})`);
+    assert.ok(g.crouch < g0.crouch, '常時の沈みは小さい');
+    assert.ok(g.reach > GAIT.reach && g.reach < 1, '立脚の脚は今より伸びる(伸び切りの手前まで)');
+    const Sd = g.stride * g.stance, knees = [];
+    for (let i = 0; i <= 20; i++) {
+      const q = i / 20, strideT = strideFromPhase(q * g.stance, g.stance);
+      const hy = H + pelvisBob(strideT, g);
+      const rel = Sd * g.landLead - Sd * q;
+      const ty = -(hy - sole - ankleRiseAtPitch(heelPitch(q), 0.23, sole));
+      const d = Math.hypot(rel, ty), dMax = (a + b) * g.reach;
+      assert.ok(d <= dMax + 0.012, `${job || cls}: q=${q} 届かない ${(d - dMax).toFixed(3)} m`);
+      const dd = Math.min(d, dMax);
+      knees.push(Math.PI - Math.acos(Math.max(-1, Math.min(1, (a * a + b * b - dd * dd) / (2 * a * b)))));
+    }
+    const deg = x => x * 180 / Math.PI;
+    assert.ok(deg(knees[0]) < 25, `${job || cls}: 着地の膝 ${deg(knees[0]).toFixed(1)}°`);
+    assert.ok(deg(knees[20]) < 35, `${job || cls}: 蹴り出しの膝 ${deg(knees[20]).toFixed(1)}°`);
+    assert.ok(deg(knees[10]) > 30 && deg(knees[10]) < 55, `${job || cls}: 立脚の中央の膝 ${deg(knees[10]).toFixed(1)}°(走りの自然な屈曲)`);
+  }
+});
+
+test('職の個性: 戦騎士は剣士より接地が長く足が低い、魔導士は魔法使いより歩幅が長く上下が小さい、鷹の目は弓師より左右・上下が小さい', () => {
+  const P = GAIT_PROFILES;
+  assert.ok(P.battleKnight.stance > P.warrior.stance && P.battleKnight.lift < P.warrior.lift);
+  assert.ok(P.archmage.stride > P.mage.stride && P.archmage.bob < P.mage.bob);
+  assert.ok(P.hawkEye.sway < P.archer.sway && P.hawkEye.bob < P.archer.bob);
+  assert.ok(P.berserker.bob >= P.warrior.bob, 'バーサーカーは上下が大きい(力強さ)');
+});
+
+test('戦闘態勢で走る間: 構えの腰の落としを外し、腕を振る。両手持ちは両肩を同じ向きに振る(両手の間隔を保つ)', () => {
+  const pose = { shL: [-0.4, 1.1, 0], shR: [-0.1, -0.3, 0], waist: [0.05, 0, 0], drop: 0.07 };
+  const w = applyCombatRun(pose, COMBAT_RUN.warrior, 1, 1, 1);
+  assert.equal(w.drop, 0);
+  assert.ok(near(w.shL[0] - pose.shL[0], w.shR[0] - pose.shR[0]), '両手持ち: 同じ角度');
+  assert.ok(Math.abs(w.waist[1]) > 0.1, '胴で連動');
+  const m = applyCombatRun(pose, COMBAT_RUN.mage, 1, 1, 1);
+  assert.ok((m.shL[0] - pose.shL[0]) * (m.shR[0] - pose.shR[0]) < 0, '片手持ち: 左右逆に振る');
+  assert.ok(Math.abs(m.shL[0] - pose.shL[0]) > Math.abs(m.shR[0] - pose.shR[0]), '杖を持つ右手は小さく');
+  const a = applyCombatRun(pose, COMBAT_RUN.archer, 1, 1, 1);
+  assert.ok(Math.abs(a.shL[0] - pose.shL[0]) < Math.abs(a.shR[0] - pose.shR[0]), '弓を持つ左手は小さく');
+  const still = applyCombatRun(pose, COMBAT_RUN.warrior, 0, 1, 1);
+  assert.equal(still, pose, '止まっている間は構えのまま');
+  const bz = applyCombatRun(pose, COMBAT_RUN.berserker, 1, 1, 0, 0.10);
+  assert.ok(near(bz.waist[0], 0.05 - 0.10 * COMBAT_RUN.berserker.postureRelief), 'バーサーカーの前傾は移動中に弱める');
+  assert.equal(pose.drop, 0.07, '元の姿勢は書き換えない');
+});
