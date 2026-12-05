@@ -1185,7 +1185,7 @@
   let footPlantW = 1;
 
   /* =========================================================
-     VISUAL-REBUILD-001 VR-2m1(DEC-049 H-5 = A): 歩行・走行の接地の層(剣士の系列だけ、P.vr2Gait)
+     VISUAL-REBUILD-001 VR-2m1(DEC-049 H-5 = A): 歩行・走行の接地の層(P.vr2Gait。CHARACTER-REBUILD-001 で 8 職へ、影の旅人以外)
 
      今の歩きは脚を正弦波で振るだけで、接地中の足が体と同じ速さで滑っていた(設計書 §15、前進 101%)。
      ここでは位相 φ を移動した距離 / 歩幅で進め(core/foot-gait.js)、足ごとに
@@ -1208,7 +1208,7 @@
       R: { anchor: new THREE.Vector3(), lift: new THREE.Vector3(), cur: new THREE.Vector3(), restS: new THREE.Vector3(), planted: true, t: -1, rate: 5 },
     },
     debug: null,
-    preZ: { L: 0, R: 0 }, preZOk: false, swingStill: false,
+    preZ: { L: 0, R: 0 }, preZOk: false, swingStill: false, rig: null,
   };
   const _gv = new THREE.Vector3(), _gHip = new THREE.Vector3(), _gRest = { L: new THREE.Vector3(), R: new THREE.Vector3() };
   const _gNowH = { L: 0, R: 0 };
@@ -1216,8 +1216,18 @@
   const _gLand = new THREE.Vector3(), _gQ = new THREE.Quaternion(), _gQp = new THREE.Quaternion(), _gQy = new THREE.Quaternion();
   const _gUp = new THREE.Vector3(0, 1, 0);
   const wrapAngle = x => { while(x > Math.PI) x -= Math.PI * 2; while(x < -Math.PI) x += Math.PI * 2; return x; };
+  /* 体の組みが作り直されたら(職・上位職・影の旅人への切り替え)、前の組みの層の状態を捨てる
+     (前の組みの股の開き・足の固定の位置を新しい組みへ書かない) */
+  function vr2GaitSyncRig(P){
+    if(vr2G.rig === P) return;
+    vr2G.rig = P;
+    vr2G.w = 0; vr2G.wl = 0; vr2G.preZOk = false; vr2G.px = null; vr2G.pz = null;
+    vr2G.moving = false; vr2G.stopping = false; vr2G.swingStill = false;
+    ['L', 'R'].forEach(sd => { const F = vr2G.feet[sd]; F.restOk = false; F.planted = true; F.t = -1; });
+  }
   function vr2GaitAdvance(dt, busy){
     const P = playerMixerParts;
+    vr2GaitSyncRig(P);
     if(!P.vr2Gait || !(dt > 0)){ vr2G.moving = false; vr2G.eligible = false; return null; }
     let dx = 0, dz = 0;
     if(vr2G.px !== null){ dx = state.pos.x - vr2G.px; dz = state.pos.z - vr2G.pz; }
@@ -1725,6 +1735,7 @@
       // VR-2m1: 前のフレームに歩行の層が書いた股の開きを、元の姿勢の値へ戻す(股の開きは構え applyPose だけが書き、
       // 書かない職・場面では前の値が残る。層の値が残ると、次のフレームの「待機の位置」がそれで決まり、
       // 魔法使い・弓師で足が置き直しを繰り返して浮いていた)
+      vr2GaitSyncRig(P);
       if(vr2G.preZOk){ P.legL.rotation.z = vr2G.preZ.L; P.legR.rotation.z = vr2G.preZ.R; vr2G.preZOk = false; }
       // 再設計: 股関節の開き(z)は構え(applyPose)だけが書く。歩き・空中・休めでは毎フレーム 0 へ戻す
       // (なめらかに。踏み切り・着地の 1 フレームで脚が跳ばない)。構えの間は applyPose が毎フレーム書き直す
@@ -1952,7 +1963,7 @@
     }
     updateFootPose(playerMixerParts, footPlantW, footGroundY);
     applyPoseShift();    // the lunge and the sink that give a blow its weight
-    applyVr2GaitLayer(dt, moving && !vr2G.swingStill);   // VR-2m1: 歩行・走行の接地(剣士の系列だけ)。体の位置が全部決まった後に脚を解く
+    applyVr2GaitLayer(dt, moving && !vr2G.swingStill);   // VR-2m1: 歩行・走行の接地(8 職、影の旅人以外)。体の位置が全部決まった後に脚を解く
     updateGrip();        // the weapon lands on wherever the hand ended up
     updateBowDraw();     // and the string on wherever the drawing hand ended up
     updateBladeTrail(dt);

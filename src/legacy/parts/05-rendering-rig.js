@@ -628,20 +628,21 @@
      buildPlayer / applyJobPromotionVisual が、影の旅人以外のプレイヤーを作る間だけ withRoundGarments で有効にする
      (敵・NPC・影の旅人の衣装は今のまま) */
   const GARMENT_ROUND_P = 3.6, GARMENT_ROUND_N = 12;
-  const GARMENT_LIMB_MAX = 0.12, GARMENT_LIMB_P = 2.5;
-  const GARMENT_CAP_N = 20, GARMENT_CAP_P = 2.6;   // 帽子の山   // 半幅・半奥行きがこれ未満 = 腕・脚の太さの衣装
+  const GARMENT_LIMB_MAX = 0.12, GARMENT_LIMB_P = 2.5;   // 半幅・半奥行きがこれ未満 = 腕・脚の太さの衣装
+  const GARMENT_CAP_N = 20, GARMENT_CAP_P = 2.6;   // 帽子の山
   let garmentRound = false;
   function withRoundGarments(on, fn){
     const prev = garmentRound; garmentRound = !!on;
     try { return fn(); } finally { garmentRound = prev; }
   }
+  function catmullRom1(p0, p1, p2, p3, t){
+    const t2 = t*t, t3 = t2*t;
+    return 0.5*((2*p1) + (-p0 + p2)*t + (2*p0 - 5*p1 + 4*p2 - p3)*t2 + (-p0 + 3*p1 - 3*p2 + p3)*t3);
+  }
   function garmentRingsSmooth(rings){
     if(rings.length < 3) return rings;
     const out = [];
-    const cr = (p0, p1, p2, p3, t) => {
-      const t2 = t*t, t3 = t2*t;
-      return 0.5*((2*p1) + (-p0 + p2)*t + (2*p0 - 5*p1 + 4*p2 - p3)*t2 + (-p0 + 3*p1 - 3*p2 + p3)*t3);
-    };
+    const cr = catmullRom1;
     const keys = ['y', 'hw', 'hd', 'dx', 'dz'];
     for(let i = 0; i < rings.length - 1; i++){
       const r0 = rings[Math.max(0, i - 1)], r1 = rings[i], r2 = rings[i + 1], r3 = rings[Math.min(rings.length - 1, i + 2)];
@@ -1507,10 +1508,6 @@
      y=height(頭頂))。呼び出し側は下端の世界座標にposition.yを合わせる。 */
   /* CHARACTER-REBUILD-001 W5(DEC-050): smooth = 弧の点の間・段の間を、点を通る曲線(Catmull-Rom)で補う。
      7 点 × 5 段のままだと、丸いはずのフードの輪郭が八角形に見え、面の陰影も角張る。元の点はそのまま通る */
-  function hoodCatmull(p0, p1, p2, p3, t){
-    const t2 = t*t, t3 = t2*t;
-    return 0.5*((2*p1) + (-p0 + p2)*t + (2*p0 - 5*p1 + 4*p2 - p3)*t2 + (-p0 + 3*p1 - 3*p2 + p3)*t3);
-  }
   function hoodSubdivide(list, div, keys){
     // 開いた列(端は端の点を繰り返す)。各区間を div 等分
     const out = [];
@@ -1518,7 +1515,7 @@
       const a = list[Math.max(0, i - 1)], b = list[i], c = list[i + 1], d = list[Math.min(list.length - 1, i + 2)];
       for(let k = 0; k < div; k++){
         const t = k / div;
-        out.push(keys.map(key => hoodCatmull(a[key], b[key], c[key], d[key], t)));
+        out.push(keys.map(key => catmullRom1(a[key], b[key], c[key], d[key], t)));
       }
     }
     out.push(keys.map(key => list[list.length - 1][key]));

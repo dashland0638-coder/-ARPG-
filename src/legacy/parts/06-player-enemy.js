@@ -615,9 +615,9 @@
        輪郭線を持つ。影の旅人(charKey)は対象外。どの質感を使うかは applyPlayerPalette() が配色表の行で
        決める(VR1_PALETTE_KEYS)。CHARACTER-REBUILD-001 W2(DEC-050)で 8 職すべてへ広げた */
     const vr1Build = classDef.charKey !== 'wanderer';   // CHARACTER-REBUILD-001 W2(DEC-050): 8 職すべて
-    /* VISUAL-REBUILD-001 VR-2a(DEC-049 H-4 = A): 剣士の系列(戦騎士を含む)だけ、体の部位を 12〜14 点・6〜9 段の断面
-       (core/body-shape-vr2.js)にし、手を 1 メッシュの握りの手にする。骨の長さ・ピボット・BUILD は変えない。
-       影の旅人・他の職は今のまま */
+    /* VISUAL-REBUILD-001 VR-2a(DEC-049 H-4 = A): 体の部位を 12〜14 点・6〜9 段の断面(core/body-shape-vr2.js)にし、
+       手を 1 メッシュの握りの手にする。骨の長さ・ピボット・BUILD は変えない。CHARACTER-REBUILD-001 で剣士の系列から
+       8 職へ広げた(影の旅人は今のまま) */
     const vr2Body = vr1Build;
     const headSections = softHead ? devHeadSections() : undefined;   // 4職 = 案 2(HEAD_SECTIONS_V4B)。顔確認モードの比較だけ差し替わる
     const bodyH = B.height;
@@ -800,7 +800,7 @@
     playerMixerParts.footHeelToToe = (0.18 + 0.10/2) - (0.03 - 0.26/2);
     /* 接地の補正(B、core/leg-ik.js)の脚の寸法(root ローカル、m)。股のピボットの高さ・太腿・膝〜足首のピボット・
        足首のピボットから足の裏まで・かかと / つま先の先端の前後の位置(足首のピボットから)。足首を持つ 4 職だけ */
-    /* VR-2m1(DEC-049 H-5 = A): 剣士の系列だけ、歩行・走行の接地の層(13-update-loop.js applyVr2GaitLayer)を使う */
+    /* VR-2m1(DEC-049 H-5 = A): 8 職(影の旅人以外、足首を持つ職)は歩行・走行の接地の層(13-update-loop.js applyVr2GaitLayer)を使う */
     playerMixerParts.vr2Gait = vr2Body && useAnkle;
     playerMixerParts.legDims = useAnkle ? {
       hipY: A.hipJoint, thigh: B.thighLen, shin: A.knee - ANKLE_PIVOT_Y, soleBelow: ANKLE_PIVOT_Y,
@@ -2806,6 +2806,7 @@
     if(!uj || uj.key !== state.job) return;
     // W6: 上位職の装飾の衣装も丸い断面(影の旅人以外。終わりで戻す)
     const garmentPrev = garmentRound; garmentRound = !!P.vr1Build;
+    try {   // 途中で例外が出ても、敵・NPC の衣装を丸い断面のまま作らないよう必ず戻す
 
     const B = P.build;
     const A = P.anchors || bodyAnchors(B);   // 体の位置の基準(buildPlayer と同じ)
@@ -3244,7 +3245,7 @@
     addPartOutlines(meshes);
     P.jobDecorMeshes = meshes;
     P.jobDecorAnim = anim;
-    garmentRound = garmentPrev;
+    } finally { garmentRound = garmentPrev; }
   }
 
   // 浮遊魔法石・闘気オーラ・肩の鷹・マント・逆立つ髪など、常時アニメーション
