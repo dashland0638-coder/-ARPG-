@@ -97,7 +97,7 @@ test('走りより速い間: 立脚の間に体が進む距離(歩幅 × 割合)
 });
 
 /* CHARACTER-MOTION-REBUILD-001: 職ごとの歩行の個性(GAIT_PROFILES)と、戦闘態勢で走る間の構えの緩め(COMBAT_RUN) */
-import { GAIT_PROFILES, gaitProfileFor, COMBAT_RUN, combatRunFor, applyCombatRun } from '../../src/core/foot-gait.js';
+import { GAIT_PROFILES, gaitProfileFor, COMBAT_RUN, combatRunFor, applyCombatRun, landFollow } from '../../src/core/foot-gait.js';
 
 const JOBS = [['warrior', null], ['warrior', 'battleKnight'], ['rogue', null], ['rogue', 'berserker'],
               ['mage', null], ['mage', 'archmage'], ['archer', null], ['archer', 'hawkEye']];
@@ -172,4 +172,15 @@ test('戦闘態勢で走る間: 構えの腰の落としを外し、腕を振る
   const bz = applyCombatRun(pose, COMBAT_RUN.berserker, 1, 1, 0, 0.10);
   assert.ok(near(bz.waist[0], 0.05 - 0.10 * COMBAT_RUN.berserker.postureRelief), 'バーサーカーの前傾は移動中に弱める');
   assert.equal(pose.drop, 0.07, '元の姿勢は書き換えない');
+});
+
+test('着地点の追従(landFollow): 職の表がある職だけ、遊脚の後半で 1 → 0 へ下がる。盗賊(表なし)は常に 1', () => {
+  const lock = gaitParams(5.4, gaitProfileFor('warrior')).landLock;
+  assert.ok(lock > 0 && lock < 1);
+  assert.equal(gaitParams(7.6, gaitProfileFor('rogue')).landLock, 0, '盗賊は今のまま');
+  assert.equal(gaitParams(7.6).landLock, 0);
+  for (const u of [0, 0.3, lock]) assert.equal(landFollow(u, lock), 1, '前半は今の着地点へそのまま');
+  for (let u = 0, prev = 1; u <= 1.0001; u += 0.05) { const k = landFollow(u, lock); assert.ok(k <= prev + 1e-12 && k >= 0); prev = k; }
+  assert.equal(landFollow(1, lock), 0, '着く瞬間は着地点を動かさない');
+  for (const u of [0, 0.7, 0.99]) assert.equal(landFollow(u, 0), 1);
 });

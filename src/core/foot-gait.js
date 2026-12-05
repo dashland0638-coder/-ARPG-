@@ -41,6 +41,7 @@ export const GAIT = Object.freeze({
   landPitch: -0.12,        // 着地の直前の足の裏の傾き(rad、− = つま先が上 = かかとから着く)
   rollIn: 0.14,            // 立脚の初めのこの割合で、かかとで着いた足を平らへ下ろす
   reach: 0.97,             // 足首までの距離の上限(太腿 + すねの長さに対する割合)。歩き・走りの間
+  landLockU: 0.6,          // 遊脚の着地点の固定を始める進み(職の歩行の表がある職だけ。landFollow)
   reachIdle: 0.999,        // 止まっている間(待機の姿勢の脚はほぼ伸び切っている。待機の位置に置いた足が浮かないように)
   settleDist: 0.045,       // 止まった時、足が待機の位置からこれ以上離れていれば、置き直す 1 歩を出す(m)
   releaseDist: 0.015,      // 止まった後、両足が待機の位置からこれ以内なら層を外す(m)。これより遠い間は足を杭に止めたまま
@@ -170,7 +171,16 @@ export function gaitParams(v, prof){
     yaw: lerp(GAIT.yawWalk, GAIT.yawRun, r) * m('yaw'),
     landLead: P && Number.isFinite(P.landLead) ? P.landLead : GAIT.landLead,
     reach: P && Number.isFinite(P.reach) ? P.reach : GAIT.reach,
+    landLock: P ? GAIT.landLockU : 0,
   };
+}
+
+/** 遊脚の着地点の追従の割合(CHARACTER-MOTION-REBUILD-001)。lockU(0 = 無効)より後は、着地点を骨盤へ付いて行かせる割合を
+ *  1 → 0 へ下げる(着く直前の足が、攻撃の姿勢で回る骨盤に引かれて地面の近くを滑らない)。1 = 今の着地点へそのまま */
+export function landFollow(uu, lockU){
+  if(!(lockU > 0) || uu <= lockU) return 1;
+  const k = clamp01((1 - uu) / (1 - lockU));
+  return k * k;
 }
 
 /** 位相を距離で進める。dist = このフレームに進んだ水平の距離(m) */

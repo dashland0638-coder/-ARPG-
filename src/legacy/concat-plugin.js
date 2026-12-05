@@ -285,7 +285,7 @@ import { makeParticleField, makeGroundMist, makeContactShadows, setContactShadow
 /* VISUAL-REBUILD-001 VR-2a: 剣士の系列の体の断面(12〜14 点・6〜9 段) */
 import { vr2Sections, roundSection } from '../core/body-shape-vr2.js';
 /* VISUAL-REBUILD-001 VR-2m1: 歩行・走行の接地(距離で進む立脚 / 遊脚、脚の 2 関節 + 開きの閉じた式) */
-import { GAIT, gaitParams, gaitProfileFor, combatRunFor, applyCombatRun, advancePhase, footPhase, swingProgress, swingHeight, swingEase, strideFromPhase, pelvisBob, solveLegXYZ, legAnkleXYZ, heelPitch } from '../core/foot-gait.js';
+import { GAIT, gaitParams, gaitProfileFor, combatRunFor, applyCombatRun, landFollow, advancePhase, footPhase, swingProgress, swingHeight, swingEase, strideFromPhase, pelvisBob, solveLegXYZ, legAnkleXYZ, heelPitch } from '../core/foot-gait.js';
 /* Chapter 1 のスキル進行(全体基本仕様 §17-19)。Skill 1 だけで出発し、
    ダンジョン中盤で同行者の行動から Skill 2 を閃いて自動装備する ―― その
    「閃いたか」と「今それを組み替えていいか」だけを持つ。既存のスキル基盤

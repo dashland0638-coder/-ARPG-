@@ -22,7 +22,10 @@
      kneeMin / kneeMax  膝の曲がりの最小・最大(度、0 = 伸び切り)。kneeMinStance は立脚の中での最小(伸展の量)
      kneeBentFrac  膝が常に 20° より曲がっている割合(立脚の中。1 に近いほど「常時屈膝」)
      contact     1 回の接地の時間(秒)
-     slipDist / slipSpeed  接地中の足の裏の水平の移動の最大(m)と最大の速さ(m/s)= 足滑り
+     slipDist / slipSpeed  接地中の足の裏(靴の箱の中心)の水平の移動の最大(m)と最大の速さ(m/s)
+     cSlipDist / cSlipSpeed / cStopSlip / cslip_<場面>  立っている足(歩行の層が地面に止めている足)の接地点
+                 (足の裏の一番低い隅 = かかと・つま先の回転の支点)の動き = 本当の足滑り
+     tdSpeed / td_<場面>  着地の直前のフレームの足の水平の速さ(地面の近くを流れて着く量)
      pelvisY     骨盤(股の付け根)の地面からの高さの平均と上下動の幅(m)
      pelvisRatio 骨盤の高さ ÷ 脚の長さ(太腿 + すね + 足首の下)= 重心の低さ
      armSwing    肩の前後の角度の幅(度)  waistYaw  胴の回旋の幅(度)
@@ -50,7 +53,7 @@ for (const job of LIST) {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await page.route('**://fonts.googleapis.com/**', r => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
   await page.route('**/__legacy-core-concatenated.js*', async route => { const r = await route.fetch();
-    await route.fulfill({ response: r, body: (await r.text()) + `\n;window.__vc = { state, THREE, get scene(){return scene;}, get renderer(){return renderer;}, get camera(){return camera;}, get player(){return player;}, get P(){return playerMixerParts;}, attackInputDown, attackInputUp, setTouch(x, y){ touchMove.x = x; touchMove.y = y; }, get enemies(){ return enemies; }, get rcb(){ return relaxCombatBlend; }, get ps(){ return _poseShift; } };` }); });
+    await route.fulfill({ response: r, body: (await r.text()) + `\n;window.__vc = { state, THREE, get scene(){return scene;}, get renderer(){return renderer;}, get camera(){return camera;}, get player(){return player;}, get P(){return playerMixerParts;}, attackInputDown, attackInputUp, setTouch(x, y){ touchMove.x = x; touchMove.y = y; }, get enemies(){ return enemies; }, get rcb(){ return relaxCombatBlend; }, get ps(){ return _poseShift; }, get gait(){ return vr2G; } };` }); });
   // 自動テストのブラウザで時間を遅くする仕組み(sim-time.js)を外し、通常のプレイと同じ時間にする
   await page.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }); });
   await page.goto(URL + '?dev=1');
@@ -68,7 +71,12 @@ for (const job of LIST) {
     window.requestAnimationFrame = cb => { q.push(cb); return q.length; };
     const g = window.__vc, T = g.THREE;
     const sole = (ankle) => { let boot = null; ankle.traverse(o => { if (!boot && o.isMesh && o.userData.bodyCore && o.geometry.type === 'BoxGeometry') boot = o; });
-      const bb = new T.Box3().setFromObject(boot || ankle); const c = bb.getCenter(new T.Vector3()); return { x: c.x, z: c.z, y: bb.min.y }; };
+      const bb = new T.Box3().setFromObject(boot || ankle); const c = bb.getCenter(new T.Vector3());
+      // 足の裏の 4 隅(靴の箱の底の角、ワールド)。接地点の滑り = 一番低い隅の、同じ隅の前のフレームからの動き(かかと・つま先の回転の支点は動かない)
+      const cn = [];
+      if (boot) { boot.geometry.computeBoundingBox(); const gb = boot.geometry.boundingBox;
+        for (let k = 0; k < 4; k++) { const q = new T.Vector3(k & 1 ? gb.max.x : gb.min.x, gb.min.y, k & 2 ? gb.max.z : gb.min.z).applyMatrix4(boot.matrixWorld); cn.push(+q.x.toFixed(4), +q.y.toFixed(4), +q.z.toFixed(4)); } }
+      return { x: c.x, z: c.z, y: bb.min.y, cn }; };
     const side = new T.PerspectiveCamera(30, 844 / 390, 0.05, 200);
     const hip = new T.Vector3();
     window.__log = []; window.__frames = []; window.__n = 0;
@@ -81,10 +89,11 @@ for (const job of LIST) {
         const L = sole(P.ankleL), R = sole(P.ankleR), gy = g.state.pos.y;
         P.legL.getWorldPosition(hip); const hy = hip.y - gy;
         window.__log.push({ tag, t, px: g.state.pos.x, pz: g.state.pos.z, f: g.state.facing,
-          L: [L.x, L.z, L.y - gy], R: [R.x, R.z, R.y - gy], hy,
+          L: [L.x, L.z, L.y - gy, L.cn], R: [R.x, R.z, R.y - gy, R.cn], hy,
           hipL: P.legL.rotation.x, hipR: P.legR.rotation.x, kL: P.kneeL.rotation.x, kR: P.kneeR.rotation.x,
           shL: P.armL ? P.armL.rotation.x : 0, shR: P.armR ? P.armR.rotation.x : 0, wy: P.waist ? P.waist.rotation.y : 0,
           cst: g.state.combatStanceT || 0, rcb: g.rcb, psy: g.ps.y, rootY: g.player.position.y - gy,
+          gf: g.gait ? ['L','R'].map(sd => { const F = g.gait.feet[sd]; return [F.planted ? 1 : 0, F.free ? 1 : 0, +(F.t || 0).toFixed(3), +(F.h0 || 0).toFixed(3)]; }).concat([[g.gait.moving ? 1 : 0, g.gait.stopping ? 1 : 0, +(g.gait.wl || 0).toFixed(2), +(g.gait.speed || 0).toFixed(2)]]) : null,
           swing: !!g.state.swinging, dodge: !!g.state.dodging, grounded: !!g.state.grounded });
         if (FR && (window.__n++ % 2 === 0)) {
           const a = g.renderer.domElement.toDataURL('image/jpeg', 0.82);
@@ -211,6 +220,23 @@ function measure(log, legLen){
   { const a = seg('E-walk', 40); let v = 0;
     for (let i = 1; i < a.length; i++) for (const s of ['L', 'R']) if (a[i][s][2] < C && a[i - 1][s][2] < C) v = Math.max(v, Math.hypot(a[i][s][0] - a[i - 1][s][0], a[i][s][1] - a[i - 1][s][1]) / dt);
     out['slip_E-steady'] = r3(v); }
+  // 接地点(足の裏の支点)での滑り。上の slip* は靴の箱の中心(かかと・つま先の回転でも動く)。c* は回転の支点 = 本当に地面を擦る量
+  const low = (e, s) => { const c = e[s][3]; let k = 0; for (let j = 1; j < 4; j++) if (c[j * 3 + 1] < c[k * 3 + 1]) k = j; return k; };
+  const cd = (a, i, s) => { const k = low(a[i], s), c1 = a[i][s][3], c0 = a[i - 1][s][3]; return Math.hypot(c1[k * 3] - c0[k * 3], c1[k * 3 + 2] - c0[k * 3 + 2]); };
+  const has = (e, s) => e[s][3] && e[s][3].length === 12;
+  // 立っている足(歩行の層が地面に止めている足 = planted、両フレーム)だけを数える。遊脚の着く直前の動きは tdSpeed へ分ける
+  const si = s => (s === 'L' ? 0 : 1);
+  const planted = (e, s) => (e.gf ? e.gf[si(s)][0] === 1 : e[s][2] < C);
+  const cmax = (a) => { let v = 0; for (let i = 1; i < a.length; i++) for (const s of ['L', 'R']) if (a[i][s][2] < C && a[i - 1][s][2] < C && planted(a[i], s) && planted(a[i - 1], s) && has(a[i], s)) v = Math.max(v, cd(a, i, s) / dt); return r3(v); };
+  // 着地の直前(遊脚 → 立脚の切り替わりの前のフレーム)の足の水平の速さの最大(m/s)。地面の近くで足が流れて着くと大きい
+  const tdmax = (a) => { let v = 0; for (let i = 2; i < a.length; i++) for (const s of ['L', 'R']) if (a[i].gf && planted(a[i], s) && !planted(a[i - 1], s)) v = Math.max(v, Math.hypot(a[i - 1][s][0] - a[i - 2][s][0], a[i - 1][s][1] - a[i - 2][s][1]) / dt); return r3(v); };
+  { let d = 0; for (const s of ['L', 'R']) { let acc = 0;   // 1 回の接地の間の、接地点の動きの合計の最大
+      for (let i = 1; i < steady.length; i++) { if (steady[i][s][2] < C && steady[i - 1][s][2] < C && planted(steady[i], s) && planted(steady[i - 1], s) && has(steady[i], s)) { acc += cd(steady, i, s); d = Math.max(d, acc); } else acc = 0; } }
+    out.cSlipDist = r3(d); }
+  out.cSlipSpeed = cmax(steady); out.cStopSlip = cmax(st);
+  for (const tag of ['B-left', 'C-back', 'C-attack', 'D-dodge', 'E-walk']) out['cslip_' + tag] = cmax(seg(tag));
+  out['cslip_E-steady'] = cmax(seg('E-walk', 40));
+  out.tdSpeed = tdmax(steady); out['td_C-attack'] = tdmax(seg('C-attack')); out['td_E-walk'] = tdmax(seg('E-walk', 40));
   const ew = seg('E-walk', 30);
   if (ew.length > 2) { const s2 = ew.slice(1).map((e, i) => Math.hypot(e.px - ew[i].px, e.pz - ew[i].pz) / dt); out.walkSpeed = r3(s2.reduce((a, b) => a + b, 0) / s2.length); }
   return out;

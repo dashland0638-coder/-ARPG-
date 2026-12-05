@@ -1207,8 +1207,8 @@
     w: 0, wl: 0, phi: 0, moving: false, stopping: false, stepPrev: false, eligPrev: false, eligible: false, g: null, speed: 0,
     vx: 0, vz: 0, ax: 0, az: 0, px: null, pz: null,
     feet: {
-      L: { anchor: new THREE.Vector3(), lift: new THREE.Vector3(), cur: new THREE.Vector3(), restS: new THREE.Vector3(), planted: true, t: -1, rate: 5 },
-      R: { anchor: new THREE.Vector3(), lift: new THREE.Vector3(), cur: new THREE.Vector3(), restS: new THREE.Vector3(), planted: true, t: -1, rate: 5 },
+      L: { anchor: new THREE.Vector3(), lift: new THREE.Vector3(), cur: new THREE.Vector3(), restS: new THREE.Vector3(), land: new THREE.Vector3(), landOk: false, planted: true, t: -1, rate: 5 },
+      R: { anchor: new THREE.Vector3(), lift: new THREE.Vector3(), cur: new THREE.Vector3(), restS: new THREE.Vector3(), land: new THREE.Vector3(), landOk: false, planted: true, t: -1, rate: 5 },
     },
     debug: null,
     preZ: { L: 0, R: 0 }, preZOk: false, swingStill: false, rig: null,
@@ -1359,7 +1359,7 @@
           if(F.planted || F.free){
             // 遊脚の始まり。途中から始まる時(歩き出し・止まる途中からの再開)は、その u を 0 と読み替える(跳ねない)
             F.lift.copy(F.planted ? F.anchor : F.cur); F.h0 = F.planted ? 0 : Math.max(0, F.cur.y - groundY);
-            F.lift.y = groundY; F.u0 = u < 0.9 ? u : 0; F.planted = false; F.free = false;
+            F.lift.y = groundY; F.u0 = u < 0.9 ? u : 0; F.planted = false; F.free = false; F.landOk = false;
           }
           const cycle = g.stride / Math.max(0.5, vr2G.speed);
           const lead = (1 - p) * cycle + g.stance * cycle * g.landLead;
@@ -1367,7 +1367,10 @@
           const ll = Math.min(vr2G.speed * lead, GAIT.landMax) / Math.max(1e-3, vr2G.speed);
           _gLand.set(_gHip.x + vr2G.vx * ll, groundY, _gHip.z + vr2G.vz * ll);
           const uu = Math.max(0, Math.min(1, (u - (F.u0 || 0)) / (1 - (F.u0 || 0))));
-          F.cur.lerpVectors(F.lift, _gLand, swingEase(uu));
+          // CHARACTER-MOTION-REBUILD-001: 移動しながらの通常攻撃の振りの間は、遊脚の後半に着地点を骨盤へ付いて行かせない
+          // (振りの姿勢で骨盤が体の進みより速く回り、着く直前の足が地面の近くを引きずられていた。走りの定常は今のまま)
+          if(!F.landOk){ F.land.copy(_gLand); F.landOk = true; } else F.land.lerp(_gLand, state.swinging ? landFollow(uu, g.landLock) : 1);
+          F.cur.lerpVectors(F.lift, F.land, swingEase(uu));
           F.cur.y = groundY + (F.h0 || 0) * (1 - swingEase(uu)) + swingHeight(uu, g.lift);
           // 遊脚: 離れた時の傾き → 着地の前につま先を少し上げる(かかとから着く)
           F.pitch = F.liftPitch + (GAIT.landPitch - F.liftPitch) * swingEase(uu);
