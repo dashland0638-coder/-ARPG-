@@ -188,8 +188,8 @@
      make five dungeons feel like five locations. */
   const WORLD_MOOD = {
     tavern:       {sky:0x0d1117, fog:0.016, sun:0xffe3b0, sunI:0.62, hemi:0.34, hemiSky:0x8fa8c9, hemiGnd:0x1a140f, rim:0xff9a5a, rimI:0.16, exp:0.80},
-    // GAME-VISUAL-REBUILD-001: 夜の森。主光は冷たい月光(以前は昼の暖色の太陽で、夜に見えなかった)。灯り・窓の暖色は点光源のまま
-    mansion:      {sky:0x0b0e18, fog:0.018, sun:0xa8bce8, sunI:0.62, hemi:0.26, hemiSky:0x5c6c9c, hemiGnd:0x16110c, rim:0x7a86d8, rimI:0.22, exp:0.78},
+    // GAME-VISUAL-REBUILD-001: 夜の森。主光は彩度を抑えた冷たい白の月光(以前は昼の暖色の太陽で、夜に見えなかった。青く寄せすぎると煉瓦・木の色が消える)。灯り・窓の暖色は点光源のまま
+    mansion:      {sky:0x0b0e18, fog:0.018, sun:0xc8cede, sunI:0.60, hemi:0.26, hemiSky:0x66708e, hemiGnd:0x16110c, rim:0x7a86d8, rimI:0.22, exp:0.78},
     ghostship:    {sky:0x0e1620, fog:0.026, sun:0xbcd6ea, sunI:0.46, hemi:0.26, hemiSky:0x6f8cae, hemiGnd:0x101a22, rim:0x7ecbe8, rimI:0.26, exp:0.74},
     waterway:     {sky:0x050b10, fog:0.034, sun:0x9fd4e0, sunI:0.34, hemi:0.22, hemiSky:0x4f7a92, hemiGnd:0x081014, rim:0x9a6ae0, rimI:0.30, exp:0.72},
     // GAME-VISUAL-REBUILD-001: 昼の光が差し込む遺跡。日向は暖色の太陽、影は空の青み(以前は空の光も黄色で、画面全体が黄一色)
