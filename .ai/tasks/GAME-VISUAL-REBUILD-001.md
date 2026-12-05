@@ -1,6 +1,6 @@
 # GAME-VISUAL-REBUILD-001
 
-Status: IN_PROGRESS
+Status: IN_REVIEW
 
 Decision: `.ai/decisions/DEC-051-game-visual-rebuild.md`（プロジェクト限定の運用オーバーライド。設計〜PR 作成まで Agent。**merge は Human Decision**）
 Design: `.ai/design/VISUAL-DIRECTION-002.md`（Cinematic Stylized Fantasy、§5 光と時間帯・§6 性能・§8 背景）、`.ai/design/GAME-VISUAL-REBUILD-001-design.md`（本 Task の統合設計）
@@ -29,3 +29,6 @@ Branch: `claude/visual-rebuild-001-crvz3j`（`main` @ `146f552` = CHARACTER-REBU
 
 ## Progress Log
 - 2026-12-05: Task 起票（DEC-051）。変更前の撮影（28 地点、`main` @ `146f552`）と負荷の記録
+- 2026-12-05: G3〜G6 実装（場所の空気の表・地面の濃淡・粒子・地表の霧・接地の影・水面・光の筋・支援 AI の本物の姿（188 → 108 描画）・HUD/UI）。29 地点の変更後の撮影・実プレイ動画 10 本・UI 6 画面
+- 2026-12-05: CHARACTER-MOTION-REBUILD-001 を同じ PR に統合（設計 `.ai/design/CHARACTER-MOTION-REBUILD-001-design.md`）。原因 C-1〜C-5 を計測で特定し、職ごとの歩行の表（盗賊は null）・戦闘態勢で走る間の構えの緩め・移動しながらの攻撃の着地点の固定を実装。全 8 職 × 戦闘態勢 / 探索 の計測・変更前後の動画 16 本
+- 2026-12-05: 描画回数の外れ値（神殿のボス前 +46）を撮り直しで計測の揺れと確認（変更前 218/258・後 221/261）。Build・Unit（2422 pass / 1 skip（main と同じ）/ 0 fail）
