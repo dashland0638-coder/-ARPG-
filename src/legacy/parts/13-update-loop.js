@@ -1208,7 +1208,7 @@
       R: { anchor: new THREE.Vector3(), lift: new THREE.Vector3(), cur: new THREE.Vector3(), restS: new THREE.Vector3(), planted: true, t: -1, rate: 5 },
     },
     debug: null,
-    preZ: { L: 0, R: 0 }, preZOk: false,
+    preZ: { L: 0, R: 0 }, preZOk: false, swingStill: false,
   };
   const _gv = new THREE.Vector3(), _gHip = new THREE.Vector3(), _gRest = { L: new THREE.Vector3(), R: new THREE.Vector3() };
   const _gNowH = { L: 0, R: 0 };
@@ -1233,7 +1233,11 @@
     // 走りより大きく速い間(回避の滑りの残り等)も層を外す(足を止めても体が離れていくだけ)
     vr2G.eligible = !!(state.grounded && !busy && !state.dodging && !state.paralyzed && !state.motionFreeze)
                     && vr2G.speed < Math.max(GAIT.maxSpeed, ((state.classDef && state.classDef.spd) || 0) * GAIT.maxOverSpd);
-    vr2G.moving = vr2G.eligible && vr2G.speed > GAIT.minSpeed;
+    // W7: その場での通常攻撃(移動の入力なし)は、踏み込み(attackLunge)で体が前へ出ても「歩き」にしない。
+    // 足は攻撃の姿勢の足(踏み込み・引き足)へ置き直す 1 歩で付いていく(歩きの周期で体の下へ足を運ぶと、踏み込みの形が消えた)
+    const mi = state.moveInput, noInput = !mi || Math.hypot(mi.x || 0, mi.y || 0) <= 0.02;
+    vr2G.swingStill = !!(state.swinging && noInput);
+    vr2G.moving = vr2G.eligible && vr2G.speed > GAIT.minSpeed && !vr2G.swingStill;
     // 強い減速(入力を離した等): 歩幅の位相では遊脚が宙で止まるので、止まる所へ時間で置きに行く
     const along = vr2G.speed > 0.05 ? (vr2G.ax * vr2G.vx + vr2G.az * vr2G.vz) / vr2G.speed : 0;
     vr2G.stopping = vr2G.moving && along < -GAIT.stopDecel && vr2G.speed < GAIT.stopSpeed;
@@ -1288,14 +1292,16 @@
     const kr = 1 - Math.exp(-dt * 10);
     for(const sd of ['L','R']){
       const F = vr2G.feet[sd];
-      if(!F.restOk || vr2G.wl <= 0.001){ F.restS.copy(_gRest[sd]); F.restOk = true; }
+      if(!F.restOk || vr2G.wl <= 0.001 || state.swinging){ F.restS.copy(_gRest[sd]); F.restOk = true; }   // 振りの間は攻撃の姿勢の足へ遅れずに
       else F.restS.lerp(_gRest[sd], kr);
     }
     // 置き直す 1 歩: 遠いほど時間をかけ、高く上げる(地面の近くで長く足を運ばない)
     const settleDur = (F) => {
       const d = Math.hypot(F.restS.x - F.cur.x, F.restS.z - F.cur.z);
       F.sLift = Math.min(GAIT.liftWalk * 1.6, GAIT.settleLift + d * 0.16);
-      return GAIT.settleTime + d * 0.25;
+      if(state.swinging) F.sLift = Math.max(F.sLift, 0.06);   // 振りの間の速い 1 歩: 低いと地面の近くを運ぶ時間が長い
+      F.sDist = d;
+      return state.swinging ? GAIT.swingSettleTime + d * 0.10 : GAIT.settleTime + d * 0.25;
     };
     let want = vr2G.eligible ? 1 : 0;
     const chooseLead = () => {
@@ -1369,22 +1375,30 @@
           F.t = Math.min(1, Math.max(0, F.t) + dt * F.rate);
           // 前後は足が上がってから運ぶ(地面の近くで足を引きずらない)
           const hi = (F.h0 || 0) > 0.03;   // 宙から置きに行く時は上げる所が無いので、すぐ運び始めて着地の前に終える
-          const e = swingEase(F.t), eh = swingEase(hi ? F.t / 0.8 : (F.t - 0.15) / 0.7);
+          // 前後・左右の移動は、下ろし切る前(高さが地面 + 3 cm を切る前)に終える(着く直前の足が地面の近くで横へ滑らない。W7)
+          const e = swingEase(F.t), eh = swingEase(hi ? F.t / 0.75 : (F.t - 0.15) / 0.6);
           F.cur.lerpVectors(F.lift, F.restS, eh);
           F.cur.y = groundY + (F.h0 || 0) * (1 - e) + swingHeight(F.t, F.sLift || GAIT.settleLift);
-          if(F.t >= 1){ F.planted = true; F.free = false; F.h0 = 0; F.u0 = 0; F.anchor.copy(F.restS); F.cur.copy(F.anchor); vr2Touchdown(F.anchor, 0); }
+          if(F.t >= 1){ F.planted = true; F.free = false; F.h0 = 0; F.u0 = 0; F.anchor.copy(F.restS); F.cur.copy(F.anchor); if(!state.swinging || (F.sDist || 0) > 0.18) vr2Touchdown(F.anchor, 0); }   // 振りの間の小さな 1 歩では土煙を出さない
         } else {
           F.cur.copy(F.anchor);
         }
         const dr = F.anchor.distanceTo(_gRest[sd]);
-        settled.push(F.planted && dr < GAIT.settleDist);
+        settled.push(F.planted && dr < (state.swinging ? GAIT.swingSettleDist : GAIT.settleDist));
         F.release = F.planted && dr < GAIT.releaseDist;
       }
     }
     let slowOut = false;
     if(!stepping && want){
       const L = vr2G.feet.L, R = vr2G.feet.R;
-      if(L.planted && R.planted && !vr2G.stopping){
+      if(state.swinging && !vr2G.stopping && (L.planted || R.planted)){
+        // W7: 通常攻撃の振りの間は、攻撃の姿勢の足(踏み込み・引き足)へ、離れた足をそれぞれすぐに置きに行く
+        // (1 本ずつ・両足が着いてから待つと踏み込みに遅れ、両足が体の下に残って膝だけが深く曲がった)
+        [['L', L, 0], ['R', R, 1]].forEach(([sd, F, i]) => {
+          if(!F.planted || settled[i]) return;
+          F.planted = false; F.free = true; F.h0 = 0; F.lift.copy(F.anchor); F.t = 0; F.rate = 1 / settleDur(F);
+        });
+      } else if(L.planted && R.planted && !vr2G.stopping){
         // 両足が待機の位置のごく近く → 層を外す(残りの 1 cm 余りはゆっくり寄せる)。置き直すほどではないが離れている間は、
         // 足を杭に止めたまま(層を外すと足が地面の上を滑る)
         if(settled[0] && settled[1]){ if(L.release && R.release) want = 0; }
@@ -1403,11 +1417,16 @@
     if(want){
       // 歩いている間の脚の重みは 1。元の姿勢の足が地面から離れている時(回避の後に脚を抱えた姿勢)だけ、重みで混ぜて入る
       const nearGround = Math.max(_gNowH.L, _gNowH.R) < 0.15;
-      vr2G.wl = stepping ? (nearGround ? 1 : vr2G.wl + (1 - vr2G.wl) * Math.min(1, dt * GAIT.blendIn)) : Math.max(vr2G.wl, vr2G.w);
+      // 通常攻撃の振りで止まったまま入る時も、足が地面の近くならすぐ 1(杭 = 今の姿勢の足なので跳ねない。重みで混ぜる間は
+      // 攻撃の姿勢の足の速い動きが残り、振り始めに滑っていた。W7)
+      vr2G.wl = (stepping || state.swinging) ? (nearGround ? 1 : vr2G.wl + (1 - vr2G.wl) * Math.min(1, dt * GAIT.blendIn)) : Math.max(vr2G.wl, vr2G.w);
     }
     else {
       vr2G.wl += (0 - vr2G.wl) * Math.min(1, dt * (slowOut || vr2G.eligible ? GAIT.settleOut : GAIT.blendOut * 2));
       if(vr2G.wl < 0.01) vr2G.wl = 0;
+      // W7: 回避(0.2 秒のロール)に入ったら脚の重みをすぐ 0 に。ロールの姿勢は一気に入るので、杭に止めた足を重みで
+      // 残すと、その間だけ足が体(秒速 12〜17 m)に引きずられて余分に滑っていた(魔法使いの回避の最大 16.7 → 18.9)
+      if(state.dodging) vr2G.wl = 0;
     }
     const dbg = vr2FootDebug();
     if(dbg) for(const sd of ['L','R']){ const F = vr2G.feet[sd];
@@ -1648,7 +1667,12 @@
     const moving = state.grounded && moveSpeed > 0.35;   // m/s
     const busy = state.swinging || state.skillAnim
               || state.skillCharging || state.ultAiming;
-    const gait = vr2GaitAdvance(dt, busy);              // VR-2m1: 剣士の系列だけ(他は null)
+    /* CHARACTER-REBUILD-001 W7: 通常攻撃の振り(state.swinging)の間も歩行の層を外さない。外すと、層が地面に止めていた
+       足が攻撃の姿勢の足へ重みで滑って戻り、振り始めの数フレームで足が地面の上を大きく滑っていた(計測: 弓師の攻撃の
+       最大 9 m/s)。層の中では、動いていれば足を運び、止まっていれば攻撃の姿勢の足の位置へ「置き直す 1 歩」で移る。
+       スキルの動作・溜め・必殺の狙いは今までどおり外す(体の動きが大きく、決まった脚の姿勢を持つ) */
+    const gaitBusy = state.skillAnim || state.skillCharging || state.ultAiming;
+    const gait = vr2GaitAdvance(dt, gaitBusy);          // VR-2m1: 8 職(影の旅人は null)
     const gaitMove = !!(gait && gait.moving);
     // state.maxHpが未確定(0)の間はhpRatio=1(苦しんでいない)扱いにする安全弁
     const hpRatio = state.maxHp>0 ? state.hp/state.maxHp : 1;
@@ -1928,7 +1952,7 @@
     }
     updateFootPose(playerMixerParts, footPlantW, footGroundY);
     applyPoseShift();    // the lunge and the sink that give a blow its weight
-    applyVr2GaitLayer(dt, moving);   // VR-2m1: 歩行・走行の接地(剣士の系列だけ)。体の位置が全部決まった後に脚を解く
+    applyVr2GaitLayer(dt, moving && !vr2G.swingStill);   // VR-2m1: 歩行・走行の接地(剣士の系列だけ)。体の位置が全部決まった後に脚を解く
     updateGrip();        // the weapon lands on wherever the hand ended up
     updateBowDraw();     // and the string on wherever the drawing hand ended up
     updateBladeTrail(dt);
