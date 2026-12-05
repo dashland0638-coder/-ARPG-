@@ -1685,10 +1685,12 @@
          既存の目をそのまま表示するだけ(HDR-T4-15) */
       // 長髪: 頭頂の短い髪(hair)の下から、背中を伝って垂れる房を追加
       const longHairMat = new THREE.MeshStandardMaterial({color:isFemale?0x2c1e14:0x1b140f, roughness:0.7});
-      const ponytail = new THREE.Mesh(new THREE.ConeGeometry(0.075, bodyH*0.5, 7), longHairMat);
+      // W5: 8 職は髪の Material(質感の表の hair・暗所の下限)を共有し、断面を 12 分割に(真っ黒な七角錐に見えていた)
+      const ponytail = new THREE.Mesh(new THREE.ConeGeometry(0.075, bodyH*0.5, vr1Build ? 12 : 7), vr1Build ? hairMat : longHairMat);
       ponytail.position.set(0, hY-headR*1.9, -headR*0.85);
       ponytail.rotation.set(-0.32, 0, 0);
       ponytail.castShadow = true; group.add(ponytail);
+      playerMixerParts.roguePonytail = ponytail;   // W6: バーサーカーの上着の外へ出す(applyJobPromotionVisual)
       // knife stock + pouch on the belt, one each side(軽装ゆえの最小限の防具)
       /* CHARACTER-BODY-001 Phase 2-C: 旧は床からの絶対値(0.72 / 0.86 / 0.70)。5.0 頭身で骨盤が上がると太腿の中ほどに
          浮くので、ベルト〜股下の間の同じ割合の位置に置く(旧の行: ベルト 1.1248・股下 0.7348 での割合)。形・大きさは同じ */
@@ -1710,7 +1712,7 @@
         { y:HIP_Y + bodyH*1.00, hw:bodyR*1.20, hd:bodyR*0.82 },
         { y:HIP_Y + bodyH*0.80, hw:bodyR*1.08, hd:bodyR*0.98 },
         { y:HIP_Y + bodyH*0.45, hw:bodyR*0.92, hd:bodyR*0.93 },
-      ], {closedTop:true}), clothAcc);
+      ], {closedTop:true, pBack:2.4}), clothAcc);   // W6: 背中は円に近く(超楕円の斜め後ろの張りが、バーサーカーの上着の外へ出ていた)
       hoodieBody.castShadow = true; group.add(hoodieBody);
 
       /* CHARACTER-VIS-001 T-4 盗賊 A(Human Decision: オーバーオール案):
@@ -2776,6 +2778,7 @@
       P.rogueParkaHood.scale.setScalar(1);
       if(P.rogueParkaHoodBaseMat) P.rogueParkaHood.material = P.rogueParkaHoodBaseMat;
     }
+    if(P.roguePonytail && P.roguePonytailBaseZ != null) P.roguePonytail.position.z = P.roguePonytailBaseZ;
     // 戦騎士の兜で隠した球目(sclera/pupil/highlight)も可視へ戻す。
     // head/hairも含め一括で可視にしておく(誤って隠れたまま残る事故を防ぐ)
     if(P.headGroupParts) P.headGroupParts.forEach(m=>{ m.visible = true; });
@@ -2979,6 +2982,11 @@
         { y:bodyH*0.28, hw:bodyR*1.09, hd:bodyR*1.10, open:bodyR*0.56, t:bodyR*0.07 },
       ]), outerMat);
       outer.castShadow = true; P.waist.add(outer); meshes.push(outer);
+      // W6: 盗賊の後ろ髪(円錐)は上着の背中を突き抜けていた。上着の厚みの分だけ後ろへ出す(戻すのは上の解除)
+      if(P.roguePonytail){
+        if(P.roguePonytailBaseZ == null) P.roguePonytailBaseZ = P.roguePonytail.position.z;
+        P.roguePonytail.position.z = P.roguePonytailBaseZ - bodyR*0.16;
+      }
       [P.armL, P.armR].forEach(arm=>{
         if(!arm) return;
         const sleeve = new THREE.Mesh(makeGarmentLoft([
