@@ -22,7 +22,7 @@
 import * as THREE from 'three';
 
 export const WORLD_SURFACE_KEY = 'gvr-world-surface-1';
-export const WATER_SURFACE_KEY = 'gvr-water-surface-1';
+export const WATER_SURFACE_KEY = 'gvr-water-surface-2';
 
 export const WS_UNIFORMS = {
   wsTintA: { value: new THREE.Vector3(1, 1, 1) },
@@ -182,6 +182,8 @@ const WATER_FRAG_NORMAL = `#include <normal_fragment_maps>
   vec2 g = wvGrad( wq + vec2( wsTime * 0.31, wsTime * 0.17 ) ) * 0.6 + wvGrad( wq * 2.3 - vec2( wsTime * 0.23, -wsTime * 0.29 ) ) * 0.4;
   vec3 wn = normalize( vec3( -g.x * wvStrength, 1.0, -g.y * wvStrength ) );
   normal = normalize( mix( normal, ( viewMatrix * vec4( wn, 0.0 ) ).xyz, 0.85 ) );
+  // 揺らした法線で鋭い映り込みが点光源ごとの細かい斑点にならないよう、面の粗さに下限を置く(柔らかい光の帯にする)
+  roughnessFactor = max( roughnessFactor, 0.34 );
 }`;
 const WATER_FRAG_TAIL = `{
   vec3 wv = normalize( vViewPosition );
