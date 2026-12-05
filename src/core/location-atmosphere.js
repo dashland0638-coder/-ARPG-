@@ -104,7 +104,8 @@ export const LOCATION_ATMOSPHERE = Object.freeze({
   }),
   road2: Object.freeze({
     timeOfDay: 'day-cycle',
-    surface: { tintA: [0.60, 0.66, 0.50], tintB: [1.04, 1.02, 0.92], scale: [0.08, 0.34], strength: 1.0, wet: 0, floorBoost: 1.35 },
+    /* 濃淡の平均を 1 に近く保つ(暗い側だけに振ると道全体が約 15% 暗くなり、夜・深夜の見える明るさ(road2-daylight T7)を削っていた) */
+    surface: { tintA: [0.76, 0.82, 0.66], tintB: [1.14, 1.12, 1.02], scale: [0.08, 0.34], strength: 1.0, wet: 0, floorBoost: 1.35 },
     particles: [P('pollen', 120, 0xfff2c0, 0.17, [50, 6], 0.55, true)],
     mist: null,
     contact: { strength: 0.45, radius: 1 },
