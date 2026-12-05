@@ -25,6 +25,7 @@
      slipDist / slipSpeed  接地中の足の裏(靴の箱の中心)の水平の移動の最大(m)と最大の速さ(m/s)
      cSlipDist / cSlipSpeed / cStopSlip / cslip_<場面>  立っている足(歩行の層が地面に止めている足)の接地点
                  (足の裏の一番低い隅 = かかと・つま先の回転の支点)の動き = 本当の足滑り
+     kneeMinPlanted / kneeMeanPlanted / kneeBentFracPlanted  歩行の層が地面に止めている足だけの膝(着く直前・蹴り出しの直後の遊脚を含まない)
      tdSpeed / td_<場面>  着地の直前のフレームの足の水平の速さ(地面の近くを流れて着く量)
      pelvisY     骨盤(股の付け根)の地面からの高さの平均と上下動の幅(m)
      pelvisRatio 骨盤の高さ ÷ 脚の長さ(太腿 + すね + 足首の下)= 重心の低さ
@@ -236,6 +237,9 @@ function measure(log, legLen){
   out.cSlipSpeed = cmax(steady); out.cStopSlip = cmax(st);
   for (const tag of ['B-left', 'C-back', 'C-attack', 'D-dodge', 'E-walk']) out['cslip_' + tag] = cmax(seg(tag));
   out['cslip_E-steady'] = cmax(seg('E-walk', 40));
+  { const pk = steady.flatMap(e => ['L', 'R'].filter(s => e.gf && planted(e, s)).map(s => s === 'L' ? e.kL : e.kR));   // 地面に止めている足だけの膝
+    out.kneeMinPlanted = pk.length ? deg(Math.min(...pk)) : null; out.kneeMeanPlanted = pk.length ? deg(pk.reduce((a, b) => a + b, 0) / pk.length) : null;
+    out.kneeBentFracPlanted = pk.length ? r3(pk.filter(k => k > 20 * Math.PI / 180).length / pk.length) : null; }
   out.tdSpeed = tdmax(steady); out['td_C-attack'] = tdmax(seg('C-attack')); out['td_E-walk'] = tdmax(seg('E-walk', 40));
   const ew = seg('E-walk', 30);
   if (ew.length > 2) { const s2 = ew.slice(1).map((e, i) => Math.hypot(e.px - ew[i].px, e.pz - ew[i].pz) / dt); out.walkSpeed = r3(s2.reduce((a, b) => a + b, 0) / s2.length); }
