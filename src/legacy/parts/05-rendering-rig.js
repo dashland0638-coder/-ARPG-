@@ -628,6 +628,7 @@
      buildPlayer / applyJobPromotionVisual が、影の旅人以外のプレイヤーを作る間だけ withRoundGarments で有効にする
      (敵・NPC・影の旅人の衣装は今のまま) */
   const GARMENT_ROUND_P = 3.6, GARMENT_ROUND_N = 12;
+  const GARMENT_LIMB_MAX = 0.12, GARMENT_LIMB_P = 2.5;   // 半幅・半奥行きがこれ未満 = 腕・脚の太さの衣装
   let garmentRound = false;
   function withRoundGarments(on, fn){
     const prev = garmentRound; garmentRound = !!on;
@@ -660,10 +661,18 @@
   function makeGarmentLoft(rings, opts){
     const o = Object.assign({ closedTop:false, closedBottom:true }, opts || {});
     const round = garmentRound;
-    const src = round ? garmentRingsSmooth(rings) : rings;
+    let src = round ? garmentRingsSmooth(rings) : rings;
+    // 腕・脚の太さの衣装(袖など)は円に近い断面(胴の衣装の角の張りは要らない)。上を塞ぐ袖は肩の上を丸く閉じる
+    // (平らな蓋の縁が箱の角に見えていた)。蓋の前に、縮めた段を 2 段足す
+    const limbP = r => (r.hw < GARMENT_LIMB_MAX && r.hd < GARMENT_LIMB_MAX) ? GARMENT_LIMB_P : GARMENT_ROUND_P;
+    if(round && o.closedTop && src[0].y > src[src.length - 1].y && src[0].hw < GARMENT_LIMB_MAX && src[0].hd < GARMENT_LIMB_MAX){
+      const t = src[0], R = Math.min(t.hw, t.hd);
+      const dome = (dy, k) => Object.assign({}, t, { y: t.y + R*dy, hw: t.hw*k, hd: t.hd*k });
+      src = [dome(0.42, 0.55), dome(0.22, 0.88)].concat(src);
+    }
     const sections = src.map(r => ({
       y: r.y,
-      points: (round ? roundSection(r.hw, r.hd, { n:GARMENT_ROUND_N, p:GARMENT_ROUND_P }) : makeBodyProfile(r.hw, r.hd))
+      points: (round ? roundSection(r.hw, r.hd, { n:GARMENT_ROUND_N, p:limbP(r) }) : makeBodyProfile(r.hw, r.hd))
         .map(([x, z]) => [x + (r.dx || 0), z + (r.dz || 0)]),
     }));
     const geo = makeLoft({ sections, closedTop:o.closedTop, closedBottom:o.closedBottom });
