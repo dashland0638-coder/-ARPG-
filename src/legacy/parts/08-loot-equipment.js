@@ -987,6 +987,7 @@
      Material ごとに 1 つへ溶接する。輪郭線と X 線の殻も溶接した形で 1 枚ずつ付け直す。
      骨・握りの手など parts から名前で参照されるもの、子を持つもの、非表示のもの、頂点色を使うものは触らない。
      支援の姿は applyPose / updateGrip が骨の回転と武器の位置を書くだけなので、葉の形は変わらない */
+  const GUEST_OUTLINE_MIN_R = 0.18, GUEST_SHADOW_MIN_R = 0.25, GUEST_XRAY_KEEP = 4;   // 支援の姿の小さな部品の扱い(m・個)
   function compactGuestFigure(root, parts){
     const named = new Set([root]);
     const addNamed = v=>{ if(!v) return; if(Array.isArray(v)) v.forEach(addNamed); else if(v.isObject3D) named.add(v); };
@@ -1060,6 +1061,20 @@
       if(g.boundingSphere && g.boundingSphere.radius < 0.14) smallXray.push(n);
     });
     smallXray.forEach(n=> n.parent.remove(n));
+    /* 支援は主人公より小さく画面に映る(少し後ろを付いて歩く)。描画回数の予算(設計 §5: 1 体 100 前後)に収めるため、
+       小さな部品の輪郭線と影を落とすのをやめ、壁越しの影は体の輪郭を作る大きな部品 4 つだけに残す(主人公の姿は変えない) */
+    const sized = [];
+    root.traverse(n=>{
+      if(!n.isMesh || n.userData.isOutline || n.userData.isXray || !n.geometry) return;
+      if(!n.geometry.boundingSphere) n.geometry.computeBoundingSphere();
+      sized.push([n, n.geometry.boundingSphere ? n.geometry.boundingSphere.radius : 0]);
+    });
+    sized.sort((a, b)=> b[1] - a[1]);
+    sized.forEach(([n, r], i)=>{
+      if(r < GUEST_OUTLINE_MIN_R) n.children.filter(c=> c.userData.isOutline).forEach(c=> n.remove(c));
+      if(i >= GUEST_XRAY_KEEP) n.children.filter(c=> c.userData.isXray).forEach(c=> n.remove(c));
+      if(r < GUEST_SHADOW_MIN_R) n.castShadow = false;
+    });
     root.traverse(n=>{ if(n.geometry) dropped.delete(n.geometry); if(n.userData && n.userData.xrayGeometry) dropped.delete(n.userData.xrayGeometry); });
     dropped.forEach(g=> g.dispose());
     return merged;
