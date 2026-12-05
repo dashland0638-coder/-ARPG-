@@ -13,7 +13,8 @@ for e in log:
       a,b=prev[f],e[f]
       if a[2]<CONTACT and b[2]<CONTACT:
         any_c=True
-        dd=math.hypot(b[0]-a[0],b[1]-a[1]); d['contact'][f]+=1; d['slip'][f]+=dd; d['slipmax'][f]=max(d['slipmax'][f],dd*60)
+        dd=b[3] if len(b)>3 else math.hypot(b[0]-a[0],b[1]-a[1]);  # 新しい計測: 地面に近い頂点ごとの移動の最小
+        d["contact"][f]+=1; d['slip'][f]+=dd; d['slipmax'][f]=max(d['slipmax'][f],dd*60)
     if not any_c and e['grounded']: d['nocontact']+=1
     d['float'].append(min(e['L'][2],e['R'][2]))
   prev=e
