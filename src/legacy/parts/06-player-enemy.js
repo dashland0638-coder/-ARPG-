@@ -1894,6 +1894,8 @@
       const capTop = new THREE.Mesh(new THREE.CircleGeometry(headR*ARCHER_CAP_TOP_R_MUL, capSegs), clothMat);
       capTop.rotation.x = -Math.PI/2;
       capTop.position.set(0, capCenterY+capH/2, HEAD_BACK_Z); capTop.castShadow = true; group.add(capTop); headwearMeshes.push(capTop);
+      // W5: 平らな円板の輪郭線の殻は、法線(真上)へずれた板として帽子の上に浮いて見えていた。帽子の山の殻が外周を描く
+      if(vr1Build) capTop.userData.noOutline = true;
       // Priority 1-1(設計図との差分レポート): 幅の広いつば(Brim)。
       // makeArcherBrim()(05-rendering-rig.js、Mage Hatのつばアウトラインを
       // そのまま再利用)を、Capの下端(生え際のすぐ上)のさらに少し下に
@@ -2003,6 +2005,8 @@
       });
       // 短丈上着: 襟〜胸下で止める(ベルト線の上)。胴の断面より一回り外側
       const jacket = new THREE.Mesh(makeGarmentLoft([
+        // W6: 肩の上の段(首の付け根へ絞る)。上端を水平に切った筒の肩が、箱の角に見えていた
+        ...(vr1Build ? [{ y:HIP_Y + bodyH*1.04, hw:bodyR*0.80, hd:bodyR*0.74 }] : []),
         { y:HIP_Y + bodyH*0.97, hw:bodyR*1.20, hd:bodyR*0.95 },
         { y:HIP_Y + bodyH*0.70, hw:bodyR*1.10, hd:bodyR*1.02 },
         { y:HIP_Y + bodyH*0.42, hw:bodyR*1.08, hd:bodyR*1.02 },
