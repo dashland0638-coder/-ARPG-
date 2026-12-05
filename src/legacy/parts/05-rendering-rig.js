@@ -664,7 +664,7 @@
     let src = round ? garmentRingsSmooth(rings) : rings;
     // 腕・脚の太さの衣装(袖など)は円に近い断面(胴の衣装の角の張りは要らない)。上を塞ぐ袖は肩の上を丸く閉じる
     // (平らな蓋の縁が箱の角に見えていた)。蓋の前に、縮めた段を 2 段足す
-    const limbP = r => (r.hw < GARMENT_LIMB_MAX && r.hd < GARMENT_LIMB_MAX) ? GARMENT_LIMB_P : GARMENT_ROUND_P;
+    const limbP = r => ((r.hw < GARMENT_LIMB_MAX && r.hd < GARMENT_LIMB_MAX) ? GARMENT_LIMB_P : GARMENT_ROUND_P);   // o.pBack: 後ろ半分だけの指数(帽子など)
     if(round && o.closedTop && src[0].y > src[src.length - 1].y && src[0].hw < GARMENT_LIMB_MAX && src[0].hd < GARMENT_LIMB_MAX){
       const t = src[0], R = Math.min(t.hw, t.hd);
       const dome = (dy, k) => Object.assign({}, t, { y: t.y + R*dy, hw: t.hw*k, hd: t.hd*k });
@@ -672,7 +672,7 @@
     }
     const sections = src.map(r => ({
       y: r.y,
-      points: (round ? roundSection(r.hw, r.hd, { n:GARMENT_ROUND_N, p:limbP(r) }) : makeBodyProfile(r.hw, r.hd))
+      points: (round ? roundSection(r.hw, r.hd, { n:GARMENT_ROUND_N, pFront:limbP(r), pBack:o.pBack || limbP(r) }) : makeBodyProfile(r.hw, r.hd))
         .map(([x, z]) => [x + (r.dx || 0), z + (r.dz || 0)]),
     }));
     const geo = makeLoft({ sections, closedTop:o.closedTop, closedBottom:o.closedBottom });
@@ -1502,20 +1502,43 @@
   /* makeHawkEyeHood({width, depth, height}): makeWarriorBaseHelm()と同じ
      引数規約(半幅・半奥行き基準値、高さはローカルy=0(下端=襟元)〜
      y=height(頭頂))。呼び出し側は下端の世界座標にposition.yを合わせる。 */
+  /* CHARACTER-REBUILD-001 W5(DEC-050): smooth = 弧の点の間・段の間を、点を通る曲線(Catmull-Rom)で補う。
+     7 点 × 5 段のままだと、丸いはずのフードの輪郭が八角形に見え、面の陰影も角張る。元の点はそのまま通る */
+  function hoodCatmull(p0, p1, p2, p3, t){
+    const t2 = t*t, t3 = t2*t;
+    return 0.5*((2*p1) + (-p0 + p2)*t + (2*p0 - 5*p1 + 4*p2 - p3)*t2 + (-p0 + 3*p1 - 3*p2 + p3)*t3);
+  }
+  function hoodSubdivide(list, div, keys){
+    // 開いた列(端は端の点を繰り返す)。各区間を div 等分
+    const out = [];
+    for(let i = 0; i < list.length - 1; i++){
+      const a = list[Math.max(0, i - 1)], b = list[i], c = list[i + 1], d = list[Math.min(list.length - 1, i + 2)];
+      for(let k = 0; k < div; k++){
+        const t = k / div;
+        out.push(keys.map(key => hoodCatmull(a[key], b[key], c[key], d[key], t)));
+      }
+    }
+    out.push(keys.map(key => list[list.length - 1][key]));
+    return out;
+  }
   function makeHawkEyeHood(opts){
-    const o = Object.assign({ width:0.39, depth:0.39, height:0.68 }, opts || {});
-    const n = HAWKEYE_HOOD_ARC_TEMPLATE.length;
+    const o = Object.assign({ width:0.39, depth:0.39, height:0.68, smooth:false }, opts || {});
+    const arc = o.smooth ? hoodSubdivide(HAWKEYE_HOOD_ARC_TEMPLATE, 3, [0, 1]) : HAWKEYE_HOOD_ARC_TEMPLATE;
+    const rings = o.smooth
+      ? hoodSubdivide(HAWKEYE_HOOD_RINGS, 2, ['yFrac', 'widthMul', 'depthMul']).map(([yFrac, widthMul, depthMul]) => ({ yFrac, widthMul, depthMul }))
+      : HAWKEYE_HOOD_RINGS;
+    const n = arc.length;
     const verts = [];
-    HAWKEYE_HOOD_RINGS.forEach(r=>{
+    rings.forEach(r=>{
       const hw = o.width*r.widthMul, hd = o.depth*r.depthMul;
-      HAWKEYE_HOOD_ARC_TEMPLATE.forEach(([fx,fz])=>{
+      arc.forEach(([fx,fz])=>{
         verts.push(fx*hw, o.height*r.yFrac, fz*hd);
       });
     });
     const idx = [];
-    for(let ri=0; ri<HAWKEYE_HOOD_RINGS.length-1; ri++){
+    for(let ri=0; ri<rings.length-1; ri++){
       const base = ri*n, next = (ri+1)*n;
-      const closed = (HAWKEYE_HOOD_RINGS[ri].yFrac >= HAWKEYE_HOOD_OPENING_TOP_YFRAC);
+      const closed = (rings[ri].yFrac >= HAWKEYE_HOOD_OPENING_TOP_YFRAC - 1e-6);
       const edges = closed ? n : n-1;
       for(let i=0;i<edges;i++){
         const j=(i+1)%n;
@@ -1523,7 +1546,7 @@
         idx.push(a,bTop,b, a,aTop,bTop);
       }
     }
-    const topBase = (HAWKEYE_HOOD_RINGS.length-1)*n;
+    const topBase = (rings.length-1)*n;
     for(let i=1;i<n-1;i++) idx.push(topBase, topBase+i+1, topBase+i);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));

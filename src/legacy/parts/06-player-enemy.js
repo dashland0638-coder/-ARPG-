@@ -1651,7 +1651,7 @@
          使わない */
       const hood = new THREE.Mesh(
         makeHawkEyeHood({width:headR*ROGUE_PARKA_HOOD_WIDTH_MUL, depth:headR*ROGUE_PARKA_HOOD_WIDTH_MUL,
-                         height:headR*ROGUE_PARKA_HOOD_HEIGHT_MUL}), clothAcc);
+                         height:headR*ROGUE_PARKA_HOOD_HEIGHT_MUL, smooth:vr1Build}), clothAcc);
       hood.position.set(0, hY + headR*ROGUE_PARKA_HOOD_BOTTOM_OFFSET_MUL, HEAD_BACK_Z);
       hood.castShadow = true; group.add(hood); headwearMeshes.push(hood);
       playerMixerParts.rogueParkaHood = hood;   // バーサーカーでフードを大きくする(Step 6)
@@ -1665,7 +1665,7 @@
         { y:hY + headR*1.05, hw:headR*0.60, hd:headR*0.60, dz:HEAD_BACK_Z },
         { y:hY + headR*0.75, hw:headR*1.05, hd:headR*1.05, dz:HEAD_BACK_Z },
         { y:hY + headR*0.30, hw:headR*1.20, hd:headR*1.20, dz:HEAD_BACK_Z },
-      ], {closedTop:true}), rogueHoodMat);
+      ], {closedTop:true, pBack:2.2}), rogueHoodMat);   // W5: 帽子の山の後ろ半分は円に近い断面(角の張りがフードの外へ出ない)
       capCrown.castShadow = true; group.add(capCrown); headwearMeshes.push(capCrown);
       const capBrim = new THREE.Mesh(makeGarmentLoft([
         { y:hY + headR*0.44, hw:headR*0.62, hd:headR*0.23, dz:headR*1.22 + HEAD_BACK_Z },
