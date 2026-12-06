@@ -369,17 +369,29 @@ export function swingGapSeconds(swingDur, atkCooldown){
   return Math.max(0, (atkCooldown || 0) - (swingDur || 0));
 }
 
-/* CHARACTER-MOTION-REBUILD-002: 股関節の開き(hipLz / hipRz)を目標へ時間で寄せる。
-   構え(剣士 −0.12・戦騎士 −0.09)は脚を外へ開くが、攻撃のクリップの途中のキーフレームは開きを持たず
-   (updateLocomotion が 0 へ戻す)、振り終わりに構えへ戻る 1 フレームで脚が横へ跳んでいた(Reviewer の指摘。
-   サブ武器の槍の型の始めも同じ)。構え・クリップの姿勢を当てる直前に、今のリグの値から rate(/s)で寄せる。
-   updateLocomotion が開きを 0 へ戻す速さ(exp(−10·dt))と同じ程度 */
+/* CHARACTER-MOTION-REBUILD-002: 股関節の開き(hipLz / hipRz)の切り替わりの跳びだけを時間で消す。
+   構え(剣士 −0.12・戦騎士 −0.09)は脚を外へ開くが、攻撃のクリップのキーフレームの開きは別の値で、
+   構え → クリップの始め・振り終わり → 構えの 1 フレームで脚が横へ跳んでいた(Reviewer の指摘。サブ武器の槍の型の始めも同じ)。
+   姿勢の出どころ(key = 構え / クリップ名)が変わった(または同じクリップが始めから再生し直した)フレームに、
+   前のフレームの開きとの差(offset)を覚え、それを rate(/s)で 0 へ減らしながら姿勢へ足す。
+   切り替わりの後 offset が消えれば姿勢はそのまま(クリップの形・構えの値・歩きの IK は変えない) */
 export const HIP_SPREAD_RATE = 12;
-export function smoothHipSpread(pose, curL, curR, dt, rate = HIP_SPREAD_RATE){
-  if(!pose || (pose.hipLz === undefined && pose.hipRz === undefined)) return pose;
-  const a = 1 - Math.exp(-Math.max(0, dt || 0) * rate);
+export function createHipSpreadMemory(){ return { key: null, offL: 0, offR: 0 }; }
+export function easeHipSpreadSwitch(pose, mem, key, restart, prevL, prevR, dt, rate = HIP_SPREAD_RATE){
+  const has = !!pose && (pose.hipLz !== undefined || pose.hipRz !== undefined);
+  if(restart || mem.key !== key){
+    mem.key = key;
+    mem.offL = has && pose.hipLz !== undefined ? (prevL || 0) - pose.hipLz : 0;
+    mem.offR = has && pose.hipRz !== undefined ? (prevR || 0) - pose.hipRz : 0;
+  } else {
+    const k = Math.exp(-Math.max(0, dt || 0) * rate);
+    mem.offL *= k; mem.offR *= k;
+    if(Math.abs(mem.offL) < 1e-4) mem.offL = 0;
+    if(Math.abs(mem.offR) < 1e-4) mem.offR = 0;
+  }
+  if(!has || (mem.offL === 0 && mem.offR === 0)) return pose;
   const out = Object.assign({}, pose);
-  if(pose.hipLz !== undefined) out.hipLz = (curL || 0) + (pose.hipLz - (curL || 0)) * a;
-  if(pose.hipRz !== undefined) out.hipRz = (curR || 0) + (pose.hipRz - (curR || 0)) * a;
+  if(pose.hipLz !== undefined) out.hipLz = pose.hipLz + mem.offL;
+  if(pose.hipRz !== undefined) out.hipRz = pose.hipRz + mem.offR;
   return out;
 }

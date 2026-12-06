@@ -50,20 +50,34 @@ test('戦闘態勢の走り: 盗賊・バーサーカー以外は胴に前傾(ru
   assert.equal(COMBAT_RUN.rogue, null, '盗賊は今のまま');
 });
 
-import { smoothHipSpread, HIP_SPREAD_RATE } from '../../src/core/combat-stance.js';
-test('股関節の開き: 構え・クリップの値へ時間で寄せる(1 フレームで跳ばない)。持たない姿勢はそのまま', () => {
-  const pose = { hipLz: -0.12, hipRz: 0.12, kneeL: 0.1 };
-  const s1 = smoothHipSpread(pose, 0, 0, 1 / 60);
-  assert.ok(s1.hipLz < 0 && s1.hipLz > -0.12 * 0.3, `1 フレームで ${s1.hipLz}`);
-  assert.equal(s1.kneeL, 0.1);
-  let l = 0, r = 0;
-  for (let i = 0; i < 60; i++) { const s = smoothHipSpread(pose, l, r, 1 / 60); l = s.hipLz; r = s.hipRz; }
-  assert.ok(Math.abs(l + 0.12) < 1e-3 && Math.abs(r - 0.12) < 1e-3, '1 秒で構えの値に着く');
+import { createHipSpreadMemory, easeHipSpreadSwitch, HIP_SPREAD_RATE } from '../../src/core/combat-stance.js';
+test('股関節の開き: 切り替わりの跳びだけを時間で消し、その後は姿勢の値そのまま。持たない姿勢はそのまま', () => {
+  const stance = { hipLz: -0.12, hipRz: 0.12, kneeL: 0.1 };
+  const clip = { hipLz: -0.02, hipRz: 0.02, kneeL: 0.3 };
+  const m = createHipSpreadMemory();
+  // 同じ出どころが続く間は姿勢そのまま(初めのフレームは前の値 = 同じ値)
+  let s = easeHipSpreadSwitch(stance, m, 'stance', false, -0.12, 0.12, 1 / 60);
+  assert.equal(s.hipLz, -0.12);
+  s = easeHipSpreadSwitch(stance, m, 'stance', false, -0.12, 0.12, 1 / 60);
+  assert.equal(s, stance, '跳びが無ければ同じ物を返す');
+  // 構え → クリップ: 初めのフレームは構えの値のまま、あとは寄っていく
+  let l = -0.12, r = 0.12;
+  s = easeHipSpreadSwitch(clip, m, 'clip:basic', false, l, r, 1 / 60);
+  assert.ok(Math.abs(s.hipLz + 0.12) < 1e-9 && s.kneeL === 0.3);
+  let maxStep = 0;
+  for (let i = 0; i < 60; i++) { const n = easeHipSpreadSwitch(clip, m, 'clip:basic', false, l, r, 1 / 60); maxStep = Math.max(maxStep, Math.abs(n.hipLz - l)); l = n.hipLz; r = n.hipRz; }
+  assert.ok(Math.abs(l + 0.02) < 1e-3 && Math.abs(r - 0.02) < 1e-3, '1 秒でクリップの値に着く');
+  assert.ok(maxStep < 0.1 * 0.25, `1 フレームの変化 ${maxStep}`);
+  // クリップの値が動けば、跳びが消えた後はその動きそのまま
+  const moved = { hipLz: -0.05, hipRz: 0.05 };
+  assert.equal(easeHipSpreadSwitch(moved, m, 'clip:basic', false, l, r, 1 / 60), moved);
+  // 同じクリップを始めから再生し直したら、そこでも跳ばない
+  s = easeHipSpreadSwitch(stance, m, 'clip:basic', true, -0.05, 0.05, 1 / 60);
+  assert.ok(Math.abs(s.hipLz + 0.05) < 1e-9);
   const noSpread = { kneeL: 0.2 };
-  assert.equal(smoothHipSpread(noSpread, 0.1, -0.1, 1 / 60), noSpread);
-  // fps に依らない(30fps 2 フレーム ≒ 60fps 4 フレームではなく、同じ時間で同じ所)
-  let a = 0; for (let i = 0; i < 30; i++) a = smoothHipSpread(pose, a, 0, 1 / 30).hipLz;
-  let b = 0; for (let i = 0; i < 60; i++) b = smoothHipSpread(pose, b, 0, 1 / 60).hipLz;
-  assert.ok(Math.abs(a - b) < 1e-9);
+  assert.equal(easeHipSpreadSwitch(noSpread, createHipSpreadMemory(), 'x', false, 0.1, -0.1, 1 / 60), noSpread);
+  // fps に依らない
+  const run = (fps) => { const mm = createHipSpreadMemory(); easeHipSpreadSwitch(clip, mm, 'a', false, -0.12, 0.12, 1 / fps); let v; for (let i = 0; i < fps / 2; i++) v = easeHipSpreadSwitch(clip, mm, 'a', false, 0, 0, 1 / fps).hipLz; return v; };
+  assert.ok(Math.abs(run(30) - run(60)) < 1e-9);
   assert.ok(HIP_SPREAD_RATE > 5 && HIP_SPREAD_RATE < 30);
 });
