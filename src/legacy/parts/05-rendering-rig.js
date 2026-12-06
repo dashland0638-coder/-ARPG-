@@ -144,6 +144,7 @@
      mode is on, otherwise renders straight to the canvas as before. */
   function renderScene(){
     if(!renderer) return;
+    updateWorldAtmosphere(atmFrameDt());   // 場所の空気(粒子・霧・接地の影。GAME-VISUAL-REBUILD-001)
     if(dotOn()){
       resizeDotRenderTarget(dotScale());
       dotBlitQuad.material.uniforms.levels.value = DOT_STEPS[dotIdx].levels;
@@ -4686,7 +4687,9 @@
     // 再設計: 構えの腰の落とし(drop)を、Combat Idle の沈み込みに足す(足は接地 IK で地面に着いたまま膝が曲がる)
     if(st.drop) built.target.drop = (built.target.drop || 0) + st.drop;
 
-    const pose = blendPose(cur, built.target, w);
+    /* CHARACTER-MOTION-REBUILD-001: 戦闘態勢のまま走る間は、構えの腰の落としを外し、腕・胴に歩行の振りを足す
+       (core/foot-gait.js COMBAT_RUN。盗賊は null = 今のまま)。止まれば gaitMoveK が 0 へ戻り、構えは今までどおり */
+    const pose = applyCombatRun(blendPose(cur, built.target, w), combatRunFor(state.classDef.key, state.job), gaitMoveK, w, Math.sin(strideT), jobPostureBias(state.job).waistPitch);
     // 腰の横移動(重心)は applyPose が扱わないチャンネル。ここでは
     // 目標値を置くだけで、実際に動かすのは updateLocomotion の lerp
     combatIdleWaistTarget = built.idle.waistShift;

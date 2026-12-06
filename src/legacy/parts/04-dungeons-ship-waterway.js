@@ -59,6 +59,7 @@
     // no Z-fighting.
     const seaTex2 = makeNoiseTexture('#0f2a3a', ['#163a4e','#0a1e2c','#1a4258'], 24, 24);
     const seaMat2 = new THREE.MeshStandardMaterial({map:seaTex2, roughness:0.35, metalness:0.15});
+    attachWaterSurface(seaMat2, {strength:1.0, scale:0.22, fres:0.5});   // 水面の揺れと空の映り込み(GAME-VISUAL-REBUILD-001、render/world-surface.js)
     const sea2 = new THREE.Mesh(new THREE.PlaneGeometry(80,60), seaMat2);
     sea2.rotation.x = -Math.PI/2;
     sea2.position.set(-100, 0.02, 60);
@@ -170,6 +171,7 @@
     // top-down view - not below it, or the grass just shows through on top
     const seaTex = makeNoiseTexture('#0f2a3a', ['#163a4e','#0a1e2c','#1a4258'], 24, 24);
     const seaMat = new THREE.MeshStandardMaterial({map:seaTex, roughness:0.35, metalness:0.15});
+    attachWaterSurface(seaMat, {strength:1.0, scale:0.22, fres:0.5});   // 水面の揺れと空の映り込み(GAME-VISUAL-REBUILD-001、render/world-surface.js)
     const sea = new THREE.Mesh(new THREE.PlaneGeometry(300, 260), seaMat);
     sea.rotation.x = -Math.PI/2;
     sea.position.set(0, 0.006, 95);
@@ -453,7 +455,8 @@
     scene.add(glow3);
 
     // shallow water channel running through the room
-    const waterMat = new THREE.MeshStandardMaterial({color:0x18405a, roughness:0.4, emissive:0x2a1a5a, emissiveIntensity:0.15});
+    const waterMat = new THREE.MeshStandardMaterial({color:0x18405a, roughness:0.22, emissive:0x2a1a5a, emissiveIntensity:0.15});
+    attachWaterSurface(waterMat, {strength:0.9, scale:0.5, fres:0.5});   // 水面の揺れと空の映り込み(GAME-VISUAL-REBUILD-001、render/world-surface.js)
     const channel = new THREE.Mesh(new THREE.PlaneGeometry(6,30), waterMat);
     channel.rotation.x = -Math.PI/2;
     channel.position.set(-100, 0.10, 10);

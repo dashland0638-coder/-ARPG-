@@ -41,6 +41,7 @@ export const GAIT = Object.freeze({
   landPitch: -0.12,        // 着地の直前の足の裏の傾き(rad、− = つま先が上 = かかとから着く)
   rollIn: 0.14,            // 立脚の初めのこの割合で、かかとで着いた足を平らへ下ろす
   reach: 0.97,             // 足首までの距離の上限(太腿 + すねの長さに対する割合)。歩き・走りの間
+  landLockU: 0.6,          // 遊脚の着地点の固定を始める進み(職の歩行の表がある職だけ。landFollow)
   reachIdle: 0.999,        // 止まっている間(待機の姿勢の脚はほぼ伸び切っている。待機の位置に置いた足が浮かないように)
   settleDist: 0.045,       // 止まった時、足が待機の位置からこれ以上離れていれば、置き直す 1 歩を出す(m)
   releaseDist: 0.015,      // 止まった後、両足が待機の位置からこれ以内なら層を外す(m)。これより遠い間は足を杭に止めたまま
@@ -64,8 +65,92 @@ export function runFactor(v){
   return clamp01((v - GAIT.walkSpeed) / (GAIT.runSpeed - GAIT.walkSpeed));
 }
 
-/** 速さに応じた歩行の値 */
-export function gaitParams(v){
+/* CHARACTER-MOTION-REBUILD-001: 職ごとの歩行の個性(GAIT に掛ける倍率と、立脚の脚の届く上限)。
+
+   ■ 調べて分かったこと(tools/visual-capture/gait-measure.mjs、.ai/design/CHARACTER-MOTION-REBUILD-001-design.md)
+   ・立脚の膝が着地から蹴り出しまで 41〜67° より伸びなかった(全 8 職、立脚の 100% で 20° 超)。原因は 3 つの重なり:
+       1. reach 0.97(脚の長さの 97% まで)は、それだけで膝を最低 28° に固定する(acos の式)
+       2. 移動中の骨盤の常時の沈み crouch 0.06〜0.10 m(届く範囲を広げるため)
+       3. 戦闘態勢の構えの腰の落とし(drop 0.05〜0.07 m + 待機の沈み)が、走っている間もそのまま足されていた(13 / 05)
+   ・歩幅が短く歩数が多い(5 頭身の短い脚に合わせた表で、5 m/s で毎秒 5.2 歩・1 歩 1.04 m)
+   ・盗賊は速さ(7.0)のため歩幅 1.24 m・股の振り 83° と大きく、他の職より伸びやかに見えていた(基準)
+
+   ■ 直し方(表の倍率。盗賊は全部 1 = 今のまま)
+   ・stride: 歩幅を伸ばして歩数を減らす(5 m/s で毎秒 4.2〜4.5 歩)
+   ・stance: 立脚の割合をやや短く(浮く時間 = 脚が伸びて見える時間を作る)。立脚の間に体が進む距離はほぼ同じ
+   ・crouch: 常時の沈みを小さく(膝を伸ばせる)。bob: 立脚の中央で沈み、浮く時に上がる上下を大きく
+     (着地と蹴り出しで脚が伸び、立脚の中央で膝が 40〜47° = 走りの自然な屈曲)
+   ・reach: 立脚の脚の届く上限 0.993(膝は最小およそ 13°。0.97 のままでは 28° が下限)
+   ・landLead: 着地点(立脚の前後の幅のうち骨盤より前の割合)0.36。蹴り出しの脚がかかとを上げても伸びる所まで後ろへ届く
+   職の差は 歩幅(テンポ)・沈み・上下・左右・回旋・足の上げる高さ で出す(共通の歩行の質は同じ式) */
+export const GAIT_PROFILES = Object.freeze({
+  // 剣士: 安定して堂々と。歩幅を伸ばし、脚の伸びと上下をはっきり
+  warrior:      Object.freeze({ stride: 1.22, stance: 0.80, crouch: 0.10, bob: 1.10, lift: 1.00, sway: 1.00, yaw: 1.10, landLead: 0.36, reach: 0.993 }),
+  // 戦騎士: 重さを残す(接地を長め・沈みを少し残す・足を低く)が、歩幅は確保して力強く
+  battleKnight: Object.freeze({ stride: 1.18, stance: 0.86, crouch: 0.20, bob: 1.00, lift: 0.90, sway: 1.15, yaw: 1.00, landLead: 0.36, reach: 0.993 }),
+  // 盗賊: 今の良さを保つ(全部 1、reach / landLead は GAIT のまま)
+  rogue:        null,
+  // バーサーカー: 力強く前へ。接地を短く、上下を大きく。常時の前傾・屈膝は移動中に弱める(13-update-loop.js)
+  berserker:    Object.freeze({ stride: 1.22, stance: 0.86, crouch: 0.20, bob: 1.15, lift: 1.10, sway: 0.90, yaw: 1.15, landLead: 0.38, reach: 0.993 }),
+  // 魔法使い: 軽やかで優雅。沈みを最小に、足は低く静かに、左右の重心移動を少し大きく
+  mage:         Object.freeze({ stride: 1.20, stance: 0.80, crouch: 0.08, bob: 1.00, lift: 0.85, sway: 1.20, yaw: 0.90, landLead: 0.36, reach: 0.993 }),
+  // 魔導士: 落ち着きと威厳。長い歩幅でゆったり、上下・回旋は控えめ
+  archmage:     Object.freeze({ stride: 1.26, stance: 0.82, crouch: 0.10, bob: 0.90, lift: 0.85, sway: 0.90, yaw: 0.80, landLead: 0.36, reach: 0.993 }),
+  // 弓師: 機敏で無駄がない。接地を短く、上下を少し大きく
+  archer:       Object.freeze({ stride: 1.18, stance: 0.78, crouch: 0.12, bob: 1.15, lift: 1.00, sway: 1.00, yaw: 1.00, landLead: 0.36, reach: 0.993 }),
+  // 鷹の目: 安定した重心と滑らかな脚運び(左右・上下を抑える = 射撃へ移りやすい)
+  hawkEye:      Object.freeze({ stride: 1.22, stance: 0.82, crouch: 0.12, bob: 0.90, lift: 0.95, sway: 0.80, yaw: 0.90, landLead: 0.36, reach: 0.993 }),
+});
+
+/* 戦闘態勢のまま走る間(敵の近く)の上半身と腰(CHARACTER-MOTION-REBUILD-001)。
+   構え(Combat Idle、05-rendering-rig.js applyCombatIdlePose)は腕・胴を構えの角度へ毎フレーム当てるので、走っても
+   腕が振れず(計測: 肩の前後 1〜3°)、構えの腰の落とし(drop)も足されたままだった(膝が常に曲がる原因の一つ)。
+   移動の重み(0..1)に応じて:
+     dropRelief  構えの腰の落としを外す割合(1 = 走っている間は落とさない)
+     armL / armR 構えの上に足す肩の前後の振り(rad、歩行の位相)。sameSign = 両手持ち(剣士・戦騎士の大剣):
+                 両肩を同じ向きに小さく振る(両手の間隔を保つ。柄から手が離れない)
+     waistYaw    胴の回旋(rad、脚と逆へ)。両手持ちは腕の代わりに胴で連動させる
+     postureRelief 上位職の恒久の前傾・沈み(JOB_POSTURE_BIAS)を移動中に弱める割合(バーサーカーの常時屈膝を避ける)
+   武器を持つ手は小さく、空いた手は大きく(弓師は弓の左手を小さく)。盗賊は null = 今のまま */
+export const COMBAT_RUN = Object.freeze({
+  warrior:      Object.freeze({ dropRelief: 1, armL: 0.07, armR: 0.07, sameSign: true,  waistYaw: 0.13, postureRelief: 0 }),
+  battleKnight: Object.freeze({ dropRelief: 1, armL: 0.06, armR: 0.06, sameSign: true,  waistYaw: 0.11, postureRelief: 0 }),
+  rogue:        null,
+  berserker:    Object.freeze({ dropRelief: 1, armL: 0.34, armR: 0.24, sameSign: false, waistYaw: 0.12, postureRelief: 0.65 }),
+  mage:         Object.freeze({ dropRelief: 1, armL: 0.42, armR: 0.18, sameSign: false, waistYaw: 0.10, postureRelief: 0 }),
+  archmage:     Object.freeze({ dropRelief: 1, armL: 0.30, armR: 0.14, sameSign: false, waistYaw: 0.07, postureRelief: 0 }),
+  archer:       Object.freeze({ dropRelief: 1, armL: 0.14, armR: 0.38, sameSign: false, waistYaw: 0.08, postureRelief: 0 }),
+  hawkEye:      Object.freeze({ dropRelief: 1, armL: 0.11, armR: 0.30, sameSign: false, waistYaw: 0.06, postureRelief: 0 }),
+});
+
+export function combatRunFor(classKey, job){
+  if(job && Object.prototype.hasOwnProperty.call(COMBAT_RUN, job)) return COMBAT_RUN[job];
+  return COMBAT_RUN[classKey] || null;
+}
+
+/** 構えの姿勢(blendPose の結果)へ、走っている間の振りを足す。moveK = 移動の重み、w = 構えの重み、s = sin(strideT)。
+ *  pitchBias = 上位職の恒久の前傾(JOB_POSTURE_BIAS.waistPitch)。pose を書き換えずに新しいオブジェクトを返す(cr が無ければ pose をそのまま) */
+export function applyCombatRun(pose, cr, moveK, w, s, pitchBias = 0){
+  if(!cr || !pose || !(moveK > 0)) return pose;
+  const k = Math.max(0, Math.min(1, moveK)) * Math.max(0, Math.min(1, w));
+  const out = Object.assign({}, pose);
+  if(out.drop) out.drop = out.drop * (1 - cr.dropRelief * Math.min(1, moveK));
+  if(Array.isArray(out.shL)) out.shL = [out.shL[0] - s * cr.armL * k, out.shL[1], out.shL[2]];
+  if(Array.isArray(out.shR)) out.shR = [out.shR[0] + (cr.sameSign ? -1 : 1) * s * cr.armR * k, out.shR[1], out.shR[2]];
+  // 上位職の恒久の前傾(構えのターゲットに載っている分)を移動中は postureRelief だけ外す
+  const lean = (pitchBias || 0) * (cr.postureRelief || 0) * Math.min(1, moveK);
+  if(Array.isArray(out.waist)) out.waist = [out.waist[0] - lean, out.waist[1] + s * cr.waistYaw * k, out.waist[2]];
+  return out;
+}
+
+/** 職の歩行の個性。上位職(job)が表にあればそれ、無ければ基礎職(classKey)。無い・null は今のまま(GAIT) */
+export function gaitProfileFor(classKey, job){
+  if(job && Object.prototype.hasOwnProperty.call(GAIT_PROFILES, job)) return GAIT_PROFILES[job];
+  return GAIT_PROFILES[classKey] || null;
+}
+
+/** 速さに応じた歩行の値。prof(gaitProfileFor)を渡すと職の倍率を掛ける。渡さない = 今の表のまま */
+export function gaitParams(v, prof){
   const r = runFactor(v);
   // 走りより速い間(盗賊など)は、歩幅を √(v / 走り) で伸ばし、立脚の割合を同じ比で縮める
   // (立脚の間に体が進む距離 = 歩幅 × 割合 を走りと同じにする = 足が届く範囲に収まる)
@@ -73,16 +158,29 @@ export function gaitParams(v){
   const stride = v < GAIT.walkSpeed
     ? GAIT.strideWalk * Math.max(0.55, v / GAIT.walkSpeed)     // ゆっくり歩く時は歩幅も詰める
     : lerp(GAIT.strideWalk, GAIT.strideRun, r) * over;
+  const P = prof || null;
+  const m = k => (P && Number.isFinite(P[k]) ? P[k] : 1);
   return {
     run: r,
-    stride,
-    stance: lerp(GAIT.stanceWalk, GAIT.stanceRun, r) / over,
-    lift: lerp(GAIT.liftWalk, GAIT.liftRun, r),
-    crouch: lerp(GAIT.crouchWalk, GAIT.crouchRun, r),
-    bob: lerp(GAIT.bobWalk, GAIT.bobRun, r),
-    sway: lerp(GAIT.swayWalk, GAIT.swayRun, r),
-    yaw: lerp(GAIT.yawWalk, GAIT.yawRun, r),
+    stride: stride * m('stride'),
+    stance: Math.min(0.7, lerp(GAIT.stanceWalk, GAIT.stanceRun, r) / over * m('stance')),
+    lift: lerp(GAIT.liftWalk, GAIT.liftRun, r) * m('lift'),
+    crouch: lerp(GAIT.crouchWalk, GAIT.crouchRun, r) * m('crouch'),
+    bob: lerp(GAIT.bobWalk, GAIT.bobRun, r) * m('bob'),
+    sway: lerp(GAIT.swayWalk, GAIT.swayRun, r) * m('sway'),
+    yaw: lerp(GAIT.yawWalk, GAIT.yawRun, r) * m('yaw'),
+    landLead: P && Number.isFinite(P.landLead) ? P.landLead : GAIT.landLead,
+    reach: P && Number.isFinite(P.reach) ? P.reach : GAIT.reach,
+    landLock: P ? GAIT.landLockU : 0,
   };
+}
+
+/** 遊脚の着地点の追従の割合(CHARACTER-MOTION-REBUILD-001)。lockU(0 = 無効)より後は、着地点を骨盤へ付いて行かせる割合を
+ *  1 → 0 へ下げる(着く直前の足が、攻撃の姿勢で回る骨盤に引かれて地面の近くを滑らない)。1 = 今の着地点へそのまま */
+export function landFollow(uu, lockU){
+  if(!(lockU > 0) || uu <= lockU) return 1;
+  const k = clamp01((1 - uu) / (1 - lockU));
+  return k * k;
 }
 
 /** 位相を距離で進める。dist = このフレームに進んだ水平の距離(m) */

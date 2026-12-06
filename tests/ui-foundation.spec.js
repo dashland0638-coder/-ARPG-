@@ -23,6 +23,12 @@
  * 状態のまま HUD・メニュー・確認・会話・鑑定所・結果の各パネルを読む
  * (3D 画面の上に重なる要素のピクセル比較は安定しないため、C1 の
  * 主な判定は computed style で行う)。
+ *
+ * GAME-VISUAL-REBUILD-001(DEC-051。ゲーム全体のビジュアル刷新の自律実行の範囲で、UI-002-V の
+ * Human Visual Decision の注記をこの範囲に限って置き換える): HUD の左上パネルを半透明の縦の濃淡 +
+ * 真鍮の細い縁へ、プレート(メニュー・鍛冶屋・会話・確認・結果・戦闘不能)を半透明の濃淡の面 +
+ * 真鍮の内縁 + 上辺の 1px の光の線へ更新した(src/styles/gvr-ui.css)。厚い輪郭・角丸・重なり順・
+ * 文字は変えていない。出撃画面(#scenario-overlay)とタイトルは変わらないことを引き続き固定する。
  */
 import { test, expect } from '@playwright/test';
 import { watchErrors, openGame } from './helpers.js';
@@ -48,7 +54,9 @@ const EXPECTED = {
       "border-top-left-radius": "4px"
     },
     ".hud-topleft": {
-      "background-color": "rgba(12, 10, 16, 0.55)",
+      "background-color": "rgba(0, 0, 0, 0)",
+      "background-image": "linear-gradient(rgba(30, 24, 36, 0.74) 0%, rgba(12, 10, 16, 0.66) 100%)",
+      "border-top-color": "rgba(150, 122, 80, 0.42)",
       "border-top-left-radius": "6px",
       "z-index": "30"
     },
@@ -73,12 +81,12 @@ const EXPECTED = {
       "backdrop-filter": "none"
     },
     ".menu-box": {
-      "background-image": "none",
-      "background-color": "rgb(21, 17, 28)",
+      "background-image": "linear-gradient(rgba(28, 22, 34, 0.94) 0%, rgba(14, 11, 19, 0.94) 100%)",
+      "background-color": "rgba(0, 0, 0, 0)",
       "border-top-color": "rgb(12, 10, 16)",
       "border-top-width": "3px",
       "border-top-left-radius": "8px",
-      "box-shadow": "rgb(58, 47, 74) 0px 0px 0px 2px inset, rgba(0, 0, 0, 0.6) 0px 20px 60px 0px"
+      "box-shadow": "rgba(236, 206, 150, 0.2) 0px 1px 0px 0px inset, rgb(78, 64, 48) 0px 0px 0px 2px inset, rgba(0, 0, 0, 0.6) 0px 20px 60px 0px"
     },
     ".menu-title": {
       "font-family": "Cinzel, \"Noto Serif JP\", serif",
@@ -89,23 +97,23 @@ const EXPECTED = {
       "backdrop-filter": "none"
     },
     "#confirm-box": {
-      "background-image": "none",
-      "background-color": "rgb(21, 17, 28)",
+      "background-image": "linear-gradient(rgba(28, 22, 34, 0.94) 0%, rgba(14, 11, 19, 0.94) 100%)",
+      "background-color": "rgba(0, 0, 0, 0)",
       "border-top-color": "rgb(12, 10, 16)",
       "border-top-width": "3px",
       "border-top-left-radius": "8px",
-      "box-shadow": "rgb(58, 47, 74) 0px 0px 0px 2px inset, rgba(0, 0, 0, 0.6) 0px 20px 60px 0px"
+      "box-shadow": "rgba(236, 206, 150, 0.2) 0px 1px 0px 0px inset, rgb(78, 64, 48) 0px 0px 0px 2px inset, rgba(0, 0, 0, 0.6) 0px 20px 60px 0px"
     },
     "#dialogue-overlay": {
       "z-index": "35"
     },
     ".dialogue-box": {
-      "background-image": "none",
-      "background-color": "rgb(21, 17, 28)",
+      "background-image": "linear-gradient(rgba(28, 22, 34, 0.94) 0%, rgba(14, 11, 19, 0.94) 100%)",
+      "background-color": "rgba(0, 0, 0, 0)",
       "border-top-color": "rgb(12, 10, 16)",
       "border-top-width": "3px",
       "border-top-left-radius": "8px",
-      "box-shadow": "rgb(58, 47, 74) 0px 0px 0px 2px inset, rgba(0, 0, 0, 0.55) 0px 2px 0px 0px"
+      "box-shadow": "rgba(236, 206, 150, 0.2) 0px 1px 0px 0px inset, rgb(78, 64, 48) 0px 0px 0px 2px inset, rgba(0, 0, 0, 0.5) 0px 6px 24px 0px"
     },
     ".dialogue-next": {
       "font-size": "11px"
@@ -114,12 +122,12 @@ const EXPECTED = {
       "backdrop-filter": "none"
     },
     "#appraisal-overlay .appraisal-box": {
-      "background-image": "none",
-      "background-color": "rgb(21, 17, 28)",
+      "background-image": "linear-gradient(rgba(28, 22, 34, 0.94) 0%, rgba(14, 11, 19, 0.94) 100%)",
+      "background-color": "rgba(0, 0, 0, 0)",
       "border-top-color": "rgb(12, 10, 16)",
       "border-top-width": "3px",
       "border-top-left-radius": "8px",
-      "box-shadow": "rgb(58, 47, 74) 0px 0px 0px 2px inset, rgba(0, 0, 0, 0.6) 0px 20px 60px 0px"
+      "box-shadow": "rgba(236, 206, 150, 0.2) 0px 1px 0px 0px inset, rgb(78, 64, 48) 0px 0px 0px 2px inset, rgba(0, 0, 0, 0.6) 0px 20px 60px 0px"
     },
     "#scenario-overlay": {
       "backdrop-filter": "blur(3px)"
@@ -136,24 +144,24 @@ const EXPECTED = {
       "backdrop-filter": "none"
     },
     "#clear-overlay .event-box": {
-      "background-image": "none",
-      "background-color": "rgb(21, 17, 28)",
+      "background-image": "linear-gradient(rgba(28, 22, 34, 0.94) 0%, rgba(14, 11, 19, 0.94) 100%)",
+      "background-color": "rgba(0, 0, 0, 0)",
       "border-top-color": "rgb(12, 10, 16)",
       "border-top-width": "3px",
       "border-top-left-radius": "8px",
-      "box-shadow": "rgb(58, 47, 74) 0px 0px 0px 2px inset, rgba(0, 0, 0, 0.6) 0px 20px 60px 0px"
+      "box-shadow": "rgba(236, 206, 150, 0.2) 0px 1px 0px 0px inset, rgb(78, 64, 48) 0px 0px 0px 2px inset, rgba(0, 0, 0, 0.6) 0px 20px 60px 0px"
     },
     "#down-overlay": {
       "z-index": "35",
       "backdrop-filter": "none"
     },
     "#down-overlay .event-box": {
-      "background-image": "none",
-      "background-color": "rgb(21, 17, 28)",
+      "background-image": "linear-gradient(rgba(28, 22, 34, 0.94) 0%, rgba(14, 11, 19, 0.94) 100%)",
+      "background-color": "rgba(0, 0, 0, 0)",
       "border-top-color": "rgb(12, 10, 16)",
       "border-top-width": "3px",
       "border-top-left-radius": "8px",
-      "box-shadow": "rgb(58, 47, 74) 0px 0px 0px 2px inset, rgba(0, 0, 0, 0.6) 0px 20px 60px 0px"
+      "box-shadow": "rgba(236, 206, 150, 0.2) 0px 1px 0px 0px inset, rgb(78, 64, 48) 0px 0px 0px 2px inset, rgba(0, 0, 0, 0.6) 0px 20px 60px 0px"
     },
     "#down-overlay .down-title": {
       "color": "rgb(201, 87, 106)"

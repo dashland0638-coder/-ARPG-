@@ -67,7 +67,8 @@ function harness(){
     buildEnemy:(p, v)=> ({ group:{ position:p }, variant:v, dead:false }), POST_ATTACK_RECOVERY_SEC:0.5,
     isGateEnemyDead:()=> true, isRoomCleared:(tag)=> !(log.alive || []).includes(tag), spawnTaggedGroup(){}, batchStatic:(fn)=> fn(),
     addWallBox(){}, addStaticBox(){}, addLowRailBox(){}, buildDoor(){}, buildLoreNote(){},
-    makePlankTexture(){}, makeNoiseTexture(){}, returnToTown:()=> log.lines.push(['', '(酒場へ)']),
+    makePlankTexture(){}, makeNoiseTexture(){}, attachWaterSurface(){},   // 水面の揺れ(GAME-VISUAL-REBUILD-001、render/world-surface.js。見た目だけ)
+    returnToTown:()=> log.lines.push(['', '(酒場へ)']),
     setTimeout:(fn)=> fn(), ...MAP, ...CAP,
     hasSkill2, grantChapter1Skill2:()=>{ log.seq.push('grant'); const r = learnSkill2(state); if(r.changed) log.grants = (log.grants || 0) + 1; return r.changed; },
   };

@@ -153,6 +153,8 @@
       well: new THREE.MeshBasicMaterial({color:0x02060a}),
       light: new THREE.MeshBasicMaterial({color:0xdfe8f0, transparent:true, opacity:0.0, depthWrite:false, side:THREE.DoubleSide}),
     };
+    attachWaterSurface(gsMats.sea, {strength:1.0, scale:0.22, fres:0.5});   // 水面の揺れと空の映り込み(GAME-VISUAL-REBUILD-001、render/world-surface.js)
+    attachWaterSurface(gsMats.water, {strength:0.6, scale:0.6, fres:0.4});
     return gsMats;
   }
 

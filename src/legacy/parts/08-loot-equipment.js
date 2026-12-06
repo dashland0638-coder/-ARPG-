@@ -945,9 +945,232 @@
      比例させてある ―― ゲストは装備やスフィアで個別に強化される
      存在ではなく、「主人公と一緒に育っていく」原案の思想に合わせた
   ========================================================= */
+  /* GAME-VISUAL-REBUILD-001(DEC-051): 支援 AI の姿を、主人公と同じ本物の組み立て(buildPlayer)で作る。
+     以前は円柱 + 球の簡易な姿で、CHARACTER-REBUILD-001 の主人公と並ぶと最も目立っていた(変更前の撮影)。
+     組み立ては共有の変数(playerMixerParts / player / state.classDef / state.job / 装備)を書くので、
+     顔確認モード(18-face-preview.js buildFacePreviewFigure)と同じく必ず戻す。武器の特別な見た目は
+     主人公の装備から読まれるので、組み立ての間だけ装備を外す(支援は初期の武器の見た目)。
+     動きは guestFigureAnimate(休め ↔ 構えの姿勢の表 + 歩きの脚・腕の振り + 攻撃の振り)。判定・AI は変えない */
+  function buildGuestFigure(classKey){
+    const saved = { parts: playerMixerParts, player, job: state.job, classDef: state.classDef,
+                    equipped: state.equipped, alt: state.usingAltWeapon };
+    const before = new Set(scene.children);
+    let group = null, parts = null;
+    try{
+      playerMixerParts = {};
+      const cd = Object.assign({}, CLASSES[classKey]);
+      state.classDef = cd;
+      state.job = null;
+      state.equipped = {weapon:null, upper:null, lower:null};
+      state.usingAltWeapon = false;
+      group = buildPlayer(cd, typeof facePreviewGender === 'function' ? facePreviewGender(classKey) : 'male');
+      parts = playerMixerParts;
+    } finally {
+      playerMixerParts = saved.parts;
+      player = saved.player;
+      state.job = saved.job;
+      state.classDef = saved.classDef;
+      state.equipped = saved.equipped;
+      state.usingAltWeapon = saved.alt;
+      // 組み立てがシーンへ足した物のうち、姿そのもの以外は使わない
+      scene.children.filter(o=> !before.has(o) && o !== group).forEach(o=> scene.remove(o));
+    }
+    if(!group || !parts || !parts.waist) return null;
+    if(group.parent !== scene) scene.add(group);
+    if(parts.ring) parts.ring.visible = false;   // 足元の輪は主人公の目印
+    compactGuestFigure(group, parts);
+    const rigKey = rigKeyOf(CLASSES[classKey]);
+    return { group, parts, rigKey };
+  }
+
+  /* 描画回数を抑える(VISUAL-DIRECTION-002 §6・設計 §5): 同じ骨(親)に付く、動かない部品(葉のメッシュ)を
+     Material ごとに 1 つへ溶接する。輪郭線と X 線の殻も溶接した形で 1 枚ずつ付け直す。
+     骨・握りの手など parts から名前で参照されるもの、子を持つもの、非表示のもの、頂点色を使うものは触らない。
+     支援の姿は applyPose / updateGrip が骨の回転と武器の位置を書くだけなので、葉の形は変わらない */
+  const GUEST_OUTLINE_MIN_R = 0.18, GUEST_SHADOW_MIN_R = 0.25, GUEST_XRAY_KEEP = 4;   // 支援の姿の小さな部品の扱い(m・個)
+  function compactGuestFigure(root, parts){
+    const named = new Set([root]);
+    const addNamed = v=>{ if(!v) return; if(Array.isArray(v)) v.forEach(addNamed); else if(v.isObject3D) named.add(v); };
+    Object.values(parts).forEach(addNamed);
+    const isShell = c=> c.userData.isOutline || c.userData.isXray;
+    root.updateMatrixWorld(true);
+    // 部品ごとに「いちばん近い動く骨(名前の付いたもの)」を求める。途中に非表示の物があれば触らない
+    const buckets = new Map();
+    root.traverse(m=>{
+      if(!m.isMesh || isShell(m) || named.has(m) || m.isSkinnedMesh || m.isInstancedMesh) return;
+      if(Array.isArray(m.material) || !m.material || m.material.vertexColors || m.morphTargetInfluences) return;
+      let a = m.parent, ok = m.visible;
+      while(a && !named.has(a)){ if(!a.visible) ok = false; a = a.parent; }
+      if(!a || !ok) return;
+      const darks = m.children.filter(c=> c.userData.isOutline);
+      if(darks.some(c=> c.userData.outlineKind !== 'dark')) return;
+      const outl = darks[0] || null;
+      const xr = m.children.find(c=> c.userData.isXray) || null;
+      const key = a.uuid + '|' + [m.material.uuid, outl ? outl.material.uuid + (outl.visible ? 'v' : 'h') : '-', xr ? xr.material.uuid : '-',
+                   m.castShadow ? 1 : 0, m.receiveShadow ? 1 : 0, m.renderOrder, m.frustumCulled ? 1 : 0].join('|');
+      if(!buckets.has(key)) buckets.set(key, {anchor:a, list:[], outl, xr});
+      buckets.get(key).list.push(m);
+    });
+    const inv = new THREE.Matrix4(), rel = new THREE.Matrix4();
+    const dropped = new Set();   // 外した部品の形。同じ形を他の部品が使っていれば捨てない(最後に確かめる)
+    const removed = new Set();
+    let merged = 0;
+    buckets.forEach(b=>{
+      if(b.list.length < 2) return;
+      inv.copy(b.anchor.matrixWorld).invert();
+      const geos = b.list.map(m=>{ rel.multiplyMatrices(inv, m.matrixWorld); return m.geometry.clone().applyMatrix4(rel); });
+      const welded = weldGeometries(geos);
+      geos.forEach(g=> g.dispose());
+      if(!welded) return;
+      const first = b.list[0];
+      const mesh = new THREE.Mesh(welded, first.material);
+      mesh.castShadow = first.castShadow; mesh.receiveShadow = first.receiveShadow;
+      mesh.renderOrder = first.renderOrder; mesh.frustumCulled = first.frustumCulled;
+      mesh.userData.guestWelded = true;
+      [b.outl, b.xr].forEach(src=>{
+        if(!src) return;
+        const sh = new THREE.Mesh(welded, src.material);
+        Object.assign(sh.userData, src.userData);
+        sh.visible = src.visible; sh.castShadow = false; sh.receiveShadow = false;
+        mesh.add(sh);
+      });
+      b.anchor.add(mesh);
+      b.list.forEach(m=> removed.add(m));
+      merged += b.list.length - 1;
+    });
+    // 外す部品の子(殻以外。外さないもの)は、見た目の位置を保ったまま骨へ付け替える
+    removed.forEach(m=>{
+      m.children.slice().forEach(c=>{
+        if(isShell(c) || removed.has(c)) return;
+        let a = m.parent; while(a && !named.has(a)) a = a.parent;
+        (a || root).attach(c);
+      });
+    });
+    removed.forEach(m=>{
+      if(m.parent) m.parent.remove(m);
+      if(m.geometry) dropped.add(m.geometry);
+      if(m.userData.xrayGeometry) dropped.add(m.userData.xrayGeometry);
+    });
+    /* 壁越しの影(X 線の殻)は、体の輪郭に効く大きな部品だけに残す(指・小物の殻は壁越しの塊に埋もれて見えない)。
+       簡易な姿の頃も殻は体・頭・小物の 3 つだった */
+    const smallXray = [];
+    root.traverse(n=>{
+      if(!n.isMesh || !n.userData.isXray || !n.parent || !n.parent.geometry) return;
+      const g = n.parent.geometry;
+      if(!g.boundingSphere) g.computeBoundingSphere();
+      if(g.boundingSphere && g.boundingSphere.radius < 0.14) smallXray.push(n);
+    });
+    smallXray.forEach(n=> n.parent.remove(n));
+    /* 支援は主人公より小さく画面に映る(少し後ろを付いて歩く)。描画回数の予算(設計 §5: 1 体 100 前後)に収めるため、
+       小さな部品の輪郭線と影を落とすのをやめ、壁越しの影は体の輪郭を作る大きな部品 4 つだけに残す(主人公の姿は変えない) */
+    const sized = [];
+    root.traverse(n=>{
+      if(!n.isMesh || n.userData.isOutline || n.userData.isXray || !n.geometry) return;
+      if(!n.geometry.boundingSphere) n.geometry.computeBoundingSphere();
+      sized.push([n, n.geometry.boundingSphere ? n.geometry.boundingSphere.radius : 0]);
+    });
+    sized.sort((a, b)=> b[1] - a[1]);
+    sized.forEach(([n, r], i)=>{
+      if(r < GUEST_OUTLINE_MIN_R) n.children.filter(c=> c.userData.isOutline).forEach(c=> n.remove(c));
+      if(i >= GUEST_XRAY_KEEP) n.children.filter(c=> c.userData.isXray).forEach(c=> n.remove(c));
+      if(r < GUEST_SHADOW_MIN_R) n.castShadow = false;
+    });
+    root.traverse(n=>{ if(n.geometry) dropped.delete(n.geometry); if(n.userData && n.userData.xrayGeometry) dropped.delete(n.userData.xrayGeometry); });
+    dropped.forEach(g=> g.dispose());
+    return merged;
+  }
+
+  const _guestPoseShift = new THREE.Vector3();
+  function guestMixPose(a, b, w){
+    const out = {};
+    for(const k in b){
+      const va = a[k], vb = b[k];
+      if(k === 'wep' && va && vb){ out.wep = mixWep(va, vb, w); continue; }
+      if(Array.isArray(vb) && Array.isArray(va)) out[k] = vb.map((v, i)=> va[i] + (v - va[i]) * w);
+      else if(typeof vb === 'number' && typeof va === 'number') out[k] = va + (vb - va) * w;
+      else out[k] = w < 0.5 && va !== undefined ? va : vb;
+    }
+    return out;
+  }
+
+  /* 毎フレーム(updateGuestCompanion の後)。位置と向きは AI が決めたもの。ここは見た目だけ */
+  function guestFigureAnimate(dt){
+    const gc = guestCompanion;
+    if(!gc || !gc.fig || !gc.group.visible) return;
+    const A = gc.anim, P = gc.fig.parts, g = gc.group;
+    const d = Math.max(1e-4, dt || 0.016);
+    // 歩く速さ(見た目の位置の差から)
+    let sp = Math.hypot(g.position.x - A.lastX, g.position.z - A.lastZ) / d;
+    // 最初のフレーム・瞬間移動(呼び寄せ・待機地点への移動)は歩きではないので、速さ 0・向きはそのまま合わせる
+    const jumped = !A.init || sp > 20;
+    if(jumped){ sp = 0; A.yaw = g.rotation.y; A.init = true; }
+    A.lastX = g.position.x; A.lastZ = g.position.z;
+    A.speed += (Math.min(9, sp) - A.speed) * Math.min(1, d * 10);
+    const moving = A.speed > 0.35;
+    const runW = Math.min(1, A.speed / 5.5);
+    A.phase += d * (moving ? 2.2 + A.speed * 1.35 : 0);
+    // 構え(戦闘中) ↔ 休め
+    const wantCombat = gc.target ? 1 : 0;
+    A.combat += (wantCombat - A.combat) * Math.min(1, d * 4);
+    // 向きを滑らかに(AI は向きを一度に書く)
+    let want = g.rotation.y, diff = want - A.yaw;
+    while(diff > Math.PI) diff -= Math.PI * 2;
+    while(diff < -Math.PI) diff += Math.PI * 2;
+    A.yaw += diff * Math.min(1, d * 12);
+    g.rotation.y = A.yaw;
+    // 攻撃の振り(攻撃の待ち時間が戻った瞬間)
+    if(gc.attackCD > A.lastCD + 0.05) A.swing = 1;
+    A.lastCD = gc.attackCD;
+    A.swing = Math.max(0, A.swing - d * 3.2);
+
+    const relaxed = activeRelaxedStance(gc.fig.rigKey, false, null);
+    const combat = activeStance(gc.fig.rigKey, false, null);
+    const pose = guestMixPose(relaxed, combat, A.combat);
+    const savedP = playerMixerParts, savedPlayer = player;
+    _guestPoseShift.copy(_poseShift);
+    try{
+      playerMixerParts = P;
+      player = g;
+      applyPose(pose);
+      // 歩き: 脚と腕の振り(主人公の歩きの層ほど細かくはない。支援は少し後ろを付いて歩く)
+      const s = Math.sin(A.phase), c = Math.cos(A.phase);
+      const amp = moving ? 0.32 + 0.28 * runW : 0;
+      P.legL.rotation.x += s * amp;
+      P.legR.rotation.x -= s * amp;
+      P.kneeL.rotation.x += Math.max(0, -s) * amp * 1.4;
+      P.kneeR.rotation.x += Math.max(0, s) * amp * 1.4;
+      P.armL.rotation.x -= s * amp * 0.55;
+      if(A.swing <= 0) P.armR.rotation.x += s * amp * 0.45;
+      if(A.swing > 0){
+        // 振り上げ → 振り下ろし(0.3 秒)
+        const k = A.swing;
+        const arc = k > 0.6 ? (1 - k) / 0.4 : k / 0.6;
+        P.armR.rotation.x -= 1.5 * arc;
+        P.waist.rotation.y += 0.35 * (k > 0.6 ? -1 : 1) * arc;
+      }
+      // 呼吸(止まっている時)と、歩きの上下
+      const breath = moving ? 0 : Math.sin(A.t * 1.6) * 0.012;
+      A.t += d;
+      g.updateMatrixWorld(true);
+      updateGrip(P, { blend: 1 - A.combat });
+      g.position.y += (moving ? Math.abs(c) * 0.05 * (0.5 + runW) : 0) + breath;
+    } finally {
+      playerMixerParts = savedP;
+      player = savedPlayer;
+      _poseShift.copy(_guestPoseShift);
+    }
+  }
+
   function buildGuestCompanion(classKey){
     const cdef = CLASSES[classKey];
     if(!cdef) return null;
+    let fig = null;
+    try{ fig = buildGuestFigure(classKey); }catch(err){ console.warn('buildGuestFigure failed, using the simple figure', err); fig = null; }
+    if(fig){
+      const pos = new THREE.Vector3();
+      return {group:fig.group, head:fig.parts.head, fig, classKey, pos, target:null, attackCD:0, bobT:Math.random()*10,
+              anim:{phase:0, speed:0, combat:0, yaw:0, swing:0, lastCD:0, lastX:0, lastZ:0, t:0}};
+    }
     const skinMat = new THREE.MeshStandardMaterial({color:0xd8a878, roughness:0.7});
     const clothMat = new THREE.MeshStandardMaterial({color:cdef.color, roughness:0.8});
     const trimMat = new THREE.MeshStandardMaterial({color:cdef.trim, roughness:0.5, metalness:0.2});
@@ -1214,7 +1437,14 @@
     if(legacyGrowth() && state.skills && state.skills.companion>=1){
       companion = buildCompanion();
     }
-    if(guestCompanion){ scene.remove(guestCompanion.group); guestCompanion = null; }
+    if(guestCompanion){
+      scene.remove(guestCompanion.group);
+      if(guestCompanion.fig){   // 本物の組み立ての姿(GAME-VISUAL-REBUILD-001)。roleMats は disposePlayerPartTree が残す(武器の掛け替え用)ので、ここで捨てる
+        disposePlayerPartTree(guestCompanion.group, guestCompanion.fig.parts);
+        Object.values(guestCompanion.fig.parts.roleMats || {}).forEach(m => m && m.dispose && m.dispose());
+      }
+      guestCompanion = null;
+    }
     if(state.guestClassKey && CLASSES[state.guestClassKey]){
       guestCompanion = buildGuestCompanion(state.guestClassKey);
     }

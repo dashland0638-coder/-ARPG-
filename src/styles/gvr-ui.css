@@ -1,0 +1,115 @@
+/* =========================================================
+   GAME-VISUAL-REBUILD-001 UI 層(DEC-051、設計 §4)
+
+   方針: 落ち着いたダークファンタジー。
+   - パネル: 半透明の暗い面(上が少し明るい縦の濃淡)+ 細い真鍮色の縁 + 上辺の弱い光の線
+   - HUD の小パネル: 背景の 3D が少し透ける。文字は影で背景から分ける
+   - HP / MP / スタミナ: 暗い溝 + 色の帯 + 上半分の弱い光沢
+   - タッチのボタン: 暗い面 + 金属の環(大きさ・位置・的は変えない)
+
+   決まりごと:
+   - main.css の後に読む。id / data 属性・DOM・寸法・位置・重なり順は変えない
+     (E2E と操作性。タッチの的 44px 以上はそのまま)
+   - 既存の :root 10 変数(--bg 〜 --text-dim)は変えない
+   - 出撃画面(#scenario-overlay、UI-002-G の範囲)は変えない。id で範囲を絞る
+   - 選択・押下・処刑など状態の色(ember / gold / 赤)は既存のまま。ここは「静止時の器」だけ
+   - 発光(glow)は使わない。光の線は 1px、不透明度 0.2 前後まで
+   ========================================================= */
+:root{
+  /* 真鍮(控えめ)。縁は暗く、上辺の光だけ少し明るい */
+  --gvr-metal: #6e5a3c;
+  --gvr-metal-dim: rgba(150,122,80,0.42);
+  --gvr-metal-hi: rgba(236,206,150,0.20);
+  --gvr-metal-ring: rgba(166,136,90,0.62);
+  /* 面 */
+  --gvr-hud-face: linear-gradient(180deg, rgba(30,24,36,0.74) 0%, rgba(12,10,16,0.66) 100%);
+  --gvr-plate-face: linear-gradient(180deg, rgba(28,22,34,0.94) 0%, rgba(14,11,19,0.94) 100%);
+  --gvr-hud-drop: 0 3px 12px rgba(0,0,0,0.42);
+  --gvr-text-shadow: 0 1px 2px rgba(0,0,0,0.9);
+
+  /* プレートの内縁(既存の紫がかった線)を暗い真鍮へ。選択中・フォーカスの色は別の token なので変わらない */
+  --ui-plate-rim: #4e4030;
+  --ui-plate-bg: var(--gvr-plate-face);
+  --ui-plate-bg-sunken: rgba(12,9,16,0.88);
+}
+
+/* ---------- 大きなパネル(メニュー・鍛冶屋・会話・確認・結果・戦闘不能) ----------
+   厚い暗い輪郭(3px)はそのまま。内縁を真鍮にし、上辺に 1px の光の線 */
+#menu-overlay .menu-box,
+#appraisal-overlay .appraisal-box,
+#confirm-overlay #confirm-box,
+#clear-overlay .event-box,
+#down-overlay .event-box{
+  box-shadow:inset 0 1px 0 var(--gvr-metal-hi), inset 0 0 0 var(--ui-plate-rim-w) var(--ui-plate-rim), var(--ui-p-shadow-drop-20-60);
+}
+#dialogue-overlay .dialogue-box{
+  box-shadow:inset 0 1px 0 var(--gvr-metal-hi), inset 0 0 0 var(--ui-plate-rim-w) var(--ui-plate-rim), 0 6px 24px rgba(0,0,0,0.5);
+}
+#dialogue-overlay .dialogue-name{ text-shadow:var(--gvr-text-shadow); }
+#dialogue-overlay .dialogue-text{ text-shadow:0 1px 1px rgba(0,0,0,0.6); }
+
+/* ---------- HUD の小パネル(左上のキャラクター・所持品、ヒント、パッド表示) ---------- */
+.hud-topleft,
+.hud-loot,
+.hud-gamepad-badge{
+  background:var(--gvr-hud-face);
+  border:1px solid var(--gvr-metal-dim);
+  box-shadow:inset 0 1px 0 var(--gvr-metal-hi), var(--gvr-hud-drop);
+}
+.hud-hint{
+  background:linear-gradient(180deg, rgba(26,21,32,0.66), rgba(10,8,14,0.6));
+  border-color:var(--gvr-metal-dim);
+  box-shadow:inset 0 1px 0 var(--gvr-metal-hi);
+  text-shadow:var(--gvr-text-shadow);
+}
+.hud-name,
+.hud-floor,
+.bar-label,
+.loot-chip{ text-shadow:var(--gvr-text-shadow); }
+#loot-menu-btn{ border-right-color:var(--gvr-metal-dim); }
+
+/* 職業の顔(円): 金属の環 + 内側の暗い縁 */
+.hud-portrait{
+  border:1px solid var(--gvr-metal-ring);
+  box-shadow:inset 0 0 0 2px rgba(0,0,0,0.55), inset 0 1px 0 2px var(--gvr-metal-hi), 0 2px 6px rgba(0,0,0,0.5);
+}
+.weapon-badge{ border-color:var(--gvr-metal-dim); box-shadow:0 1px 3px rgba(0,0,0,0.6); }
+
+/* ---------- バー: 暗い溝 + 色の帯 + 上半分の光沢 ---------- */
+.bar-track{
+  background:linear-gradient(180deg, #08060b 0%, #1a1520 100%);
+  border:1px solid rgba(0,0,0,0.85);
+  border-radius:2px;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,0.85), 0 1px 0 rgba(236,206,150,0.08);
+}
+.bar-fill{ position:relative; }
+.bar-fill::after{
+  content:''; position:absolute; left:0; right:0; top:0; height:48%;
+  background:linear-gradient(180deg, rgba(255,255,255,0.24), rgba(255,255,255,0.04));
+  pointer-events:none;
+}
+.bar-track.xp .bar-fill::after{ display:none; }
+
+/* ---------- タッチのボタン・スティック: 暗い面 + 金属の環 ----------
+   1 class の selector(main.css の .action-btn.pressed / #btn-attack.is-execute が勝つ) */
+.action-btn{
+  border-color:var(--gvr-metal-ring);
+  background:radial-gradient(circle at 50% 32%, rgba(44,36,52,0.70) 0%, rgba(12,10,16,0.66) 72%);
+  box-shadow:inset 0 1px 0 var(--gvr-metal-hi), inset 0 -3px 8px rgba(0,0,0,0.45), 0 3px 8px rgba(0,0,0,0.38);
+  text-shadow:var(--gvr-text-shadow);
+}
+.joy-base{
+  border-color:var(--gvr-metal-ring);
+  background:radial-gradient(circle, rgba(12,10,16,0.18) 0%, rgba(12,10,16,0.46) 70%);
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,0.5), inset 0 1px 0 1px var(--gvr-metal-hi);
+}
+.joy-knob{
+  background:radial-gradient(circle at 38% 30%, #f3c690 0%, var(--ember-bright) 34%, var(--ember) 78%, #7a4422 100%);
+  box-shadow:inset 0 -2px 4px rgba(0,0,0,0.35), 0 2px 10px rgba(0,0,0,0.5);
+}
+
+/* ---------- 左下のログ・中央のトースト: 同じプレートの言葉(少し透ける) ---------- */
+#msg-log .msg-log-line,
+#hud .item-pop.is-toast{
+  box-shadow:inset 0 1px 0 var(--gvr-metal-hi), inset 0 0 0 1px var(--ui-plate-rim);
+}
