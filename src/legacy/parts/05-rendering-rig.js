@@ -4033,9 +4033,9 @@
   const WEPL_TRACK_CLIPS = new WeakSet();
   const CLIPS_UPPER = {};
   /* CHARACTER-MOTION-REBUILD-002: 戦騎士の構えの足の開き(STANCE_UPPER_ARMS.warrior の hipLz / hipRz)は上位職の構えだけ。
-     サブ武器(槍・刀)の型も CLIPS_UPPER を引くが、サブ武器は対象外なので、開きを今までの値(0)にした複製(CLIPS_ALT)を引く */
+     サブ武器(槍・刀)の型も CLIPS_UPPER を引くが、サブ武器は対象外なので、開きと前傾を今までの値にした複製(CLIPS_ALT)を引く */
   const CLIPS_ALT = {};
-  const UPPER_HIP_BEFORE = { warrior: { hipLz: 0, hipRz: 0 } };
+  const UPPER_HIP_BEFORE = { warrior: { hipLz: 0, hipRz: 0, waist: [0.03, -0.14, 0.02] } };   // 戦騎士の構えで変えた値(足の開き・前傾)の変更前
   Object.keys(STANCE_UPPER_ARMS).forEach(cls=>{
     CLIPS_UPPER[cls] = buildUpperClips(cls, STANCE_UPPER_ARMS[cls]);
     if(UPPER_HIP_BEFORE[cls]) CLIPS_ALT[cls] = buildUpperClips(cls, Object.assign({}, STANCE_UPPER_ARMS[cls], UPPER_HIP_BEFORE[cls]));
