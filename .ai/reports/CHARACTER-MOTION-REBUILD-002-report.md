@@ -180,7 +180,15 @@ Task: `.ai/tasks/CHARACTER-MOTION-REBUILD-002.md`。統合先: NEXT-DEVELOPMENT-
 サブ武器（槍・刀）の型は対象外なので、戦騎士の構えの足の開きは入れない。サブ武器の型も上位職の複製のクリップ（CLIPS_UPPER）を引くため、開き（0）と前傾（0.03）を今までの値にした複製（CLIPS_ALT）を引くようにした（Reviewer Round 2・3 の指摘。基本職の剣士・戦騎士がサブ武器を持った時の攻撃は変更前と同じ）。
 
 ## 6. テスト
-TEST_RESULTS
+最終コード（CHARACTER-MOTION-REBUILD-002 の Round 4 PASS 時点、ENEMY-VISUAL-UNIFY-001 を含む同じブランチ）で実行。
+| 項目 | 結果 |
+|---|---|
+| Build（`npm run build`） | OK |
+| Unit（`npm run test:unit`） | 2441 件中 2440 pass / 0 fail / 1 skip |
+| Protocol（`tests/unit/ai-protocol.test.js`） | 16 pass |
+| E2E（Playwright 全 spec、2 時間の実行上限のため 4 分割） | 110 + 131 + 126 + 119 = **486 passed / 0 failed / 0 flaky** |
+| CI（GitHub Actions Test・PR Preview） | PR #162 の最終 HEAD で確認（PR 本文に記載） |
+テストの期待値は弱めていない（股関節の開きのテストは新しい寄せ方の仕様に合わせて書き直し、項目を増やした）。
 
 ## 7. 独立 Reviewer
 実装者と別の Agent（Independent Reviewer）が、変更の全体・計測の JSON・静止画・unit を確かめた。
