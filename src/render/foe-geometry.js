@@ -103,3 +103,67 @@ export function isPlainBox(geo){
          Math.abs(bb.min.y + h / 2) < e && Math.abs(bb.max.y - h / 2) < e &&
          Math.abs(bb.min.z + d / 2) < e && Math.abs(bb.max.z - d / 2) < e;
 }
+
+/* 丸い部品(球・円柱・円錐)の分割が粗くて面が見える物を、同じ形(同じ引数)で分割だけ細かくする。
+   角張った意図の物(分割 4 以下の円錐・角柱、小さな目の粒)は今のまま。三角形の増え方は計測で確かめる */
+export const FOE_SMOOTH = Object.freeze({
+  sphere:   { minW: 6, maxW: 11, minR: 0.07, mul: 1.6, capW: 16, capH: 12 },
+  cylinder: { minS: 5, maxS: 9, minR: 0.04, to: 12 },
+  cone:     { minS: 5, maxS: 9, minR: 0.05, to: 12 },
+});
+
+/* 置き換える引数(純粋関数。null = 置き換えない)。引数は THREE の各 Geometry の parameters と同じ名前 */
+export function smoothParams(type, p){
+  if(!p) return null;
+  if(type === 'SphereGeometry'){
+    const S = FOE_SMOOTH.sphere;
+    if(!(p.widthSegments >= S.minW && p.widthSegments <= S.maxW && p.radius >= S.minR)) return null;
+    return { ...p, widthSegments: Math.min(S.capW, Math.round(p.widthSegments * S.mul)), heightSegments: Math.min(S.capH, Math.max(p.heightSegments, Math.round(p.heightSegments * S.mul))) };
+  }
+  if(type === 'CylinderGeometry'){
+    const S = FOE_SMOOTH.cylinder;
+    if(!(p.radialSegments >= S.minS && p.radialSegments <= S.maxS && Math.max(p.radiusTop, p.radiusBottom) >= S.minR)) return null;
+    return { ...p, radialSegments: S.to };
+  }
+  if(type === 'ConeGeometry'){
+    const S = FOE_SMOOTH.cone;
+    if(!(p.radialSegments >= S.minS && p.radialSegments <= S.maxS && p.radius >= S.minR)) return null;
+    return { ...p, radialSegments: S.to };
+  }
+  return null;
+}
+
+function buildRound(type, p){
+  if(type === 'SphereGeometry') return new THREE.SphereGeometry(p.radius, p.widthSegments, p.heightSegments, p.phiStart, p.phiLength, p.thetaStart, p.thetaLength);
+  if(type === 'CylinderGeometry') return new THREE.CylinderGeometry(p.radiusTop, p.radiusBottom, p.height, p.radialSegments, p.heightSegments, p.openEnded, p.thetaStart, p.thetaLength);
+  if(type === 'ConeGeometry') return new THREE.ConeGeometry(p.radius, p.height, p.radialSegments, p.heightSegments, p.openEnded, p.thetaStart, p.thetaLength);
+  return null;
+}
+
+const _roundCache = new Map();
+/* 細かくした丸い部品(引数ごとに 1 つを共有)。作られたままでない(translate / rotate / scale された)物・対象外は null */
+export function smoothRoundGeometry(geo){
+  if(!geo || !geo.parameters) return null;
+  const np = smoothParams(geo.type, geo.parameters);
+  if(!np) return null;
+  const key = geo.type + JSON.stringify(geo.parameters);
+  if(_roundCache.has(key)) {
+    const hit = _roundCache.get(key);
+    return hit && sameBounds(geo, hit.ref) ? hit.geo : null;
+  }
+  const ref = buildRound(geo.type, geo.parameters);   // 作られたままの形(位置の比較用)
+  ref.computeBoundingBox();
+  const g = buildRound(geo.type, np);
+  g.computeBoundingBox(); g.computeBoundingSphere();
+  g.userData.foeSmooth = true;
+  const hit = { ref, geo: g };
+  _roundCache.set(key, hit);
+  return sameBounds(geo, ref) ? g : null;
+}
+
+function sameBounds(geo, ref){
+  if(!geo.boundingBox) geo.computeBoundingBox();
+  const a = geo.boundingBox, b = ref.boundingBox, e = 1e-4;
+  return Math.abs(a.min.x - b.min.x) < e && Math.abs(a.min.y - b.min.y) < e && Math.abs(a.min.z - b.min.z) < e &&
+         Math.abs(a.max.x - b.max.x) < e && Math.abs(a.max.y - b.max.y) < e && Math.abs(a.max.z - b.max.z) < e;
+}

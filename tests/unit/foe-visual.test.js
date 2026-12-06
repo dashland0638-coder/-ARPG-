@@ -74,3 +74,31 @@ test('敵の役割の値は、キャラクターの表と同じ形で、暗所�
     assert.ok(p.hueKeep >= 0 && p.hueKeep <= 0.4, `${r} hueKeep`);
   }
 });
+
+import { smoothParams, smoothRoundGeometry, FOE_SMOOTH } from '../../src/render/foe-geometry.js';
+
+test('丸い部品: 粗い球・円柱・円錐だけ分割を細かくし、形の引数(半径・高さ・角度)は同じ', () => {
+  const s = smoothParams('SphereGeometry', { radius: 0.3, widthSegments: 7, heightSegments: 5, phiStart: 0, phiLength: Math.PI * 2, thetaStart: 0, thetaLength: Math.PI });
+  assert.ok(s.widthSegments > 7 && s.widthSegments <= FOE_SMOOTH.sphere.capW && s.heightSegments > 5);
+  assert.equal(s.radius, 0.3); assert.equal(s.thetaLength, Math.PI);
+  assert.equal(smoothParams('SphereGeometry', { radius: 0.03, widthSegments: 7, heightSegments: 5 }), null, '小さな粒(目)は今のまま');
+  assert.equal(smoothParams('SphereGeometry', { radius: 0.3, widthSegments: 16, heightSegments: 12 }), null, '細かい物は今のまま');
+  assert.equal(smoothParams('ConeGeometry', { radius: 0.2, height: 0.5, radialSegments: 4 }), null, '四角錐(角張った意図)は今のまま');
+  assert.equal(smoothParams('ConeGeometry', { radius: 0.2, height: 0.5, radialSegments: 7 }).radialSegments, FOE_SMOOTH.cone.to);
+  const c = smoothParams('CylinderGeometry', { radiusTop: 0.05, radiusBottom: 0.062, height: 0.22, radialSegments: 6, heightSegments: 1, openEnded: false });
+  assert.equal(c.radialSegments, FOE_SMOOTH.cylinder.to); assert.equal(c.height, 0.22);
+  assert.equal(smoothParams('BoxGeometry', { width: 1 }), null);
+});
+
+test('丸い部品: 同じ引数は 1 つを共有し、translate / rotate された物は置き換えない。外接の箱は元とほぼ同じ', () => {
+  const a = new THREE.SphereGeometry(0.36, 12, 10);
+  assert.equal(smoothRoundGeometry(a), null, '分割 12 は対象外');
+  const b1 = new THREE.CylinderGeometry(0.05, 0.062, 0.22, 6), b2 = new THREE.CylinderGeometry(0.05, 0.062, 0.22, 6);
+  const g = smoothRoundGeometry(b1);
+  assert.ok(g && g === smoothRoundGeometry(b2));
+  assert.equal(smoothRoundGeometry(new THREE.CylinderGeometry(0.05, 0.062, 0.22, 6).translate(0, 0.1, 0)), null);
+  assert.equal(smoothRoundGeometry(new THREE.ConeGeometry(0.115, 0.24, 7).rotateX(Math.PI / 2)), null);
+  const s = new THREE.SphereGeometry(0.21, 10, 8), gs = smoothRoundGeometry(s);
+  s.computeBoundingBox();
+  for (const k of ['x', 'y', 'z']) assert.ok(Math.abs(gs.boundingBox.max[k] - s.boundingBox.max[k]) < 0.02, k);
+});

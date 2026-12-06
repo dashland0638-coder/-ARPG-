@@ -1,10 +1,10 @@
 /* ENEMY-VISUAL-UNIFY-001: 敵・ボスの見た目を、キャラクター(VR-1 の素材・CHARACTER-REBUILD-001)と同じ作法へ揃える。
    ・素材: キャラクターの素材の差し込み(character-shading.js)を付け、素材の性質から役割を選ぶ(金属 / 粗い / それ以外)
-   ・形: 作られたままの箱の部品を、同じ大きさの面取りした箱へ(foe-geometry.js)
+   ・形: 作られたままの箱の部品を、同じ大きさの面取りした箱へ。分割の粗い丸い部品は同じ形で分割だけ細かく(foe-geometry.js)
    形・色・大きさ・当たり・動き・AI は変えない。透ける部品(霧・残像)・光る部品(目・予兆)・標準以外の素材は触らない。
    1 体につき 1 回だけ(group.userData.foeVisual)。素材・Geometry は共有のまま(同じ物に 2 回付けない) */
 import { attachCharacterShading, setCharacterShading } from './character-shading.js';
-import { chamferBoxGeometry, isPlainBox } from './foe-geometry.js';
+import { chamferBoxGeometry, isPlainBox, smoothRoundGeometry } from './foe-geometry.js';
 
 export const FOE_SHADE_ROLES = Object.freeze(['foeSoft', 'foeHard']);
 
@@ -23,7 +23,7 @@ export function foeShadeRole(mat){
 /* 敵の Group に 1 回だけ当てる。戻り値は置き換えた箱・素材の数(計測用) */
 export function applyFoeVisual(group, makeVec3){
   if(!group || group.userData.foeVisual) return null;
-  const out = { boxes: 0, mats: 0 };
+  const out = { boxes: 0, rounds: 0, mats: 0 };
   group.userData.foeVisual = out;
   const seen = new Set();
   group.traverse(o => {
@@ -32,6 +32,9 @@ export function applyFoeVisual(group, makeVec3){
       const p = o.geometry.parameters;
       const g = chamferBoxGeometry(p.width, p.height, p.depth);
       if(g){ o.geometry = g; out.boxes++; }
+    } else if(!o.geometry.userData.foeSmooth){
+      const g = smoothRoundGeometry(o.geometry);
+      if(g){ o.geometry = g; out.rounds++; }
     }
     // 輪郭線・透視の殻(addOutline / addXrayShell)は自分の素材を持つので、素材は胴などの本体だけ
     if(o.userData.isOutline || o.userData.isXray || o.userData.outlineOf || o.userData.xrayOf) return;
