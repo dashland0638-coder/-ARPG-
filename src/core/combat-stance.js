@@ -368,3 +368,18 @@ export function settleBoost(sinceSwingEnd, settle = SETTLE_SECONDS){
 export function swingGapSeconds(swingDur, atkCooldown){
   return Math.max(0, (atkCooldown || 0) - (swingDur || 0));
 }
+
+/* CHARACTER-MOTION-REBUILD-002: 股関節の開き(hipLz / hipRz)を目標へ時間で寄せる。
+   構え(剣士 −0.12・戦騎士 −0.09)は脚を外へ開くが、攻撃のクリップの途中のキーフレームは開きを持たず
+   (updateLocomotion が 0 へ戻す)、振り終わりに構えへ戻る 1 フレームで脚が横へ跳んでいた(Reviewer の指摘。
+   サブ武器の槍の型の始めも同じ)。構え・クリップの姿勢を当てる直前に、今のリグの値から rate(/s)で寄せる。
+   updateLocomotion が開きを 0 へ戻す速さ(exp(−10·dt))と同じ程度 */
+export const HIP_SPREAD_RATE = 12;
+export function smoothHipSpread(pose, curL, curR, dt, rate = HIP_SPREAD_RATE){
+  if(!pose || (pose.hipLz === undefined && pose.hipRz === undefined)) return pose;
+  const a = 1 - Math.exp(-Math.max(0, dt || 0) * rate);
+  const out = Object.assign({}, pose);
+  if(pose.hipLz !== undefined) out.hipLz = (curL || 0) + (pose.hipLz - (curL || 0)) * a;
+  if(pose.hipRz !== undefined) out.hipRz = (curR || 0) + (pose.hipRz - (curR || 0)) * a;
+  return out;
+}

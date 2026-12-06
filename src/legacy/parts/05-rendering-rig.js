@@ -4553,8 +4553,28 @@
     }
   }
 
+  /* CHARACTER-MOTION-REBUILD-002: 構え・クリップが前のフレームに書いた股関節の開き。smoothHipSpread はここから寄せる。
+     リグの値から寄せると、updateLocomotion が毎フレーム開きを 0 へ戻す分と釣り合って構えの 6 割で止まり、
+     最後の値(足首の補正の後)から寄せると補正が積み上がる。どちらも書かなかったフレームの次は、リグの値(0 へ戻っていく途中)から */
+  const hipSpreadPrev = [0, 0];
+  let hipSpreadWrote = false;
+  function easeHipSpread(pose, dt){
+    if(!pose || (pose.hipLz === undefined && pose.hipRz === undefined)) return pose;
+    const out = smoothHipSpread(pose, hipSpreadPrev[0], hipSpreadPrev[1], dt);
+    if(out.hipLz !== undefined) hipSpreadPrev[0] = out.hipLz;
+    if(out.hipRz !== undefined) hipSpreadPrev[1] = out.hipRz;
+    hipSpreadWrote = true;
+    return out;
+  }
+
   /* Runs after locomotion, so an attack always wins over the walk cycle. */
   function applyCombatPose(dt, moving){
+    if(!hipSpreadWrote){
+      const Pm = playerMixerParts;
+      hipSpreadPrev[0] = Pm.legL ? Pm.legL.rotation.z : 0;
+      hipSpreadPrev[1] = Pm.legR ? Pm.legR.rotation.z : 0;
+    }
+    hipSpreadWrote = false;
     const rk = rigKeyOf(state.classDef);
     // 上位職とサブ武器は P3R の前の構えのクリップ(CLIPS_UPPER)。時間(dur)は同じものを共有する。
     // サブ武器(槍・刀)の型も最初と最後が基本職の構えを写しているが、サブ武器は P3 の対象外(D3)なので P3R の前のまま
@@ -4601,6 +4621,8 @@
       // 鷹の目の構え差し替え(上のコメント参照)。basic系のみ、コンボ段の
       // 偶奇で毎回わずかに構えを変える
       if(state.job==='hawkEye' && isBasicCombo) pose = hawkEyeStanceVariant(pose, state.comboStage || 1);
+      // CHARACTER-MOTION-REBUILD-002: 股関節の開きは時間で寄せる(クリップの始め・構えへ戻る時に脚が横へ跳ばない)
+      pose = easeHipSpread(pose, dt);
       applyPose(pose);
     } else if(state.ultAiming && (lib.ultHold || lib.hold)){
       const r = Math.min(1, state.ultAimT / 0.35);   // the aim ramps in, then holds
@@ -4611,7 +4633,7 @@
       const r = state.skillChargeT / Math.max(0.001, state.skillChargeMax);
       applyPose(sampleClip(lib.hold, Math.min(1, r)));
     } else if((state.combatStanceT||0) > 0){
-      applyCombatIdlePose();
+      applyCombatIdlePose(dt);
       applyRelaxedIdlePose();   // 構えを解いていく途中だけ効く(下記)
     } else {
       if(state.classDef.key === 'archer') setBowDraw(STANCE.archer.draw);
@@ -4643,7 +4665,7 @@
      - 歩行位相(strideT)をそのまま揺れの位相に使う。新しいタイマーを
        増やすと歩行・呼吸・構えが別々の周期で動いて気持ち悪くなる
   ========================================================= */
-  function applyCombatIdlePose(){
+  function applyCombatIdlePose(dt){
     const P = playerMixerParts;
     if(!P.waist || !P.armL || !P.armR || !P.elbowL || !P.elbowR) return;
     /* 回避中と滞空中は手を出さない。どちらも updateLocomotion が全身の
@@ -4694,11 +4716,12 @@
 
     /* CHARACTER-MOTION-REBUILD-001: 戦闘態勢のまま走る間は、構えの腰の落としを外し、腕・胴に歩行の振りを足す
        (core/foot-gait.js COMBAT_RUN。盗賊は null = 今のまま)。止まれば gaitMoveK が 0 へ戻り、構えは今までどおり */
-    const pose = applyCombatRun(blendPose(cur, built.target, w), combatRunFor(state.classDef.key, state.job), gaitMoveK, w, Math.sin(strideT), jobPostureBias(state.job).waistPitch);
+    const pose = applyCombatRun(blendPose(cur, built.target, w), combatRunFor(state.classDef.key, state.job), gaitMoveK, w, Math.sin(strideT), jobPostureBiasAt(state.job, relaxCombatBlend).waistPitch * w);   // 外す前傾は、今載っている分(構えの重み × 構えの度合い)だけ(CHARACTER-MOTION-REBUILD-002)
     // 腰の横移動(重心)は applyPose が扱わないチャンネル。ここでは
     // 目標値を置くだけで、実際に動かすのは updateLocomotion の lerp
     combatIdleWaistTarget = built.idle.waistShift;
-    applyPose(pose);
+    // CHARACTER-MOTION-REBUILD-002: 股関節の開きは時間で寄せる(振り終わりに構えへ戻る 1 フレームで脚が横へ跳ばない)
+    applyPose(easeHipSpread(pose, dt));
     /* 被弾の仰け反り(state.playerHitReactT)は updateLocomotion が
        waist.rotation.x へ加算しており、cur 経由で (1-w) 倍だけ残る。
        殴られた瞬間はちょうど戦闘態勢が満タン(w=1)に更新されるので、

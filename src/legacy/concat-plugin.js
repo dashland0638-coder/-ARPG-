@@ -195,7 +195,7 @@ import {
 } from '../core/uppercut.js';
 import {
   combatStanceWeight, refreshCombatStance, idleProfile, combatIdleOffsets, blendPose,
-  settleBoost, buildCombatIdleTarget, jobPostureBias, jobPostureBiasAt, stepWaistShift,
+  settleBoost, buildCombatIdleTarget, jobPostureBias, jobPostureBiasAt, smoothHipSpread, stepWaistShift,
   hasDedicatedIdleProfile,
   COMBAT_STANCE_HOLD, COMBAT_STANCE_FADE, SETTLE_SECONDS,
 } from '../core/combat-stance.js';

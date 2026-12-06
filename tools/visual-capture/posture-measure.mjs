@@ -157,9 +157,9 @@ for (const job of LIST) {
       stanceW: +avg(arr, 'stanceW').toFixed(3), stanceL: +avg(arr, 'stanceL').toFixed(3), headY: +avg(arr, 'headY').toFixed(3), chestY: +avg(arr, 'chestY').toFixed(3),
       speed: +avg(arr, 'speed').toFixed(2) };
   }
-  // 状態の切り替えの時系列(骨盤の高さ・膝・上体): 戦闘態勢が切れて戻る / 戦闘待機 → 走り → 停止
-  const series = tag => (by[tag] || []).map(s => [+s.pelvisRatio.toFixed(3), +((s.kL + s.kR) / 2).toFixed(1), +s.trunk.toFixed(1), +s.cst.toFixed(2)]);
-  out.transition = { toRelax: series('toRelax'), combatToRun: series('combatToRun'), runToStop: series('runToStop'), dodge: series('dodge').concat(series('dodgeStop')) };
+  // 状態の切り替えの時系列(骨盤の高さ・膝・上体・戦闘態勢の残り・足幅): 戦闘態勢が切れて戻る / 戦闘待機 → 走り → 停止
+  const series = tag => (by[tag] || []).map(s => [+s.pelvisRatio.toFixed(3), +((s.kL + s.kR) / 2).toFixed(1), +s.trunk.toFixed(1), +s.cst.toFixed(2), +s.stanceW.toFixed(3)]);
+  out.transition = { attack: series('attack'), toRelax: series('toRelax'), combatToRun: series('combatToRun'), runToStop: series('runToStop'), dodge: series('dodge').concat(series('dodgeStop')) };
   result[job] = Object.assign(out, { errors: errors.slice(0, 5) });
   console.log(job, JSON.stringify({ relaxIdle: out.relaxIdle, combatIdle: out.combatIdle, relaxRun: out.relaxRun, combatRun: out.combatRun }));
   await page.close();

@@ -49,3 +49,21 @@ test('戦闘態勢の走り: 盗賊・バーサーカー以外は胴に前傾(ru
   }
   assert.equal(COMBAT_RUN.rogue, null, '盗賊は今のまま');
 });
+
+import { smoothHipSpread, HIP_SPREAD_RATE } from '../../src/core/combat-stance.js';
+test('股関節の開き: 構え・クリップの値へ時間で寄せる(1 フレームで跳ばない)。持たない姿勢はそのまま', () => {
+  const pose = { hipLz: -0.12, hipRz: 0.12, kneeL: 0.1 };
+  const s1 = smoothHipSpread(pose, 0, 0, 1 / 60);
+  assert.ok(s1.hipLz < 0 && s1.hipLz > -0.12 * 0.3, `1 フレームで ${s1.hipLz}`);
+  assert.equal(s1.kneeL, 0.1);
+  let l = 0, r = 0;
+  for (let i = 0; i < 60; i++) { const s = smoothHipSpread(pose, l, r, 1 / 60); l = s.hipLz; r = s.hipRz; }
+  assert.ok(Math.abs(l + 0.12) < 1e-3 && Math.abs(r - 0.12) < 1e-3, '1 秒で構えの値に着く');
+  const noSpread = { kneeL: 0.2 };
+  assert.equal(smoothHipSpread(noSpread, 0.1, -0.1, 1 / 60), noSpread);
+  // fps に依らない(30fps 2 フレーム ≒ 60fps 4 フレームではなく、同じ時間で同じ所)
+  let a = 0; for (let i = 0; i < 30; i++) a = smoothHipSpread(pose, a, 0, 1 / 30).hipLz;
+  let b = 0; for (let i = 0; i < 60; i++) b = smoothHipSpread(pose, b, 0, 1 / 60).hipLz;
+  assert.ok(Math.abs(a - b) < 1e-9);
+  assert.ok(HIP_SPREAD_RATE > 5 && HIP_SPREAD_RATE < 30);
+});
