@@ -1,0 +1,105 @@
+/* ENEMY-VISUAL-UNIFY-001: 敵・ボスの箱の部品を、同じ大きさの「角を面取りした箱」へ置き換える。
+   形(幅・高さ・奥行き・中心)は変えない。角の 12 本の稜に細い面(面取り)と 8 隅の三角を足すだけ(三角形 12 → 44)。
+   面取りの面の法線は隣り合う 2 つの面の法線の間を補間するので、稜に柔らかい光が乗り、箱の硬い角が丸く見える。
+   輪郭線(法線方向に押し出す殻)も角で割れない。THREE はここで import する(render の他の部品と同じ) */
+import * as THREE from 'three';
+
+export const FOE_BEVEL = Object.freeze({
+  frac: 0.16,     // 面取りの幅 = 一番短い辺 × frac
+  max: 0.06,      // 面取りの幅の上限(m)。大きな箱(ボスの胴)が丸くなりすぎない
+  minSide: 0.025, // これより薄い箱(板・紐)は置き換えない(面取りが潰れる)
+});
+
+/* 面取りの幅(純粋関数。unit テスト用) */
+export function bevelFor(w, h, d){
+  const m = Math.min(w, h, d);
+  if(!(m >= FOE_BEVEL.minSide)) return 0;
+  return Math.min(FOE_BEVEL.max, m * FOE_BEVEL.frac);
+}
+
+/* 面取りした箱の頂点・法線(純粋関数。非 index の三角形の並び)。r = 0 なら普通の箱と同じ 12 枚 */
+export function chamferBoxArrays(w, h, d, r){
+  const a = w / 2, b = h / 2, c = d / 2;
+  const P = [], N = [];
+  const tri = (p0, n0, p1, n1, p2, n2) => { P.push(...p0, ...p1, ...p2); N.push(...n0, ...n1, ...n2); };
+  const quad = (p0, n0, p1, n1, p2, n2, p3, n3) => { tri(p0, n0, p1, n1, p2, n2); tri(p0, n0, p2, n2, p3, n3); };
+  // 6 つの面(内側に r だけ縮めた四角)。軸 ax の向き s の面
+  const axes = [[0, 1, 2], [1, 2, 0], [2, 0, 1]];
+  const ext = [a, b, c];
+  const pt = (ax, s, u, v) => { const p = [0, 0, 0]; const [i, j, k] = axes[ax]; p[i] = s * ext[i]; p[j] = u; p[k] = v; return p; };
+  const nrm = (ax, s) => { const n = [0, 0, 0]; n[axes[ax][0]] = s; return n; };
+  for(let ax = 0; ax < 3; ax++){
+    const [, j, k] = axes[ax];
+    const U = ext[j] - r, V = ext[k] - r;
+    for(const s of [1, -1]){
+      const n = nrm(ax, s);
+      const p00 = pt(ax, s, -U, -V), p10 = pt(ax, s, U, -V), p11 = pt(ax, s, U, V), p01 = pt(ax, s, -U, V);
+      if(s > 0) quad(p00, n, p10, n, p11, n, p01, n); else quad(p00, n, p01, n, p11, n, p10, n);
+    }
+  }
+  if(r > 0){
+    // 12 本の稜: 2 つの軸 i, j の符号 si, sj、もう 1 つの軸 k に沿う細い四角
+    for(let i = 0; i < 3; i++) for(let j = i + 1; j < 3; j++){
+      const k = 3 - i - j;
+      for(const si of [1, -1]) for(const sj of [1, -1]){
+        const ni = [0, 0, 0]; ni[i] = si;
+        const nj = [0, 0, 0]; nj[j] = sj;
+        const mk = (onI, z) => {   // onI: 面 i の側の端 / 面 j の側の端
+          const p = [0, 0, 0];
+          p[i] = si * (onI ? ext[i] : ext[i] - r);
+          p[j] = sj * (onI ? ext[j] - r : ext[j]);
+          p[k] = z;
+          return p;
+        };
+        const K = ext[k] - r;
+        const p0 = mk(true, -K), p1 = mk(true, K), p2 = mk(false, K), p3 = mk(false, -K);
+        // 外向きの巻き: 面 i から面 j へ回る向きと k の向きで決まる
+        const cr = (si * sj) * ((j - i === 1) ? 1 : -1);
+        if(cr > 0) quad(p0, ni, p3, nj, p2, nj, p1, ni); else quad(p0, ni, p1, ni, p2, nj, p3, nj);
+      }
+    }
+    // 8 隅の三角
+    for(const sx of [1, -1]) for(const sy of [1, -1]) for(const sz of [1, -1]){
+      const px = [sx * a, sy * (b - r), sz * (c - r)], nx = [sx, 0, 0];
+      const py = [sx * (a - r), sy * b, sz * (c - r)], ny = [0, sy, 0];
+      const pz = [sx * (a - r), sy * (b - r), sz * c], nz = [0, 0, sz];
+      if(sx * sy * sz > 0) tri(px, nx, py, ny, pz, nz); else tri(px, nx, pz, nz, py, ny);
+    }
+  }
+  return { position: P, normal: N };
+}
+
+const _cache = new Map();
+
+/* 同じ大きさの面取りした箱(大きさごとに 1 つを共有)。置き換えない大きさなら null */
+export function chamferBoxGeometry(w, h, d){
+  const r = bevelFor(w, h, d);
+  if(!(r > 0)) return null;
+  const key = `${w.toFixed(4)}|${h.toFixed(4)}|${d.toFixed(4)}`;
+  let g = _cache.get(key);
+  if(g) return g;
+  const { position, normal } = chamferBoxArrays(w, h, d, r);
+  g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
+  // UV は面の向きに依らない簡単な投影(敵の素材は色だけ。テクスチャを持つ素材があっても崩れない範囲)
+  const uv = [];
+  for(let i = 0; i < position.length; i += 3) uv.push(position[i] / w + 0.5, position[i + 1] / h + 0.5);
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.computeBoundingBox();
+  g.computeBoundingSphere();
+  g.userData.foeChamfer = true;
+  _cache.set(key, g);
+  return g;
+}
+
+/* 箱の Geometry が、作られたままの中心・大きさか(translate / scale されていないか) */
+export function isPlainBox(geo){
+  if(!geo || geo.type !== 'BoxGeometry' || !geo.parameters) return false;
+  const { width: w, height: h, depth: d } = geo.parameters;
+  if(!geo.boundingBox) geo.computeBoundingBox();
+  const bb = geo.boundingBox, e = 1e-4;
+  return Math.abs(bb.min.x + w / 2) < e && Math.abs(bb.max.x - w / 2) < e &&
+         Math.abs(bb.min.y + h / 2) < e && Math.abs(bb.max.y - h / 2) < e &&
+         Math.abs(bb.min.z + d / 2) < e && Math.abs(bb.max.z - d / 2) < e;
+}

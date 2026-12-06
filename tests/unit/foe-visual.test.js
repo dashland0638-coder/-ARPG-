@@ -1,0 +1,76 @@
+// ENEMY-VISUAL-UNIFY-001: 敵の箱の面取り(形を変えない・外向き・閉じている)と、素材の役割の選び方
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { chamferBoxArrays, chamferBoxGeometry, bevelFor, isPlainBox, FOE_BEVEL } from '../../src/render/foe-geometry.js';
+import { foeShadeRole, FOE_SHADE_ROLES } from '../../src/render/foe-shading.js';
+import { CHARACTER_SHADING } from '../../src/render/character-shading.js';
+
+const SIZES = [[1, 1, 1], [0.3, 0.8, 0.2], [1.6, 0.4, 0.9], [0.05, 0.05, 0.6]];
+
+test('面取りした箱: 大きさ(外接の箱)は元の箱と同じ', () => {
+  for (const [w, h, d] of SIZES) {
+    const r = bevelFor(w, h, d);
+    const { position: P } = chamferBoxArrays(w, h, d, r);
+    const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
+    for (let i = 0; i < P.length; i += 3) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], P[i + k]); mx[k] = Math.max(mx[k], P[i + k]); }
+    [w, h, d].forEach((s, k) => { assert.ok(Math.abs(mn[k] + s / 2) < 1e-9 && Math.abs(mx[k] - s / 2) < 1e-9, `${w},${h},${d} 軸 ${k}`); });
+  }
+});
+
+test('面取りした箱: 三角形 44 枚・すべて外向き(巻きと法線が一致)・面積の合計は元の箱より少し小さい(角を削った分)', () => {
+  for (const [w, h, d] of SIZES) {
+    const r = bevelFor(w, h, d);
+    const { position: P, normal: N } = chamferBoxArrays(w, h, d, r);
+    assert.equal(P.length / 9, r > 0 ? 44 : 12);
+    let area = 0;
+    for (let t = 0; t < P.length; t += 9) {
+      const v = k => [P[t + k * 3], P[t + k * 3 + 1], P[t + k * 3 + 2]];
+      const [p0, p1, p2] = [v(0), v(1), v(2)];
+      const e1 = p1.map((x, k) => x - p0[k]), e2 = p2.map((x, k) => x - p0[k]);
+      const cr = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+      area += Math.hypot(...cr) / 2;
+      const nAvg = [0, 1, 2].map(k => N[t + k] + N[t + 3 + k] + N[t + 6 + k]);
+      const c = [0, 1, 2].map(k => (p0[k] + p1[k] + p2[k]) / 3);
+      assert.ok(cr[0] * nAvg[0] + cr[1] * nAvg[1] + cr[2] * nAvg[2] > 0, `巻きが法線と逆 ${w},${h},${d} tri ${t / 9}`);
+      assert.ok(cr[0] * c[0] + cr[1] * c[1] + cr[2] * c[2] > 0, `内向きの面 ${w},${h},${d} tri ${t / 9}`);
+    }
+    const box = 2 * (w * h + h * d + w * d);
+    assert.ok(area < box && area > box * 0.8, `面積 ${area} / ${box}`);
+  }
+});
+
+test('面取りの幅: 一番短い辺 × frac、上限あり。薄い板は置き換えない', () => {
+  assert.equal(bevelFor(1, 1, 1), FOE_BEVEL.max);
+  assert.ok(Math.abs(bevelFor(0.2, 1, 1) - 0.2 * FOE_BEVEL.frac) < 1e-12);
+  assert.equal(bevelFor(0.01, 1, 1), 0);
+  assert.equal(chamferBoxGeometry(0.01, 1, 1), null);
+});
+
+test('同じ大きさの箱は 1 つの Geometry を共有し、translate した箱は置き換えの対象にしない', () => {
+  assert.equal(chamferBoxGeometry(0.4, 0.5, 0.6), chamferBoxGeometry(0.4, 0.5, 0.6));
+  assert.equal(isPlainBox(new THREE.BoxGeometry(0.4, 0.5, 0.6)), true);
+  assert.equal(isPlainBox(new THREE.BoxGeometry(0.4, 0.5, 0.6).translate(0, 0.25, 0)), false);
+  assert.equal(isPlainBox(new THREE.SphereGeometry(0.3)), false);
+});
+
+test('素材の役割: 金属・粗い(石・木・骨)・それ以外(皮・布)。透ける・光る・標準以外は触らない', () => {
+  const std = o => Object.assign(new THREE.MeshStandardMaterial(), o);
+  assert.equal(foeShadeRole(std({ metalness: 0.7 })), 'metal');
+  assert.equal(foeShadeRole(std({ roughness: 0.9 })), 'foeHard');
+  assert.equal(foeShadeRole(std({ roughness: 0.55 })), 'foeSoft');
+  assert.equal(foeShadeRole(std({ transparent: true, opacity: 0.5 })), null);
+  assert.equal(foeShadeRole(std({ emissive: new THREE.Color(1, 1, 1), emissiveIntensity: 1.2 })), null);
+  assert.equal(foeShadeRole(new THREE.MeshBasicMaterial()), null);
+  assert.equal(foeShadeRole(new THREE.MeshLambertMaterial()), null);
+});
+
+test('敵の役割の値は、キャラクターの表と同じ形で、暗所の下限(lift)と縁の光(sheen)を持つ', () => {
+  for (const r of FOE_SHADE_ROLES) {
+    const p = CHARACTER_SHADING[r];
+    assert.ok(p, r);
+    assert.ok(p.lift > 0 && p.lift <= 0.03, `${r} lift`);
+    assert.ok(Math.max(...p.sheen) > 0 && Math.max(...p.sheen) <= 0.16, `${r} sheen`);
+    assert.ok(p.hueKeep >= 0 && p.hueKeep <= 0.4, `${r} hueKeep`);
+  }
+});
