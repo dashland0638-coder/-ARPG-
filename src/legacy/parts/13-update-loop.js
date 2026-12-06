@@ -1698,6 +1698,8 @@
     if(gaitMoveK < 1e-4) gaitMoveK = 0;
     const crun = combatRunFor(state.classDef && state.classDef.key, state.job);
     const postureK = 1 - (crun ? crun.postureRelief : 0) * gaitMoveK;   // 上位職の恒久の前傾・沈みを移動中に弱める
+    // CHARACTER-MOTION-REBUILD-002: 恒久の前傾・沈みは構えの度合い(1 フレーム前の relaxCombatBlend)で強める。探索では自然に立つ
+    const jobBias = jobPostureBiasAt(state.job, relaxCombatBlend);
     // state.maxHpが未確定(0)の間はhpRatio=1(苦しんでいない)扱いにする安全弁
     const hpRatio = state.maxHp>0 ? state.hp/state.maxHp : 1;
     const lhm = (hpRatio>0 && hpRatio<=LOW_HP_RATIO)
@@ -1764,7 +1766,7 @@
         // バーサーカーの低い構え。値の出どころは core/combat-stance.js の
         // JOB_POSTURE_BIAS 一箇所 ―― Combat Idle 側も同じ表を読むので、
         // 構えを当てた瞬間にここで書いた分が消える、という事故が起きない
-        const jobKneeBias = jobPostureBias(state.job).knee * postureK;
+        const jobKneeBias = jobBias.knee * postureK;
         P.kneeL.rotation.x = Math.max(0,  s) * swing * 1.55 * B.kneeLift + 0.05 + jobKneeBias;
         P.kneeR.rotation.x = Math.max(0, -s) * swing * 1.55 * B.kneeLift + 0.05 + jobKneeBias;
       }
@@ -1822,7 +1824,7 @@
       // pitchを上書きするため即座に消えてしまっていた。恒久的な前傾は
       // ここのpitch自体に加算する
       // バーサーカーの常時前傾。上の膝と同じく JOB_POSTURE_BIAS が出どころ
-      const jobPitchBias = jobPostureBias(state.job).waistPitch * postureK;
+      const jobPitchBias = jobBias.waistPitch * postureK;
       // 低HP時の前傾(職業ごとの上乗せ、LOW_HP_MOTION参照)
       const lowHpPitchBias = lhm ? lhm.pitchBias : 0;
       const pitch = (moving ? 0.02 + runUpper*0.11 : Math.sin(strideT*0.8)*0.014) + jobPitchBias + lowHpPitchBias;
@@ -1946,7 +1948,7 @@
     // バーサーカーの低い構え(続き): 膝の曲がりだけでなく、全身をわずかに
     // 沈めて姿勢そのものの低さを見せる。state.pos.y(当たり判定・接地)
     // には触れず、bobと同じくplayerメッシュの見た目のY位置だけを動かす
-    const jobCrouchY = jobPostureBias(state.job).bodyY * postureK;
+    const jobCrouchY = jobBias.bodyY * postureK;
     player.position.y += bob + jobCrouchY;
     player.rotation.x = -leanZ*0.55;
     player.rotation.z =  leanX*0.55;

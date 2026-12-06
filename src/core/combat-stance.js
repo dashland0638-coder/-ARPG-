@@ -75,14 +75,14 @@ export const CLASS_IDLE = {
   warrior: {sway:0.030, breath:0.016, weapon:0.022, rate:0.85, crouch:0.020},
   rogue:   {sway:0.020, breath:0.013, weapon:0.030, rate:1.55, crouch:0.030},
   mage:    {sway:0.010, breath:0.020, weapon:0.026, rate:0.62, crouch:0.004},
-  archer:  {sway:0.014, breath:0.011, weapon:0.012, rate:1.05, crouch:0.014},
+  archer:  {sway:0.014, breath:0.011, weapon:0.012, rate:1.05, crouch:0.010},
 };
 
 // 上位職(#9)の上乗せ。基礎職の型は共有したまま、振れ幅と速さだけ変える
 export const JOB_IDLE_MUL = {
-  battleKnight: {sway:1.25, rate:0.82, crouch:1.10},   // 重い。ゆったり大きく
-  berserker:    {sway:1.10, rate:1.45, crouch:1.80},   // 低く、落ち着かない
-  hawkEye:      {sway:0.70, rate:0.90},                // より動かない = 精密さ
+  battleKnight: {sway:1.25, rate:0.82, crouch:0.70},   // 重い。ゆったり大きく(CHARACTER-MOTION-REBUILD-002: 沈み 1.10 → 0.70。重さは足幅と前傾で)
+  berserker:    {sway:1.10, rate:1.45, crouch:1.30},   // 低く、落ち着かない(CHARACTER-MOTION-REBUILD-002: 1.80 → 1.30。常時の屈みを弱める)
+  hawkEye:      {sway:0.70, rate:0.90, crouch:0.25},   // より動かない = 精密さ。重心は弓師よりやや高い(CHARACTER-MOTION-REBUILD-002)
 };
 
 /* =========================================================
@@ -210,7 +210,8 @@ export function combatIdleOffsets(phase, profile, weight = 1, amp = 1){
    この表を読む。値そのものは移設前と同一。 */
 export const JOB_POSTURE_BIAS = {
   // バーサーカー: 前傾(腰pitch) + 低い構え(膝) + 全身をわずかに沈める
-  berserker: { waistPitch: 0.10, knee: 0.20, bodyY: -0.045 },
+  // CHARACTER-MOTION-REBUILD-002: 膝 0.20 → 0.12・沈み −0.045 → −0.03(常時の屈み込みを弱め、力強さは前傾と肩で)
+  berserker: { waistPitch: 0.10, knee: 0.12, bodyY: -0.03 },
 };
 
 export function jobPostureBias(jobKey){
@@ -218,11 +219,31 @@ export function jobPostureBias(jobKey){
   return b ? b : { waistPitch: 0, knee: 0, bodyY: 0 };
 }
 
+/* CHARACTER-MOTION-REBUILD-002: 恒久バイアスのうち、探索(戦闘態勢の外)でも残す割合。
+   バーサーカーは「常に敵へ飛びかかりそう」な前傾(肩・上体)は探索でも半分ほど残し、
+   膝の曲がりと全身の沈みはほぼ外す ―― 常時の屈膝は力強さではなく鈍重さに見えた(計測: 探索の待機で
+   骨盤の高さ / 脚の長さ 0.94・膝 20°。他の職は 0.98・4°)。構えに入る(relaxCombatBlend → 1)と全部戻る。
+   表に無い職・キーは 1(今までどおり常に全部) */
+export const JOB_POSTURE_RELAX_KEEP = {
+  berserker: { waistPitch: 0.5, knee: 0.1, bodyY: 0.1 },
+};
+
+/** 恒久バイアスを、戦闘態勢の度合い combatW(0 = 探索 … 1 = 構え。relaxCombatBlend)で弱めた値 */
+export function jobPostureBiasAt(jobKey, combatW){
+  const b = jobPostureBias(jobKey);
+  const keep = JOB_POSTURE_RELAX_KEEP[jobKey];
+  if(!keep) return b;
+  const w = Math.max(0, Math.min(1, Number.isFinite(combatW) ? combatW : 1));
+  const k = ch => (keep[ch] ?? 1) + (1 - (keep[ch] ?? 1)) * w;
+  return { waistPitch: b.waistPitch * k('waistPitch'), knee: b.knee * k('knee'), bodyY: b.bodyY * k('bodyY') };
+}
+
 /* 構えのターゲットへ恒久バイアスを載せる。バイアスを持たない職では
    渡されたものをそのまま返す(新しいオブジェクトも作らない)。 */
-export function withJobPostureBias(target, jobKey){
-  const b = JOB_POSTURE_BIAS[jobKey];
-  if(!b || !target) return target;
+export function withJobPostureBias(target, jobKey, combatW = 1){
+  if(!JOB_POSTURE_BIAS[jobKey] || !target) return target;
+  // combatW < 1(探索)では JOB_POSTURE_RELAX_KEEP の割合だけ載せる(CHARACTER-MOTION-REBUILD-002)
+  const b = jobPostureBiasAt(jobKey, combatW);
   const out = Object.assign({}, target);
   if(b.waistPitch && Array.isArray(out.waist)){
     out.waist = [out.waist[0] + b.waistPitch, out.waist[1], out.waist[2]];

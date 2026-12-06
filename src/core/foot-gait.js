@@ -111,16 +111,18 @@ export const GAIT_PROFILES = Object.freeze({
                  両肩を同じ向きに小さく振る(両手の間隔を保つ。柄から手が離れない)
      waistYaw    胴の回旋(rad、脚と逆へ)。両手持ちは腕の代わりに胴で連動させる
      postureRelief 上位職の恒久の前傾・沈み(JOB_POSTURE_BIAS)を移動中に弱める割合(バーサーカーの常時屈膝を避ける)
+     runLean     走る間に足す胴の前傾(rad、CHARACTER-MOTION-REBUILD-002)。構えの胴は立っている角度なので、そのまま走ると
+                 上体がわずかに後ろへ反って見えた(計測: 骨盤 → 頭の線が −2〜−3°。探索の走りは +1°)。剣士は構え自体が前傾
    武器を持つ手は小さく、空いた手は大きく(弓師は弓の左手を小さく)。盗賊は null = 今のまま */
 export const COMBAT_RUN = Object.freeze({
-  warrior:      Object.freeze({ dropRelief: 1, armL: 0.07, armR: 0.07, sameSign: true,  waistYaw: 0.13, postureRelief: 0 }),
-  battleKnight: Object.freeze({ dropRelief: 1, armL: 0.06, armR: 0.06, sameSign: true,  waistYaw: 0.11, postureRelief: 0 }),
+  warrior:      Object.freeze({ dropRelief: 1, armL: 0.07, armR: 0.07, sameSign: true,  waistYaw: 0.13, postureRelief: 0, runLean: 0.03 }),
+  battleKnight: Object.freeze({ dropRelief: 1, armL: 0.06, armR: 0.06, sameSign: true,  waistYaw: 0.11, postureRelief: 0, runLean: 0.06 }),
   rogue:        null,
-  berserker:    Object.freeze({ dropRelief: 1, armL: 0.34, armR: 0.24, sameSign: false, waistYaw: 0.12, postureRelief: 0.65 }),
-  mage:         Object.freeze({ dropRelief: 1, armL: 0.42, armR: 0.18, sameSign: false, waistYaw: 0.10, postureRelief: 0 }),
-  archmage:     Object.freeze({ dropRelief: 1, armL: 0.30, armR: 0.14, sameSign: false, waistYaw: 0.07, postureRelief: 0 }),
-  archer:       Object.freeze({ dropRelief: 1, armL: 0.14, armR: 0.38, sameSign: false, waistYaw: 0.08, postureRelief: 0 }),
-  hawkEye:      Object.freeze({ dropRelief: 1, armL: 0.11, armR: 0.30, sameSign: false, waistYaw: 0.06, postureRelief: 0 }),
+  berserker:    Object.freeze({ dropRelief: 1, armL: 0.34, armR: 0.24, sameSign: false, waistYaw: 0.12, postureRelief: 0.35 }),   // 0.65 → 0.35: 膝のバイアスを小さくした分、走る間も肩・上体の前傾を残す(CHARACTER-MOTION-REBUILD-002)
+  mage:         Object.freeze({ dropRelief: 1, armL: 0.42, armR: 0.18, sameSign: false, waistYaw: 0.10, postureRelief: 0, runLean: 0.07 }),
+  archmage:     Object.freeze({ dropRelief: 1, armL: 0.30, armR: 0.14, sameSign: false, waistYaw: 0.07, postureRelief: 0, runLean: 0.06 }),
+  archer:       Object.freeze({ dropRelief: 1, armL: 0.14, armR: 0.38, sameSign: false, waistYaw: 0.08, postureRelief: 0, runLean: 0.08 }),
+  hawkEye:      Object.freeze({ dropRelief: 1, armL: 0.11, armR: 0.30, sameSign: false, waistYaw: 0.06, postureRelief: 0, runLean: 0.07 }),
 });
 
 export function combatRunFor(classKey, job){
@@ -139,7 +141,7 @@ export function applyCombatRun(pose, cr, moveK, w, s, pitchBias = 0){
   if(Array.isArray(out.shR)) out.shR = [out.shR[0] + (cr.sameSign ? -1 : 1) * s * cr.armR * k, out.shR[1], out.shR[2]];
   // 上位職の恒久の前傾(構えのターゲットに載っている分)を移動中は postureRelief だけ外す
   const lean = (pitchBias || 0) * (cr.postureRelief || 0) * Math.min(1, moveK);
-  if(Array.isArray(out.waist)) out.waist = [out.waist[0] - lean, out.waist[1] + s * cr.waistYaw * k, out.waist[2]];
+  if(Array.isArray(out.waist)) out.waist = [out.waist[0] - lean + (cr.runLean || 0) * k, out.waist[1] + s * cr.waistYaw * k, out.waist[2]];
   return out;
 }
 

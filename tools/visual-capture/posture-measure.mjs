@@ -30,7 +30,7 @@ const OUT = process.argv[2] || 'posture-out';
 const ALL = ['warrior', 'battleKnight', 'rogue', 'berserker', 'mage', 'archmage', 'archer', 'hawkEye'];
 const BASE_OF = { battleKnight: 'warrior', berserker: 'rogue', archmage: 'mage', hawkEye: 'archer' };
 const LIST = (process.argv[3] && !process.argv[3].startsWith('--') ? process.argv[3].split(',') : ALL);
-const FRAMES = process.argv.includes('--frames');
+const FRAMES = process.argv.includes('--frames') ? +(process.env.VC_EVERY || 3) : 0;   // 連続した画を何フレームごとに保存するか
 const URL = process.env.VC_BASE || 'http://localhost:5173/';
 fs.mkdirSync(OUT, { recursive: true });
 const W = 844, H = 390;
@@ -80,7 +80,7 @@ for (const job of LIST) {
       const dx = aL.x - aR.x, dz = aL.z - aR.z;
       return { tag, pelvisRatio: (py - gy) / legLen, kL: deg(Math.abs(P.kneeL.rotation.x)), kR: deg(Math.abs(P.kneeR.rotation.x)),
         hipL: deg(-P.legL.rotation.x), hipR: deg(-P.legR.rotation.x), trunk: deg(Math.atan2(fwd, ty)),
-        stanceW: Math.abs(dx * sx + dz * sz), stanceL: Math.abs(dx * fx + dz * fz), headY: hd.y - gy, chestY: ch.y - gy,
+        stanceW: Math.abs(dx * sx + dz * sz), stanceL: Math.abs(dx * fx + dz * fz), headY: hd.y - gy, chestY: ch.y - gy, rootY: g.player.position.y - gy,
         speed: 0, cst: g.state.combatStanceT || 0, swing: !!g.state.swinging, dodge: !!g.state.dodging };
     };
     window.__shot = (views) => {
@@ -104,7 +104,7 @@ for (const job of LIST) {
         q.splice(0).forEach(cb => cb(t));
         const s = window.__sample(tag); s.speed = Math.hypot(g.state.pos.x - p0x, g.state.pos.z - p0z) * 60;
         window.__log.push(s);
-        if (FR && (window.__n++ % 2 === 0)) {
+        if (FR && (window.__n++ % FR === 0)) {
           const a = g.renderer.domElement.toDataURL('image/jpeg', 0.8);
           const p = g.player.position, f = g.state.facing, gy = g.state.pos.y;
           cam.position.set(p.x + Math.cos(f) * 7.2, gy + 1.35, p.z - Math.sin(f) * 7.2); cam.lookAt(p.x, gy + 1.12, p.z);
@@ -153,7 +153,7 @@ for (const job of LIST) {
     const arr = /Idle|Run|Walk/.test(tag) ? arr0.slice(Math.floor(arr0.length * 0.4)) : arr0;
     const knees = arr.flatMap(s => [s.kL, s.kR]);
     out[tag] = { n: arr.length, pelvisRatio: +avg(arr, 'pelvisRatio').toFixed(3), knee: +(knees.reduce((a, b) => a + b, 0) / knees.length).toFixed(1),
-      kneeMin: +Math.min(...knees).toFixed(1), hip: +((avg(arr, 'hipL') + avg(arr, 'hipR')) / 2).toFixed(1), trunk: +avg(arr, 'trunk').toFixed(1),
+      kneeMin: +Math.min(...knees).toFixed(1), kneeL: +avg(arr, 'kL').toFixed(1), kneeR: +avg(arr, 'kR').toFixed(1), rootY: +avg(arr, 'rootY').toFixed(3), hip: +((avg(arr, 'hipL') + avg(arr, 'hipR')) / 2).toFixed(1), trunk: +avg(arr, 'trunk').toFixed(1),
       stanceW: +avg(arr, 'stanceW').toFixed(3), stanceL: +avg(arr, 'stanceL').toFixed(3), headY: +avg(arr, 'headY').toFixed(3), chestY: +avg(arr, 'chestY').toFixed(3),
       speed: +avg(arr, 'speed').toFixed(2) };
   }

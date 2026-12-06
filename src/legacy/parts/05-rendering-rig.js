@@ -3022,7 +3022,8 @@
   const STANCE = {
     warrior: {            // greatsword shouldered, blade slung back over the right
       // CHARACTER-POSE-001 再設計(体全体): 上体を前へ丸め(x 0.03 → 0.18、参照の重量武器の構えの前傾)、大剣の重さを腰で受ける
-      waist:[0.18,-0.14,0.02],
+      // CHARACTER-MOTION-REBUILD-002: 前傾を 0.18 → 0.12(胸を起こし、大剣を肩・胴・腰で支える堂々とした構え。重さは腰の前の低い刃で見せる)
+      waist:[0.12,-0.14,0.02],
       // Phase 10 Priority 1-A: 両手持ち構えでUpper Arm(円柱)がTorsoの
       // シルエットへ深く重なって見える問題(実機QAで確認)への対処。
       // grip:'BOTH'自体・武器のサイズ/Geometry・Torso幅は変更しない。
@@ -3053,7 +3054,9 @@
       wep:[0.601,-0.300,0.741,0.189,0.954,0.233],
       // 再設計: 左足を前・右足を後ろへ開き(前後差)、両脚を外へ(hipLz / hipRz = 股関節の開き)、
       // 腰を落とす(drop。足は接地 IK で地面に着いたまま膝が曲がる)。低く安定した構え
-      hipL:-0.16, hipR:0.16, kneeL:0.22, kneeR:0.30, hipLz:-0.12, hipRz:0.12, drop:0.07,
+      // CHARACTER-MOTION-REBUILD-002: 膝 0.22 / 0.30 → 0.12 / 0.17、腰の落とし 0.07 → 0.03。盗賊と同じ高さの中腰(骨盤 / 脚 0.93)に
+      // 見えていたのを、足幅と前後差で安定させた中〜やや高めの重心へ。踏み込み・攻撃のキーフレームの沈み(drop)は今のまま
+      hipL:-0.16, hipR:0.16, kneeL:0.12, kneeR:0.17, hipLz:-0.12, hipRz:0.12, drop:0.03,
       grip:'BOTH', armSwing:0.22, tip:1.55
     },
     rogue: {              // low knife guard, point forward, off hand raised
@@ -3087,7 +3090,8 @@
       // canted down and out; aimWorld keeps the shot line running down the
       // facing no matter how far the torso is turned under it
       wep:[0.340,0.940,0.000, 0.000,0.000,-1.000],
-      hipL:0.06, hipR:-0.12, kneeL:0.10, kneeR:0.08,
+      // CHARACTER-MOTION-REBUILD-002: 膝 0.10 / 0.08 → 0.07 / 0.05(射撃の構えは脚で溜めず、骨盤・肩の向きで作る)
+      hipL:0.06, hipR:-0.12, kneeL:0.07, kneeR:0.05,
       grip:'L', aimWorld:true, armSwing:0.65, tip:0.34, draw:0.0, trail:false
     }
   };
@@ -3101,7 +3105,8 @@
     warrior: { shL:[-0.34, 0.12, 0.56], elL:-1.82, shR:[ 0.22,-0.06,-0.14], elR:-2.16,
                wep:[0.340,0.740,-0.580,-0.479,0.667,0.570],
                // 再設計の体(腰・脚・腰の落とし)も上位職は従来の値
-               waist:[0.03,-0.14,0.02], hipL:0.05, hipR:-0.05, kneeL:0.07, kneeR:0.07, hipLz:0, hipRz:0, drop:0 },
+               // CHARACTER-MOTION-REBUILD-002(戦騎士): 足幅を開いて(hipLz / hipRz)支持脚で安定させ、鎧の重さを少しの前傾と沈みで
+               waist:[0.06,-0.14,0.02], hipL:0.05, hipR:-0.05, kneeL:0.07, kneeR:0.07, hipLz:-0.09, hipRz:0.09, drop:0 },
     rogue:   { shL:[-0.78, 0.10, 0.46], elL:-1.35, shR:[-0.52,-0.08,-0.34], elR:-1.00,
                wep:[0.120,0.281,0.952,-0.035,0.960,-0.278],
                waist:[0.05, 0.14, 0], hipL:0.09, hipR:-0.11, kneeL:0.14, kneeR:0.10, hipLz:0, hipRz:0, drop:0 },
