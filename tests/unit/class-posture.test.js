@@ -55,9 +55,9 @@ test('股関節の開き: 切り替わりの跳びだけを時間で消し、そ
   const stance = { hipLz: -0.12, hipRz: 0.12, kneeL: 0.1 };
   const clip = { hipLz: -0.02, hipRz: 0.02, kneeL: 0.3 };
   const m = createHipSpreadMemory();
-  // 同じ出どころが続く間は姿勢そのまま(初めのフレームは前の値 = 同じ値)
-  let s = easeHipSpreadSwitch(stance, m, 'stance', false, -0.12, 0.12, 1 / 60);
-  assert.equal(s.hipLz, -0.12);
+  // 前のフレームに誰も書いていなければ(探索・回避の後)今までどおりそのまま当てる
+  let s = easeHipSpreadSwitch(stance, m, 'stance', false, 0, 0, 1 / 60);
+  assert.equal(s, stance);
   s = easeHipSpreadSwitch(stance, m, 'stance', false, -0.12, 0.12, 1 / 60);
   assert.equal(s, stance, '跳びが無ければ同じ物を返す');
   // 構え → クリップ: 初めのフレームは構えの値のまま、あとは寄っていく
@@ -77,7 +77,7 @@ test('股関節の開き: 切り替わりの跳びだけを時間で消し、そ
   const noSpread = { kneeL: 0.2 };
   assert.equal(easeHipSpreadSwitch(noSpread, createHipSpreadMemory(), 'x', false, 0.1, -0.1, 1 / 60), noSpread);
   // fps に依らない
-  const run = (fps) => { const mm = createHipSpreadMemory(); easeHipSpreadSwitch(clip, mm, 'a', false, -0.12, 0.12, 1 / fps); let v; for (let i = 0; i < fps / 2; i++) v = easeHipSpreadSwitch(clip, mm, 'a', false, 0, 0, 1 / fps).hipLz; return v; };
+  const run = (fps) => { const mm = createHipSpreadMemory(); easeHipSpreadSwitch(stance, mm, 's', false, 0, 0, 1 / fps); easeHipSpreadSwitch(clip, mm, 'a', false, -0.12, 0.12, 1 / fps); let v; for (let i = 0; i < fps / 2; i++) v = easeHipSpreadSwitch(clip, mm, 'a', false, 0, 0, 1 / fps).hipLz; return v; };
   assert.ok(Math.abs(run(30) - run(60)) < 1e-9);
   assert.ok(HIP_SPREAD_RATE > 5 && HIP_SPREAD_RATE < 30);
 });

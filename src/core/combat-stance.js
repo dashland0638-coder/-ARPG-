@@ -373,13 +373,16 @@ export function swingGapSeconds(swingDur, atkCooldown){
    構え(剣士 −0.12・戦騎士 −0.09)は脚を外へ開くが、攻撃のクリップのキーフレームの開きは別の値で、
    構え → クリップの始め・振り終わり → 構えの 1 フレームで脚が横へ跳んでいた(Reviewer の指摘。サブ武器の槍の型の始めも同じ)。
    姿勢の出どころ(key = 構え / クリップ名)が変わった(または同じクリップが始めから再生し直した)フレームに、
-   前のフレームの開きとの差(offset)を覚え、それを rate(/s)で 0 へ減らしながら姿勢へ足す。
+   前のフレームの開きとの差(offset)を覚え(構え ↔ クリップ・クリップ ↔ クリップの間だけ。回避・探索の後は今までどおり)、それを rate(/s)で 0 へ減らしながら姿勢へ足す。
    切り替わりの後 offset が消えれば姿勢はそのまま(クリップの形・構えの値・歩きの IK は変えない) */
 export const HIP_SPREAD_RATE = 12;
 export function createHipSpreadMemory(){ return { key: null, offL: 0, offR: 0 }; }
 export function easeHipSpreadSwitch(pose, mem, key, restart, prevL, prevR, dt, rate = HIP_SPREAD_RATE){
   const has = !!pose && (pose.hipLz !== undefined || pose.hipRz !== undefined);
-  if(restart || mem.key !== key){
+  if(mem.key === null){
+    // 前のフレームは構えもクリップも股関節の開きを書かなかった(探索・回避など)。今までどおりそのまま当てる
+    mem.key = key; mem.offL = 0; mem.offR = 0;
+  } else if(restart || mem.key !== key){
     mem.key = key;
     mem.offL = has && pose.hipLz !== undefined ? (prevL || 0) - pose.hipLz : 0;
     mem.offR = has && pose.hipRz !== undefined ? (prevR || 0) - pose.hipRz : 0;
