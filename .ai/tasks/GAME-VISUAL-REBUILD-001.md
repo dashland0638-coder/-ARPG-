@@ -1,6 +1,6 @@
 # GAME-VISUAL-REBUILD-001
 
-Status: IN_REVIEW
+Status: DONE（PR #161 merged 2026-12-06、merge commit `ab577d8`）
 
 Decision: `.ai/decisions/DEC-051-game-visual-rebuild.md`（プロジェクト限定の運用オーバーライド。設計〜PR 作成まで Agent。**merge は Human Decision**）
 Design: `.ai/design/VISUAL-DIRECTION-002.md`（Cinematic Stylized Fantasy、§5 光と時間帯・§6 性能・§8 背景）、`.ai/design/GAME-VISUAL-REBUILD-001-design.md`（本 Task の統合設計）

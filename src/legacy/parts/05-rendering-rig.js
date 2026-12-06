@@ -3022,7 +3022,8 @@
   const STANCE = {
     warrior: {            // greatsword shouldered, blade slung back over the right
       // CHARACTER-POSE-001 再設計(体全体): 上体を前へ丸め(x 0.03 → 0.18、参照の重量武器の構えの前傾)、大剣の重さを腰で受ける
-      waist:[0.18,-0.14,0.02],
+      // CHARACTER-MOTION-REBUILD-002: 前傾を 0.18 → 0.12(胸を起こし、大剣を肩・胴・腰で支える堂々とした構え。重さは腰の前の低い刃で見せる)
+      waist:[0.12,-0.14,0.02],
       // Phase 10 Priority 1-A: 両手持ち構えでUpper Arm(円柱)がTorsoの
       // シルエットへ深く重なって見える問題(実機QAで確認)への対処。
       // grip:'BOTH'自体・武器のサイズ/Geometry・Torso幅は変更しない。
@@ -3053,7 +3054,9 @@
       wep:[0.601,-0.300,0.741,0.189,0.954,0.233],
       // 再設計: 左足を前・右足を後ろへ開き(前後差)、両脚を外へ(hipLz / hipRz = 股関節の開き)、
       // 腰を落とす(drop。足は接地 IK で地面に着いたまま膝が曲がる)。低く安定した構え
-      hipL:-0.16, hipR:0.16, kneeL:0.22, kneeR:0.30, hipLz:-0.12, hipRz:0.12, drop:0.07,
+      // CHARACTER-MOTION-REBUILD-002: 膝 0.22 / 0.30 → 0.12 / 0.17、腰の落とし 0.07 → 0.03。盗賊と同じ高さの中腰(骨盤 / 脚 0.93)に
+      // 見えていたのを、足幅と前後差で安定させた中〜やや高めの重心へ。踏み込み・攻撃のキーフレームの沈み(drop)は今のまま
+      hipL:-0.16, hipR:0.16, kneeL:0.12, kneeR:0.17, hipLz:-0.12, hipRz:0.12, drop:0.03,
       grip:'BOTH', armSwing:0.22, tip:1.55
     },
     rogue: {              // low knife guard, point forward, off hand raised
@@ -3087,7 +3090,8 @@
       // canted down and out; aimWorld keeps the shot line running down the
       // facing no matter how far the torso is turned under it
       wep:[0.340,0.940,0.000, 0.000,0.000,-1.000],
-      hipL:0.06, hipR:-0.12, kneeL:0.10, kneeR:0.08,
+      // CHARACTER-MOTION-REBUILD-002: 膝 0.10 / 0.08 → 0.07 / 0.05(射撃の構えは脚で溜めず、骨盤・肩の向きで作る)
+      hipL:0.06, hipR:-0.12, kneeL:0.07, kneeR:0.05,
       grip:'L', aimWorld:true, armSwing:0.65, tip:0.34, draw:0.0, trail:false
     }
   };
@@ -3101,7 +3105,8 @@
     warrior: { shL:[-0.34, 0.12, 0.56], elL:-1.82, shR:[ 0.22,-0.06,-0.14], elR:-2.16,
                wep:[0.340,0.740,-0.580,-0.479,0.667,0.570],
                // 再設計の体(腰・脚・腰の落とし)も上位職は従来の値
-               waist:[0.03,-0.14,0.02], hipL:0.05, hipR:-0.05, kneeL:0.07, kneeR:0.07, hipLz:0, hipRz:0, drop:0 },
+               // CHARACTER-MOTION-REBUILD-002(戦騎士): 足幅を開いて(hipLz / hipRz)支持脚で安定させ、鎧の重さを少しの前傾と沈みで
+               waist:[0.06,-0.14,0.02], hipL:0.05, hipR:-0.05, kneeL:0.07, kneeR:0.07, hipLz:-0.09, hipRz:0.09, drop:0 },
     rogue:   { shL:[-0.78, 0.10, 0.46], elL:-1.35, shR:[-0.52,-0.08,-0.34], elR:-1.00,
                wep:[0.120,0.281,0.952,-0.035,0.960,-0.278],
                waist:[0.05, 0.14, 0], hipL:0.09, hipR:-0.11, kneeL:0.14, kneeR:0.10, hipLz:0, hipRz:0, drop:0 },
@@ -4027,9 +4032,17 @@
   const STANCE_ARM_FRAMES = new WeakSet();
   const WEPL_TRACK_CLIPS = new WeakSet();
   const CLIPS_UPPER = {};
+  /* CHARACTER-MOTION-REBUILD-002: 戦騎士の構えの足の開き(STANCE_UPPER_ARMS.warrior の hipLz / hipRz)は上位職の構えだけ。
+     サブ武器(槍・刀)の型も CLIPS_UPPER を引くが、サブ武器は対象外なので、開きと前傾を今までの値にした複製(CLIPS_ALT)を引く */
+  const CLIPS_ALT = {};
+  const UPPER_HIP_BEFORE = { warrior: { hipLz: 0, hipRz: 0, waist: [0.03, -0.14, 0.02] } };   // 戦騎士の構えで変えた値(足の開き・前傾)の変更前
   Object.keys(STANCE_UPPER_ARMS).forEach(cls=>{
-    const st = STANCE[cls], old = STANCE_UPPER_ARMS[cls], lib = CLIPS[cls];
-    if(!lib) return;
+    CLIPS_UPPER[cls] = buildUpperClips(cls, STANCE_UPPER_ARMS[cls]);
+    if(UPPER_HIP_BEFORE[cls]) CLIPS_ALT[cls] = buildUpperClips(cls, Object.assign({}, STANCE_UPPER_ARMS[cls], UPPER_HIP_BEFORE[cls]));
+  });
+  function buildUpperClips(cls, old){
+    const st = STANCE[cls], lib = CLIPS[cls];
+    if(!lib) return undefined;
     const up = { dur: lib.dur };
     const seen = new Map();   // 別名(basic3 = spin 等)は同じ複製を共有する
     Object.keys(lib).forEach(name=>{
@@ -4051,8 +4064,8 @@
       seen.set(frames, copy);
       up[name] = copy;
     });
-    CLIPS_UPPER[cls] = up;
-  });
+    return up;
+  }
   /* 再設計(剣士の下段構え): 構え → 袈裟斬りの溜め(肩の上)は、下段からだと大剣を大きく持ち上げる。
      重い剣を持ち上げて溜めの頂点で止まる形にするため、基本職の basic の最初の区間の緩急を
      'slow'(終わりが最も速い)から 'smooth'(始めと終わりがゆっくり)へ替える。区間の時間・キーフレームは
@@ -4548,12 +4561,33 @@
     }
   }
 
+  /* CHARACTER-MOTION-REBUILD-002: 股関節の開きの切り替わりの跳びを消す(core/combat-stance.js easeHipSpreadSwitch)。
+     起点は前のフレームに構え・クリップが書いた値。どちらも書かなかったフレームの次は、リグの値 */
+  const hipSpreadPrev = [0, 0];
+  const hipSpreadMem = createHipSpreadMemory();
+  let hipSpreadWrote = false, hipSwingTPrev = -1;
+  function easeHipSpread(pose, dt, key, restart){
+    const out = easeHipSpreadSwitch(pose, hipSpreadMem, key, restart, hipSpreadPrev[0], hipSpreadPrev[1], dt);
+    if(out && out.hipLz !== undefined) hipSpreadPrev[0] = out.hipLz;
+    if(out && out.hipRz !== undefined) hipSpreadPrev[1] = out.hipRz;
+    hipSpreadWrote = true;
+    return out;
+  }
+
   /* Runs after locomotion, so an attack always wins over the walk cycle. */
   function applyCombatPose(dt, moving){
+    if(!hipSpreadWrote){
+      const Pm = playerMixerParts;
+      hipSpreadPrev[0] = Pm.legL ? Pm.legL.rotation.z : 0;
+      hipSpreadPrev[1] = Pm.legR ? Pm.legR.rotation.z : 0;
+      hipSpreadMem.key = null;
+    }
+    hipSpreadWrote = false;
+    if(!state.swinging) hipSwingTPrev = -1;
     const rk = rigKeyOf(state.classDef);
     // 上位職とサブ武器は P3R の前の構えのクリップ(CLIPS_UPPER)。時間(dur)は同じものを共有する。
     // サブ武器(槍・刀)の型も最初と最後が基本職の構えを写しているが、サブ武器は P3 の対象外(D3)なので P3R の前のまま
-    const lib = ((state.job || state.usingAltWeapon) && CLIPS_UPPER[rk]) || CLIPS[rk];
+    const lib = (state.usingAltWeapon && CLIPS_ALT[rk]) || ((state.job || state.usingAltWeapon) && CLIPS_UPPER[rk]) || CLIPS[rk];
     if(!lib) return;
     /* 弓の aimWorld 補正のウェイト。このフレームの aimWeapon() 呼び出しは
        ここから updateGrip() までの間に全部起きるので、先頭で1回入れれば
@@ -4596,6 +4630,10 @@
       // 鷹の目の構え差し替え(上のコメント参照)。basic系のみ、コンボ段の
       // 偶奇で毎回わずかに構えを変える
       if(state.job==='hawkEye' && isBasicCombo) pose = hawkEyeStanceVariant(pose, state.comboStage || 1);
+      // CHARACTER-MOTION-REBUILD-002: クリップの始めで股関節の開きが跳ばない(構えの開きから時間で寄せる)
+      const swingRestart = hipSwingTPrev >= 0 && state.swingT < hipSwingTPrev;
+      hipSwingTPrev = state.swingT;
+      pose = easeHipSpread(pose, dt, 'clip:' + state.moveClip, swingRestart);
       applyPose(pose);
     } else if(state.ultAiming && (lib.ultHold || lib.hold)){
       const r = Math.min(1, state.ultAimT / 0.35);   // the aim ramps in, then holds
@@ -4606,7 +4644,7 @@
       const r = state.skillChargeT / Math.max(0.001, state.skillChargeMax);
       applyPose(sampleClip(lib.hold, Math.min(1, r)));
     } else if((state.combatStanceT||0) > 0){
-      applyCombatIdlePose();
+      applyCombatIdlePose(dt);
       applyRelaxedIdlePose();   // 構えを解いていく途中だけ効く(下記)
     } else {
       if(state.classDef.key === 'archer') setBowDraw(STANCE.archer.draw);
@@ -4638,7 +4676,7 @@
      - 歩行位相(strideT)をそのまま揺れの位相に使う。新しいタイマーを
        増やすと歩行・呼吸・構えが別々の周期で動いて気持ち悪くなる
   ========================================================= */
-  function applyCombatIdlePose(){
+  function applyCombatIdlePose(dt){
     const P = playerMixerParts;
     if(!P.waist || !P.armL || !P.armR || !P.elbowL || !P.elbowR) return;
     /* 回避中と滞空中は手を出さない。どちらも updateLocomotion が全身の
@@ -4689,11 +4727,12 @@
 
     /* CHARACTER-MOTION-REBUILD-001: 戦闘態勢のまま走る間は、構えの腰の落としを外し、腕・胴に歩行の振りを足す
        (core/foot-gait.js COMBAT_RUN。盗賊は null = 今のまま)。止まれば gaitMoveK が 0 へ戻り、構えは今までどおり */
-    const pose = applyCombatRun(blendPose(cur, built.target, w), combatRunFor(state.classDef.key, state.job), gaitMoveK, w, Math.sin(strideT), jobPostureBias(state.job).waistPitch);
+    const pose = applyCombatRun(blendPose(cur, built.target, w), combatRunFor(state.classDef.key, state.job), gaitMoveK, w, Math.sin(strideT), jobPostureBiasAt(state.job, relaxCombatBlend).waistPitch * w);   // 外す前傾は、今載っている分(構えの重み × 構えの度合い)だけ(CHARACTER-MOTION-REBUILD-002)
     // 腰の横移動(重心)は applyPose が扱わないチャンネル。ここでは
     // 目標値を置くだけで、実際に動かすのは updateLocomotion の lerp
     combatIdleWaistTarget = built.idle.waistShift;
-    applyPose(pose);
+    // CHARACTER-MOTION-REBUILD-002: 振り終わりに構えへ戻る 1 フレームで股関節の開きが跳ばない
+    applyPose(easeHipSpread(pose, dt, 'stance', false));
     /* 被弾の仰け反り(state.playerHitReactT)は updateLocomotion が
        waist.rotation.x へ加算しており、cur 経由で (1-w) 倍だけ残る。
        殴られた瞬間はちょうど戦闘態勢が満タン(w=1)に更新されるので、

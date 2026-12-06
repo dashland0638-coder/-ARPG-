@@ -119,8 +119,9 @@ export function buildRelaxedIdleTarget(stance, profile, phase, weight, jobKey){
      この関数は姿勢を絶対値で当てるので、載せないと歩行側が書いた分を
      消してしまう ―― Combat Idle で実際に起きた事故と同じ理屈。
      これは「戦闘の構え」ではなくそのキャラクターの常時のシルエットなので、
-     非戦闘でも維持するのが正しい。 */
-  return { target: withJobPostureBias(out, jobKey), idle };
+     非戦闘でも維持する。ただし探索で残すのは JOB_POSTURE_RELAX_KEEP の割合だけ
+     (CHARACTER-MOTION-REBUILD-002: バーサーカーは前傾を半分残し、膝の曲げ・沈みはほぼ外す = 自然に立つ) */
+  return { target: withJobPostureBias(out, jobKey, 0), idle };
 }
 
 /* Relaxed ↔ Combat のクロスフェード速度(1/秒、指数追従)。
