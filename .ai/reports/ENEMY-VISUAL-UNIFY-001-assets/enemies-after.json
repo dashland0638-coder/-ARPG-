@@ -10,7 +10,7 @@
     "mats": 7,
     "foeVisual": {
      "boxes": 0,
-     "rounds": 21,
+     "rounds": 9,
      "mats": 4
     }
    }
@@ -25,11 +25,11 @@
     "kind": "boss_201c2c",
     "boss": true,
     "meshes": 109,
-    "tris": 11122,
+    "tris": 10866,
     "mats": 12,
     "foeVisual": {
-     "boxes": 16,
-     "rounds": 47,
+     "boxes": 4,
+     "rounds": 20,
      "mats": 5
     }
    },
@@ -42,7 +42,7 @@
     "mats": 11,
     "foeVisual": {
      "boxes": 7,
-     "rounds": 30,
+     "rounds": 18,
      "mats": 6
     }
    },
@@ -55,7 +55,7 @@
     "mats": 11,
     "foeVisual": {
      "boxes": 5,
-     "rounds": 27,
+     "rounds": 15,
      "mats": 5
     }
    },
@@ -68,12 +68,12 @@
     "mats": 8,
     "foeVisual": {
      "boxes": 4,
-     "rounds": 29,
+     "rounds": 17,
      "mats": 3
     }
    }
   ],
-  "calls": 323,
+  "calls": 233,
   "errors": []
  },
  "mansion-bossante": {
@@ -83,11 +83,11 @@
     "kind": "boss_201c2c",
     "boss": true,
     "meshes": 109,
-    "tris": 11122,
+    "tris": 10866,
     "mats": 12,
     "foeVisual": {
-     "boxes": 16,
-     "rounds": 47,
+     "boxes": 4,
+     "rounds": 20,
      "mats": 5
     }
    },
@@ -100,7 +100,7 @@
     "mats": 8,
     "foeVisual": {
      "boxes": 4,
-     "rounds": 29,
+     "rounds": 17,
      "mats": 3
     }
    },
@@ -113,7 +113,7 @@
     "mats": 13,
     "foeVisual": {
      "boxes": 11,
-     "rounds": 31,
+     "rounds": 19,
      "mats": 7
     }
    },
@@ -126,12 +126,12 @@
     "mats": 11,
     "foeVisual": {
      "boxes": 5,
-     "rounds": 27,
+     "rounds": 15,
      "mats": 5
     }
    }
   ],
-  "calls": 209,
+  "calls": 206,
   "errors": []
  },
  "duskvillage-plaza": {
@@ -141,10 +141,10 @@
     "kind": "boss_a39278",
     "boss": true,
     "meshes": 58,
-    "tris": 7198,
+    "tris": 7134,
     "mats": 15,
     "foeVisual": {
-     "boxes": 3,
+     "boxes": 1,
      "rounds": 2,
      "mats": 6
     }
@@ -158,7 +158,7 @@
     "mats": 10,
     "foeVisual": {
      "boxes": 3,
-     "rounds": 25,
+     "rounds": 9,
      "mats": 6
     }
    },
@@ -171,7 +171,7 @@
     "mats": 8,
     "foeVisual": {
      "boxes": 0,
-     "rounds": 29,
+     "rounds": 13,
      "mats": 4
     }
    },
@@ -184,12 +184,12 @@
     "mats": 10,
     "foeVisual": {
      "boxes": 3,
-     "rounds": 26,
+     "rounds": 10,
      "mats": 6
     }
    }
   ],
-  "calls": 317,
+  "calls": 368,
   "errors": []
  },
  "duskvillage-sluice": {
@@ -199,10 +199,10 @@
     "kind": "boss_a39278",
     "boss": true,
     "meshes": 58,
-    "tris": 7198,
+    "tris": 7134,
     "mats": 15,
     "foeVisual": {
-     "boxes": 3,
+     "boxes": 1,
      "rounds": 2,
      "mats": 6
     }
@@ -216,7 +216,7 @@
     "mats": 12,
     "foeVisual": {
      "boxes": 6,
-     "rounds": 21,
+     "rounds": 7,
      "mats": 6
     }
    },
@@ -229,7 +229,7 @@
     "mats": 10,
     "foeVisual": {
      "boxes": 3,
-     "rounds": 25,
+     "rounds": 9,
      "mats": 6
     }
    },
@@ -242,7 +242,7 @@
     "mats": 8,
     "foeVisual": {
      "boxes": 0,
-     "rounds": 29,
+     "rounds": 13,
      "mats": 4
     }
    }
@@ -257,10 +257,10 @@
     "kind": "boss_a39278",
     "boss": true,
     "meshes": 58,
-    "tris": 7198,
+    "tris": 7134,
     "mats": 15,
     "foeVisual": {
-     "boxes": 3,
+     "boxes": 1,
      "rounds": 2,
      "mats": 6
     }
@@ -274,7 +274,7 @@
     "mats": 12,
     "foeVisual": {
      "boxes": 6,
-     "rounds": 21,
+     "rounds": 7,
      "mats": 6
     }
    },
@@ -287,7 +287,7 @@
     "mats": 10,
     "foeVisual": {
      "boxes": 3,
-     "rounds": 25,
+     "rounds": 9,
      "mats": 6
     }
    },
@@ -300,12 +300,12 @@
     "mats": 8,
     "foeVisual": {
      "boxes": 0,
-     "rounds": 29,
+     "rounds": 13,
      "mats": 4
     }
    }
   ],
-  "calls": 291,
+  "calls": 289,
   "errors": []
  },
  "ghostship-mess": {
@@ -315,16 +315,16 @@
     "kind": "boss_3a5568",
     "boss": true,
     "meshes": 117,
-    "tris": 7622,
+    "tris": 7046,
     "mats": 17,
     "foeVisual": {
-     "boxes": 46,
-     "rounds": 28,
+     "boxes": 19,
+     "rounds": 10,
      "mats": 7
     }
    }
   ],
-  "calls": 323,
+  "calls": 440,
   "errors": []
  },
  "ghostship-bosshold": {
@@ -334,11 +334,11 @@
     "kind": "boss_3a5568",
     "boss": true,
     "meshes": 117,
-    "tris": 7622,
+    "tris": 7046,
     "mats": 17,
     "foeVisual": {
-     "boxes": 46,
-     "rounds": 28,
+     "boxes": 19,
+     "rounds": 10,
      "mats": 7
     }
    }
@@ -353,11 +353,11 @@
     "kind": "boss_6a5a3a",
     "boss": true,
     "meshes": 156,
-    "tris": 10560,
+    "tris": 9536,
     "mats": 9,
     "foeVisual": {
-     "boxes": 64,
-     "rounds": 14,
+     "boxes": 16,
+     "rounds": 5,
      "mats": 4
     }
    },
@@ -370,7 +370,7 @@
     "mats": 7,
     "foeVisual": {
      "boxes": 0,
-     "rounds": 26,
+     "rounds": 10,
      "mats": 1
     }
    },
@@ -379,11 +379,11 @@
     "kind": "foe_2e3442",
     "boss": false,
     "meshes": 63,
-    "tris": 5060,
+    "tris": 4964,
     "mats": 10,
     "foeVisual": {
-     "boxes": 15,
-     "rounds": 20,
+     "boxes": 9,
+     "rounds": 8,
      "mats": 6
     }
    },
@@ -392,16 +392,16 @@
     "kind": "foe_3a3630",
     "boss": false,
     "meshes": 60,
-    "tris": 4500,
+    "tris": 4404,
     "mats": 10,
     "foeVisual": {
-     "boxes": 15,
-     "rounds": 20,
+     "boxes": 9,
+     "rounds": 8,
      "mats": 6
     }
    }
   ],
-  "calls": 303,
+  "calls": 300,
   "errors": []
  },
  "clocktower-f3shaft": {
@@ -411,11 +411,11 @@
     "kind": "boss_6a5a3a",
     "boss": true,
     "meshes": 156,
-    "tris": 10560,
+    "tris": 9536,
     "mats": 9,
     "foeVisual": {
-     "boxes": 64,
-     "rounds": 14,
+     "boxes": 16,
+     "rounds": 5,
      "mats": 4
     }
    },
@@ -424,11 +424,11 @@
     "kind": "foe_2e2a2a",
     "boss": false,
     "meshes": 60,
-    "tris": 5054,
+    "tris": 5022,
     "mats": 11,
     "foeVisual": {
-     "boxes": 10,
-     "rounds": 26,
+     "boxes": 8,
+     "rounds": 10,
      "mats": 8
     }
    },
@@ -437,11 +437,11 @@
     "kind": "foe_3a3630",
     "boss": false,
     "meshes": 60,
-    "tris": 4656,
+    "tris": 4592,
     "mats": 10,
     "foeVisual": {
-     "boxes": 12,
-     "rounds": 20,
+     "boxes": 8,
+     "rounds": 8,
      "mats": 6
     }
    },
@@ -450,11 +450,11 @@
     "kind": "foe_2e3442",
     "boss": false,
     "meshes": 63,
-    "tris": 5060,
+    "tris": 4964,
     "mats": 10,
     "foeVisual": {
-     "boxes": 15,
-     "rounds": 20,
+     "boxes": 9,
+     "rounds": 8,
      "mats": 6
     }
    }
@@ -469,11 +469,11 @@
     "kind": "boss_6a5a3a",
     "boss": true,
     "meshes": 156,
-    "tris": 10560,
+    "tris": 9536,
     "mats": 9,
     "foeVisual": {
-     "boxes": 64,
-     "rounds": 14,
+     "boxes": 16,
+     "rounds": 5,
      "mats": 4
     }
    },
@@ -486,7 +486,7 @@
     "mats": 7,
     "foeVisual": {
      "boxes": 0,
-     "rounds": 26,
+     "rounds": 10,
      "mats": 1
     }
    },
@@ -495,11 +495,11 @@
     "kind": "foe_3a3630",
     "boss": false,
     "meshes": 60,
-    "tris": 4656,
+    "tris": 4592,
     "mats": 10,
     "foeVisual": {
-     "boxes": 12,
-     "rounds": 20,
+     "boxes": 8,
+     "rounds": 8,
      "mats": 6
     }
    },
@@ -508,16 +508,16 @@
     "kind": "foe_2e2a2a",
     "boss": false,
     "meshes": 60,
-    "tris": 5054,
+    "tris": 5022,
     "mats": 11,
     "foeVisual": {
-     "boxes": 10,
-     "rounds": 26,
+     "boxes": 8,
+     "rounds": 10,
      "mats": 8
     }
    }
   ],
-  "calls": 333,
+  "calls": 330,
   "errors": []
  },
  "road-moor": {
@@ -537,10 +537,10 @@
     "kind": "boss_c9a44a",
     "boss": true,
     "meshes": 88,
-    "tris": 3776,
+    "tris": 2432,
     "mats": 7,
     "foeVisual": {
-     "boxes": 84,
+     "boxes": 21,
      "rounds": 0,
      "mats": 2
     }
@@ -550,11 +550,11 @@
     "kind": "stone_b08a3a",
     "boss": false,
     "meshes": 42,
-    "tris": 3612,
+    "tris": 3580,
     "mats": 8,
     "foeVisual": {
-     "boxes": 6,
-     "rounds": 22,
+     "boxes": 4,
+     "rounds": 10,
      "mats": 4
     }
    },
@@ -563,11 +563,11 @@
     "kind": "stone_c9a44a",
     "boss": false,
     "meshes": 43,
-    "tris": 2904,
+    "tris": 2872,
     "mats": 7,
     "foeVisual": {
-     "boxes": 6,
-     "rounds": 20,
+     "boxes": 4,
+     "rounds": 8,
      "mats": 4
     }
    },
@@ -576,16 +576,16 @@
     "kind": "stone_d0a850",
     "boss": false,
     "meshes": 38,
-    "tris": 2796,
+    "tris": 2764,
     "mats": 6,
     "foeVisual": {
-     "boxes": 6,
-     "rounds": 18,
+     "boxes": 4,
+     "rounds": 6,
      "mats": 3
     }
    }
   ],
-  "calls": 247,
+  "calls": 454,
   "errors": []
  },
  "temple-bossante": {
@@ -595,10 +595,10 @@
     "kind": "boss_c9a44a",
     "boss": true,
     "meshes": 88,
-    "tris": 3776,
+    "tris": 2432,
     "mats": 7,
     "foeVisual": {
-     "boxes": 84,
+     "boxes": 21,
      "rounds": 0,
      "mats": 2
     }
@@ -608,11 +608,11 @@
     "kind": "stone_c9a44a",
     "boss": false,
     "meshes": 43,
-    "tris": 2904,
+    "tris": 2872,
     "mats": 7,
     "foeVisual": {
-     "boxes": 6,
-     "rounds": 20,
+     "boxes": 4,
+     "rounds": 8,
      "mats": 4
     }
    },
@@ -621,11 +621,11 @@
     "kind": "stone_e0b860",
     "boss": false,
     "meshes": 42,
-    "tris": 3612,
+    "tris": 3580,
     "mats": 8,
     "foeVisual": {
-     "boxes": 6,
-     "rounds": 22,
+     "boxes": 4,
+     "rounds": 10,
      "mats": 4
     }
    },
@@ -634,16 +634,16 @@
     "kind": "stone_d0a850",
     "boss": false,
     "meshes": 43,
-    "tris": 2904,
+    "tris": 2872,
     "mats": 7,
     "foeVisual": {
-     "boxes": 6,
-     "rounds": 20,
+     "boxes": 4,
+     "rounds": 8,
      "mats": 4
     }
    }
   ],
-  "calls": 221,
+  "calls": 211,
   "errors": []
  },
  "waterway-start": {
@@ -657,7 +657,7 @@
     "mats": 8,
     "foeVisual": {
      "boxes": 0,
-     "rounds": 84,
+     "rounds": 21,
      "mats": 4
     }
    },
@@ -670,7 +670,7 @@
     "mats": 8,
     "foeVisual": {
      "boxes": 0,
-     "rounds": 23,
+     "rounds": 11,
      "mats": 5
     }
    },
@@ -683,7 +683,7 @@
     "mats": 7,
     "foeVisual": {
      "boxes": 0,
-     "rounds": 21,
+     "rounds": 9,
      "mats": 4
     }
    },
@@ -696,12 +696,12 @@
     "mats": 9,
     "foeVisual": {
      "boxes": 0,
-     "rounds": 25,
+     "rounds": 13,
      "mats": 6
     }
    }
   ],
-  "calls": 209,
+  "calls": 205,
   "errors": []
  },
  "waterway-bossdoor": {
@@ -715,7 +715,7 @@
     "mats": 8,
     "foeVisual": {
      "boxes": 0,
-     "rounds": 84,
+     "rounds": 21,
      "mats": 4
     }
    },
@@ -728,7 +728,7 @@
     "mats": 9,
     "foeVisual": {
      "boxes": 0,
-     "rounds": 25,
+     "rounds": 13,
      "mats": 6
     }
    },
@@ -741,7 +741,7 @@
     "mats": 8,
     "foeVisual": {
      "boxes": 0,
-     "rounds": 23,
+     "rounds": 11,
      "mats": 5
     }
    },
@@ -754,7 +754,7 @@
     "mats": 8,
     "foeVisual": {
      "boxes": 0,
-     "rounds": 23,
+     "rounds": 11,
      "mats": 5
     }
    }
@@ -773,7 +773,7 @@
     "mats": 8,
     "foeVisual": {
      "boxes": 0,
-     "rounds": 152,
+     "rounds": 38,
      "mats": 4
     }
    },
@@ -786,7 +786,7 @@
     "mats": 8,
     "foeVisual": {
      "boxes": 0,
-     "rounds": 21,
+     "rounds": 9,
      "mats": 5
     }
    },
@@ -799,7 +799,7 @@
     "mats": 9,
     "foeVisual": {
      "boxes": 0,
-     "rounds": 23,
+     "rounds": 11,
      "mats": 5
     }
    },
@@ -812,12 +812,12 @@
     "mats": 7,
     "foeVisual": {
      "boxes": 0,
-     "rounds": 19,
+     "rounds": 7,
      "mats": 4
     }
    }
   ],
-  "calls": 218,
+  "calls": 222,
   "errors": []
  },
  "conservatory-bossdoor": {
@@ -831,7 +831,7 @@
     "mats": 8,
     "foeVisual": {
      "boxes": 0,
-     "rounds": 152,
+     "rounds": 38,
      "mats": 4
     }
    },
@@ -844,7 +844,7 @@
     "mats": 8,
     "foeVisual": {
      "boxes": 0,
-     "rounds": 21,
+     "rounds": 9,
      "mats": 5
     }
    },
@@ -857,7 +857,7 @@
     "mats": 8,
     "foeVisual": {
      "boxes": 0,
-     "rounds": 21,
+     "rounds": 9,
      "mats": 5
     }
    },
@@ -870,12 +870,12 @@
     "mats": 9,
     "foeVisual": {
      "boxes": 0,
-     "rounds": 23,
+     "rounds": 11,
      "mats": 5
     }
    }
   ],
-  "calls": 257,
+  "calls": 251,
   "errors": []
  }
 }
