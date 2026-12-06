@@ -155,3 +155,17 @@ test('輪郭線の殻: 6 つの面は本体の面と同じ(内側に縮めた面
   for (let i = 0; i < P.length; i++) assert.equal(P[i], Q[i]);
   assert.equal(chamferShellGeometry(0.01, 1, 1), null);
 });
+
+test('面取りした箱の UV: 面取りの幅 0 なら BoxGeometry と同じ(頂点・法線・UV の組が全部一致)', () => {
+  const { position: P, normal: N, uv: U } = chamferBoxArrays(0.4, 0.5, 0.6, 0);
+  const b = new THREE.BoxGeometry(0.4, 0.5, 0.6).toNonIndexed();
+  const bp = b.attributes.position, bn = b.attributes.normal, bu = b.attributes.uv;
+  const key = (x, y, z, nx, ny, nz) => [x, y, z, nx, ny, nz].map(v => v.toFixed(4)).join(',');
+  const ref = new Map();
+  for (let j = 0; j < bp.count; j++) ref.set(key(bp.getX(j), bp.getY(j), bp.getZ(j), bn.getX(j), bn.getY(j), bn.getZ(j)), [bu.getX(j), bu.getY(j)]);
+  for (let i = 0; i < P.length / 3; i++) {
+    const r = ref.get(key(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], N[i * 3], N[i * 3 + 1], N[i * 3 + 2]));
+    assert.ok(r, `頂点 ${i}`);
+    assert.ok(Math.abs(r[0] - U[i * 2]) < 1e-6 && Math.abs(r[1] - U[i * 2 + 1]) < 1e-6, `頂点 ${i} uv ${U[i * 2]},${U[i * 2 + 1]} / ${r}`);
+  }
+});

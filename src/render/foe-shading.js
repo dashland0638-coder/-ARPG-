@@ -35,7 +35,7 @@ export function applyFoeVisual(group, makeVec3){
       const par = o.parent;
       if(par && par.geometry && par.geometry.userData.foeChamfer && isPlainBox(o.geometry)){
         const p = o.geometry.parameters;
-        const g = o.userData.isOutline ? chamferShellGeometry(p.width, p.height, p.depth) : par.geometry;
+        const g = o.userData.isOutline ? chamferShellGeometry(p.width, p.height, p.depth) : chamferBoxGeometry(p.width, p.height, p.depth);   // 殻の箱の大きさで(xrayGeometry で別の箱を持つ殻も崩さない。同じ大きさなら本体と同じ物)
         if(g) o.geometry = g;
       } else if(par && par.geometry && par.geometry.userData.foeSmooth && smoothRoundGeometry(o.geometry) === par.geometry){
         o.geometry = par.geometry;   // 丸い部品は法線が元から繋がっているので、殻も本体と同じ細かさに

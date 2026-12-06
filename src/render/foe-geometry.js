@@ -29,7 +29,10 @@ export function chamferBoxArrays(w, h, d, r){
     const [, j, k] = [[0, 2, 1], [1, 0, 2], [2, 0, 1]][ax];
     const s = n[ax] > 0 ? 1 : -1;
     const u = p[j] / span[j] + 0.5, v = p[k] / span[k] + 0.5;
-    return ax === 1 ? [u, s > 0 ? 1 - v : v] : [s > 0 ? 1 - u : u, v];
+    // BoxGeometry と同じ向き(±x: u は z を反転/そのまま、±y: v を反転/そのまま、±z: u は x をそのまま/反転)
+    if(ax === 1) return [u, s > 0 ? 1 - v : v];
+    if(ax === 2) return [s > 0 ? u : 1 - u, v];
+    return [s > 0 ? 1 - u : u, v];
   };
   const tri = (p0, n0, p1, n1, p2, n2) => { P.push(...p0, ...p1, ...p2); N.push(...n0, ...n1, ...n2); UV.push(...uvOf(p0, n0), ...uvOf(p1, n1), ...uvOf(p2, n2)); };
   const quad = (p0, n0, p1, n1, p2, n2, p3, n3) => { tri(p0, n0, p1, n1, p2, n2); tri(p0, n0, p2, n2, p3, n3); };
@@ -105,7 +108,7 @@ const _shellCache = new Map();
 /* 輪郭線の殻(addOutline: 法線方向に押し出して裏面を描く)用。面取りした箱の内側の 6 面だけ(三角形 12)。
    元の箱の殻は稜で法線が割れて「大きな面の縁だけに出る線」だった。面取りの細い面ごと押し出すと稜が繋がって
    全部の箱に閉じた線が出る(輪郭の付け方が変わる)ので、細い面を抜いて元と同じ割れ方にする。
-   面は面取りの幅だけ内側に縮むので、殻の角が丸めた本体の角から飛び出さない */
+   面は面取りの幅だけ内側に縮むので、殻の角が丸めた本体の角から飛び出さない(線の端は角で面取りの幅だけ短くなる) */
 export function chamferShellGeometry(w, h, d){
   const r = bevelFor(w, h, d);
   if(!(r > 0)) return null;
