@@ -4,7 +4,7 @@
    形・色・大きさ・当たり・動き・AI は変えない。透ける部品(霧・残像)・光る部品(目・予兆)・標準以外の素材は触らない。
    1 体につき 1 回だけ(group.userData.foeVisual)。素材・Geometry は共有のまま(同じ物に 2 回付けない) */
 import { attachCharacterShading, setCharacterShading } from './character-shading.js';
-import { chamferBoxGeometry, isPlainBox, smoothRoundGeometry } from './foe-geometry.js';
+import { chamferBoxGeometry, chamferShellGeometry, isPlainBox, smoothRoundGeometry } from './foe-geometry.js';
 
 export const FOE_SHADE_ROLES = Object.freeze(['foeSoft', 'foeHard']);
 
@@ -28,6 +28,20 @@ export function applyFoeVisual(group, makeVec3){
   const seen = new Set();
   group.traverse(o => {
     if(!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh) return;
+    // 輪郭線・透視の殻(addOutline / addXrayShell)は素材は今のまま。形は、本体の箱を面取りへ替えた時だけ合わせる:
+    //  輪郭線 → 面取りの細い面を抜いた殻(押し出した線が稜で割れる元の見え方のまま。2026-08-31 の指示・Out of Scope)
+    //  透視   → 本体と同じ面取りの箱(壁越しの影の形 = 本体の形)
+    if(o.userData.isOutline || o.userData.isXray || o.userData.outlineOf || o.userData.xrayOf){
+      const par = o.parent;
+      if(par && par.geometry && par.geometry.userData.foeChamfer && isPlainBox(o.geometry)){
+        const p = o.geometry.parameters;
+        const g = o.userData.isOutline ? chamferShellGeometry(p.width, p.height, p.depth) : par.geometry;
+        if(g) o.geometry = g;
+      } else if(par && par.geometry && par.geometry.userData.foeSmooth && smoothRoundGeometry(o.geometry) === par.geometry){
+        o.geometry = par.geometry;   // 丸い部品は法線が元から繋がっているので、殻も本体と同じ細かさに
+      }
+      return;
+    }
     if(isPlainBox(o.geometry) && !Array.isArray(o.material)){
       const p = o.geometry.parameters;
       const g = chamferBoxGeometry(p.width, p.height, p.depth);
@@ -36,8 +50,6 @@ export function applyFoeVisual(group, makeVec3){
       const g = smoothRoundGeometry(o.geometry);
       if(g){ o.geometry = g; out.rounds++; }
     }
-    // 輪郭線・透視の殻(addOutline / addXrayShell)は自分の素材を持つので、素材は胴などの本体だけ
-    if(o.userData.isOutline || o.userData.isXray || o.userData.outlineOf || o.userData.xrayOf) return;
     const mats = Array.isArray(o.material) ? o.material : [o.material];
     for(const m of mats){
       if(!m || seen.has(m)) continue;

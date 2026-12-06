@@ -1,7 +1,7 @@
 /* ENEMY-VISUAL-UNIFY-001: 敵・ボスの箱の部品を、同じ大きさの「角を面取りした箱」へ置き換える。
    形(幅・高さ・奥行き・中心)は変えない。角の 12 本の稜に細い面(面取り)と 8 隅の三角を足すだけ(三角形 12 → 44)。
    面取りの面の法線は隣り合う 2 つの面の法線の間を補間するので、稜に柔らかい光が乗り、箱の硬い角が丸く見える。
-   輪郭線(法線方向に押し出す殻)も角で割れない。THREE はここで import する(render の他の部品と同じ) */
+   輪郭線の殻は chamferShellGeometry(面取りの細い面を持たない 6 面だけ)にして、輪郭の見え方を元の箱と同じにする(foe-shading.js)。THREE はここで import する(render の他の部品と同じ) */
 import * as THREE from 'three';
 
 export const FOE_BEVEL = Object.freeze({
@@ -20,8 +20,18 @@ export function bevelFor(w, h, d){
 /* 面取りした箱の頂点・法線(純粋関数。非 index の三角形の並び)。r = 0 なら普通の箱と同じ 12 枚 */
 export function chamferBoxArrays(w, h, d, r){
   const a = w / 2, b = h / 2, c = d / 2;
-  const P = [], N = [];
-  const tri = (p0, n0, p1, n1, p2, n2) => { P.push(...p0, ...p1, ...p2); N.push(...n0, ...n1, ...n2); };
+  const P = [], N = [], UV = [];
+  // UV は頂点の法線の向いた面(BoxGeometry と同じく面ごと)へ投げる: 内側に縮めた面の 2 つの軸で 0..1。
+  // 稜と隅の頂点も法線の向いた面の端(0 か 1)になるので、面取りの細い面は両隣の面の端を繋ぐだけ(模様は伸びない)
+  const span = [Math.max(1e-6, w - 2 * r), Math.max(1e-6, h - 2 * r), Math.max(1e-6, d - 2 * r)];
+  const uvOf = (p, n) => {
+    const ax = n[0] !== 0 ? 0 : (n[1] !== 0 ? 1 : 2);
+    const [, j, k] = [[0, 2, 1], [1, 0, 2], [2, 0, 1]][ax];
+    const s = n[ax] > 0 ? 1 : -1;
+    const u = p[j] / span[j] + 0.5, v = p[k] / span[k] + 0.5;
+    return ax === 1 ? [u, s > 0 ? 1 - v : v] : [s > 0 ? 1 - u : u, v];
+  };
+  const tri = (p0, n0, p1, n1, p2, n2) => { P.push(...p0, ...p1, ...p2); N.push(...n0, ...n1, ...n2); UV.push(...uvOf(p0, n0), ...uvOf(p1, n1), ...uvOf(p2, n2)); };
   const quad = (p0, n0, p1, n1, p2, n2, p3, n3) => { tri(p0, n0, p1, n1, p2, n2); tri(p0, n0, p2, n2, p3, n3); };
   // 6 つの面(内側に r だけ縮めた四角)。軸 ax の向き s の面
   const axes = [[0, 1, 2], [1, 2, 0], [2, 0, 1]];
@@ -66,7 +76,7 @@ export function chamferBoxArrays(w, h, d, r){
       if(sx * sy * sz > 0) tri(px, nx, py, ny, pz, nz); else tri(px, nx, pz, nz, py, ny);
     }
   }
-  return { position: P, normal: N };
+  return { position: P, normal: N, uv: UV };
 }
 
 const _cache = new Map();
@@ -78,18 +88,40 @@ export function chamferBoxGeometry(w, h, d){
   const key = `${w.toFixed(4)}|${h.toFixed(4)}|${d.toFixed(4)}`;
   let g = _cache.get(key);
   if(g) return g;
-  const { position, normal } = chamferBoxArrays(w, h, d, r);
+  const { position, normal, uv } = chamferBoxArrays(w, h, d, r);
   g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
-  // UV は面の向きに依らない簡単な投影(敵の素材は色だけ。テクスチャを持つ素材があっても崩れない範囲)
-  const uv = [];
-  for(let i = 0; i < position.length; i += 3) uv.push(position[i] / w + 0.5, position[i + 1] / h + 0.5);
+  // UV は面ごと(ボスの石・金属のテクスチャと凹凸の地図が、6 面とも元の箱と同じ広がりで乗る)
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.computeBoundingBox();
   g.computeBoundingSphere();
   g.userData.foeChamfer = true;
   _cache.set(key, g);
+  return g;
+}
+
+const _shellCache = new Map();
+/* 輪郭線の殻(addOutline: 法線方向に押し出して裏面を描く)用。面取りした箱の内側の 6 面だけ(三角形 12)。
+   元の箱の殻は稜で法線が割れて「大きな面の縁だけに出る線」だった。面取りの細い面ごと押し出すと稜が繋がって
+   全部の箱に閉じた線が出る(輪郭の付け方が変わる)ので、細い面を抜いて元と同じ割れ方にする。
+   面は面取りの幅だけ内側に縮むので、殻の角が丸めた本体の角から飛び出さない */
+export function chamferShellGeometry(w, h, d){
+  const r = bevelFor(w, h, d);
+  if(!(r > 0)) return null;
+  const key = `${w.toFixed(4)}|${h.toFixed(4)}|${d.toFixed(4)}`;
+  let g = _shellCache.get(key);
+  if(g) return g;
+  const { position, normal, uv } = chamferBoxArrays(w, h, d, r);
+  const n = 12 * 9;   // 最初の 12 枚が 6 つの面(chamferBoxArrays の並び)
+  g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(position.slice(0, n), 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(normal.slice(0, n), 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv.slice(0, n / 9 * 6), 2));
+  g.computeBoundingBox();
+  g.computeBoundingSphere();
+  g.userData.foeChamferShell = true;
+  _shellCache.set(key, g);
   return g;
 }
 
@@ -161,8 +193,15 @@ export function smoothRoundGeometry(geo){
   return sameBounds(geo, ref) ? g : null;
 }
 
+/* 作られたままか: 外接の箱に加え、頂点の並び(同じ引数なら同じ順)も比べる。
+   偶数の分割の円錐・先細りの円柱を 180° 返した物は外接の箱が同じなので、頂点で見分ける */
 function sameBounds(geo, ref){
   if(!geo.boundingBox) geo.computeBoundingBox();
+  const pa = geo.attributes && geo.attributes.position, pb = ref.attributes.position;
+  if(!pa || pa.count !== pb.count) return false;
+  for(let i = 0; i < pa.count; i++){
+    if(Math.abs(pa.getX(i) - pb.getX(i)) > 1e-4 || Math.abs(pa.getY(i) - pb.getY(i)) > 1e-4 || Math.abs(pa.getZ(i) - pb.getZ(i)) > 1e-4) return false;
+  }
   const a = geo.boundingBox, b = ref.boundingBox, e = 1e-4;
   return Math.abs(a.min.x - b.min.x) < e && Math.abs(a.min.y - b.min.y) < e && Math.abs(a.min.z - b.min.z) < e &&
          Math.abs(a.max.x - b.max.x) < e && Math.abs(a.max.y - b.max.y) < e && Math.abs(a.max.z - b.max.z) < e;

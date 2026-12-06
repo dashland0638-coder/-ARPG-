@@ -102,3 +102,56 @@ test('丸い部品: 同じ引数は 1 つを共有し、translate / rotate さ�
   s.computeBoundingBox();
   for (const k of ['x', 'y', 'z']) assert.ok(Math.abs(gs.boundingBox.max[k] - s.boundingBox.max[k]) < 0.02, k);
 });
+
+test('面取りした箱の UV: 6 つの面それぞれで u・v とも 0..1 に広がる(ボスのテクスチャ・凹凸の地図が伸びない)', () => {
+  for (const [w, h, d] of [[2.9, 3.0, 1.9], ...SIZES]) {
+    const r = bevelFor(w, h, d);
+    const { normal: N, uv: UV } = chamferBoxArrays(w, h, d, r);
+    assert.equal(UV.length / 2, N.length / 3);
+    const faces = {};
+    for (let i = 0; i < N.length / 3; i++) {
+      const n = [N[i * 3], N[i * 3 + 1], N[i * 3 + 2]];
+      const key = n.map(x => Math.round(x)).join(',');
+      const f = faces[key] || (faces[key] = { u: [1e9, -1e9], v: [1e9, -1e9] });
+      const u = UV[i * 2], v = UV[i * 2 + 1];
+      assert.ok(u >= -1e-9 && u <= 1 + 1e-9 && v >= -1e-9 && v <= 1 + 1e-9, `${w},${h},${d} uv ${u},${v}`);
+      f.u = [Math.min(f.u[0], u), Math.max(f.u[1], u)]; f.v = [Math.min(f.v[0], v), Math.max(f.v[1], v)];
+    }
+    assert.equal(Object.keys(faces).length, 6);
+    for (const [k, f] of Object.entries(faces)) {
+      assert.ok(f.u[0] < 1e-9 && f.u[1] > 1 - 1e-9 && f.v[0] < 1e-9 && f.v[1] > 1 - 1e-9, `${w},${h},${d} 面 ${k} u ${f.u} v ${f.v}`);
+    }
+  }
+});
+
+test('丸い部品: 外接の箱が同じでも 180° 返した物(偶数の分割の円錐・先細りの円柱)は置き換えない', () => {
+  assert.equal(smoothRoundGeometry(new THREE.ConeGeometry(0.06, 0.3, 6).rotateX(Math.PI)), null);
+  assert.equal(smoothRoundGeometry(new THREE.CylinderGeometry(0.05, 0.1, 0.3, 8).rotateZ(Math.PI)), null);
+  assert.ok(smoothRoundGeometry(new THREE.ConeGeometry(0.06, 0.3, 6)));
+});
+
+import { applyFoeVisual } from '../../src/render/foe-shading.js';
+
+test('applyFoeVisual: 本体の箱は面取りへ。輪郭線の殻は稜で割れる 6 面だけ(輪郭の見え方を変えない)・透視の殻は本体と同じ', () => {
+  const g = new THREE.Group();
+  const geo = new THREE.BoxGeometry(0.4, 0.5, 0.6);
+  const body = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.6 }));
+  const ol = new THREE.Mesh(geo, new THREE.MeshBasicMaterial()); ol.userData.isOutline = true;
+  const xr = new THREE.Mesh(geo, new THREE.MeshBasicMaterial()); xr.userData.isXray = true;
+  body.add(ol, xr); g.add(body);
+  const out = applyFoeVisual(g, (x, y, z) => new THREE.Vector3(x, y, z));
+  assert.equal(out.boxes, 1);
+  assert.ok(body.geometry.userData.foeChamfer);
+  assert.ok(ol.geometry.userData.foeChamferShell, '輪郭線は細い面を抜いた殻');
+  assert.equal(ol.geometry.attributes.position.count, 36, '6 面 = 12 枚(稜で割れる元の箱と同じ)');
+  assert.equal(xr.geometry, body.geometry, '透視の殻は本体と同じ形');
+  assert.equal(applyFoeVisual(g), null, '2 回目は何もしない');
+});
+
+import { chamferShellGeometry } from '../../src/render/foe-geometry.js';
+test('輪郭線の殻: 6 つの面は本体の面と同じ(内側に縮めた面)で、外接の箱の内側に収まる', () => {
+  const g = chamferShellGeometry(0.4, 0.5, 0.6), b = chamferBoxGeometry(0.4, 0.5, 0.6);
+  const P = g.attributes.position.array, Q = b.attributes.position.array;
+  for (let i = 0; i < P.length; i++) assert.equal(P[i], Q[i]);
+  assert.equal(chamferShellGeometry(0.01, 1, 1), null);
+});
