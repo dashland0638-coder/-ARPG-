@@ -1,6 +1,6 @@
 # CHARACTER-MOTION-REBUILD-002 — 職業別の重心・基本姿勢・戦闘姿勢の再設計
 
-Status: IMPLEMENTING
+Status: PR_OPEN
 Base: `main` @ `ab577d8`（CHARACTER-MOTION-REBUILD-001 を含む）
 Branch: `claude/visual-rebuild-001-crvz3j`（NEXT-DEVELOPMENT-001 の統合 PR #162 に含める）
 Request: Human の追加指示 2026-12-06「CHARACTER-MOTION-REBUILD-002」（Human Decision 不要・既存の承認範囲内で自律実行と明記）
@@ -43,3 +43,7 @@ Request: Human の追加指示 2026-12-06「CHARACTER-MOTION-REBUILD-002」（Hu
 | Date | Target | From → To | By | Note |
 | --- | --- | --- | --- | --- |
 | 2026-12-06 | Task | — → APPROVED → IMPLEMENTING | Agent | Human の追加指示（Human Decision 不要） |
+| 2026-12-06 | Task | IMPLEMENTING → TESTING | Agent | 全 8 職の姿勢・歩行の計測、静止画・連続画 |
+| 2026-12-06 | Task | TESTING → REVIEW | Agent | Independent Reviewer Round 1: CHANGES_REQUIRED（足滑りの報告・股関節の開きの跳び・前傾の重み） |
+| 2026-12-06 | Task | REVIEW → IMPLEMENTING → REVIEW | Agent | Round 2・3: CHANGES_REQUIRED（報告の値・サブ武器の型）。修正 |
+| 2026-12-06 | Task | REVIEW → PR_OPEN | Agent | Round 4: PASS。PR #162 へ統合（merge は Human） |
