@@ -1,0 +1,645 @@
+{
+ "training-start": {
+  "picks": [
+   {
+    "i": 0,
+    "kind": "beast_d9b968",
+    "boss": false,
+    "meshes": 40,
+    "tris": 2457,
+    "mats": 7,
+    "foeVisual": null
+   }
+  ],
+  "calls": 207,
+  "errors": []
+ },
+ "mansion-start": {
+  "picks": [
+   {
+    "i": 8,
+    "kind": "boss_201c2c",
+    "boss": true,
+    "meshes": 109,
+    "tris": 6906,
+    "mats": 12,
+    "foeVisual": null
+   },
+   {
+    "i": 1,
+    "kind": "servant_servant_3d3a4c",
+    "boss": false,
+    "meshes": 55,
+    "tris": 2101,
+    "mats": 11,
+    "foeVisual": null
+   },
+   {
+    "i": 2,
+    "kind": "maid_maid_2f3340",
+    "boss": false,
+    "meshes": 51,
+    "tris": 2105,
+    "mats": 11,
+    "foeVisual": null
+   },
+   {
+    "i": 3,
+    "kind": "hound_hound_4a3f3a",
+    "boss": false,
+    "meshes": 52,
+    "tris": 2851,
+    "mats": 8,
+    "foeVisual": null
+   }
+  ],
+  "calls": 313,
+  "errors": []
+ },
+ "mansion-bossante": {
+  "picks": [
+   {
+    "i": 8,
+    "kind": "boss_201c2c",
+    "boss": true,
+    "meshes": 109,
+    "tris": 6906,
+    "mats": 12,
+    "foeVisual": null
+   },
+   {
+    "i": 4,
+    "kind": "hound_hound_4a3f3a",
+    "boss": false,
+    "meshes": 52,
+    "tris": 2851,
+    "mats": 8,
+    "foeVisual": null
+   },
+   {
+    "i": 7,
+    "kind": "butler_butler_1b1a24",
+    "boss": false,
+    "meshes": 69,
+    "tris": 2497,
+    "mats": 13,
+    "foeVisual": null
+   },
+   {
+    "i": 6,
+    "kind": "maid_maid_2f3340",
+    "boss": false,
+    "meshes": 51,
+    "tris": 2105,
+    "mats": 11,
+    "foeVisual": null
+   }
+  ],
+  "calls": 209,
+  "errors": []
+ },
+ "duskvillage-plaza": {
+  "picks": [
+   {
+    "i": 7,
+    "kind": "boss_a39278",
+    "boss": true,
+    "meshes": 58,
+    "tris": 6862,
+    "mats": 15,
+    "foeVisual": null
+   },
+   {
+    "i": 0,
+    "kind": "village_857590",
+    "boss": false,
+    "meshes": 56,
+    "tris": 2311,
+    "mats": 10,
+    "foeVisual": null
+   },
+   {
+    "i": 4,
+    "kind": "village_b8c9a8",
+    "boss": false,
+    "meshes": 44,
+    "tris": 2215,
+    "mats": 8,
+    "foeVisual": null
+   },
+   {
+    "i": 5,
+    "kind": "village_7b7568",
+    "boss": false,
+    "meshes": 56,
+    "tris": 2401,
+    "mats": 10,
+    "foeVisual": null
+   }
+  ],
+  "calls": 329,
+  "errors": []
+ },
+ "duskvillage-sluice": {
+  "picks": [
+   {
+    "i": 7,
+    "kind": "boss_a39278",
+    "boss": true,
+    "meshes": 58,
+    "tris": 6862,
+    "mats": 15,
+    "foeVisual": null
+   },
+   {
+    "i": 6,
+    "kind": "village_7f7a48",
+    "boss": false,
+    "meshes": 61,
+    "tris": 2259,
+    "mats": 12,
+    "foeVisual": null
+   },
+   {
+    "i": 0,
+    "kind": "village_857590",
+    "boss": false,
+    "meshes": 56,
+    "tris": 2311,
+    "mats": 10,
+    "foeVisual": null
+   },
+   {
+    "i": 4,
+    "kind": "village_b8c9a8",
+    "boss": false,
+    "meshes": 44,
+    "tris": 2215,
+    "mats": 8,
+    "foeVisual": null
+   }
+  ],
+  "calls": 350,
+  "errors": []
+ },
+ "duskvillage-bossgate": {
+  "picks": [
+   {
+    "i": 7,
+    "kind": "boss_a39278",
+    "boss": true,
+    "meshes": 58,
+    "tris": 6862,
+    "mats": 15,
+    "foeVisual": null
+   },
+   {
+    "i": 6,
+    "kind": "village_7f7a48",
+    "boss": false,
+    "meshes": 61,
+    "tris": 2259,
+    "mats": 12,
+    "foeVisual": null
+   },
+   {
+    "i": 0,
+    "kind": "village_857590",
+    "boss": false,
+    "meshes": 56,
+    "tris": 2311,
+    "mats": 10,
+    "foeVisual": null
+   },
+   {
+    "i": 4,
+    "kind": "village_b8c9a8",
+    "boss": false,
+    "meshes": 44,
+    "tris": 2215,
+    "mats": 8,
+    "foeVisual": null
+   }
+  ],
+  "calls": 291,
+  "errors": []
+ },
+ "ghostship-mess": {
+  "picks": [
+   {
+    "i": 0,
+    "kind": "boss_3a5568",
+    "boss": true,
+    "meshes": 117,
+    "tris": 4754,
+    "mats": 17,
+    "foeVisual": null
+   }
+  ],
+  "calls": 323,
+  "errors": []
+ },
+ "ghostship-bosshold": {
+  "picks": [
+   {
+    "i": 0,
+    "kind": "boss_3a5568",
+    "boss": true,
+    "meshes": 117,
+    "tris": 4754,
+    "mats": 17,
+    "foeVisual": null
+   }
+  ],
+  "calls": 35,
+  "errors": []
+ },
+ "clocktower-start": {
+  "picks": [
+   {
+    "i": 9,
+    "kind": "boss_6a5a3a",
+    "boss": true,
+    "meshes": 156,
+    "tris": 7228,
+    "mats": 9,
+    "foeVisual": null
+   },
+   {
+    "i": 1,
+    "kind": "foe_6a7898",
+    "boss": false,
+    "meshes": 41,
+    "tris": 1795,
+    "mats": 7,
+    "foeVisual": null
+   },
+   {
+    "i": 5,
+    "kind": "foe_2e3442",
+    "boss": false,
+    "meshes": 63,
+    "tris": 3303,
+    "mats": 10,
+    "foeVisual": null
+   },
+   {
+    "i": 0,
+    "kind": "foe_3a3630",
+    "boss": false,
+    "meshes": 60,
+    "tris": 2743,
+    "mats": 10,
+    "foeVisual": null
+   }
+  ],
+  "calls": 303,
+  "errors": []
+ },
+ "clocktower-f3shaft": {
+  "picks": [
+   {
+    "i": 9,
+    "kind": "boss_6a5a3a",
+    "boss": true,
+    "meshes": 156,
+    "tris": 7228,
+    "mats": 9,
+    "foeVisual": null
+   },
+   {
+    "i": 4,
+    "kind": "foe_2e2a2a",
+    "boss": false,
+    "meshes": 60,
+    "tris": 2671,
+    "mats": 11,
+    "foeVisual": null
+   },
+   {
+    "i": 8,
+    "kind": "foe_3a3630",
+    "boss": false,
+    "meshes": 60,
+    "tris": 2995,
+    "mats": 10,
+    "foeVisual": null
+   },
+   {
+    "i": 5,
+    "kind": "foe_2e3442",
+    "boss": false,
+    "meshes": 63,
+    "tris": 3303,
+    "mats": 10,
+    "foeVisual": null
+   }
+  ],
+  "calls": 319,
+  "errors": []
+ },
+ "clocktower-bossante": {
+  "picks": [
+   {
+    "i": 9,
+    "kind": "boss_6a5a3a",
+    "boss": true,
+    "meshes": 156,
+    "tris": 7228,
+    "mats": 9,
+    "foeVisual": null
+   },
+   {
+    "i": 7,
+    "kind": "foe_6a7898",
+    "boss": false,
+    "meshes": 41,
+    "tris": 1795,
+    "mats": 7,
+    "foeVisual": null
+   },
+   {
+    "i": 8,
+    "kind": "foe_3a3630",
+    "boss": false,
+    "meshes": 60,
+    "tris": 2995,
+    "mats": 10,
+    "foeVisual": null
+   },
+   {
+    "i": 4,
+    "kind": "foe_2e2a2a",
+    "boss": false,
+    "meshes": 60,
+    "tris": 2671,
+    "mats": 11,
+    "foeVisual": null
+   }
+  ],
+  "calls": 333,
+  "errors": []
+ },
+ "road-moor": {
+  "picks": [],
+  "calls": 316,
+  "errors": []
+ },
+ "road-mountain": {
+  "picks": [],
+  "calls": 339,
+  "errors": []
+ },
+ "temple-start": {
+  "picks": [
+   {
+    "i": 32,
+    "kind": "boss_c9a44a",
+    "boss": true,
+    "meshes": 88,
+    "tris": 1088,
+    "mats": 7,
+    "foeVisual": null
+   },
+   {
+    "i": 1,
+    "kind": "stone_b08a3a",
+    "boss": false,
+    "meshes": 42,
+    "tris": 1944,
+    "mats": 8,
+    "foeVisual": null
+   },
+   {
+    "i": 0,
+    "kind": "stone_c9a44a",
+    "boss": false,
+    "meshes": 43,
+    "tris": 1707,
+    "mats": 7,
+    "foeVisual": null
+   },
+   {
+    "i": 3,
+    "kind": "stone_d0a850",
+    "boss": false,
+    "meshes": 38,
+    "tris": 1635,
+    "mats": 6,
+    "foeVisual": null
+   }
+  ],
+  "calls": 247,
+  "errors": []
+ },
+ "temple-bossante": {
+  "picks": [
+   {
+    "i": 32,
+    "kind": "boss_c9a44a",
+    "boss": true,
+    "meshes": 88,
+    "tris": 1088,
+    "mats": 7,
+    "foeVisual": null
+   },
+   {
+    "i": 31,
+    "kind": "stone_c9a44a",
+    "boss": false,
+    "meshes": 43,
+    "tris": 1707,
+    "mats": 7,
+    "foeVisual": null
+   },
+   {
+    "i": 16,
+    "kind": "stone_e0b860",
+    "boss": false,
+    "meshes": 42,
+    "tris": 1944,
+    "mats": 8,
+    "foeVisual": null
+   },
+   {
+    "i": 14,
+    "kind": "stone_d0a850",
+    "boss": false,
+    "meshes": 43,
+    "tris": 1707,
+    "mats": 7,
+    "foeVisual": null
+   }
+  ],
+  "calls": 221,
+  "errors": []
+ },
+ "waterway-start": {
+  "picks": [
+   {
+    "i": 9,
+    "kind": "boss_1a4a3a",
+    "boss": true,
+    "meshes": 112,
+    "tris": 5512,
+    "mats": 8,
+    "foeVisual": null
+   },
+   {
+    "i": 1,
+    "kind": "eel_8a5ad0",
+    "boss": false,
+    "meshes": 45,
+    "tris": 2547,
+    "mats": 8,
+    "foeVisual": null
+   },
+   {
+    "i": 0,
+    "kind": "eel_4ac8b8",
+    "boss": false,
+    "meshes": 40,
+    "tris": 2475,
+    "mats": 7,
+    "foeVisual": null
+   },
+   {
+    "i": 3,
+    "kind": "eel_6a5ad0",
+    "boss": false,
+    "meshes": 47,
+    "tris": 2659,
+    "mats": 9,
+    "foeVisual": null
+   }
+  ],
+  "calls": 209,
+  "errors": []
+ },
+ "waterway-bossdoor": {
+  "picks": [
+   {
+    "i": 9,
+    "kind": "boss_1a4a3a",
+    "boss": true,
+    "meshes": 112,
+    "tris": 5512,
+    "mats": 8,
+    "foeVisual": null
+   },
+   {
+    "i": 8,
+    "kind": "eel_4ac8b8",
+    "boss": false,
+    "meshes": 44,
+    "tris": 2784,
+    "mats": 9,
+    "foeVisual": null
+   },
+   {
+    "i": 7,
+    "kind": "eel_6a5ad0",
+    "boss": false,
+    "meshes": 45,
+    "tris": 2547,
+    "mats": 8,
+    "foeVisual": null
+   },
+   {
+    "i": 6,
+    "kind": "eel_8a5ad0",
+    "boss": false,
+    "meshes": 45,
+    "tris": 2547,
+    "mats": 8,
+    "foeVisual": null
+   }
+  ],
+  "calls": 303,
+  "errors": []
+ },
+ "conservatory-start": {
+  "picks": [
+   {
+    "i": 26,
+    "kind": "boss_7a2f4a",
+    "boss": true,
+    "meshes": 200,
+    "tris": 5228,
+    "mats": 8,
+    "foeVisual": null
+   },
+   {
+    "i": 0,
+    "kind": "plant_4f7a3a",
+    "boss": false,
+    "meshes": 46,
+    "tris": 2361,
+    "mats": 8,
+    "foeVisual": null
+   },
+   {
+    "i": 1,
+    "kind": "plant_6f9c4a",
+    "boss": false,
+    "meshes": 45,
+    "tris": 2598,
+    "mats": 9,
+    "foeVisual": null
+   },
+   {
+    "i": 7,
+    "kind": "plant_7a8a72",
+    "boss": false,
+    "meshes": 41,
+    "tris": 2289,
+    "mats": 7,
+    "foeVisual": null
+   }
+  ],
+  "calls": 218,
+  "errors": []
+ },
+ "conservatory-bossdoor": {
+  "picks": [
+   {
+    "i": 26,
+    "kind": "boss_7a2f4a",
+    "boss": true,
+    "meshes": 200,
+    "tris": 5228,
+    "mats": 8,
+    "foeVisual": null
+   },
+   {
+    "i": 24,
+    "kind": "plant_4f7a3a",
+    "boss": false,
+    "meshes": 46,
+    "tris": 2361,
+    "mats": 8,
+    "foeVisual": null
+   },
+   {
+    "i": 21,
+    "kind": "plant_a8b04a",
+    "boss": false,
+    "meshes": 46,
+    "tris": 2361,
+    "mats": 8,
+    "foeVisual": null
+   },
+   {
+    "i": 23,
+    "kind": "plant_c9d05a",
+    "boss": false,
+    "meshes": 45,
+    "tris": 2598,
+    "mats": 9,
+    "foeVisual": null
+   }
+  ],
+  "calls": 257,
+  "errors": []
+ }
+}

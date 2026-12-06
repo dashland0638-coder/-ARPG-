@@ -8,7 +8,7 @@
      node tools/visual-capture/enemies.mjs <出力フォルダ> [絞り込み: シナリオkey[:地点id],...]
    出力:
      <シナリオ>-<地点>-<番号>-<種類>.png   敵の寄り(844×390)
-     enemies.json                          撮った敵の一覧(種類・ボスか・部品の数・素材の数)と描画の数 */
+     enemies.json                          撮った敵の一覧(種類・ボスか・部品の数・三角形の数(輪郭線・透視の殻を含む)・素材の数・置き換えの数)と描画の数 */
 import { chromium } from 'playwright';
 import fs from 'fs';
 
@@ -79,22 +79,28 @@ for (const [sc, wp] of SHOTS) {
         const kind = (e.isBoss ? 'boss' : String(M.theme || 'mob') + (M.mansionKind ? '_' + M.mansionKind : '')) + '_' + ((e.baseColor >>> 0) || 0).toString(16);
         if (seen.has(kind)) continue;
         seen.add(kind);
-        let meshes = 0; const mats = new Set();
-        e.group.traverse(o => { if (o.isMesh) { meshes++; (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => mats.add(m.uuid)); } });
-        out.push({ i, kind, boss: !!e.isBoss, meshes, mats: mats.size });
+        let meshes = 0, tris = 0; const mats = new Set();
+        e.group.traverse(o => { if (o.isMesh) { meshes++; const G = o.geometry; tris += (G.index ? G.index.count : G.attributes.position.count) / 3; (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => mats.add(m.uuid)); } });
+        out.push({ i, kind, boss: !!e.isBoss, meshes, tris: Math.round(tris), mats: mats.size, foeVisual: e.group.userData.foeVisual || null });
         if (out.length >= PER) break;
       }
       return out;
     }, PER);
     for (let n = 0; n < picks.length; n++) {
       const p = picks[n];
-      const url = await page.evaluate((idx) => {
+      const url = await page.evaluate(async (idx) => {
         const g = window.__vc, T = g.THREE, e = g.enemies[idx];
-        // 変更前 / 後で同じ条件にする: プレイヤーの立つ所(床の高さ)から少し先へ、決まった向きで置いてから描く(AI は間で動かない)
+        // 変更前 / 後で同じ条件にする: プレイヤーの立つ所(床の高さ)から少し先へ、決まった向きで置いてから描く。
+        // 視界の仕組み(見えない敵を薄くする・別の階を隠す)が置いた所で更新されるまで 0.6 秒、毎フレーム同じ所へ置き直す
         const keep = { p: e.group.position.clone(), r: e.group.rotation.y };
-        e.group.position.set(g.state.pos.x + 2.5, e.group.position.y - (e.group.position.y - g.state.pos.y) * (e.isBoss ? 0 : 1), g.state.pos.z + 2.5);
-        e.group.rotation.y = Math.PI * 1.25;
-        e.group.updateMatrixWorld(true);
+        const place = () => {
+          e.group.position.set(g.state.pos.x + 2.5, e.isBoss ? keep.p.y : g.state.pos.y, g.state.pos.z + 2.5);
+          e.group.rotation.y = Math.PI * 1.25;
+          e.group.updateMatrixWorld(true);
+        };
+        const t0 = performance.now();
+        await new Promise(res => { const f = () => { place(); if (performance.now() - t0 < 600) requestAnimationFrame(f); else res(); }; f(); });
+        place();
         const box = new T.Box3().setFromObject(e.group);
         const c = box.getCenter(new T.Vector3()), s = box.getSize(new T.Vector3());
         const r = Math.max(0.6, Math.max(s.x, s.y, s.z) * 0.6);
