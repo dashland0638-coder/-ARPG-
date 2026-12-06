@@ -4032,9 +4032,17 @@
   const STANCE_ARM_FRAMES = new WeakSet();
   const WEPL_TRACK_CLIPS = new WeakSet();
   const CLIPS_UPPER = {};
+  /* CHARACTER-MOTION-REBUILD-002: 戦騎士の構えの足の開き(STANCE_UPPER_ARMS.warrior の hipLz / hipRz)は上位職の構えだけ。
+     サブ武器(槍・刀)の型も CLIPS_UPPER を引くが、サブ武器は対象外なので、開きを今までの値(0)にした複製(CLIPS_ALT)を引く */
+  const CLIPS_ALT = {};
+  const UPPER_HIP_BEFORE = { warrior: { hipLz: 0, hipRz: 0 } };
   Object.keys(STANCE_UPPER_ARMS).forEach(cls=>{
-    const st = STANCE[cls], old = STANCE_UPPER_ARMS[cls], lib = CLIPS[cls];
-    if(!lib) return;
+    CLIPS_UPPER[cls] = buildUpperClips(cls, STANCE_UPPER_ARMS[cls]);
+    if(UPPER_HIP_BEFORE[cls]) CLIPS_ALT[cls] = buildUpperClips(cls, Object.assign({}, STANCE_UPPER_ARMS[cls], UPPER_HIP_BEFORE[cls]));
+  });
+  function buildUpperClips(cls, old){
+    const st = STANCE[cls], lib = CLIPS[cls];
+    if(!lib) return undefined;
     const up = { dur: lib.dur };
     const seen = new Map();   // 別名(basic3 = spin 等)は同じ複製を共有する
     Object.keys(lib).forEach(name=>{
@@ -4056,8 +4064,8 @@
       seen.set(frames, copy);
       up[name] = copy;
     });
-    CLIPS_UPPER[cls] = up;
-  });
+    return up;
+  }
   /* 再設計(剣士の下段構え): 構え → 袈裟斬りの溜め(肩の上)は、下段からだと大剣を大きく持ち上げる。
      重い剣を持ち上げて溜めの頂点で止まる形にするため、基本職の basic の最初の区間の緩急を
      'slow'(終わりが最も速い)から 'smooth'(始めと終わりがゆっくり)へ替える。区間の時間・キーフレームは
@@ -4579,7 +4587,7 @@
     const rk = rigKeyOf(state.classDef);
     // 上位職とサブ武器は P3R の前の構えのクリップ(CLIPS_UPPER)。時間(dur)は同じものを共有する。
     // サブ武器(槍・刀)の型も最初と最後が基本職の構えを写しているが、サブ武器は P3 の対象外(D3)なので P3R の前のまま
-    const lib = ((state.job || state.usingAltWeapon) && CLIPS_UPPER[rk]) || CLIPS[rk];
+    const lib = (state.usingAltWeapon && CLIPS_ALT[rk]) || ((state.job || state.usingAltWeapon) && CLIPS_UPPER[rk]) || CLIPS[rk];
     if(!lib) return;
     /* 弓の aimWorld 補正のウェイト。このフレームの aimWeapon() 呼び出しは
        ここから updateGrip() までの間に全部起きるので、先頭で1回入れれば
