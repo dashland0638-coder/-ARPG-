@@ -478,7 +478,7 @@
       setupWalkTalkForWorld(key);   // 歩きながらの掛け合い(第一章のシナリオの帯・話題の列を作り直す。14-walk-talk.js)
       playBgm(key, bgmVariantForWorld(key));   // procedural music if this world has no track registered (asset-manifest.js)
       combatIntensity = 0; setBgmIntensity(0);   // fresh room, not still "loud" from the last one
-      requestRenderWarmup();   // 初めて見える場所・後から出る敵のシェーダを最初の描画の前にまとめて作る(20-render-warmup.js)
+      requestRenderWarmup();   // 初めて見える場所・後から出る敵のシェーダを最初の描画の前にまとめて作る(05b-render-warmup.js)
     }catch(err){
       console.error(`buildWorld(${key}) failed:`, err);
       // def.build() may have thrown partway through - it doesn't get to write

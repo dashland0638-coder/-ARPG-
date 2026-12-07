@@ -132,7 +132,7 @@ PR #163 の続き。iPhone の画質「軽」でも残る軽いカクつきの�
 
 ### 5-1. 敵の点光源の数を据え置く(優先 1)
 
-`20-render-warmup.js` の `updateFoeLightPad`。`renderScene` から描画の直前に毎フレーム呼ぶ。
+`05b-render-warmup.js` の `updateFoeLightPad`。`renderScene` から描画の直前に毎フレーム呼ぶ。
 
 - 敵の体の点光源のうち、いま描画に数えられていない分(撃破で隠れた・取り除かれた)だけ、強さ 0 の予備の点光源をシーンに点けて数を埋める。
 - 数はその世界で一度でも数えた最大から減らない。世界を作り直したら数え直す。
@@ -142,7 +142,7 @@ PR #163 の続き。iPhone の画質「軽」でも残る軽いカクつきの�
 
 ### 5-2. 世界を作った後の事前準備(優先 2)
 
-`20-render-warmup.js` の `runRenderWarmup`。
+`05b-render-warmup.js` の `runRenderWarmup`。
 
 - 世界を作った直後の最初の描画の前に `renderer.compile(scene, camera)` を 1 回呼ぶ。これで、隠れている部屋・エリア・輪郭線などを含む全ての材質のシェーダを作る。
 - 道では、後から出る敵の型(`ROAD2_FOES`、中ボス、大角)を見えない所で 1 体ずつ作り、作り直した形(fdCache)とシェーダを用意してから外す。enemies には入れない。
