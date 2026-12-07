@@ -60,7 +60,7 @@ test('作り直した敵の毎フレームの見た目の更新は関数を作�
 // 敵の点光源の数を据え置く: 撃破(group.visible=false)・召喚の取り除き・湧き直しで、描画に数える点光源の数が変わらないこと
 test('敵の点光源の数: 撃破・取り除き・湧き直しで描画に数える数が変わらない(予備は強さ 0)', async () => {
   const THREE = await import('three');
-  const src = warm.slice(warm.indexOf('const foeLightPad'));
+  const src = warm.slice(warm.indexOf('const foeLightPad')).replace(/\/\* =+\s*$/, '');
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera();
   const enemies = [];
   const make = n => { const g = new THREE.Group(); for (let i = 0; i < n; i++) g.add(new THREE.PointLight(0xff0000, 1, 4)); scene.add(g); return { group: g }; };
@@ -94,7 +94,7 @@ test('起動の順: 事前準備と点光源の据え置きの状態は、起動
 
 test('取り除かれた敵の光は手放す(持ち主が enemies に残っている間は手放さない)', async () => {
   const THREE = await import('three');
-  const src = warm.slice(warm.indexOf('const foeLightPad'));
+  const src = warm.slice(warm.indexOf('const foeLightPad')).replace(/\/\* =+\s*$/, '');
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera();
   const enemies = [];
   const api = new Function('THREE', 'scene', 'camera', 'enemies', "const WARMUP_MAX_LATE_FOES = 4;\n" + src + '\nreturn { updateFoeLightPad, foeLightPad };')(THREE, scene, camera, enemies);
