@@ -365,7 +365,8 @@
   function fdRangedCharge(en){ return en.fireCharging ? Math.min(1, (en.fireChargeT || 0) / 0.7 + 0.3) : 0; }
   function fdGlowPulse(M, k, base){
     if(!M.fdGlowParts) return;
-    M.fdGlowParts.forEach(m=>{ if(m.material && m.material.emissive) m.material.emissiveIntensity = base + k * 0.9; });
+    const P = M.fdGlowParts;   // 毎フレーム: 関数を作らない(for で回す)
+    for(let i = 0; i < P.length; i++){ const m = P[i]; if(m.material && m.material.emissive) m.material.emissiveIntensity = base + k * 0.9; }
   }
   function fdUpdateBeast(en, M, t, sw, moving, dt){
     const tel = fdTelegraph(en), rc = fdRangedCharge(en);
@@ -856,7 +857,7 @@
       const s = M.fdPetals.scale.x + (open - M.fdPetals.scale.x) * Math.min(1, dt * 8);
       M.fdPetals.scale.set(s, s, 1);
     }
-    if(M.fdVines) M.fdVines.forEach((v, i)=>{ v.rotation.x = Math.sin(t * 0.9 + i * 1.7) * 0.25; v.rotation.z = Math.sin(t * 0.7 + i) * 0.15; });
+    if(M.fdVines){ const V = M.fdVines; for(let i = 0; i < V.length; i++){ V[i].rotation.x = Math.sin(t * 0.9 + i * 1.7) * 0.25; V[i].rotation.z = Math.sin(t * 0.7 + i) * 0.15; } }
     fdGlowPulse(M, rc, 0.55);
   }
 

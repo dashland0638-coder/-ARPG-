@@ -1,0 +1,51 @@
+  /* =========================================================
+     描画の事前準備(ROAD-ENEMY-DESIGN-001 性能・章1 優先)
+
+     iPhone で画質「軽」でも残っていた小さなカクつきの原因は、毎フレームの重さではなく「初めて見えた瞬間の一時の重さ」だった
+     (.ai/reports/ROAD-ENEMY-DESIGN-001-perf.md):
+       1) シェーダの作成: 世界を作った直後には、まだ一度も描いていない場所・物の材質(道の先のエリア・館の別の部屋・敵の輪郭線など)
+          のシェーダが無い。初めて画面に入ったフレームで作られ、そのフレームが止まる(ヘッドレスの計測で 1 回 250〜550ms)
+       2) 道の敵は戦闘の帯に入った時に作られる(buildEnemy)。作り直した形(19-foe-redesign.js)は見た目の型ごとに最初の 1 体で
+          形を作るので、その出現のフレームが重い(1 体 8〜10ms。2 体目からは共有の形を使うので 1ms 前後)
+     ここでは世界を作った後の最初の描画の前に、後から出る敵の試作を見えない所で 1 体ずつ作って形を用意し、
+     世界全体(隠れているエリア・部屋も含む)と試作のシェーダを renderer.compile でまとめて作っておく。
+     ゲームの挙動(敵の数・配置・AI・数値)には触れない: 試作は enemies に入れず、描かず、すぐ外す。
+  ========================================================= */
+  let renderWarmupPending = false;
+  let lastRenderWarmup = null;   // 最後の事前準備の結果(計測の道具 perf-ch1.mjs が読む)
+  /* 世界ごとの「後から作られる敵」の型(最初から置かれる敵は世界と一緒に作られているので要らない) */
+  function warmupFoeVariants(key){
+    if(key === 'road2'){
+      const list = Object.keys(ROAD2_FOES).map(k => ROAD2_FOES[k]);
+      list.push(ROAD2_GUARDIAN_FOE, ROAD2_BIGHORN);
+      return list;
+    }
+    return [];
+  }
+  /* buildWorld の最後から: 次の描画の前に一度だけ行う(敵の見た目の差し込み foeVisualPass が当たった後) */
+  function requestRenderWarmup(){ renderWarmupPending = true; }
+  const _warmV3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  function runRenderWarmup(){
+    renderWarmupPending = false;
+    if(!renderer || !scene || !camera) return null;
+    const t0 = performance.now();
+    const p0 = renderer.info.programs ? renderer.info.programs.length : 0;
+    const protos = [];
+    const far = new THREE.Vector3(0, -500, 0);
+    for(const v of warmupFoeVariants(currentWorldKey)){
+      try{
+        const en = buildEnemy(far, Object.assign({}, v));   // scene に足される。enemies には入れない
+        en.group.visible = false;                           // 描かない(renderer.compile は見えない物の材質も作る)
+        applyFoeVisual(en.group, _warmV3);                  // 戦闘で当たるのと同じ差し込みのシェーダにする
+        protos.push(en.group);
+      }catch(err){ console.warn('render warmup: foe', err); }
+    }
+    try{ renderer.compile(scene, camera); }catch(err){ console.warn('render warmup: compile', err); }
+    /* 試作を外す。形(作り直しの共有の形は fdCache)と材質は破棄しない: 材質を dispose すると、使う物の無くなったシェーダが
+       消され、戦闘で同じシェーダを作り直してしまう。試作の胴などの個別の形は一度も描いていない(GPU へ送っていない)ので、外すだけでよい */
+    protos.forEach(gp => { if(gp.parent) gp.parent.remove(gp); });
+    const res = { world: currentWorldKey, foes: protos.length, programs: [p0, renderer.info.programs ? renderer.info.programs.length : 0], ms: +(performance.now() - t0).toFixed(1) };
+    lastRenderWarmup = res;
+    if(state && state.debugMode) console.log('render warmup', res);
+    return res;
+  }
