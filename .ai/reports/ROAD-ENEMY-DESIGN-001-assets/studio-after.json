@@ -1,0 +1,399 @@
+{
+ "road-roadEater": {
+  "meshes": 32,
+  "tris": 7098,
+  "draws": 18,
+  "mats": 9,
+  "hitRadius": 0.432,
+  "size": [
+   0.41,
+   0.8,
+   1.39
+  ]
+ },
+ "road-moorBeast": {
+  "meshes": 29,
+  "tris": 6850,
+  "draws": 15,
+  "mats": 7,
+  "hitRadius": 0.432,
+  "size": [
+   0.35,
+   1.14,
+   1.12
+  ]
+ },
+ "road-rockFang": {
+  "meshes": 31,
+  "tris": 7030,
+  "draws": 17,
+  "mats": 8,
+  "hitRadius": 0.432,
+  "size": [
+   0.89,
+   1.33,
+   2.07
+  ]
+ },
+ "road-spitBeast": {
+  "meshes": 32,
+  "tris": 7746,
+  "draws": 16,
+  "mats": 9,
+  "hitRadius": 0.432,
+  "size": [
+   0.66,
+   1.09,
+   1.48
+  ]
+ },
+ "road-beast": {
+  "meshes": 30,
+  "tris": 7186,
+  "draws": 16,
+  "mats": 7,
+  "hitRadius": 0.432,
+  "size": [
+   0.54,
+   1.05,
+   1.33
+  ]
+ },
+ "road-bigBeast": {
+  "meshes": 30,
+  "tris": 7306,
+  "draws": 16,
+  "mats": 7,
+  "hitRadius": 0.432,
+  "size": [
+   0.97,
+   1.25,
+   1.69
+  ]
+ },
+ "road-spitter": {
+  "meshes": 32,
+  "tris": 7926,
+  "draws": 16,
+  "mats": 9,
+  "hitRadius": 0.432,
+  "size": [
+   0.66,
+   1.09,
+   1.48
+  ]
+ },
+ "road-waterMob": {
+  "meshes": 24,
+  "tris": 4384,
+  "draws": 16,
+  "mats": 9,
+  "hitRadius": 0.396,
+  "size": [
+   0.77,
+   0.97,
+   1.96
+  ]
+ },
+ "road-creeper": {
+  "meshes": 25,
+  "tris": 4480,
+  "draws": 17,
+  "mats": 10,
+  "hitRadius": 0.396,
+  "size": [
+   1.15,
+   1.45,
+   2.95
+  ]
+ },
+ "road-greatEel": {
+  "meshes": 25,
+  "tris": 4640,
+  "draws": 17,
+  "mats": 10,
+  "hitRadius": 0.396,
+  "size": [
+   1.31,
+   1.65,
+   3.58
+  ]
+ },
+ "road-warden": {
+  "meshes": 35,
+  "tris": 4004,
+  "draws": 19,
+  "mats": 9,
+  "hitRadius": 0.583,
+  "size": [
+   0.98,
+   1.51,
+   1.83
+  ]
+ },
+ "road-mossStone": {
+  "meshes": 36,
+  "tris": 4184,
+  "draws": 20,
+  "mats": 9,
+  "hitRadius": 0.583,
+  "size": [
+   1.01,
+   1.51,
+   1.84
+  ]
+ },
+ "road-guardian": {
+  "meshes": 37,
+  "tris": 4556,
+  "draws": 21,
+  "mats": 9,
+  "hitRadius": 0.583,
+  "size": [
+   1.19,
+   1.8,
+   2.13
+  ]
+ },
+ "road-bigHorn": {
+  "meshes": 34,
+  "tris": 6606,
+  "draws": 20,
+  "mats": 8,
+  "hitRadius": 0.432,
+  "size": [
+   1.16,
+   2.22,
+   2.52
+  ]
+ },
+ "temple-charge": {
+  "meshes": 30,
+  "tris": 3632,
+  "draws": 16,
+  "mats": 7,
+  "hitRadius": 0.583,
+  "size": [
+   0.58,
+   0.99,
+   1.17
+  ]
+ },
+ "temple-fire": {
+  "meshes": 32,
+  "tris": 3716,
+  "draws": 16,
+  "mats": 8,
+  "hitRadius": 0.583,
+  "size": [
+   0.58,
+   1.25,
+   1.21
+  ]
+ },
+ "temple-jumper": {
+  "meshes": 29,
+  "tris": 3480,
+  "draws": 15,
+  "mats": 7,
+  "hitRadius": 0.583,
+  "size": [
+   0.51,
+   0.99,
+   1.05
+  ]
+ },
+ "temple-strong": {
+  "meshes": 30,
+  "tris": 3656,
+  "draws": 16,
+  "mats": 7,
+  "hitRadius": 0.583,
+  "size": [
+   0.95,
+   1.49,
+   1.76
+  ]
+ },
+ "temple-guard": {
+  "meshes": 34,
+  "tris": 3788,
+  "draws": 18,
+  "mats": 8,
+  "hitRadius": 0.583,
+  "size": [
+   0.95,
+   1.49,
+   1.79
+  ]
+ },
+ "waterway-charge": {
+  "meshes": 24,
+  "tris": 4384,
+  "draws": 16,
+  "mats": 9,
+  "hitRadius": 0.396,
+  "size": [
+   0.77,
+   0.97,
+   1.96
+  ]
+ },
+ "waterway-fire": {
+  "meshes": 25,
+  "tris": 4404,
+  "draws": 17,
+  "mats": 10,
+  "hitRadius": 0.396,
+  "size": [
+   0.77,
+   1,
+   1.96
+  ]
+ },
+ "waterway-kite": {
+  "meshes": 25,
+  "tris": 4404,
+  "draws": 17,
+  "mats": 10,
+  "hitRadius": 0.396,
+  "size": [
+   0.77,
+   1,
+   1.96
+  ]
+ },
+ "waterway-guard": {
+  "meshes": 28,
+  "tris": 5536,
+  "draws": 18,
+  "mats": 11,
+  "hitRadius": 0.396,
+  "size": [
+   1.15,
+   1.45,
+   2.95
+  ]
+ },
+ "conservatory-charge": {
+  "meshes": 35,
+  "tris": 7246,
+  "draws": 19,
+  "mats": 9,
+  "hitRadius": 0.342,
+  "size": [
+   1.03,
+   1.02,
+   0.92
+  ]
+ },
+ "conservatory-fire": {
+  "meshes": 36,
+  "tris": 7284,
+  "draws": 20,
+  "mats": 10,
+  "hitRadius": 0.342,
+  "size": [
+   1.03,
+   1.18,
+   0.79
+  ]
+ },
+ "conservatory-turret": {
+  "meshes": 28,
+  "tris": 4650,
+  "draws": 18,
+  "mats": 11,
+  "hitRadius": 0.342,
+  "size": [
+   1.19,
+   1.16,
+   1.24
+  ]
+ },
+ "conservatory-midboss": {
+  "meshes": 41,
+  "tris": 8202,
+  "draws": 23,
+  "mats": 11,
+  "hitRadius": 0.342,
+  "size": [
+   1.76,
+   1.9,
+   1.57
+  ]
+ },
+ "arena-charge": {
+  "meshes": 30,
+  "tris": 7186,
+  "draws": 16,
+  "mats": 7,
+  "hitRadius": 0.432,
+  "size": [
+   0.54,
+   1.05,
+   1.33
+  ]
+ },
+ "boss-templeGuardian": {
+  "meshes": 136,
+  "tris": 11200,
+  "draws": 68,
+  "mats": 9,
+  "hitRadius": 2,
+  "size": [
+   6.3,
+   5.9,
+   5.13
+  ]
+ },
+ "boss-waterwayTurtle": {
+  "meshes": 112,
+  "tris": 7984,
+  "draws": 56,
+  "mats": 8,
+  "hitRadius": 3.2,
+  "size": [
+   4.2,
+   2.73,
+   5.8
+  ]
+ },
+ "boss-conservatoryBloom": {
+  "meshes": 200,
+  "tris": 9376,
+  "draws": 100,
+  "mats": 8,
+  "hitRadius": 3.6,
+  "size": [
+   6.63,
+   5.93,
+   6.46
+  ]
+ },
+ "boss-towerWarden": {
+  "meshes": 156,
+  "tris": 9536,
+  "draws": 80,
+  "mats": 9,
+  "hitRadius": 2,
+  "size": [
+   6.14,
+   6.58,
+   4.64
+  ]
+ },
+ "boss-mansionBoss": {
+  "meshes": 109,
+  "tris": 10866,
+  "draws": 61,
+  "mats": 12,
+  "hitRadius": 2,
+  "size": [
+   3.1,
+   4.59,
+   3.1
+  ]
+ },
+ "__errors": []
+}
