@@ -94,3 +94,11 @@
 | Round | 結果 | 指摘 | 対応 |
 | --- | --- | --- | --- |
 | 1 | CHANGES_REQUIRED | ① 獣の喉と植物の口が同じ形の鍵 `fd.throat` を取り合う（先に作られた方が両方に出る） ② 当たりの半径のテストが旧い値と照合していない ③ 06 の旧い水棲・石・植物の枝が通らない ④ 共有の形が世界の破棄で毎回捨てられる（再転送のみ・不具合ではない） | ① 植物を `fd.plantMaw` へ。鍵の重複を unit で禁止 ② 06 に残る旧い胴（球 0.36・伸ばし・石の箱）を unit で照合し、外接球から値を計算 ③ 旧い値の参照として残す旨を注記 ④ `sharedGeometries` に `fdCache` を追加。関連の E2E（道の戦闘・最終戦・合流・原野・水辺・闘技場・宝箱 16 件）PASS |
+| 2 | PASS | なし | — |
+
+## 8. Autonomy Metrics
+
+- Review Round: 2（Round 1 CHANGES_REQUIRED → 自動修正 → Round 2 PASS）
+- Auto-fix count: 4（Reviewer の指摘 4 件）＋ 実装中の自己修正（掃いた形の巻き・花弁の回転の順・大角の角・鰻の大きさ・擬態の部品残り）
+- Human Escalation count: 0（Human Decision: None）
+- E2E の再実行: 2 件（並列の負荷による時間切れ。1 worker で PASS）

@@ -1,6 +1,6 @@
 # ROAD-ENEMY-DESIGN-001 — 敵・ボスの造形再設計
 
-Status: IN_REVIEW
+Status: PR_OPEN
 Base: `main` @ `9e82363`（PR #162 = ENEMY-VISUAL-UNIFY-001 + CHARACTER-MOTION-REBUILD-002 を含む）
 Branch: `claude/enemy-boss-redesign-j5t5gp`（セッションに割り当てられた作業ブランチ）
 Request: Human の依頼 2026-12-07「ROAD-ENEMY-DESIGN-001 — 敵・ボスの造形再設計」（DRAFT だった本 Task の着手と、範囲を敵・ボス全体の造形へ広げる指示）
@@ -54,3 +54,7 @@ AI（`07` の状態機械）・数値の表・`16-foes-sea-clock.js`・`mansion-
 | 2026-11-22 | Task | — → DRAFT | Agent | WI「第一章・移動中会話システムの横展開」の §8 残件として登録（Human の指示） |
 | 2026-12-07 | Task | DRAFT → APPROVED → IMPLEMENTING | Human / Agent | Human の着手指示。範囲を敵・ボス全体の造形へ広げ、バトル設計は範囲外へ |
 | 2026-12-07 | Task | IMPLEMENTING → IN_REVIEW | Agent | 実装・撮影・Build / Unit / E2E の後、独立 Reviewer へ |
+| 2026-12-07 | Task | IN_REVIEW → PR_OPEN | Agent | 独立 Reviewer Round 1 CHANGES_REQUIRED（形の鍵の重複ほか 4 件）→ 修正 → Round 2 PASS。PR 作成（merge は Human） |
+
+## Implementation Result
+報告 `.ai/reports/ROAD-ENEMY-DESIGN-001-report.md`（画像・計測・Test Report・Review・Autonomy Metrics）
