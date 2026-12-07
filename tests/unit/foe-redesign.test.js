@@ -63,6 +63,14 @@ test('当たりの半径は作り直す前と同じ(旧い胴の外接球 × 横
   // 旧い胴: 球 0.36 / 石の箱 0.66×0.5×0.82 と scale(06 の dressEnemy に残る旧い値)
   const box = new THREE.BoxGeometry(0.66, 0.5, 0.82); box.computeBoundingSphere();
   assert.ok(Math.abs(box.boundingSphere.radius - Math.hypot(0.33, 0.25, 0.41)) < 1e-6);
+  // 旧い胴の値がそのまま残っていること(この値から FD_LEGACY_HIT を出している)
+  const sphere = new THREE.SphereGeometry(0.36, 12, 10); sphere.computeBoundingSphere();
+  const R = sphere.boundingSphere.radius;
+  assert.match(part06, /new THREE\.SphereGeometry\(0\.36,12,10\), bodyMat\);\s*body\.scale\.set\(1,0\.78,1\.2\);/);
+  assert.match(part06, /body\.scale\.set\(0\.85, 0\.8, 1\.1\);/);
+  assert.match(part06, /body\.scale\.set\(0\.95, 1\.1, 0\.95\);/);
+  assert.match(part06, /body\.geometry = new THREE\.BoxGeometry\(0\.66, 0\.5, 0\.82\);/);
+  for (const [v, s] of [[0.36 * 1.2, 1.2], [0.36 * 1.1, 1.1], [0.36 * 0.95, 0.95]]) assert.ok(Math.abs(R * s - v) < 1e-6, `球の外接 ${R} × ${s}`);
   assert.match(part06, /hitRadius:M\.hitRadius != null \? M\.hitRadius : measureHitRadius\(body\)/);
   // ボスの当たりは設定(solidR)のまま
   assert.match(part06, /hitRadius: cfg\.solidR \|\| 2\.0,/);
@@ -97,6 +105,14 @@ test('神殿の巨像: 動きが読む部品名(腕・肩・光輪・破片・�
 test('宝箱の擬態: 作り直した部品(首・脚・尾)も胴と一緒に隠す', () => {
   assert.match(loot, /fdHideForMimic\(en\);/);
   assert.match(part19, /M\.fdNodes = g\.children\.filter/);
+});
+
+test('形のキャッシュの鍵は一つの形にだけ使う(別の形が同じ鍵を取り合うと、先に作られた方が両方に出る)', () => {
+  const keys = [...part19.matchAll(/fdGeo\('([^'`]+)'/g)].map(m => m[1]);
+  const dup = keys.filter((k, i) => keys.indexOf(k) !== i);
+  assert.deepEqual(dup, [], `重複: ${dup.join(', ')}`);
+  // 世界の破棄で共有の形を捨てない
+  assert.match(read('src/legacy/parts/02-world-common.js'), /fdCache\.forEach\(g=>\{ if\(g && g\.isBufferGeometry\) keep\.add\(g\); \}\);/);
 });
 
 test('訓練用のカカシ(dummy)は作り直さない', () => {

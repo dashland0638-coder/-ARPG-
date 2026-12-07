@@ -79,7 +79,7 @@
 | 種類 | コマンド | 結果 |
 | --- | --- | --- |
 | Build | `npm run build` | PASS |
-| Unit / Protocol | `npm run test:unit` | PASS（2449 件。新規 `tests/unit/foe-redesign.test.js` 9 件） |
+| Unit / Protocol | `npm run test:unit` | PASS（2450 件。新規 `tests/unit/foe-redesign.test.js` 10 件） |
 | E2E | `npx playwright test --trace off --workers=3` | 484 passed / 2 failed → 失敗の 2 件（`chapter1-late-scenarios.spec.js:226`・`combat-events-layout.spec.js:91`）は 1 worker で再実行して PASS（3 並列の負荷による時間切れ。後者は訓練用のカカシで作り直しの対象外） |
 
 ## 6. 残件（今回の範囲外）
@@ -88,3 +88,9 @@
 - 第一章の館・村・幽霊船・時計塔の敵（直近の WI で個別に造形済み・指紋テストで固定）
 - 真上に近いカメラでは、作り直した獣は変更前の大きな角の塊より細く見える（岩牙は上から卵形）。読み分けには支障がないが、上からの面積を足す調整の余地
 - バトル設計（攻撃の型・予兆の時間・隙）と新しいモーション: 戦闘性能の変更になるため Human の承認が要る
+
+## 7. Review
+
+| Round | 結果 | 指摘 | 対応 |
+| --- | --- | --- | --- |
+| 1 | CHANGES_REQUIRED | ① 獣の喉と植物の口が同じ形の鍵 `fd.throat` を取り合う（先に作られた方が両方に出る） ② 当たりの半径のテストが旧い値と照合していない ③ 06 の旧い水棲・石・植物の枝が通らない ④ 共有の形が世界の破棄で毎回捨てられる（再転送のみ・不具合ではない） | ① 植物を `fd.plantMaw` へ。鍵の重複を unit で禁止 ② 06 に残る旧い胴（球 0.36・伸ばし・石の箱）を unit で照合し、外接球から値を計算 ③ 旧い値の参照として残す旨を注記 ④ `sharedGeometries` に `fdCache` を追加。関連の E2E（道の戦闘・最終戦・合流・原野・水辺・闘技場・宝箱 16 件）PASS |

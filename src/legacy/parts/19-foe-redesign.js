@@ -768,7 +768,7 @@
     M.neck.position.set(0, torsoY + 0.24, 0.12);
     M.head.geometry = fdGeo('fd.calyx', ()=> sweptForm({pts:[[0, 0, -0.1, 0.07, 0.07], [0, 0, 0.0, 0.16, 0.16], [0, 0, 0.07, 0.17, 0.17]], radial:10, start:'round', end:'open', stations:5}));
     M.head.position.set(0, 0, 0); M.head.scale.set(1, 1, 1); M.head.rotation.set(-0.35, 0, 0);
-    M.snout.geometry = fdGeo('fd.throat', ()=> new THREE.CircleGeometry(0.13, 12));
+    M.snout.geometry = fdGeo('fd.plantMaw', ()=> new THREE.CircleGeometry(0.13, 12));
     M.snout.material = maw; M.snout.rotation.set(-0.35, 0, 0); M.snout.scale.set(1, 1, 1);
     M.snout.position.set(0, 0.025, 0.065);
     const petals = fdPivot(M.neck, 0, 0.02, 0.05);

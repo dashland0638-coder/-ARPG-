@@ -3902,6 +3902,8 @@
       M.lurch = 0.07;            // waterlogged, rolls as it walks
 
     } else if(theme === 'eel'){
+      /* ROAD-ENEMY-DESIGN-001 以降、水棲・石・植物は先頭の fdRedesigns で 19-foe-redesign.js へ進み、この枝は通らない。
+         旧い胴の伸ばし(当たりの半径 FD_LEGACY_HIT の元の値)の参照として残す(unit が照合する) */
       // a segmented body on stubby fins, tapering to a tail
       body.scale.set(0.85, 0.8, 1.1);
       for(let i=1;i<=3;i++){

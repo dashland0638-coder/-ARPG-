@@ -314,6 +314,8 @@
        入るので、全個体で共有している頭巾・帽子・鎖・泡・残響の写しなどのジオメトリをここで守る。
        足元の輪(07 groundTelegraphGeoCache)と網(07 memoryNetGeoCache)も同じく共有 */
     villageGeoCache.forEach(g=> keep.add(g));
+    /* 敵・ボスの造形の共有部品(ROAD-ENEMY-DESIGN-001 19-foe-redesign.js)。全個体が同じ形を使うので世界の破棄で捨てない */
+    fdCache.forEach(g=>{ if(g && g.isBufferGeometry) keep.add(g); });
     // 幽霊船の乗組員の残影の共有部品(GHOSTSHIP-REBUILD-002)。材質も同じ表にあるので、ジオメトリだけ守る
     gsCrewCache.forEach(g=>{ if(g && g.isBufferGeometry) keep.add(g); });
     groundTelegraphGeoCache.forEach(g=>{ keep.add(g.ring); keep.add(g.fill); });
