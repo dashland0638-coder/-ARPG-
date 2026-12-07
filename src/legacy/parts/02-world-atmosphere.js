@@ -164,9 +164,20 @@
       }
     }
     updateContactShadows(floorY);
+    foeVisualPass();
     updateLocationShafts();
     shaftMaterials().forEach(mt=>{ mt.uniforms.uTime.value = t; });
     setWorldSurfaceTime(t, scene.background && scene.background.isColor ? scene.background : null);
+  }
+
+  /* 敵・ボスの見た目をキャラクターの作法へ揃える(ENEMY-VISUAL-UNIFY-001、render/foe-shading.js)。
+     敵はいろいろな所で作られ、後から足される(召喚・分身・残像)ので、作る所ではなく毎フレームの見回りで 1 体 1 回だけ当てる */
+  const _foeV3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  function foeVisualPass(){
+    for(let i=0;i<enemies.length;i++){
+      const e = enemies[i];
+      if(e && e.group && !e.group.userData.foeVisual) applyFoeVisual(e.group, _foeV3);
+    }
   }
 
   /* 接地の影: プレイヤー・支援・敵。跳ぶと小さく薄く */

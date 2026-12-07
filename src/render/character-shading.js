@@ -27,6 +27,11 @@ export const CHARACTER_SHADING = {
   fur:     { hueKeep: 0.30, lift: 0.030, sss: [0.06, 0.04, 0.02], sheen: [0.26, 0.24, 0.21], sheenPow: 1.6, envTint: 0 },
   leather: { hueKeep: 0.20, lift: 0.012, sss: [0, 0, 0],          sheen: [0.03, 0.025, 0.02], sheenPow: 4.0, envTint: 0 },
   metal:   { hueKeep: 0.10, lift: 0.010, sss: [0, 0, 0],          sheen: [0, 0, 0],          sheenPow: 3,   envTint: 2.4 },
+  // 敵・ボス(ENEMY-VISUAL-UNIFY-001)。暗い背景でシルエットが沈まないよう、縁の光(sheen)を布より少し強く。
+  // 皮・布・肉(foeSoft)と、石・木・骨・甲殻のような粗い素材(foeHard: 縁は細く、下限は控えめ)。
+  // 色相の引き戻し(hueKeep)は弱く: 敵は場面の光(夕暮れ・夜)に染まって背景と同じ世界にいる方が読みやすい(撮影で確認)
+  foeSoft: { hueKeep: 0.06, lift: 0.020, sss: [0.05, 0.025, 0.015], sheen: [0.13, 0.13, 0.14], sheenPow: 2.0, envTint: 0 },
+  foeHard: { hueKeep: 0.05, lift: 0.014, sss: [0, 0, 0],          sheen: [0.09, 0.09, 0.095], sheenPow: 2.6, envTint: 0 },
   // 髪: 縁の光(sheen)を広く強くすると、凸の後頭部の中央だけが暗く残り「穴」に見えた(W5)。縁は細く弱く、
   // 光沢の帯は帽子の下から見える後頭部(法線が水平〜斜め上)にも掛かる範囲にする
   hair:    { hueKeep: 0.20, lift: 0.016, sss: [0, 0, 0],          sheen: [0.12, 0.12, 0.14], sheenPow: 2.2, envTint: 0,

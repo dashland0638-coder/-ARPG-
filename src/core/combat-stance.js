@@ -75,14 +75,14 @@ export const CLASS_IDLE = {
   warrior: {sway:0.030, breath:0.016, weapon:0.022, rate:0.85, crouch:0.020},
   rogue:   {sway:0.020, breath:0.013, weapon:0.030, rate:1.55, crouch:0.030},
   mage:    {sway:0.010, breath:0.020, weapon:0.026, rate:0.62, crouch:0.004},
-  archer:  {sway:0.014, breath:0.011, weapon:0.012, rate:1.05, crouch:0.014},
+  archer:  {sway:0.014, breath:0.011, weapon:0.012, rate:1.05, crouch:0.010},
 };
 
 // 上位職(#9)の上乗せ。基礎職の型は共有したまま、振れ幅と速さだけ変える
 export const JOB_IDLE_MUL = {
-  battleKnight: {sway:1.25, rate:0.82, crouch:1.10},   // 重い。ゆったり大きく
-  berserker:    {sway:1.10, rate:1.45, crouch:1.80},   // 低く、落ち着かない
-  hawkEye:      {sway:0.70, rate:0.90},                // より動かない = 精密さ
+  battleKnight: {sway:1.25, rate:0.82, crouch:0.70},   // 重い。ゆったり大きく(CHARACTER-MOTION-REBUILD-002: 沈み 1.10 → 0.70。重さは足幅と前傾で)
+  berserker:    {sway:1.10, rate:1.45, crouch:1.30},   // 低く、落ち着かない(CHARACTER-MOTION-REBUILD-002: 1.80 → 1.30。常時の屈みを弱める)
+  hawkEye:      {sway:0.70, rate:0.90, crouch:0.25},   // より動かない = 精密さ。重心は弓師よりやや高い(CHARACTER-MOTION-REBUILD-002)
 };
 
 /* =========================================================
@@ -210,7 +210,8 @@ export function combatIdleOffsets(phase, profile, weight = 1, amp = 1){
    この表を読む。値そのものは移設前と同一。 */
 export const JOB_POSTURE_BIAS = {
   // バーサーカー: 前傾(腰pitch) + 低い構え(膝) + 全身をわずかに沈める
-  berserker: { waistPitch: 0.10, knee: 0.20, bodyY: -0.045 },
+  // CHARACTER-MOTION-REBUILD-002: 膝 0.20 → 0.12・沈み −0.045 → −0.03(常時の屈み込みを弱め、力強さは前傾と肩で)
+  berserker: { waistPitch: 0.10, knee: 0.12, bodyY: -0.03 },
 };
 
 export function jobPostureBias(jobKey){
@@ -218,11 +219,31 @@ export function jobPostureBias(jobKey){
   return b ? b : { waistPitch: 0, knee: 0, bodyY: 0 };
 }
 
+/* CHARACTER-MOTION-REBUILD-002: 恒久バイアスのうち、探索(戦闘態勢の外)でも残す割合。
+   バーサーカーは「常に敵へ飛びかかりそう」な前傾(肩・上体)は探索でも半分ほど残し、
+   膝の曲がりと全身の沈みはほぼ外す ―― 常時の屈膝は力強さではなく鈍重さに見えた(計測: 探索の待機で
+   骨盤の高さ / 脚の長さ 0.94・膝 20°。他の職は 0.98・4°)。構えに入る(relaxCombatBlend → 1)と全部戻る。
+   表に無い職・キーは 1(今までどおり常に全部) */
+export const JOB_POSTURE_RELAX_KEEP = {
+  berserker: { waistPitch: 0.5, knee: 0.1, bodyY: 0.1 },
+};
+
+/** 恒久バイアスを、戦闘態勢の度合い combatW(0 = 探索 … 1 = 構え。relaxCombatBlend)で弱めた値 */
+export function jobPostureBiasAt(jobKey, combatW){
+  const b = jobPostureBias(jobKey);
+  const keep = JOB_POSTURE_RELAX_KEEP[jobKey];
+  if(!keep) return b;
+  const w = Math.max(0, Math.min(1, Number.isFinite(combatW) ? combatW : 1));
+  const k = ch => (keep[ch] ?? 1) + (1 - (keep[ch] ?? 1)) * w;
+  return { waistPitch: b.waistPitch * k('waistPitch'), knee: b.knee * k('knee'), bodyY: b.bodyY * k('bodyY') };
+}
+
 /* 構えのターゲットへ恒久バイアスを載せる。バイアスを持たない職では
    渡されたものをそのまま返す(新しいオブジェクトも作らない)。 */
-export function withJobPostureBias(target, jobKey){
-  const b = JOB_POSTURE_BIAS[jobKey];
-  if(!b || !target) return target;
+export function withJobPostureBias(target, jobKey, combatW = 1){
+  if(!JOB_POSTURE_BIAS[jobKey] || !target) return target;
+  // combatW < 1(探索)では JOB_POSTURE_RELAX_KEEP の割合だけ載せる(CHARACTER-MOTION-REBUILD-002)
+  const b = jobPostureBiasAt(jobKey, combatW);
   const out = Object.assign({}, target);
   if(b.waistPitch && Array.isArray(out.waist)){
     out.waist = [out.waist[0] + b.waistPitch, out.waist[1], out.waist[2]];
@@ -346,4 +367,34 @@ export function settleBoost(sinceSwingEnd, settle = SETTLE_SECONDS){
    変えない。 */
 export function swingGapSeconds(swingDur, atkCooldown){
   return Math.max(0, (atkCooldown || 0) - (swingDur || 0));
+}
+
+/* CHARACTER-MOTION-REBUILD-002: 股関節の開き(hipLz / hipRz)の切り替わりの跳びだけを時間で消す。
+   構え(剣士 −0.12・戦騎士 −0.09)は脚を外へ開くが、攻撃のクリップのキーフレームの開きは別の値で、
+   構え → クリップの始め・振り終わり → 構えの 1 フレームで脚が横へ跳んでいた(Reviewer の指摘。サブ武器の槍の型の始めも同じ)。
+   姿勢の出どころ(key = 構え / クリップ名)が変わった(または同じクリップが始めから再生し直した)フレームに、
+   前のフレームの開きとの差(offset)を覚え(構え ↔ クリップ・クリップ ↔ クリップの間だけ。回避・探索の後は今までどおり)、それを rate(/s)で 0 へ減らしながら姿勢へ足す。
+   切り替わりの後 offset が消えれば姿勢はそのまま(クリップの形・構えの値・歩きの IK は変えない) */
+export const HIP_SPREAD_RATE = 12;
+export function createHipSpreadMemory(){ return { key: null, offL: 0, offR: 0 }; }
+export function easeHipSpreadSwitch(pose, mem, key, restart, prevL, prevR, dt, rate = HIP_SPREAD_RATE){
+  const has = !!pose && (pose.hipLz !== undefined || pose.hipRz !== undefined);
+  if(mem.key === null){
+    // 前のフレームは構えもクリップも股関節の開きを書かなかった(探索・回避など)。今までどおりそのまま当てる
+    mem.key = key; mem.offL = 0; mem.offR = 0;
+  } else if(restart || mem.key !== key){
+    mem.key = key;
+    mem.offL = has && pose.hipLz !== undefined ? (prevL || 0) - pose.hipLz : 0;
+    mem.offR = has && pose.hipRz !== undefined ? (prevR || 0) - pose.hipRz : 0;
+  } else {
+    const k = Math.exp(-Math.max(0, dt || 0) * rate);
+    mem.offL *= k; mem.offR *= k;
+    if(Math.abs(mem.offL) < 1e-4) mem.offL = 0;
+    if(Math.abs(mem.offR) < 1e-4) mem.offR = 0;
+  }
+  if(!has || (mem.offL === 0 && mem.offR === 0)) return pose;
+  const out = Object.assign({}, pose);
+  if(pose.hipLz !== undefined) out.hipLz = pose.hipLz + mem.offL;
+  if(pose.hipRz !== undefined) out.hipRz = pose.hipRz + mem.offR;
+  return out;
 }

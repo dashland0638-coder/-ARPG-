@@ -195,7 +195,7 @@ import {
 } from '../core/uppercut.js';
 import {
   combatStanceWeight, refreshCombatStance, idleProfile, combatIdleOffsets, blendPose,
-  settleBoost, buildCombatIdleTarget, jobPostureBias, stepWaistShift,
+  settleBoost, buildCombatIdleTarget, jobPostureBias, jobPostureBiasAt, createHipSpreadMemory, easeHipSpreadSwitch, stepWaistShift,
   hasDedicatedIdleProfile,
   COMBAT_STANCE_HOLD, COMBAT_STANCE_FADE, SETTLE_SECONDS,
 } from '../core/combat-stance.js';
@@ -278,6 +278,8 @@ import { makeTrapezoidBox, makeWedge, makePlate, makePrism, makeLoft } from '../
 import { PLAYER_FINISH, WEAPON_FINISH, paletteKeyFor, resolvePalette, PLAYER_FINISH_VR1, isVr1PaletteKey, vr1RoleFinish } from '../render/player-palette.js';
 /* VISUAL-REBUILD-001 VR-1: キャラクターの素材の見え方(MeshStandardMaterial への小さな差し込み) */
 import { attachCharacterShading, setCharacterShading } from '../render/character-shading.js';
+/* ENEMY-VISUAL-UNIFY-001: 敵・ボスの素材・面取り */
+import { applyFoeVisual } from '../render/foe-shading.js';
 // 場所の空気(GAME-VISUAL-REBUILD-001): 表(core)・地面の濃淡と水面(render)・粒子 / 地表の霧 / 接地の影 / 光の筋(render)
 import { atmosphereFor, particleOpacity, mistOpacity } from '../core/location-atmosphere.js';
 import { applyWorldSurface, setWorldSurface, setWorldSurfaceTime, attachWaterSurface } from '../render/world-surface.js';
