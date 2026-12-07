@@ -27,7 +27,7 @@
   /* buildWorld の最後から: 次の描画の前に一度だけ行う(敵の見た目の差し込み foeVisualPass が当たった後) */
   function requestRenderWarmup(){ renderWarmupPending = true; resetFoeLightPad(); }
   const _warmV3 = (x, y, z) => new THREE.Vector3(x, y, z);
-  const WARMUP_MAX_LATE_FOES = 4;   // 後から出る敵が同時に居られる最大(道: foesFit)
+  const WARMUP_MAX_LATE_FOES = GUARDIAN_MAX_FOES;   // 後から出る敵が同時に居られる最大(道: core/road-guardian.js foesFit)
   function runRenderWarmup(){
     renderWarmupPending = false;
     if(!renderer || !scene || !camera) return null;
@@ -100,7 +100,7 @@
     let n = 0;
     for(const [l, en] of P.seen){
       if(foeLightCounted(l)) n++;
-      else if(!foeLightAttached(l) && enemies.indexOf(en) < 0) P.seen.delete(l);   // シーンから外された敵(召喚・分身)の光は手放す。最大は high が覚えている
+      else if(!foeLightAttached(l) && enemies.indexOf(en) < 0){ P.seen.delete(l); en.__lightsSeen = false; }   // シーンから外された敵(召喚・分身)の光は手放す。最大は high が覚えている
     }
     if(n > P.high) P.high = n;
     const pad = P.high - n;

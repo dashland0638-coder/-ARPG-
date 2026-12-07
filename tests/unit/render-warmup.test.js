@@ -64,7 +64,7 @@ test('敵の点光源の数: 撃破・取り除き・湧き直しで描画に数
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera();
   const enemies = [];
   const make = n => { const g = new THREE.Group(); for (let i = 0; i < n; i++) g.add(new THREE.PointLight(0xff0000, 1, 4)); scene.add(g); return { group: g }; };
-  const api = new Function('THREE', 'scene', 'camera', 'enemies', "const WARMUP_MAX_LATE_FOES = 4;\n" + src + '\nreturn { updateFoeLightPad, resetFoeLightPad, foeLightPad };')(THREE, scene, camera, enemies);
+  const api = new Function('THREE', 'scene', 'camera', 'enemies', "const WARMUP_MAX_LATE_FOES = 4, GUARDIAN_MAX_FOES = 4;\n" + src + '\nreturn { updateFoeLightPad, resetFoeLightPad, foeLightPad };')(THREE, scene, camera, enemies);
   const counted = () => { let n = 0; scene.traverseVisible(o => { if (o.isPointLight && o.layers.test(camera.layers)) n++; }); return n; };
   enemies.push(make(1), make(2), make(1));   // ボスのオーラ・射撃役の尾の火 2・燭台
   api.updateFoeLightPad(); const n0 = counted();
@@ -97,7 +97,7 @@ test('取り除かれた敵の光は手放す(持ち主が enemies に残って�
   const src = warm.slice(warm.indexOf('const foeLightPad')).replace(/\/\* =+\s*$/, '');
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera();
   const enemies = [];
-  const api = new Function('THREE', 'scene', 'camera', 'enemies', "const WARMUP_MAX_LATE_FOES = 4;\n" + src + '\nreturn { updateFoeLightPad, foeLightPad };')(THREE, scene, camera, enemies);
+  const api = new Function('THREE', 'scene', 'camera', 'enemies', "const WARMUP_MAX_LATE_FOES = 4, GUARDIAN_MAX_FOES = 4;\n" + src + '\nreturn { updateFoeLightPad, foeLightPad };')(THREE, scene, camera, enemies);
   const g = new THREE.Group(); g.add(new THREE.PointLight()); scene.add(g); enemies.push({ group: g });
   api.updateFoeLightPad(); assert.equal(api.foeLightPad.seen.size, 1);
   scene.remove(g); api.updateFoeLightPad(); assert.equal(api.foeLightPad.seen.size, 1, 'まだ enemies に居る');

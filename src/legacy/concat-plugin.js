@@ -179,7 +179,7 @@ import { scenarioWorldKey, scenarioKeyForWorld } from '../core/scenario-world.js
 import { ROAD2_WALL_SHADOW, ROAD2_ECHO_ZONES, ROAD2_ECHO_NOTICE_SEP, shadowLightDir, shadowCastable, echoZoneAt, nearEchoZone, echoLineFor, pushPoseFrame, pickPoseFrame } from '../core/road-wall-shadow.js';
 import { newBanterState, queueBanter, stepBanter, walkTalkBlock, walkTalkPartyOk, walkTalkLines, WALK_TALK_STALE_SEC } from '../core/walk-talk.js';
 import { WALK_TALK_CH1 } from '../core/walk-talk-ch1.js';
-import { GUARDIAN_FOCUS_SEC, canFocusAlly, stepGuardianFocus, guardianFacingTarget, guardianMayWake, foesFit } from '../core/road-guardian.js';
+import { GUARDIAN_FOCUS_SEC, canFocusAlly, stepGuardianFocus, guardianFacingTarget, guardianMayWake, foesFit, GUARDIAN_MAX_FOES } from '../core/road-guardian.js';
 import {
   WANDERER_KEY, WANDERER_ECHO, WANDERER_COMBAT, WANDERER_COMBO_LENGTH, WANDERER_COMBO_CLIPS, WANDERER_LUNGE,
   WANDERER_SKILL1, WANDERER_SKILL2, WANDERER_STANCE, WANDERER_RELAXED, WANDERER_GRIP_OFFSET,
