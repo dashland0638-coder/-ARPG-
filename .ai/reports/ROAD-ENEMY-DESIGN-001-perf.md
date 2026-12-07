@@ -289,3 +289,13 @@ PR #163 の続き。iPhone の画質「軽」でも残る軽いカクつきの�
 - **Round 2: PASS。** nit の 2 つも直した。
   - 上限は `GUARDIAN_MAX_FOES` から取る。
   - 手放した敵が戻った時は数え直す。
+
+## 12. テストと CI
+
+| 項目 | 結果 |
+|---|---|
+| Build | 成功 |
+| Unit | 2460 件中 2459 成功・失敗 0(1 件は既存の skip) |
+| Protocol | Unit に含む(`tests/unit/` の protocol 系)。失敗 0 |
+| E2E(Playwright、ローカル、workers=3) | 486 件中 485 成功・1 件失敗。失敗は `combat-center-messages.spec.js:62`(処刑ボタンの時間窓)。workers=1 で再実行し、同じファイルの 3 件すべて成功。並列負荷による時間窓の揺れで、この変更とは関係しない(敵の点光源と事前コンパイルにしか触れていない) |
+| CI(GitHub Actions) | `build` 成功。`Test` は実行中(所要は約 5 時間)。この報告の時点で結果は出ていない |
