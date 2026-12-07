@@ -661,6 +661,7 @@
   function buildMimicVisual(en){
     const g = en.group;
     g.remove(en.body);   // buildEnemy()が作った汎用の胴体を外す
+    fdHideForMimic(en);  // 作り直した敵の形(ROAD-ENEMY-DESIGN-001)は首・脚・尾も群れにあるので一緒に隠す
     const woodMat = new THREE.MeshStandardMaterial({color:0x3a2418, roughness:0.85});
     const trimMat = new THREE.MeshStandardMaterial({color:0x8a6a2a, roughness:0.4, metalness:0.6});
     const fangMat = new THREE.MeshStandardMaterial({color:0xe8e0c8, roughness:0.3});

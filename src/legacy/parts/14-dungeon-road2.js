@@ -1110,12 +1110,12 @@
     greatEel:  {color:0x24403e, hp:820, atk:40, speed:2.0, atkType:'charge', xp:300, goldBonus:[64,88], theme:'eel', strongMob:true,   // 大きさは名前付きの中ボス級の既定(1.7、強敵の 1.5 より大きい)
                 telegraph:1.0, cooldown:1.6, midbossName:'淵の大鰻', midbossFlavor:'淵の水が、静かに戻っていく。'},
     beast:     {color:0x6a5a44, hp:190, atk:30, speed:2.6, atkType:'charge', xp:80,  goldBonus:[16,24]},
-    bigBeast:  {color:0x4e4232, hp:300, atk:34, speed:2.4, atkType:'charge', xp:120, goldBonus:[22,32], scale:1.35},
-    spitter:   {color:0x7a6a4a, hp:150, atk:26, speed:0.9, atkType:'fire',   xp:84,  goldBonus:[16,24], projColor:0xd8b060},
-    warden:    {color:0x8a8a78, hp:240, atk:34, speed:2.4, atkType:'charge', xp:110, goldBonus:[30,44], theme:'stone', strongMob:true, guardian:true},
-    mossStone: {color:0x6a7a52, hp:420, atk:40, speed:2.2, atkType:'charge', xp:160, goldBonus:[40,56], theme:'stone', strongMob:true, guardian:true},
+    bigBeast:  {color:0x4e4232, hp:300, atk:34, speed:2.4, atkType:'charge', xp:120, goldBonus:[22,32], scale:1.35, look:'bigBeast'},
+    spitter:   {color:0x7a6a4a, hp:150, atk:26, speed:0.9, atkType:'fire',   xp:84,  goldBonus:[16,24], projColor:0xd8b060, look:'spitter'},
+    warden:    {color:0x8a8a78, hp:240, atk:34, speed:2.4, atkType:'charge', xp:110, goldBonus:[30,44], theme:'stone', strongMob:true, guardian:true, look:'warden'},
+    mossStone: {color:0x6a7a52, hp:420, atk:40, speed:2.2, atkType:'charge', xp:160, goldBonus:[40,56], theme:'stone', strongMob:true, guardian:true, look:'mossStone'},
   };
-  const ROAD2_GUARDIAN_FOE = {color:0x9a9480, hp:900, atk:40, speed:2.2, atkType:'charge', xp:320, goldBonus:[70,95], theme:'stone',
+  const ROAD2_GUARDIAN_FOE = {color:0x9a9480, hp:900, atk:40, speed:2.2, atkType:'charge', xp:320, goldBonus:[70,95], theme:'stone', look:'oldGuardian',
     strongMob:true, guardian:true, midbossName:'古き守り手', midbossFlavor:'石の輪の中で、守り手は動かなくなった。'};
   let road2Fights = {};                 // id → {wave, cleared}(この出撃の間だけ)
   let road2GuardianState = 'dormant';   // 'dormant'(石像) / 'active'(戦闘中) / 'defeated'。ROAD-VISUAL-004 の深夜・夜明けが読む
@@ -1277,6 +1277,7 @@
   /* 宿場の獣の見た目(既存の beast に最小の差だけ足す。R3-1) */
   function road2DressFoe(en, v){
     const M = en.mob, body = en.body;
+    if(M && M.fdKind) return;   // 体型は 19-foe-redesign.js の見た目の型(v.look)で作る(ROAD-ENEMY-DESIGN-001)
     if(v.look === 'roadEater'){
       en.group.scale.set(1.05, 0.82, 1.18);   // 低く、長く
       if(M && M.snout) M.snout.scale.set(1, 1, 1.6);   // 長い鼻面
@@ -1747,7 +1748,7 @@
      段階 1「風」(突進の前に草が獣の向きへ強くなびく)/ 2「雲」(雲が朝日を隠す間だけ暗い・跳びかかりの着地点に影が先に落ちる)/
      3「朝日」(低い朝日で長く伸びる影が突進の線を示す・突進は二連)。支援の攻撃が当たると支援のほうを向く(F4-B と同じ)。
      倒すと膝をつき、立ち上がって草原の奥へ去る(殺さない)。結果画面はまだ出さない(R3-6 の結末の後) */
-  const ROAD2_BIGHORN = {color:0x7a6450, hp:1500, atk:42, speed:2.5, atkType:'charge', xp:420, goldBonus:[90,120], theme:'beast',
+  const ROAD2_BIGHORN = {color:0x7a6450, hp:1500, atk:42, speed:2.5, atkType:'charge', xp:420, goldBonus:[90,120], theme:'beast', look:'bigHorn',
     strongMob:true, telegraph:0.9, cooldown:1.4, midbossName:'高原の大角'};
   function road2SetupArea5(M){
     road2Finale = {state:'idle', en:null, phase:0, cloudT:0, second:false, lane:null, mark:null, yielder:null, yieldT:0, talked:false};
@@ -1798,6 +1799,7 @@
   /* 大きな角・長い毛・穏やかな目(獣の姿に最小の差を足す) */
   function road2DressBigHorn(en){
     const M = en.mob, head = (M && M.snout) || en.body;
+    if(M && M.fdLook === 'bigHorn') return;   // 巻いた角・長い毛・蹄は 19-foe-redesign.js の型 'bigHorn'(ROAD-ENEMY-DESIGN-001)
     const hornMat = new THREE.MeshStandardMaterial({color:0xd8ccb0, roughness:0.55});
     [-1, 1].forEach(sd=>{
       const h = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.62, 7), hornMat);
