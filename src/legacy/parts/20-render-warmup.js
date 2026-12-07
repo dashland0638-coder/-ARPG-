@@ -23,7 +23,7 @@
     return [];
   }
   /* buildWorld の最後から: 次の描画の前に一度だけ行う(敵の見た目の差し込み foeVisualPass が当たった後) */
-  function requestRenderWarmup(){ renderWarmupPending = true; }
+  function requestRenderWarmup(){ renderWarmupPending = true; resetFoeLightPad(); }
   const _warmV3 = (x, y, z) => new THREE.Vector3(x, y, z);
   function runRenderWarmup(){
     renderWarmupPending = false;
@@ -48,4 +48,48 @@
     lastRenderWarmup = res;
     if(state && state.debugMode) console.log('render warmup', res);
     return res;
+  }
+
+  /* =========================================================
+     敵の点光源の数を据え置く(章1 のボス・中ボスの撃破、敵の消滅・湧き直し)
+
+     three.js は「描画に集めた点光源の数」をシェーダに焼き込むので、数が 1 つ変わるだけで画面の全ての照らされる材質の
+     シェーダが作り直される(02-world-common.js の館のランプ、13-update-loop.js の lightPool と同じ原因)。
+     敵の体にも点光源がある(ボスのオーラ・射撃役の尾の火・燭台)。撃破で group.visible=false になる・湧き直しで戻る・
+     召喚が外される たびに数が変わり、章1 の計測ではボス撃破の 1 フレームが 1.5〜4 秒(+10〜17 シェーダ)止まっていた
+     (.ai/reports/ROAD-ENEMY-DESIGN-001-perf.md)。
+     ここでは敵の点光源のうち、いま描画に数えられていない分だけ、強さ 0 の予備の点光源をシーンに点けて数を埋める。
+     数はその世界で一度でも数えた最大から減らない。強さ 0 の光は見た目に何も足さない(館のランプの実測の通り)。
+     敵の体・AI・判定・数値には触れない(敵の光そのものは動かさない)。
+  ========================================================= */
+  const foeLightPad = { seen: new Set(), spares: [], high: 0 };
+  function foeLightCounted(l){
+    if(!l.layers.test(camera.layers)) return false;
+    for(let o = l; o; o = o.parent){ if(!o.visible) return false; if(o === scene) return true; }
+    return false;   // シーンから外された
+  }
+  function resetFoeLightPad(){
+    foeLightPad.spares.forEach(l => { if(l.parent) l.parent.remove(l); });
+    foeLightPad.spares.length = 0; foeLightPad.seen.clear(); foeLightPad.high = 0;
+  }
+  function updateFoeLightPad(){
+    if(!scene || !camera) return;
+    const P = foeLightPad;
+    for(let i = 0; i < enemies.length; i++){
+      const en = enemies[i];
+      if(!en || !en.group || en.__lightsSeen) continue;
+      en.__lightsSeen = true;
+      en.group.traverse(o => { if(o.isPointLight) P.seen.add(o); });
+    }
+    let n = 0;
+    P.seen.forEach(l => { if(foeLightCounted(l)) n++; });
+    if(n > P.high) P.high = n;
+    const pad = P.high - n;
+    while(P.spares.length < pad){
+      const l = new THREE.PointLight(0xffffff, 0, 1);
+      l.position.set(0, -200, 0);
+      scene.add(l);
+      P.spares.push(l);
+    }
+    for(let i = 0; i < P.spares.length; i++) P.spares[i].visible = i < pad;
   }

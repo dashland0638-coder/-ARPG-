@@ -67,7 +67,8 @@ const INJECT = `
     const r = renderer.info;
     f.calls = r.render.calls; f.tris = r.render.triangles; f.programs = (r.programs || []).length; f.geos = r.memory.geometries;
     let alive = 0, active = 0; for(const e of enemies){ if(e && !e.dead){ alive++; if(!e.dormant && e.group.visible) active++; } }
-    f.alive = alive; f.active = active;
+    f.alive = alive; f.active = active; f.dlg = !!state.dialogueActive; f.px = +state.pos.x.toFixed(1); f.pz = +state.pos.z.toFixed(1);
+    let nl = 0; scene.traverseVisible(o => { if(o.isPointLight && o.layers.test(camera.layers)) nl++; }); f.lights = nl;
     P.frames.push(f); P.cur = null;
   };
   const _ue = updateEnemies; updateEnemies = function(dt){ const t = now(); _ue(dt); if(P.cur) P.cur.enemies += now() - t; };
@@ -105,11 +106,15 @@ function seg(frames) {
     calls: stats(frames.map(f => f.calls)), tris: stats(frames.map(f => f.tris)),
     alive: Math.max(...frames.map(f => f.alive)), active: Math.max(...frames.map(f => f.active)),
     programs: [frames[0].programs, frames.at(-1).programs], geos: [frames[0].geos, frames.at(-1).geos],
+    lights: [Math.min(...frames.map(f => f.lights)), Math.max(...frames.map(f => f.lights))],
+    progUps: frames.filter((f, i) => i > 0 && f.programs > frames[i - 1].programs).map(f => ({ ms: Math.round(f.total), at: Math.round(f.t0 - (globalThis.__tE || 0)), lights: f.lights, dp: f.programs })),
+    lightChanges: frames.filter((f, i) => i > 0 && f.lights !== frames[i - 1].lights).length,
     allocMBs: +(alloc / 1048576 / Math.max(0.5, secs)).toFixed(2), gc,
-    worst: [...frames].sort((a, b) => b.total - a.total).slice(0, 3).map(f => ({ ms: +f.total.toFixed(1), spawn: +f.spawn.toFixed(1), render: +f.render.toFixed(1), prog: f.programs })),
+    worst: [...frames].sort((a, b) => b.total - a.total).slice(0, 3).map(f => ({ ms: +f.total.toFixed(1), at: Math.round(f.t0 - (globalThis.__tE || 0)), spawn: +f.spawn.toFixed(1), render: +f.render.toFixed(1), prog: f.programs, lights: f.lights, dlg: f.dlg, pos: [f.px, f.pz] })),
   };
 }
 function split(frames, spawns, tEngage) {
+  globalThis.__tE = tEngage;
   const tEnd = tEngage + 3000;
   const marks = spawns.filter(s => s.t >= tEnd).map(s => s.t);
   for (let i = 1; i < frames.length; i++) if (frames[i].programs > frames[i - 1].programs && frames[i].t0 >= tEnd) marks.push(frames[i].t0);

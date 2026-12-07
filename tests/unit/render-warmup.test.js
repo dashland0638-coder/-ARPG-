@@ -56,3 +56,30 @@ test('作り直した敵の毎フレームの見た目の更新は関数を作�
   }
   assert.doesNotMatch(upd, /\.forEach\(/, 'fdUpdateMob〜fdUpdateBeast・fdGlowPulse');
 });
+
+// 敵の点光源の数を据え置く: 撃破(group.visible=false)・召喚の取り除き・湧き直しで、描画に数える点光源の数が変わらないこと
+test('敵の点光源の数: 撃破・取り除き・湧き直しで描画に数える数が変わらない(予備は強さ 0)', async () => {
+  const THREE = await import('three');
+  const src = warm.slice(warm.indexOf('const foeLightPad'));
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera();
+  const enemies = [];
+  const make = n => { const g = new THREE.Group(); for (let i = 0; i < n; i++) g.add(new THREE.PointLight(0xff0000, 1, 4)); scene.add(g); return { group: g }; };
+  const api = new Function('THREE', 'scene', 'camera', 'enemies', src + '\nreturn { updateFoeLightPad, resetFoeLightPad, foeLightPad };')(THREE, scene, camera, enemies);
+  const counted = () => { let n = 0; scene.traverseVisible(o => { if (o.isPointLight && o.layers.test(camera.layers)) n++; }); return n; };
+  enemies.push(make(1), make(2), make(1));   // ボスのオーラ・射撃役の尾の火 2・燭台
+  api.updateFoeLightPad(); const n0 = counted();
+  assert.equal(n0, 4);
+  enemies[1].group.visible = false; api.updateFoeLightPad(); assert.equal(counted(), n0, '撃破で隠れても数は同じ');
+  scene.remove(enemies[2].group); enemies.splice(2, 1); api.updateFoeLightPad(); assert.equal(counted(), n0, '取り除かれても数は同じ');
+  enemies[1].group.visible = true; api.updateFoeLightPad(); assert.equal(counted(), n0, '湧き直しでも数は同じ');
+  assert.ok(api.foeLightPad.spares.every(l => l.intensity === 0), '予備は強さ 0(見た目に何も足さない)');
+  api.resetFoeLightPad(); assert.equal(api.foeLightPad.spares.length, 0); assert.ok(scene.children.every(o => !api.foeLightPad.spares.includes(o)));
+});
+
+test('敵の点光源の据え置き: 描画の前に毎フレーム、世界を作り直したら数え直す', () => {
+  const rs = rig.slice(rig.indexOf('function renderScene()'));
+  assert.ok(rs.indexOf('updateFoeLightPad();') >= 0 && rs.indexOf('updateFoeLightPad();') < rs.indexOf('renderer.render(scene, camera);'));
+  assert.match(warm, /function requestRenderWarmup\(\)\{ renderWarmupPending = true; resetFoeLightPad\(\); \}/);
+  const fn = warm.slice(warm.indexOf('function updateFoeLightPad'));
+  assert.doesNotMatch(fn, /\.intensity\s*=/, '敵の光そのものは動かさない');
+});
