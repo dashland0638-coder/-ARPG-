@@ -146,6 +146,9 @@
       const want = spec.outdoor ? outdoor : (spec.indoor ? !outdoor : true);
       p.visible = want;
       if(!want) continue;
+      // 画質で数を減らす(Points は 1 描画のまま。EFFECT-REBUILD-001 core/vfx-profiles.js VFX_QUALITY.atmosphereMul)
+      const nWant = Math.max(1, Math.round(spec.count * vfxQuality(qualityIdx).atmosphereMul));
+      if(p.geometry.drawRange.count !== nWant) p.geometry.setDrawRange(0, nWant);
       u.uTime.value = t;
       u.uPixel.value = pr;
       u.uCenter.value.set(px + _atmCam.x / camLen * 3, floorY + spec.box[1] * 0.5 - 0.3, pz + _atmCam.z / camLen * 3);

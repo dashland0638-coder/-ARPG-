@@ -22,7 +22,8 @@
 
    state・THREE・scene に依存しない(ARCHITECTURE.md の core/ の作法)。 */
 
-export const PARTICLE_KINDS = Object.freeze(['dust', 'firefly', 'spore', 'mist', 'drip', 'pollen', 'ember', 'snow']);
+/* leaf / mote / gust は EFFECT-REBUILD-001 で足した見た目の動き方(新しい仕組みではなく、同じ Points・同じシェーダーの分岐) */
+export const PARTICLE_KINDS = Object.freeze(['dust', 'firefly', 'spore', 'mist', 'drip', 'pollen', 'ember', 'snow', 'leaf', 'mote', 'gust']);
 
 export const ATMOSPHERE_LIMITS = Object.freeze({
   particleOpacity: 0.9,   // 粒 1 つの不透明度の上限
@@ -49,6 +50,7 @@ export const LOCATION_ATMOSPHERE = Object.freeze({
     particles: [
       P('firefly', 70, 0xd8ff8a, 0.31, [44, 5], 0.85, true, { outdoor: true }),
       P('dust', 140, 0xffe2b0, 0.12, [16, 4], 0.32, true, { indoor: true }),
+      P('leaf', 28, 0x7a8a52, 0.2, [36, 6], 0.6, false, { outdoor: true }),   // 庭の枯れ葉(森の続き)
     ],
     mist: { color: 0x8aa6b8, opacity: 0.2, height: 0.3, scale: 0.05, speed: [0.35, 0.12], outdoorOnly: true },
     contact: { strength: 0.6, radius: 1 },
@@ -57,7 +59,7 @@ export const LOCATION_ATMOSPHERE = Object.freeze({
   duskvillage: Object.freeze({
     timeOfDay: 'dusk',
     surface: { tintA: [0.74, 0.80, 0.86], tintB: [1.10, 1.02, 0.92], scale: [0.11, 0.46], strength: 0.7, wet: 0.12, floorBoost: 1.2 },
-    particles: [P('firefly', 90, 0xffd27a, 0.29, [46, 5], 0.8, true)],
+    particles: [P('firefly', 90, 0xffd27a, 0.29, [46, 5], 0.8, true), P('dust', 80, 0xffc890, 0.12, [30, 5], 0.28, true)],   // 西日に浮く土埃
     mist: { color: 0x9a8aa8, opacity: 0.16, height: 0.28, scale: 0.04, speed: [0.25, 0.08], outdoorOnly: false },
     contact: { strength: 0.5, radius: 1 },
     sunDir: [-44, 22, 18],     // 低い西日(長い影。影が床を覆い尽くさない高さ)
@@ -73,7 +75,7 @@ export const LOCATION_ATMOSPHERE = Object.freeze({
   waterway: Object.freeze({
     timeOfDay: 'dungeon',
     surface: { tintA: [0.66, 0.74, 0.76], tintB: [1.06, 1.08, 1.04], scale: [0.20, 0.72], strength: 0.75, wet: 0.7, floorBoost: 1.1 },
-    particles: [P('drip', 110, 0x9ad8e8, 0.17, [26, 7], 0.55, true)],
+    particles: [P('drip', 110, 0x9ad8e8, 0.17, [26, 7], 0.55, true), P('mist', 50, 0xa8c4cc, 0.6, [30, 3], 0.12, false)],   // 水面の湿った靄(低く)
     mist: null,
     contact: { strength: 0.62, radius: 1 },
     sunDir: null,
@@ -81,7 +83,7 @@ export const LOCATION_ATMOSPHERE = Object.freeze({
   temple: Object.freeze({
     timeOfDay: 'noon-ruin',
     surface: { tintA: [0.70, 0.62, 0.50], tintB: [1.08, 1.02, 0.90], scale: [0.11, 0.41], strength: 0.85, wet: 0, floorBoost: 1.25 },
-    particles: [P('dust', 220, 0xffe6b0, 0.14, [30, 8], 0.4, true)],
+    particles: [P('dust', 220, 0xffe6b0, 0.14, [30, 8], 0.4, true), P('mote', 50, 0xfff0c0, 0.16, [22, 9], 0.7, true)],   // 天井の穴の光に昇る粒
     mist: null,
     contact: { strength: 0.5, radius: 1 },
     sunDir: [14, 56, 22],      // 天井の穴から真上に近い光
@@ -97,7 +99,7 @@ export const LOCATION_ATMOSPHERE = Object.freeze({
   clocktower: Object.freeze({
     timeOfDay: 'dusk-tower',
     surface: { tintA: [0.72, 0.70, 0.70], tintB: [1.08, 1.04, 0.98], scale: [0.17, 0.62], strength: 0.7, wet: 0, floorBoost: 1.2 },
-    particles: [P('dust', 200, 0xffd8a0, 0.13, [24, 8], 0.36, true), P('ember', 30, 0xff9a4a, 0.17, [20, 6], 0.75, true)],
+    particles: [P('dust', 200, 0xffd8a0, 0.13, [24, 8], 0.36, true), P('ember', 30, 0xff9a4a, 0.17, [20, 6], 0.75, true), P('gust', 40, 0xe8dcc8, 0.11, [28, 8], 0.32, true)],   // 窓から吹き込む風
     mist: null,
     contact: { strength: 0.58, radius: 1 },
     sunDir: [-40, 20, 16],     // 七時十三分の低い夕日
@@ -106,7 +108,7 @@ export const LOCATION_ATMOSPHERE = Object.freeze({
     timeOfDay: 'day-cycle',
     /* 濃淡の平均を 1 に近く保つ(暗い側だけに振ると道全体が約 15% 暗くなり、夜・深夜の見える明るさ(road2-daylight T7)を削っていた) */
     surface: { tintA: [0.76, 0.82, 0.66], tintB: [1.14, 1.12, 1.02], scale: [0.08, 0.34], strength: 1.0, wet: 0, floorBoost: 1.35 },
-    particles: [P('pollen', 120, 0xfff2c0, 0.17, [50, 6], 0.55, true)],
+    particles: [P('pollen', 120, 0xfff2c0, 0.17, [50, 6], 0.55, true), P('leaf', 40, 0xa8a050, 0.2, [44, 7], 0.65, false)],   // 森の木の葉
     mist: null,
     contact: { strength: 0.45, radius: 1 },
     sunDir: null,              // 時間帯の表(road-daylight.js)が決める

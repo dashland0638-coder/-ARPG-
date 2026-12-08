@@ -963,7 +963,7 @@
       const grp = new THREE.Group(); grp.add(edge); grp.add(fill);
       grp.visible = false;
       scene.add(grp);
-      r = {grp, edge, fill, mat, fillMat};
+      r = {grp, edge, fill, mat, fillMat, ring: edge, ringBase: 0.6, fillBase: 0.18};   // ring / ringBase / fillBase: 予兆の見え方(07 applyTelegraphLook)
       en.foeRings[i] = r;
       foeRingList.push(r);
     }
@@ -977,6 +977,9 @@
     r.fill.scale.setScalar(radius * Math.max(0.05, Math.min(1, progress)));   // 満ちたら弾ける
     r.mat.color.setHex(color); r.fillMat.color.setHex(color);
     r.grp.visible = true;
+    // 確定の明滅・縁の火の粉・満ちた瞬間の着弾(見た目だけ。半径・中心・時刻はこのまま。EFFECT-REBUILD-001)
+    r.color = color; r.reach = radius; r.tier = telegraphTierFor(en);
+    applyTelegraphLook(r, progress, x, gy + 0.12, z);
   }
   function foeHideRings(en){ (en.foeRings || []).forEach(r=>{ r.grp.visible = false; }); }
   /* 倒れた敵が湧き直す時(07 の updateEnemies)。固有の AI の状態・遅れて弾ける残像・透け具合を持ち越さない

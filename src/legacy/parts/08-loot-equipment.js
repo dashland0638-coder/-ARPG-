@@ -825,6 +825,7 @@
         const dist = state.pos.distanceTo(c.pos);
         if(dist < 1.7){
           c.opened = true; sfx('chest');
+          if(combatVfx) combatVfx.sparkle(c.pos, 0xffe2a0, 16);
           // 宝箱の中身は種類を問わず開封時にまとめて自動回収する(徒歩での
           // 拾い直しは要求しない)。確定箱(supply/armoury)の中身自体は
           // 従来通り変更していない
