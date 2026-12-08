@@ -246,6 +246,12 @@ import {
   targetDistanceBonus, stepDistanceBonus, cameraTierParams,
   COMBAT_CAM_IN_RATE, COMBAT_CAM_OUT_RATE, COMBAT_DIST_BONUS_MAX,
 } from '../core/battle-camera.js';
+/* 探索 / 戦闘 / 特殊俯瞰の3モード(CHAPTER1-EXPERIENCE-REBUILD-001) */
+import {
+  FOLLOW_CAMERA, OVERVIEW_CAMERA, WORLD_CAMERA_POLICY, OVERVIEW_ZONES,
+  worldCameraMode, overviewZoneAt, stepWeight, easeWeight, cameraRigAt,
+  cameraRayFraction, collidedDistance, stepCollideDistance, liftAboveGround,
+} from '../core/explore-camera.js';
 import {
   stepVisibility, minimapVisible, threatHighlight, bearingLabel,
   SIGHT_RANGE, THREAT_SENSE_RANGE,

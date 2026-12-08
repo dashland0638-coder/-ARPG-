@@ -1,0 +1,174 @@
+/* CHAPTER1-EXPERIENCE-REBUILD-001: 探索 / 戦闘 / 特殊俯瞰の3モードカメラ(core/explore-camera.js)と、
+   13-update-loop.js への組み込み。
+     ・戦闘カメラの値(battle-camera.js)は変えない。追従・俯瞰の重みが何であっても、戦闘に入りきれば同じ画
+     ・モードの切り替えは連続(瞬間移動に見えない)
+     ・壁に埋まらない(線分と箱の当たり)
+     ・特殊俯瞰の区画は「空間を理解する必要がある場所」だけ */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {
+  FOLLOW_CAMERA, OVERVIEW_CAMERA, CLASSIC_LOOK_Y, WORLD_CAMERA_POLICY, OVERVIEW_ZONES,
+  worldCameraMode, overviewZoneAt, stepWeight, easeWeight, cameraRigAt,
+  cameraRayFraction, collidedDistance, stepCollideDistance, CAMERA_MIN_DIST, liftAboveGround,
+  FOLLOW_USER_HEIGHT_SCALE,
+} from '../../src/core/explore-camera.js';
+import { EXPLORE_CAMERA, COMBAT_CAMERA } from '../../src/core/battle-camera.js';
+import { FOREST_BEATS, FOREST_PATH, distToForestPath } from '../../src/core/mansion-forest.js';
+
+const read = f => fs.readFileSync(new URL('../../src/legacy/parts/' + f, import.meta.url), 'utf8');
+const near = (a, b, e = 1e-9) => Math.abs(a - b) < e;
+
+test('3モードの画: 追従は低く近い・俯瞰は高い・戦闘は既存の値のまま', () => {
+  const f = cameraRigAt(1, 0, 0, 0, 0);
+  assert.deepEqual(f, {dist: FOLLOW_CAMERA.dist, height: FOLLOW_CAMERA.height, lookY: FOLLOW_CAMERA.lookY});
+  // 目線に近い高さ(俯角 30° 未満)で、全身が収まる距離
+  const pitch = Math.atan2(FOLLOW_CAMERA.height - FOLLOW_CAMERA.lookY, FOLLOW_CAMERA.dist) * 180 / Math.PI;
+  assert.ok(pitch > 8 && pitch < 30, `俯角 ${pitch}`);
+  assert.ok(FOLLOW_CAMERA.dist >= 4.5);
+  const o = cameraRigAt(1, 1, 0, 0, 0);
+  assert.deepEqual(o, {dist: OVERVIEW_CAMERA.dist, height: OVERVIEW_CAMERA.height, lookY: OVERVIEW_CAMERA.lookY});
+  assert.ok(OVERVIEW_CAMERA.height > COMBAT_CAMERA.height, '特殊俯瞰は戦闘より高い');
+  // 旧来の見下ろし(追従なし)は battle-camera.js の EXPLORE_CAMERA のまま
+  assert.deepEqual(cameraRigAt(0, 0, 0, 0, 0), {dist: EXPLORE_CAMERA.dist, height: EXPLORE_CAMERA.height, lookY: CLASSIC_LOOK_Y});
+});
+
+test('戦闘に入りきれば、追従・俯瞰の重みに関係なく既存の戦闘カメラと同じ画(戦闘の手触りを変えない)', () => {
+  for (const fw of [0, 0.3, 1]) for (const ow of [0, 0.5, 1]) for (const uh of [-3, 0, 3]) {
+    const r = cameraRigAt(fw, ow, 1, 0.7, uh);
+    assert.ok(near(r.dist, COMBAT_CAMERA.dist + 0.7), `dist ${fw} ${ow}`);
+    assert.ok(near(r.height, COMBAT_CAMERA.height + uh));
+    assert.ok(near(r.lookY, CLASSIC_LOOK_Y));
+  }
+});
+
+test('ユーザーのカメラ高さ設定: 見下ろしではそのまま、追従では 1/4(地面に潜らない)', () => {
+  assert.ok(near(cameraRigAt(0, 0, 0, 0, 3).height, EXPLORE_CAMERA.height + 3));
+  assert.ok(near(cameraRigAt(1, 0, 0, 0, -3).height, FOLLOW_CAMERA.height - 3 * FOLLOW_USER_HEIGHT_SCALE));
+  assert.ok(cameraRigAt(1, 0, 0, 0, -3).height > FOLLOW_CAMERA.lookY, '一番低い設定でも注視点より上');
+});
+
+test('切り替えは連続: 重みを少しずつ動かすと距離・高さ・注視点も少しずつしか動かない', () => {
+  let w = 0, prev = cameraRigAt(0, 0, 0, 0, 0);
+  for (let i = 0; i < 240; i++) {
+    w = stepWeight(w, true, 1 / 60);
+    const r = cameraRigAt(easeWeight(w), 0, 0, 0, 0);
+    assert.ok(Math.abs(r.height - prev.height) < 0.35, '1フレームで 35cm 以上跳ばない');
+    assert.ok(Math.abs(r.dist - prev.dist) < 0.1);
+    prev = r;
+  }
+  assert.ok(w > 0.98, '4秒以内に寄りきる');
+  // 追従 → 特殊俯瞰(一番高さの差が大きい切り替え)も、加減速つきで 1 フレーム 35cm 未満
+  let o = 0; prev = cameraRigAt(1, 0, 0, 0, 0);
+  for (let i = 0; i < 240; i++) {
+    o = stepWeight(o, true, 1 / 60);
+    const r = cameraRigAt(1, easeWeight(o), 0, 0, 0);
+    assert.ok(Math.abs(r.height - prev.height) < 0.35, `俯瞰へ ${i}`);
+    prev = r;
+  }
+  assert.equal(easeWeight(0), 0); assert.equal(easeWeight(1), 1); assert.ok(near(easeWeight(0.5), 0.5));
+  // 途中で向きを変えても繋がる(enum を持たない)
+  let x = 0.5; x = stepWeight(x, false, 1 / 60); assert.ok(x < 0.5 && x > 0.45);
+  assert.equal(stepWeight(0.3, true, 0), 0.3);
+});
+
+test('世界ごとの方針: 第一章の屋外・村・船・洋館・街道は追従、酒場・時計塔・訓練場は見下ろしのまま', () => {
+  for (const k of ['mansion', 'duskvillage', 'ghostship', 'road2']) assert.equal(worldCameraMode(k), 'follow', k);
+  for (const k of ['tavern', 'clocktower', 'training', 'waterway', 'temple', null]) assert.equal(worldCameraMode(k), 'classic', String(k));
+  assert.equal(worldCameraMode('mansion', {followEnabled: false}), 'classic', '設定で見下ろしを選べる');
+  assert.ok(Object.isFrozen(WORLD_CAMERA_POLICY));
+});
+
+test('特殊俯瞰の区画: 分かれ道・高低差・仕掛けだけ。森の初見の地点と戦闘の場所は入らない', () => {
+  assert.ok(OVERVIEW_ZONES.length <= 8, '常時俯瞰にしない');
+  for (const z of OVERVIEW_ZONES) assert.match(z.why, /branch|height|crossroads|mechanism|plates/);
+  const beat = id => FOREST_BEATS[id];
+  // 分かれ道の口は区画の中
+  assert.ok(overviewZoneAt('mansion', -27, -10));
+  assert.ok(overviewZoneAt('mansion', -57, -19));
+  // 館が初めて見える地点・森の待ち伏せ・前庭は区画の外(その場の画は場面カメラと戦闘カメラが持つ)
+  for (const id of ['sighting', 'fight', 'yard', 'entry']) {
+    const b = beat(id); assert.ok(b, id);
+    // 出来事の輪の中のどこにも区画が掛からない
+    for (let k = 0; k < 16; k++) {
+      const a = k / 16 * Math.PI * 2;
+      assert.equal(overviewZoneAt('mansion', b.x + Math.cos(a) * b.r, b.z + Math.sin(a) * b.r), null, id);
+    }
+    assert.equal(overviewZoneAt('mansion', b.x, b.z), null, id);
+  }
+  // 区画は本道に掛かる(道から外れた所に置いても意味がない)
+  for (const z of OVERVIEW_ZONES.filter(z => z.world === 'mansion' && z.why.startsWith('forest-branch'))) {
+    const cx = (z.minX + z.maxX) / 2, cz = (z.minZ + z.maxZ) / 2;
+    assert.ok(distToForestPath(cx, cz) < 6, z.why);
+  }
+  assert.equal(overviewZoneAt('tavern', -27, -10), null, '世界が違えば当たらない');
+  assert.ok(FOREST_PATH.length > 2);
+});
+
+test('壁との当たり: 線分と箱。当たらなければ 1、手前の壁で止まる、立っている箱は無視、高さの帯の外は無視', () => {
+  const walls = [{minX: 2, maxX: 3, minZ: -1, maxZ: 1}];
+  assert.equal(cameraRayFraction(0, 0, 0, 5, walls, 0), 1, '別の方向');
+  const f = cameraRayFraction(0, 0, 5, 0, walls, 0);
+  assert.ok(near(f, 0.4), String(f));
+  assert.ok(cameraRayFraction(0, 0, 5, 0, walls, 0.35) < f, '半径ぶん手前');
+  assert.equal(cameraRayFraction(2.5, 0, 6, 0, walls, 0), 1, '注視点を含む箱は無視');
+  assert.equal(cameraRayFraction(0, 0, 5, 0, [{...walls[0], noCamera: true}], 0), 1);
+  const band = [{minX: 2, maxX: 3, minZ: -1, maxZ: 1, y0: 10, y1: 14}];
+  assert.equal(cameraRayFraction(0, 0, 5, 0, band, 0, 0), 1, '別の階の壁');
+  assert.ok(cameraRayFraction(0, 0, 5, 0, band, 0, 11) < 1, '同じ階の壁');
+  // 2つの壁なら近い方
+  assert.ok(near(cameraRayFraction(0, 0, 10, 0, [{minX: 6, maxX: 7, minZ: -1, maxZ: 1}, ...walls], 0), 0.2));
+  assert.equal(cameraRayFraction(0, 0, 5, 0, null), 1);
+});
+
+test('詰めた距離: 最短距離を割らない・詰めるのは速く戻すのはゆっくり', () => {
+  assert.equal(collidedDistance(5.4, 1), 5.4);
+  assert.ok(near(collidedDistance(5.4, 0.5), 2.7));
+  assert.equal(collidedDistance(5.4, 0), CAMERA_MIN_DIST);
+  const inStep = stepCollideDistance(5.4, 2, 1 / 60), outStep = stepCollideDistance(2, 5.4, 1 / 60);
+  assert.ok(5.4 - inStep > outStep - 2, '詰める方が速い');
+  assert.equal(stepCollideDistance(0, 3, 1 / 60), 3, '初回はそのまま');
+});
+
+test('地面に潜らない', () => {
+  assert.equal(liftAboveGround(2, null), 2);
+  assert.equal(liftAboveGround(2, 0), 2);
+  assert.ok(near(liftAboveGround(2, 1.8), 2.6));
+});
+
+test('組み込み: 戦闘の距離・高さの書き手は applyCameraProfile のまま。毎フレームの割り当てを足さない', () => {
+  const loop = read('13-update-loop.js');
+  const a = loop.indexOf('function applyCameraProfile(');
+  const body = loop.slice(a, loop.indexOf('\n  }\n', a));
+  assert.match(body, /const fw = easeWeight\(camFollowW\), ow = easeWeight\(camOverviewW\);/);
+  assert.match(body, /cameraRigAt\(fw, ow, combatCamBlend, combatDistBonus, camHeightUserOffset, _camRig\)/);
+  assert.doesNotMatch(body, /new THREE|\{dist:|\[\]/, '割り当てなし');
+  // 壁で詰めるのは追従の重みだけ(見下ろし・俯瞰・戦闘は詰めない)
+  assert.match(body, /const cw = fw \* \(1 - ow\) \* \(1 - combatCamBlend\);/);
+  // 入場の瞬間は目標に合わせる(画が飛んで見えない)
+  const m = loop.slice(loop.indexOf('function updateCameraMode('), loop.indexOf('function applyCameraProfile('));
+  assert.match(m, /if\(camModeWorld !== currentWorldKey\)/);
+  // 注視点の高さは見下ろし・戦闘では従来の 0.75(CLASSIC_LOOK_Y)
+  assert.equal((loop.match(/lookAt\.y \+= camLookY;/g) || []).length, 2, 'ボスのロックオンと通常の追従');
+  assert.equal(CLASSIC_LOOK_Y, 0.75);
+  assert.match(loop, /const COMBAT_CAMERA_Y_OFFSET = 0\.75;/);
+  // 地面の持ち上げは追従の時だけ
+  assert.match(loop, /function liftCameraAboveGround\(p\)\{\n\s+if\(camFollowW < 0\.01\) return p;/);
+});
+
+test('設定とセーブ: 探索カメラ(背後 / 見下ろし)は設定に残る。古い設定には無いので既定の「背後」', () => {
+  const save = read('09-save-load.js');
+  assert.match(save, /camAutoOn, camInvertOn, camHeightIdx, camFollowOn/);
+  assert.match(save, /if\(typeof data\.camFollowOn === 'boolean'\)\{ camFollowOn = data\.camFollowOn; \}/);
+  const hud = read('14-hud-boot.js');
+  assert.match(hud, /set-camfollow/);
+  const html = fs.readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+  assert.match(html, /id="set-camfollow"/);
+});
+
+test('移動・攻撃・回避の操作は変えない: 移動はカメラ相対のまま、自動回転は updateInput だけ', () => {
+  const loop = read('13-update-loop.js');
+  const mode = loop.slice(loop.indexOf('function updateCameraMode('), loop.indexOf('function liftCameraAboveGround('));
+  assert.doesNotMatch(mode, /state\.camYaw\s*=/, 'カメラのモード側は向きを書かない');
+  assert.doesNotMatch(mode, /moveInput|state\.facing\s*=/);
+});
