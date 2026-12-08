@@ -1,6 +1,6 @@
 # ENVIRONMENT-FIX-001 — 神殿の移動床の足踏みの修正 ＋ 洋館周辺の森の再設計・最適化
 
-Status: REVIEWING
+Status: DONE
 Base: `main` @ `d5092a5`（PR #164 merged 2026-12-08T13:13:42Z を確認してから着手）
 Branch: `claude/environment-fix-001-ohg72k`
 Request: Human の依頼 2026-12-08「追加開発指示：ENVIRONMENT-FIX-001」
@@ -50,6 +50,7 @@ Implementation: ALLOWED
 
 ## Status History
 - 2026-12-08 ANALYZING → IMPLEMENTING → TESTING → REVIEWING（Review Handoff は下）
+- 2026-12-08 Review Round 1 CHANGES_REQUIRED → 修正（b797e87）→ Round 2 PASS → PR #167 → DONE
 
 ## Implementation Result
 
@@ -105,3 +106,16 @@ Implementation: ALLOWED
 - Implementation SHA: この Task file を更新した commit（push 済み。`git log -1 -- .ai/tasks/ENVIRONMENT-FIX-001.md`）
 - Diff range: `d5092a5..<Implementation SHA>`
 - Artifacts: Analysis `.ai/reports/ENVIRONMENT-FIX-001-analysis.md` / Design `.ai/design/ENVIRONMENT-FIX-001-design.md`
+
+## Completion
+- Reviewer: Round 1 CHANGES_REQUIRED（Major 1・Minor 3・Nit 2）→ Round 2 PASS（`.ai/reports/ENVIRONMENT-FIX-001-review.md`）
+- R1 修正後: Unit 2503 PASS（skip 1 既存）/ E2E 森・移動床 6/6
+- PR: https://github.com/dashland0638-coder/-ARPG-/pull/167（main への merge は Human）
+
+## Autonomy Metrics
+| 項目 | 値 |
+| --- | --- |
+| Auto-fix count | 5（E2E の漏れ検査で見つかった隙間 4 群・Review R1 の指摘 1 式） |
+| Human Escalation count | 0 |
+| Review Rounds | 2 |
+| Human Decision | None |
