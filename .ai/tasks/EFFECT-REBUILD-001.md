@@ -1,6 +1,6 @@
 # EFFECT-REBUILD-001 — ゲーム全体のエフェクト再設計・強化
 
-Status: IMPLEMENTING
+Status: REVIEWING
 Base: `main` @ `d5092a5`（PR #164 merged 2026-12-08T13:13:42Z を確認してから着手）
 Branch: `claude/effect-rebuild-001-ohg72k`
 Request: Human の依頼 2026-12-08「EFFECT-REBUILD-001：ゲーム全体のエフェクト再設計・強化」
@@ -50,4 +50,45 @@ Implementation: ALLOWED
 - 繰り返し使ってもシーンの物体の数が増えない
 
 ## Status History
-- 2026-12-08 ANALYZING → IMPLEMENTING
+- 2026-12-08 ANALYZING → IMPLEMENTING → TESTING → REVIEWING（Review Handoff は下）
+
+## Implementation Result
+
+### Changed Files
+| ファイル | 変更 |
+| --- | --- |
+| `src/core/vfx-profiles.js`（新規） | 画質の予算・8 職の命中と軌跡・8 属性の動き・スキル → 属性・予兆の段階・`telegraphLook`・`telegraphReleased`・表の整合（純粋関数） |
+| `src/render/combat-vfx.js`（新規） | 起動時に作る固定数のプール（筋・破片・粒 ×2・輪 ×14・閃光 ×10・三日月 ×10）。点光源なし・確保なし |
+| `src/legacy/concat-plugin.js` | 上の 2 つの import |
+| `02-world-common.js` / `14-hud-boot.js` | 起動時の生成（ライトプールの準備の直後 = Warmup の前）、毎フレームの更新（会話中も） |
+| `13-update-loop.js` | 繋ぎ込みの関数群、軌跡の 3 層化（帯・剣筋・残像）、飛翔体の尾、スキルの属性の範囲・連鎖雷の線 |
+| `07-ai-combat.js` | 命中・撃破・Enemy Step の見た目、予兆の段階（内側の縁・確定・縁の火花・着弾）、館の扇の斬撃、フェイズバーストの形の共有 |
+| `16-foes-sea-clock.js` / `14-dungeon-ghostship.js` | 予兆の段階の適用、船長の予兆の形・材質のキャッシュ（漏れの修正）、船長の斬撃 |
+| `11-combat-actions.js` | 詠唱の見た目、飛翔体の材質のキャッシュ（漏れ）、被弾の見た目、必殺技の属性、必殺技の輪・放射の矢・灯りの漏れの修正、灯りの光の粒 |
+| `12-progression-ui.js` | ボス撃破の散り際（演出の片付けの後） |
+| `10-input.js` / `08-loot-equipment.js` / `14-dungeon-road2.js` | 回避の土煙・宝箱の輝き（見た目の 1 行） |
+| `src/core/location-atmosphere.js` / `src/render/atmosphere-fx.js` / `02-world-atmosphere.js` | 粒の種類 leaf・mote・gust（同じシェーダーの分岐）、6 場所の層の追加、画質で数を減らす（drawRange） |
+| `tests/unit/effect-rebuild.test.js`（新規）/ `tests/effect-rebuild.spec.js`（新規） | 下の Test Report |
+| `tests/unit/ghostship-runtime.test.js` | 船長の実行環境のスタブに `combatVfx:null`・`telegraphLook`・`telegraphClock` を足しただけ（assertion は変えていない） |
+
+### Agent Decisions
+- 鏡の影（偽物）の予兆は本物と同じ `normal` に固定（見た目で本物が分かる情報漏れを作らない）
+- 扇（arc）の予兆には円の着弾・縁の火花を出さない（扇の外へ出るため）
+- 予兆の「確定」は commitAt 以降の明滅停止と内側の縁で見せ、輪の大きさ・満ちる時刻は変えない
+- 雷・魔力などは既存のスキルに在る属性だけ（新しい属性なし）。水は敵の既存表現のみ
+
+### Test Report
+| 区分 | 結果 |
+| --- | --- |
+| Build（`npm run build`） | PASS |
+| Unit（`npm run test:unit`） | 2503 / 2503 PASS（skip 1 は既存）。新規 `effect-rebuild.test.js` 15 件 |
+| Protocol（`tests/unit/ai-protocol.test.js`） | 16 / 16 PASS |
+| E2E 新規（`tests/effect-rebuild.spec.js`） | 9 / 9 PASS（8 職 × 物体・光・プログラム・減衰、画質と 844×390 の撮影） |
+| E2E 全体 | 実行中（結果は PR と最終報告に記録。§14 の Targeted で完了条件を満たす） |
+
+## Review Handoff
+- Branch: `claude/effect-rebuild-001-ohg72k`
+- Base: `d5092a5`
+- Implementation SHA: この Task file を更新した commit（push 済み。`git log -1 -- .ai/tasks/EFFECT-REBUILD-001.md`）
+- Diff range: `d5092a5..<Implementation SHA>`
+- Artifacts: Analysis `.ai/reports/EFFECT-REBUILD-001-analysis.md` / Design `.ai/design/EFFECT-REBUILD-001-design.md`
