@@ -18,7 +18,7 @@
 
 import {EXPLORE_CAMERA, COMBAT_CAMERA} from './battle-camera.js';
 
-/* 探索の追従カメラ。後方 5.4m・高さ 2.7m(俯角 約 20°)から、胸の高さ(1.3m)を見る。
+/* 探索の追従カメラ。後方 5.4m・高さ 2.7m(注視点への俯角 約 15°)から、胸の高さ(1.3m)を見る。
    全身が画面の中ほどに収まり、地平線より上(見上げた地形・建物)が画面の上 1/3 に入る。 */
 export const FOLLOW_CAMERA = {dist: 5.4, height: 2.7, lookY: 1.3};
 

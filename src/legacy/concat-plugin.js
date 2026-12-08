@@ -248,7 +248,6 @@ import {
 } from '../core/battle-camera.js';
 /* 探索 / 戦闘 / 特殊俯瞰の3モード(CHAPTER1-EXPERIENCE-REBUILD-001) */
 import {
-  FOLLOW_CAMERA, OVERVIEW_CAMERA, WORLD_CAMERA_POLICY, OVERVIEW_ZONES,
   worldCameraMode, overviewZoneAt, stepWeight, easeWeight, cameraRigAt,
   cameraRayFraction, collidedDistance, stepCollideDistance, liftAboveGround, collideRise,
 } from '../core/explore-camera.js';

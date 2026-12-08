@@ -2803,7 +2803,7 @@
      モードの重みは世界を作り直した瞬間に目標値へ合わせる(入場で画が飛んで見えないように)。
   ========================================================= */
   let camFollowW = 0, camOverviewW = 0, camLookY = 0.75, camCollideDist = 0;
-  let camFollowOn = true;       // 14-hud-boot.js の設定「カメラ視点」(追従 / 見下ろし)
+  let camFollowOn = true;       // 14-hud-boot.js の設定「探索カメラ」(背後 / 見下ろし)
   let camModeWorld = null;      // 最後にモードの重みを合わせた世界(入場の検出)
   const _camRig = {dist: 0, height: 0, lookY: 0};
   function cameraWantsFollow(){
@@ -2813,7 +2813,10 @@
     return !!overviewZoneAt(currentWorldKey, state.pos.x, state.pos.z);
   }
   function updateCameraMode(dt){
-    const wantF = cameraWantsFollow(), wantO = wantF && cameraWantsOverview();
+    /* ボスのロックオン中(LOCK_ON_RANGE 40m)は追従へ落とさない。戦闘の構え(combatStanceT)は近づくか攻撃した時しか
+       延びないので、距離を取って様子を見る魔法使い・弓師ではボス戦の途中で低い追従へ落ちてしまう(Review R1)。
+       探索の側を従来の見下ろしにしておけば、構えが切れても高い画のまま */
+    const wantF = cameraWantsFollow() && !findLockOnBoss(), wantO = wantF && cameraWantsOverview();
     if(camModeWorld !== currentWorldKey){
       camModeWorld = currentWorldKey;
       camFollowW = wantF ? 1 : 0; camOverviewW = wantO ? 1 : 0; camCollideDist = 0;

@@ -155,6 +155,8 @@ test('組み込み: 戦闘の距離・高さの書き手は applyCameraProfile �
   // 入場の瞬間は目標に合わせる(画が飛んで見えない)
   const m = loop.slice(loop.indexOf('function updateCameraMode('), loop.indexOf('function applyCameraProfile('));
   assert.match(m, /if\(camModeWorld !== currentWorldKey\)/);
+  // Review R1: ボスのロックオン中は追従へ落とさない(構えが切れても高い画のまま)
+  assert.match(m, /const wantF = cameraWantsFollow\(\) && !findLockOnBoss\(\), wantO = wantF && cameraWantsOverview\(\);/);
   // 注視点の高さは見下ろし・戦闘では従来の 0.75(CLASSIC_LOOK_Y)
   assert.equal((loop.match(/lookAt\.y \+= camLookY;/g) || []).length, 2, 'ボスのロックオンと通常の追従');
   assert.equal(CLASSIC_LOOK_Y, 0.75);

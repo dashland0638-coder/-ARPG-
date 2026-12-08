@@ -89,6 +89,8 @@ test.describe('第一章のカメラ(CHAPTER1-EXPERIENCE-REBUILD-001)', () => {
 
     // 4. 戦闘に入る → 既存の戦闘カメラ(距離 6 + 敵との距離による追加・高さ 8)。抜ければ探索へ戻る
     await page.evaluate(() => window.__cc.stance(30));
+    const jump3 = await page.evaluate(() => window.__cc.jumpMax(2000));   // 戦闘への切り替え(高さ 2.7 → 8)も跳ばない
+    expect(jump3).toBeLessThan(1.0);
     await waitCam(page, 'c.blend > 0.999');
     c = await page.evaluate(() => window.__cc.cam());
     expect(c.height).toBeCloseTo(8.0, 1);
@@ -96,6 +98,8 @@ test.describe('第一章のカメラ(CHAPTER1-EXPERIENCE-REBUILD-001)', () => {
     expect(c.dist).toBeLessThanOrEqual(7.3);
     expect(c.look).toBeCloseTo(0.75, 2);
     await page.evaluate(() => window.__cc.stance(0));
+    const jump4 = await page.evaluate(() => window.__cc.jumpMax(3000));
+    expect(jump4).toBeLessThan(1.0);
     await waitCam(page, 'c.blend < 0.02');
     c = await page.evaluate(() => window.__cc.cam());
     expect(c.height).toBeLessThan(3.6);
