@@ -52,6 +52,7 @@ Implementation: ALLOWED
 ## Status History
 - 2026-12-08 ANALYZING → IMPLEMENTING → TESTING → REVIEWING（Review Handoff は下）
 - 2026-12-08 REVIEWING → CHANGES_REQUIRED（Round 1: Critical-1 / Major-1 / Minor-1・2 / Nit-1、`.ai/reports/EFFECT-REBUILD-001-review.md`）
+- 2026-12-08 CHANGES_REQUIRED → IMPLEMENTING → TESTING → REVIEWING（Round 1 の修正 `51a2a71`、Round 2 の Review Handoff は下）
 
 ## Implementation Result
 
@@ -78,14 +79,24 @@ Implementation: ALLOWED
 - 予兆の「確定」は commitAt 以降の明滅停止と内側の縁で見せ、輪の大きさ・満ちる時刻は変えない
 - 雷・魔力などは既存のスキルに在る属性だけ（新しい属性なし）。水は敵の既存表現のみ
 
+### Round 1 の修正（`51a2a71`）
+| 指摘 | 修正 |
+| --- | --- |
+| Critical-1 村のボスの近接の輪の段階が本物と分身で違う | `villageRingTier(ringKind, en)`（core）。`mirror` と `bossMelee` は同じ段階（`VILLAGE_RING_SAME_AS_MIRROR`）。`placeVillageRing` の呼び出しに輪の種類を渡す |
+| Major-1 扇の斬撃の三日月が扇の半角の外へ出る | `CRESCENT_HALF_ARC = 1.15`・`slashSpanScale(h)`。半角が狭い扇では横幅を tan で縮め、頂点がすべて半角の内側（unit で 0.2〜3.1 の 7 通りを検査） |
+| Minor-1 複製した予兆の材質を解放していない | `removeTelegraphMesh(obj)`（輪・面・内側の縁の材質を dispose）。`scene.remove(X.meleeTelegraphMesh)` をすべて置き換え（02・07・14-ghostship・残響） |
+| Minor-2 `telegraphLook` が毎フレーム新しい物を作る | 書き込み先 `out` を受ける。呼び出し側は使い回しの `_telegraphLookOut` |
+| Nit-1 段階移行の爆発の材質の共有 | 受け入れ（同時に 1 つしか出ない。理由は review report） |
+
 ### Test Report
 | 区分 | 結果 |
 | --- | --- |
 | Build（`npm run build`） | PASS |
-| Unit（`npm run test:unit`） | 2503 / 2503 PASS（skip 1 は既存）。新規 `effect-rebuild.test.js` 15 件 |
+| Unit（`npm run test:unit`） | 2506 / 2506 PASS（skip 1 は既存）。新規 `effect-rebuild.test.js` 18 件（R1 の回帰 3 件を含む） |
 | Protocol（`tests/unit/ai-protocol.test.js`） | 16 / 16 PASS |
 | E2E 新規（`tests/effect-rebuild.spec.js`） | 9 / 9 PASS（8 職 × 物体・光・プログラム・減衰、画質と 844×390 の撮影） |
-| E2E 全体 | 実行中（結果は PR と最終報告に記録。§14 の Targeted で完了条件を満たす） |
+| E2E 対象（R1 修正後: effect-rebuild・分身・漁師・番人の予兆・段階移行の爆発・執事） | 21 / 21 PASS |
+| E2E 全体 | PR の CI（test.yml、shard）で実行。ローカルの対象 39 件は修正前に 38 / 39（失敗 1 は main でも起きる幽霊船の既存の揺れ、再実行 2 / 2 PASS） |
 
 ## Review Handoff
 - Branch: `claude/effect-rebuild-001-ohg72k`
