@@ -313,12 +313,12 @@
     const s = en.special;
     const leap = s === 'leap', shock = s === 'shock';
     const walkAmp = Math.min(1, prev.v / 2.2);
-    // 脚: 歩くと対角の脚が交互に掻く。のしかかりの間は甲羅へ引き込む
+    // 脚: 歩くと対角の脚が交互に掻く。のしかかりの間は甲羅の下へ畳む
     for(let i = 0; i < P.legs.length; i++){
       const hip = P.legs[i];
       const ph = prev.walk * 2.2 + (i === 0 || i === 3 ? 0 : Math.PI);
       const sd = hip.userData.side;   // 左は鏡(scale.x = -1)なので、外へ開く向きの符号を合わせる
-      if(leap){ hip.rotation.x = -0.9; hip.rotation.z = 0.5 * sd; }
+      if(leap){ hip.rotation.x = hip.userData.front ? 0.9 : -0.9; hip.rotation.z = -0.3 * sd; }   // 前脚は後ろへ・後脚は前へ振り、内へ寄せて甲羅の下へ畳む
       else {
         hip.rotation.x = Math.sin(ph) * 0.35 * walkAmp + (hip.userData.front ? Math.sin(t * 0.8 + i) * 0.04 : 0);
         hip.rotation.z = Math.max(0, Math.cos(ph)) * 0.18 * walkAmp * sd;
