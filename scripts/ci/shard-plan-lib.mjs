@@ -9,6 +9,18 @@ export function mergeDurations(...tables) {
   return out;
 }
 
+/** 前回までの見積もり(prev)と今回の実測(now)をならす(指数移動平均)。1 回の揺れで割り当てが振れないように。
+ *  prev に無いテストは今回の実測そのまま、now に無いテストは prev のまま */
+export function blendDurations(prev, now, alpha = 0.5) {
+  const out = { ...(prev || {}) };
+  for (const [k, v] of Object.entries(now || {})) {
+    if (!(Number.isFinite(v) && v > 0)) continue;
+    const p = out[k];
+    out[k] = Math.round((Number.isFinite(p) && p > 0 ? p * (1 - alpha) + v * alpha : v) * 10) / 10;
+  }
+  return out;
+}
+
 /** 実測の無いテストの見積もり: 同じファイルの実測の中央値、無ければ全体の中央値 */
 export function estimateDurations(ids, known, fallbackSec = 30) {
   const median = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };

@@ -7,7 +7,7 @@ import os from 'node:os';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
-  mergeDurations, estimateDurations, chooseShardCount, planShards, checkPartition, collectTests, durationsFromListLog,
+  mergeDurations, blendDurations, estimateDurations, chooseShardCount, planShards, checkPartition, collectTests, durationsFromListLog,
 } from '../../scripts/ci/shard-plan-lib.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -76,6 +76,19 @@ test('estimateDurations: 実測の無いテストは同じファイルの中央�
 
 test('mergeDurations: 後の表が勝ち、不正な値は捨てる', () => {
   assert.deepEqual(mergeDurations({ a: 1, b: 2 }, { b: 5, c: NaN, d: -1 }, null), { a: 1, b: 5 });
+});
+
+test('blendDurations: 前回と今回をならし(既定 0.5)、片方にしか無いテストはその値', () => {
+  assert.deepEqual(blendDurations({ a: 100, b: 10 }, { a: 300, c: 40, d: 0 }), { a: 200, b: 10, c: 40 });
+  assert.deepEqual(blendDurations(null, { a: 5 }), { a: 5 });
+});
+
+test('verify-e2e-report: 次の計画への表は、計画が使った実測と今回の実測をならし、今のテストだけを残す', () => {
+  const ids = ['a.spec.js › D › 1', 'a.spec.js › D › 2'];
+  const plan = { ...planOf(ids), est: { 'a.spec.js › D › 1': 10.5, 'gone.spec.js › D › x': 99 } };
+  const r = runVerify(plan, reportOf([['1', 'expected'], ['2', 'expected']]));
+  assert.equal(r.code, 0, r.out);
+  assert.deepEqual(r.d, { 'a.spec.js › D › 1': 6.5, 'a.spec.js › D › 2': 2.5 });
 });
 
 test('chooseShardCount: 合計 / 目安で決め、[min, max] に収める(テストが増えると shard が増える)', () => {

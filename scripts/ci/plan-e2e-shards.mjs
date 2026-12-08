@@ -34,7 +34,7 @@ if (!chk.ok) { console.error('partition check failed', JSON.stringify(chk, null,
 
 fs.mkdirSync(outDir, { recursive: true });
 const totalSec = Math.round(Object.values(est).reduce((a, b) => a + b, 0));
-const plan = { tests: ids, count, totalEstSec: totalSec, unknownTests: unknown, durationSources: durationFiles.filter(f => fs.existsSync(f)),
+const plan = { tests: ids, est: Object.fromEntries(ids.filter(id => known[id] != null).map(id => [id, known[id]])), count, totalEstSec: totalSec, unknownTests: unknown, durationSources: durationFiles.filter(f => fs.existsSync(f)),
   shards: shards.map(s => ({ index: s.index, estSec: s.estSec, tests: s.tests })) };
 fs.writeFileSync(path.join(outDir, 'plan.json'), JSON.stringify(plan, null, 1));
 for (const s of shards) fs.writeFileSync(path.join(outDir, `shard-${s.index}.txt`), s.tests.join('\n') + '\n');

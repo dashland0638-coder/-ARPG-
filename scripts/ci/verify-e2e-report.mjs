@@ -6,7 +6,7 @@
 // 書き出す: テストごとの秒数(次の計画の入力)、遅いテストの表と shard ごとの時間(Step Summary)。
 import fs from 'node:fs';
 import path from 'node:path';
-import { collectTests, fileOf } from './shard-plan-lib.mjs';
+import { collectTests, fileOf, blendDurations } from './shard-plan-lib.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, def) => { const i = args.indexOf(`--${name}`); return i < 0 ? def : args[i + 1]; };
@@ -29,8 +29,11 @@ for (const t of ran) {
   const last = t.results[t.results.length - 1];
   if (last && Number.isFinite(last.duration)) durations[t.id] = Math.round(last.duration / 100) / 10;
 }
+// 次の計画へ残す表: 計画が使った実測(plan.est)に今回の実測をならして重ねる。今のテストだけを残す
 const out = opt('durations-out');
-if (out) fs.writeFileSync(out, JSON.stringify(Object.fromEntries(Object.entries(durations).sort()), null, 0).replace(/,"/g, ',\n"') + '\n');
+const blended = blendDurations(plan.est || {}, durations);
+const nextTable = Object.fromEntries(plan.tests.filter(id => blended[id] != null).map(id => [id, blended[id]]).sort((a, b) => (a[0] < b[0] ? -1 : 1)));
+if (out) fs.writeFileSync(out, JSON.stringify(nextTable, null, 0).replace(/,"/g, ',\n"') + '\n');
 
 const shardOf = new Map();
 for (const s of plan.shards) for (const id of s.tests) shardOf.set(id, s.index);
