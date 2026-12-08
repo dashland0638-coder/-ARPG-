@@ -1840,7 +1840,7 @@
       spawnApparition(e.group.position.clone(), {color:0x9ab0c0, vanishDist:200, maxOpacity:0.3, fadeIn:0.2, fadeOut:1.2});
       e.dead = true;
       scene.remove(e.group);
-      if(e.meleeTelegraphMesh) scene.remove(e.meleeTelegraphMesh);
+      if(e.meleeTelegraphMesh) removeTelegraphMesh(e.meleeTelegraphMesh);
       if(state.berserkerLock && state.berserkerLock.en === e) state.berserkerLock = null;
       const i = enemies.indexOf(e);
       if(i >= 0) enemies.splice(i, 1);
@@ -2079,19 +2079,30 @@
   }
 
   const _capVec = new THREE.Vector3();
+  /* 形と材質は種類・色ごとに 1 つを使い回す(EFFECT-REBUILD-001)。以前は振りかぶりのたびに new して、
+     外す時に dispose していなかった(船長と戦うほど溜まる漏れ)。船長は 1 体なので不透明度の共有でよい */
+  const gsTeleMatCache = new Map(), gsTeleGeoCache = new Map();
   function gsTelegraphMat(color){
-    return new THREE.MeshBasicMaterial({color, transparent:true, opacity:0.15, side:THREE.DoubleSide, depthWrite:false});
+    let m = gsTeleMatCache.get(color);
+    if(!m){ m = new THREE.MeshBasicMaterial({color, transparent:true, opacity:0.15, side:THREE.DoubleSide, depthWrite:false}); gsTeleMatCache.set(color, m); }
+    m.opacity = 0.15;
+    return m;
+  }
+  function gsTelegraphGeo(key, make){
+    let g = gsTeleGeoCache.get(key);
+    if(!g){ g = make(); gsTeleGeoCache.set(key, g); }
+    return g;
   }
   function gsMakeTelegraph(en, plan, facingYaw){
     const g = new THREE.Group();
     let mesh;
     if(plan.key === 'chainPull'){
-      mesh = new THREE.Mesh(new THREE.PlaneGeometry(plan.halfWidth * 2, plan.length), gsTelegraphMat(0x7ecbe8));
+      mesh = new THREE.Mesh(gsTelegraphGeo('pull:' + plan.halfWidth + ':' + plan.length, ()=> new THREE.PlaneGeometry(plan.halfWidth * 2, plan.length)), gsTelegraphMat(0x7ecbe8));
       mesh.rotation.x = -Math.PI/2;
       mesh.position.z = plan.length / 2;
     } else if(plan.key === 'cutlass' || plan.key === 'chainSweep'){
       const inner = plan.innerR || 0.3, outer = plan.reach || plan.outerR;
-      mesh = new THREE.Mesh(new THREE.RingGeometry(inner, outer, 28, 1, -Math.PI/2 - plan.halfAngle, plan.halfAngle * 2),
+      mesh = new THREE.Mesh(gsTelegraphGeo('fan:' + inner + ':' + outer + ':' + plan.halfAngle, ()=> new THREE.RingGeometry(inner, outer, 28, 1, -Math.PI/2 - plan.halfAngle, plan.halfAngle * 2)),
                             gsTelegraphMat(plan.key === 'chainSweep' ? 0xff7a50 : 0xf0c890));
       mesh.rotation.x = -Math.PI/2;
     } else {
@@ -2192,7 +2203,8 @@
       en.group.rotation.y = Math.atan2(en.capFacing.x, en.capFacing.z);
       if(en.capTele){
         const k = 1 - Math.max(0, en.capT) / plan.telegraph;
-        en.capTele.userData.mesh.material.opacity = 0.15 + k * 0.4;
+        // 確定(最後の一拍)は明滅を速める(EFFECT-REBUILD-001。見た目だけ。形・時刻はこのまま)
+        en.capTele.userData.mesh.material.opacity = Math.min(0.8, (0.15 + k * 0.4) * telegraphLook(k, 'boss', telegraphClock, _telegraphLookOut).ringOpacityMul);
         en.capTele.position.set(en.group.position.x, 0.2, en.group.position.z);
       }
       if(plan.key === 'chainPull' && P.chainArm) P.chainArm.rotation.x = -0.9 * (1 - en.capT / plan.telegraph);
@@ -2259,6 +2271,10 @@
     gsDropTelegraph(en);
     const ox = en.group.position.x, oz = en.group.position.z;
     const facing = Math.atan2(en.capFacing.x, en.capFacing.z);
+    // 振り抜きの軌跡(EFFECT-REBUILD-001): 予兆と同じ扇の内側に、床を薙ぐ三日月(見た目だけ。判定は下のまま)
+    if(combatVfx && (plan.key === 'cutlass' || plan.key === 'chainSweep')){
+      combatVfx.groundSlash(ox, enemyFloorY(en) + 0.2, oz, facing, plan.reach || plan.outerR, plan.halfAngle, plan.key === 'chainSweep' ? 0xff7a50 : 0xf0c890, 1.3);
+    }
     if(plan.key === 'cutlass'){
       sfx('slashHeavy');
       if(captainFanHit(ox, oz, facing, state.pos.x, state.pos.z, plan.reach, plan.halfAngle, 0))

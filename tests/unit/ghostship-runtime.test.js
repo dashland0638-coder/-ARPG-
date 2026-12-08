@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import * as MAP from '../../src/core/ghostship-map.js';
 import * as CAP from '../../src/core/ghostship-captain.js';
 import { hasSkill2, learnSkill2 } from '../../src/core/chapter1-skills.js';
+import { telegraphLook } from '../../src/core/vfx-profiles.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 // parts は連結前提で、このファイルは前のファイルが開いた見出しのコメントの続きから始まり、
@@ -70,6 +71,7 @@ function harness(){
     makePlankTexture(){}, makeNoiseTexture(){}, attachWaterSurface(){},   // 水面の揺れ(GAME-VISUAL-REBUILD-001、render/world-surface.js。見た目だけ)
     returnToTown:()=> log.lines.push(['', '(酒場へ)']),
     setTimeout:(fn)=> fn(), ...MAP, ...CAP,
+    combatVfx:null, telegraphLook, telegraphClock:0, _telegraphLookOut:{}, removeTelegraphMesh(){},   // 見た目だけの効果(EFFECT-REBUILD-001。core/vfx-profiles.js・render/combat-vfx.js)
     hasSkill2, grantChapter1Skill2:()=>{ log.seq.push('grant'); const r = learnSkill2(state); if(r.changed) log.grants = (log.grants || 0) + 1; return r.changed; },
   };
   stubs.registerProximityEvent = (pos, r, name, lines, opts)=> stubs.proximityEvents.push(Object.assign({fired:false}, opts));

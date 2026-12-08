@@ -37,6 +37,8 @@
     // away, so the scene's active point-light count never changes again after
     // this - see the comment on prewarmLightPool for why that matters
     prewarmLightPool();
+    // 戦闘エフェクト(EFFECT-REBUILD-001)。起動時に全部を作って常駐させる(13-update-loop.js initCombatVfx)
+    initCombatVfx();
 
     camera = new THREE.PerspectiveCamera(50, window.innerWidth/window.innerHeight, 0.1, 500);
 
@@ -384,7 +386,7 @@
     clearApparitions();
     clearPreJoinFigures();   // 加入前の人物の遅れる影(14-dungeon-road.js)
     stallTriggers = [];
-    enemies.forEach(en=>{ if(en.shockRing) scene.remove(en.shockRing); if(en.chargeLane) scene.remove(en.chargeLane); if(en.meleeTelegraphMesh) scene.remove(en.meleeTelegraphMesh); scene.remove(en.group); });
+    enemies.forEach(en=>{ if(en.shockRing) scene.remove(en.shockRing); if(en.chargeLane) scene.remove(en.chargeLane); if(en.meleeTelegraphMesh) removeTelegraphMesh(en.meleeTelegraphMesh); scene.remove(en.group); });
     clearFoeFx();         // 幽霊船・時計塔の敵の床の輪・残像(ENEMY-VISUAL-001)。敵の表を空にする前に(残像は敵ごとに持つ)
     enemies = [];
     chests.forEach(c=>{ if(c.group) scene.remove(c.group); });
