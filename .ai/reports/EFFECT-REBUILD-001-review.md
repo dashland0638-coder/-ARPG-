@@ -105,3 +105,70 @@ None
 | 2 | `src/render/combat-vfx.js:630` `groundSlash` の `kx` | 半角 < 1.15 rad の扇で三日月が扇の外へはみ出す（throw 0.2 → 0.45 rad、lunge 0.42 → 0.79 rad。Human 制約 1、同関数のコメント） | 三日月 2 本の全頂点が方位 ≤ halfAngle・距離 ≤ reach（例 `kx = h >= 1.15 ? 1 : tan(h)/tan(1.15)`） | 代表半角での頂点の方位・距離の unit test |
 | 3（推奨） | `src/legacy/parts/07-ai-combat.js:3287,3293` と予兆の remove 箇所 | 予兆ごとに複製した 3 材質を破棄しない（残響のたびに増える） | 外す時に dispose、またはプール | unit / 計測で予兆の生成・破棄を繰り返して材質の数が戻る |
 | 4（推奨） | `src/core/vfx-profiles.js` `telegraphLook` | 表示中の予兆ごとに毎フレーム確保 | 出力先を使い回す | コードで確認 |
+
+---
+
+## Round 2/3
+
+## Review Target
+| 項目 | 値 |
+| --- | --- |
+| Task ID | EFFECT-REBUILD-001 |
+| Branch | `claude/effect-rebuild-001-ohg72k` |
+| Reviewed SHA | `fc8c09d22624756313322c552359ff5c10faa082`（`git ls-remote` の branch head と一致） |
+| Diff range | `d5092a5..fc8c09d`（重点: Round 1 の修正 `51a2a71`。`fc8c09d` は Task file のみ） |
+| Plan Source | `.ai/design/EFFECT-REBUILD-001-design.md` / `.ai/tasks/EFFECT-REBUILD-001.md`（Implementation Result「Round 1 の修正」） |
+
+## Result
+PASS
+
+## Independence
+別 Agent・別セッション（separate-context subagent。Implementer の判断過程は入力にしていない）
+
+## Round 1 指摘の確認
+| 指摘 | 結果 | 根拠 |
+| --- | --- | --- |
+| Critical-1 村のボスの近接の輪の段階 | 解消 | `src/core/vfx-profiles.js` `villageRingTier(ringKind, en)` は `'mirror'` / `'bossMelee'` で常に `'normal'`。`07-ai-combat.js:3427-3451` の `updateVillageTelegraphs` は 3 種の輪すべてに種類を渡し、`placeVillageRing` は `villageRingTier` だけで段階を決める。分身（`atkType 'mirror'`、`isBoss` の有無に関係なく `'mirror'` 経路）と本体の近接（`'bossMelee'`）は同じ `normal` になり、内側の縁・縁の火花・確定の明滅・着弾（`telegraphRelease` に渡る tier も `u.tier`）が一致する。泡沫は `telegraphTierFor` のまま（従来通り）。命中の見た目（`resolveImpact`）は `isBoss` を読まないので、殴った時の見た目でも本体は分からない。unit test で tier の一致と呼び出し形を固定 |
+| Major-1 扇の斬撃の三日月のはみ出し | 解消 | `slashSpanScale(h) = h >= 1.15 ? 1 : tan h / tan 1.15`。`combat-vfx.js` の更新は x の倍率を `size·kx·(0.35..1)`、床の斬撃（drift 0）は z を `size` のままにするので、頂点の方位 = atan(sx·sin a / (sz·cos a)) ≤ atan(kx·tan a) ≤ h、距離 ≤ size = 0.95R ≤ R。`crescentGeometry` の弧は `CRESCENT_HALF_ARC * 2`（従来の 2.3 と同値）で式と一致。unit test は 7 つの半角で実際の `createCombatVfx` の三日月の全頂点を world 座標で検査 |
+| Minor-1 複製した材質の未破棄 | 解消 | `removeTelegraphMesh` は `userData.groundTelegraph`（`makeGroundTelegraph` だけが立てる印）の時だけ ring/fill/inner の材質を破棄する。3 つとも `clone()` した予兆ごとの材質で、`groundTelegraphMatCache` の共有材質・共有の形（`groundTelegraphGeos`）は破棄しない。洋館の扇（印なし）は従来通り外すだけ。`matsDisposed` で二重破棄を防ぐ。`scene.remove(…meleeTelegraphMesh)` は 02:389・07:818・07:2589・07:2607・14-ghostship:1843 の全 5 か所が置き換え済み（grep で残りなし）、残響は `removeEchoTelegraph`（07:3495）経由で `clearKeeperEchoes`・期限切れ（07:3592）とも解放。外した後に同じ予兆を再利用する経路は無い（敵は配列から外れる / `dead`、残響は `telegraph = null`） |
+| Minor-2 `telegraphLook` の毎フレーム確保 | 解消 | `out` 引数を追加し、呼び出し 3 か所（07:3353・07:5351・14-ghostship:2207）は共有の `_telegraphLookOut` を渡す。値はその場で読み切るので共有による上書きの問題なし。`out` 省略時の戻り値は従来と同値（unit で確認） |
+| Nit-1 号笛の材質の共有 | 受け入れ（変更なし） | 非ブロッキング |
+
+## Checklist
+| # | 項目 | 結果 | 根拠 |
+| --- | --- | --- | --- |
+| 1 | Specification compliance | OK | 上表。予兆の半径・中心・満ちる時刻は呼び出し側の値のまま |
+| 2 | Scope compliance | OK | `51a2a71` の変更は Round 1 の指摘箇所と、その unit test・スタブのみ |
+| 3 | Regression | OK | `d5092a5..HEAD` の src の削除行に射程・時間・判定・ダメージ・AI・移動の数値の変更なし（飛翔体の物体は表示用の `vfxTrail`/`vfxColor` を足しただけ。射程・速度・寿命は不変） |
+| 4 | Build | PASS | `npm run build` ✓ built in 4.47s |
+| 5 | Unit tests | PASS | `npm run test:unit` 2507 tests / pass 2506 / fail 0 / skipped 1 |
+| 6 | Protocol test | PASS | `node --test tests/unit/ai-protocol.test.js` 16 / 16 |
+| 7 | E2E tests | 未実行（指示により Playwright は実行せず） | Implementer の Test Report（対象 21 / 21）。全体は PR の CI で確認 |
+| 8 | Lights / Warmup（PR #163） | OK | diff の追加行に Light の生成なし（既存の `giveLight` の返却経路に dispose を足しただけ）。常駐プールは Warmup 前に生成のまま。今回の修正で新しい材質・プログラムは増えない |
+| 9 | Bloom / postprocess | OK | 追加なし |
+| 10 | Tests not loosened | OK | `tests/` の diff は追加のみ（新規 2 ファイル、`ghostship-runtime.test.js` は import 1 行とスタブ `_telegraphLookOut:{}`・`removeTelegraphMesh(){}` の追加。assertion 不変） |
+
+## Findings
+
+### Nit-1: import 行の空白
+- 箇所: `src/render/combat-vfx.js:21`（`TELEGRAPH_TIERS , slashSpanScale`）
+- 根拠: カンマ前の余分な空白。動作に影響なし
+- Required Change: 任意（次に触る時に整える）
+
+### Nit-2: 半角の下限の不一致
+- 箇所: `src/core/vfx-profiles.js` `slashSpanScale`（下限 0.02）と `src/render/combat-vfx.js` `groundSlash`（下限 0.1）
+- 根拠: `groundSlash` 側で先に 0.1 に丸めるため実害なし。単独で呼ぶ場合の値だけが違う
+- Required Change: 任意
+
+## Out of Scope Changes
+None
+
+## Risks
+1. 全 E2E はこのレビューでは未実行。PR の CI（test.yml shard）の結果を確認すること
+2. 通常の撃破（分身・幽霊船の消滅以外）では、敵の床の予兆は従来通り世界の破棄まで scene に残る（今回の変更前からの挙動。非表示なので見た目の問題なし）
+
+## Required Changes
+None
+
+## Verdict
+PASS
