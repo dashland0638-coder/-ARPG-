@@ -2,7 +2,7 @@
 
 Status: REVIEWING
 Base: `main` @ `f8887c1`（PR #163 = ROAD-ENEMY-DESIGN-001 の merge を含む）
-Branch: `claude/enemy-boss-redesign-j5t5gp`（セッションに割り当てられた作業ブランチ。PR #163 の merge 後に main から作り直した）
+Branch: `claude/out-of-chapter-enemy-rebuild-179670591923481`（PR #163 の merge 後に main から新しく作った。旧ブランチ `claude/enemy-boss-redesign-j5t5gp` は強制 push ができないため使わない）
 Request: Human の依頼 2026-12-08「OUT-OF-CHAPTER-ENEMY-REBUILD-001 章外3シナリオ：敵・ボス造形改修」
 
 ## Goal
