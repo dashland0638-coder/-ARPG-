@@ -1,6 +1,6 @@
 # CI-PERFORMANCE-001 — CI 実行時間の抜本的短縮・並列実行基盤の再設計
 
-Status: IMPLEMENTING
+Status: REVIEWING
 Base: `main` @ `f8887c1`
 Branch: `claude/ci-performance-179672705925975`（main から新しく作成）
 Request: Human の依頼 2026-12-08「CI-PERFORMANCE-001：CI実行時間の抜本的短縮・並列実行基盤再設計」
