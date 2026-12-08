@@ -133,13 +133,19 @@ jobs:
           PLAYWRIGHT_BLOB_OUTPUT_DIR: blob-report
           PLAYWRIGHT_BLOB_OUTPUT_NAME: report-${{ matrix.shard }}.zip
         run: |
+          # runner の CPU・メモリの使い方を 15 秒ごとに記録する(worker の数を決める根拠。報告 §5)
+          vmstat -n 15 > vmstat.log &
+          vm=$!
           start=$(date +%s)
           set +e
           npx playwright test --test-list "e2e-plan/shard-${{ matrix.shard }}.txt" --reporter=list,blob
           code=$?
           set -e
+          kill $vm 2>/dev/null || true
+          cpu=$(awk 'NR>3 { n++; busy += 100 - $15; if (100 - $15 > peak) peak = 100 - $15; free += $4 } END { if (n) printf "{\"cpuAvg\":%.0f,\"cpuPeak\":%.0f,\"freeMemMB\":%.0f,\"cores\":%d}", busy/n, peak, free/n/1024, '"$(nproc)"'; else printf "{}" }' vmstat.log)
           mkdir -p shard-times
-          echo "{\"shard\":${{ matrix.shard }},\"e2eSec\":$(( $(date +%s) - start )),\"exit\":$code}" > "shard-times/shard-${{ matrix.shard }}.json"
+          echo "{\"shard\":${{ matrix.shard }},\"e2eSec\":$(( $(date +%s) - start )),\"exit\":$code,\"runner\":$cpu}" > "shard-times/shard-${{ matrix.shard }}.json"
+          cat "shard-times/shard-${{ matrix.shard }}.json"
           exit $code
       - name: Upload blob report
         if: always()

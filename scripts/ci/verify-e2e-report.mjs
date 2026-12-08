@@ -61,8 +61,8 @@ const md = [
   `| 結果が無い | ${missing.length} |`, `| 計画に無い | ${unplanned.length} |`, `| 重複 | ${duplicated.length} |`,
   `| 失敗・未実行(expected/flaky 以外) | ${notOk.length} |`, `| flaky(retry で通過) | ${flaky.length} |`,
   `| shard | ${plan.count} |`, '',
-  `#### shard ごとの時間`, '', `| shard | tests | 見積もり | テストの合計 | E2E の step |`, `|---|---|---|---|---|`,
-  ...plan.shards.map(s => `| ${s.index} | ${s.tests.length} | ${fmt(s.estSec)} | ${fmt(shardSum.get(s.index) || 0)} | ${wall[s.index]?.e2eSec != null ? fmt(wall[s.index].e2eSec) : '-'} |`), '',
+  `#### shard ごとの時間`, '', `| shard | tests | 見積もり | テストの合計 | E2E の step | CPU 平均 / 最大 |`, `|---|---|---|---|---|---|`,
+  ...plan.shards.map(s => `| ${s.index} | ${s.tests.length} | ${fmt(s.estSec)} | ${fmt(shardSum.get(s.index) || 0)} | ${wall[s.index]?.e2eSec != null ? fmt(wall[s.index].e2eSec) : '-'} | ${wall[s.index]?.runner?.cpuAvg != null ? `${wall[s.index].runner.cpuAvg}% / ${wall[s.index].runner.cpuPeak}%` : '-'} |`), '',
   `#### 遅いテスト`, '', `| 秒 | テスト |`, `|---|---|`, ...slow.map(([id, s]) => `| ${fmt(s)} | ${id.replace(/\|/g, '\\|')} |`), '',
   `#### 遅いファイル`, '', `| 合計 | ファイル |`, `|---|---|`, ...slowFiles.map(([f, s]) => `| ${fmt(s)} | ${f} |`), '',
 ];
