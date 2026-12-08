@@ -179,7 +179,7 @@ import { scenarioWorldKey, scenarioKeyForWorld } from '../core/scenario-world.js
 import { ROAD2_WALL_SHADOW, ROAD2_ECHO_ZONES, ROAD2_ECHO_NOTICE_SEP, shadowLightDir, shadowCastable, echoZoneAt, nearEchoZone, echoLineFor, pushPoseFrame, pickPoseFrame } from '../core/road-wall-shadow.js';
 import { newBanterState, queueBanter, stepBanter, walkTalkBlock, walkTalkPartyOk, walkTalkLines, WALK_TALK_STALE_SEC } from '../core/walk-talk.js';
 import { WALK_TALK_CH1 } from '../core/walk-talk-ch1.js';
-import { GUARDIAN_FOCUS_SEC, canFocusAlly, stepGuardianFocus, guardianFacingTarget, guardianMayWake, foesFit } from '../core/road-guardian.js';
+import { GUARDIAN_FOCUS_SEC, canFocusAlly, stepGuardianFocus, guardianFacingTarget, guardianMayWake, foesFit, GUARDIAN_MAX_FOES } from '../core/road-guardian.js';
 import {
   WANDERER_KEY, WANDERER_ECHO, WANDERER_COMBAT, WANDERER_COMBO_LENGTH, WANDERER_COMBO_CLIPS, WANDERER_LUNGE,
   WANDERER_SKILL1, WANDERER_SKILL2, WANDERER_STANCE, WANDERER_RELAXED, WANDERER_GRIP_OFFSET,
@@ -280,6 +280,8 @@ import { PLAYER_FINISH, WEAPON_FINISH, paletteKeyFor, resolvePalette, PLAYER_FIN
 import { attachCharacterShading, setCharacterShading } from '../render/character-shading.js';
 /* ENEMY-VISUAL-UNIFY-001: 敵・ボスの素材・面取り */
 import { applyFoeVisual } from '../render/foe-shading.js';
+/* ROAD-ENEMY-DESIGN-001: 敵の造形の部品(背骨に沿った形・刃・角・溶接) */
+import { sweptForm, bladeForm, hornForm, weldForms } from '../render/foe-forms.js';
 // 場所の空気(GAME-VISUAL-REBUILD-001): 表(core)・地面の濃淡と水面(render)・粒子 / 地表の霧 / 接地の影 / 光の筋(render)
 import { atmosphereFor, particleOpacity, mistOpacity } from '../core/location-atmosphere.js';
 import { applyWorldSurface, setWorldSurface, setWorldSurfaceTime, attachWaterSurface } from '../render/world-surface.js';

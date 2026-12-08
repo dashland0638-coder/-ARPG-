@@ -1265,6 +1265,7 @@
     // 第一章の幽霊船の乗組員の残影(GHOSTSHIP-REBUILD-002)。腕の姿勢だけ
     if(M.shipRole) updateShipCrewExtras(en, M, t, sw, moving, dt);
     if(M.foeKind) updateFoeExtras(en, M, t, sw, moving, dt);   // 幽霊船・時計塔の敵(ENEMY-VISUAL-001)
+    if(M.fdKind) fdUpdateMob(en, M, t, sw, moving, dt);        // 獣・石・水棲・植物の造形(ROAD-ENEMY-DESIGN-001)
 
     // the flinch is layered on last, over whatever the mob was doing
     applyMobFlinch(en, dt, M);

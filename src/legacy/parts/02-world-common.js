@@ -314,6 +314,8 @@
        入るので、全個体で共有している頭巾・帽子・鎖・泡・残響の写しなどのジオメトリをここで守る。
        足元の輪(07 groundTelegraphGeoCache)と網(07 memoryNetGeoCache)も同じく共有 */
     villageGeoCache.forEach(g=> keep.add(g));
+    /* 敵・ボスの造形の共有部品(ROAD-ENEMY-DESIGN-001 19-foe-redesign.js)。全個体が同じ形を使うので世界の破棄で捨てない */
+    fdCache.forEach(g=>{ if(g && g.isBufferGeometry) keep.add(g); });
     // 幽霊船の乗組員の残影の共有部品(GHOSTSHIP-REBUILD-002)。材質も同じ表にあるので、ジオメトリだけ守る
     gsCrewCache.forEach(g=>{ if(g && g.isBufferGeometry) keep.add(g); });
     groundTelegraphGeoCache.forEach(g=>{ keep.add(g.ring); keep.add(g.fill); });
@@ -476,6 +478,7 @@
       setupWalkTalkForWorld(key);   // 歩きながらの掛け合い(第一章のシナリオの帯・話題の列を作り直す。14-walk-talk.js)
       playBgm(key, bgmVariantForWorld(key));   // procedural music if this world has no track registered (asset-manifest.js)
       combatIntensity = 0; setBgmIntensity(0);   // fresh room, not still "loud" from the last one
+      requestRenderWarmup();   // 初めて見える場所・後から出る敵のシェーダを最初の描画の前にまとめて作る(05b-render-warmup.js)
     }catch(err){
       console.error(`buildWorld(${key}) failed:`, err);
       // def.build() may have thrown partway through - it doesn't get to write

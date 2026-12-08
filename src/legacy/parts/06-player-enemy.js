@@ -3857,6 +3857,8 @@
     if(theme === 'shipCrew'){ dressShipCrew(g, body, variant, M); return; }
     // 幽霊船・時計塔の敵(ENEMY-VISUAL-001、16-foes-sea-clock.js)
     if(theme === 'foe'){ dressFoe(g, body, variant, M); return; }
+    // 道・神殿・水路・温室の獣 / 石 / 水棲 / 植物の造形(ROAD-ENEMY-DESIGN-001、19-foe-redesign.js)
+    if(fdRedesigns(theme, variant)){ fdDress(theme, g, body, variant, atkType, M); return; }
     const col = variant.color;
     const soft = new THREE.MeshStandardMaterial({color:col, roughness:0.85});
     const hard = new THREE.MeshStandardMaterial({color:col, roughness:0.45, metalness:0.55});
@@ -3900,6 +3902,8 @@
       M.lurch = 0.07;            // waterlogged, rolls as it walks
 
     } else if(theme === 'eel'){
+      /* ROAD-ENEMY-DESIGN-001 以降、水棲・石・植物は先頭の fdRedesigns で 19-foe-redesign.js へ進み、この枝は通らない。
+         旧い胴の伸ばし(当たりの半径 FD_LEGACY_HIT の元の値)の参照として残す(unit が照合する) */
       // a segmented body on stubby fins, tapering to a tail
       body.scale.set(0.85, 0.8, 1.1);
       for(let i=1;i<=3;i++){
@@ -4662,7 +4666,7 @@
       tipGlow.position.set(0, 1.06, -1.12);
       g.add(tipGlow);
     }
-    if(atkType==='passive'){
+    if(atkType==='passive' && !M.noEars){
       [-0.24,0.24].forEach(x=>{
         const ear = new THREE.Mesh(new THREE.SphereGeometry(0.1,8,6), bodyMat);
         ear.scale.set(0.5,1.3,0.3);
@@ -5003,64 +5007,16 @@
       });
 
     } else if(cfg.key==='templeGuardian'){
-      // --- COLOSSUS: cut from the temple itself. Blocky, no neck, carved
-      //     runes, and a ring of broken masonry orbiting where a head should be.
+      // --- COLOSSUS: the temple's god-statue (crowned mask, fists held forward, a ring of masonry round the head).
       // makeMetalTexture's scratches/speckle double as a passable weathered-
       // rock surface here - there's no dedicated stone generator at
       // character scale, and this reads close enough to cracked, worn stone
       const stoneMat = applyBump(new THREE.MeshStandardMaterial({
         map: makeMetalTexture(hexStr(cfg.bodyColor), 3, 3), roughness:0.85,
         emissive:cfg.emissive, emissiveIntensity:0.2}));
-      const runeMat = new THREE.MeshBasicMaterial({color:cfg.eyeColor});
-      body = new THREE.Mesh(new THREE.BoxGeometry(2.9, 3.0, 1.9), stoneMat);
-      body.position.y = 2.7; body.castShadow = true; g.add(body);
-      // shoulders are two slabs, deliberately mismatched like broken stone
-      const shoulderL = new THREE.Mesh(new THREE.BoxGeometry(1.3,1.3,1.5), stoneMat);
-      shoulderL.position.set(-1.9, 3.7, 0); shoulderL.castShadow = true; g.add(shoulderL);
-      const shoulderR = new THREE.Mesh(new THREE.BoxGeometry(1.5,1.1,1.5), stoneMat);
-      shoulderR.position.set( 1.9, 3.6, 0); shoulderR.castShadow = true; g.add(shoulderR);
-      const armL = new THREE.Mesh(new THREE.BoxGeometry(0.95,2.6,0.95), stoneMat);
-      armL.position.set(-1.9, 2.1, 0); armL.castShadow = true; g.add(armL);
-      const armR = new THREE.Mesh(new THREE.BoxGeometry(1.1,2.8,1.1), stoneMat);
-      armR.position.set( 1.9, 2.0, 0); armR.castShadow = true; g.add(armR);
-      [-0.75,0.75].forEach(x=>{
-        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.95,1.4,1.0), stoneMat);
-        leg.position.set(x,0.7,0); leg.castShadow = true; g.add(leg);
-      });
-      // no head: a carved rune-eye set into the chest slab, with a glowing
-      // crystal core behind it - the flat rune alone read as a decal on a
-      // stone box rather than something with the boss's power inside it
-      const eye = new THREE.Mesh(new THREE.BoxGeometry(0.8,0.22,0.1), runeMat);
-      eye.position.set(0, 3.3, 0.98); g.add(eye);
-      const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.32,0), new THREE.MeshStandardMaterial({
-        color:cfg.eyeColor, emissive:cfg.eyeColor, emissiveIntensity:0.9, roughness:0.25, flatShading:true}));
-      core.position.set(0, 2.7, 1.02); g.add(core);
-      for(let i=0;i<3;i++){
-        const band = new THREE.Mesh(new THREE.BoxGeometry(2.0,0.12,0.08), runeMat);
-        band.position.set(0, 1.9 + i*0.45, 0.96); g.add(band);
-      }
-      // corner chips: small dark notches let into the body/shoulder edges,
-      // so the stone reads as broken/weathered instead of factory-cut
-      const chipMat = new THREE.MeshStandardMaterial({color:0x1a1712, roughness:0.95});
-      const chipSpots = [[-1.35,3.9,0.7],[1.55,4.0,-0.6],[-1.0,1.7,0.85],[0.95,3.6,0.85],[-1.85,2.4,0.4]];
-      chipSpots.forEach(([x,y,z])=>{
-        const chip = new THREE.Mesh(new THREE.BoxGeometry(0.22+Math.random()*0.16,0.18+Math.random()*0.14,0.16), chipMat);
-        chip.position.set(x,y,z); chip.rotation.y = Math.random()*Math.PI; g.add(chip);
-      });
-      // orbiting masonry, animated later - irregular sizes/proportions
-      // instead of uniform cubes, so it reads as rubble rather than blocks
-      const halo = new THREE.Group();
-      halo.position.y = 4.6; g.add(halo);
-      const shards = [];
-      const shardSizes = [[0.6,0.6,0.6],[0.42,0.7,0.5],[0.55,0.4,0.62],[0.68,0.5,0.4],[0.46,0.46,0.75]];
-      for(let i=0;i<5;i++){
-        const a = (i/5)*Math.PI*2;
-        const sh = new THREE.Mesh(new THREE.BoxGeometry(...shardSizes[i]), stoneMat);
-        sh.position.set(Math.cos(a)*2.1, Math.sin(a*1.7)*0.3, Math.sin(a)*2.1);
-        sh.rotation.set(Math.random()*0.6, Math.random()*Math.PI, Math.random()*0.6);
-        halo.add(sh); shards.push(sh);
-      }
-      parts = {kind:'colossus', armL, armR, halo, shards, shoulderL, shoulderR, eye};
+      // 造形は 19-foe-redesign.js(ROAD-ENEMY-DESIGN-001)。07 の動きが読む部品の名前・高さは同じ
+      const fig = fdBuildColossus(g, cfg, stoneMat);
+      body = fig.body; parts = fig.parts;
 
     } else if(cfg.key==='conservatoryBloom'){
       // --- BLOOM: rooted, no legs. Petals that open and shut, a lamprey maw,
