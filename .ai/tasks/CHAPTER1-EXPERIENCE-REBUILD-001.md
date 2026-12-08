@@ -93,7 +93,7 @@ JS ヒープ 58〜66 MB（変わらない）。シェーダーのプログラム
 
 ## Completion
 - Reviewer: Round 1 PASS（Minor 5・Nit 4）→ Round 2 PASS（Minor 2）→ Round 3 PASS（Minor 1）。指摘は M3（支援の位置取り）以外すべて反映。`.ai/reports/CHAPTER1-EXPERIENCE-REBUILD-001-review.md`
-- PR: 下の Final Report（main への merge は Human）
+- PR: https://github.com/dashland0638-coder/-ARPG-/pull/168（main への merge は Human）
 
 ## Autonomy Metrics
 | 項目 | 値 |
