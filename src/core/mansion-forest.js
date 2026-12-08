@@ -130,13 +130,14 @@ export function forestDepthAt(x, z){
   return DEPTH_KEYS[DEPTH_KEYS.length - 1][1];
 }
 export const FOREST_MOOD_LIMITS = Object.freeze({ fogMin: 0.014, fogMax: 0.024 });
-export function forestMood(depth){
+/* out を渡すとそこへ書く(毎フレーム呼ぶ 03 の updateForestMood が割り当てないように) */
+export function forestMood(depth, out){
   const d = Math.max(0, Math.min(1, Number.isFinite(depth) ? depth : 0));
-  return {
-    fog: 0.0145 + (0.0235 - 0.0145) * d,          // 門の近くは遠くまで見え、奥は暗く閉じる
-    hemiMul: 1.15 - 0.38 * d,                      // 空の光(木々の天蓋で減る)
-    sunMul: 1.05 - 0.3 * d,                        // 月の光
-  };
+  const r = out || {};
+  r.fog = 0.0145 + (0.0235 - 0.0145) * d;          // 門の近くは遠くまで見え、奥は暗く閉じる
+  r.hemiMul = 1.15 - 0.38 * d;                      // 空の光(木々の天蓋で減る)
+  r.sunMul = 1.05 - 0.3 * d;                        // 月の光
+  return r;
 }
 
 /* ---------------- 木の配置 ----------------
@@ -261,7 +262,11 @@ export function planForestDressing(blocked, opts){
     const x = p.x + p.nx * off * side, z = p.z + p.nz * off * side;
     if(blocked(x, z)) continue;
     const s = 0.6 + rnd() * 1.1, c = forestClearance(x, z);
-    rocks.push({ x, z, s, rx: rnd() * 3, ry: rnd() * 3, rz: rnd() * 3, solid: c > -1.2 - s * 0.55 && c < 0.5 });
+    const rx = rnd() * 3, ry = rnd() * 3, rz = rnd() * 3;
+    /* 曲がりの内側では、隣の区間の道の深くに入ることがある。道の中に当たり判定の無い岩を置かない(素通りになる)ので
+       そこには置かない。道の縁に掛かる岩(岩の半径 ≒ s*0.6)は当たり判定を持つ */
+    if(c <= -1.2 - s * 0.55) continue;
+    rocks.push({ x, z, s, rx, ry, rz, solid: c < s * 0.6 });
   }
   const nTufts = opts.tufts || 210;
   for(let i = 0; i < nTufts; i++){

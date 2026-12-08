@@ -1224,10 +1224,16 @@
   /* 足の世界座標の状態(杭・今の位置・離れた所・着地点・待機の位置)を、床に運ばれた分だけ一緒に動かす(ENVIRONMENT-FIX-001)。
      動かさないと、床の上で止まっている体だけが進み、置き去りの杭から「届かない」と判断して足を置き直す(足踏み)になる */
   function vr2GaitCarryFeet(dx, dz){
-    for(const sd of ['L', 'R']){
-      const F = vr2G.feet[sd];
-      for(const v of [F.anchor, F.cur, F.lift, F.land, F.restS]){ v.x += dx; v.z += dz; }
-    }
+    // 毎フレーム(床に乗っている間)呼ぶので、配列を作らずに足ごと・状態ごとに直接動かす
+    vr2GaitCarryFoot(vr2G.feet.L, dx, dz);
+    vr2GaitCarryFoot(vr2G.feet.R, dx, dz);
+  }
+  function vr2GaitCarryFoot(F, dx, dz){
+    F.anchor.x += dx; F.anchor.z += dz;
+    F.cur.x += dx;    F.cur.z += dz;
+    F.lift.x += dx;   F.lift.z += dz;
+    F.land.x += dx;   F.land.z += dz;
+    F.restS.x += dx;  F.restS.z += dz;
   }
   const wrapAngle = x => { while(x > Math.PI) x -= Math.PI * 2; while(x < -Math.PI) x += Math.PI * 2; return x; };
   /* 体の組みが作り直されたら(職・上位職・影の旅人への切り替え)、前の組みの層の状態を捨てる
@@ -1246,16 +1252,19 @@
   function vr2GaitAdvance(dt, busy){
     const P = playerMixerParts;
     vr2GaitSyncRig(P);
+    /* 移動床に運ばれた分は自分の移動に数えない(ENVIRONMENT-FIX-001、02-world-common.js externalCarry)。
+       運ばれた分を引いた「床に対する」移動で歩き・走りを決め、着いている足は床と一緒に運ぶ。
+       運ばれた分は毎フレーム必ず空にする(歩行の仕組みを持たない体 ―― 影の旅人 ―― の間も溜めない) */
+    const carry = takeExternalCarry(_gCarry);
     if(!P.vr2Gait || !(dt > 0)){ vr2G.moving = false; vr2G.eligible = false; return null; }
     let dx = 0, dz = 0;
-    /* 移動床に運ばれた分は自分の移動に数えない(ENVIRONMENT-FIX-001、02-world-common.js externalCarry)。
-       運ばれた分を引いた「床に対する」移動で歩き・走りを決め、着いている足は床と一緒に運ぶ */
-    const carry = takeExternalCarry(_gCarry);
-    if(vr2G.px !== null){ dx = state.pos.x - vr2G.px - carry.x; dz = state.pos.z - vr2G.pz - carry.z; }
+    const hadPrev = vr2G.px !== null;
+    if(hadPrev){ dx = state.pos.x - vr2G.px - carry.x; dz = state.pos.z - vr2G.pz - carry.z; }
     vr2G.px = state.pos.x; vr2G.pz = state.pos.z;
     const jump = Math.hypot(dx, dz) > 1.5;   // 瞬間移動(場面の切り替え等)は移動として数えない
     if(jump){ dx = 0; dz = 0; vr2G.w = 0; vr2G.wl = 0; }
-    else if(carry.x || carry.z) vr2GaitCarryFeet(carry.x, carry.z);
+    // 前の位置が無い(体を作り直した直後)なら、足の状態もまだ無いので運ばない
+    else if(hadPrev && (carry.x || carry.z)) vr2GaitCarryFeet(carry.x, carry.z);
     const k = 1 - Math.exp(-dt * 14);
     const nvx = vr2G.vx + (dx / dt - vr2G.vx) * k, nvz = vr2G.vz + (dz / dt - vr2G.vz) * k;
     const ka = 1 - Math.exp(-dt * 6);

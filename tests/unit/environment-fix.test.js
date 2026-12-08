@@ -30,6 +30,13 @@ test('移動床: 乗っている間の床の移動は「外から運ばれた分
   assert.match(gait, /dx = state\.pos\.x - vr2G\.px - carry\.x; dz = state\.pos\.z - vr2G\.pz - carry\.z;/);
   // 着いている足も床と一緒に運ぶ(足の位置を世界に残すと、床が動いた分だけ足が踏み直す)
   assert.match(gait, /vr2GaitCarryFeet\(carry\.x, carry\.z\)/);
+  // Review R1: 運ばれた分は早期 return より前に必ず取り出す(歩行の仕組みを持たない体の間も溜めない)。
+  // 前の位置が無い(体を作り直した直後)フレームは足を運ばない
+  assert.ok(gait.indexOf('const carry = takeExternalCarry(_gCarry);') < gait.indexOf('if(!P.vr2Gait'), '早期 return より前');
+  assert.match(gait, /else if\(hadPrev && \(carry\.x \|\| carry\.z\)\) vr2GaitCarryFeet\(carry\.x, carry\.z\);/);
+  // 足を運ぶ処理は毎フレーム呼ぶので配列を作らない
+  const feet = loop.slice(loop.indexOf('function vr2GaitCarryFeet'), loop.indexOf('const wrapAngle'));
+  assert.doesNotMatch(feet, /\[|new /);
 });
 
 test('移動床: 運ばれた分の受け渡しは 1 フレームで空になる(次のフレームへ持ち越さない)', () => {
@@ -77,6 +84,11 @@ test('森: 入口は穏やかで、奥ほど暗く、前庭で少し戻る。霧
     assert.ok(m.hemiMul > 0.7 && m.hemiMul <= 1.15 && m.sunMul > 0.7 && m.sunMul <= 1.05);
   }
   assert.deepEqual(F.forestMood(NaN), F.forestMood(0));
+  // Review R1: 毎フレーム呼ぶ側のために、渡した入れ物へ書ける(割り当てない)
+  const out = {};
+  assert.equal(F.forestMood(0.5, out), out);
+  assert.deepEqual(out, F.forestMood(0.5));
+  assert.match(manor, /forestMood\(forestDepthAt\(x, z\), _forestMoodOut\)/);
 });
 
 test('森: 木の配置は決まった並び(毎回同じ)で、道の上・洋館の各階に木を立てない', () => {
@@ -195,4 +207,15 @@ test('森: 深さの空気は毎フレーム滑らかに寄せ、屋敷の中・
   assert.match(fn, /scene\.fog\.density = forestMoodNow\.fog;/);
   assert.doesNotMatch(fn, /new THREE\./);
   assert.equal((hud.match(/updateForestMood\(dt\);/g) || []).length, 2);
+});
+
+test('森 Review R1: 道の中に当たり判定の無い岩を置かない(素通りになる)。道の縁に掛かる岩は当たり判定を持つ', () => {
+  const { rocks } = F.planForestDressing(isBlockedZone, {});
+  assert.ok(rocks.length >= 12, `岩 ${rocks.length}`);
+  for (const r of rocks) {
+    const c = F.forestClearance(r.x, r.z);
+    if (!r.solid) assert.ok(c >= r.s * 0.6, `当たり判定の無い岩が道に掛かる (${r.x.toFixed(1)}, ${r.z.toFixed(1)}) c=${c.toFixed(2)} s=${r.s.toFixed(2)}`);
+  }
+  // 指摘のあった、館の初見の地点の大岩(-53.6, -24.2)の辺りに素通りの岩が無い
+  assert.ok(!rocks.some(r => !r.solid && Math.hypot(r.x + 53.6, r.z + 24.2) < 1.5));
 });
