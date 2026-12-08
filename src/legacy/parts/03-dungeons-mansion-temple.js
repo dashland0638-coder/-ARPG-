@@ -614,6 +614,7 @@
      森の外では基準の値へ戻す。毎フレーム呼ぶ(14-hud-boot.js、updateMansionRoof の隣)。
      光源の数・種類は変えない(強さだけ)。霧の上限は予兆の輪が読める濃さに抑えてある */
   const forestMoodNow = {fog:0, hemi:0, sun:0, ready:false};
+  const _forestMoodOut = {fog:0, hemiMul:1, sunMul:1};
   function updateForestMood(dt){
     if(currentWorldKey !== 'mansion' || !scene.fog){ forestMoodNow.ready = false; return; }
     const base = WORLD_MOOD.mansion;
@@ -621,7 +622,7 @@
     const x = state.pos.x, z = state.pos.z;
     const outdoor = !mansionRoomAt(x, z) && !mansionOutdoorHidden && x > -80 && x < 40 && z > -42 && z < 6;
     if(outdoor){
-      const m = forestMood(forestDepthAt(x, z));
+      const m = forestMood(forestDepthAt(x, z), _forestMoodOut);
       fog = m.fog; hemi = base.hemi * m.hemiMul; sun = base.sunI * m.sunMul;
     }
     if(!forestMoodNow.ready){
