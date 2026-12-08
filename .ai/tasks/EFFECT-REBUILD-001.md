@@ -51,6 +51,7 @@ Implementation: ALLOWED
 
 ## Status History
 - 2026-12-08 ANALYZING → IMPLEMENTING → TESTING → REVIEWING（Review Handoff は下）
+- 2026-12-08 REVIEWING → CHANGES_REQUIRED（Round 1: Critical-1 / Major-1 / Minor-1・2 / Nit-1、`.ai/reports/EFFECT-REBUILD-001-review.md`）
 
 ## Implementation Result
 
