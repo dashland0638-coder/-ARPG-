@@ -1,6 +1,6 @@
 # EFFECT-REBUILD-001 — ゲーム全体のエフェクト再設計・強化
 
-Status: REVIEWING
+Status: DONE
 Base: `main` @ `d5092a5`（PR #164 merged 2026-12-08T13:13:42Z を確認してから着手）
 Branch: `claude/effect-rebuild-001-ohg72k`
 Request: Human の依頼 2026-12-08「EFFECT-REBUILD-001：ゲーム全体のエフェクト再設計・強化」
@@ -53,6 +53,7 @@ Implementation: ALLOWED
 - 2026-12-08 ANALYZING → IMPLEMENTING → TESTING → REVIEWING（Review Handoff は下）
 - 2026-12-08 REVIEWING → CHANGES_REQUIRED（Round 1: Critical-1 / Major-1 / Minor-1・2 / Nit-1、`.ai/reports/EFFECT-REBUILD-001-review.md`）
 - 2026-12-08 CHANGES_REQUIRED → IMPLEMENTING → TESTING → REVIEWING（Round 1 の修正 `51a2a71`、Round 2 の Review Handoff は下）
+- 2026-12-08 REVIEWING → DONE（Round 2 PASS、PR #166）
 
 ## Implementation Result
 
@@ -104,3 +105,14 @@ Implementation: ALLOWED
 - Implementation SHA: この Task file を更新した commit（push 済み。`git log -1 -- .ai/tasks/EFFECT-REBUILD-001.md`）
 - Diff range: `d5092a5..<Implementation SHA>`
 - Artifacts: Analysis `.ai/reports/EFFECT-REBUILD-001-analysis.md` / Design `.ai/design/EFFECT-REBUILD-001-design.md`
+
+## Completion
+- PR: #166 https://github.com/dashland0638-coder/-ARPG-/pull/166（main への merge は Human）
+- Reviewer: Round 2 PASS（別 Agent・別セッション）
+- 性能（844×390、他の処理なし）: 戦闘中の 1 フレームの JS 時間 p50 +0.3〜1.5ms、33ms 超えのフレームは増えない。点光源 21 のまま。プログラム 47 → 74（世界に入る時の Warmup で作る）。描く回数 +1〜9%
+
+## Autonomy Metrics
+- Auto-fix count: 4（Review R1）
+- Human Escalation count: 0
+- Review Rounds: 2
+- Human Decision: None
