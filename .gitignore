@@ -11,3 +11,15 @@ test-results-baseline/
 .preview-e2e/
 site/
 manifest.json
+
+# CI の E2E の shard(CI-PERFORMANCE-001)の作業用
+e2e-plan/
+e2e-list.json
+.e2e-history/
+blob-report/
+all-blob/
+shards/
+shard-times/
+merged.json
+e2e-durations.json
+!scripts/ci/e2e-durations.json
