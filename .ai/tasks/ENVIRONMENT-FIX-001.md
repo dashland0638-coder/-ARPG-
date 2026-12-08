@@ -1,6 +1,6 @@
 # ENVIRONMENT-FIX-001 — 神殿の移動床の足踏みの修正 ＋ 洋館周辺の森の再設計・最適化
 
-Status: TESTING
+Status: REVIEWING
 Base: `main` @ `d5092a5`（PR #164 merged 2026-12-08T13:13:42Z を確認してから着手）
 Branch: `claude/environment-fix-001-ohg72k`
 Request: Human の依頼 2026-12-08「追加開発指示：ENVIRONMENT-FIX-001」
@@ -49,4 +49,59 @@ Implementation: ALLOWED
 - Build / Unit / Protocol / E2E が通る
 
 ## Status History
-- 2026-12-08 ANALYZING → IMPLEMENTING → TESTING
+- 2026-12-08 ANALYZING → IMPLEMENTING → TESTING → REVIEWING（Review Handoff は下）
+
+## Implementation Result
+
+### Changed Files
+| ファイル | 変更 |
+| --- | --- |
+| `02-world-common.js` | `externalCarry` / `addExternalCarry` / `takeExternalCarry`。移動床が乗っている者を運ぶ時に積む。森の共有の形を世界の破棄で捨てない、森の InstancedMesh を返す |
+| `13-update-loop.js` | `vr2GaitAdvance` が運ばれた分を位置の差から引き、着いている足の杭を運ぶ（`vr2GaitCarryFeet`） |
+| `src/core/mansion-forest.js`（新規） | 道・脇道・出来事・深さ・空気・木と岩と下草の配置（決まった並びの乱数）・整合 |
+| `src/render/forest-trees.js`（新規） | 区画ごとの InstancedMesh（木・岩）。形 3・材質 3 を共有 |
+| `03-dungeons-mansion-temple.js` | 森の組み立ての作り直し（道の帯・木・下草・岩・墓標・角灯・出来事・初見のカメラ・空気の更新・囲いの壁）、屋根の上の塔、外周の木立の InstancedMesh と切れ目の無い壁 |
+| `07-ai-combat.js` / `08-loot-equipment.js` | 戦闘①・荷車の脇の宝箱の位置だけ（数・種類・強さ・中身は同じ） |
+| `14-hud-boot.js` | 空気の毎フレームの更新、ミニマップの区画・場所の名前の範囲（西の森の奥まで） |
+| `MANSION_SCENARIO.md` / `docs/SCENARIOS.md` | 森の骨格・座標の表 |
+
+### Agent Decisions
+- 寄り道の出来事は手記にしない（手記 8 点は `mansion-presentation.test.js` が固定する仕様）。物と一文だけ
+- 戦闘①の位置は 07 に数字で書く（`mansion-chain.test.js` が数字を読む）。core の表と unit で突き合わせる
+- 外周の木立・岩棚の脇道の北縁の隙間（以前からあった）は、先が道の外になったので壁で閉じる（見た目は木のまま）
+- 霧の上限 0.024（予兆の輪が読める濃さ）
+
+### Test Report
+| 区分 | 結果 |
+| --- | --- |
+| Build | PASS |
+| Unit | 2502 / 2502 PASS（skip 1 既存）。新規 `tests/unit/environment-fix.test.js` 14 件 |
+| Protocol | 16 / 16 |
+| E2E 対象 | 41 / 41（新規 `mansion-forest-route` 3・`temple-platform-gait` 3、洋館の全 spec、キャラクターの描画の予算） |
+| E2E 全体 | PR の CI |
+
+移動床（`tools/visual-capture/platform-gait.mjs`、動く床に乗って操作しない 40 回）: 歩きの周期 38/40 → 0/40、足の持ち上げ 毎周期 → 0。
+
+森（844×390、他の処理なし。`tools/visual-capture/perf-forest.mjs`、出撃地点 → 玄関の道の上 8m ごと）:
+| 項目 | 変更前 軽量 | 変更後 軽量 | 変更前 高 | 変更後 高 |
+| --- | --- | --- | --- | --- |
+| 道のり / 出撃地点 → 玄関の直線 | 86.5 / 41 m | 136.3 / 41 m | 同 | 同 |
+| シーンの物体 / メッシュ | 2624 / 2020 | 1658 / 1407 | 2629 / 2020 | 1646 / 1395 |
+| 固有の形 / 材質 | 1436 / 268 | 732 / 267 | 1448 / 266 | 732 / 265 |
+| 森の物（最上位 / メッシュ） | 254 / 507 | 79 / 98 | 261 / 519 | 79 / 98 |
+| 描く回数 p50 / p95 | 356 / 416 | 262 / 310 | 392 / 515 | 278 / 310 |
+| 三角形 p50 | 30,508 | 45,354 | 31,706 | 48,198 |
+| 1 フレームの JS 時間 p50（地点の中央値）/ p95 の中央値 | 5.6 / 8.0 ms | 4.9 / 6.9 ms | 8.1 / 8.1 ms | 4.6 / 5.2 ms |
+| 洋館の世界を建てる時間 | 103.6 ms | 82.0 ms | 98.1 ms | 109.6 ms |
+| renderer の形（GPU） | 769 | 157 | 780 | 157 |
+| JS ヒープ | 64.0 MB | 60.0 MB | 66.7 MB | 60.7 MB |
+| 当たり判定の箱 | 420 | 615 | 418 | 615 |
+
+三角形は増えた（区画の InstancedMesh は区画ごとに描くので、画面の外の木も同じ区画なら描く。木が 1 本 28 三角形と軽いので、描く回数を減らす方を取った）。
+
+## Review Handoff
+- Branch: `claude/environment-fix-001-ohg72k`
+- Base: `d5092a5`
+- Implementation SHA: この Task file を更新した commit（push 済み。`git log -1 -- .ai/tasks/ENVIRONMENT-FIX-001.md`）
+- Diff range: `d5092a5..<Implementation SHA>`
+- Artifacts: Analysis `.ai/reports/ENVIRONMENT-FIX-001-analysis.md` / Design `.ai/design/ENVIRONMENT-FIX-001-design.md`
