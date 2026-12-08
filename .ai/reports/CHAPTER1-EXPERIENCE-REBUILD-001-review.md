@@ -121,3 +121,53 @@ Verdict: PASS
 Round 1 の指摘は、残件として受け入れた Minor-3 を除いてすべて解消した。回帰の2件の扱いも妥当で、#2 は緩めたテストではなく、仕様変更に合わせた正当な変更と判断する。新しい指摘は記録漏れと網羅の Minor だけで、ブロックしない。
 
 Verdict: PASS
+
+---
+
+## Round 3（54dfb0f）
+
+### Checks
+
+| Check | Result |
+| --- | --- |
+| `npx vite build` | OK |
+| `npm run test:unit` | pass 2516 / fail 0 |
+| `node --test tests/unit/ai-protocol.test.js` | 16/16 pass |
+| `tests/chapter1-camera.spec.js` と `tests/dusk-village-route.spec.js`（workers 1） | 8/8 pass（4.5m）。幽霊船の追従の新しい E2E を含む |
+| 撮影 `/tmp/claude-0/s/842689450127/scratchpad/ch1shots/m8.png` | 商店街・村の入口・森の2地点。遠くを切った所の境目も空の欠けも見えない |
+
+### 1. 追従の時だけ far を霧の濃さで決める（`followFarPlane` / `updateCameraFar`）: 妥当
+
+- **見た目は変わらない。**
+  - 空は `scene.background` の色で、空のドーム（大きな球の mesh）は無い。霧の色も `applyWorldMood` で空と同じ色にしてある。
+  - 切る距離 `2/density` では FogExp2 の透過が exp(-4) ≈ 1.8% で、物は霧の色にほぼ溶けている。そのため、切ったことが絵に出ない。
+  - `fog:false` の材質は 05-rendering-rig.js の輪郭線と x-ray の3つだけ。どちらもキャラに付く物で、キャラの本体が霧で消える距離では一緒に消える。
+- **当てはまる範囲は正しい。**
+  - 切るのは `followW*(1-overviewW) > 0.5` の時だけ。見下ろし・特殊俯瞰・酒場・時計塔・道・設定「見下ろし」、それにボスのロックオン中（R1 の修正で wantF が false）は 500 のまま。
+  - 世界に入った瞬間にも呼ばれるので、追従の世界から見下ろしの世界へ移っても far が小さいまま残らない。
+- **値の幅を抑えてある。** 下限 60・上限 500 で、霧が無い時は切らない。
+- **負担は小さい。** 1 フレームあたりの割り当ては無い。`updateProjectionMatrix` は値が 2m 以上変わった時だけで、森の霧の濃さが少しずつ変わる場合を考えてある。
+- **他への影響は無い。**
+  - `camera.far` を読む所・書く所は他に無い（grep で確認）。影のカメラは別物。
+  - リサイズの `updateProjectionMatrix` は今の far をそのまま使う。
+  - 場面カメラにも同じ far が効くが、霧で見えない物しか切らないので、館の塔の初見などの画は変わらない。
+- **PR #163（点光源の数・Shader Warmup）には触れていない。**
+- 描画回数: 商店街 550 → 442、森の奥 346 → 323（Implementer の計測）。見下ろしの 252 よりはまだ多い。性能の判断は計測の担当に任せる。
+
+### 2. Round 2 の Minor
+
+- **R2-Minor-1: 解消。** Task の tests 欄と DEC-052（GHOSTSHIP-REBUILD-003 の項）に `ghostship-chapter1.spec.js` を記録した。
+- **R2-Minor-2: 解消。** `chapter1-camera.spec.js` に、既定の背後で幽霊船を確かめる E2E を足した（船倉で追従、船尾へ引き戻されない、食堂で特殊俯瞰）。
+  - 「引き戻されない」は、止まったままでも見下ろし設定なら `gsStepCameraYaw` が π へ戻す条件で確かめている。仕様の違いを見分けられる、意味のある assert。
+
+### 新しい指摘
+
+**R3-Minor-1 far を切る仕組みが DEC-052・Design・`docs/DUNGEON_RENDERING.md` に書かれていない**
+- 原因: 描画の方針に関わる決まり（追従では霧で見えなくなる距離より遠くは描かない）が、コードのコメントと unit にしか無い。今後 `fog:false` の材質や、霧の色と違う空・遠景を足すと、絵が切れて見える。
+- 修正: DEC-052 か `docs/DUNGEON_RENDERING.md` §4-2 に一行足す。内容は「追従の間は camera.far = 2/霧の濃さ（60〜500）。霧の効かない物・空と違う色の霧を遠くに置かない」。
+
+### Summary（Round 3）
+
+far の変更は見た目を変えずに描画回数を減らし、当てはまる範囲・世界の移り・割り当て・他への影響の面で問題は無い。Round 2 の Minor 2件は解消した。残るのは記録の Minor 1件だけで、ブロックしない。
+
+Verdict: PASS
