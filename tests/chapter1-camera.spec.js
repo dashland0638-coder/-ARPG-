@@ -22,6 +22,9 @@ const PROBE = `
     stance(t){ state.combatStanceT = t; },
     follow(on){ camFollowOn = on; },
     rebuild(k){ buildWorld(k); },
+    yaw(){ return state.camYaw; },
+    turn(y){ state.camYaw = y; },
+    walk(on){ touchMove.x = 0; touchMove.y = on ? 1 : 0; },
     /* 一定時間、毎フレームのカメラの移動量の最大を測る(プレイヤーは止まっている前提) */
     jumpMax(ms){ return new Promise(res=>{ let max = 0, last = camera.position.clone(); const t0 = performance.now();
       const f = ()=>{ const d = camera.position.distanceTo(last); if(d > max) max = d; last.copy(camera.position);
@@ -147,6 +150,30 @@ test.describe('第一章のカメラ(CHAPTER1-EXPERIENCE-REBUILD-001)', () => {
     await waitCam(page, 'c.fw < 0.01 && c.blend < 0.02');
     c = await page.evaluate(() => window.__cc.cam());
     expect(c.height).toBeGreaterThan(8);
+    expect(errors).toEqual([]);
+  });
+
+  test('幽霊船: 背後の追従。船尾向きに引き戻さない。食堂(皿を数える)だけ特殊俯瞰', async ({ page }) => {
+    test.setTimeout(150_000);
+    const errors = watchErrors(page);
+    await enterScenario(page, 'ghostship');
+    // 船倉(船の中の広い部屋)で追従
+    await page.evaluate(() => { window.__cc.calm(); window.__cc.stance(0); window.__cc.go(-29, 118, Math.PI / 2); });
+    await page.waitForTimeout(2000);
+    await page.evaluate(() => { window.__cc.calm(); window.__cc.stance(0); });
+    await waitCam(page, 'c.fw > 0.99 && c.ow < 0.01 && c.blend < 0.02');
+    // 向きを横(船尾 π から 90°)へ回して止まっている間、船尾へ引き戻されない(見下ろし設定では戻る)
+    await page.evaluate(() => window.__cc.turn(Math.PI / 2));
+    await page.waitForTimeout(3000);
+    const y = await page.evaluate(() => window.__cc.yaw());
+    expect(Math.abs(y - Math.PI / 2)).toBeLessThan(0.2);
+    // 食堂: 特殊俯瞰
+    await page.evaluate(() => { window.__cc.calm(); window.__cc.stance(0); window.__cc.go(-29, 66, Math.PI); });
+    await page.waitForTimeout(1500);
+    await page.evaluate(() => { window.__cc.calm(); window.__cc.stance(0); });
+    await waitCam(page, 'c.ow > 0.99');
+    const c = await page.evaluate(() => window.__cc.cam());
+    expect(c.height).toBeGreaterThan(12);
     expect(errors).toEqual([]);
   });
 });

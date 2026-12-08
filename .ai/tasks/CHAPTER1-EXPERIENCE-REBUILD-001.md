@@ -36,7 +36,7 @@ Implementation: ALLOWED
 - `src/legacy/parts/14-dungeon-ghostship.js`（船尾向きの固定の条件）
 - `src/legacy/parts/03-dungeons-mansion-temple.js`（荷車の箱に `noCamera`）
 - `src/legacy/parts/14-hud-boot.js`・`09-save-load.js`・`index.html`（設定「探索カメラ」）
-- tests: `tests/unit/explore-camera.test.js`（新規）・`tests/chapter1-camera.spec.js`（新規）・`tests/unit/ghostship-story.test.js`（DEC-052 に合わせた更新）
+- tests: `tests/unit/explore-camera.test.js`（新規）・`tests/chapter1-camera.spec.js`（新規）・`tests/unit/ghostship-story.test.js`（DEC-052 に合わせた更新）・`tests/ghostship-chapter1.spec.js`（決まったキーの向きで歩く前に設定「見下ろし」を選ぶ。シナリオの主張は不変）
 - tools: `tools/visual-capture/ch1-camera-shots.mjs`（新規）
 - docs: `docs/DUNGEON_RENDERING.md`・`docs/SCENARIOS.md`・`.ai/*`
 

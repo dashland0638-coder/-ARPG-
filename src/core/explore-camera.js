@@ -201,3 +201,15 @@ export function collideRise(d, full, rise = COLLIDE_RISE){
   const k = Math.max(0, Math.min(1, 1 - d / full));
   return rise * k;
 }
+
+/* 追従カメラの遠くの描画を、霧(FogExp2)で見えなくなる距離で切る。低いカメラは見下ろしより遠くまで視錐台に入り、
+   部屋の島を持たない村では描く回数が倍になった(商店街で 252 → 550)。霧の透過は exp(-(density·d)²) なので、
+   d = FOG_CULL_K / density で 1.8%(exp(-4))―― 霧の色に溶けて、切った所は見えない。
+   見下ろし(followW = 0)では今までどおり CAMERA_FAR_DEFAULT */
+export const CAMERA_FAR_DEFAULT = 500;
+export const FOG_CULL_K = 2.0;
+export const FOG_CULL_MIN = 60;
+export function followFarPlane(followW, fogDensity){
+  if(!(followW > 0.5) || !(fogDensity > 0)) return CAMERA_FAR_DEFAULT;
+  return Math.max(FOG_CULL_MIN, Math.min(CAMERA_FAR_DEFAULT, FOG_CULL_K / fogDensity));
+}

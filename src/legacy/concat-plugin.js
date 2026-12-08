@@ -249,7 +249,7 @@ import {
 /* 探索 / 戦闘 / 特殊俯瞰の3モード(CHAPTER1-EXPERIENCE-REBUILD-001) */
 import {
   worldCameraMode, overviewZoneAt, stepWeight, easeWeight, cameraRigAt,
-  cameraRayFraction, collidedDistance, stepCollideDistance, liftAboveGround, collideRise,
+  cameraRayFraction, collidedDistance, stepCollideDistance, liftAboveGround, collideRise, followFarPlane,
 } from '../core/explore-camera.js';
 import {
   stepVisibility, minimapVisible, threatHighlight, bearingLabel,

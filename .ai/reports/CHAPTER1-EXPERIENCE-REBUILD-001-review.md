@@ -66,3 +66,58 @@ Read: Task / Design / DEC-052 / Analysis、`src/core/explore-camera.js`、`13-up
 制約（戦闘・操作・セーブ・光源・割り当て・テスト）はすべて守られ、build / unit / protocol / 対象 E2E は通る。Major なし。Minor は体感と方針の記録の問題で、Minor-1（ボス戦で構えが切れると低い画に落ちる）は小さい修正で塞げるので対応を勧める。大きな回帰 E2E の結果は別ランで確認すること。
 
 Verdict: PASS
+
+---
+
+## Round 2（706782c / 0251ce5）
+
+### Checks
+
+| Check | Result |
+| --- | --- |
+| `npx vite build` | OK |
+| `npm run test:unit` | 2516 tests: pass 2515 / fail 0 / skipped 1 |
+| `node --test tests/unit/ai-protocol.test.js` | 16/16 pass |
+| `tests/chapter1-camera.spec.js`（workers 1） | 3/3 pass（1.3m）。戦闘の出入りの `jumpMax < 1.0` を含む |
+| 回帰 E2E | 再実行しなかった（性能測定が 5182 番で動いているため）。Implementer の報告は 199 件中 197 passed、修正後の 8 spec の再実行で 33/33 |
+
+### Round 1 の指摘の確認
+
+- **Minor-1（ボスのロックオン中に低い画へ落ちる）: 解消。** `13-update-loop.js` `updateCameraMode` を `wantF = cameraWantsFollow() && !findLockOnBoss()` にした。ロックオンが始まった時・解けた時の切り替えは `stepWeight` を通るので滑らか。`findLockOnBoss` はボスの数だけ回るループで割り当ては無く、1 フレームの負担は無視できる。unit に assert があり、DEC-052 §8 に記録した。
+- **Minor-2（戦闘の出入りの跳び）: 解消。** E2E の手順 4 で、戦闘へ入る時と抜ける時の両方に `jumpMax < 1.0` を足した。
+- **Minor-3（支援キャラがカメラの手前に入る）: 残件として受け入れる。** 支援の位置を動かすと AI の挙動が変わり、Human の制約に触れる。残件として記録しておくこと（下の R2-Minor-2）。
+- **Minor-4（天井の無い部屋）: 解消。** DEC-052 §7 で受け入れると記録し、Analysis も直した。
+- **Minor-5（道の撮影）: 対象外になった。** 道を classic に戻したので、追従カメラの画として確かめる必要がなくなった。
+- **Nit: 解消。** 設定名のコメント・角度の記述・使わない import を直した。
+
+### 回帰で見つかった2件の判断
+
+**1. road2 を classic に戻した件: 妥当。**
+- 描画回数の上限 60（iPhone 向け）は緩めず、カメラの方針の方を戻した。性能を優先するという依頼の方針にも合う。
+- DEC-026 HD-2 は上書きをやめて「そのまま守る」に書き直した。DEC-052・Design・Analysis・Task・`docs/DUNGEON_RENDERING.md`・`docs/SCENARIOS.md` の記述は互いに矛盾しない。
+- `liftCameraAboveGround` から道の分岐を消したのは、道で追従が使われなくなったので正しい。`road2GroundAt` を使う場所は 13 に残っていない。積み重ねの床を持つのは時計塔だけで、時計塔は classic なので、関数は今は実際には何もしない。ただし将来の保険として害はない。
+- unit の `worldCameraMode` は、道を classic として確かめる形に移した。主張は1つも削っていない。
+
+**2. `tests/ghostship-chapter1.spec.js` の `walkUntil` が設定で見下ろしを選ぶ件: 緩めたテストではなく、仕様変更に合わせた正当な変更と判断する。**
+- テストの目的はシナリオの進行（部屋・会話・帰還の決断・酒場）を確かめること。シナリオの assert は1つも変えていない。
+- 決まったキー（船首 = s など）は「船尾向きに据えたカメラ」を前提にした操作手順で、DEC-052 でもその据え方は設定「見下ろし」の時の仕様として残る。テストは、まだある仕様の経路（設定の button を押す、利用者と同じ操作）で同じ前提を作り直しているだけ。
+- 押すのは表示が「背後」の時だけなので、何度呼ばれても結果は同じ。設定は localStorage に残るが、Playwright は test ごとに新しい context なので、他の spec へは漏れない。
+- 結果として、船尾固定の設定の経路を E2E で通る spec になった（むしろ見下ろし設定の回帰を守る）。
+
+### 新しい指摘
+
+**R2-Minor-1 `ghostship-chapter1.spec.js` の変更が Task と DEC-052 に書かれていない**
+- 場所: `.ai/tasks/CHAPTER1-EXPERIENCE-REBUILD-001.md:39`、`.ai/decisions/DEC-052-chapter1-camera-modes.md` の「Supersedes」
+- 原因: Files To Change の tests 欄と DEC-052 の「GHOSTSHIP-REBUILD-003 の船尾向きの固定」の項には `ghostship-story.test.js` しか挙がっていない。決定の範囲で E2E を変えた記録が残っていない。
+- 修正: tests 欄と DEC-052 のその項に「`tests/ghostship-chapter1.spec.js` は決まった向きで歩くため、歩く前に設定で見下ろしを選ぶ（シナリオの主張は不変）」を一行ずつ足す。
+
+**R2-Minor-2 既定の「背後」で幽霊船を歩き通す E2E が無い**
+- 場所: `tests/chapter1-camera.spec.js`
+- 原因: 幽霊船の歩行の E2E は、上の変更で見下ろし設定だけを通るようになった。既定の背後では、幽霊船を確かめる E2E が一つも無い（`chapter1-camera.spec.js` は洋館と酒場だけ）。移動はカメラ相対で共通のコードなので危険は小さい。
+- 修正（任意。残件でもよい）: `chapter1-camera.spec.js` に幽霊船の追従を1件足す。中身は、既定設定で `camFollowW > 0.99`・船尾へ戻されない（`camYaw` が π へ引かれない）・食堂で `camOverviewW > 0.99`。Minor-3 の残件と一緒に Final Report の未解決事項へ載せてもよい。
+
+### Summary（Round 2）
+
+Round 1 の指摘は、残件として受け入れた Minor-3 を除いてすべて解消した。回帰の2件の扱いも妥当で、#2 は緩めたテストではなく、仕様変更に合わせた正当な変更と判断する。新しい指摘は記録漏れと網羅の Minor だけで、ブロックしない。
+
+Verdict: PASS

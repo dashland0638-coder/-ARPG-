@@ -2820,10 +2820,19 @@
     if(camModeWorld !== currentWorldKey){
       camModeWorld = currentWorldKey;
       camFollowW = wantF ? 1 : 0; camOverviewW = wantO ? 1 : 0; camCollideDist = 0;
+      updateCameraFar();
       return;
     }
     camFollowW = stepWeight(camFollowW, wantF, dt);
     camOverviewW = stepWeight(camOverviewW, wantO, dt);
+    updateCameraFar();
+  }
+  /* 追従の間だけ、遠くの描画を霧で見えなくなる距離で切る(core/explore-camera.js followFarPlane)。
+     投影行列の作り直しは値が 2m 以上変わった時だけ(霧の濃さは森の奥で少しずつ変わる) */
+  function updateCameraFar(){
+    const dens = scene.fog && scene.fog.isFogExp2 ? scene.fog.density : 0;
+    const far = followFarPlane(camFollowW * (1 - camOverviewW), dens);
+    if(Math.abs(camera.far - far) > 2){ camera.far = far; camera.updateProjectionMatrix(); }
   }
 
   function applyCameraProfile(dt){

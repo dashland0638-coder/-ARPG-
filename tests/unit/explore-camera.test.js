@@ -11,7 +11,7 @@ import {
   FOLLOW_CAMERA, OVERVIEW_CAMERA, CLASSIC_LOOK_Y, WORLD_CAMERA_POLICY, OVERVIEW_ZONES,
   worldCameraMode, overviewZoneAt, stepWeight, easeWeight, cameraRigAt,
   cameraRayFraction, collidedDistance, stepCollideDistance, CAMERA_MIN_DIST, liftAboveGround, collideRise, COLLIDE_RISE,
-  FOLLOW_USER_HEIGHT_SCALE,
+  FOLLOW_USER_HEIGHT_SCALE, followFarPlane, CAMERA_FAR_DEFAULT, FOG_CULL_K,
 } from '../../src/core/explore-camera.js';
 import { EXPLORE_CAMERA, COMBAT_CAMERA } from '../../src/core/battle-camera.js';
 import { FOREST_BEATS, FOREST_PATH, distToForestPath } from '../../src/core/mansion-forest.js';
@@ -181,4 +181,18 @@ test('移動・攻撃・回避の操作は変えない: 移動はカメラ相対
   const mode = loop.slice(loop.indexOf('function updateCameraMode('), loop.indexOf('function liftCameraAboveGround('));
   assert.doesNotMatch(mode, /state\.camYaw\s*=/, 'カメラのモード側は向きを書かない');
   assert.doesNotMatch(mode, /moveInput|state\.facing\s*=/);
+});
+
+test('追従の遠くの描画は霧で見えなくなる距離で切る(見下ろし・俯瞰は今までどおり)', () => {
+  assert.equal(followFarPlane(0, 0.02), CAMERA_FAR_DEFAULT);
+  assert.equal(followFarPlane(1, 0), CAMERA_FAR_DEFAULT, '霧が無ければ切らない');
+  const far = followFarPlane(1, 0.02);
+  assert.ok(near(far, 100));
+  // 切る距離での霧の透過は 2% 未満(霧の色に溶けて見えない)
+  assert.ok(Math.exp(-Math.pow(0.02 * far, 2)) < 0.02);
+  assert.ok(followFarPlane(1, 0.5) >= 60, '近すぎない');
+  assert.equal(FOG_CULL_K, 2.0);
+  const loop = read('13-update-loop.js');
+  assert.match(loop, /const far = followFarPlane\(camFollowW \* \(1 - camOverviewW\), dens\);/);
+  assert.match(loop, /if\(Math\.abs\(camera\.far - far\) > 2\)\{ camera\.far = far; camera\.updateProjectionMatrix\(\); \}/);
 });
