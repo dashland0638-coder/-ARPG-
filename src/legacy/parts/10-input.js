@@ -582,6 +582,7 @@
     state.dodging = true; sfx('dodge');
     state.dodgeT = 0.2;
     state.dodgeDir = dir;
+    if(combatVfx) combatVfx.dust(state.pos, 0.8, dir);   // 見た目だけ(EFFECT-REBUILD-001)
     state.dodgeCD = 0.75;
     state.invulnerable = true;
     state.comboWindowT = 0; state.comboStage = 0; state.comboCount = 0; // 回避で通常コンボは打ち切る

@@ -721,6 +721,7 @@
     const comboMul = comboDmgMul(stage, isFinish);
     const staggerMul = comboStaggerMul(stage, isFinish);
     const specialId = equippedSpecialId();
+    clearSkillVfxElement();   // 通常攻撃はスキルの属性を引きずらない(EFFECT-REBUILD-001。見た目だけ)
     if(state.classDef.range==='melee'){
       const range = (state.classDef.meleeRange || 2.6) * attackRangeMul();
       const angle = (state.classDef.meleeAngle || Math.PI/2.1) * attackAngleMul();
@@ -778,6 +779,8 @@
       // 前に出現するように」)。弾の発射そのものには影響しない演出のみの
       // 追加で、魔導士(archmage)昇格時だけ足元に出す
       if(state.job==='archmage') spawnMagicCircleVFX(state.classDef.trim);
+      // 魔力の蓄積(EFFECT-REBUILD-001): 杖の先に魔力が集まって弾ける。魔法使いは素朴な粒、魔導士は魔法陣と渦
+      spawnCastVfx(styleKey);
       // 魔法使いのフィニッシュ(杖)は貫通弾、弓師のフィニッシュは武器種で分かれる
       // ―― 小弓=正面3連射、ボウガン=重い貫通ボルト(「遅いが重い」という思想)。
       // かいじんの杖(武器固有アクション)は通常攻撃(全段)が常に貫通する
@@ -802,6 +805,13 @@
      and shared. Materials still vary by colour, but a mesh reusing a cached
      geometry costs nothing on the GPU - a new geometry per shot did. */
   const projGeoCache = {};
+  const projMatCache = new Map();
+  function projectileMaterial(colorHex){
+    const key = String(colorHex);
+    let m = projMatCache.get(key);
+    if(!m){ m = new THREE.MeshBasicMaterial({color:new THREE.Color(colorHex)}); projMatCache.set(key, m); }
+    return m;
+  }
   function projGeometry(kind){
     if(projGeoCache[kind]) return projGeoCache[kind];
     let g;
@@ -849,7 +859,9 @@
     // 質的な違いを、色や大きさだけでなく形そのものにも出す
     const useBigOrb = cls==='mage' && opts.styleKey==='finish';
     const geo = projGeometry(useBigOrb ? 'orbBig' : (cls==='mage' ? 'orb' : cls==='archer' ? 'arrow' : 'bolt'));
-    const mat = new THREE.MeshBasicMaterial({color:new THREE.Color(state.classDef.atkColorHex)});
+    /* 材質は色ごとに 1 つを使い回す(EFFECT-REBUILD-001)。以前は毎発 new して、外す時に dispose して
+       いなかった(撃つたびに Material が溜まる漏れ)。弾の材質は誰も書き換えないので共有してよい */
+    const mat = projectileMaterial(state.classDef.atkColorHex);
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.copy(projectileOrigin());
     mesh.scale.setScalar(st.scale);
@@ -909,7 +921,8 @@
     const dmg = Math.round(baseDmg * (opts.dmgMul || 1) * volleyMul * distanceMul);
     // life*speed is the effective range (~44 at speedMul 1 before this) -
     // shortened a bit per feedback that arrows/bolts carried too far
-    const proj = {mesh, light: glow, dir, speed:20*st.speedMul, life:1.6, hitR, dmg, staggerMul: opts.staggerMul, ultGauge: opts.ultGauge, isFinish: !!opts.isFinish, predictiveTarget};
+    const proj = {mesh, light: glow, dir, speed:20*st.speedMul, life:1.6, hitR, dmg, staggerMul: opts.staggerMul, ultGauge: opts.ultGauge, isFinish: !!opts.isFinish, predictiveTarget,
+                  vfxTrail: cls==='mage' ? 'mote' : (state.job==='hawkEye' ? 'precise' : 'streak'), vfxColor: classVfx(cls, state.job).trail.color};
     if(predictiveTarget) emitArenaFeedback('PREDICTIVE AIM', '狙い筋を未来位置へ補正');
     if(distanceMul > 1) emitArenaFeedback('DISTANCE BONUS', `×${distanceMul.toFixed(2)}`);
     // 魔法使いのフィニッシュ: 貫通弾(roadmap「杖: 魔弾→貫通弾」)
@@ -1514,6 +1527,7 @@
   // 掲げた灯りそのもの。プレイヤーの頭上に短く留まる静かな光
   function spawnObserveLightVFX(){
     spawnObservePulse();
+    if(combatVfx){ const _p = state.pos.clone(); _p.y += 2.0; combatVfx.elementBurst(_p, 'light', 0.9, 0.7); }
     const mat = new THREE.MeshBasicMaterial({color:OBSERVE_CUE.color, transparent:true, opacity:0.5, depthWrite:false});
     const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), mat);
     mesh.position.copy(state.pos); mesh.position.y += 2.0;
@@ -1536,7 +1550,7 @@
       mat.opacity = 0.5 * fade;
       glow.intensity = 1.1 * fade;
       if(t < 1 && state.started){ requestAnimationFrame(tick); }
-      else { scene.remove(mesh); giveLight(glow); }
+      else { scene.remove(mesh); mesh.geometry.dispose(); mat.dispose(); giveLight(glow); }
     }
     tick();
   }
@@ -2081,6 +2095,9 @@
     const perHit = 1 / hits;
     // 影の旅人: 範囲のまわりから複数の巨大な影の手が一斉に襲いかかる(見た目だけ。DEC-034)
     if(isWandererStyle()) spawnWandererUltHands(center, ultRadius);
+    // 属性の見た目(EFFECT-REBUILD-001。見た目だけ。範囲は ultRadius のまま)
+    const ultEl = setSkillVfxElement('ult', 1.4);
+    if(ultEl && ultEl !== 'physical') spawnSkillAreaVfx(center, ultRadius, ultEl);
     const applyUltHit = ()=>{
       spawnUltimateVFX(center, Object.assign({}, ult, {radius:ultRadius}));
       enemies.forEach(en=>{
@@ -2126,8 +2143,7 @@
     for(let i=0;i<count;i++){
       const angle = (i/count) * Math.PI*2;
       const dir = new THREE.Vector3(Math.sin(angle), 0, Math.cos(angle));
-      const geo = new THREE.ConeGeometry(0.08, 0.5, 6);
-      geo.rotateX(Math.PI/2); // bake the cone to point along local +Z
+      const geo = radialArrowGeo();   // 共有(毎回作って捨てずに残していた。EFFECT-REBUILD-001)
       const mat = new THREE.MeshBasicMaterial({color:ult.vfxColor, transparent:true, opacity:0.9});
       const arrow = new THREE.Mesh(geo, mat);
       arrow.position.copy(state.pos); arrow.position.y = state.pos.y + 1.0;
@@ -2146,14 +2162,24 @@
         a.mat.opacity = 0.9*(1-t);
       });
       if(t<1){ requestAnimationFrame(tick); }
-      else { arrows.forEach(a=>scene.remove(a.mesh)); }
+      else { arrows.forEach(a=>{ scene.remove(a.mesh); a.mat.dispose(); }); }
     }
     tick();
   }
+  let _radialArrowGeo = null;
+  function radialArrowGeo(){
+    if(!_radialArrowGeo){
+      _radialArrowGeo = new THREE.ConeGeometry(0.08, 0.5, 6);
+      _radialArrowGeo.rotateX(Math.PI/2); // bake the cone to point along local +Z
+    }
+    return _radialArrowGeo;
+  }
+  let _ultRingGeo = null;
 
   function spawnUltimateVFX(center, ult){
     const ringMat = new THREE.MeshBasicMaterial({color:ult.vfxColor, transparent:true, opacity:0.85, side:THREE.DoubleSide});
-    const ring = new THREE.Mesh(new THREE.RingGeometry(0.1,0.4,32), ringMat);
+    if(!_ultRingGeo) _ultRingGeo = new THREE.RingGeometry(0.1,0.4,32);   // 共有(毎回の生成・未解放をやめた)
+    const ring = new THREE.Mesh(_ultRingGeo, ringMat);
     ring.rotation.x = -Math.PI/2;
     ring.position.copy(center); ring.position.y = center.y + 0.18;   // just above the room floor
     scene.add(ring);
@@ -2180,7 +2206,7 @@
       ringMat.opacity = 0.85*(1-t);
       glow.intensity = 3*(1-t);
       if(t<1){ requestAnimationFrame(tick); }
-      else { scene.remove(ring); giveLight(glow); }
+      else { scene.remove(ring); ringMat.dispose(); giveLight(glow); }
     }
     tick();
   }
@@ -2203,6 +2229,8 @@
   // popup's screen position - easy to lose track of mid-dodge. Incoming hits
   // now get their own red tone and a leading "-", independent of isCrit/isAlly.
   function spawnDamagePopup(worldPos, amount, isAlly, isCrit, isIncoming){
+    // 受けた一撃の形(EFFECT-REBUILD-001)。数字が画面の外でも、体に当たった衝撃は出す
+    if(isIncoming) spawnIncomingVfx(amount);
     _scratchVec.set(worldPos.x, worldPos.y + 2.1, worldPos.z);
     _scratchVec.project(camera);
     if(_scratchVec.z > 1) return;                 // behind the camera

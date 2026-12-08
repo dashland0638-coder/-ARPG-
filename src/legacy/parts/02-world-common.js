@@ -37,6 +37,8 @@
     // away, so the scene's active point-light count never changes again after
     // this - see the comment on prewarmLightPool for why that matters
     prewarmLightPool();
+    // 戦闘エフェクト(EFFECT-REBUILD-001)。起動時に全部を作って常駐させる(13-update-loop.js initCombatVfx)
+    initCombatVfx();
 
     camera = new THREE.PerspectiveCamera(50, window.innerWidth/window.innerHeight, 0.1, 500);
 
