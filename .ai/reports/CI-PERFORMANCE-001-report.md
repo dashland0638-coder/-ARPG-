@@ -5,7 +5,9 @@ Design: `.ai/design/CI-PERFORMANCE-001-design.md` / Task: `.ai/tasks/CI-PERFORMA
 
 ## 0. 結論
 
-<!-- SUMMARY -->
+- **CI 全体: 平均 237 分（199〜290 分）→ 23.2 分**（この PR の run 48056942735、`ffad0a1`、14 shard）。約 **3 時間 34 分の短縮（約 1/10）**。第一目標 60 分・最終目標 30 分を達成
+- テストは 1 件も減らしていない・弱めていない。E2E 486 件（改善前の CI と同じテスト ID）が 1 回ずつ走り全件通過したことを、CI 自身が計画と結果の突き合わせで確かめる（6 run すべて OK、flaky 0）
+- テストが増えても、実測の合計から shard の数が自動で増える（上限 14）。テストごとの時間は run ごとに残り、次の割り当てに使われる
 
 ## 1. 現状分析（改善前、GitHub Actions の実測）
 
@@ -72,17 +74,52 @@ Design: `.ai/design/CI-PERFORMANCE-001-design.md` / Task: `.ai/tasks/CI-PERFORMA
 
 ## 4. Shard の数の比較（GitHub Actions の実測、同じ commit 系列・workflow_dispatch）
 
-<!-- SHARDS -->
+| shard | run | CI 全体 | 最長の shard の E2E | 最短の shard | runner の分（合計） | 結果 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1（改善前） | 直近の成功 11 本 | 199〜290 分（平均 237） | — | — | 約 237 | — |
+| 4 | 48049885192 | **72.1 分** | 70.2 分 | 50.2 分 | 256 | 486 / 486 PASS |
+| 6 | 48049889172 | **46.3 分** | 44.7 分 | 30.1 分 | 247 | 486 / 486 PASS |
+| 8 | 48049893157 | **41.3 分** | 39.7 分 | 30.9 分 | 281 | 486 / 486 PASS |
+| 12 | 48044926502 | **29.5 分** | 27.8 分 | 17.5 分 | 275 | 486 / 486 PASS |
+| **14（採用、auto）** | **48056942735（PR）** | **23.2 分** | 20.8 分 | 11.4 分 | 256 | 486 / 486 PASS |
+
+- 4・6・8 は 30 分に届かない。12 でほぼ 30 分、14 で 23 分。runner の分の合計は shard の数によらずほぼ同じ（247〜281 分。改善前の 1 本の run と同程度）で、shard を増やしても費用はほとんど増えない（準備は 1 shard 約 30 秒）
+- 4・6・8・12 は同じ時刻に並べて走らせた（同時 20 job の枠を分け合った）。14 は 4 の run と重なった
+- 最長と最短の差は、同じテストの時間が run ごとに揺れるため（例: 同じテストが 3.1 分 → 8.3 分）。見積もりは run をまたいで指数移動平均でならす
+- 採用: **auto（目安 18 分 / shard、2〜14）**。今の 486 件（見積もり 265 分）で 14。14 を上限にしたのは、同時 20 job の枠に 2 つ目の run の準備の job が入る余地を残すため
 
 ## 5. Worker の数
 - 各 shard は 1 worker のまま（`playwright.config.js` を変えない）。理由: CI-001 で、CPU の取り合いで描画が 5fps を割るとゲーム内の時間の比が崩れ、時間に依存する spec が不安定になることを実測で確認済み
-- 各 shard の runner の CPU の使い方を `vmstat` で記録するようにした（Step Summary の「CPU 平均 / 最大」）。<!-- CPU -->
+- 各 shard の runner の CPU の使い方を `vmstat` で記録するようにした（Step Summary の「CPU 平均 / 最大」）。PR の run（14 shard）では **各 runner の CPU は 1 worker で平均 84〜89%・最大 96〜98%**。2 worker にしても CPU の余りが無く、描画が遅くなって時間の比が崩れるだけなので、1 worker のまま runner を増やす方針を実測で裏づけた。メモリは余裕あり（16 GB）
 
 ## 6. テスト網羅性の検証
-<!-- COVERAGE -->
+| 項目 | 改善前 | 改善後 |
+| --- | --- | --- |
+| E2E の件数 | 486（`Running 486 tests using 1 worker`） | 486（計画 486・結果 486） |
+| E2E のテスト ID | — | 改善前の CI のログの 486 件の ID が、改善後の `--list` の 486 件と 1 対 1 で一致（不一致 0） |
+| 漏れ / 重複 / 余分 | — | 0 / 0 / 0（6 run すべて） |
+| 失敗・未実行 | 0 | 0 |
+| flaky | 0 | 0（6 run すべて） |
+| Unit（Protocol を含む） | 2,460（pass 2,459・skip 1） | 2,481（pass 2,480・skip 1）= 既存 2,460 + 新規 21 |
+| Build | あり | あり（unit の job） |
+
+- 検証の仕組み: `report` の job が各 shard の blob を統合し、`verify-e2e-report.mjs` が計画の全テスト ID と結果を突き合わせる。漏れ・余分・重複・失敗・走らなかった skipped のどれかがあれば失敗し、必須の check `test` が赤くなる（unit で失敗の判定を確認）
+- 失敗の判定が CI に反映されること: shard の job は Playwright の終了コードをそのまま返し（`fail-fast: false`・continue-on-error なし）、集約の `test` は全 job が `success` の時だけ通る
+- 並列による不安定化: 各 shard は別の runner で、中は従来と同じ 1 worker。6 run で失敗・flaky 0
 
 ## 7. 改善前後の比較
-<!-- COMPARE -->
+| 指標 | 改善前 | 改善後 |
+| --- | --- | --- |
+| CI 全体 | 199〜290 分（平均 237、PR #164 は 287） | **23.2 分** |
+| Build | 4〜6 秒（直列の 1 step） | 4 秒（unit の job、E2E と同時） |
+| Unit | 7〜10 秒（直列） | 9 秒（同時） |
+| Protocol | Unit に含む | Unit に含む（同時） |
+| E2E | 3.6〜4.8 時間（1 runner・1 worker） | 最長の shard 20.8 分（14 runner × 1 worker） |
+| E2E の shard の数 | 1 | 14（auto） |
+| Chromium の install | 22〜40 秒 | キャッシュが当たれば `install-deps` だけ 14 秒 |
+| テスト件数 | E2E 486 / Unit 2,460 | E2E 486 / Unit 2,481（+21 は新規） |
+| Flaky | 0 | 0 |
+| 待ち時間の内訳（改善後） | — | plan 21 秒 → shard 開始まで 2 秒 → E2E 最長 21.7 分 → report 28 秒 → test 2 秒 |
 
 ## 8. Reviewer
 - Round 1: CHANGES_REQUIRED（major 2・minor 2・nit 4）
@@ -104,4 +141,4 @@ Design: `.ai/design/CI-PERFORMANCE-001-design.md` / Task: `.ai/tasks/CI-PERFORMA
 4. Playwright の版を上げる時は、ブラウザのキャッシュのキーが版で変わるので自動で入れ替わる
 
 ## 11. Autonomy Metrics
-<!-- METRICS -->
+Human Escalation: 0 / Human Decision: 0 / Auto Fix: 8（Review Fix Loop、Round 1 の 8 件） / Reviewer Rounds: 2 / Test Retry: 0 / PR: #165
