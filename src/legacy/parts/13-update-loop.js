@@ -1218,6 +1218,15 @@
   const _gNow = { L: new THREE.Vector3(), R: new THREE.Vector3() }, _gAnk = { L: new THREE.Quaternion(), R: new THREE.Quaternion() };
   const _gLand = new THREE.Vector3(), _gQ = new THREE.Quaternion(), _gQp = new THREE.Quaternion(), _gQy = new THREE.Quaternion();
   const _gUp = new THREE.Vector3(0, 1, 0);
+  const _gCarry = { x: 0, z: 0 };
+  /* 足の世界座標の状態(杭・今の位置・離れた所・着地点・待機の位置)を、床に運ばれた分だけ一緒に動かす(ENVIRONMENT-FIX-001)。
+     動かさないと、床の上で止まっている体だけが進み、置き去りの杭から「届かない」と判断して足を置き直す(足踏み)になる */
+  function vr2GaitCarryFeet(dx, dz){
+    for(const sd of ['L', 'R']){
+      const F = vr2G.feet[sd];
+      for(const v of [F.anchor, F.cur, F.lift, F.land, F.restS]){ v.x += dx; v.z += dz; }
+    }
+  }
   const wrapAngle = x => { while(x > Math.PI) x -= Math.PI * 2; while(x < -Math.PI) x += Math.PI * 2; return x; };
   /* 体の組みが作り直されたら(職・上位職・影の旅人への切り替え)、前の組みの層の状態を捨てる
      (前の組みの股の開き・足の固定の位置を新しい組みへ書かない) */
@@ -1237,10 +1246,14 @@
     vr2GaitSyncRig(P);
     if(!P.vr2Gait || !(dt > 0)){ vr2G.moving = false; vr2G.eligible = false; return null; }
     let dx = 0, dz = 0;
-    if(vr2G.px !== null){ dx = state.pos.x - vr2G.px; dz = state.pos.z - vr2G.pz; }
+    /* 移動床に運ばれた分は自分の移動に数えない(ENVIRONMENT-FIX-001、02-world-common.js externalCarry)。
+       運ばれた分を引いた「床に対する」移動で歩き・走りを決め、着いている足は床と一緒に運ぶ */
+    const carry = takeExternalCarry(_gCarry);
+    if(vr2G.px !== null){ dx = state.pos.x - vr2G.px - carry.x; dz = state.pos.z - vr2G.pz - carry.z; }
     vr2G.px = state.pos.x; vr2G.pz = state.pos.z;
     const jump = Math.hypot(dx, dz) > 1.5;   // 瞬間移動(場面の切り替え等)は移動として数えない
     if(jump){ dx = 0; dz = 0; vr2G.w = 0; vr2G.wl = 0; }
+    else if(carry.x || carry.z) vr2GaitCarryFeet(carry.x, carry.z);
     const k = 1 - Math.exp(-dt * 14);
     const nvx = vr2G.vx + (dx / dt - vr2G.vx) * k, nvz = vr2G.vz + (dz / dt - vr2G.vz) * k;
     const ka = 1 - Math.exp(-dt * 6);

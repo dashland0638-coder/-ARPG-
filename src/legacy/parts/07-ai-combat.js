@@ -99,9 +99,12 @@
      「前を捌きながら遠距離を潰す」形を最初に一度だけ見せる。 */
   function spawnForestAmbush(){
     spawnTaggedGroup('forestAmbush', [
-      {pos:new THREE.Vector3(10,0,-31.5), variant:mansionEnemyVariant('servant', {hp:58, atk:12, xp:16, goldBonus:[4,8]})},
-      {pos:new THREE.Vector3(13,0,-31),   variant:mansionEnemyVariant('servant', {hp:58, atk:12, xp:16, goldBonus:[4,8]})},
-      {pos:new THREE.Vector3( 6,0,-34.5), variant:mansionEnemyVariant('maid',    {hp:48, atk:11, xp:18, goldBonus:[4,8]})},
+      /* 位置は森の道の表(core/mansion-forest.js FOREST_AMBUSH)と同じ数字(unit テストが突き合わせる。
+         tests/unit/mansion-chain.test.js は数字を読んで戦闘の場所を決める)。数・種類・強さは以前のまま
+         (ENVIRONMENT-FIX-001 は位置だけ、新しい道の戦闘①の場所へ動かした) */
+      {pos:new THREE.Vector3(-22.5,0,-32.2), variant:mansionEnemyVariant('servant', {hp:58, atk:12, xp:16, goldBonus:[4,8]})},
+      {pos:new THREE.Vector3(-21,0,-29.8),   variant:mansionEnemyVariant('servant', {hp:58, atk:12, xp:16, goldBonus:[4,8]})},
+      {pos:new THREE.Vector3(-16.5,0,-32.4), variant:mansionEnemyVariant('maid',    {hp:48, atk:11, xp:18, goldBonus:[4,8]})},
     ]);
     spawnToast('🌿 道の先の茂みが、揺れた');
   }

@@ -252,30 +252,27 @@
   function shadowGuideSeated(){ return !scenarioClears('clocktower'); }
 
   /* =========================================================
-     THE OLD FOREST ROAD (森の入口 → 古い森道 → 荷車 → 戦闘① → 森の奥 → 前庭)
+     THE OLD FOREST ROAD (森の入口 → 穏やかな森 → 荷車 → 墓標の空き地 → 森の奥 → 割れた角灯の窪地
+                          → 洋館の初見 → 人影 → 戦闘① → 前庭)
 
-     最初のメインシナリオの導入。生垣の直線迷路をやめ、木立そのもので
-     幅6〜8の自然な道を折り返させてある。道は FOREST_PATH の折れ線1本で
-     定義し、その両脇へ当たり判定つきの木立を並べるだけ ―― 区画を手で
-     組むより、道を1本引くほうが「森を歩いている」形になりやすい。
+     最初のメインシナリオの導入。ENVIRONMENT-FIX-001 で作り直した(.ai/design/ENVIRONMENT-FIX-001-design.md)。
+     以前は門から北へ短く折り返すだけ(道の長さ 86.5m)で、森を見る間も無く前庭に着いていた。
+     今は門から西の森へ入り、森の奥で北へ折り返して、洋館の南を東へ戻って前庭へ出る(約 136m)。
+       ・道と脇道・空き地・出来事の位置・森の深さは core/mansion-forest.js の表が唯一の情報源
+       ・入口は明るい木立、奥へ進むほど暗い木と枯れ木が増え、霧が濃く光が減る(updateForestMood)
+       ・脇道の先の空き地(墓標・割れた角灯)は見つけた人だけが見る寄り道。報酬は足さない
+       ・森の奥の折り返しで、木々の切れ間から洋館の塔を初めて見る(短いカメラの演出)
+       ・木と岩は区画ごとの InstancedMesh(render/forest-trees.js)。形・材質を共有する
 
      ここには常設の徘徊敵を置かない。唯一の戦闘(戦闘①)は、人影が消えた
-     直後にイベントで湧く(spawnForestAmbush、07-ai-combat.js)。
+     直後にイベントで湧く(spawnForestAmbush、07-ai-combat.js)。敵の数・強さは以前のまま。
   ========================================================= */
-  // 出撃地点(0,-1.5)から前庭(0,-38)まで。折り返しながら北上する
-  const FOREST_PATH = [
-    [  0,   2], [  1,  -6], [-14, -11],   // 町の門を出て、西へ緩く逸れる
-    [-15, -17], [  6, -21],               // 東へ長く折り返す(この区間に荷車)
-    [ 15, -25], [ 11, -31],               // 北へ。ここが戦闘①の広がり
-    [ -2, -35], [  0, -39],               // 洋館が見えはじめ、前庭へ出る
-  ];
-  const FOREST_HALF_WIDTH = 4.2;
-  const CART_POS   = new THREE.Vector3(-3, 0, -19.5);   // 放置された荷車
-  const FOREST_OMEN_POS  = new THREE.Vector3(14.5, 0, -26);  // 道の先に立つ人影(次の折れの上)
-  const FOREST_OMEN_TRIG = new THREE.Vector3(10.5, 0, -23);  // 人影に気づく地点(道の上)
-  const FOREST_FIGHT_POS = new THREE.Vector3(13, 0, -28);    // 戦闘①(道の上)
-  const MANSION_VIEW_POS = new THREE.Vector3(3, 0, -33.5); // 木々の間から洋館が見える
-  const MANSION_YARD_POS = new THREE.Vector3(0, 0, -36);   // 前庭
+  const fv = (p, y)=> new THREE.Vector3(p.x, y || 0, p.z);
+  const CART_POS   = fv(FOREST_BEATS.cart);           // 放置された荷車
+  const FOREST_OMEN_TRIG = fv(FOREST_BEATS.omenTrig);  // 人影に気づく地点(道の上)
+  const FOREST_FIGHT_POS = fv(FOREST_BEATS.fight);     // 戦闘①(道の上)
+  const MANSION_VIEW_POS = fv(FOREST_BEATS.sighting);  // 木々の切れ間から洋館が見える
+  const MANSION_YARD_POS = fv(FOREST_BEATS.yard);      // 前庭
 
   /* 森の岩棚(跳躍で登る寄り道)。天板の高さは「ジャンプで実際に届くこと」
      から決めてある ―― ジャンプの初速は8.0、重力は22なので最高到達点は
@@ -284,19 +281,41 @@
      床判定もここを見るので、動かすならこの1箇所でよい */
   const FOREST_LEDGE = {x:24, z:-4, half:4, top:1.2};
 
-  // 道の折れ線から「そこは道の上か」を答える。飾りを置く時に道を塞がない
-  // ためと、木立の壁を道の外側にだけ並べるために使う
-  function distToForestPath(x, z){
-    let best = Infinity;
-    for(let i=0;i<FOREST_PATH.length-1;i++){
-      const [ax,az] = FOREST_PATH[i], [bx,bz] = FOREST_PATH[i+1];
-      const dx = bx-ax, dz = bz-az;
-      const len2 = dx*dx + dz*dz;
-      let t = len2 ? ((x-ax)*dx + (z-az)*dz) / len2 : 0;
-      t = Math.max(0, Math.min(1, t));
-      best = Math.min(best, Math.hypot(x - (ax+dx*t), z - (az+dz*t)));
-    }
-    return best;
+  // 森の描画の容れ物(区画ごとの InstancedMesh)。世界を捨てる時に disposeMansionForestDraw で返す
+  let mansionForestDraw = [];
+  function disposeMansionForestDraw(){
+    mansionForestDraw.forEach(d=> d.dispose());
+    mansionForestDraw = [];
+  }
+  function addForestDraw(d){
+    mansionForestDraw.push(d);
+    d.objects.forEach(o=> scene.add(o));
+  }
+
+  /* 飾りを置かない場所。洋館の各階は屋根も外殻も持たない「離れ島」で、
+     床の外には mansionUnderlay() の暗い下地しか無い ―― そこへ森の木が
+     立つと、屋敷の中に木が生えているようにしか見えない。だから各階の
+     除外範囲は、その階の下地より一回り広く取ってある(下地の縁に木が
+     並ぶのを防ぐ)。数値を動かすときは対になる mansionUnderlay() の
+     引数と一緒に見ること。 */
+  function isBlockedZone(x,z){
+    if(x>-42 && x<40 && z<-38 && z>-110) return true;          // 洋館1階(下地 -32..32 / -101..-40、東の木立 x 35/38)
+    if(x>-10 && x<10 && z>-40 && z<-32) return true;           // 前庭 ―― 玄関の正面は開けておく
+    if(x>-10 && x<10 && z>4 && z<26) return true;              // 酒場の建物
+    if(x>44 && x<70 && z>2 && z<28) return true;               // 酒場2階(テレポート先)
+    if(Math.hypot(x-24, z-(-4)) < 7) return true;              // 岩棚(跳躍用の高台)
+    if(x>0 && x<20 && z>-8 && z<0) return true;                // 岩棚へ抜ける脇道(道の東側)
+    if(x>40 && x<116 && z<-14 && z>-106) return true;          // 洋館2階(下地 42..114 / -104..-16)
+    if(x>44 && x<108 && z>30 && z<108) return true;            // 洋館1階奥(下地 46..106 / 32..106)
+    if(x>102 && x<172 && z>30 && z<128) return true;           // 地下(下地 104..170 / 32..126)
+    if(x>48 && x<112 && z>122 && z<190) return true;           // 主の間(下地 50..110 / 124..188)
+    if(x>126 && x<154 && z>120 && z<148) return true;          // 地下のさらに奥(周回★3)
+    if(x>144 && x<176 && z>-58 && z<-22) return true;          // 屋根裏(周回★4)
+    if(x>-21 && x<20 && z>30 && z<135) return true;            // 幽霊船(テレポート先)
+    if(x>-45 && x<-19 && z>95 && z<135) return true;           // 幽霊船ボス倉(テレポート先)
+    if(x>-116 && x<-74 && z>33 && z<65) return true;           // 水路の桟橋+便所(テレポート先)
+    if(x>-123 && x<-77 && z>-65 && z<25) return true;          // 水路の地下(テレポート先)
+    return false;
   }
 
   function buildForest(){
@@ -307,122 +326,95 @@
     ground.rotation.x = -Math.PI/2;
     ground.receiveShadow = true;
     scene.add(ground);
+    /* 以前はここに世界の縁の円筒(半径 240・高さ 6)を立てていた。霧(最も薄い所でも 0.0145)の中で
+       240m 先は完全に霧の色になり、どこからも見えない ―― 描画の手間だけが残っていたので外した */
 
-    // boundary wall ring (visual only, world edge)
-    const wallMat = new THREE.MeshStandardMaterial({color:0x1c2a33, roughness:0.9});
-    const wallGeo = new THREE.CylinderGeometry(groundSize/2, groundSize/2, 6, 24, 1, true);
-    const boundaryWall = new THREE.Mesh(wallGeo, wallMat);
-    boundaryWall.material.side = THREE.BackSide;
-    boundaryWall.position.y = 3;
-    scene.add(boundaryWall);
-
-    const trunkMat = new THREE.MeshStandardMaterial({color:0x3f2c1c, roughness:0.9});
-    const leafMats = [0x1f4a2c,0x265533,0x2c5e3a].map(c=>new THREE.MeshStandardMaterial({color:c, roughness:0.85}));
-
-    // 一本の木。solid=true なら幹に当たり判定を持たせて道の壁になる
-    function tree(x, z, scale, solid){
-      const h = (2.6 + Math.random()*2.2) * (scale || 1);
-      const g = new THREE.Group();
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.26,h,7), trunkMat);
-      trunk.position.y = h/2; trunk.castShadow = false;
-      g.add(trunk);
-      const leaf = new THREE.Mesh(new THREE.ConeGeometry(1.1+Math.random()*0.5, 2.4+Math.random()*1.2, 8),
-                                  leafMats[Math.floor(Math.random()*leafMats.length)]);
-      leaf.position.y = h + 1.1; leaf.castShadow = false;
-      g.add(leaf);
-      g.position.set(x, 0, z);
-      g.rotation.y = Math.random()*Math.PI*2;
-      scene.add(g);
-      if(solid) walls.push({minX:x-0.55, maxX:x+0.55, minZ:z-0.55, maxZ:z+0.55});
-    }
-
-    /* 飾りを置かない場所。洋館の各階は屋根も外殻も持たない「離れ島」で、
-       床の外には mansionUnderlay() の暗い下地しか無い ―― そこへ森の木が
-       立つと、屋敷の中に木が生えているようにしか見えない。だから各階の
-       除外範囲は、その階の下地より一回り広く取ってある(下地の縁に木が
-       並ぶのを防ぐ)。数値を動かすときは対になる mansionUnderlay() の
-       引数と一緒に見ること。 */
-    function isBlockedZone(x,z){
-      if(x>-42 && x<40 && z<-38 && z>-110) return true;          // 洋館1階(下地 -32..32 / -101..-40、東の木立 x 35/38)
-      if(x>-10 && x<10 && z>-40 && z<-32) return true;           // 前庭 ―― 玄関の正面は開けておく
-      if(x>-10 && x<10 && z>4 && z<26) return true;              // 酒場の建物
-      if(x>44 && x<70 && z>2 && z<28) return true;               // 酒場2階(テレポート先)
-      if(Math.hypot(x-24, z-(-4)) < 7) return true;              // 岩棚(跳躍用の高台)
-      if(x>0 && x<20 && z>-8 && z<0) return true;                // 岩棚へ抜ける脇道(道の東側)
-      if(x>40 && x<116 && z<-14 && z>-106) return true;          // 洋館2階(下地 42..114 / -104..-16)
-      if(x>44 && x<108 && z>30 && z<108) return true;            // 洋館1階奥(下地 46..106 / 32..106)
-      if(x>102 && x<172 && z>30 && z<128) return true;           // 地下(下地 104..170 / 32..126)
-      if(x>48 && x<112 && z>122 && z<190) return true;           // 主の間(下地 50..110 / 124..188)
-      if(x>126 && x<154 && z>120 && z<148) return true;          // 地下のさらに奥(周回★3)
-      if(x>144 && x<176 && z>-58 && z<-22) return true;          // 屋根裏(周回★4)
-      if(x>-21 && x<20 && z>30 && z<135) return true;            // 幽霊船(テレポート先)
-      if(x>-45 && x<-19 && z>95 && z<135) return true;           // 幽霊船ボス倉(テレポート先)
-      if(x>-116 && x<-74 && z>33 && z<65) return true;           // 水路の桟橋+便所(テレポート先)
-      if(x>-123 && x<-77 && z>-65 && z<25) return true;          // 水路の地下(テレポート先)
-      return false;
-    }
-
-    /* ---- 道の両脇の木立(当たり判定つき) ----
-       折れ線に沿って一定間隔で法線方向へ振り、内側=道、外側=森という
-       関係を作る。外周へ向かって3列重ねるので、隙間から抜けられない。 */
-    for(let i=0;i<FOREST_PATH.length-1;i++){
-      const [ax,az] = FOREST_PATH[i], [bx,bz] = FOREST_PATH[i+1];
-      const dx = bx-ax, dz = bz-az;
-      const len = Math.hypot(dx,dz);
-      const nx = -dz/len, nz = dx/len;                 // 進行方向の法線
-      const steps = Math.max(2, Math.round(len/1.5));
-      for(let s=0;s<=steps;s++){
-        const t = s/steps;
-        const px = ax + dx*t, pz = az + dz*t;
-        [-1, 1].forEach(side=>{
-          for(let row=0; row<3; row++){
-            const off = FOREST_HALF_WIDTH + row*1.7 + Math.random()*0.7;
-            const tx = px + nx*off*side + (Math.random()-0.5)*0.8;
-            const tz = pz + nz*off*side + (Math.random()-0.5)*0.8;
-            if(isBlockedZone(tx,tz)) continue;
-            if(distToForestPath(tx,tz) < FOREST_HALF_WIDTH - 0.2) continue;  // 道を潰さない
-            if(row>0 && Math.random() < 0.45) continue;                       // 外側は疎らでよい
-            tree(tx, tz, 1, row===0);
-          }
-        });
+    /* 踏み固められた土の道。道の折れ線から帯を起こし、折れ目に円を足して 1 つのメッシュへ溶接する
+       (ドローコール 1)。地面と同じ高さで重ねるとちらつくので、少しだけ浮かせて polygonOffset もかける */
+    (()=>{
+      const pathMat = new THREE.MeshStandardMaterial({color:0x4a3c2c, roughness:1,
+                        polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-1});
+      const geos = [];
+      const lines = [{pts:FOREST_PATH, w:FOREST_HALF_WIDTH*0.62}]
+        .concat(FOREST_SIDE_PATHS.map(s=> ({pts:s.pts, w:s.half*0.55})));
+      lines.forEach(L=>{
+        for(let i=0;i<L.pts.length-1;i++){
+          const [ax,az] = L.pts[i], [bx,bz] = L.pts[i+1];
+          const len = Math.hypot(bx-ax, bz-az);
+          const g = new THREE.PlaneGeometry(L.w*2, len, 1, 1);
+          g.rotateX(-Math.PI/2);
+          g.rotateY(Math.atan2(bx-ax, bz-az));
+          g.translate((ax+bx)/2, 0.02, (az+bz)/2);
+          geos.push(g);
+          const c = new THREE.CircleGeometry(L.w, 10);
+          c.rotateX(-Math.PI/2); c.translate(bx, 0.02, bz);
+          geos.push(c);
+        }
+      });
+      FOREST_SIDE_PATHS.forEach(s=>{
+        if(!s.clearing) return;
+        const c = new THREE.CircleGeometry(s.clearing.r*0.8, 14);
+        c.rotateX(-Math.PI/2); c.translate(s.clearing.x, 0.02, s.clearing.z);
+        geos.push(c);
+      });
+      const merged = weldGeometries(geos);
+      if(merged){
+        const m = new THREE.Mesh(merged, pathMat);
+        m.receiveShadow = true; m.castShadow = false;
+        scene.add(m);
       }
-    }
+    })();
 
-    // 道から離れた場所の背景の森。当たり判定は持たせない(描画だけ)
-    for(let i=0;i<70;i++){
-      const ang = Math.random()*Math.PI*2;
-      const rad = 12 + Math.random()*62;
-      const x = Math.cos(ang)*rad, z = Math.sin(ang)*rad;
-      if(isBlockedZone(x,z)) continue;
-      if(distToForestPath(x,z) < FOREST_HALF_WIDTH + 5.5) continue;
-      tree(x, z, 1, false);
-    }
+    /* ---- 木 ----
+       道の縁の 1 列目は当たり判定つき(道の壁)、2・3 列目と背景は描画だけ。
+       配置は決まった並びの乱数(core/mansion-forest.js planForestTrees): 毎回同じ森になる */
+    const plan = planForestTrees(isBlockedZone);
+    plan.border.forEach(t=>{
+      walls.push({minX:t.x-0.55, maxX:t.x+0.55, minZ:t.z-0.55, maxZ:t.z+0.55});
+    });
+    /* 門・岩棚の脇道の囲いと、前庭の東の縁。道そのものは折れ線から起こしているので、
+       ここは「その外へ出られない」ことだけを担当する。
+       前庭の東(x 1〜11 / z -30.6、x 11 / z -31〜-37)は、以前の道(門から北へ折り返していた)が
+       前庭へ入っていた口。今の道は西から入るので、ここを木立で閉じる */
+    const hand = [];
+    const rndHand = makeForestRng(7331);
+    const handTree = (x, z)=>{
+      hand.push({x, z, h:2.6 + rndHand()*2.2, r:1.1 + rndHand()*0.5, ch:2.4 + rndHand()*1.2,
+                 rot:rndHand()*Math.PI*2, tone:Math.floor(rndHand()*3), kind:'pine', solid:true});
+      walls.push({minX:x-0.55, maxX:x+0.55, minZ:z-0.55, maxZ:z+0.55});
+    };
+    // 門の開口(x -4..4)だけを残して、南側を左右から塞ぐ
+    for(let x= 4.6; x<=32; x+=2.4) handTree(x, 1.5);   // 脇道の南縁(町側)
+    for(let x=-30; x<=-4.6; x+=2.4) handTree(x, 1.5);  // 門の西側
+    for(let x= 5;  x<=32; x+=2.4) handTree(x, -9.5);   // 脇道の北縁
+    for(let z=-9;  z<=1;  z+=2.2)  handTree(32, z);    // 脇道の東の突き当たり
+    /* 脇道の北縁・東の突き当たりは木の間隔(2.4)が広く、木の間を抜けられた。以前は北縁の向こうが元の道で
+       抜けても困らなかったが、今は道の外(使わなくなった土地)へ出てしまうので、木の列に沿って切れ目の無い壁を置く */
+    walls.push({minX:4.4, maxX:32.6, minZ:-10.05, maxZ:-8.95});
+    walls.push({minX:31.45, maxX:32.55, minZ:-10.05, maxZ:1.6});
+    for(let x=-1.0; x<=11; x+=1.5) handTree(x, -30.6); // 前庭の東の縁(南側。道の南縁の木から続ける)
+    for(let z=-32.1; z>=-36.6; z-=1.5) handTree(11, z); // 前庭の東の縁(東側。外周の木立 z -37 へ繋ぐ)
+    addForestDraw(makeForestTrees(plan.border.concat(hand), {name:'forestBorder'}));
+    addForestDraw(makeForestTrees(plan.fill.concat(plan.background), {name:'forestFill'}));
 
-    /* 下草。参考画像の奥行きは地面側が作っているので、道の縁に沿って
-       交差した草の房を落としていく。全部1つのメッシュへ溶接するので
-       ドローコールは1回で済む */
+    /* 下草。道の縁の帯にだけ、交差した草の房を落とす(映らない所には撒かない)。
+       全部1つのメッシュへ溶接するのでドローコールは1回で済む */
+    const dress = planForestDressing(isBlockedZone);
     (()=>{
       const tuftMat = new THREE.MeshStandardMaterial({color:0x375c2c, roughness:0.95,
                         side:THREE.DoubleSide});
       const geos = [];
-      for(let i=0;i<240;i++){
-        const ang = Math.random()*Math.PI*2;
-        const rad = 6 + Math.random()*60;
-        const x = Math.cos(ang)*rad, z = Math.sin(ang)*rad;
-        if(isBlockedZone(x,z)) continue;
-        const h = 0.55 + Math.random()*0.75;
-        const w = 0.42 + Math.random()*0.4;
+      const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+      const p = new THREE.Vector3(), one = new THREE.Vector3(1,1,1);
+      dress.tufts.forEach(t=>{
         for(let b=0;b<2;b++){
-          const blade = new THREE.PlaneGeometry(w, h);
-          const m = new THREE.Matrix4();
-          const q = new THREE.Quaternion().setFromEuler(
-            new THREE.Euler(0, Math.random()*Math.PI + b*Math.PI/2, (Math.random()-0.5)*0.3));
-          m.compose(new THREE.Vector3(x + (Math.random()-0.5)*0.35, h*0.5,
-                                      z + (Math.random()-0.5)*0.35), q, new THREE.Vector3(1,1,1));
+          const blade = new THREE.PlaneGeometry(t.w, t.h);
+          q.setFromEuler(e.set(0, t.a + b*Math.PI/2, t.tilt));
+          m.compose(p.set(t.x + t.jx, t.h*0.5, t.z + t.jz), q, one);
           blade.applyMatrix4(m);
           geos.push(blade);
         }
-      }
+      });
       const merged = weldGeometries(geos);
       if(merged){
         const tufts = new THREE.Mesh(merged, tuftMat);
@@ -431,24 +423,12 @@
       }
     })();
 
-    // 道端の岩。道の縁に寄せて、通行の邪魔にならない位置だけ使う
-    const rockMat = new THREE.MeshStandardMaterial({color:0x54504a, roughness:1});
-    for(let i=0;i<22;i++){
-      const ang = Math.random()*Math.PI*2;
-      const rad = 8 + Math.random()*44;
-      const x = Math.cos(ang)*rad, z = Math.sin(ang)*rad;
-      if(isBlockedZone(x,z)) continue;
-      const d = distToForestPath(x,z);
-      if(d < FOREST_HALF_WIDTH - 1.2 || d > FOREST_HALF_WIDTH + 4) continue;
-      const s = 0.8+Math.random()*1.6;
-      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(s,0), rockMat);
-      rock.position.set(x, s*0.4, z);
-      rock.rotation.set(Math.random(),Math.random(),Math.random());
-      rock.receiveShadow = true;
-      scene.add(rock);
-      const hw = s*0.55;
-      walls.push({minX:x-hw, maxX:x+hw, minZ:z-hw, maxZ:z+hw});
-    }
+    // 道端の岩。道の縁に寄せる(道の内側へ入るものだけ当たり判定を持つ)
+    dress.rocks.forEach(r=>{
+      if(!r.solid) return;
+      const hw = r.s*0.55;
+      walls.push({minX:r.x-hw, maxX:r.x+hw, minZ:r.z-hw, maxZ:r.z+hw});
+    });
 
     /* 岩棚(跳躍で登れる高台)。道のすぐ脇にあり、跳べば上の宝箱に届く
        ―― 「跳べる」ことを寄り道ひとつで思い出させるための場所。
@@ -459,23 +439,16 @@
     platform.position.set(FOREST_LEDGE.x, FOREST_LEDGE.top/2, FOREST_LEDGE.z);
     platform.castShadow = true; platform.receiveShadow = true;
     scene.add(platform);
-    for(let i=0;i<5;i++){   // 苔むした岩を積んで、切り出した箱に見えないようにする
-      const s = 1.0 + Math.random()*1.3;
-      const boulder = new THREE.Mesh(new THREE.DodecahedronGeometry(s,0), rockMat);
-      const a = Math.random()*Math.PI*2;
-      boulder.position.set(24 + Math.cos(a)*4.2, 0.4 + Math.random()*0.8, -4 + Math.sin(a)*4.2);
-      boulder.rotation.set(Math.random(),Math.random(),Math.random());
-      scene.add(boulder);
+    // 苔むした岩を積んで、切り出した箱に見えないようにする(道端の岩と同じ InstancedMesh にまとめる)
+    const rndLedge = makeForestRng(4242);
+    const ledgeRocks = [];
+    for(let i=0;i<5;i++){
+      const s = 1.0 + rndLedge()*1.3, a = rndLedge()*Math.PI*2;
+      ledgeRocks.push({x:FOREST_LEDGE.x + Math.cos(a)*4.2, y:0.4 + rndLedge()*0.8, z:FOREST_LEDGE.z + Math.sin(a)*4.2,
+                       s, rx:rndLedge(), ry:rndLedge(), rz:rndLedge()});
     }
+    addForestDraw(makeForestRocks(dress.rocks.concat(ledgeRocks)));
 
-    /* 脇道と森の入口の囲い。道そのものは折れ線から起こしているので、
-       ここは「その外へ出られない」ことだけを担当する ―― 町の門と、
-       岩棚のある袋小路のふち。 */
-    // 門の開口(x -4..4)だけを残して、南側を左右から塞ぐ
-    for(let x= 4.6; x<=32; x+=2.4) tree(x, 1.5, 1, true);   // 脇道の南縁(町側)
-    for(let x=-30; x<=-4.6; x+=2.4) tree(x, 1.5, 1, true);  // 門の西側
-    for(let x= 5;  x<=32; x+=2.4) tree(x, -9.5, 1, true);   // 脇道の北縁
-    for(let z=-9;  z<=1;  z+=2.2)  tree(32, z, 1, true);    // 脇道の東の突き当たり
     // 町の門。ここをくぐると森、という区切りをはっきり見せる
     const gateMat = new THREE.MeshStandardMaterial({color:0x4a4038, roughness:0.9});
     [-4.2, 4.2].forEach(x=>{
@@ -491,11 +464,11 @@
     scene.add(gateBeam);
 
     /* 足元の材質。森は矩形で切るより「道の上か否か」で決まるので、
-       道の折れ線(distToForestPath)をそのまま材質の判定に使う ――
+       道の折れ線(forestClearance: 本道・脇道・空き地)をそのまま材質の判定に使う ――
        道を引き直せば足音の境界も一緒に動く。
        岩棚と前庭だけは矩形で上書きする(後から登録したものが勝つ) */
     defaultSurfaceFn = (x, z)=>
-      distToForestPath(x, z) < FOREST_HALF_WIDTH + 0.8 ? 'dirt' : 'grass';
+      forestClearance(x, z) < 0.8 ? 'dirt' : 'grass';
     addSurface(FOREST_LEDGE.x-FOREST_LEDGE.half, FOREST_LEDGE.x+FOREST_LEDGE.half,
                FOREST_LEDGE.z-FOREST_LEDGE.half, FOREST_LEDGE.z+FOREST_LEDGE.half, 'stone');
     addSurface(-11, 11, -40, -31, 'gravel');   // 前庭。玄関前だけ踏み固められている
@@ -504,25 +477,54 @@
   }
 
   /* 森のイベント。文章より先に「見える・聞こえる」が来るように組んである。
-     ―― 荷車(視覚)→ 人影(視覚)→ 戦闘(体験)→ 洋館が見える(視覚) の順。 */
+     ―― 入口(一言)→ 荷車(視覚)→ [墓標の空き地](寄り道)→ 森の奥(光が消える)→ [割れた角灯](寄り道)
+        → 洋館の塔(視覚・カメラ)→ 人影(視覚)→ 戦闘①(体験)→ 前庭(会話)の順。
+     入口・荷車・人影・戦闘①・前庭の文言と発火のしかたは以前のまま(位置だけが新しい道の上へ動いた) */
   function buildForestBeats(){
     // 1. 町の門を出てすぐ。ここだけは短い一言で「これから森へ入る」と示す
-    registerProximityEvent(new THREE.Vector3(0,0,-6), 3.5, '', ()=>{
+    registerProximityEvent(fv(FOREST_BEATS.entry), FOREST_BEATS.entry.r, '', ()=>{
       spawnLog('🌲 森へ入った。洋館は、この道の先だという');
       return null;   // 会話は出さない(linesがnullなら発火だけして黙る)
     });
 
-    // 2. 放置された荷車。説明しない ―― ただ「なぜここに」と思わせる
+    // 2. 放置された荷車。説明しない ―― ただ「なぜここに」と思わせる。荷車の先で道が二手に分かれる
     buildAbandonedCart(CART_POS);
-    registerProximityEvent(CART_POS, 5.2, '', ()=>{
+    registerProximityEvent(CART_POS, FOREST_BEATS.cart.r, '', ()=>{
       sfx('woodCreak');   // 古い木材と、わずかに揺れる荷
       spawnLog('🛒 荷車が一台、道の真ん中に置き去りにされている');
       return null;
     });
 
-    // 3. 最初の異常。道の先に誰かが立っている ―― 近づくと消える。無言
-    registerProximityEvent(FOREST_OMEN_TRIG, 5.0, '', ()=>{
-      spawnApparition(FOREST_OMEN_POS, {vanishDist:5.0, color:0x35402f, facing:Math.PI});
+    // 3. 寄り道: 墓標の空き地。名前の削られた墓が三つ。誰の墓かは書かない ―― 風の音だけが止む
+    buildForestGraves(FOREST_BEATS.graves);
+    registerProximityEvent(fv(FOREST_BEATS.graves), FOREST_BEATS.graves.r, '', ()=>{
+      ambienceHold(4);
+      spawnLog('🪦 小さな墓が三つ。名前は、どれも削り取られている');
+      return null;
+    }, {marker:false});
+
+    // 4. 森の奥へ。木々が暗くなり、霧が濃くなる(updateForestMood)。ここで初めて枝の折れる音がする
+    registerProximityEvent(fv(FOREST_BEATS.deep), FOREST_BEATS.deep.r, '', ()=>{
+      ambient('branchSnap');
+      spawnLog('🌑 木々が空を塞ぎはじめた。道の先が、暗い');
+      return null;
+    }, {marker:false});
+
+    // 5. 寄り道: 割れた角灯の窪地。洋館の使用人の持ち物らしい角灯と、片方だけの靴。灯りは点いていない
+    buildForestHollow(FOREST_BEATS.hollow);
+    registerProximityEvent(fv(FOREST_BEATS.hollow), FOREST_BEATS.hollow.r, '', ()=>{
+      ambient('distantStir');
+      spawnLog('🏮 割れた角灯と、片方だけの靴。誰かがここで、灯りを落としていった');
+      return null;
+    }, {marker:false});
+
+    // 6. 森の奥の折り返し。木々の切れ間から洋館の塔が見える ―― ここで初めて建物が視界に入る。
+    //    低い位置から見上げる短いカメラ(自動カメラ OFF の人にはカメラを動かさず、一文だけ出す)
+    registerProximityEvent(MANSION_VIEW_POS, FOREST_BEATS.sighting.r, '', null, {onEnter: playForestSighting});
+
+    // 7. 最初の異常。道の先に誰かが立っている ―― 近づくと消える。無言
+    registerProximityEvent(FOREST_OMEN_TRIG, FOREST_BEATS.omenTrig.r, '', ()=>{
+      spawnApparition(fv(FOREST_OMEN_POS), {vanishDist:5.0, color:0x35402f, facing:-Math.PI/2});
       /* 怪異を説明する音は足さない。代わりに、それまで鳴っていた風と
          葉ずれを数秒だけ黙らせる ―― 「音が増える」ではなく「音が消える」
          ほうが、何が起きたのか分からないまま気配だけが残る */
@@ -531,23 +533,108 @@
       return null;
     });
 
-    // 4. 戦闘①。人影が消えたあたりで、道の先の茂みが動く
-    registerProximityEvent(FOREST_FIGHT_POS, 5.6, '', ()=>{
+    // 8. 戦闘①。人影が消えたあたりで、道の先の茂みが動く
+    registerProximityEvent(FOREST_FIGHT_POS, FOREST_BEATS.fight.r, '', ()=>{
       spawnForestAmbush();
       return null;
     });
 
-    // 5. 木々の間から洋館。ここで初めて建物が視界に入る
-    registerProximityEvent(MANSION_VIEW_POS, 5.0, '', ()=>{
-      spawnLog('🏚️ 木々の切れ間に、洋館の影が見えた');
-      return null;
-    });
-
-    // 6. 前庭。中に入るしかない、という空気だけ置く
-    registerProximityEvent(MANSION_YARD_POS, 4.6, '', [
+    // 9. 前庭。中に入るしかない、という空気だけ置く
+    registerProximityEvent(MANSION_YARD_POS, FOREST_BEATS.yard.r, '', [
       '前庭は手入れをやめて久しい。踏み固められた道だけが、玄関へ真っ直ぐ続いている。',
       '窓はどれも暗い。……呼んでも、返事は無さそうだ。'
     ]);
+  }
+
+  /* 洋館の初見。木々の切れ間の低い位置から、屋根の上の塔を見上げる(約 2.4 秒)。
+     見せている間は操作を止め、終われば滑らかに追従のカメラへ戻る(playShowThenEvent と同じ流れ) */
+  function playForestSighting(){
+    const line = ()=> spawnLog('🏚️ 木々の切れ間に、洋館の影が見えた');
+    if(!camAutoOn){ line(); return; }
+    const S = FOREST_BEATS.sighting, T = MANSION_TOWER;
+    playCutscene([
+      {t:0.05, run:()=> sceneCamShot(S.x, S.z, 2.6, {height:2.3, dist:1.4, look:{x:T.x, y:T.h - 3, z:T.z}, pan:0.9, hold:true})},
+      {t:0.9, run:line},
+      {t:1.5, keep:true, run:()=>{
+        state.dialogueActive = false;
+        clearMovementInput(false);
+      }},
+    ]);
+  }
+
+  /* 墓標の空き地。小さな墓石が三つ(一つは傾いて倒れかけ)、土を盛った跡。花も名前も無い。
+     石は 1 つのメッシュへ溶接する(ドローコール 1) */
+  function buildForestGraves(c){
+    const stoneMat = new THREE.MeshStandardMaterial({color:0x6a665e, roughness:1});
+    const geos = [];
+    const add = (g, x, y, z, ry, rz)=>{
+      g.rotateZ(rz || 0); g.rotateY(ry || 0); g.translate(c.x + x, y, c.z + z); geos.push(g);
+    };
+    [[-1.4, 0.10, 0], [0, -0.05, 0], [1.4, 0.2, 0.32]].forEach(([x, ry, rz])=>{
+      add(new THREE.BoxGeometry(0.62, 0.9, 0.16), x, 0.42, -0.9, ry, rz);   // 墓石
+      add(new THREE.BoxGeometry(0.8, 0.18, 1.4), x, 0.06, 0.1, ry, 0);       // 盛り土の縁
+    });
+    const merged = weldGeometries(geos);
+    if(merged){
+      const m = new THREE.Mesh(merged, stoneMat);
+      m.castShadow = true; m.receiveShadow = true;
+      scene.add(m);
+    }
+    // 墓の列だけ当たり判定(空き地の中は歩ける)
+    walls.push({minX:c.x-2.0, maxX:c.x+2.0, minZ:c.z-1.1, maxZ:c.z-0.7});
+  }
+
+  /* 割れた角灯の窪地。落ちた角灯(枠と割れた硝子)、片方だけの靴。灯りは点けない(光源は足さない) */
+  function buildForestHollow(c){
+    const metalMat = new THREE.MeshStandardMaterial({color:0x2c2a28, roughness:0.6, metalness:0.4});
+    const glassMat = new THREE.MeshStandardMaterial({color:0x8a8a70, roughness:0.2, transparent:true, opacity:0.45});
+    const leatherMat = new THREE.MeshStandardMaterial({color:0x3a2418, roughness:0.85});
+    const g = new THREE.Group();
+    const frame = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.5, 6, 1, true), metalMat);
+    frame.rotation.z = Math.PI/2; frame.position.set(0, 0.24, 0);
+    g.add(frame);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.22, 6), metalMat);
+    cap.rotation.z = Math.PI/2; cap.position.set(0.36, 0.24, 0);
+    g.add(cap);
+    [[-0.5, 0.3, 0.4], [0.2, -0.45, 1.6], [0.7, 0.35, 2.4]].forEach(([x, z, ry])=>{
+      const shard = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.02, 0.1), glassMat);
+      shard.position.set(x, 0.02, z); shard.rotation.y = ry;
+      g.add(shard);
+    });
+    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.32), leatherMat);
+    shoe.position.set(-1.3, 0.06, -0.6); shoe.rotation.y = 0.7;
+    g.add(shoe);
+    g.position.set(c.x, 0, c.z);
+    g.rotation.y = 0.4;
+    scene.add(g);
+  }
+
+  /* 森の深さで変わる空気(霧の濃さ・空の光・月の光)。WORLD_MOOD.mansion を基準に、
+     forestMood(core/mansion-forest.js)の値へ滑らかに寄せる。屋敷の中(部屋の中・離れ島)と
+     森の外では基準の値へ戻す。毎フレーム呼ぶ(14-hud-boot.js、updateMansionRoof の隣)。
+     光源の数・種類は変えない(強さだけ)。霧の上限は予兆の輪が読める濃さに抑えてある */
+  const forestMoodNow = {fog:0, hemi:0, sun:0, ready:false};
+  function updateForestMood(dt){
+    if(currentWorldKey !== 'mansion' || !scene.fog){ forestMoodNow.ready = false; return; }
+    const base = WORLD_MOOD.mansion;
+    let fog = base.fog, hemi = base.hemi, sun = base.sunI;
+    const x = state.pos.x, z = state.pos.z;
+    const outdoor = !mansionRoomAt(x, z) && !mansionOutdoorHidden && x > -80 && x < 40 && z > -42 && z < 6;
+    if(outdoor){
+      const m = forestMood(forestDepthAt(x, z));
+      fog = m.fog; hemi = base.hemi * m.hemiMul; sun = base.sunI * m.sunMul;
+    }
+    if(!forestMoodNow.ready){
+      forestMoodNow.fog = fog; forestMoodNow.hemi = hemi; forestMoodNow.sun = sun; forestMoodNow.ready = true;
+    } else {
+      const k = 1 - Math.pow(0.25, Math.min(dt || 0, 0.1));   // 約 1 秒で寄る
+      forestMoodNow.fog += (fog - forestMoodNow.fog) * k;
+      forestMoodNow.hemi += (hemi - forestMoodNow.hemi) * k;
+      forestMoodNow.sun += (sun - forestMoodNow.sun) * k;
+    }
+    scene.fog.density = forestMoodNow.fog;
+    if(hemiLight) hemiLight.intensity = forestMoodNow.hemi;
+    if(sunLight) sunLight.intensity = forestMoodNow.sun;
   }
 
   /* 放置された荷車。何を運んでいたのかも、なぜ置いていったのかも書かない。
@@ -5305,27 +5392,48 @@
     roof.castShadow = true;
     scene.add(roof);
     mansionRoof = roof;
+
+    /* 屋根の上の塔(ENVIRONMENT-FIX-001)。森の奥の折り返し(core/mansion-forest.js FOREST_BEATS.sighting)から
+       木々の切れ間に見える、洋館の最初の姿。屋根の子にしてあるので、屋根と一緒に屋内では描かない
+       (updateMansionRoof)。窓は灯りの無い暗い色にわずかな自発光だけ ―― 光源は足さない */
+    const T = MANSION_TOWER, roofTop = h + 0.8;
+    const tower = new THREE.Group();
+    const towerBody = new THREE.Mesh(new THREE.BoxGeometry(T.w, T.h - roofTop, T.d), shellMat);
+    towerBody.position.y = (T.h - roofTop)/2;
+    towerBody.castShadow = false; towerBody.receiveShadow = true;
+    tower.add(towerBody);
+    const spire = new THREE.Mesh(new THREE.ConeGeometry(T.w*0.78, 4.2, 4), roofMat);
+    spire.rotation.y = Math.PI/4;
+    spire.position.y = T.h - roofTop + 2.1;
+    spire.castShadow = false;
+    tower.add(spire);
+    // 窓は南(前庭)と西(森の初見の場所)の 2 面。形・材質は共有
+    const towerWinGeo = new THREE.BoxGeometry(1.0, 1.5, 0.12);
+    const towerWinMat = new THREE.MeshStandardMaterial({color:0x3a3628, roughness:0.4, emissive:0x2a2414, emissiveIntensity:0.9});
+    const towerWin = new THREE.Mesh(towerWinGeo, towerWinMat);
+    towerWin.position.set(0, T.h - roofTop - 2.2, T.d/2 + 0.07);
+    tower.add(towerWin);
+    const towerWinW = new THREE.Mesh(towerWinGeo, towerWinMat);
+    towerWinW.rotation.y = Math.PI/2;
+    towerWinW.position.set(-T.w/2 - 0.07, T.h - roofTop - 2.2, 0);
+    tower.add(towerWinW);
+    // 屋根の箱の中心からの位置(屋根の子)
+    tower.position.set(T.x - roof.position.x, roofTop - roof.position.y, T.z - roof.position.z);
+    roof.add(tower);
   }
 
   // a dense ring of trees with real collision, just outside the manor's own
   // shell, so the player can't slip past the building's sides - with the
   // front yard left open in front of the entrance
   function buildMansionForestWall(){
-    const trunkMat = new THREE.MeshStandardMaterial({color:0x3a2a1a, roughness:0.9});
-    const leafMats = [0x1e4a28,0x255530,0x1a3f24].map(c=>new THREE.MeshStandardMaterial({color:c, roughness:0.85}));
+    /* 木は 1 本ずつメッシュを作らず、表に積んでから区画ごとの InstancedMesh で描く(render/forest-trees.js。
+       以前は 1 本ごとに Group と幹・葉の形を作っていた: 約 120 本 × 2 メッシュ)。並びは決まった乱数で毎回同じ */
+    const rnd = makeForestRng(9157);
+    const ring = [];
     function ringTree(x,z,solid){
-      const th = 2.6 + Math.random()*2.0;
-      const tree = new THREE.Group();
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.26,th,7), trunkMat);
-      trunk.position.y = th/2; trunk.castShadow = false;
-      tree.add(trunk);
-      const leaf = new THREE.Mesh(new THREE.ConeGeometry(1.1+Math.random()*0.5, 2.4+Math.random()*1.2, 8),
-                                  leafMats[Math.floor(Math.random()*leafMats.length)]);
-      leaf.position.y = th + 1.1; leaf.castShadow = false;
-      tree.add(leaf);
-      tree.position.set(x + (Math.random()-0.5)*0.8, 0, z + (Math.random()-0.5)*0.8);
-      tree.rotation.y = Math.random()*Math.PI*2;
-      scene.add(tree);
+      const th = 2.6 + rnd()*2.0;
+      ring.push({x: x + (rnd()-0.5)*0.8, z: z + (rnd()-0.5)*0.8, h: th, r: 1.1 + rnd()*0.5, ch: 2.4 + rnd()*1.2,
+                 rot: rnd()*Math.PI*2, tone: Math.floor(rnd()*3), kind: 'dark', solid});
       if(solid) walls.push({minX:x-0.6, maxX:x+0.6, minZ:z-0.6, maxZ:z+0.6});
     }
     /* 建物の西・東・北を囲う二重の木立。どれも上の下地(x -32..32 /
@@ -5337,6 +5445,15 @@
     // 前庭の左右。玄関へ向かう通路(x -10..10)は開けておく
     for(let x=-35; x<=-11; x+=3.0){ ringTree(x, -37, true); }
     for(let x= 11; x<= 35; x+=3.0){ ringTree(x, -37, true); }
+    /* 木立の当たり判定は木 1 本ずつ(1.2 四方)で、間隔 3.0 だと 1.8 の隙間が開いていた。以前は隙間の先が
+       元の道で困らなかったが、今は道の外(使わなくなった土地)へ出てしまう(ENVIRONMENT-FIX-001 の E2E
+       tests/mansion-forest-route.spec.js が歩いて見つけた)。木の列に沿って切れ目の無い壁を置く(見た目は木のまま) */
+    walls.push({minX:-35.6, maxX:-34.4, minZ:-103.6, maxZ:-36.4});   // 西の列
+    walls.push({minX: 34.4, maxX: 35.6, minZ:-103.6, maxZ:-36.4});   // 東の列
+    walls.push({minX:-35.6, maxX: 35.6, minZ:-103.6, maxZ:-102.4});  // 北の列
+    walls.push({minX:-35.6, maxX:-10.4, minZ:-37.6,  maxZ:-36.4});   // 前庭の西
+    walls.push({minX: 10.4, maxX: 35.6, minZ:-37.6,  maxZ:-36.4});   // 前庭の東
+    addForestDraw(makeForestTrees(ring, {name:'mansionRing'}));
   }
 
   /* 一階の屋内(玄関の戸口のそばを除く)。ここでは外殻と森(前庭)を描かない(CAMERA-001)。
