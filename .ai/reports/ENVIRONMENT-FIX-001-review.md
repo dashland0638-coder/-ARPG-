@@ -89,3 +89,44 @@ None
 | 5 | `src/render/forest-trees.js:5` | F-5: コメントの食い違い | 実装どおりの記述 | 目視 |
 
 Verdict: CHANGES_REQUIRED
+
+## Round 2/3
+
+## Review Target
+| 項目 | 値 |
+| --- | --- |
+| Task ID | ENVIRONMENT-FIX-001 |
+| Branch | `claude/environment-fix-001-ohg72k` |
+| Reviewed SHA | `b797e87` |
+| Diff range | `d5092a5..b797e87`（Round 1 からの差分 `1208b91..b797e87`） |
+| Handoff Verification | V-1 OK（`b797e87` はブランチの先頭）/ V-5 OK / V-6 OK。それ以外は Round 1 と同じ |
+
+## Independence
+別 Agent・別セッション
+
+## Round 1 の指摘の確認
+| # | 結果 | 根拠 |
+| --- | --- | --- |
+| F-1 [Major] 道の上の当たり判定の無い岩 | 解消 | `mansion-forest.js` `planForestDressing`: `c <= -1.2 - s*0.55` の岩は置かない。`solid = c < s*0.6`。乱数を使う順番は変わらないので、ほかの岩・下草の配置はずれない（rx/ry/rz は `continue` より前に引く）。実際の配置（岩 18 個）を数えて確認: 当たり判定の無い岩は 4 個で、どれも `c >= 0.94`（通れる所の外）。(-53.6,-24.2) の大岩は無くなった。当たり判定の有る岩は 14 個で、道の内側へ最も深く入るのは `c - s*0.55 = -1.30`（(-36.3,-6.9)）。本道の幅 8.4m のうち 7m 以上が残る。脇道（幅 5.2m）に入る岩は無い。戦闘①の敵が湧く位置と重なる岩も無い（いちばん近い (-21.7,-27.6) の箱と (-21,-29.8) の間は約 1.5m） |
+| F-2 [Minor] 毎フレームの割り当て | 解消 | `forestMood(depth, out)`。03 は使い回す `_forestMoodOut` を渡す。`out` を渡さなければ今までどおり新しく作る |
+| F-3 [Minor] 運ばれた分が溜まる | 解消 | `takeExternalCarry` は早期 return より前で毎フレーム呼ぶ。足を運ぶのは `hadPrev`（前の位置が有る）時だけ |
+| F-4 [Minor] 呼ぶたびの配列 | 解消 | 足ごとに `vr2GaitCarryFoot` を呼ぶ。配列も `new` も無い（unit で確認） |
+| F-5 [Nit] コメント | 解消 | 共有の形は幹・葉（岩は makeForestRocks の 1 つ）と書き直した |
+| F-6 [Nit] | 対応なし（任意としたので問題なし） | — |
+
+## 回帰の確認
+| 項目 | 結果 |
+| --- | --- |
+| Build | PASS（`npm run build`） |
+| Unit | PASS 2504 / pass 2503 / fail 0 / skip 1（既存）。`ai-protocol.test.js` 16/16 |
+| テストの差分 | `tests/unit/environment-fix.test.js`（今回追加したファイル）に足しただけ。既存の assertion の変更・削除なし |
+| E2E | `mansion-forest-route.spec.js` 3/3、`temple-platform-gait.spec.js` 3/3 |
+| 当たり判定つきの岩が道を塞がないか | Reviewer の追加の確認（実際の walls を半径 0.35 だけ膨らませ、0.5 刻みで出撃地点から塗る）: 玄関・空き地 2 つ・出来事 9 つ・荷車の脇の宝箱・岩棚へ届く。道の外（`forestClearance > 1.0`）へは届かない（0 件） |
+
+## Findings
+None
+
+## Required Changes
+None
+
+Verdict: PASS
