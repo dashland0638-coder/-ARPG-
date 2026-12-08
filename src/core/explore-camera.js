@@ -52,15 +52,17 @@ export const COLLIDE_IN_RATE = 18;
 export const COLLIDE_OUT_RATE = 3.0;
 
 /* 世界ごとの探索モード。
-     follow   探索カメラ(第一章の屋外・村・船・洋館)
+     follow   探索カメラ(第一章の森の洋館・宵待ちの村・幽霊船)
      classic  旧来の見下ろしのまま(酒場・訓練場・闘技場・時計塔 ―― 時計塔は上の階層を描かない作りで、
               低いカメラでは描いていない上階と外壁の外が見えるため。DEC-023)
+              道(road2)も見下ろしのまま ―― 遠くのエリアまで見通せて、景色の描画回数の上限(road2.spec.js、
+              iPhone 向けの 60)を超える(宿場で 94)。見晴らしの地点の場面カメラ(DEC-026 HD-2)で遠景を見せる
    一覧に無い世界は classic(第一章の外の場所を勝手に変えない) */
 export const WORLD_CAMERA_POLICY = Object.freeze({
   mansion: 'follow',
   duskvillage: 'follow',
   ghostship: 'follow',
-  road2: 'follow',
+  road2: 'classic',
   clocktower: 'classic',
   tavern: 'classic',
 });

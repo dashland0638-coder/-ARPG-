@@ -72,9 +72,10 @@ test('切り替えは連続: 重みを少しずつ動かすと距離・高さ・
   assert.equal(stepWeight(0.3, true, 0), 0.3);
 });
 
-test('世界ごとの方針: 第一章の屋外・村・船・洋館・街道は追従、酒場・時計塔・訓練場は見下ろしのまま', () => {
-  for (const k of ['mansion', 'duskvillage', 'ghostship', 'road2']) assert.equal(worldCameraMode(k), 'follow', k);
-  for (const k of ['tavern', 'clocktower', 'training', 'waterway', 'temple', null]) assert.equal(worldCameraMode(k), 'classic', String(k));
+test('世界ごとの方針: 洋館・村・船は追従、道・酒場・時計塔・訓練場は見下ろしのまま', () => {
+  for (const k of ['mansion', 'duskvillage', 'ghostship']) assert.equal(worldCameraMode(k), 'follow', k);
+  // 道は景色の描画回数の上限(road2.spec.js の 60)を守るため見下ろし(DEC-052)
+  for (const k of ['road2', 'tavern', 'clocktower', 'training', 'waterway', 'temple', null]) assert.equal(worldCameraMode(k), 'classic', String(k));
   assert.equal(worldCameraMode('mansion', {followEnabled: false}), 'classic', '設定で見下ろしを選べる');
   assert.ok(Object.isFrozen(WORLD_CAMERA_POLICY));
 });

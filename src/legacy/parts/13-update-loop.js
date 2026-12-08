@@ -2845,12 +2845,11 @@
     state.camHeight = prof.height + rise;
     camLookY = prof.lookY;
   }
-  /* 追従カメラが坂・段差の地面に潜らない(街道の起伏、森の崖棚)。見下ろし・戦闘は高いので触らない */
+  /* 追従カメラが段差の床(積み重ねた床 groundSlabs)に潜らない。見下ろし・戦闘は高いので触らない */
   function liftCameraAboveGround(p){
     if(camFollowW < 0.01) return p;
     let g = null;
-    if(currentWorldKey === 'road2') g = road2GroundAt(p.x, p.z);
-    else if(groundSlabs.length) g = groundYAt(p.x, p.z, state.pos.y + 1);
+    if(groundSlabs.length) g = groundYAt(p.x, p.z, state.pos.y + 1);
     if(g !== null) p.y = liftAboveGround(p.y, g);
     return p;
   }
