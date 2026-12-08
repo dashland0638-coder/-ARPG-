@@ -18,6 +18,7 @@ import {
   VFX_QUALITY, VFX_CAPACITY, vfxQuality, scaledCount, CLASS_VFX, EIGHT_JOBS, classVfxKey, classVfx,
   ELEMENT_VFX, ELEMENTS, SKILL_ELEMENT, skillElement, resolveImpact, TELEGRAPH_TIERS, telegraphLook,
   telegraphReleased, TELEGRAPH_RELEASE_AT, telegraphTierFor, validateVfxProfiles,
+  slashSpanScale, CRESCENT_HALF_ARC, villageRingTier,
 } from '../../src/core/vfx-profiles.js';
 import { createCombatVfx } from '../../src/render/combat-vfx.js';
 
@@ -281,4 +282,65 @@ test('繋ぎ込み: 回避の土煙・宝箱の輝きは見た目だけ(判定�
   }
   const ca = read('../../src/legacy/parts/11-combat-actions.js');
   assert.match(ca, /const ultEl = setSkillVfxElement\('ult', 1\.4\);/);
+});
+
+test('Review R1 Critical-1: 村の輪の段階 ―― 水鏡の影・分身・同じ色のボスの近接は同じ「通常」(段階の見た目で本体を教えない)', async () => {
+  const { RING_COLORS } = await import('../../src/core/dusk-enemies.js');
+  const boss = { isBoss: true }, mob = {};
+  assert.equal(RING_COLORS.bossMelee, RING_COLORS.mirror, '前提: ボスの近接は分身と同じ色');
+  assert.equal(villageRingTier('bossMelee', boss), villageRingTier('mirror', { atkType: 'mirror' }));
+  assert.equal(villageRingTier('bossMelee', boss), 'normal');
+  assert.equal(villageRingTier('mirror', boss), 'normal');
+  assert.equal(villageRingTier('foam', mob), telegraphTierFor(mob));
+  const src = read('../../src/legacy/parts/07-ai-combat.js');
+  assert.match(src, /RING_COLORS\.bossMelee, RING_STYLE\.bossMelee, 'bossMelee'\)/);
+  assert.match(src, /RING_COLORS\.mirror, RING_STYLE\.mirror, 'mirror'\)/);
+  assert.match(src, /tier: villageRingTier\(ringKind, en\)/);
+});
+
+test('Review R1 Major-1: 床の扇の斬撃の三日月は、どの半角でも全頂点が扇の内側(半角・半径)に収まる', () => {
+  for (const h of [0.2, 0.3, 0.42, 1.0, 1.15, 1.75, 3.1]) {
+    const kx = slashSpanScale(h);
+    for (let a = -CRESCENT_HALF_ARC; a <= CRESCENT_HALF_ARC + 1e-9; a += CRESCENT_HALF_ARC / 50) {
+      assert.ok(Math.atan2(kx * Math.abs(Math.sin(a)), Math.cos(a)) <= h + 1e-9, `h=${h} a=${a}`);
+    }
+    const scene = new THREE.Scene();
+    const fx = createCombatVfx(scene, { floorAt: () => 0 });
+    const crGeo = fx.geometries()[2];
+    const yaw = 0.7, R = 3, ox = 2, oz = -1;
+    fx.groundSlash(ox, 0, oz, yaw, R, h, 0xff8a5a, 2);
+    const v = new THREE.Vector3();
+    let checked = 0;
+    for (let step = 0; step < 40; step++) {
+      fx.update(1 / 60);
+      scene.updateMatrixWorld(true);
+      for (const o of fx.objects) {
+        if (!o.visible || o.geometry !== crGeo) continue;
+        const pa = o.geometry.attributes.position;
+        for (let i = 0; i < pa.count; i++) {
+          v.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld);
+          const dx = v.x - ox, dz = v.z - oz;
+          let d = Math.atan2(dx, dz) - yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+          assert.ok(Math.abs(d) <= h + 1e-4, `h=${h}: 頂点の角度 ${Math.abs(d).toFixed(3)} が半角を超える`);
+          assert.ok(Math.hypot(dx, dz) <= R + 1e-4, `h=${h}: 半径を超える`);
+          checked++;
+        }
+      }
+    }
+    assert.ok(checked > 0, '三日月が描かれた');
+  }
+  assert.match(read('../../src/render/combat-vfx.js'), /const kx = slashSpanScale\(h\);/);
+});
+
+test('Review R1 Minor-1・2: 予兆の複製した材質は外す時に解放し、見た目の倍率は毎フレーム新しい物を作らない', () => {
+  const out = {};
+  assert.equal(telegraphLook(0.5, 'boss', 0.1, out), out, 'out を渡すとそれへ書いて返す');
+  assert.deepEqual(telegraphLook(0.5, 'boss', 0.1), out, '値は同じ');
+  const src = read('../../src/legacy/parts/07-ai-combat.js');
+  assert.match(src, /function removeTelegraphMesh\(obj\)/);
+  assert.match(src, /\[u\.ring, u\.fill, u\.inner\]\.forEach\(m=>\{ if\(m && m\.material\) m\.material\.dispose\(\); \}\)/);
+  for (const p of ['../../src/legacy/parts/07-ai-combat.js', '../../src/legacy/parts/02-world-common.js', '../../src/legacy/parts/14-dungeon-ghostship.js']) {
+    assert.ok(!/scene\.remove\(\w+\.meleeTelegraphMesh\)/.test(read(p)), `${p}: 予兆は removeTelegraphMesh で外す`);
+  }
+  assert.ok(!/telegraphLook\([^)]*telegraphClock\)/.test(src + read('../../src/legacy/parts/14-dungeon-ghostship.js')), '呼び出しは書き込み先を渡す');
 });

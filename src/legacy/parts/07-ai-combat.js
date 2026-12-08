@@ -815,7 +815,7 @@
       const en = enemies[i];
       if(en.arenaSpawned){
         scene.remove(en.group);
-        if(en.meleeTelegraphMesh) scene.remove(en.meleeTelegraphMesh);   // 床の予兆の弧は scene 直下
+        if(en.meleeTelegraphMesh) removeTelegraphMesh(en.meleeTelegraphMesh);   // 床の予兆の弧は scene 直下
         enemies.splice(i, 1);
       }
     }
@@ -2586,7 +2586,7 @@
        この分身を持ち続けると、消えた場所を叩き続けて散る演出が繰り返された(CH1-COMP W3 で発見) */
     clone.dead = true;
     scene.remove(clone.group);
-    if(clone.meleeTelegraphMesh) scene.remove(clone.meleeTelegraphMesh);   // 足元の輪(CH1-COMP W3)
+    if(clone.meleeTelegraphMesh) removeTelegraphMesh(clone.meleeTelegraphMesh);   // 足元の輪(CH1-COMP W3)
     // 散った分身をソフトロックが掴んだままにしない(消えた場所へ向き続けないように)
     if(state.berserkerLock && state.berserkerLock.en === clone) state.berserkerLock = null;
     const idx = enemies.indexOf(clone);
@@ -2604,7 +2604,7 @@
       if(!c) return;
       c.dead = true;
       scene.remove(c.group);
-      if(c.meleeTelegraphMesh) scene.remove(c.meleeTelegraphMesh);   // 足元の輪(CH1-COMP W3)
+      if(c.meleeTelegraphMesh) removeTelegraphMesh(c.meleeTelegraphMesh);   // 足元の輪(CH1-COMP W3)
       if(state.berserkerLock && state.berserkerLock.en === c) state.berserkerLock = null;
       const idx = enemies.indexOf(c);
       if(idx >= 0) enemies.splice(idx, 1);
@@ -3276,6 +3276,18 @@
     }
     return m;
   }
+  /* 予兆ごとに複製した材質(下の makeGroundTelegraph)を、外す時に解放する。形は共有のキャッシュなので解放しない。
+     床の円の予兆でない物(洋館の扇の弧など)は今まで通り外すだけ(Review R1 Minor-1) */
+  function removeTelegraphMesh(obj){
+    if(!obj) return;
+    scene.remove(obj);
+    const u = obj.userData;
+    if(u && u.groundTelegraph && !u.matsDisposed){
+      u.matsDisposed = true;
+      [u.ring, u.fill, u.inner].forEach(m=>{ if(m && m.material) m.material.dispose(); });
+    }
+  }
+  const _telegraphLookOut = {};   // telegraphLook の書き込み先(毎フレーム新しい物を作らない。Review R1 Minor-2)
   function makeGroundTelegraph(radius, color, opts){
     opts = opts || {};
     const geo = groundTelegraphGeos(radius, opts.width || 0.2);
@@ -3338,7 +3350,7 @@
     if(!u || u.ringBase == null) return;
     if(u.fill && u.fill.visible === false){ u.lastK = progress; return; }   // 満ちない輪(泡沫)は時刻を示さないので明滅させない
     const tier = u.tier || 'normal';
-    const L = telegraphLook(progress, tier, telegraphClock);
+    const L = telegraphLook(progress, tier, telegraphClock, _telegraphLookOut);
     const ringMat = u.ring && u.ring.material, fillMat = u.fill && u.fill.material;
     if(ringMat) ringMat.opacity = Math.min(1, u.ringBase * L.ringOpacityMul);
     if(fillMat) fillMat.opacity = Math.min(0.85, u.fillBase * L.fillOpacityMul);
@@ -3412,12 +3424,13 @@
      表示の持ち主は既存の en.meleeTelegraphMesh(撃破・Arena の Clear・世界の破棄・分身の消滅で片付く)。
      敵の group の子にしない(泡沫・水門守のように拡大した敵でも半径がずれない)
      --------------------------------------------------------- */
-  function placeVillageRing(en, k, radius, color, style){
+  function placeVillageRing(en, k, radius, color, style, ringKind){
     if(k == null){ if(en.meleeTelegraphMesh) en.meleeTelegraphMesh.visible = false; return; }
     let g = en.meleeTelegraphMesh;
     if(!g){
-      /* 水鏡の影と分身は同じ段階(通常)に揃える ―― 輪の見え方で本体を教えない(WORK 3。見分けるのは溜めの長さ) */
-      g = makeGroundTelegraph(radius, color, Object.assign({tier: en.atkType === 'mirror' ? 'normal' : telegraphTierFor(en)}, style));
+      /* 水鏡の影・分身・同じ色のボスの近接は同じ段階(通常)に揃える ―― 輪の見え方で本体を教えない(WORK 3。見分けるのは溜めの長さ。
+         villageRingTier、core/vfx-profiles.js。Review R1 Critical-1) */
+      g = makeGroundTelegraph(radius, color, Object.assign({tier: villageRingTier(ringKind, en)}, style));
       if(style && style.noFill) g.userData.fill.visible = false;   // 満ちない輪(泡沫)
       en.meleeTelegraphMesh = g;
     }
@@ -3428,12 +3441,12 @@
   function updateVillageTelegraphs(){
     for(const en of enemies){
       if(en.atkType === 'mirror'){
-        placeVillageRing(en, mirrorRingProgress(en), MIRROR_STRIKE_RADIUS, RING_COLORS.mirror, RING_STYLE.mirror);
+        placeVillageRing(en, mirrorRingProgress(en), MIRROR_STRIKE_RADIUS, RING_COLORS.mirror, RING_STYLE.mirror, 'mirror');
       } else if(en.atkType === 'foam'){
-        placeVillageRing(en, foamRingVisible(en) ? 1 : null, FOAM_CONTACT_RADIUS, RING_COLORS.foam, RING_STYLE.foam);
+        placeVillageRing(en, foamRingVisible(en) ? 1 : null, FOAM_CONTACT_RADIUS, RING_COLORS.foam, RING_STYLE.foam, 'foam');
       } else if(en.isBoss && en.key === 'duskEcho'){
         placeVillageRing(en, bossMeleeRingProgress(en), bossMeleeHitRadius(en.atkReach),
-                         RING_COLORS.bossMelee, RING_STYLE.bossMelee);
+                         RING_COLORS.bossMelee, RING_STYLE.bossMelee, 'bossMelee');
       }
     }
   }
@@ -3479,7 +3492,7 @@
   const KEEPER_TELEGRAPH_COLOR = 0xff5a36;        // 本体: 赤みの強い橙(漁師の橙とも分ける)
   const KEEPER_ECHO_TELEGRAPH_COLOR = 0xffd04a;   // 残響: 黄
   function removeEchoTelegraph(e){
-    if(e && e.telegraph){ scene.remove(e.telegraph); e.telegraph = null; }
+    if(e && e.telegraph){ removeTelegraphMesh(e.telegraph); e.telegraph = null; }
   }
 
   function clearKeeperEchoes(){
@@ -5335,7 +5348,7 @@
     if(mat && b.baseEmissive != null) mat.emissiveIntensity = Math.min(1.4, b.baseEmissive + 0.5*k + 0.25*Math.abs(Math.sin(k*Math.PI*5)));
     // ボスの大技(EFFECT-REBUILD-001): 確定の間、縁から火の粉が昇る。輪の明滅は上の既存のまま(見た目だけ)
     if(combatVfx){
-      const L = telegraphLook(k, 'bossUlt', telegraphClock);
+      const L = telegraphLook(k, 'bossUlt', telegraphClock, _telegraphLookOut);
       b.sparkAcc = (b.sparkAcc || 0) + L.sparksPerSec * telegraphDt;
       const n = Math.floor(b.sparkAcc);
       if(n > 0){ b.sparkAcc -= n; combatVfx.rimSparks(p.x, gy + 0.16, p.z, PHASE_BURST_RADIUS, PHASE_BURST_COLOR, Math.min(5, n)); }

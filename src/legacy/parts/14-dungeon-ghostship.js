@@ -1840,7 +1840,7 @@
       spawnApparition(e.group.position.clone(), {color:0x9ab0c0, vanishDist:200, maxOpacity:0.3, fadeIn:0.2, fadeOut:1.2});
       e.dead = true;
       scene.remove(e.group);
-      if(e.meleeTelegraphMesh) scene.remove(e.meleeTelegraphMesh);
+      if(e.meleeTelegraphMesh) removeTelegraphMesh(e.meleeTelegraphMesh);
       if(state.berserkerLock && state.berserkerLock.en === e) state.berserkerLock = null;
       const i = enemies.indexOf(e);
       if(i >= 0) enemies.splice(i, 1);
@@ -2204,7 +2204,7 @@
       if(en.capTele){
         const k = 1 - Math.max(0, en.capT) / plan.telegraph;
         // 確定(最後の一拍)は明滅を速める(EFFECT-REBUILD-001。見た目だけ。形・時刻はこのまま)
-        en.capTele.userData.mesh.material.opacity = Math.min(0.8, (0.15 + k * 0.4) * telegraphLook(k, 'boss', telegraphClock).ringOpacityMul);
+        en.capTele.userData.mesh.material.opacity = Math.min(0.8, (0.15 + k * 0.4) * telegraphLook(k, 'boss', telegraphClock, _telegraphLookOut).ringOpacityMul);
         en.capTele.position.set(en.group.position.x, 0.2, en.group.position.z);
       }
       if(plan.key === 'chainPull' && P.chainArm) P.chainArm.rotation.x = -0.9 * (1 - en.capT / plan.telegraph);

@@ -18,7 +18,7 @@
    ・時間はゲームの dt で進む(ヒットストップ・ポーズ・演出に従う。requestAnimationFrame の独自ループを持たない)
    ・同時に動く数は画質の予算(VFX_QUALITY)で頭打ち。溢れたら古い物から入れ替える(新しく作らない) */
 import * as THREE from 'three';
-import { VFX_CAPACITY, vfxQuality, ELEMENT_VFX, INCOMING_VFX, DEATH_VFX, TELEGRAPH_TIERS } from '../core/vfx-profiles.js';
+import { VFX_CAPACITY, vfxQuality, ELEMENT_VFX, INCOMING_VFX, DEATH_VFX, TELEGRAPH_TIERS , slashSpanScale, CRESCENT_HALF_ARC } from '../core/vfx-profiles.js';
 
 const TAU = Math.PI * 2;
 const _m4 = new THREE.Matrix4();
@@ -54,7 +54,7 @@ function streakGeometry(){
 
 /* 剣筋の三日月。弧の中央が太く、両端と内側の縁が透ける(頂点色の RGBA) */
 function crescentGeometry(){
-  const seg = 24, arc = 2.3;   // 約 130°
+  const seg = 24, arc = CRESCENT_HALF_ARC * 2;   // 約 130°(扇の縮めの計算と同じ値。core/vfx-profiles.js)
   const pos = [], col = [], idx = [];
   for(let i = 0; i <= seg; i++){
     const f = i / seg;
@@ -627,7 +627,7 @@ export function createCombatVfx(scene, opts){
      halfAngle = 扇の半角。三日月は扇の内側(半径 0.95 倍・端は半角に合わせて狭める)、土埃も扇の内側だけ */
   function groundSlash(x, y, z, yaw, reach, halfAngle, color, power){
     const R = Math.max(0.5, reach || 2), h = Math.max(0.1, Math.min(Math.PI, halfAngle || 1));
-    const kx = Math.min(1, Math.sin(Math.min(h, Math.PI / 2)) / Math.sin(1.15));
+    const kx = slashSpanScale(h);   // 三日月の頂点が扇の半角の内側に収まる縮め(core/vfx-profiles.js)
     const w = Math.max(0.6, Math.min(2, power || 1));
     addCrescent(x, y + 0.05, z, yaw, 0, R * 0.95, 0.32 * w, color, 0.95, true, kx);
     addCrescent(x, y + 0.08, z, yaw, 0, R * 0.7, 0.22 * w, 0xffffff, 0.5, true, kx);

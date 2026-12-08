@@ -227,7 +227,7 @@ export const TELEGRAPH_TIERS = Object.freeze({
 
 /* 予兆の見た目の倍率。progress は呼び出し側の進み具合(判定と同じ時計)。t は見た目の時刻(秒、明滅の位相だけ)。
    返すのは描画の倍率だけで、輪の大きさは 1 を超えない(判定の半径の外へ出さない) */
-export function telegraphLook(progress, tierKey, t){
+export function telegraphLook(progress, tierKey, t, out){
   const tier = TELEGRAPH_TIERS[tierKey] || TELEGRAPH_TIERS.normal;
   const k = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
   const time = Number.isFinite(t) ? t : 0;
@@ -237,16 +237,35 @@ export function telegraphLook(progress, tierKey, t){
   const pulse = c > 0 ? 0.5 + 0.5 * Math.sin(time * freq * Math.PI * 2) : 0;
   const ring = Math.min(1.25, 0.72 + 0.28 * Math.min(1, k / Math.max(0.001, tier.commitAt)) + tier.rim * c * pulse);
   const fill = Math.min(1.9, 0.85 + 0.15 * k + 0.75 * c);
-  return {
-    commit: c,
-    ringOpacityMul: ring,
-    fillOpacityMul: fill,
-    innerRim: tier.innerRim,
-    innerRimScale: 0.9,                 // 外周の 0.9 倍の位置(外へは出ない)
-    innerRimOpacity: tier.innerRim ? (0.25 + 0.6 * c) * (0.6 + 0.4 * pulse) : 0,
-    sparksPerSec: tier.sparks * c,
-    scale: 1,                           // 輪の大きさは変えない(判定と一致)
-  };
+  // out を渡すと、それへ書いて返す(毎フレームの予兆ごとに新しい物を作らない。Review R1 Minor-2)
+  const o = out || {};
+  o.commit = c;
+  o.ringOpacityMul = ring;
+  o.fillOpacityMul = fill;
+  o.innerRim = tier.innerRim;
+  o.innerRimScale = 0.9;                 // 外周の 0.9 倍の位置(外へは出ない)
+  o.innerRimOpacity = tier.innerRim ? (0.25 + 0.6 * c) * (0.6 + 0.4 * pulse) : 0;
+  o.sparksPerSec = tier.sparks * c;
+  o.scale = 1;                           // 輪の大きさは変えない(判定と一致)
+  return o;
+}
+
+/* 床の扇の斬撃(groundSlash)の三日月の横の縮め。三日月の形(render/combat-vfx.js crescentGeometry)は半角 CRESCENT_HALF_ARC の弧で、
+   横(x)を kx 倍すると、頂点の角度は atan(kx · tan a) になる。扇の半角 h の内側に収めるには kx = tan h / tan(半弧)(h が半弧以上なら 1)。
+   (Review R1 Major-1: 以前の sin の比では、半角 0.2 の投擲で 0.45 rad まで扇の外へ出ていた) */
+export const CRESCENT_HALF_ARC = 1.15;
+export function slashSpanScale(halfAngle){
+  const h = Math.max(0.02, Math.min(Math.PI, Number.isFinite(halfAngle) ? halfAngle : 1));
+  return h >= CRESCENT_HALF_ARC ? 1 : Math.tan(h) / Math.tan(CRESCENT_HALF_ARC);
+}
+
+/* 村の足元の輪の段階。水鏡の影・分身と、それと同じ色で描くボスの近接(dusk-enemies.js RING_COLORS: bossMelee = mirror)は
+   同じ「通常」に揃える ―― 段階の見た目(内側の縁・縁の火花・確定の明滅・着弾)で本体を教えない(Review R1 Critical-1)。
+   それ以外(泡沫など)は敵の段階のまま */
+export const VILLAGE_RING_SAME_AS_MIRROR = Object.freeze(['mirror', 'bossMelee']);
+export function villageRingTier(ringKind, en){
+  if(VILLAGE_RING_SAME_AS_MIRROR.includes(ringKind)) return 'normal';
+  return telegraphTierFor(en);
 }
 
 /* 進み具合が「着弾」を越えたか(前の値 → 今の値)。0.97 を跨いだ瞬間を 1 回だけ返す */
