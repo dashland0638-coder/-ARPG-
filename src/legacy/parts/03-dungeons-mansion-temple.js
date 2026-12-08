@@ -628,7 +628,11 @@
     if(!forestMoodNow.ready){
       forestMoodNow.fog = fog; forestMoodNow.hemi = hemi; forestMoodNow.sun = sun; forestMoodNow.ready = true;
     } else {
-      const k = 1 - Math.pow(0.25, Math.min(dt || 0, 0.1));   // 約 1 秒で寄る
+      /* 霧・光の移り変わりは見せ方なので実時間で寄せる(CH1-EXP X-2 の「演出の待ちは実時間」と同じ考え方)。
+         シミュレーションの dt は 1 フレーム 50ms で頭打ち・自動操作では 1/4 倍・ヒットストップで縮むので、
+         それで寄せると、描画の重い端末やヒットストップの間は空気の移り変わりが遅れて止まって見える
+         (PR #167 の CI で、出口へ戻って 6 秒経っても入口の霧に寄りきらなかった)。cutsceneRealDt は 0.25 秒で頭打ち */
+      const k = 1 - Math.pow(0.25, cutsceneRealDt > 0 ? cutsceneRealDt : Math.min(dt || 0, 0.1));   // 約 1 秒で寄る
       forestMoodNow.fog += (fog - forestMoodNow.fog) * k;
       forestMoodNow.hemi += (hemi - forestMoodNow.hemi) * k;
       forestMoodNow.sun += (sun - forestMoodNow.sun) * k;

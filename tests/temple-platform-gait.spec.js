@@ -29,8 +29,9 @@ const PROBE = `
     onPlatform(){ return platforms.some(p => state.pos.x >= p.minX && state.pos.x <= p.maxX && state.pos.z >= p.minZ && state.pos.z <= p.maxZ && Math.abs(state.pos.y - p.y) < 0.3); },
     sample(){ const F = vr2G.feet;
       if(state.swinging) window.__pgSwung = true; return { m: !!vr2G.moving, v: vr2G.speed, x: state.pos.x, z: state.pos.z, g: !!state.grounded,
-      lift: (F.L.planted ? 0 : 1) + (F.R.planted ? 0 : 1), dodging: !!state.dodging, swinging: !!(state.swinging || window.__pgSwung), gait: !!(playerMixerParts && playerMixerParts.vr2Gait) }; },
+      t: mechTime, lift: (F.L.planted ? 0 : 1) + (F.R.planted ? 0 : 1), dodging: !!state.dodging, swinging: !!(state.swinging || window.__pgSwung), gait: !!(playerMixerParts && playerMixerParts.vr2Gait) }; },
     carryLeft(){ const o = { x: 0, z: 0 }; takeExternalCarry(o); return Math.hypot(o.x, o.z); },
+    simT(){ return mechTime; },
   };
 })();
 `;
@@ -58,6 +59,19 @@ async function watch(page, ms, every = 120) {
   return out;
 }
 const dist = (a, b) => Math.hypot(b.x - a.x, b.z - a.z);
+/* シミュレーションの時間で simSec 秒分、状態を読む(PR #167 CI)。歩いた距離はシミュレーションの時間で決まり、
+   実時間あたりの進みは自動操作の速さ(1/4 倍)と 1 フレーム 50ms の頭打ち・描画の重さで変わる。実時間の窓で距離を測ると、
+   重い CI では窓の中のシミュレーションの時間が足りず、正しく歩けていても距離が足りなくなる */
+async function watchSim(page, skipSec, simSec, every = 60) {
+  const sample = () => page.evaluate(() => window.__pg.sample());
+  const w0 = Date.now();
+  const first = await sample();
+  let s = first;
+  while (s.t - first.t < skipSec && Date.now() - w0 < 60_000) { await page.waitForTimeout(every); s = await sample(); }
+  const out = [s];   // 歩き出しを除いた最初の読み取りから simSec 秒分
+  while (out.at(-1).t - out[0].t < simSec && Date.now() - w0 < 60_000) { await page.waitForTimeout(every); out.push(await sample()); }
+  return out;
+}
 
 test('移動床: 乗っているだけ・止まっている床では足踏みも歩きもしない(場面 1・2・7)', async ({ page }) => {
   test.setTimeout(150_000);
@@ -133,10 +147,16 @@ test('移動床: 床の上で歩く・走る・向きを変える・降りる(�
   await page.waitForTimeout(1500);
   expect(await page.evaluate(() => window.__pg.carryLeft()), '降りた後に運ばれた分が残らない').toBeLessThan(1e-6);
   await page.evaluate(() => window.__pg.input(0, -0.8));
-  const off = (await watch(page, 1200)).slice(3);
+  // 歩き出し(加速)の分を除き、シミュレーションの時間 0.16 秒(この spec を作った環境で実時間 1.2 秒の窓に入っていた量)で測る
+  const off = await watchSim(page, 0.06, 0.16);
   await page.evaluate(() => window.__pg.input(0, 0));
+  expect(off.length, '降りた後の読み取りが 2 回以上ある').toBeGreaterThanOrEqual(2);
   expect(off.filter(r => r.m).length, '降りた後も歩ける').toBeGreaterThan(0);
   expect(dist(off[0], off.at(-1)), '降りた後も進む').toBeGreaterThan(0.3);
+  // 降りた後の速さは床の外の歩きと同じ(運ばれた分の残りで遅くも速くもならない。入力 0.8 の歩きは 約 3.9 m/s)
+  const vOff = dist(off[0], off.at(-1)) / Math.max(1e-6, off.at(-1).t - off[0].t);
+  expect(vOff, '降りた後の速さ').toBeGreaterThan(3.0);
+  expect(vOff, '降りた後の速さ').toBeLessThan(5.0);
   await page.waitForTimeout(1500);
   const stop = await watch(page, 1000);
   expect(stop.filter(r => r.m).length, '降りた後、離せば止まる').toBe(0);

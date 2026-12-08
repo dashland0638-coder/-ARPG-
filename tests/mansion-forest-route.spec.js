@@ -14,6 +14,8 @@ const PROBE = `
   return {
     get world(){ return currentWorldKey; },
     go(x, z){ state.pos.set(x, 0, z); state.yVel = 0; touchMove.x = 0; touchMove.y = 0; },
+    input(x, y){ touchMove.x = x; touchMove.y = y; },
+    pos(){ return { x: state.pos.x, z: state.pos.z, t: mechTime }; },
     log(){ return Array.from(document.querySelectorAll('#msg-log .msg-log-line, .item-pop')).map(e => e.textContent || '').join('\\n'); },
     busy(){ return { dialogue: !!state.dialogueActive, cutscene: !!cutscene, shot: !!sceneShot }; },
     closeDialogue(){ document.getElementById('dialogue-overlay').classList.remove('active'); state.dialogueActive = false; },
@@ -125,6 +127,18 @@ test.describe('森の洋館の森(ENVIRONMENT-FIX-001)', () => {
     await expect.poll(() => page.evaluate(() => window.__fr.busy().shot), { timeout: 15_000 }).toBe(true);
     await expectLog('洋館の影が見えた');
     await expect.poll(() => page.evaluate(() => { const b = window.__fr.busy(); return b.cutscene || b.dialogue || b.shot; }), { timeout: 40_000 }).toBe(false);
+    // 演出の後: 入力しなければ動かない(演出中の入力・移動が後から出ない)。入力すれば動く(操作が戻っている)。
+    // 距離はシミュレーションの時間で数える(自動操作の速さ・描画の重さで実時間あたりの進みが変わるため)
+    const rest0 = await page.evaluate(() => window.__fr.pos());
+    await expect.poll(() => page.evaluate(t => window.__fr.pos().t - t, rest0.t), { timeout: 30_000 }).toBeGreaterThan(0.3);
+    const rest1 = await page.evaluate(() => window.__fr.pos());
+    expect(Math.hypot(rest1.x - rest0.x, rest1.z - rest0.z), '演出の後、入力が無ければ動かない').toBeLessThan(0.02);
+    await page.evaluate(() => window.__fr.input(0, -0.8));
+    // 歩くのはシミュレーションの時間 0.3 秒だけ(先の出来事の場所へ踏み込まないよう、細かく見て止める)
+    await expect.poll(() => page.evaluate(t => window.__fr.pos().t - t, rest1.t), { timeout: 30_000, intervals: [30] }).toBeGreaterThan(0.3);
+    await page.evaluate(() => window.__fr.input(0, 0));
+    const moved = await page.evaluate(() => window.__fr.pos());
+    expect(Math.hypot(moved.x - rest1.x, moved.z - rest1.z), '演出の後、入力すれば動く').toBeGreaterThan(0.3);
 
     const before = await page.evaluate(() => window.__fr.enemies());
     await visit(P.beats.omenTrig, 2000);
