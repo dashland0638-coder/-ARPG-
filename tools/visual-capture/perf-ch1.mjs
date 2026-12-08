@@ -50,6 +50,13 @@ const CANDIDATES = [
   { id: 'road-mountain',   sc: 'road', wp: 'mountain', type: 'B 高密度(遺構・二波目)', how: 'fight', fights: ['F4-1', 'F4-3'] },
   { id: 'road-guardian',   sc: 'road', wp: 'mountain', type: 'C 中ボス', how: 'guardian', halve: true },
   { id: 'road-bighorn',    sc: 'road', wp: 'end', type: 'C ボス(最終戦)', how: 'bighorn', halve: true },
+  // 章外(OUT-OF-CHAPTER-ENEMY-REBUILD-001): 3 シナリオの通常の群れとボス。ch: 'extra' でテストモードの「章外」から入る
+  { id: 'temple-mix',        sc: 'temple', wp: '', ch: 'extra', type: 'A/B 通常(石兵)', how: 'cluster' },
+  { id: 'temple-boss',       sc: 'temple', wp: 'bossante', ch: 'extra', type: 'C ボス(巨像)', how: 'bossnear', halve: true },
+  { id: 'waterway-mix',      sc: 'waterway', wp: '', ch: 'extra', type: 'A/B 通常(鰻)', how: 'cluster' },
+  { id: 'waterway-boss',     sc: 'waterway', wp: 'bossdoor', ch: 'extra', type: 'C ボス(水路の主)', how: 'bossnear', halve: true },
+  { id: 'conservatory-mix',  sc: 'conservatory', wp: '', ch: 'extra', type: 'A/B 通常(植物)', how: 'cluster' },
+  { id: 'conservatory-boss', sc: 'conservatory', wp: 'bossdoor', ch: 'extra', type: 'C ボス(母樹)', how: 'bossnear', halve: true },
 ];
 
 const INJECT = `
@@ -152,7 +159,7 @@ for (const C of CANDIDATES) {
       await page.waitForFunction(() => document.getElementById('title-screen').style.display === 'flex', null, { timeout: 30000 });
       await page.click('#open-testmode-btn');
       await page.click('#testmode-rules-grid [data-test-rules="current"]');
-      await page.click('#testmode-chapter-grid [data-chapter-id="ch1"]');
+      await page.click(`#testmode-chapter-grid [data-chapter-id="${C.ch || 'ch1'}"]`);
       await page.click(`#testmode-scenario-grid [data-scenario-key="${C.sc}"]`);
       if (C.wp) await page.click(`#testmode-waypoint-grid [data-waypoint-id="${C.wp}"]`);
       if (await page.evaluate(() => document.getElementById('testmode-start-btn').disabled)) await page.click('.class-card[data-key="warrior"]');

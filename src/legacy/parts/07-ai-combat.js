@@ -4515,23 +4515,12 @@
       }
 
     } else if(P.kind === 'bloom'){
-      // breathing: the petals open and shut, wider and faster when wounded,
-      // and the vines coil independently
-      const hurt = 1 - (en.hp / en.hpMax);
-      const open = 0.55 + Math.sin(t*1.1*rage)*0.22 + hurt*0.35;
-      P.petals.forEach((h,i)=>{
-        h.children[0].rotation.x = -0.75 - open*0.55 - Math.sin(t*1.1*rage + i*0.7)*0.1;
-        h.rotation.z = Math.sin(t*0.7 + i)*0.06;
-      });
-      P.vines.forEach((v,i)=>{
-        v.rotation.z = Math.sin(t*1.5*rage + i*1.6) * 0.28;
-        v.rotation.x = Math.cos(t*1.2*rage + i*0.9) * 0.22;
-        v.children.forEach((seg,k)=>{
-          seg.rotation.z = Math.sin(t*2.0*rage + i + k*0.8) * 0.12;
-        });
-      });
-      P.pistil.scale.setScalar(1 + Math.sin(t*2.4*rage)*0.12);
-      P.stem.rotation.z = Math.sin(t*0.8)*0.05;
+      // breathing petals, coiling vines, a pulsing pistil (19b-boss-redesign.js: reads state only)
+      fdPoseBloom(en, P, t, dt, rage);
+
+    } else if(P.kind === 'turtle'){
+      // 水路の主: 首の見回り・顎・歩く脚・尾・雷の結晶の脈(19b-boss-redesign.js。群れの位置は動かさない)
+      fdPoseTurtle(en, P, t, dt, rage);
 
     } else if(P.kind === 'lord'){
       /* 館の主(Phase 5-D)。既存の updateBossAnim のフックへ相乗りする。

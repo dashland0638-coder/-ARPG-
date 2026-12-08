@@ -4961,50 +4961,9 @@
       });
 
     } else if(cfg.key==='waterwayTurtle'){
-      // --- TURTLE: wide domed shell, four stubby legs, long low neck ---
-      const shellMat = applyBump(new THREE.MeshStandardMaterial({
-        map: makeMetalTexture(hexStr(cfg.bodyColor), 4, 4), roughness:0.65,
-        emissive:cfg.emissive, emissiveIntensity:0.3}));
-      body = new THREE.Mesh(new THREE.SphereGeometry(2.1,16,12), shellMat);
-      body.scale.set(1,0.55,1.15);
-      body.position.y = 1.5; body.castShadow = true;
-      g.add(body);
-      // shell plates
-      const plateMat = applyBump(new THREE.MeshStandardMaterial({map: makeMetalTexture('#0f2a24', 2, 2), roughness:0.8}));
-      for(let i=0;i<6;i++){
-        const a=(i/6)*Math.PI*2;
-        const pl = new THREE.Mesh(new THREE.ConeGeometry(0.42,0.42,6), plateMat);
-        pl.position.set(Math.cos(a)*1.15, 2.35, Math.sin(a)*1.3);
-        g.add(pl);
-      }
-      // legs/neck lathed from the player's calf/forearm profiles instead of
-      // barely-tapered cylinders - see the HUMANOID branch above for why
-      const limbMat = applyBump(new THREE.MeshStandardMaterial({map: makeLeatherTexture('#1e5a4a', 3, 2), roughness:0.7}));
-      const clawGeo = new THREE.ConeGeometry(0.09,0.28,5);
-      [[-1.3,1.3],[1.3,1.3],[-1.3,-1.3],[1.3,-1.3]].forEach(([x,z])=>{
-        const leg = new THREE.Mesh(limbGeo(LIMB_PROFILE.calf, 0.46, 1.1, 8), limbMat);
-        leg.position.set(x,0.55,z); leg.castShadow = true; g.add(leg);
-        // a bare rounded stump for a foot read as a leg cut off mid-air -
-        // three splayed claws give each leg something to actually stand on
-        [-0.16,0,0.16].forEach(dx=>{
-          const claw = new THREE.Mesh(clawGeo, trimMat);
-          claw.position.set(x+dx, 0.05, z + (z>0?0.2:-0.2));
-          claw.rotation.x = z>0 ? Math.PI*0.42 : -Math.PI*0.42;
-          g.add(claw);
-        });
-      });
-      const neck = new THREE.Mesh(limbGeo(LIMB_PROFILE.forearm, 0.44, 1.5, 8), limbMat);
-      neck.position.set(0,1.5,1.9); neck.rotation.x = 0.85; g.add(neck);
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.62,12,10), limbMat);
-      head.position.set(0,2.0,2.6); head.castShadow = true; g.add(head);
-      // beak: without it the head was just a smooth ball, indistinguishable
-      // from the shell plates at a glance
-      const beak = new THREE.Mesh(new THREE.ConeGeometry(0.22,0.5,6), trimMat);
-      beak.position.set(0, 1.94, 3.14); beak.rotation.x = Math.PI/2; g.add(beak);
-      [-0.24,0.24].forEach(x=>{
-        const eye = new THREE.Mesh(eyeGeo, eyeMat);
-        eye.position.set(x, 2.15, 3.1); g.add(eye);
-      });
+      // --- 水路の主: 甲羅の竜骨・鋸の縁・鉤の嘴の大亀(OUT-OF-CHAPTER-ENEMY-REBUILD-001、19b-boss-redesign.js) ---
+      const fig = fdBuildTurtle(g, cfg, eyeMat, eyeGeo);
+      body = fig.body; parts = fig.parts;
 
     } else if(cfg.key==='templeGuardian'){
       // --- COLOSSUS: the temple's god-statue (crowned mask, fists held forward, a ring of masonry round the head).
@@ -5019,86 +4978,10 @@
       body = fig.body; parts = fig.parts;
 
     } else if(cfg.key==='conservatoryBloom'){
-      // --- BLOOM: rooted, no legs. Petals that open and shut, a lamprey maw,
-      //     and vines that writhe instead of arms.
-      // makeLeatherTexture's mottling/creases double as a passable organic
-      // skin here - close enough to a fleshy petal/stalk surface, and it's
-      // the same generator the player's cloth already uses
-      const petalMat = applyBump(new THREE.MeshStandardMaterial({
-        map: makeLeatherTexture(hexStr(cfg.bodyColor), 2, 2), roughness:0.55,
-        emissive:cfg.emissive, emissiveIntensity:0.25, side:THREE.DoubleSide}));
-      const stemMat = applyBump(new THREE.MeshStandardMaterial({map: makeLeatherTexture('#2f6b3c', 2, 3), roughness:0.8}));
-      const mawMat = new THREE.MeshStandardMaterial({color:0x3a0e1e, roughness:0.4,
-        emissive:0x8a1030, emissiveIntensity:0.5});
-      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.9,1.6,2.6,10), stemMat);
-      stem.position.y = 1.3; stem.castShadow = true; g.add(stem);
-      // thorns down the stem - a bare tapered cylinder read as a tree
-      // trunk rather than something carnivorous
-      const thornGeo = new THREE.ConeGeometry(0.1,0.4,5);
-      for(let i=0;i<8;i++){
-        const a = (i/8)*Math.PI*2 + (i%2)*0.3;
-        const y = 0.3 + (i%3)*0.7;
-        const r = 0.9 + (2.6-y)*0.27;   // matches the stem's own taper
-        const thorn = new THREE.Mesh(thornGeo, stemMat);
-        thorn.position.set(Math.cos(a)*r, y, Math.sin(a)*r);
-        thorn.rotation.z = Math.PI/2; thorn.rotation.y = -a;
-        g.add(thorn);
-      }
-      // a low ring of budding sprouts around the base, so the bloom looks
-      // like it grew out of something rather than floating on a bare cone
-      for(let i=0;i<6;i++){
-        const a = (i/6)*Math.PI*2 + 0.5;
-        const bud = new THREE.Mesh(new THREE.ConeGeometry(0.28,0.7,5), petalMat);
-        bud.position.set(Math.cos(a)*1.7, 0.35, Math.sin(a)*1.7);
-        bud.rotation.x = Math.PI*0.12; bud.rotation.y = a;
-        bud.castShadow = true; g.add(bud);
-      }
-      body = new THREE.Mesh(new THREE.SphereGeometry(1.5,14,12), mawMat);
-      body.position.y = 3.2; body.castShadow = true; g.add(body);
-      // ring of petals, each hinged so they can close over the maw - every
-      // other petal gets a slightly darker tint of the same material so the
-      // ring doesn't read as one uniform stamped shape repeated seven times
-      const petalMatAlt = petalMat.clone();
-      petalMatAlt.color.multiplyScalar(0.8);
-      const petals = [];
-      for(let i=0;i<7;i++){
-        const a = (i/7)*Math.PI*2;
-        const hinge = new THREE.Group();
-        hinge.position.set(0, 3.2, 0);
-        hinge.rotation.y = a;
-        const petal = new THREE.Mesh(new THREE.ConeGeometry(0.95, 2.9, 5), i%2 ? petalMatAlt : petalMat);
-        petal.position.set(0, 0.9, 1.5);
-        petal.rotation.x = -0.75;
-        petal.castShadow = true;
-        hinge.add(petal);
-        g.add(hinge);
-        petals.push(hinge);
-      }
-      // teeth around the maw
-      for(let i=0;i<10;i++){
-        const a=(i/10)*Math.PI*2;
-        const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.14,0.6,4), petalMat);
-        tooth.position.set(Math.cos(a)*1.25, 3.9, Math.sin(a)*1.25);
-        tooth.rotation.x = Math.PI;
-        g.add(tooth);
-      }
-      const pistil = new THREE.Mesh(new THREE.SphereGeometry(0.42,10,8), eyeMat);
-      pistil.position.y = 3.6; g.add(pistil);
-      // vines, animated later
-      const vines = [];
-      for(let i=0;i<4;i++){
-        const a = (i/4)*Math.PI*2 + 0.4;
-        const vine = new THREE.Group();
-        vine.position.set(Math.cos(a)*1.3, 0.5, Math.sin(a)*1.3);
-        for(let k=0;k<4;k++){
-          const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.26-k*0.04, 0.3-k*0.04, 1.0, 6), stemMat);
-          seg.position.set(0, 0.5 + k*0.9, 0);
-          seg.castShadow = true;
-          vine.add(seg);
-        }
-        g.add(vine); vines.push(vine);
-      }
-      parts = {kind:'bloom', petals, vines, pistil, stem};
+      // --- 母樹: 根の塚・捻れた幹・前へ傾いた花の頭・鉤の蔓(OUT-OF-CHAPTER-ENEMY-REBUILD-001、19b-boss-redesign.js)。
+      //     07 の動きが読む部品名(petals / vines / pistil / stem)はそのまま ---
+      const fig = fdBuildBloom(g, cfg);
+      body = fig.body; parts = fig.parts;
 
     } else if(cfg.key==='towerWarden'){
       // --- CLOCKWORK: a gear for a torso, clock hands for arms, a pendulum
@@ -5445,7 +5328,7 @@
      「Phase2で身体が変質し、Phase3でその場所そのものと一体化していく」
      体験にならない。ここではbuildBoss()が返すen.parts(colossus/bloom/
      clockworkの名前付きサブパーツ)を使って、ボスごとに異なる変質を
-     一度だけ加える。en.parts が無い(humanoid/ghost/turtle)ボストも、
+     一度だけ加える。en.parts が無い(humanoid/ghost)ボスも、
      en.groupへ新しいメッシュを継ぎ足す形で対応した。
      ボスは撃破/ステージ遷移のたびにワールドごと作り直されるため、
      プレイヤーのjobDecorのような明示的な破棄(clearJobPromotionVisual
@@ -5480,19 +5363,12 @@
         });
       }
 
-    } else if(en.key==='waterwayTurtle'){
+    } else if(en.key==='waterwayTurtle' && p){
       // 水路の主は資料でも既存の「悪意なき番人」路線が踏襲されているため
-      // 大改造はせず、甲羅の発光と電撃の走りだけをPhaseごとに強める
-      const arcMat = new THREE.MeshBasicMaterial({color:0x9a6ae0, transparent:true, opacity:0.7});
-      const arcCount = phase===3 ? 3 : 2;
-      for(let i=0;i<arcCount;i++){
-        const a = (i/arcCount)*Math.PI*2 + phase;
-        const arc = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.03, 4, 8, Math.PI*0.6), arcMat);
-        arc.position.set(0, 1.2, 0);
-        arc.rotation.set(Math.PI/2, 0, a);
-        g.add(arc);
-      }
-
+      // 大改造はせず、甲羅の縁を走る電撃の弧だけをPhaseごとに増やす。
+      // 弧は作る時に隠して置いた物を出す(戦闘中に形・材質を作らない。19b-boss-redesign.js)
+      const n = phase===3 ? 3 : 2;
+      if(p.arcList) p.arcList.forEach((arc, i)=>{ arc.visible = i < n; });
     } else if(en.key==='templeGuardian' && p){
       if(phase===2){
         // Phase2: 「身体に古代文字が発光」―― 核の発光を強め、肩に発光ルーンを追加
@@ -5523,16 +5399,9 @@
         // Phase2: 「根が腕のようになる」―― 蔓を長く太く、より腕らしく伸ばす
         p.vines.forEach(vine=>{ vine.scale.set(1.25, 1.4, 1.25); });
       } else if(phase===3){
-        // Phase3: 「花が大きく開き、内部に無数の人間の顔」―― 花弁をさらに開き、
-        // 内部に小さな発光する球(記憶の残滓を抽象化。生々しい顔は描かない)を灯す
-        if(p.petals) p.petals.forEach(hinge=>{ hinge.rotation.x = -0.35; });
-        const memMat = new THREE.MeshStandardMaterial({color:0xf0e8d0, emissive:0xf0e8d0, emissiveIntensity:0.8});
-        for(let i=0;i<6;i++){
-          const a = (i/6)*Math.PI*2;
-          const glow = new THREE.Mesh(new THREE.SphereGeometry(0.1,6,6), memMat);
-          glow.position.set(Math.cos(a)*0.65, 3.3+Math.sin(a*2)*0.2, Math.sin(a)*0.65);
-          g.add(glow);
-        }
+        // Phase3: 「花が大きく開き、内部に無数の人間の顔」―― 花弁は 07 の動きがフェーズ 3 で大きく開く。
+        // 内部に小さな発光する球(記憶の残滓を抽象化。生々しい顔は描かない)を灯す ―― 作る時に隠して置いた物を出す
+        if(p.memories) p.memories.visible = true;
       }
 
     } else if(en.key==='towerWarden' && p){
