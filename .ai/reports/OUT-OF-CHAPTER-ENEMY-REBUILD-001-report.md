@@ -111,7 +111,13 @@
 
 ### 8.1 E2E
 
-（実行の結果を下に記す）
+全 486 件（`--workers=3`、1.3h、対象 `21c3655`）: **484 passed / 2 failed**。
+
+失敗した 2 件はどちらも今回の変更に触れないファイルで、`--workers=1` で再実行すると 2 件とも通った（並列の負荷による時間の揺れ）:
+- `tests/mansion-enemies.spec.js:221` 顔のない侍女と館の猟犬（第一章の通常敵。今回は触れていない）
+- `tests/music-sample-engine.spec.js:174` 合成音モード（音）
+
+テストは弱めていない。
 
 ## 9. 残件
 
@@ -139,5 +145,5 @@
 - Human Escalation: 0 / Human Decision: 0
 - Auto Fix: 3（Round 1 の nit 3 件）＋ 実装中の自己修正（花の頭の前への出し過ぎ・自分の体に隠れた部品の透視の殻・三角形の削減・脚の鏡の符号・蔓の傾きの回転の順）
 - Reviewer Rounds: 2（Round 1 PASS・nit 3 件を修正 → Round 2 PASS）
-- Test Retry: （E2E の再実行の数を記入）
-- PR: （記入）
+- Test Retry: 1（E2E の 2 件を直列で再実行して通過）
+- PR: #164（プレビュー https://dashland0638-coder.github.io/-ARPG-/pr/164/ 、`21c3655` で公開を確認）
