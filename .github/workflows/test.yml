@@ -5,55 +5,225 @@ name: Test
 on:
   pull_request:
   workflow_dispatch:
+    inputs:
+      shards:
+        description: 'E2E の shard の数(auto = 実測の時間から決める)'
+        required: false
+        default: 'auto'
 
 permissions:
   contents: read
+  actions: read # 前回の run の e2e-durations(テストごとの実測)を読む
 
 # 同じ PR(ブランチ)へ続けて push すると、以前は push ごとに 1.5〜3 時間の E2E が並んで走っていた。
 # 結果を見るのは最新の commit だけなので、古い run は取り消す(CI-001)。最新の commit は必ず最後まで
 # 検証される(取り消された commit の変更は最新の commit に含まれている)
 concurrency:
-  group: test-${{ github.event.pull_request.number || github.ref }}
+  group: test-${{ github.event.pull_request.number || github.ref }}-${{ github.event.inputs.shards }}
   cancel-in-progress: true
 
+# CI-PERFORMANCE-001: 1 つの runner で E2E 全体(約 4 時間)を直列に流していたのを、
+#   unit(Build / Unit / Protocol)と E2E を別の job で同時に走らせ、
+#   E2E はテストごとの実測の時間で釣り合う N 個の shard(runner)に分ける。
+# 各 shard の中は従来と同じ 1 worker・同じ playwright.config.js(SwiftShader・解像度 0.5・時間の比 1/4)。
+# 並列は runner を増やすことでだけ得る(1 台の CPU を取り合うと描画が 5fps を割り、CI-001 の時間の比が崩れる)。
+# テストの数が増えても、shard の数が見積もりの合計から自動で増える(上限まで)。
 jobs:
-  test:
+  unit:
+    name: Build / Unit / Protocol
     runs-on: ubuntu-latest
-
+    timeout-minutes: 20
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
+      - run: npm ci
       - name: Build
         run: npm run build
-
-      - name: Unit tests
+      # node --test が tests/unit/(ai-protocol の Protocol テストを含む)と src/core/test-*.js を走らせる
+      - name: Unit / Protocol tests
         run: npm run test:unit
 
-      # playwright.config.js の webServer が npm run dev を自動起動し、
-      # headless + SwiftShader で実行する。CI 側で設定を上書きしない。
+  plan:
+    name: E2E plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      count: ${{ steps.plan.outputs.count }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Unit tests of the shard planner
+        run: node --test tests/unit/ci-shard-plan.test.js
+      # 直近の run が残したテストごとの実測(無ければ、取れなければ scripts/ci/e2e-durations.json だけで計画する)。
+      # 計画の精度にだけ効き、どのテストを走らせるかには効かない(全テストが必ずどこかの shard に入る)
+      - name: Fetch latest E2E durations
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p .e2e-history
+          id=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=e2e-durations&per_page=20" \
+            --jq '[.artifacts[] | select(.expired | not)][0].id' 2>/dev/null || true)
+          if [ -n "$id" ] && [ "$id" != "null" ]; then
+            gh api "repos/${{ github.repository }}/actions/artifacts/$id/zip" > .e2e-history/latest.zip \
+              && unzip -o -q .e2e-history/latest.zip -d .e2e-history \
+              && echo "using artifact $id" || echo "::warning::could not download e2e-durations ($id)"
+          else
+            echo "no e2e-durations artifact yet"
+          fi
+      - name: List E2E tests
+        run: npx playwright test --list --reporter=json > e2e-list.json
+      - name: Plan shards
+        id: plan
+        run: |
+          node scripts/ci/plan-e2e-shards.mjs --list e2e-list.json --out e2e-plan \
+            --shards "${{ github.event.inputs.shards || 'auto' }}" --target-sec 1080 --min 2 --max 14 \
+            --durations scripts/ci/e2e-durations.json .e2e-history/e2e-durations.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e2e-plan
+          path: e2e-plan/
+          retention-days: 7
+
+  e2e:
+    name: E2E shard ${{ matrix.shard }}/${{ needs.plan.outputs.count }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false # 1 つの shard が落ちても他を最後まで走らせ、全テストの結果を揃える
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Playwright version
+        id: pw
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium
       - name: Install Playwright Chromium
+        if: steps.pw-cache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
-
+      - name: Install Playwright system deps
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+      - uses: actions/download-artifact@v4
+        with:
+          name: e2e-plan
+          path: e2e-plan
+      # playwright.config.js の webServer が dev(5173)と公開用のビルド(4173)を起動する。CI 側で設定を上書きしない。
+      # この shard に割り当てたテストだけを --test-list で走らせる。blob は統合用
       - name: E2E tests
-        run: npm test
-
-      # 失敗した時の手がかり(error-context.md・スクリーンショット等)を残す。以前は run の
-      # ログの末尾しか残らず、CI だけで落ちる原因を後から調べられなかった(CI-001)
+        env:
+          PLAYWRIGHT_BLOB_OUTPUT_DIR: blob-report
+          PLAYWRIGHT_BLOB_OUTPUT_NAME: report-${{ matrix.shard }}.zip
+        run: |
+          start=$(date +%s)
+          set +e
+          npx playwright test --test-list "e2e-plan/shard-${{ matrix.shard }}.txt" --reporter=list,blob
+          code=$?
+          set -e
+          mkdir -p shard-times
+          echo "{\"shard\":${{ matrix.shard }},\"e2eSec\":$(( $(date +%s) - start )),\"exit\":$code}" > "shard-times/shard-${{ matrix.shard }}.json"
+          exit $code
+      - name: Upload blob report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: blob-${{ matrix.shard }}
+          path: |
+            blob-report/
+            shard-times/
+          retention-days: 7
+          if-no-files-found: ignore
+      # 失敗した時の手がかり(error-context.md・スクリーンショット等)を残す(CI-001)
       - name: Upload Playwright results
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-test-results
+          name: playwright-test-results-${{ matrix.shard }}
           path: test-results/
           retention-days: 7
           if-no-files-found: ignore
+
+  report:
+    name: E2E report
+    needs: [plan, e2e]
+    if: ${{ always() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: e2e-plan
+          path: e2e-plan
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: blob-*
+          path: shards
+          merge-multiple: true
+      - name: Merge reports
+        run: |
+          mkdir -p all-blob
+          find shards -name 'report-*.zip' -exec cp {} all-blob/ \;
+          ls all-blob
+          PLAYWRIGHT_JSON_OUTPUT_NAME=merged.json npx playwright merge-reports --reporter=json all-blob
+          PLAYWRIGHT_HTML_OPEN=never npx playwright merge-reports --reporter=html all-blob
+      # 計画した全テストが 1 回ずつ走り、すべて通ったかを確かめる。テストごとの時間を次の計画へ残す
+      - name: Verify every planned test ran and passed
+        run: |
+          node scripts/ci/verify-e2e-report.mjs --plan e2e-plan/plan.json --report merged.json \
+            --durations-out e2e-durations.json --shard-times shards/shard-times
+      - name: Upload E2E durations
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-durations
+          path: e2e-durations.json
+          retention-days: 90
+          if-no-files-found: ignore
+      - name: Upload HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
+          if-no-files-found: ignore
+
+  # 必須の check の名前(test)を従来のまま残す。全 job が success の時だけ通る
+  test:
+    name: test
+    needs: [unit, plan, e2e, report]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: All jobs passed
+        run: |
+          echo "unit=${{ needs.unit.result }} plan=${{ needs.plan.result }} e2e=${{ needs.e2e.result }} report=${{ needs.report.result }}"
+          test "${{ needs.unit.result }}" = success
+          test "${{ needs.plan.result }}" = success
+          test "${{ needs.e2e.result }}" = success
+          test "${{ needs.report.result }}" = success
