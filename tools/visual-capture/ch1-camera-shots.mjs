@@ -11,12 +11,16 @@ const FOLLOW = process.env.FOLLOW !== '0';
 let PTS = JSON.parse(process.env.PTS || 'null');
 const INJECT = `
 ;(function(){ window.__cs = { get world(){ return currentWorldKey; }, setQuality(i){ qualityIdx = i; applyQualitySetting(); },
-  setFollow(on){ camFollowOn = on; },
+  setFollow(on){ camFollowOn = on; }, calm(){ state.combatStanceT = 0; stopCutscene(); cutsceneHideLine(); state.dialogueActive = false; clearSceneShot(); if(typeof gsShot !== 'undefined') gsShot = null; },
   pos(){ return {x: state.pos.x, y: state.pos.y, z: state.pos.z, yaw: state.camYaw}; },
-  go(x,z,yaw,y){ state.pos.set(x, y || 0, z); state.camYaw = yaw; },
+  go(x,z,yaw,y){ this.calm(); if(y == null && currentWorldKey === 'road2'){ const g = road2GroundAt(x, z); y = g === null ? 0 : g; } state.pos.set(x, y == null ? state.pos.y : y, z); state.camYaw = yaw; },
   cam(){ return {dist: state.camDist, height: state.camHeight, fw: camFollowW, ow: camOverviewW, look: camLookY,
     cx: camera.position.x, cy: camera.position.y, cz: camera.position.z}; },
-  calls(){ return renderer.info.render.calls; } }; })();`;
+  calls(){ return renderer.info.render.calls; },
+  sample(n){ return new Promise(res=>{ const dts=[], calls=[], tris=[]; let last=performance.now();
+    const f=()=>{ const t=performance.now(); dts.push(t-last); last=t; calls.push(renderer.info.render.calls); tris.push(renderer.info.render.triangles);
+      if(dts.length<n) requestAnimationFrame(f); else res({dts, calls, tris, heap: performance.memory ? performance.memory.usedJSHeapSize/1048576 : 0, geos: renderer.info.memory.geometries, progs: renderer.info.programs.length}); };
+    requestAnimationFrame(f); }); } }; })();`;
 const browser = await chromium.launch({ executablePath:'/opt/pw-browsers/chromium', args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist','--headless','--no-sandbox'] });
 const page = await browser.newPage({ viewport:{width:844,height:390}, deviceScaleFactor: Q===2?2:1 });
 const errors=[]; page.on('pageerror', e=>errors.push(e.message));
@@ -35,6 +39,8 @@ await page.waitForFunction(() => window.__cs && window.__cs.world && window.__cs
 await page.evaluate(f => window.__cs.setFollow(f), FOLLOW);
 await page.waitForTimeout(3000);
 for (let i = 0; i < 10; i++) { await page.mouse.click(422, 350); await page.waitForTimeout(200); }
+await page.evaluate(() => window.__cs.calm());
+await page.waitForTimeout(2500);
 const world = await page.evaluate(() => window.__cs.world);
 if (!PTS) {
   const p = await page.evaluate(() => window.__cs.pos());
@@ -43,8 +49,15 @@ if (!PTS) {
 for (const [name,x,z,yaw,y] of PTS){
   await page.evaluate(({x,z,yaw,y})=> window.__cs.go(x,z,yaw,y), {x,z,yaw,y});
   await page.waitForTimeout(2500);
+  await page.evaluate(()=> window.__cs.calm());
+  await page.waitForTimeout(1200);
   const cam = await page.evaluate(()=> window.__cs.cam());
   const calls = await page.evaluate(()=> window.__cs.calls());
+  if (process.env.PERF) {
+    const r = await page.evaluate(()=> window.__cs.sample(120));
+    const q = (a,p)=>{ const b=[...a].sort((x,y)=>x-y); return Math.round(b[Math.floor((b.length-1)*p)]*10)/10; };
+    console.log('PERF', SCEN, name, FOLLOW?'follow':'classic', 'q'+Q, 'dt p50', q(r.dts,0.5), 'p95', q(r.dts,0.95), 'max', q(r.dts,1), 'calls p50', q(r.calls,0.5), 'tris p50', q(r.tris,0.5), 'heap', Math.round(r.heap), 'geos', r.geos, 'progs', r.progs);
+  }
   await page.screenshot({ path: `${OUT}/${SCEN}-${name}-${FOLLOW?'f':'c'}-q${Q}.png` });
   console.log(world, name, 'calls', calls, JSON.stringify(Object.fromEntries(Object.entries(cam).map(([k,v])=>[k, Math.round(v*100)/100]))));
 }

@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import {
   FOLLOW_CAMERA, OVERVIEW_CAMERA, CLASSIC_LOOK_Y, WORLD_CAMERA_POLICY, OVERVIEW_ZONES,
   worldCameraMode, overviewZoneAt, stepWeight, easeWeight, cameraRigAt,
-  cameraRayFraction, collidedDistance, stepCollideDistance, CAMERA_MIN_DIST, liftAboveGround,
+  cameraRayFraction, collidedDistance, stepCollideDistance, CAMERA_MIN_DIST, liftAboveGround, collideRise, COLLIDE_RISE,
   FOLLOW_USER_HEIGHT_SCALE,
 } from '../../src/core/explore-camera.js';
 import { EXPLORE_CAMERA, COMBAT_CAMERA } from '../../src/core/battle-camera.js';
@@ -119,6 +119,9 @@ test('壁との当たり: 線分と箱。当たらなければ 1、手前の壁�
   // 2つの壁なら近い方
   assert.ok(near(cameraRayFraction(0, 0, 10, 0, [{minX: 6, maxX: 7, minZ: -1, maxZ: 1}, ...walls], 0), 0.2));
   assert.equal(cameraRayFraction(0, 0, 5, 0, null), 1);
+  // 細い柱(幹・杭)では詰めない。細くても長い壁(柵の列)では詰める
+  assert.equal(cameraRayFraction(0, 0, 5, 0, [{minX: 2, maxX: 2.6, minZ: -0.3, maxZ: 0.3}], 0), 1);
+  assert.ok(cameraRayFraction(0, 0, 5, 0, [{minX: 2, maxX: 2.6, minZ: -3, maxZ: 3}], 0) < 1);
 });
 
 test('詰めた距離: 最短距離を割らない・詰めるのは速く戻すのはゆっくり', () => {
@@ -128,6 +131,10 @@ test('詰めた距離: 最短距離を割らない・詰めるのは速く戻す
   const inStep = stepCollideDistance(5.4, 2, 1 / 60), outStep = stepCollideDistance(2, 5.4, 1 / 60);
   assert.ok(5.4 - inStep > outStep - 2, '詰める方が速い');
   assert.equal(stepCollideDistance(0, 3, 1 / 60), 3, '初回はそのまま');
+  // 詰めたぶんだけ上がる(壁際では頭越し)。詰めていなければ上げない
+  assert.equal(collideRise(5.4, 5.4), 0);
+  assert.ok(near(collideRise(0, 5.4), COLLIDE_RISE));
+  assert.ok(collideRise(2, 5.4) > collideRise(4, 5.4));
 });
 
 test('地面に潜らない', () => {

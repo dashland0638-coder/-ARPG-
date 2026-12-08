@@ -250,7 +250,7 @@ import {
 import {
   FOLLOW_CAMERA, OVERVIEW_CAMERA, WORLD_CAMERA_POLICY, OVERVIEW_ZONES,
   worldCameraMode, overviewZoneAt, stepWeight, easeWeight, cameraRigAt,
-  cameraRayFraction, collidedDistance, stepCollideDistance, liftAboveGround,
+  cameraRayFraction, collidedDistance, stepCollideDistance, liftAboveGround, collideRise,
 } from '../core/explore-camera.js';
 import {
   stepVisibility, minimapVisible, threatHighlight, bearingLabel,

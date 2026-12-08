@@ -2827,17 +2827,19 @@
     const fw = easeWeight(camFollowW), ow = easeWeight(camOverviewW);
     const prof = cameraRigAt(fw, ow, combatCamBlend, combatDistBonus, camHeightUserOffset, _camRig);
     /* 追従カメラだけ、壁・木・建物に埋まらないよう距離を詰める(見下ろし・俯瞰・戦闘は壁の上から見るので詰めない) */
-    let dist = prof.dist;
+    let dist = prof.dist, rise = 0;
     const cw = fw * (1 - ow) * (1 - combatCamBlend);
     if(cw > 0.01 && typeof walls !== 'undefined'){
       const px = state.pos.x, pz = state.pos.z;
       const f = cameraRayFraction(px, pz, px + Math.sin(state.camYaw) * prof.dist, pz + Math.cos(state.camYaw) * prof.dist, walls, undefined, state.pos.y);
       const allowed = collidedDistance(prof.dist, f);
       camCollideDist = dt > 0 ? stepCollideDistance(camCollideDist, allowed, dt) : allowed;
-      dist = prof.dist + (Math.min(prof.dist, camCollideDist) - prof.dist) * cw;
+      const d = Math.min(prof.dist, camCollideDist);
+      dist = prof.dist + (d - prof.dist) * cw;
+      rise = collideRise(d, prof.dist) * cw;
     } else camCollideDist = prof.dist;
     state.camDist = dist;
-    state.camHeight = prof.height;
+    state.camHeight = prof.height + rise;
     camLookY = prof.lookY;
   }
   /* 追従カメラが坂・段差の地面に潜らない(街道の起伏、森の崖棚)。見下ろし・戦闘は高いので触らない */

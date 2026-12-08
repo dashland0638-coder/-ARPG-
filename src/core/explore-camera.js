@@ -22,8 +22,9 @@ import {EXPLORE_CAMERA, COMBAT_CAMERA} from './battle-camera.js';
    全身が画面の中ほどに収まり、地平線より上(見上げた地形・建物)が画面の上 1/3 に入る。 */
 export const FOLLOW_CAMERA = {dist: 5.4, height: 2.7, lookY: 1.3};
 
-/* 特殊俯瞰。戦闘カメラより一段高く引き、区画の形を一度に読ませる(俯角 約 58°) */
-export const OVERVIEW_CAMERA = {dist: 7.5, height: 12.0, lookY: 0.6};
+/* 特殊俯瞰。戦闘カメラより一段高く、真上寄り(俯角 約 70°)から区画の形を一度に読ませる。
+   斜めに引くと手前の木の葉・壁が画面を塞ぐ(森で確かめた)ので、距離は短く高さで見せる */
+export const OVERVIEW_CAMERA = {dist: 4.6, height: 13.0, lookY: 0.6};
 
 /* 旧来の見下ろし(EXPLORE_CAMERA / COMBAT_CAMERA)が使う注視点の高さ(13-update-loop.js の
    COMBAT_CAMERA_Y_OFFSET と同じ値) */
@@ -40,7 +41,12 @@ export const FOLLOW_USER_HEIGHT_SCALE = 0.25;
 
 /* 壁との当たり。カメラ球の半径と、詰めたときの最短距離 */
 export const CAMERA_RADIUS = 0.35;
-export const CAMERA_MIN_DIST = 1.6;
+/* これより細い柱(木の幹・街灯・杭)ではカメラを詰めない。幹の脇を通るたびに画が寄ると落ち着かない。
+   幹は細いので、映り込んでも一瞬で抜ける */
+export const CAMERA_THIN = 1.0;
+export const CAMERA_MIN_DIST = 0.8;
+/* 壁で詰めたぶんだけカメラを上げる(詰めきった時に +2.2m)。壁際でも、壁ではなく頭越しにキャラと先が見える */
+export const COLLIDE_RISE = 2.2;
 /* 壁で詰めた距離は素早く詰め(埋まらない)、戻すのはゆっくり(ガタつかない) */
 export const COLLIDE_IN_RATE = 18;
 export const COLLIDE_OUT_RATE = 3.0;
@@ -132,7 +138,8 @@ export function cameraRigAt(followW, overviewW, combatBlend, distBonus, userHeig
 /* 注視点(px,pz)からカメラ(cx,cz)への線分が、壁(軸平行の箱 {minX,maxX,minZ,maxZ})に最初に当たる
    割合 0..1(当たらなければ 1)。箱は radius だけ膨らませて判定する(カメラ球が壁に埋まらない)。
    注視点を内側に含む箱(自分が立っている足場の境界など)は無視する。
-   高さの帯(y0〜y1)を持つ壁は、y がその帯に入る時だけ当たる(02-world-common.js の wallApplies と同じ)。割り当てなし */
+   高さの帯(y0〜y1)を持つ壁は、y がその帯に入る時だけ当たる(02-world-common.js の wallApplies と同じ)。
+   noCamera の壁(低い物)と、CAMERA_THIN 以下の細い柱は無視する。割り当てなし */
 export function cameraRayFraction(px, pz, cx, cz, walls, radius, y){
   const dx = cx - px, dz = cz - pz;
   const rad = radius == null ? CAMERA_RADIUS : radius;
@@ -142,6 +149,7 @@ export function cameraRayFraction(px, pz, cx, cz, walls, radius, y){
     const w = walls[i];
     if(!w || w.noCamera) continue;
     if(w.y0 !== undefined && y !== undefined && !(y >= w.y0 - 0.5 && y < w.y1)) continue;
+    if(w.maxX - w.minX <= CAMERA_THIN && w.maxZ - w.minZ <= CAMERA_THIN) continue;
     const minX = w.minX - rad, maxX = w.maxX + rad, minZ = w.minZ - rad, maxZ = w.maxZ + rad;
     if(px >= minX && px <= maxX && pz >= minZ && pz <= maxZ) continue;
     let t0 = 0, t1 = best;
@@ -183,4 +191,11 @@ export const CAMERA_GROUND_CLEARANCE = 0.8;
 export function liftAboveGround(camY, groundY, clearance = CAMERA_GROUND_CLEARANCE){
   if(groundY === null || groundY === undefined || !isFinite(groundY)) return camY;
   return Math.max(camY, groundY + clearance);
+}
+
+/* 詰めた距離 d(本来の距離 full)のときに足す高さ */
+export function collideRise(d, full, rise = COLLIDE_RISE){
+  if(!(full > 0)) return 0;
+  const k = Math.max(0, Math.min(1, 1 - d / full));
+  return rise * k;
 }

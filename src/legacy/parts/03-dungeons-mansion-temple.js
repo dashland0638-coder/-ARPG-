@@ -691,7 +691,8 @@
     g.position.copy(pos);
     g.rotation.y = 0.5;
     scene.add(g);
-    walls.push({minX:pos.x-1.6, maxX:pos.x+1.6, minZ:pos.z-1.1, maxZ:pos.z+1.1});
+    // noCamera: 荷車は低い(背の高さより下)ので、探索カメラはその上を通す(壁で詰めない。core/explore-camera.js)
+    walls.push({minX:pos.x-1.6, maxX:pos.x+1.6, minZ:pos.z-1.1, maxZ:pos.z+1.1, noCamera:true});
   }
 
   /* =========================================================
