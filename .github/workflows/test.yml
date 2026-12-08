@@ -13,7 +13,6 @@ on:
 
 permissions:
   contents: read
-  actions: read # 前回の run の e2e-durations(テストごとの実測)を読む
 
 # 同じ PR(ブランチ)へ続けて push すると、以前は push ごとに 1.5〜3 時間の E2E が並んで走っていた。
 # 結果を見るのは最新の commit だけなので、古い run は取り消す(CI-001)。最新の commit は必ず最後まで
@@ -49,6 +48,9 @@ jobs:
   plan:
     name: E2E plan
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read # 直近の run の e2e-durations(テストごとの実測)を読む
     timeout-minutes: 10
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
@@ -70,7 +72,7 @@ jobs:
         run: |
           mkdir -p .e2e-history
           id=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=e2e-durations&per_page=20" \
-            --jq '[.artifacts[] | select(.expired | not)] | sort_by(.created_at) | reverse | .[0].id' 2>/dev/null || true)
+            --jq '[.artifacts[] | select((.expired | not) and .workflow_run.head_repository_id == .workflow_run.repository_id)] | sort_by(.created_at) | reverse | .[0].id' 2>/dev/null || true)
           if [ -n "$id" ] && [ "$id" != "null" ]; then
             gh api "repos/${{ github.repository }}/actions/artifacts/$id/zip" > .e2e-history/latest.zip \
               && unzip -o -q .e2e-history/latest.zip -d .e2e-history \
@@ -82,9 +84,11 @@ jobs:
         run: npx playwright test --list --reporter=json > e2e-list.json
       - name: Plan shards
         id: plan
+        env:
+          SHARDS: ${{ github.event.inputs.shards || 'auto' }}
         run: |
           node scripts/ci/plan-e2e-shards.mjs --list e2e-list.json --out e2e-plan \
-            --shards "${{ github.event.inputs.shards || 'auto' }}" --target-sec 1080 --min 2 --max 14 \
+            --shards "$SHARDS" --target-sec 1080 --min 2 --max 14 \
             --durations scripts/ci/e2e-durations.json .e2e-history/e2e-durations.json
       - uses: actions/upload-artifact@v4
         with:
@@ -138,11 +142,11 @@ jobs:
           vm=$!
           start=$(date +%s)
           set +e
-          npx playwright test --test-list "e2e-plan/shard-${{ matrix.shard }}.txt" --reporter=list,blob
+          npx playwright test --test-list "e2e-plan/shard-${{ matrix.shard }}.txt" --forbid-only --reporter=list,blob
           code=$?
           set -e
           kill $vm 2>/dev/null || true
-          cpu=$(awk 'NR>3 { n++; busy += 100 - $15; if (100 - $15 > peak) peak = 100 - $15; free += $4 } END { if (n) printf "{\"cpuAvg\":%.0f,\"cpuPeak\":%.0f,\"freeMemMB\":%.0f,\"cores\":%d}", busy/n, peak, free/n/1024, '"$(nproc)"'; else printf "{}" }' vmstat.log)
+          cpu=$(awk 'NR>3 { n++; busy += 100 - $15; if (100 - $15 > peak) peak = 100 - $15; free += $4 } END { if (n) printf "{\"cpuAvg\":%.0f,\"cpuPeak\":%.0f,\"freeMemMB\":%.0f,\"cores\":%d}", busy/n, peak, free/n/1024, '"$(nproc)"'; else printf "{}" }' vmstat.log || echo '{}')
           mkdir -p shard-times
           echo "{\"shard\":${{ matrix.shard }},\"e2eSec\":$(( $(date +%s) - start )),\"exit\":$code,\"runner\":$cpu}" > "shard-times/shard-${{ matrix.shard }}.json"
           cat "shard-times/shard-${{ matrix.shard }}.json"
@@ -170,7 +174,7 @@ jobs:
   report:
     name: E2E report
     needs: [plan, e2e]
-    if: ${{ always() && needs.plan.result == 'success' }}
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -201,8 +205,9 @@ jobs:
         run: |
           node scripts/ci/verify-e2e-report.mjs --plan e2e-plan/plan.json --report merged.json \
             --durations-out e2e-durations.json --shard-times shards/shard-times
+      # 全テストが通った run の実測だけを次の計画へ残す(失敗・中断の短い時間で見積もりを崩さない)
       - name: Upload E2E durations
-        if: always()
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: e2e-durations

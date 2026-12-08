@@ -101,3 +101,33 @@ export function durationsFromListLog(text) {
   }
   return out;
 }
+
+/** 実行時に自分で skip したテスト(test.skip(条件) が走って skipped で終わった)。
+ *  `npm test` でも通過扱いで、従来の CI と同じ。results が空の skipped は「走らなかった」で失敗 */
+export function isRuntimeSkip(t) {
+  const last = t.results && t.results[t.results.length - 1];
+  return t.status === 'skipped' && !!last && last.status === 'skipped';
+}
+
+/** 計画と統合した結果を突き合わせる。ok でなければ CI は失敗 */
+export function verifyReport(plan, ran) {
+  const planned = new Set(plan.tests);
+  const counts = new Map();
+  for (const t of ran) counts.set(t.id, (counts.get(t.id) || 0) + 1);
+  const missing = plan.tests.filter(id => !counts.has(id));
+  const unplanned = [...counts.keys()].filter(id => !planned.has(id));
+  const duplicated = [...counts].filter(([, n]) => n > 1).map(([id]) => id);
+  const passed = t => t.status === 'expected' || t.status === 'flaky';
+  const runtimeSkipped = ran.filter(isRuntimeSkip);
+  const notOk = ran.filter(t => !passed(t) && !isRuntimeSkip(t));
+  const flaky = ran.filter(t => t.status === 'flaky');
+  // 秒数: 通ったテストの最後の試行(retry があれば通った回)だけ。失敗・中断の短い時間で見積もりを崩さない
+  const durations = {};
+  for (const t of ran) {
+    if (!passed(t)) continue;
+    const last = t.results[t.results.length - 1];
+    if (last && Number.isFinite(last.duration) && last.duration > 0) durations[t.id] = Math.round(last.duration / 100) / 10;
+  }
+  const ok = !missing.length && !unplanned.length && !duplicated.length && !notOk.length && ran.length === plan.tests.length;
+  return { ok, missing, unplanned, duplicated, notOk, flaky, runtimeSkipped, durations };
+}

@@ -25,9 +25,19 @@ const tables = durationFiles.filter(f => fs.existsSync(f)).map(f => { try { retu
 const known = mergeDurations(...tables);
 const { est, unknown } = estimateDurations(ids, known);
 const want = opt('shards', 'auto');
-const count = want === 'auto'
-  ? chooseShardCount(est, { targetSec: Number(opt('target-sec', 1200)), min: Number(opt('min', 1)), max: Number(opt('max', 12)) })
-  : Math.max(1, Math.min(ids.length, parseInt(want, 10)));
+const lim = { targetSec: Number(opt('target-sec', 1200)), min: Number(opt('min', 1)), max: Number(opt('max', 12)) };
+let count;
+if (want === 'auto') {
+  count = chooseShardCount(est, lim);
+  // 直近の実測が壊れていても(全テストが即座に落ちた run 等)、基準の表(最初の --durations)だけの見積もりより少なくしない
+  const base = tables[0] ? estimateDurations(ids, mergeDurations(tables[0])).est : null;
+  if (base) count = Math.max(count, chooseShardCount(base, lim));
+} else {
+  count = parseInt(want, 10);
+  if (!(count >= 1)) { console.error(`invalid --shards: ${want}`); process.exit(1); }
+  count = Math.min(count, lim.max);
+}
+count = Math.max(1, Math.min(count, ids.length));
 const shards = planShards(ids, est, count);
 const chk = checkPartition(ids, shards);
 if (!chk.ok) { console.error('partition check failed', JSON.stringify(chk, null, 2)); process.exit(1); }

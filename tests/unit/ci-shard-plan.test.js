@@ -7,7 +7,7 @@ import os from 'node:os';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
-  mergeDurations, blendDurations, estimateDurations, chooseShardCount, planShards, checkPartition, collectTests, durationsFromListLog,
+  mergeDurations, blendDurations, estimateDurations, verifyReport, isRuntimeSkip, chooseShardCount, planShards, checkPartition, collectTests, durationsFromListLog,
 } from '../../scripts/ci/shard-plan-lib.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -144,6 +144,41 @@ test('verify-e2e-report: 失敗・timedOut・skipped・漏れ・余分・重複�
   assert.equal(runVerify(planOf(ids), reportOf([['1', 'expected'], ['2', 'expected'], ['2', 'expected']])).code, 1, 'duplicated');
 });
 
+test('verifyReport: 実行して test.skip(条件) で自分を skip したテストは通過(従来どおり)、走らなかった skipped は失敗', () => {
+  const ids = ['a.spec.js › D › 1', 'a.spec.js › D › 2'];
+  const ran = st => collectTests(reportOf([['1', 'expected'], ['2', 'skipped', st]]));
+  const runtime = verifyReport(planOf(ids), ran([{ status: 'skipped', duration: 4000 }]));
+  assert.equal(runtime.ok, true);
+  assert.deepEqual(runtime.runtimeSkipped.map(t => t.id), ['a.spec.js › D › 2']);
+  assert.equal(verifyReport(planOf(ids), ran([])).ok, false, 'skipped without results = never ran');
+  assert.equal(verifyReport(planOf(ids), ran([{ status: 'interrupted', duration: 10 }])).ok, false);
+  assert.equal(isRuntimeSkip({ status: 'skipped', results: [] }), false);
+});
+
+test('verifyReport: 秒数は通ったテスト(expected・flaky)だけ。失敗・中断の短い時間で見積もりを崩さない', () => {
+  const ids = ['a.spec.js › D › 1', 'a.spec.js › D › 2', 'a.spec.js › D › 3'];
+  const r = verifyReport(planOf(ids), collectTests(reportOf([['1', 'expected'], ['2', 'unexpected', [{ duration: 100 }]], ['3', 'flaky', [{ duration: 500 }, { duration: 7000 }]]])));
+  assert.equal(r.ok, false);
+  assert.deepEqual(r.durations, { 'a.spec.js › D › 1': 2.5, 'a.spec.js › D › 3': 7 });
+  assert.deepEqual(r.flaky.map(t => t.id), ['a.spec.js › D › 3']);
+});
+
+test('plan-e2e-shards: shard の数はテストの数と --max を超えず、直近の実測が壊れても基準の表の見積もりより減らない', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ci-plan-'));
+  const list = listing({ 'a.spec.js': ['1', '2', '3', '4'] });
+  fs.writeFileSync(path.join(dir, 'list.json'), JSON.stringify(list));
+  const ids = collectTests(list).map(t => t.id);
+  fs.writeFileSync(path.join(dir, 'base.json'), JSON.stringify(Object.fromEntries(ids.map(id => [id, 600]))));
+  fs.writeFileSync(path.join(dir, 'bad.json'), JSON.stringify(Object.fromEntries(ids.map(id => [id, 1]))));
+  const run = (...a) => execFileSync(process.execPath, [path.join(ROOT, 'scripts/ci/plan-e2e-shards.mjs'), '--list', path.join(dir, 'list.json'), '--out', path.join(dir, 'p'), ...a],
+    { encoding: 'utf8', env: { ...process.env, GITHUB_OUTPUT: '', GITHUB_STEP_SUMMARY: '' } });
+  assert.match(run('--shards', 'auto', '--target-sec', '600', '--min', '1', '--max', '14', '--durations', path.join(dir, 'base.json'), path.join(dir, 'bad.json')), /-> 4 shards/);
+  assert.match(run('--shards', '50', '--max', '14', '--durations', path.join(dir, 'base.json')), /-> 4 shards/);
+  assert.match(run('--shards', '3', '--max', '2', '--durations', path.join(dir, 'base.json')), /-> 2 shards/);
+  assert.throws(() => run('--shards', 'x', '--durations', path.join(dir, 'base.json')));
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
 test('plan-e2e-shards: 一覧から shard のファイルを作り、全テストが 1 回ずつ入る', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ci-plan-'));
   const list = listing({ 'a.spec.js': ['1', '2', '3'], 'b.spec.js': ['1', '2'] });
@@ -161,7 +196,8 @@ test('test.yml: 失敗を隠さない(continue-on-error・retry の上書き・s
   assert.doesNotMatch(y, /continue-on-error/);
   assert.doesNotMatch(y, /--retries|--grep-invert|--pass-with-no-tests|--last-failed|--only-changed/);
   assert.match(y, /fail-fast: false/);
-  assert.match(y, /--test-list "e2e-plan\/shard-\$\{\{ matrix\.shard \}\}\.txt"/);
+  assert.match(y, /--test-list "e2e-plan\/shard-\$\{\{ matrix\.shard \}\}\.txt" --forbid-only/);
+  assert.match(y, /Upload E2E durations\n        if: success\(\)/);
   assert.match(y, /verify-e2e-report\.mjs/);
   const gate = y.slice(y.indexOf('\n  test:\n'));
   assert.match(gate, /name: test\n/);
