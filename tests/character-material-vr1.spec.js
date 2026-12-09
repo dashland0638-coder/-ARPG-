@@ -38,7 +38,7 @@ async function startTestMode(page, key, job){
     const res = await route.fetch();
     await route.fulfill({ response: res, body: (await res.text()) + PROBE });
   });
-  await openGame(page);
+  await openGame(page, { outfit: 'legacy' });   // 旧衣装の回帰(DEC-055)。新衣装は outfit-pattern.spec.js
   await page.click('#open-testmode-btn');
   await page.click('#testmode-rules-grid [data-test-rules="legacy"]');
   await page.click(`.class-card[data-key="${key}"]`);

@@ -37,11 +37,13 @@ function watchErrors(page) {
  */
 /* base: 開く URL の土台。既定は開発サーバー(baseURL)。公開用のビルド(vite preview)を開く時は
    PROD_BASE を渡す(tests/production-build.spec.js) */
-async function openGame(page, { dev = true, base = '/' } = {}) {
+/* outfit: 'legacy' | 'main'(CHARACTER-VISUAL-REBUILD-002、DEC-055)。旧衣装の見た目を確かめるテストは 'legacy' を渡す
+   (開発用の ?dev=1&outfit=… の入口。省略時は既定の新メイン衣装) */
+async function openGame(page, { dev = true, base = '/', outfit = null } = {}) {
   await page.route('**://fonts.googleapis.com/**', route =>
     route.fulfill({ status: 200, contentType: 'text/css', body: '' })
   );
-  await page.goto(base + (dev ? '?dev=1' : ''));
+  await page.goto(base + (dev ? '?dev=1' + (outfit ? '&outfit=' + outfit : '') : ''));
   await page.waitForFunction(
     () => document.getElementById('title-screen').style.display === 'flex',
     { timeout: 15_000 }

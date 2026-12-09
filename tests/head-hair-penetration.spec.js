@@ -12,14 +12,16 @@ import { openGame, watchErrors } from './helpers.js';
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-test('8 職: 後頭部・側頭部で頭(肌)が髪・帽子より外に出ない', async ({ page }) => {
+/* CHARACTER-VISUAL-REBUILD-002(DEC-055): 新メイン衣装・旧衣装の両方で確かめる */
+for (const outfit of ['legacy', 'main']) {
+test(`8 職(${outfit}): 後頭部・側頭部で頭(肌)が髪・帽子より外に出ない`, async ({ page }) => {
   test.setTimeout(240_000);
   const errors = watchErrors(page);
   await page.route('**/__legacy-core-concatenated.js*', async route => {
     const r = await route.fetch();
     await route.fulfill({ response: r, body: `${await r.text()}\n;window.__THREE = THREE;` });
   });
-  await openGame(page);
+  await openGame(page, { outfit });
   await page.click('#open-face-preview-btn');
   const jobs = page.locator('#face-preview [data-fp-job]');
   await expect(jobs).toHaveCount(8);
@@ -72,3 +74,4 @@ test('8 職: 後頭部・側頭部で頭(肌)が髪・帽子より外に出な�
     .toEqual(Object.fromEntries(results.map(r => [r.label, []])));
   expect(errors).toEqual([]);
 });
+}

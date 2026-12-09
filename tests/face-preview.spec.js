@@ -38,7 +38,7 @@ test.describe('顔の確認のプレビュー(CHARACTER-VIS-002 T-2R-2)', () => 
     test.setTimeout(180_000);
     const errors = watchErrors(page);
     await expose(page);
-    await openGame(page);
+    await openGame(page, { outfit: 'legacy' });   // 旧衣装の回帰(DEC-055)
     const before = await gameSnapshot(page);
     await page.click('#open-face-preview-btn');
     await expect(page.locator('#face-preview')).toBeVisible();
@@ -177,7 +177,7 @@ test.describe('顔の確認のプレビュー: ゲームの中から(CHARACTER-V
     test.setTimeout(150_000);
     const errors = watchErrors(page);
     await expose(page);
-    await openGame(page);
+    await openGame(page, { outfit: 'legacy' });   // 旧衣装の回帰(DEC-055)
     await startTestMode(page, { classKey: 'warrior' });
     const before = await gameSnapshot(page);
     const playerBefore = await page.evaluate(() => { const g = /** @type {any} */ (window).__game; g.__p = g.player; g.__parts = g.parts; return true; });

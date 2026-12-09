@@ -2614,6 +2614,8 @@
      BOOT
   ========================================================= */
   try{
+    // 開発用の衣装の指定(?dev=1&outfit=…、DEC-055)は、タイトルの顔のプレビューより前に読む
+    state.outfit = outfitFromSearch(location.search) || state.outfit;
     initThree(); // builds the tavern world, which spawns its own enemies/chests
     // 起動時のタイトルでもゲームの BGM は鳴らさない(MUSIC-BGM-REGRESSION-001)。酒場を組んだ buildWorld が
     // 頼んだ BGM を止める(読み込んだ音はキャッシュに残るので、入場したときすぐ鳴る)

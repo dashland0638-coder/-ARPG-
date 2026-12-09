@@ -789,13 +789,13 @@
     const ankles = [];
     [[legL,kneeL,-B.stanceW],[legR,kneeR,B.stanceW]].forEach(([hip,knee,x])=>{
       hip.position.set(x, A.hipJoint, 0);
-      const thigh = new THREE.Mesh(thighGeo, clothMat);
+      const thigh = new THREE.Mesh(thighGeo, MAIN ? subMat : clothMat);   // 新衣装: 脚の素地はボトムの色(DEC-055);
       thigh.position.y = -B.thighLen/2; thigh.castShadow = true;
       hip.add(thigh);
       markBodyCore(thigh);
 
       knee.position.y = -B.thighLen;
-      const shin = new THREE.Mesh(shinGeo, clothMat);
+      const shin = new THREE.Mesh(shinGeo, MAIN ? subMat : clothMat);   // 新衣装: 脚の素地はボトムの色(DEC-055);
       shin.position.y = -B.calfLen/2; shin.castShadow = true;
       knee.add(shin);
       markBodyCore(shin);
@@ -2890,6 +2890,7 @@
     if(P.headGroupParts) P.headGroupParts.forEach(m=>{ m.visible = true; });
     // 新衣装(DEC-055): 上位職で隠した基礎職の新衣装の部品を戻す
     if(P.mainBaseHidden) P.mainBaseHidden.forEach(m=>{ m.visible = true; });
+    if(P.outfit === 'main' && P.mainHidePauldron){ if(P.pauldronL) P.pauldronL.visible = false; if(P.pauldronR) P.pauldronR.visible = false; }
     /* T-5(HDR-T5-10): 役割別 Material を基礎職(影の旅人は自分)の配色表の行へ
        戻す。全 role の上書きなので、どの上位職の色だったかに依存せず残らない */
     if(P.basePaletteKey) applyPlayerPalette(P, P.basePaletteKey);
