@@ -115,3 +115,4 @@ build / unit 全件 / Protocol / `tests/character-pipeline.spec.js` / 関連す�
 - 検証：髪なし・髪ありで正面・45°・90°・反対側。ゲーム内 844×390（`design-fidelity.md` §9）
 - E2E で見つかったジャケットと右前腕のめり込みを修正。腕の判定は、今の姿勢で焼いた見えている面で行う（`installVisibleBody`）
 - 独立 Reviewer：§9 に記録
+- 独立 Reviewer：Round 1 FAIL（D）、Round 2 FAIL（E）、Round 3 FAIL（F。8 項目中 4 PASS）。3 Round を使い切ったため Escalation（Human Decision 3）
