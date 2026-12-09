@@ -260,9 +260,9 @@ HEAD_STACK_F = [   # Round 3: skull vertex over the ear, cheek mass on the cheek
  ('nose_wing','add','ellipsoid',((.019,-.104,.220),(.012,.010,.011)),.010,True),
  ('nostril','sub','ellipsoid',((.010,-.110,.228),(.005,.003,.005)),.004,True),
  ('under_nose','sub','ellipsoid',((0,-.120,.226),(.012,.005,.006)),.008,False),
- ('upper_lip','add','ellipsoid',((0,-.150,.200),(.026,.009,.012)),.014,False),
- ('lower_lip','add','ellipsoid',((0,-.171,.196),(.022,.009,.011)),.014,False),
- ('mouth_corner','sub','ellipsoid',((.031,-.161,.186),(.004,.004,.004)),.006,True),
+ ('upper_lip','add','ellipsoid',((0,-.151,.198),(.024,.008,.011)),.020,False),
+ ('lower_lip','add','ellipsoid',((0,-.172,.193),(.020,.008,.010)),.020,False),
+ # no mouth-corner carve: with the lips on the face curve it left dimples
  # eyes set deep: socket under the brow ridge, eyeball dome inside it
  ('eye_socket','sub','ellipsoid',((.100,-.046,.238),(.066,.042,.046)),.022,True),
  ('eyeball','add','ellipsoid',((.098,-.048,.108),(.066,.058,.090)),.004,True),
