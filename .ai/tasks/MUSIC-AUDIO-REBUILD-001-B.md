@@ -1,6 +1,6 @@
 # MUSIC-AUDIO-REBUILD-001-B — ボス撃破後の BGM 停止不具合の修正
 
-Status: IN_PROGRESS
+Status: DONE（PR #169 を更新。CONTENT READY = HUMAN DEVICE CHECK REQUIRED。merge は Human）
 優先度: 高（PR #169 の不具合）
 
 ## Approval
@@ -53,7 +53,25 @@ PR #169 の BGM で、宵待ちの村のボスを倒した後もボス曲が鳴�
 | Date | Target | From → To | By | Note |
 | --- | --- | --- | --- | --- |
 | 2026-12-09 | Task | — → IN_PROGRESS | Agent | Human の依頼で起票・着手 |
+| 2026-12-09 | Test | 再現 | Agent | 修正前のコードで E2E: 後日談の「……ありがとう。」の間も cue:boss/p2(不具合を再現)。unit 3 件が修正前に失敗 |
+| 2026-12-09 | Review | Round 1 CHANGES_REQUIRED | Reviewer | 後日談は演出の分岐を通る(会話の分岐だけでは直らない)・遠い/眠るボス・テストの経路 |
+| 2026-12-09 | Review | Round 2 PASS | Reviewer | |
+| 2026-12-09 | Task | IN_PROGRESS → DONE | Agent | PR #169 を更新 |
 
 ## Implementation Result
 
-（記入予定）
+- 撃破後の BGM(E2E の実測、ゲーム内時間): 撃破 6.0 秒 → 静けさを数える間はボス曲(p2)のまま → 10.0 秒(撃破から 4.0 秒)に探索へ → ボス曲は 2.5 秒で下がる。黄昏の小径は頭からではなく、戦闘前からの時計の位置(37.3 秒)から 2.5 秒で上がる。同時に鳴る BGM は 2 つまで
+- 依頼 §4 とテストの対応:
+  1 通常戦闘の終了 = music-state「B-1」・cue「探索 → 戦闘 → 探索」/ 2 ボス撃破 = E2E・「B-2/B-3」/ 3 フェーズ 2 の変奏中の撃破 = E2E(p2)・cue「B-2〜B-5…」/ 4・5 探索の復帰と位置 = E2E・cue「B-2〜B-5…」/ 6 撃破の演出で早く止めない = E2E(calm < 4 の間 cue:boss)・「B-2/B-3」/ 7 フェードの重複 = cue「…フェードは 1 回」/ 8 古いコールバック = cue「B-8」2 件 / 9 同時 2 つまで = E2E・cue / 10 副作用 = 「B-10」・「B-6」・既存の酒場・BGM の E2E
+- 残課題: ボスに負けた戦闘不能の画面ではボス曲のまま(ボスは生きている。戻る・再挑戦で止まる。PR #169 と同じ)。iPhone 実機での確認
+
+### Autonomy Metrics
+
+| 項目 | 値 |
+| --- | --- |
+| Human Escalation Count | 0 |
+| Human Decision Count | 0 |
+| Auto Fix Count | 1(Review Fix Loop: Round 1) |
+| Reviewer Round Count | 2 |
+| Test Retry Count | 0 |
+| PR Created | No(既存の #169 を更新。§21: 同じブランチは既存の PR を更新) |
