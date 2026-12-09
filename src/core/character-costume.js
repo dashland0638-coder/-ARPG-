@@ -23,7 +23,7 @@ export const COSTUME_CLASS_KEYS = Object.freeze(['warrior', 'mage', 'archer', 'r
    budget はモバイルの上限(tests/unit/character-glb-asset.test.js が GLB の実測と照合する) */
 export const MAIN_COSTUMES = Object.freeze({
   warrior: Object.freeze({
-    id: 'warrior_main', status: 'ready', label: '剣士・新メイン(Techwear)',
+    id: 'warrior_main', status: 'ready', label: '剣士・新メイン(リメイク)',
     url: 'models/characters/warrior/warrior_main.glb',
     weaponKey: 'greatsword', weaponNode: 'weapon_greatsword',
     budget: Object.freeze({ tris: 30000, lod1Tris: 16000, lod2Tris: 4500, materials: 1, meshes: 4, textureMax: 1024, bytes: 2_800_000 }),
