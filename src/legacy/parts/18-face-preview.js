@@ -421,6 +421,7 @@
     resizeFacePreview(fp);
     const loop = ()=>{
       if(facePreview !== fp) return;
+      syncCostumes(fp.scene, fp.camera);   // 新メイン衣装の骨(20-character-costume.js)
       fp.renderer.render(fp.scene, fp.camera);
       fp.raf = requestAnimationFrame(loop);
     };

@@ -539,6 +539,7 @@
     } else {
       playerMixerParts.weaponAura = null;
     }
+    weapon.userData.weaponKey = weaponKey;   // 新メイン衣装(20-character-costume.js)が自分の武器の形へ差し替えるかの判定
     return weapon;
   }
 
@@ -2445,6 +2446,8 @@
     playerMixerParts.outlineOpts = vr1Build ? {always:true, rim:false, dark:'player'} : {always:true};
     addOutline(group, playerMixerParts.outlineOpts);
     addXrayShell(group);   // visible through walls/terrain when they occlude the player
+
+    attachCostume(group, playerMixerParts, classDef);   // 新メイン衣装(Blender の GLB、CHARACTER-PIPELINE-001)の枠。表示は syncCostumes()
 
     group.position.set(0,0,4);
     group.castShadow = true;

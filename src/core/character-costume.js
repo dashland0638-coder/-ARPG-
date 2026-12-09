@@ -1,0 +1,84 @@
+/* CHARACTER-PIPELINE-001: 衣装(コスチューム)の登録と選び方。
+
+   各職に「新メイン衣装(Blender 製の GLB)」と「レガシー衣装(今までのコードで組む姿)」を並べて持つ。
+   旧モデルは消さない・上書きしない(レガシー衣装として残る)。GLB を読めない時・上位職の転身中・
+   まだ GLB の無い職は、いつでもレガシーへ戻る(見た目だけの切り替えで、判定・モーション・セーブの意味は変わらない)。
+
+   セーブ互換: セーブには state.costumes = { <職のキー>: 'main' | 'legacy' } を純追加で入れる。
+   キーの無い旧セーブ・値の壊れたセーブは「その職の既定」(DEFAULT_COSTUME)として読む。
+   読み書きは sanitizeCostumes() を通す(知らない職・知らない値は捨てる)。
+
+   純粋関数だけ(three / state に依存しない)。 */
+
+export const COSTUME_MAIN = 'main';
+export const COSTUME_LEGACY = 'legacy';
+export const COSTUME_IDS = Object.freeze([COSTUME_MAIN, COSTUME_LEGACY]);
+
+/* 8 職の系列(基礎職 4 + 上位職 4)。上位職は基礎職の行を使う(転身の装飾がレガシーの体に載るため、
+   新メイン衣装は基礎職の姿の時だけ使う: activeCostume の job 判定) */
+export const COSTUME_CLASS_KEYS = Object.freeze(['warrior', 'mage', 'archer', 'rogue']);
+
+/* 新メイン衣装の資産。url は public/ からの相対(実行時に BASE_URL を前へ付ける)。
+   status: 'ready' = GLB があり、ゲームで使う / 'planned' = 横展開の予定(GLB はまだ無い → レガシーのまま)。
+   budget はモバイルの上限(tests/unit/character-glb-asset.test.js が GLB の実測と照合する) */
+export const MAIN_COSTUMES = Object.freeze({
+  warrior: Object.freeze({
+    id: 'warrior_main', status: 'ready', label: '剣士・新メイン(Techwear)',
+    url: 'models/characters/warrior/warrior_main.glb',
+    weaponKey: 'greatsword', weaponNode: 'weapon_greatsword',
+    budget: Object.freeze({ tris: 30000, lod1Tris: 16000, lod2Tris: 4500, materials: 1, meshes: 4, textureMax: 1024, bytes: 2_800_000 }),
+  }),
+  mage:   Object.freeze({ id: 'mage_main',   status: 'planned', label: '魔法使い・新メイン', url: null }),
+  archer: Object.freeze({ id: 'archer_main', status: 'planned', label: '弓師・新メイン',     url: null }),
+  rogue:  Object.freeze({ id: 'rogue_main',  status: 'planned', label: '盗賊・新メイン',     url: null }),
+});
+
+/* 新メインが用意できている職だけ既定を 'main' にする(新メイン衣装を既定パターンとして追加する。
+   まだの職は 'legacy') */
+export function defaultCostume(classKey){
+  const m = MAIN_COSTUMES[classKey];
+  return m && m.status === 'ready' ? COSTUME_MAIN : COSTUME_LEGACY;
+}
+
+export function hasMainCostume(classKey){
+  const m = MAIN_COSTUMES[classKey];
+  return !!(m && m.status === 'ready' && m.url);
+}
+
+/* セーブ・設定から読んだ値を整える。知らない職・知らない値は落とす(壊れたセーブで落ちない) */
+export function sanitizeCostumes(raw){
+  const out = {};
+  if(!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for(const k of COSTUME_CLASS_KEYS){
+    if(COSTUME_IDS.includes(raw[k])) out[k] = raw[k];
+  }
+  return out;
+}
+
+/* その職で選ばれている衣装(セーブに無ければ既定) */
+export function selectedCostume(costumes, classKey){
+  const v = costumes && costumes[classKey];
+  return COSTUME_IDS.includes(v) ? v : defaultCostume(classKey);
+}
+
+/* 実際に表示する衣装。新メインは「選ばれている」「基礎職の姿(上位職の転身中でない)」「影の旅人でない」
+   「GLB が読めた」の全部が揃った時だけ。どれかが欠ければレガシー */
+export function activeCostume({ costumes, classKey, job = null, charKey = null, assetReady = false }){
+  if(charKey) return COSTUME_LEGACY;
+  if(job) return COSTUME_LEGACY;
+  if(!hasMainCostume(classKey)) return COSTUME_LEGACY;
+  if(selectedCostume(costumes, classKey) !== COSTUME_MAIN) return COSTUME_LEGACY;
+  return assetReady ? COSTUME_MAIN : COSTUME_LEGACY;
+}
+
+/* メニューの切り替え: main ↔ legacy。新メインの無い職は legacy のまま */
+export function toggledCostumes(costumes, classKey){
+  const next = Object.assign({}, sanitizeCostumes(costumes));
+  if(!hasMainCostume(classKey)){ next[classKey] = COSTUME_LEGACY; return next; }
+  next[classKey] = selectedCostume(costumes, classKey) === COSTUME_MAIN ? COSTUME_LEGACY : COSTUME_MAIN;
+  return next;
+}
+
+export function costumeLabel(id){
+  return id === COSTUME_MAIN ? '新メイン' : 'レガシー';
+}

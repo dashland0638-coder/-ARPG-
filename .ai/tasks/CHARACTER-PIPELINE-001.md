@@ -1,0 +1,91 @@
+# CHARACTER-PIPELINE-001 — Blender × Three.js キャラクター3D制作基盤構築・剣士プロトタイプ実証
+
+Status: REVIEWING
+
+Analysis: .ai/reports/CHARACTER-PIPELINE-001-analysis.md（branch `claude/character-pipeline-blender-threejs-19to9x` @ `7e5a5b3`）
+
+## Approval
+- [x] Approved
+- Approval type: Agent Approval（Human の依頼文が Goal・制約・完了条件を定め、「調査・設計・実装・テストを自律的に進める」「PR作成まで自律的に実行」と指示）
+- Escalation Check: None（既存仕様・コード・テストから判断できない事項なし。Human の決めた上限〔三角形 35,000/人、DEC-048 E-2 = A〕は LOD で守った）
+- Approved by / date / where: Planner (Agent) / 2026-12-09 / Claude Code セッション（branch `claude/character-pipeline-blender-threejs-19to9x`）
+- Scope of approval: 下の Files To Change。main への merge はしない
+- Persistence: 許可（branch: `claude/character-pipeline-blender-threejs-19to9x`、根拠: セッションの作業ブランチの割当）
+
+Implementation: ALLOWED
+
+## Goal
+コード主体のプロシージャルキャラクターから、Blender で制作した本格的な 3D モデルを Three.js に統合する方式へ移行する。制作環境・アセット管理・共通骨格・検証基盤を構築し、剣士 1 体の実際にゲーム内で動く 3D プロトタイプを完成させる。
+
+## Request
+Phase 0（調査）→ 1（Blender 基盤）→ 2（共通構造）→ 3（剣士の完成モデル）→ 4（Three.js 統合）→ 5（モーション検証）→ 6（性能）→ 7（新旧衣装共存）。依頼文の全文は PR 本文の Goal を参照。
+
+## Constraints
+5 頭身・8 職・キャラクター性・既存モーション・戦闘・移動速度・攻撃判定/タイミング・カメラ・既存衣装・セーブ互換を変えない。旧モデルはレガシー衣装として残す。参考画像の人物・衣装を再現しない。既存テストを削除・弱体化しない。
+
+## Current Implementation
+`.ai/reports/CHARACTER-PIPELINE-001-analysis.md`（ピボットの Group によるリグ・手続きのモーション・約 160 メッシュの姿・3D 資産なし）。
+
+## Implementation Plan
+1. 共通骨格 SF-Humanoid-L1 を BUILD の式から作る（`src/core/character-rig.js`）。Blender 用の仕様 JSON を書き出す
+2. `tools/blender/`: 造形の道具（ロフト・房・スクリプトによるスカルプト）・素材・焼き込み・骨・ウェイト・LOD・書き出し・検証・確認用の描画
+3. 剣士 `warrior_main`（頭・顔・髪・身体・インナー・アウター・ボトム・ベルト/ポーチ・腕部・脚部・ブーツ・大剣・装飾）
+4. `src/render/character-glb.js`（読み込み・複製・ピボット差分のスキニング・骨に追従する輪郭線/壁越しの殻・LOD）、`20-character-costume.js`（衣装の枠・層での切り替え・武器の差し替え）
+5. 衣装の登録・セーブの純追加・設定の「衣装」
+6. Unit（骨格・衣装・GLB の構造）・E2E（表示・骨 = ピボット・モーション・切替・セーブ・上位職）・性能の計測
+7. ドキュメント（DEC-054、`docs/CHARACTER_PIPELINE.md`、`tools/blender/README.md`、報告）
+
+## Files To Change
+新規: `src/core/character-rig.js`、`src/core/character-costume.js`、`src/render/character-glb.js`、`src/legacy/parts/20-character-costume.js`、`tools/blender/**`、`tools/character-pipeline/**`、`public/models/characters/warrior/warrior_main.glb`、`art/characters/warrior/**`、`tests/unit/character-{rig,costume,glb-asset}.test.js`、`tests/character-pipeline.spec.js`、ドキュメント。
+変更: `src/legacy/concat-plugin.js`、`src/legacy/parts/{05,06,09,10,14-hud-boot,18}-*.js`、`src/core/state.js`、`src/render/character-shading.js`、`index.html`、`tests/character-visual-budget.spec.js`、`tests/menu-character-layout.spec.js`、`ARCHITECTURE.md`、`docs/README.md`、`.gitignore`。
+
+## Files Not To Change
+攻撃判定・移動・タイミング（`11-combat-actions.js`・`core/*` の戦闘）、CLIPS・姿勢のコード、カメラ、BUILD の値、レガシーの姿の組み立て（buildPlayer の部位）、セーブの SAVE_VERSION、`basefile.html`。
+
+## Test Plan
+build / unit 全件 / Protocol / `tests/character-pipeline.spec.js` / 関連する既存 E2E（visual-budget・weapon-visual・material・palette・clothing・face-preview・menu-layout・settings・save-load・guest-companion・weapon-stow・character-motion）/ GLB 構造（unit + `inspect.py`）/ 性能（`tools/character-pipeline/perf-costume.mjs`）/ CI。
+
+## Acceptance Criteria
+依頼の完了条件 1〜15。
+
+## Risks
+- レガシーの部位の `.visible` を切り替えるコードとの衝突 → 層で隠し、毎フレーム置き直す
+- GLB の読み込み失敗 → レガシーのまま（`activeCostume`）
+- 三角形の上限 → LOD1（ゲームの距離）/ LOD2（壁越しの影）
+
+## Rollback
+設定「衣装」→ レガシー（即時）。コードでは `MAIN_COSTUMES.warrior.status` を `'planned'` にすれば全員レガシー。
+
+## Out of Scope
+残り 7 職のモデル（設計と手順は `docs/CHARACTER_PIPELINE.md` §7）、表情のシェイプキー、Draco/meshopt 圧縮。
+
+## Agent Decisions
+| # | 決定 | 根拠ソース（AGENTS.md §17.2） | 代替案 |
+| --- | --- | --- | --- |
+| CP-1 | GLB の骨 = レガシーのピボットの写し、ピボット差分でスキニング | 依頼「既存モーションの骨格構造を調査し互換性を優先」「骨格を無理に統一して既存モーションを破壊することは禁止」、コード（ピボットの Group のリグ） | 新骨格 + AnimationClip |
+| CP-2 | レガシーの体は描画の層 31 で隠す | 依頼「旧モデルをすぐに削除しない・戻せる」、コード（部位の `.visible` を他所が使う） | `.visible` / 破棄して作り直す |
+| CP-3 | 上位職の転身中はレガシー | コード（転身の装飾はレガシーの体のピボットに付く）、依頼「今回は剣士のみ」 | 戦騎士にも GLB を流用（装飾が浮く） |
+| CP-4 | 1 体 1 Material のアトラス（1024²）、金属度の上限 0.65 | 依頼 Phase 6「テクスチャアトラス・マテリアル共有」、撮影で金属が黒く見えた | 部位ごとの Material（描画回数が増える） |
+| CP-5 | LOD1 をゲームのカメラの距離、LOD0 を近景で使う | Human Decision DEC-048 E-2 = A（三角形 35,000/人）、依頼「LOD を検討」 | 上限を上げる（Human の判断が要る） |
+| CP-6 | 設定の本番の項目に「衣装」を足す（12 → 13） | 依頼 Phase 4「新旧衣装を切り替えられるようにする」Phase 7「衣装切替が可能」 | 開発用 UI だけ（遊ぶ人が戻せない） |
+| CP-7 | GLB の容量の目安 2.6 → 2.8 MB（LOD2 の分） | 自分で決めた予算（Human の決定ではない）。三角形の上限を守るための LOD2 | LOD2 を持たない（上限 35,000 を超える） |
+
+## Escalation
+None
+
+## Autonomy Metrics
+（完了処理で記入）
+- Human Escalation Count: 0
+- Human Decision Count: 0
+- Auto Fix Count:
+- Reviewer Round Count:
+- Test Retry Count:
+- PR Created:
+
+## Status History
+| Date | Target | From → To | By | Note |
+| --- | --- | --- | --- | --- |
+| 2026-12-09 | Task | DRAFT → ANALYZING | Orchestrator | Phase 0 調査 |
+| 2026-12-09 | Task | ANALYZING → APPROVED | Planner (Agent Approval) | Escalation なし |
+| 2026-12-09 | Task | APPROVED → IMPLEMENTING | Orchestrator | |
+| 2026-12-09 | Task | IMPLEMENTING → TESTING | Tester | |

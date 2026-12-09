@@ -115,6 +115,11 @@ src/
                                 (TrapezoidBox/Wedge/Plate/Prism)。three.js標準に
                                 無い「回転体では作れない自由な輪郭」だけを補う
                                 純粋関数。state依存なし(グラフィック刷新、#42系)
+  core/character-rig.js        共通骨格 SF-Humanoid-L1(16本)。骨の休めの位置を BUILD の行から
+                                buildPlayer() と同じ式で出す。Blender の骨格仕様の元(CHARACTER-PIPELINE-001)
+  core/character-costume.js    衣装の登録(職ごとの新メイン GLB / レガシー)と選び方・セーブの整え(純粋関数)
+  render/character-glb.js      GLB の読み込み(GLTFLoader)・複製・骨をレガシーのピボットの差分で動かす
+                                ドライバー・骨に追従する輪郭線/壁越しの殻。three だけに依存
   legacy/
     concat-plugin.js           Viteプラグイン。下記parts/を1つの仮想モジュールへ結合する
     parts/01〜14-*.js           まだ独立モジュール化されていない残り(約15,900行)を
@@ -181,6 +186,8 @@ ESモジュールは `import` した変数への**再代入を許さない**(参
 
 - **音楽/SE**: `src/audio/asset-manifest.js` にBGM/SFXのファイルパスを登録する。全項目が任意で、未登録またはファイル読み込み失敗時は既存の手続き合成/無音へ自動フォールバックするので、ファイル本体を用意する前に安全にエントリだけ足せる。BGMはワールド突入時(`buildWorld()`)に自動再生、SFXは`sfx()`呼び出し時にプリロード済みのバッファがあればそちらを優先する。
 - **テクスチャ画像**: `src/textures/texture-manifest.js` に登録名→画像パスを書き、対応する呼び出し側(`make*Texture()`の`opts`)に`{name: '登録名'}`を足すと、画像が読み込まれ次第そのサーフェスに差し替わる(対応しているのは`makePlankTexture`/`makeMasonryTexture`/`makeCobbleTexture`/`makeWallpaperTexture`/`makeStoneTileTexture`の5つ)。読み込みは非同期なので、画像が届くまでは今まで通り手続き生成された見た目のまま表示される。実写画像を当てる場合、バンプマップ(手続き生成の高さ場)は写真の陰影と噛み合わないため自動的に無効化される。
+
+- **キャラクターの 3D モデル(GLB)**: Blender で造形し `tools/blender/build_character.py` で書き出す(`public/models/characters/<class>/<id>.glb`、マスターの `.blend` は `art/`)。登録は `src/core/character-costume.js` の `MAIN_COSTUMES`。読み込み前・失敗時はレガシー(コードで組む姿)のまま。手順は `docs/CHARACTER_PIPELINE.md` と `tools/blender/README.md`(CHARACTER-PIPELINE-001 / DEC-054)。
 
 ## デプロイ(GitHub Pages)
 

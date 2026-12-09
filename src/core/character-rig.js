@@ -1,0 +1,117 @@
+/* CHARACTER-PIPELINE-001: Blender で作るキャラクターの共通骨格「SF-Humanoid-L1」。
+
+   方針(.ai/decisions/DEC-054-character-pipeline.md):
+     既存のモーション(CLIPS・applyPose・歩行の層・足首・視線のリグ)は、buildPlayer() が組む
+     Group のピボット(legL / kneeL / ankleL / waist / armL / elbowL / headLookPivot / eyePivot …)を
+     毎フレーム回して作られている。骨格を新しく作り直すとこれらを全部作り直すことになるので、
+     **Blender の骨はこのピボットと 1 対 1 で、同じ位置に置く**。ゲームでは各骨がピボットの
+     「休めの姿勢からの差分」をそのまま受け取る(src/render/character-glb.js)。
+     → 旧モデルと新モデルが同じモーション・同じ判定・同じタイミングを共有する。
+
+   座標: three.js のプレイヤーの root(player の Group)基準。+Y 上、+Z 前、+X はキャラクターの右。
+         Blender へは (x, -z, y) で渡す(tools/blender/sfchar/coords.py)。
+
+   ここは純粋関数だけ(three / state に依存しない)。骨の休めの位置は BUILD の行
+   (core/body-proportion.js の makeBodyStandardRow = ゲームの BUILD と一致することを unit テストが確かめる)
+   から、buildPlayer() と同じ式で出す。ゲーム内のピボットと一致することは tests/character-pipeline.spec.js が確かめる。 */
+import { makeBodyStandardRow, BODY_CLASS_KEYS } from './body-proportion.js';
+
+export const RIG_ID = 'SF-Humanoid-L1';
+export const RIG_VERSION = 1;
+
+/* buildPlayer() の定数(06-player-enemy.js)。変えたらここも変える(unit テストがソースと照合する) */
+export const LEGACY_RIG_CONSTANTS = Object.freeze({
+  HIP_JOINT_LIFT: 0.03,    // hipJointY(B) = hipY + 0.03 - hipJointDrop
+  ANKLE_PIVOT_Y: 0.08,     // 足首のピボットの高さ(world)
+  HAND_EXTRA: 0.02,        // HAND_Y = -(foreLen + 0.02)
+  SHOULDER_Y_MUL: 0.90,    // shoulderY = hipY + height * 0.90
+});
+
+/* 骨の一覧(親が先)。legacy = playerMixerParts のキー(null = ピボットを持たない。親の差分に付いて動く)。
+   socket = 武器・装備を付けるための骨(変形には使わない) */
+export const RIG_BONES = Object.freeze([
+  { name: 'root',      parent: null,        legacy: null },
+  { name: 'hipL',      parent: 'root',      legacy: 'legL' },
+  { name: 'kneeL',     parent: 'hipL',      legacy: 'kneeL' },
+  { name: 'ankleL',    parent: 'kneeL',     legacy: 'ankleL' },
+  { name: 'hipR',      parent: 'root',      legacy: 'legR' },
+  { name: 'kneeR',     parent: 'hipR',      legacy: 'kneeR' },
+  { name: 'ankleR',    parent: 'kneeR',     legacy: 'ankleR' },
+  { name: 'waist',     parent: 'root',      legacy: 'waist' },
+  { name: 'shoulderL', parent: 'waist',     legacy: 'armL' },
+  { name: 'elbowL',    parent: 'shoulderL', legacy: 'elbowL' },
+  { name: 'handL',     parent: 'elbowL',    legacy: null, socket: true },
+  { name: 'shoulderR', parent: 'waist',     legacy: 'armR' },
+  { name: 'elbowR',    parent: 'shoulderR', legacy: 'elbowR' },
+  { name: 'handR',     parent: 'elbowR',    legacy: null, socket: true },
+  { name: 'head',      parent: 'waist',     legacy: 'headLookPivot' },
+  { name: 'eyes',      parent: 'head',      legacy: 'eyePivot' },
+]);
+
+export const RIG_BONE_NAMES = Object.freeze(RIG_BONES.map(b => b.name));
+
+/* 変形に使う骨(ソケット以外)。GLB の skin の joints はこの順で全部を含む */
+export const RIG_DEFORM_BONES = Object.freeze(RIG_BONES.filter(b => !b.socket).map(b => b.name));
+
+/* BUILD の行 → 各骨の休めの位置(root 基準、world と同じ向き)。buildPlayer() の式の写し:
+     legL      (−stanceW, hipY + 0.03 − hipJointDrop, 0)   = hipJointY(B)
+     kneeL     股 − thighLen
+     ankleL    y = ANKLE_PIVOT_Y
+     waist     (0, hipY, 0)
+     armL      (−(chest + shoulderOut), hipY + height × 0.90, 0)
+     elbowL    肩 − upperLen
+     hand      肘 − (foreLen + 0.02)
+     head/eyes (0, hipY + height + headGap, 0)        */
+export function rigRestPositions(B){
+  const C = LEGACY_RIG_CONSTANTS;
+  const hipJoint = B.hipY + C.HIP_JOINT_LIFT - (B.hipJointDrop || 0);
+  const knee = hipJoint - B.thighLen;
+  const shX = B.chest + B.shoulderOut;
+  const shY = B.hipY + B.height * C.SHOULDER_Y_MUL;
+  const elY = shY - B.upperLen;
+  const handY = elY - (B.foreLen + C.HAND_EXTRA);
+  const headY = B.hipY + B.height + B.headGap;
+  const P = {
+    root: [0, 0, 0],
+    hipL: [-B.stanceW, hipJoint, 0], kneeL: [-B.stanceW, knee, 0], ankleL: [-B.stanceW, C.ANKLE_PIVOT_Y, 0],
+    hipR: [B.stanceW, hipJoint, 0],  kneeR: [B.stanceW, knee, 0],  ankleR: [B.stanceW, C.ANKLE_PIVOT_Y, 0],
+    waist: [0, B.hipY, 0],
+    shoulderL: [-shX, shY, 0], elbowL: [-shX, elY, 0], handL: [-shX, handY, 0],
+    shoulderR: [shX, shY, 0],  elbowR: [shX, elY, 0],  handR: [shX, handY, 0],
+    head: [0, headY, 0], eyes: [0, headY, 0],
+  };
+  return P;
+}
+
+/* 親の骨からの相対位置(legacy のピボットの position と同じ値になる) */
+export function rigLocalOffsets(B){
+  const P = rigRestPositions(B);
+  const out = {};
+  for(const b of RIG_BONES){
+    const p = P[b.name], q = b.parent ? P[b.parent] : [0, 0, 0];
+    out[b.name] = [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
+  }
+  return out;
+}
+
+/* Blender の制作用の骨格仕様(tools/blender が読む JSON)。体の寸法の目安(頭・胴・手足の太さ)も渡す ――
+   衣装を体の寸法から作るため(体格の違う職へ横展開するときに式のまま使える) */
+export function rigSpecFor(classKey){
+  if(!BODY_CLASS_KEYS.includes(classKey)) throw new Error(`rigSpecFor: unknown class ${classKey}`);
+  const B = makeBodyStandardRow(classKey);
+  const P = rigRestPositions(B);
+  return {
+    rig: RIG_ID, version: RIG_VERSION, classKey,
+    axes: 'three: +Y up, +Z forward, +X character right',
+    bones: RIG_BONES.map(b => ({ name: b.name, parent: b.parent, legacy: b.legacy, socket: !!b.socket, head: P[b.name] })),
+    build: B,
+  };
+}
+
+/* GLB の skin の joints 名の検査(unit テスト・ゲームの読み込みで使う)。足りない骨・余分な骨を返す */
+export function checkRigJoints(jointNames){
+  const have = new Set(jointNames);
+  const missing = RIG_DEFORM_BONES.filter(n => !have.has(n));
+  const extra = jointNames.filter(n => !RIG_BONE_NAMES.includes(n));
+  return { ok: missing.length === 0 && extra.length === 0, missing, extra };
+}
