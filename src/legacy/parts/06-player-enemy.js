@@ -2368,7 +2368,7 @@
     }
 
     /* CAMERA-VISUAL-REBUILD-001: 後ろ姿だけで職が分かるよう、背中に沿う帯を 1〜3 本足す(buildBackRibbon)。
-       5 頭身・配色の役割(革帯 = belt、頭巾 = hat、金具 = trim)・既存の意匠はそのまま。影の旅人は対象外。
+       5 頭身・配色の役割(革帯 = boot(深い革の色。belt は職によって金具の色)、頭巾 = hat、金具 = trim)・既存の意匠はそのまま。影の旅人は対象外。
        上位職は基礎職の帯を引き継ぐ(マントの下に隠れるだけで、貫通しない: 帯は背中の面に沿う) */
     if(classDef.charKey !== 'wanderer'){
       const R = bodyR, Y = (k)=> HIP_Y + bodyH * k;
@@ -2377,15 +2377,15 @@
       const back = [];
       if(classDef.key === 'warrior'){
         // 右肩から左腰へ斜めに掛けた革帯と、左腰の小物入れ(旅の剣士)
-        back.push(buildBackRibbon(group, tg, [[R*0.62, Y(0.93), R*0.20], [R*0.25, Y(0.66), R*0.21], [-R*0.15, Y(0.38), R*0.21], [-R*0.62, Y(0.10), R*0.20]], 0.014, beltMat, fz));
-        back.push(buildBackRibbon(group, tg, [[-R*0.62, Y(0.13), R*0.34], [-R*0.62, Y(-0.02), R*0.34]], 0.05, beltMat, fz));
+        back.push(buildBackRibbon(group, tg, [[R*0.62, Y(0.93), R*0.20], [R*0.25, Y(0.66), R*0.21], [-R*0.15, Y(0.38), R*0.21], [-R*0.62, Y(0.10), R*0.20]], 0.014, bootMat, fz));
+        back.push(buildBackRibbon(group, tg, [[-R*0.62, Y(0.13), R*0.34], [-R*0.62, Y(-0.02), R*0.34]], 0.05, bootMat, fz));
       } else if(classDef.key === 'archer'){
         // 矢筒の帯: 左肩の矢筒から右腰へ
-        back.push(buildBackRibbon(group, tg, [[-R*0.55, Y(0.90), R*0.18], [-R*0.10, Y(0.60), R*0.19], [R*0.35, Y(0.32), R*0.19], [R*0.66, Y(0.10), R*0.18]], 0.012, beltMat, fz));
+        back.push(buildBackRibbon(group, tg, [[-R*0.55, Y(0.90), R*0.18], [-R*0.10, Y(0.60), R*0.19], [R*0.35, Y(0.32), R*0.19], [R*0.66, Y(0.10), R*0.18]], 0.012, bootMat, fz));
       } else if(classDef.key === 'rogue'){
         // 背中で交差する革の吊り帯(短剣の吊り具)と、交点の金具
-        back.push(buildBackRibbon(group, tg, [[R*0.60, Y(0.92), R*0.16], [0, Y(0.52), R*0.17], [-R*0.58, Y(0.12), R*0.16]], 0.012, beltMat, fz));
-        back.push(buildBackRibbon(group, tg, [[-R*0.60, Y(0.92), R*0.16], [0, Y(0.52), R*0.17], [R*0.58, Y(0.12), R*0.16]], 0.016, beltMat, fz));
+        back.push(buildBackRibbon(group, tg, [[R*0.60, Y(0.92), R*0.16], [0, Y(0.52), R*0.17], [-R*0.58, Y(0.12), R*0.16]], 0.012, bootMat, fz));
+        back.push(buildBackRibbon(group, tg, [[-R*0.60, Y(0.92), R*0.16], [0, Y(0.52), R*0.17], [R*0.58, Y(0.12), R*0.16]], 0.016, bootMat, fz));
         back.push(buildBackRibbon(group, tg, [[0, Y(0.57), R*0.22], [0, Y(0.47), R*0.22]], 0.026, trimMat, fz));
       } else if(classDef.key === 'mage'){
         // 背中に下ろした頭巾(肩の線から肩甲骨の下まで、先へ細く)と、腰の飾り紐の垂れ
