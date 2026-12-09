@@ -252,7 +252,11 @@ import {
 import {
   worldCameraMode, overviewZoneAt, stepWeight, easeWeight, cameraRigAt,
   cameraRayFraction, collidedDistance, stepCollideDistance, liftAboveGround, collideRise, followFarPlane,
+  FOLLOW_CAMERA, chooseSwing, stepSwing, seeThroughDistance, lateralClearance, stepCrampState, stepSeeAmount, clampBelowCeiling, SEE_RISE, seeNearDistance, clearOfWalls,
 } from '../core/explore-camera.js';
+/* CAMERA-VISUAL-REBUILD-001: 洋館の壁の部品(見た目だけ)と、背面カメラの前の壁を透かすシェーダの差し込み */
+import { manorRoomPieces, manorRoomHeight, manorCeilingAt } from '../core/manor-architecture.js';
+import { createSeeThroughUniforms, attachSeeThrough, setSeeThrough } from '../render/see-through.js';
 import {
   stepVisibility, minimapVisible, threatHighlight, bearingLabel,
   SIGHT_RANGE, THREAT_SENSE_RANGE,

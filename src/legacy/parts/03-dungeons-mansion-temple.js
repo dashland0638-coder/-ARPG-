@@ -3610,20 +3610,63 @@
   }
 
   // 表から壁を起こす。神殿の buildWalls と同じ考え方(gap の区間だけ抜く)
-  function buildMansionWalls(r, mat){
+  /* CAMERA-VISUAL-REBUILD-001: 当たり判定は従来どおり厚み 0.7m の帯を walls へ積む(歩ける範囲は不変)。
+     見た目は建築の部品(石の基礎・腰板・壁紙・回り縁・付け柱・開口の上枠)に分け、部屋ごとの高さで立てる
+     (core/manor-architecture.js)。部品は静的バッチ(区画ごと)に溶けるので、描く回数は材質の数だけ増える。
+     parent を渡すと(異常空間)、その Group の中にバッチして入れる */
+  function buildMansionWalls(r, mat, parent){
     function run(fixed, lo, hi, gap, vertical){
       if(gap === 'full') return;
       const parts = gap ? [[lo,gap[0]],[gap[1],hi]] : [[lo,hi]];
       parts.forEach(([a,b])=>{
         if(b-a <= 0.01) return;
-        if(vertical) addWallBox(fixed, (a+b)/2, 0.7, b-a, mat);
-        else         addWallBox((a+b)/2, fixed, b-a, 0.7, mat);
+        const cx = vertical ? fixed : (a+b)/2, cz = vertical ? (a+b)/2 : fixed;
+        const sx = vertical ? 0.7 : b-a, sz = vertical ? b-a : 0.7;
+        const w = {minX:cx-sx/2, maxX:cx+sx/2, minZ:cz-sz/2, maxZ:cz+sz/2};
+        walls.push(w);
+        if(parent && parent.userData.manorWalls) parent.userData.manorWalls.push(w);
       });
     }
     run(r.z1, r.x0, r.x1, r.gaps.N, false);
     run(r.z0, r.x0, r.x1, r.gaps.S, false);
     run(r.x0, r.z0, r.z1, r.gaps.W, true);
     run(r.x1, r.z0, r.z1, r.gaps.E, true);
+    const M = manorArchMats(mat);
+    const own = parent && !batching;
+    if(own) beginStaticBatch();
+    const before = own ? new Set(scene.children) : null;
+    manorRoomPieces(r).forEach(p=> addStaticBox(p.cx, p.cy, p.cz, p.sx, p.sy, p.sz, M[p.kind], false));
+    manorCeiling(r, M);
+    if(own){
+      endStaticBatch();
+      scene.children.filter(o=> !before.has(o)).forEach(o=>{ scene.remove(o); parent.add(o); });
+    }
+  }
+  /* 透過(render/see-through.js)の uniform。洋館の壁・天井の材質が共有する。13-update-loop.js が毎フレーム書く */
+  const manorSeeUniforms = createSeeThroughUniforms();
+  /* 壁紙の材質 mat に合わせた部品の材質(壁紙ごとに 1 組を作って使い回す) */
+  function manorArchMats(mat){
+    if(mat.userData.manorArch) return mat.userData.manorArch;
+    const stone = new THREE.MeshStandardMaterial({map:makeMasonryTexture('#4a4450', '#1e1a22', 3, 2, 1, 1), roughness:0.92});
+    const wood  = new THREE.MeshStandardMaterial({map:makePlankTexture('#3a2818', 3, 1, 1), roughness:0.82});
+    const trim  = new THREE.MeshStandardMaterial({color:0x2a1d16, roughness:0.7});
+    const ceil  = new THREE.MeshStandardMaterial({map:makePlankTexture('#2a2026', 8, 3, 3), roughness:0.95});
+    [mat, stone, wood, trim, ceil].forEach(m=> attachSeeThrough(m, manorSeeUniforms));
+    const M = {body:mat, header:mat, plinth:stone, pilaster:stone, base:stone, wainscot:wood, rail:trim, cornice:trim, head:trim, ceil};
+    mat.userData.manorArch = M;
+    return M;
+  }
+  /* 天井。下を向いた片面の板なので、上(見下ろし・戦闘・俯瞰のカメラ)からは描かれず、背面カメラからだけ見える。
+     影は落とさない(屋内の床を月明かりから隠さない) */
+  function manorCeiling(r, M){
+    const h = manorRoomHeight(r);
+    const c = new THREE.Mesh(new THREE.PlaneGeometry(r.x1 - r.x0, r.z1 - r.z0), M.ceil);
+    c.rotation.x = Math.PI/2;
+    c.position.set((r.x0 + r.x1)/2, h, (r.z0 + r.z1)/2);
+    c.castShadow = false; c.receiveShadow = false;
+    c.userData.manorCeiling = true;
+    scene.add(c);
+    return c;
   }
 
   /* 床を1枚張る。surface は足元の材質(足音)。床そのものと同じ1行で
@@ -4792,14 +4835,6 @@
   // 分離後に剣士が出る場所。xFoyer の南寄り
   const MANOR_ANOMALY_ENTRY = new THREE.Vector3(135, 0, -9);
 
-  /* walls へ積みつつ、あとで抜けるように控える。addWallBox は walls の
-     末尾へ足すので、呼ぶ直前と直後の差分がそのまま「この壁」になる */
-  function anomalyWall(cx, cz, sx, sz, mat){
-    const before = walls.length;
-    addWallBox(cx, cz, sx, sz, mat);
-    for(let i=before;i<walls.length;i++) manorAnomalyWalls.push(walls[i]);
-  }
-
   function buildMansionAnomaly(){
     manorAnomalyGroup = new THREE.Group();
     manorAnomalyWalls = [];
@@ -4829,20 +4864,9 @@
       floor.position.set((r.x0+r.x1)/2, 0.08, (r.z0+r.z1)/2);
       floor.receiveShadow = true;
       manorAnomalyGroup.add(floor);
-      // 壁は anomalyWall 経由で積む(buildMansionWalls と同じ gap の切り方)
-      const run = (fixed, lo, hi, gap, vertical)=>{
-        if(gap === 'full') return;
-        const parts = gap ? [[lo,gap[0]],[gap[1],hi]] : [[lo,hi]];
-        parts.forEach(([a,b])=>{
-          if(b-a <= 0.01) return;
-          if(vertical) anomalyWall(fixed, (a+b)/2, 0.7, b-a, wallMat);
-          else         anomalyWall((a+b)/2, fixed, b-a, 0.7, wallMat);
-        });
-      };
-      run(r.z1, r.x0, r.x1, r.gaps.N, false);
-      run(r.z0, r.x0, r.x1, r.gaps.S, false);
-      run(r.x0, r.z0, r.z1, r.gaps.W, true);
-      run(r.x1, r.z0, r.z1, r.gaps.E, true);
+      // 壁は buildMansionWalls で積み、当たり判定は manorAnomalyWalls に控える(正常化で抜く)。見た目は前半の部屋と同じ部品
+      manorAnomalyGroup.userData.manorWalls = manorAnomalyWalls;
+      buildMansionWalls(r, wallMat, manorAnomalyGroup);
     });
 
     /* 同一性を示すものと、異常を示すものを**同時に**置く(実機レビュー 6)。

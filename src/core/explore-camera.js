@@ -213,3 +213,155 @@ export function followFarPlane(followW, fogDensity){
   if(!(followW > 0.5) || !(fogDensity > 0)) return CAMERA_FAR_DEFAULT;
   return Math.max(FOG_CULL_MIN, Math.min(CAMERA_FAR_DEFAULT, FOG_CULL_K / fogDensity));
 }
+
+/* =========================================================
+   CAMERA-VISUAL-REBUILD-001: 壁際で寄りすぎない追従カメラ
+
+   従来は「注視点 → カメラ」の線分が壁に当たると、その手前まで距離を詰めて上げるだけだった(壁際では
+   キャラの頭の真上 0.8m まで寄り、周りが見えなかった)。次の順で視界を確保する。
+     1. 横へ回り込む(swing): 向き(camYaw)は変えず、描くときだけカメラを左右へ最大 SWING_MAX 回す。
+        移動の向きは camYaw のままなので操作は変わらない。開けている側の角度を選ぶ
+     2. 透過(see-through)できる世界では、詰める距離に下限(SEE_MIN_DIST)を置き、間に入った壁を
+        「カメラと注視点を結ぶ円錐の中だけ」ディザで抜く(render の seeThrough シェーダ)
+     3. それでも背後に空間が無い状態が続く(狭い通路・角)なら、従来の見下ろしへ滑らかに切り替える
+        (stepCrampState。入るのと戻るのに別の閾値と継続時間 ―― 往復しない)
+   ========================================================= */
+
+/* 回り込みの候補角(rad)。0 を最優先し、小さい角から試す。最大 約 24°(移動の向きとの差が気にならない幅) */
+export const SWING_MAX = 0.42;
+export const SWING_STEPS = Object.freeze([0, 0.21, -0.21, 0.42, -0.42]);
+/* 回り込みの追従の速さ(1/秒)。ゆっくり回す(画が揺れない) */
+export const SWING_RATE = 2.4;
+/* 透過できる世界で、壁があっても詰めない最短の水平距離(キャラの全身と足元の周りが入る距離) */
+export const SEE_MIN_DIST = 4.5;
+/* 透過できる世界の、壁で詰めたときの持ち上げ(天井より上へ出ない。従来の COLLIDE_RISE の 3 割) */
+export const SEE_RISE = 0.7;
+
+/* 角度 a の候補で、線分が壁まで届く割合。cameraRayFraction を角度ごとに呼ぶだけ */
+function fractionAt(px, pz, yaw, dist, walls, y){
+  return cameraRayFraction(px, pz, px + Math.sin(yaw) * dist, pz + Math.cos(yaw) * dist, walls, undefined, y);
+}
+
+/* 回り込む角度を選ぶ。今の角度 current に近く、壁まで届く割合の高い候補を選ぶ。
+   返り値 {swing, fraction}: fraction は選んだ角度での割合(0..1)。out を渡すと割り当てない */
+export function chooseSwing(px, pz, yaw, dist, walls, y, current, out){
+  const r = out || {swing: 0, fraction: 1};
+  const cur = current || 0;
+  let best = -Infinity, bestA = 0, bestF = 0;
+  for(let i = 0; i < SWING_STEPS.length; i++){
+    const a = SWING_STEPS[i];
+    const f = fractionAt(px, pz, yaw + a, dist, walls, y);
+    /* 届く割合を最優先し、同じくらいなら 0 に近い角・今の角に近い角(揺れない) */
+    const score = f - Math.abs(a) * 0.12 - Math.abs(a - cur) * 0.08;
+    if(score > best){ best = score; bestA = a; bestF = f; }
+  }
+  /* どの角度も十分に届くなら回さない(開けた所で勝手に回らない) */
+  const f0 = fractionAt(px, pz, yaw, dist, walls, y);
+  if(f0 >= 0.97){ bestA = 0; bestF = f0; }
+  r.swing = bestA; r.fraction = bestF;
+  return r;
+}
+
+export function stepSwing(current, target, dt){
+  const c = current || 0;
+  if(!(dt > 0)) return c;
+  return c + (target - c) * (1 - Math.exp(-SWING_RATE * dt));
+}
+
+/* 透過できる世界で許す距離。壁の手前で詰めるが、SEE_MIN_DIST より近くへは寄らない(壁は透過で抜く) */
+export function seeThroughDistance(dist, fraction){
+  return Math.max(Math.min(dist, SEE_MIN_DIST), collidedDistance(dist, fraction));
+}
+
+/* キャラの左右の空き(通路の幅)。注視点から向きに直角な左右へ probe m の線を出し、壁までの距離の和 */
+export const WIDTH_PROBE = 3.0;
+export function lateralClearance(px, pz, yaw, walls, y, probe = WIDTH_PROBE){
+  const l = cameraRayFraction(px, pz, px + Math.cos(yaw) * probe, pz - Math.sin(yaw) * probe, walls, 0, y);
+  const r = cameraRayFraction(px, pz, px - Math.cos(yaw) * probe, pz + Math.sin(yaw) * probe, walls, 0, y);
+  return (l + r) * probe;
+}
+
+/* 背面カメラ → 見下ろしの自動切り替え(狭い・背後が無い)。
+     clear: 回り込んだ後でも、壁まで届く割合(0..1)
+     width: 左右の空き(m)
+   入る: clear < CRAMP_ENTER か width < CRAMP_WIDTH が CRAMP_ENTER_TIME 続いた
+   戻る: clear > CRAMP_EXIT かつ width > CRAMP_WIDTH_EXIT が CRAMP_EXIT_TIME 続いた
+   閾値の差(ヒステリシス)と継続時間で、柱の脇を一瞬通るだけでは切り替わらない。
+   s = {cramped, t}。新しいオブジェクトを返さず s を書き換えて返す(毎フレーム呼ぶため) */
+export const CRAMP_ENTER = 0.4;
+export const CRAMP_EXIT = 0.72;
+export const CRAMP_WIDTH = 2.4;
+export const CRAMP_WIDTH_EXIT = 3.2;
+export const CRAMP_ENTER_TIME = 0.6;
+export const CRAMP_EXIT_TIME = 1.2;
+export function stepCrampState(s, clear, width, dt){
+  const st = s || {cramped: false, t: 0};
+  const d = dt > 0 ? dt : 0;
+  if(!st.cramped){
+    const tight = clear < CRAMP_ENTER || width < CRAMP_WIDTH;
+    st.t = tight ? st.t + d : 0;
+    if(st.t >= CRAMP_ENTER_TIME){ st.cramped = true; st.t = 0; }
+  } else {
+    const open = clear > CRAMP_EXIT && width > CRAMP_WIDTH_EXIT;
+    st.t = open ? st.t + d : 0;
+    if(st.t >= CRAMP_EXIT_TIME){ st.cramped = false; st.t = 0; }
+  }
+  return st;
+}
+
+/* 透過の強さ(0..1)の追従。入るのは速く(0.25 秒)、戻るのはゆっくり(0.5 秒)―― 急に壁が戻って見えない */
+export const SEE_IN_TIME = 0.25;
+export const SEE_OUT_TIME = 0.5;
+export function stepSeeAmount(current, want, dt){
+  return stepWeight(current, want, dt, SEE_IN_TIME, SEE_OUT_TIME);
+}
+
+/* 室内の天井より下にカメラを留める(天井の板は下からしか見えない片面。上へ出ると消えてしまう) */
+export const CEILING_MARGIN = 0.35;
+export function clampBelowCeiling(camY, ceilingY, margin = CEILING_MARGIN){
+  if(ceilingY === null || ceilingY === undefined || !isFinite(ceilingY)) return camY;
+  return Math.min(camY, ceilingY - margin);
+}
+
+/* カメラ(cx,cy,cz)が壁の向こうにいる時、カメラから注視点の側の壁の面までの距離(注視点への線に沿った 3D の長さ)。
+   透過のシェーダ(render/see-through.js の stNear)がその手前を全部抜く。壁が間に無ければ 0 */
+export function seeNearDistance(px, py, pz, cx, cy, cz, walls, y){
+  const f = cameraRayFraction(px, pz, cx, cz, walls, undefined, y);
+  if(!(f < 1)) return 0;
+  const h = Math.hypot(cx - px, cz - pz);
+  if(!(h > 0)) return 0;
+  return (1 - f) * Math.hypot(h, cy - py);
+}
+
+function wallCountsForCamera(w, y){
+  if(!w || w.noCamera) return false;
+  if(w.y0 !== undefined && y !== undefined && !(y >= w.y0 - 0.5 && y < w.y1)) return false;
+  if(w.maxX - w.minX <= CAMERA_THIN && w.maxZ - w.minZ <= CAMERA_THIN) return false;
+  return true;
+}
+
+/* 壁の箱の中にカメラを置かない(めり込まない)。向き yaw・距離 d の点が箱(半径 radius で膨らませた)の中なら、
+   箱の向こう側へ抜ける(0.9m 以内)か、手前へ戻す。注視点を含む箱は数えない(足場の境界)。割り当てなし */
+export function clearOfWalls(px, pz, yaw, d, walls, y, radius = CAMERA_RADIUS){
+  if(!walls || !(d > 0)) return d;
+  const sx = Math.sin(yaw), sz = Math.cos(yaw);
+  for(let iter = 0; iter < 4; iter++){
+    const cx = px + sx * d, cz = pz + sz * d;
+    let hit = null;
+    for(let i = 0; i < walls.length; i++){
+      const w = walls[i];
+      if(!wallCountsForCamera(w, y)) continue;
+      const minX = w.minX - radius, maxX = w.maxX + radius, minZ = w.minZ - radius, maxZ = w.maxZ + radius;
+      if(px >= minX && px <= maxX && pz >= minZ && pz <= maxZ) continue;
+      if(cx > minX && cx < maxX && cz > minZ && cz < maxZ){ hit = w; break; }
+    }
+    if(!hit) return d;
+    let t0 = -Infinity, t1 = Infinity;
+    const minX = hit.minX - radius, maxX = hit.maxX + radius, minZ = hit.minZ - radius, maxZ = hit.maxZ + radius;
+    if(Math.abs(sx) > 1e-9){ let a = (minX - px) / sx, b = (maxX - px) / sx; if(a > b){ const s = a; a = b; b = s; } t0 = Math.max(t0, a); t1 = Math.min(t1, b); }
+    if(Math.abs(sz) > 1e-9){ let a = (minZ - pz) / sz, b = (maxZ - pz) / sz; if(a > b){ const s = a; a = b; b = s; } t0 = Math.max(t0, a); t1 = Math.min(t1, b); }
+    const out = t1 + 0.05, back = t0 - 0.05;
+    d = (out - d <= 0.9) ? out : Math.max(Math.min(d, CAMERA_MIN_DIST), back);
+  }
+  return d;
+}

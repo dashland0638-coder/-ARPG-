@@ -3,7 +3,8 @@
  *   1. 森の洋館の森: 探索は背後の追従(低い・近い)。分かれ道では特殊俯瞰へ滑らかに移り、抜ければ追従へ戻る
  *   2. 戦闘に入ると既存の俯瞰戦闘カメラ(距離 6・高さ 8)と同じ画。終われば探索へ戻る
  *   3. 切り替えの間、カメラが 1 フレームで大きく跳ばない(瞬間移動に見えない)
- *   4. 追従カメラは壁に埋まらない(洋館の部屋の壁際でカメラが壁の内側に留まる)
+ *   4. 追従カメラは壁に埋まらない。洋館の部屋の壁際では寄りすぎず(CAMERA-VISUAL-REBUILD-001: 壁の向こうへ下がり、
+ *      間の壁を透かす。DEC-054)、カメラが壁の箱の中に入らない
  *   5. 設定「探索カメラ: 見下ろし」で従来の見下ろし(距離 7・高さ 8.6)。設定に残る
  *   6. 酒場は従来の見下ろしのまま
  */
@@ -29,8 +30,10 @@ const PROBE = `
     jumpMax(ms){ return new Promise(res=>{ let max = 0, last = camera.position.clone(); const t0 = performance.now();
       const f = ()=>{ const d = camera.position.distanceTo(last); if(d > max) max = d; last.copy(camera.position);
         if(performance.now() - t0 < ms) requestAnimationFrame(f); else res(max); }; requestAnimationFrame(f); }); },
-    insideRoom(){ const r = mansionRoomAt(state.pos.x, state.pos.z); if(!r) return null;
-      return camera.position.x >= r.x0 - 0.05 && camera.position.x <= r.x1 + 0.05 && camera.position.z >= r.z0 - 0.05 && camera.position.z <= r.z1 + 0.05; },
+    /* カメラが壁の箱(当たり判定)の中にいるか(めり込み) */
+    inWall(){ const x = camera.position.x, z = camera.position.z;
+      return walls.some(w => !w.noCamera && x > w.minX && x < w.maxX && z > w.minZ && z < w.maxZ); },
+    see(){ return { amount: manorSeeUniforms.stAmount.value, near: manorSeeUniforms.stNear.value }; },
     saved(){ try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}').camFollowOn; } catch(e){ return 'err'; } },
   };
 })();
@@ -109,7 +112,7 @@ test.describe('第一章のカメラ(CHAPTER1-EXPERIENCE-REBUILD-001)', () => {
     expect(errors).toEqual([]);
   });
 
-  test('洋館の中: 追従カメラは部屋の壁の内側に留まる(壁に埋まらない)', async ({ page }) => {
+  test('洋館の中: 追従カメラは壁際で寄りすぎず、壁に埋まらない。間の壁は透かす', async ({ page }) => {
     test.setTimeout(150_000);
     const errors = watchErrors(page);
     await enterScenario(page, 'mansion');
@@ -120,9 +123,14 @@ test.describe('第一章のカメラ(CHAPTER1-EXPERIENCE-REBUILD-001)', () => {
       await page.evaluate(() => { window.__cc.calm(); window.__cc.stance(0); });
       await waitCam(page, 'c.blend < 0.02 && c.fw > 0.99');
       await page.waitForTimeout(1500);
-      expect(await page.evaluate(() => window.__cc.insideRoom())).toBe(true);
+      // 従来は部屋の内側に留めて 0.8m まで寄った。今は壁の向こうへ下がり(4.4m 以上)、間の壁を透かす(DEC-054)
+      expect(await page.evaluate(() => window.__cc.inWall())).toBe(false);
       const c = await page.evaluate(() => window.__cc.cam());
-      expect(c.dist).toBeLessThan(5.4);
+      expect(c.dist).toBeLessThanOrEqual(5.4);
+      expect(c.dist).toBeGreaterThan(4.4);
+      const see = await page.evaluate(() => window.__cc.see());
+      expect(see.amount).toBeGreaterThan(0.99);
+      expect(see.near).toBeGreaterThan(0);   // カメラは壁の向こう: 手前の壁を全部抜いている
     }
     expect(errors).toEqual([]);
   });

@@ -161,6 +161,8 @@
       mansionZone('lord',     cellBatch(buildMansionLordsRoom));
       initRoomCells('mansion', MANSION_ROOMS, scene.children.filter(o=> !beforeManor.has(o)));
       initMansionLamps();
+      /* 背面カメラとキャラの間に入った扉も、壁と同じく透かす(CAMERA-VISUAL-REBUILD-001。閉じた扉が画面を塞いでいた) */
+      doors.forEach(d=> d.group.traverse(o=>{ if(o.isMesh && o.material) attachSeeThrough(o.material, manorSeeUniforms); }));
     } },
     /* 第一章の本編は「帰れない」船(GHOSTSHIP-REBUILD-002、14-dungeon-ghostship.js)。
        テストモードの旧成長・周回は既存の船のまま */
