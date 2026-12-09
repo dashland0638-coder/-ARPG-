@@ -753,11 +753,11 @@ def build_pants(k):
                 (kn + 0.10, 0.206, 0.098, 0.198, 0.188, 0.014),
                 (kn - 0.02, 0.212, 0.098, 0.204, 0.190, 0.018),    # knee volume
                 (kn - 0.14, 0.202, 0.096, 0.192, 0.182, 0.012),
-                (0.37, 0.180, 0.094, 0.172, 0.166, 0.006),
-                (0.31, 0.166, 0.092, 0.160, 0.156, 0.004))
+                (0.43, 0.182, 0.094, 0.174, 0.168, 0.006),
+                (0.37, 0.168, 0.092, 0.162, 0.158, 0.004))
         rr = []
         for y, ro, ri, zf, zb, cz in prof:
-            fold = smoothstep(kn + 0.02, kn - 0.20, y) * (1 - smoothstep(0.42, 0.33, y))
+            fold = smoothstep(kn + 0.02, kn - 0.20, y) * (1 - smoothstep(0.48, 0.39, y))
             ring = side_ring(y, hx, sx, ro, ri, zf, zb, n=14, cz=cz)
             # break folds where the fabric stacks below the knee
             ring = [(px, py + 0.010 * fold * math.sin(4 * TAU * i / 14 + sx), pz) for i, (px, py, pz) in enumerate(ring)]
@@ -767,7 +767,7 @@ def build_pants(k):
         M.apply_modifiers(leg)
         k.add(leg, 'pants', W.leg(), 1.0)
         # turned-up hem (cuff)
-        cr = [side_ring(y, hx, sx, ro, ri, zf, zb, n=14) for y, ro, ri, zf, zb in ((0.300, 0.172, 0.098, 0.166, 0.162), (0.345, 0.176, 0.100, 0.170, 0.166))]
+        cr = [side_ring(y, hx, sx, ro, ri, zf, zb, n=14) for y, ro, ri, zf, zb in ((0.360, 0.174, 0.098, 0.168, 0.164), (0.405, 0.178, 0.100, 0.172, 0.168))]
         cuff = M.loft('PantCuff' + side, cr, True, False, False, None, None, k.col)
         M.solidify(cuff, 0.010, 1.0)
         M.bevel(cuff, 0.003, 1)
@@ -802,9 +802,9 @@ def build_pants(k):
         sn = M.tube('CargoSnap' + side, [(hx + sx * 0.244, cy + 0.06, 0.0), (hx + sx * 0.256, cy + 0.06, 0.0)], lambda t: (0.009, 0.009), n=6, up=(0, 1, 0))
         k.add(sn, 'brass', W.leg(False), 1.0)
         # hem drawcord toggle on the outer side
-        tg = M.tube('HemToggle' + side, [(hx + sx * 0.178, 0.33, 0.02), (hx + sx * 0.186, 0.27, 0.03)], lambda t: (0.004, 0.004), n=5)
+        tg = M.tube('HemToggle' + side, [(hx + sx * 0.180, 0.39, 0.02), (hx + sx * 0.188, 0.33, 0.03)], lambda t: (0.004, 0.004), n=5)
         k.add(tg, 'greige', W.leg(False), 1.0)
-        tb = M.tube('HemStopper' + side, [(hx + sx * 0.186, 0.285, 0.03), (hx + sx * 0.188, 0.258, 0.03)], lambda t: (0.010, 0.010), n=6)
+        tb = M.tube('HemStopper' + side, [(hx + sx * 0.188, 0.345, 0.03), (hx + sx * 0.190, 0.318, 0.03)], lambda t: (0.010, 0.010), n=6)
         k.add(tb, 'gunmetal', W.leg(False), 1.0)
 
 
@@ -913,7 +913,7 @@ def build_legs_gear(k):
     """greige rib socks: the ankle shows between the cropped hem and the boot"""
     for side, sx in (('L', -1), ('R', 1)):
         hx = k.P['hip' + side][0]
-        sr = [M.hring(y, r, r, 12, cx=hx, cz=cz) for y, r, cz in ((0.36, 0.080, 0.0), (0.30, 0.074, -0.004), (0.24, 0.072, -0.004), (0.20, 0.074, -0.002))]
+        sr = [M.hring(y, r, r, 12, cx=hx, cz=cz) for y, r, cz in ((0.42, 0.082, 0.0), (0.34, 0.076, -0.004), (0.26, 0.073, -0.004), (0.20, 0.074, -0.002))]
         sock = M.loft('Sock' + side, sr, True, False, False, None, None, k.col)
         k.add(sock, 'greige', W.shin_to_foot((0.10, 0.20)), 1.0)
 
@@ -1105,6 +1105,6 @@ META = {
     'out_blend': 'art/characters/warrior/warrior_main.blend',
     'atlas': 1024,
     'weapon_node': 'weapon_greatsword',
-    'lod1_ratio': 0.35,
+    'lod1_ratio': 0.34,
     'eye': {'iris_top': 0x1c262e, 'iris_mid': 0x3c5160, 'iris_low': 0x8fa3ad, 'rim': 0x0f1418}, 'lod2_ratio': 0.12,
 }
