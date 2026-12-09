@@ -234,6 +234,40 @@ HEAD_STACK_E = [   # name, op, primitive, args, blend k, mirrored
  ('eyeball','add','ellipsoid',((.098,-.048,.108),(.066,.058,.090)),.004,True),
 ]
 
+HEAD_STACK_F = [   # Round 3: skull vertex over the ear, cheek mass on the cheekbone / apple, lips on the face curve, chin blended   # name, op, primitive, args, blend k, mirrored
+
+ # base: a rounder, lower skull with a fuller back (not an egg)
+ ('cranium','add','ellipsoid',((0,.040,-.040),(.186,.192,.192)),0,False),
+ ('crown_back','add','ellipsoid',((0,.040,-.090),(.150,.130,.120)),.05,False),
+ ('parietal','cut','plane',((1,0,0),.182),.05,True),
+ ('occiput','cut','plane',((0,0,-1),.186),.05,False),
+ # face plane, angled in profile: forehead forward, brow ridge, deep nasion
+ ('forehead','add','ellipsoid',((0,.050,.072),(.150,.120,.140)),.05,False),
+ ('face_mask','add','ellipsoid',((0,-.075,.040),(.168,.165,.168)),.06,False),
+ ('brow_ridge','add','ellipsoid',((0,.012,.150),(.150,.032,.074)),.035,False),
+ ('cheekbone','add','ellipsoid',((.128,-.068,.110),(.050,.036,.068)),.04,True),
+ ('cheek_apple','add','ellipsoid',((.082,-.090,.164),(.054,.040,.052)),.04,True),
+ ('cheek','add','ellipsoid',((.092,-.100,.102),(.058,.044,.068)),.06,True),
+ ('muzzle','add','ellipsoid',((0,-.150,.128),(.068,.052,.072)),.05,False),
+ # curved jaw: front outline (U, fuller at the cheek) + under-jaw curve in profile
+ ('jaw_outline','cut','contour',((0,1),(0,-.070),(.170,.176),2.15,-.060),.03,False),
+ ('under_jaw','cut','contour',((2,1),(.070,.000),(.220,.245),2.2,-.040,-.040),.03,False),
+ ('chin','add','ellipsoid',((0,-.212,.166),(.058,.032,.040)),.06,False),
+ ('mentolabial','sub','ellipsoid',((0,-.190,.218),(.030,.008,.010)),.012,False),
+ ('nasion','sub','ellipsoid',((0,-.026,.226),(.024,.018,.016)),.014,False),
+ ('nose_bridge','add','cone',((0,-.042,.204),(0,-.088,.232),.006,.011),.016,False),
+ ('nose_tip','add','ellipsoid',((0,-.094,.234),(.020,.017,.019)),.012,False),
+ ('nose_wing','add','ellipsoid',((.019,-.104,.220),(.012,.010,.011)),.010,True),
+ ('nostril','sub','ellipsoid',((.010,-.110,.228),(.005,.003,.005)),.004,True),
+ ('under_nose','sub','ellipsoid',((0,-.120,.226),(.012,.005,.006)),.008,False),
+ ('upper_lip','add','ellipsoid',((0,-.150,.200),(.026,.009,.012)),.014,False),
+ ('lower_lip','add','ellipsoid',((0,-.171,.196),(.022,.009,.011)),.014,False),
+ ('mouth_corner','sub','ellipsoid',((.031,-.161,.186),(.004,.004,.004)),.006,True),
+ # eyes set deep: socket under the brow ridge, eyeball dome inside it
+ ('eye_socket','sub','ellipsoid',((.100,-.046,.238),(.066,.042,.046)),.022,True),
+ ('eyeball','add','ellipsoid',((.098,-.048,.108),(.066,.058,.090)),.004,True),
+]
+
 # proportion studies (rendered side by side; HEAD_VARIANT is the adopted one, SF_HEAD_VARIANT overrides)
 HEAD_VARIANTS = {
     'A': {},                                                                    # balanced
@@ -251,9 +285,10 @@ HEAD_VARIANTS = {
         'midface': ((0.0, -0.072, 0.060), (0.176, 0.128, 0.150)),
     },
     'D': {'ops': HEAD_STACK},     # sculpt stack, plane-trimmed jaw (Reviewer Round 1: FAIL)
-    'E': {'ops': HEAD_STACK_E},   # new base, curved jaw / under-jaw contours, angled profile (adopted)
+    'E': {'ops': HEAD_STACK_E, 'mouth_y': -0.162},   # new base, curved jaw / under-jaw contours, angled profile (Reviewer Round 2: FAIL)
+    'F': {'ops': HEAD_STACK_F, 'mouth_y': -0.162},   # E with the Round 2 fixes (adopted); smile line on the lip parting
 }
-HEAD_VARIANT = 'E'
+HEAD_VARIANT = 'F'
 
 
 def head_design():
@@ -282,7 +317,7 @@ def build_face_parts(k, mats, head):
     for side, sx in (('L', -1), ('R', 1)):
         # eye patch shaped to the lid curves (u inner->outer, v lower->upper)
         nu, nv = 10, 6
-        xi, xo = 0.046, 0.152
+        xi, xo = 0.046, 0.148
         h = 0.090
         rows = []
         uv = []
@@ -347,8 +382,9 @@ def build_face_parts(k, mats, head):
         M.apply_modifiers(ear)
         k.add(ear, 'skin', W.rigid('head'), 1.2)
 
-    # mouth: a small soft smile line
-    mp = [(lerp(-0.024, 0.024, s), hc[1] - 0.176 + 0.006 * (2 * s - 1) ** 2, hc[2] + 0.3) for s in [i / 6 for i in range(7)]]
+    # mouth: a small soft smile line, on the parting of the lips (the head design's mouth_y)
+    my = head_design().get('mouth_y', -0.176)
+    mp = [(lerp(-0.026, 0.026, s), hc[1] + my + 0.005 * (2 * s - 1) ** 2, hc[2] + 0.3) for s in [i / 6 for i in range(7)]]
     mouth = M.tube('Mouth', mp, lambda t: (0.0028 * (0.6 + 0.4 * math.sin(math.pi * t)), 0.0015), n=6, up=(0, 0, 1))
     M.shrinkwrap(mouth, head, 0.0012, 'PROJECT')
     M.apply_modifiers(mouth)
