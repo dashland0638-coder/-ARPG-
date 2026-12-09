@@ -21,9 +21,11 @@ Accepted（Human の依頼「CHARACTER-PIPELINE-001 Blender × Three.js キャ�
 5. **新メインはいつでもレガシーへ戻れる**: GLB の読み込み前・失敗・骨の不足、上位職の転身中(転身の装飾がレガシーの体に載る)、影の旅人、新メインの無い職はレガシー。切り替えは設定メニュー「衣装」。
 6. **セーブ互換**: `state.costumes = { <職>: 'main' | 'legacy' }` を純追加で保存(`SAVE_VERSION` は 2 のまま)。キーの無い旧セーブは職の既定(新メインのある職 = 新メイン)。読み書きは `sanitizeCostumes()` を通す。
 7. **武器**: 衣装の武器(剣士 = 大剣)と同じ種類を持っている時だけ、レガシーの武器の枠(`P.weapon`)の中身を GLB の剣に差し替える。握り・向き・収納(`updateGrip`)はレガシーのまま。別の武器へ持ち替えるとレガシーの武器。
-8. **1 体 1 Material(アトラス)**: 部位ごとの手続きの素材(布・革・金属・肌・髪…)を Cycles で 1 枚のアトラス(色 × AO / ORM / 法線、1024²)へ焼く。本体 1 回 + 武器 1 回の描画(レガシーの剣士は約 160 メッシュ)。輪郭線・壁越しの影は LOD1 の形で骨に追従する殻(`makeSkinnedOutline` / `makeSkinnedXray`)。
+8. **1 体 1 Material(アトラス)**: 部位ごとの手続きの素材(布・革・金属・肌・髪…)を Cycles で 1 枚のアトラス(色 × AO / ORM / 法線、1024²)へ焼く。本体 1 回 + 武器 1 回の描画(レガシーの剣士は約 160 メッシュ)。輪郭線・壁越しの影は骨に追従する殻(`makeSkinnedOutline` / `makeSkinnedXray`)。輪郭線はゲームの距離で LOD2・接写で LOD1、壁越しの影は LOD2。地面の影は LOD2 の代理(`withShadowProxies` で影の描画の間だけ表示)。
 9. **金属度の上限 0.65**: ゲームの光(半球光 + 主光 + 小さなグラデーションの映り込み)では金属度 1 の面が黒く見えたので、焼き込みで上限を付ける。色の焼き込みは Metallic を 0 にして行う(Cycles の diffuse の色の pass は金属で 0 になり黒く焼けた)。
-10. **予算(モバイル)**: LOD0 ≤ 30,000 三角形(本体 + 武器)、LOD1 ≤ 16,000、Material 1、メッシュ 3、テクスチャ ≤ 1024²、GLB ≤ 2.6 MB。`tests/unit/character-glb-asset.test.js` が GLB の実測を照合する。
+10. **予算(モバイル)**: LOD0 ≤ 30,000 三角形(本体)、LOD1 ≤ 16,000、LOD2 ≤ 4,500、Material 1、メッシュ 4(LOD0・LOD1・LOD2・武器)、テクスチャ ≤ 1024²、GLB ≤ 2.8 MB(LOD2 を足した分、CP-7)。ゲームの距離の 1 体の三角形は LOD1 + 輪郭線と影の LOD2 + 武器で 35,000 以下(Human の上限)。`tests/unit/character-glb-asset.test.js` が GLB の実測を照合する。
+
+11. **デザインの正本 = 承認済みの設定画**: 新メインは `art/characters/_concept/main-pattern-sheet.png`(Human 提供)を再現する。`docs/CHARACTERS.md` の外見(キャップ・紺のパーカー等)はレガシー衣装の仕様として残す。技術品質とデザイン再現度は分けて評価し(`.ai/reports/CHARACTER-PIPELINE-001-design-fidelity.md`)、全身でデザイン品質が合格するまで 8 職への横展開は始めない(Human の品質ゲート)。
 
 ## Reason
 
@@ -36,7 +38,7 @@ Accepted（Human の依頼「CHARACTER-PIPELINE-001 Blender × Three.js キャ�
 - **新しい骨格 + AnimationClip(Mixamo 等)へ移行**: モーションと判定のタイミングを全部作り直すことになる。依頼の「既存モーションを破壊しない」に反する。
 - **GLB を部位ごとに分けて各ピボットの子に置く(剛体)**: 関節で割れる(肩・肘・膝の変形が出ない)。スキニングを採用。
 - **レガシーの体を `.visible=false`**: 帽子・装飾などで `.visible` を使う既存コードの状態を壊す。層を採用。
-- **Draco / meshopt 圧縮**: pip の bpy には Draco の共有ライブラリが無く、ゲーム側にもデコーダーが無い。JPEG(q90)のテクスチャで 2.5 MB に収まったので見送り(残課題)。
+- **Draco / meshopt 圧縮**: pip の bpy には Draco の共有ライブラリが無く、ゲーム側にもデコーダーが無い。JPEG(q90)のテクスチャで 2.8 MB に収まったので見送り(残課題)。
 
 ## Impact
 

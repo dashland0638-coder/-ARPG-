@@ -1,13 +1,13 @@
 # CHARACTER-PIPELINE-001 — Blender × Three.js キャラクター3D制作基盤構築・剣士プロトタイプ実証
 
-Status: REVIEWING
+Status: REVIEWING（デザイン品質ゲート: 未確定。E-1 の Human 判断待ち）
 
 Analysis: .ai/reports/CHARACTER-PIPELINE-001-analysis.md（branch `claude/character-pipeline-blender-threejs-19to9x` @ `7e5a5b3`）
 
 ## Approval
 - [x] Approved
 - Approval type: Agent Approval（Human の依頼文が Goal・制約・完了条件を定め、「調査・設計・実装・テストを自律的に進める」「PR作成まで自律的に実行」と指示）
-- Escalation Check: None（既存仕様・コード・テストから判断できない事項なし。Human の決めた上限〔三角形 35,000/人、DEC-048 E-2 = A〕は LOD で守った）
+- Escalation Check: E-1（設定画の比率と 5 頭身の前提の衝突。下の Escalation）。その他は既存仕様・コード・テストから判断（Human の決めた上限〔三角形 35,000/人、DEC-048 E-2 = A〕は LOD で守った）
 - Approved by / date / where: Planner (Agent) / 2026-12-09 / Claude Code セッション（branch `claude/character-pipeline-blender-threejs-19to9x`）
 - Scope of approval: 下の Files To Change。main への merge はしない
 - Persistence: 許可（branch: `claude/character-pipeline-blender-threejs-19to9x`、根拠: セッションの作業ブランチの割当）
@@ -69,13 +69,15 @@ build / unit 全件 / Protocol / `tests/character-pipeline.spec.js` / 関連す�
 | CP-5 | LOD1 をゲームのカメラの距離、LOD0 を近景で使う | Human Decision DEC-048 E-2 = A（三角形 35,000/人）、依頼「LOD を検討」 | 上限を上げる（Human の判断が要る） |
 | CP-6 | 設定の本番の項目に「衣装」を足す（12 → 13） | 依頼 Phase 4「新旧衣装を切り替えられるようにする」Phase 7「衣装切替が可能」 | 開発用 UI だけ（遊ぶ人が戻せない） |
 | CP-7 | GLB の容量の目安 2.6 → 2.8 MB（LOD2 の分） | 自分で決めた予算（Human の決定ではない）。三角形の上限を守るための LOD2 | LOD2 を持たない（上限 35,000 を超える） |
+| CP-8 | 新メインのデザインの正本を Human 提供の設定画（`art/characters/_concept/main-pattern-sheet.png`）にし、剣士を作り直す（v2）。`docs/CHARACTERS.md` の外見はレガシーの仕様として残す | Human の品質ゲート「承認済みのキャラクター設定画をデザインの基準とし…独立して再現」「既存衣装も独立した別パターンとして保持」 | v1（文章とレガシー配色から作った姿）を続ける |
+| CP-9 | 技術品質とデザイン再現度を分けて記録し、デザイン品質の合否は確定しない（G-1 の Human 判断と G-2/G-3 の残り）。8 職の横展開は始めない | Human の品質ゲート 1・7 と「8クラスへの横展開は…基準を満たしてから」 | 合格を宣言して横展開へ進む |
 
 ## Escalation
-None
+- **E-1（G-1 頭身と設定画の比率）**: 設定画の剣士はラベル「約 5 頭身」だが、絵は頭が大きく手足が短い。依頼の §2 は 5 頭身を変更禁止にしている。推奨 (a) 5 頭身を守る（全 8 職のモーション・判定・カメラに影響なし）/ (b) 頭だけ大きくする（頭身の再定義）。詳細 `.ai/reports/CHARACTER-PIPELINE-001-design-fidelity.md` §3
 
 ## Autonomy Metrics
 （完了処理で記入）
-- Human Escalation Count: 0
+- Human Escalation Count: 1（E-1）
 - Human Decision Count: 0
 - Auto Fix Count:
 - Reviewer Round Count:
@@ -89,3 +91,5 @@ None
 | 2026-12-09 | Task | ANALYZING → APPROVED | Planner (Agent Approval) | Escalation なし |
 | 2026-12-09 | Task | APPROVED → IMPLEMENTING | Orchestrator | |
 | 2026-12-09 | Task | IMPLEMENTING → TESTING | Tester | |
+| 2026-12-09 | Task | TESTING → IMPLEMENTING | Orchestrator | Human の品質ゲートと設定画を受け、剣士を設定画で作り直す（v2） |
+| 2026-12-09 | Task | IMPLEMENTING → REVIEWING | Tester | unit 2601 pass / 関連 E2E 17 pass |
