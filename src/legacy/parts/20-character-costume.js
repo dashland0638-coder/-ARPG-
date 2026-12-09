@@ -42,7 +42,7 @@
       job: state.job || null,          // 組み立てた時の上位職(顔確認モード・支援の姿)。主人公は state.job を毎回読む
       url: costumeAssetUrl(def.url),
       mode: COSTUME_LEGACY,
-      inst: null, driver: null, outline: null, xray: null,
+      inst: null, driver: null, outline: null, outlineNear: null, xray: null, shadowProxy: null,
       hidden: [],                       // [{o, mask}] 隠したレガシーのメッシュと元の層
       swordHost: null, swordClone: null, swordHidden: [], swordXray: [],
     };
@@ -53,8 +53,9 @@
 
   /* 描画の直前に 1 回。root(シーン)の直下の姿だけを見る(主人公・支援の姿・顔確認モードの姿はシーン直下に置かれる)。
      cam: そのシーンを描くカメラ(画面に映る大きさで LOD を選ぶ) */
-  function syncCostumes(root, cam){
+  function syncCostumes(root, cam, rend){
     if(!root) return;
+    withShadowProxies(rend || (root === scene ? renderer : null));   // 影の代役(LOD2)を影の描画の間だけ見せる
     const ch = root.children;
     for(let i = 0; i < ch.length; i++){
       const ad = ch[i].userData && ch[i].userData.costume;
@@ -100,8 +101,11 @@
     if(ad.xray) ad.xray.visible = xv;
     for(let i = 0; i < ad.swordXray.length; i++) ad.swordXray[i].visible = xv;
     ad.driver.sync();
+    if(ad.shadowProxy) registerShadowProxy(ad.shadowProxy);
     // LOD: ゲームのカメラの距離は LOD1、近景(会話の寄り・顔確認モード)は LOD0
-    setCostumeLod(ad.inst, pickCostumeLod(ad.inst.lod, costumeScreenFrac(ad, cam)));
+    const lod = setCostumeLod(ad.inst, pickCostumeLod(ad.inst.lod, costumeScreenFrac(ad, cam)));
+    ad.outline.visible = lod !== 0;
+    ad.outlineNear.visible = lod === 0;
   }
 
   /* 共有の Material(全インスタンスで 1 つ)を 1 回だけ整える */
@@ -135,12 +139,24 @@
         const missing = RIG_BONES.filter(b => b.legacy && !pivots[b.name]).map(b => b.name);
         if(missing.length) throw new Error('legacy pivots missing: ' + missing.join(','));
         ad.driver = createPivotDriver(ad.inst, pivots, ad.group);
-        // 殻は軽い形: 輪郭線 = LOD1、壁越しの影 = LOD2(輪郭だけなので細部は要らない)
-        const outlineSrc = ad.inst.lod1 || ad.inst.body;
-        ad.outline = makeSkinnedOutline(outlineSrc, ad.inst.skeleton, { width: PLAYER_OUTLINE_WIDTH.normal, push: PLAYER_OUTLINE_PUSH });
-        ad.xray = makeSkinnedXray(ad.inst.lod2 || outlineSrc, ad.inst.skeleton);
+        // 殻は軽い形(輪郭だけなので細部は要らない)。壁越しの影 = LOD2。輪郭線:
+        //   ゲームの距離 = LOD2 の殻、近景(本体 LOD0)= LOD1 の殻(髪の房の輪郭を残す)。syncCostume で LOD と一緒に切り替える
+        // 殻を視線の奥へ下げる量はレガシーの 2 倍: 間引いた LOD の殻が袖と胴の隙間から楔の形で見えた(顔確認モードの撮影)
+        const oo = { width: PLAYER_OUTLINE_WIDTH.normal, push: PLAYER_OUTLINE_PUSH * 2 };
+        const farSrc = ad.inst.lod2 || ad.inst.lod1 || ad.inst.body;
+        ad.outline = makeSkinnedOutline(farSrc, ad.inst.skeleton, oo);
+        ad.outlineNear = makeSkinnedOutline(ad.inst.lod1 || ad.inst.body, ad.inst.skeleton, oo);
+        ad.xray = makeSkinnedXray(farSrc, ad.inst.skeleton);
         ad.inst.body.parent.add(ad.outline);
+        ad.inst.body.parent.add(ad.outlineNear);
         ad.inst.body.parent.add(ad.xray);
+        // 影: 本体の LOD の代わりに LOD2 の代役が落とす(影はぼけるので粗い形で足りる。三角形を減らす)
+        if(ad.inst.lod2){
+          ad.inst.body.castShadow = false;
+          if(ad.inst.lod1) ad.inst.lod1.castShadow = false;
+          ad.shadowProxy = makeSkinnedShadowProxy(ad.inst.lod2, ad.inst.skeleton);
+          ad.inst.body.parent.add(ad.shadowProxy);
+        }
         ad.inst.body.userData.costumeBody = true;
       }catch(err){
         console.warn('[costume] could not attach the main costume; staying on legacy', err);

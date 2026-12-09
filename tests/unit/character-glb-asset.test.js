@@ -82,8 +82,11 @@ test('容量・メッシュ・Material・テクスチャがモバイルの予算
   assert.ok(tris.warrior_main_body + tris[entry.weaponNode] <= B.tris, `LOD0 ${tris.warrior_main_body + tris[entry.weaponNode]} ≤ ${B.tris}`);
   assert.ok(tris.warrior_main_body_LOD1 <= B.lod1Tris, `LOD1 ${tris.warrior_main_body_LOD1} ≤ ${B.lod1Tris}`);
   assert.ok(tris.warrior_main_body_LOD2 <= B.lod2Tris, `LOD2 ${tris.warrior_main_body_LOD2} ≤ ${B.lod2Tris}`);
-  // ゲームの距離の 1 体(本体 LOD1 + 輪郭線 LOD1 + 壁越しの影 LOD2 + 剣 × 3)が三角形の上限 35,000(DEC-048 E-2)に収まる
-  const inGame = 2 * tris.warrior_main_body_LOD1 + tris.warrior_main_body_LOD2 + 3 * tris[entry.weaponNode];
+  // ゲームの距離の 1 体(本体 LOD1 + 輪郭線 LOD2 + 壁越しの影 LOD2 + 剣 × 3)が三角形の上限 35,000(DEC-048 E-2)に収まる。
+  // 近景(本体 LOD0 + 輪郭線 LOD1)も上限の内
+  const inGame = tris.warrior_main_body_LOD1 + 2 * tris.warrior_main_body_LOD2 + 3 * tris[entry.weaponNode];
+  const near = tris.warrior_main_body + tris.warrior_main_body_LOD1 + tris.warrior_main_body_LOD2 + 3 * tris[entry.weaponNode];
+  assert.ok(near <= 50000, `近景の 1 体 ${near}`);
   assert.ok(inGame <= 35000, `ゲームの距離の 1 体 ${inGame} ≤ 35,000`);
   assert.ok(tris.warrior_main_body > 15000, '造形の密度(単純な形の組み合わせではない)');
   const mat = g.json.materials[0], pbr = mat.pbrMetallicRoughness;

@@ -275,6 +275,41 @@ export function makeSkinnedXray(src, skeleton, opts){
   return s;
 }
 
+/* 影だけを落とす代役(LOD2 の粗い形)。本体の LOD は影を落とさない(castShadow=false)にし、影の描画の三角形を
+   LOD1 の約 1/4 にする。ふだんは visible=false で、影の描画の間だけ見せる(withShadowProxies)。
+   万一通常の描画に入っても色・深度を書かない */
+let _shadowProxyMat = null;
+export function makeSkinnedShadowProxy(src, skeleton){
+  if(!_shadowProxyMat) _shadowProxyMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+  const s = new THREE.SkinnedMesh(src.geometry, _shadowProxyMat);
+  s.bind(skeleton, src.bindMatrix);
+  s.bindMode = src.bindMode;
+  s.frustumCulled = false;
+  s.castShadow = true;
+  s.receiveShadow = false;
+  s.visible = false;
+  s.userData.noOutline = true;
+  s.userData.shadowProxy = true;
+  s.name = 'costume-shadow';
+  return s;
+}
+
+/* 影の描画(renderer.shadowMap.render)の間だけ代役を見せる。renderer ごとに 1 回だけ包む。
+   代役は毎フレームの同期(register)で登録し、影の描画のたびに登録を空にする(捨てた姿を持ち続けない) */
+const _shadowProxies = new Set();
+export function registerShadowProxy(proxy){ if(proxy) _shadowProxies.add(proxy); }
+export function withShadowProxies(renderer){
+  const sm = renderer && renderer.shadowMap;
+  if(!sm || sm.__costumeProxies) return;
+  const orig = sm.render;
+  sm.render = function(){
+    _shadowProxies.forEach(p => { p.visible = true; });
+    try{ return orig.apply(this, arguments); }
+    finally{ _shadowProxies.forEach(p => { p.visible = false; }); _shadowProxies.clear(); }
+  };
+  sm.__costumeProxies = true;
+}
+
 /* 計測用: GLB の描画の量(三角形・メッシュ・Material・テクスチャ) */
 export function costumeStats(entry){
   if(!entry || !entry.gltf) return null;
