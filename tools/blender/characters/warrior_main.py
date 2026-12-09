@@ -22,6 +22,7 @@ import os
 
 from sfchar import model as M
 from sfchar import weights as W
+from sfchar import headsdf as HS
 from sfchar.model import TAU, lerp, smoothstep
 
 D = math.radians
@@ -117,117 +118,43 @@ def arc_ring(y, rx, rz, a_from, a_to, n, cz=0.0, p=2.4, rz_back=None, cx=0.0, dy
 
 # ============================================================================ head
 
-# Structural head (CHARACTER-DESIGN-REFINEMENT-001). Each cross-section is a polar profile around the
-# head axis with its own radius at 8 azimuths (90 = front centre ... 0 = side ... -90 = back centre),
-# so the face planes, temples, cheekbones, the jaw corner and the chin are designed separately instead
-# of coming from one ellipsoid:
-#   t (y = hc + t*R), centre z shift / R, radii / R at HEAD_AZ
-HEAD_AZ = (90, 70, 50, 30, 10, -20, -55, -90)
-HEAD_SECTIONS = [   # CHARACTER-SCULPT-REFINEMENT-002: narrower cheeks / jaw / chin, deeper profile
-    (0.975, 0.00, (0.15, 0.16, 0.18, 0.19, 0.20, 0.21, 0.22, 0.23)),   # crown
-    (0.90, 0.00, (0.35, 0.37, 0.39, 0.41, 0.43, 0.45, 0.49, 0.50)),
-    (0.76, 0.00, (0.55, 0.57, 0.60, 0.62, 0.63, 0.66, 0.70, 0.72)),
-    (0.56, 0.00, (0.71, 0.73, 0.75, 0.76, 0.77, 0.80, 0.85, 0.87)),     # upper forehead
-    (0.34, 0.00, (0.80, 0.80, 0.79, 0.78, 0.79, 0.83, 0.90, 0.92)),     # forehead / widest skull at the back
-    (0.14, 0.00, (0.84, 0.82, 0.78, 0.77, 0.80, 0.84, 0.91, 0.94)),     # brow line; temples pinch at 30-50
-    (-0.04, 0.00, (0.81, 0.82, 0.80, 0.80, 0.83, 0.86, 0.90, 0.92)),    # eye line
-    (-0.20, 0.02, (0.82, 0.84, 0.85, 0.84, 0.83, 0.84, 0.86, 0.86)),    # cheekbones (50-30)
-    (-0.36, 0.03, (0.84, 0.80, 0.76, 0.75, 0.76, 0.79, 0.80, 0.77)),    # nose base; the cheek falls in under the cheekbone
-    (-0.50, 0.05, (0.81, 0.75, 0.70, 0.69, 0.70, 0.71, 0.66, 0.58)),    # mouth
-    (-0.64, 0.07, (0.79, 0.70, 0.64, 0.60, 0.59, 0.57, 0.47, 0.34)),    # jaw corner (-20) under the ear
-    (-0.78, 0.10, (0.79, 0.65, 0.54, 0.45, 0.40, 0.33, 0.21, 0.12)),    # jaw line to the chin
-    (-0.90, 0.13, (0.75, 0.56, 0.41, 0.30, 0.23, 0.16, 0.09, 0.04)),    # chin (rounded, not pointed)
-    (-0.955, 0.15, (0.66, 0.46, 0.30, 0.20, 0.14, 0.09, 0.05, 0.02)),
-    (-0.99, 0.17, (0.41, 0.28, 0.18, 0.11, 0.07, 0.05, 0.02, 0.01)),    # under the chin
-]
-
-
-def head_radius(radii, a_deg):
-    """Catmull-Rom over the 8 control azimuths of one section (mirror-symmetric, smooth at front/back)"""
-    a = max(-90.0, min(90.0, a_deg))
-    az = list(HEAD_AZ)
-    for i in range(len(az) - 1):
-        if az[i] >= a >= az[i + 1]:
-            break
-    t = (az[i] - a) / (az[i] - az[i + 1])
-    r = list(radii)
-    p0 = r[i - 1] if i > 0 else r[1]
-    p3 = r[i + 2] if i + 2 < len(r) else r[-2]
-    p1, p2 = r[i], r[i + 1]
-    t2, t3 = t * t, t * t * t
-    return 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3)
+# Head (Human Decision 2 = A): sculpted from anatomical volumes and retopologised onto a clean
+# quad cube-sphere (sfchar.headsdf). (centre, radii) ellipsoids / (a, b, ra, rb) round cones, metres,
+# relative to the head centre, x right (mirrored), y up, z forward. Five-head stature: top +0.252,
+# chin bottom -0.252 (head height = headR * 2).
+HEAD_DESIGN = {
+    'cranium':      ((0.0, 0.030, -0.034), (0.194, 0.222, 0.220)),
+    'parietal_plane': 0.184,                                                   # flat skull sides
+    'forehead':     ((0.0, 0.060, 0.066), (0.156, 0.140, 0.146)),
+    'midface':      ((0.0, -0.066, 0.050), (0.182, 0.128, 0.158)),
+    'cheekbone':    ((0.120, -0.058, 0.128), (0.060, 0.032, 0.056)),
+    'cheek':        ((0.106, -0.118, 0.092), (0.062, 0.066, 0.074)),
+    'ramus':        ((0.146, -0.056, -0.036), (0.118, -0.150, -0.006), 0.032, 0.034),
+    'mandible':     ((0.118, -0.150, -0.006), (0.030, -0.226, 0.150), 0.034, 0.028),
+    'muzzle':       ((0.0, -0.150, 0.122), (0.080, 0.056, 0.080)),
+    'chin':         ((0.0, -0.220, 0.162), (0.042, 0.031, 0.034)),
+    'brow':         ((0.0, 0.002, 0.186), (0.132, 0.012, 0.150), 0.016, 0.012),
+    'nose_bridge':  ((0.0, -0.012, 0.196), (0.0, -0.108, 0.228), 0.008, 0.011),
+    'nose_tip':     ((0.0, -0.112, 0.226), (0.016, 0.013, 0.013)),
+    'nose_wing':    ((0.017, -0.123, 0.212), (0.011, 0.009, 0.010)),
+    'upper_lip':    ((0.0, -0.166, 0.206), (0.026, 0.008, 0.008)),
+    'lower_lip':    ((0.0, -0.186, 0.203), (0.021, 0.008, 0.008)),
+    'eye_socket':   ((0.094, -0.048, 0.232), (0.056, 0.032, 0.026)),
+    'mouth_corner': ((0.034, -0.176, 0.198), (0.007, 0.007, 0.007)),
+    'under_nose':   ((0.0, -0.134, 0.214), (0.012, 0.005, 0.006)),
+}
 
 
 def build_head(k, mats):
-    """Head from designed cross-sections (skull, forehead, temples, cheekbones, cheeks, jaw, chin) +
-    a scripted sculpt pass for the forms the sections cannot hold (brow ridge, eye sockets, nose
-    bridge / tip / wings, lips, chin pad). Five-head stature: the head height stays headR * 2."""
+    """Head = anatomical-volume sculpt (SDF) + clean quad retopology (sfchar.headsdf)."""
     R = k.B['headR']
     hc = (0.0, k.P['head'][1], -0.045)
-    n = 24
-    rings = []
-    for t, cs, radii in HEAD_SECTIONS:
-        y = hc[1] + t * R
-        cz = hc[2] + cs * R
-        ring = []
-        for i in range(n):
-            a = 360.0 * i / n
-            ar = a if a <= 90 else (180 - a if a <= 270 else a - 360)    # mirror to the right half
-            r = head_radius(radii, ar) * R
-            ring.append((hc[0] + r * math.cos(D(a)), y, cz + r * math.sin(D(a))))
-        rings.append(ring)
-    head = M.loft('Head', rings, True, True, True, None, (0, hc[1] + R * 1.0, hc[2]), k.col)
-    M.subsurf(head, 1)
-    M.apply_modifiers(head)
-
-    eyeY = hc[1] - 0.050
-
-    def g2(x, y, cx, cy, sx_, sy_):
-        return math.exp(-(((x - cx) / sx_) ** 2) - (((y - cy) / sy_) ** 2))
-
-    def face(p):
-        x, y, z = p
-        dx = dz = 0.0
-        if z > hc[2] + 0.06:
-            fr = smoothstep(hc[2] + 0.06, hc[2] + 0.17, z)
-            ax = abs(x)
-            sxn = 1 if x >= 0 else -1
-            # brow ridge: a soft shelf over both eyes, strongest above the inner eye
-            dz += 0.012 * fr * math.exp(-((y - (hc[1] + 0.022)) / 0.022) ** 2) * smoothstep(0.17, 0.03, ax)
-            # glabella dip between the brows -> nose bridge root
-            dz -= 0.003 * fr * g2(x, y, 0.0, hc[1] + 0.005, 0.02, 0.018)
-            # eye sockets: recess under the brow so the eyes sit in the face (upper lid shadow)
-            dz -= 0.015 * fr * g2(ax, y, 0.094, eyeY + 0.01, 0.050, 0.040)
-            # nose bridge: narrow ridge from the root to the tip, rising toward the tip
-            if hc[1] - 0.125 < y < hc[1] + 0.005:
-                u = (hc[1] + 0.005 - y) / 0.130          # 0 root -> 1 tip
-                dz += (0.004 + 0.022 * u ** 1.5) * fr * math.exp(-(x / (0.015 + 0.010 * u)) ** 2)
-            # nose tip + wings
-            dz += 0.016 * fr * g2(x, y, 0.0, hc[1] - 0.118, 0.019, 0.015)
-            dz -= 0.010 * fr * g2(x, y, 0.0, hc[1] - 0.137, 0.022, 0.008)   # under the nose (columella shadow)
-            dz += 0.009 * fr * g2(ax, y, 0.022, hc[1] - 0.125, 0.014, 0.011)
-            # philtrum groove and lips
-            dz -= 0.002 * fr * g2(x, y, 0.0, hc[1] - 0.150, 0.010, 0.012) * 0.5
-            dz += 0.010 * fr * g2(x, y, 0.0, hc[1] - 0.166, 0.030, 0.008)   # upper lip
-            dz -= 0.006 * fr * g2(x, y, 0.0, hc[1] - 0.177, 0.034, 0.005)   # mouth line
-            dz -= 0.009 * fr * g2(ax, y, 0.036, hc[1] - 0.176, 0.011, 0.012)   # mouth corners sit back (depth)
-            dz += 0.009 * fr * g2(x, y, 0.0, hc[1] - 0.189, 0.024, 0.008)   # lower lip
-            dz -= 0.003 * fr * g2(x, y, 0.0, hc[1] - 0.203, 0.024, 0.008)   # mentolabial fold
-            dz += 0.008 * fr * g2(x, y, 0.0, hc[1] - 0.228, 0.034, 0.016)   # chin pad
-            # cheekbone: forward and slightly outward under the outer eye
-            cb = g2(ax, y, 0.118, hc[1] - 0.088, 0.040, 0.030)
-            dz += 0.012 * fr * cb
-            dx += sxn * 0.006 * cb
-            # cheek plane falls in under the cheekbone (separates cheekbone and cheek)
-            dz -= 0.009 * fr * g2(ax, y, 0.120, hc[1] - 0.150, 0.030, 0.024)
-        # temples: a gentle inward plane behind the brow corners
-        tz = smoothstep(hc[2] + 0.18, hc[2] + 0.02, z) * smoothstep(hc[2] - 0.12, hc[2] - 0.0, z)
-        if abs(x) > 0.15:
-            dx -= (1 if x > 0 else -1) * 0.006 * tz * g2(0, y, 0, hc[1] + 0.035, 1, 0.05)
-        return (dx, 0.0, dz)
-    M.sculpt(head, face)
+    pts, faces, f = HS.build(HEAD_DESIGN, n=16, warp=0.55)
+    verts = [(hc[0] + x, hc[1] + y, hc[2] + z) for x, y, z in pts]
+    head = M.mesh_object('Head', verts, faces, k.col)
     k.add(head, 'skin', W.rigid('head'), 1.8)
     k.hc, k.R = hc, R
+    k.head_sdf = f
     return head
 
 
@@ -281,7 +208,8 @@ def build_face_parts(k, mats, head):
         k.add(brow, 'brow', W.rigid('head'), 1.5)
 
         # ear: a cupped plate (helix rim + bowl) on the side of the head, tilted back
-        ex, ey, ez = sx * 0.212, hc[1] - 0.080, hc[2] - 0.034
+        ey, ez = hc[1] - 0.080, hc[2] - 0.034
+        ex = sx * (HS.surface_x(k.head_sdf, ey - hc[1], ez - hc[2]) - 0.006)   # seated on the new skull
         rows = []
         for ring_i, (sc, out) in enumerate(((1.0, 0.016), (0.62, 0.006), (0.25, 0.002))):
             row = []
@@ -391,7 +319,7 @@ def build_hair(k, mats):
 
 def build_neck(k):
     hc = k.hc
-    rings = [M.hring(y, rx, rx * 0.92, 12, cz=-0.03) for y, rx in ((1.93, 0.074), (2.00, 0.064), (2.08, 0.060), (2.16, 0.058))]
+    rings = [M.hring(y, rx, rx * 0.92, 12, cz=-0.03) for y, rx in ((1.93, 0.080), (2.00, 0.072), (2.08, 0.068), (2.16, 0.066))]
     o = M.loft('Neck', rings, True, True, True, None, None, k.col)   # hidden under the muffler
     k.add(o, 'skin', W.neck(), 1.0)
 
