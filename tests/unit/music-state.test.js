@@ -41,14 +41,16 @@ test('ボスが近いとボス戦。フェーズ 2 以降は変奏 p2。通常�
   assert.equal(s.cue, 'explore');
 });
 
-test('会話・演出の間は今の音楽を保つ(戦闘曲に切り替わらない・途切れない)', () => {
+test('会話・演出の間は戦闘曲に切り替わらない。戦いが続く間は途切れない', () => {
   let s = initialMusicState();
   s = step(s, { target:1, inEvent:true });
   assert.equal(s.cue, 'explore', '会話の途中で戦闘曲にしない');
   s = step(s, { target:1 });
   assert.equal(s.cue, 'battle');
-  for (let i = 0; i < 100; i++) s = step(s, { target:0, inEvent:true });
-  assert.equal(s.cue, 'battle', '会話の間は数えない');
+  // 戦いが続いている(敵が近い)会話の間は数えない。戦いが終わった後の演出では数える(MUSIC-AUDIO-REBUILD-001-B。
+  // 以前の「会話の間は常に数えない」がボス撃破後もボス曲が鳴り続ける原因だった。DEC-053 に記録)
+  for (let i = 0; i < 100; i++) s = step(s, { target:MUSIC_EXIT, inEvent:true });
+  assert.equal(s.cue, 'battle', '戦いが続く会話の間は数えない');
 });
 
 test('酒場・訓練場では戦闘曲を鳴らさない', () => {
@@ -64,4 +66,61 @@ test('元の状態を書き換えない(純粋関数)', () => {
   const n = step(s, { target:0, dt:0.5 });
   assert.equal(n.calm, 1.5);
   assert.equal(s.calm, 1);
+});
+
+/* MUSIC-AUDIO-REBUILD-001-B: ボス撃破後もボス曲が鳴り続ける不具合の再現と回帰テスト。
+   撃破(onBossDefeated)は直ちに会話・演出(宵待ちの村の後日談 → 結果画面)へ入るので、
+   「イベント中は今の曲を保つ」だけだと、戦闘が終わっているのに戦闘の曲を保ち続けた */
+const bossFight = ()=>{
+  let s = step(initialMusicState(), { target:0.9, boss:{ phase:1 } });
+  s = step(s, { target:0.9, boss:{ phase:2 } });
+  assert.deepEqual([s.cue, s.variant], ['boss', 'p2']);
+  return s;
+};
+const run = (s, sec, o)=>{ for (let i = 0; i < Math.round(sec * 10); i++) s = step(s, { dt:0.1, ...o }); return s; };
+
+test('B-2/B-3: ボス(フェーズ 2 の変奏)を倒した直後から演出が続いても、CALM_HOLD 秒の静けさの後に探索へ戻る', () => {
+  let s = bossFight();
+  s = run(s, CALM_HOLD - 0.2, { target:0, boss:null, inEvent:true });
+  assert.deepEqual([s.cue, s.variant], ['boss', 'p2'], '撃破の演出の始め(4 秒未満)はボス曲のまま(早く切らない)');
+  s = run(s, 0.4, { target:0, boss:null, inEvent:true });
+  assert.deepEqual([s.cue, s.variant], ['explore', null], '4 秒の静けさで探索へ');
+});
+
+test('B-1: 通常戦闘の後に会話が始まっても、戦闘が終わっていれば探索へ戻る', () => {
+  let s = step(initialMusicState(), { target:0.8 });
+  s = run(s, 1, { target:0 });
+  s = run(s, CALM_HOLD, { target:0, inEvent:true });
+  assert.equal(s.cue, 'explore');
+});
+
+test('B-6: 演出の間も、戦いが続いている(ボスが生きている・敵が近い)なら今の曲を保つ。演出中に戦闘の曲へは入らない', () => {
+  let s = bossFight();
+  s = run(s, 20, { target:0, boss:{ phase:2 }, inEvent:true });
+  assert.deepEqual([s.cue, s.variant], ['boss', 'p2'], 'ボスの段階の会話の間はボス曲のまま');
+  s = run(s, 20, { target:0, boss:{ phase:3 }, inEvent:true });
+  assert.equal(s.variant, 'p2', '会話の間に変奏を替えない');
+  let b = step(initialMusicState(), { target:0.8 });
+  b = run(b, 20, { target:MUSIC_EXIT + 0.1, inEvent:true });
+  assert.equal(b.cue, 'battle', '敵が近い会話の間は戦闘の曲のまま');
+  let e = run(initialMusicState(), 5, { target:1, boss:{ phase:1 }, inEvent:true });
+  assert.equal(e.cue, 'explore', '演出の間に戦闘・ボスの曲へは入らない');
+});
+
+test('B-10: 酒場・訓練場・探索のままの演出に副作用がない', () => {
+  let s = run(initialMusicState(), 10, { target:0, inEvent:true });
+  assert.deepEqual(s, { cue:'explore', variant:null, calm:0 });
+  for (const worldKey of NO_COMBAT_MUSIC) assert.equal(run(initialMusicState(), 5, { worldKey, target:1, inEvent:true }).cue, 'explore');
+});
+
+test('B-2: 会話・演出の間(ボス撃破の後日談・結果画面)もフレームごとに音楽の状態を進める', async () => {
+  const fs = await import('node:fs');
+  const hud = fs.readFileSync(new URL('../../src/legacy/parts/14-hud-boot.js', import.meta.url), 'utf8');
+  const branch = hud.slice(hud.indexOf('} else if(state.started && state.dialogueActive){'), hud.indexOf('} else if(state.started && state.paused){'));
+  assert.ok(branch.length > 0, '会話の分岐');
+  assert.match(branch, /\bupdateMusicCue\(dt\)/, '会話の分岐で updateMusicCue を呼ぶ');
+  const loop = fs.readFileSync(new URL('../../src/legacy/parts/13-update-loop.js', import.meta.url), 'utf8');
+  const fn = loop.slice(loop.indexOf('function updateCombatMusic(dt){'), loop.indexOf('let musicState = initialMusicState();'));
+  assert.match(fn, /function updateCombatMusic\(dt\)\{[\s\S]*?updateMusicCue\(dt, target\);/, '遊べる間も同じ updateMusicCue');
+  assert.match(fn, /function updateMusicCue\(dt[^{]*\{[\s\S]*?nextMusicState\([\s\S]*?inEvent:[\s\S]*?setMusicCue\(musicState\.cue, musicState\.variant\)/);
 });

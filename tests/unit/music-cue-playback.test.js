@@ -306,3 +306,77 @@ test('N-1: 場所の曲の読み込み中に戦闘 → 探索と戻っても、�
   assert.ok(audio.bgmDebugInfo().voices <= 2);
   audio.stopBgm();
 });
+
+/* MUSIC-AUDIO-REBUILD-001-B: ボス撃破後の BGM のライフサイクル(audio.js の側) */
+const audibleAt = (log, t)=>log.sources.filter(s=>s.buffer && s.started && (s.stopped === null || s.stopped > t + 1e-9));
+
+test('B-2〜B-5・B-7・B-9: ボスのフェーズ 2 の変奏の最中に撃破 → 探索: p1 / p2 とも消え、ボス曲は 2.5 秒で下がり、場所の曲が戦闘前の位置から戻る。フェードは 1 回', async () => {
+  const log = harness();
+  const audio = await import('../../src/audio/audio.js?case=b1');
+  audio.playBgm('duskvillage');
+  await flush();
+  const [w] = voicesOf(log, BGM_TRACK_OPTIONS.duskvillage);
+  const origin = w.started.when;
+  log.at(10); audio.setMusicCue('boss', 'p1'); await flush();
+  const [p1] = voicesOf(log, BGM_CUE_OPTIONS.boss);
+  log.at(40); audio.setMusicCue('boss', 'p2'); await flush();
+  const p2 = voicesOf(log, BGM_CUE_OPTIONS.boss)[1];
+  log.at(41);   // クロスフェード(2 秒)の途中で撃破 → 4 秒の静けさの後に探索
+  audio.setMusicCue('explore'); await flush();
+  assert.equal(audio.bgmDebugInfo().cue, 'explore');
+  const r2 = lastRamp(p2);
+  assert.deepEqual([r2[1], +(r2[2] - 41).toFixed(6)], [0, 2.5], 'ボス曲(p2)は 2.5 秒で下がる');
+  assert.ok(p1.stopped !== null && p1.stopped <= 41 + 0.08 + 0.05 + 1e-9, '下がっていく途中の p1 は短く切る');
+  const ws = voicesOf(log, BGM_TRACK_OPTIONS.duskvillage);
+  assert.equal(ws.length, 2);
+  const w2 = ws[1], P = periodOf(BGM_TRACK_OPTIONS.duskvillage) / RATE;
+  assert.ok(Math.abs(w2.started.offset - (((w2.started.when - origin) % P + P) % P)) < 1e-6, '戦闘前からの時計の位置');
+  assert.ok(Math.abs(lastRamp(w2)[2] - (w2.started.when + 2.5)) < 1e-9 && lastRamp(w2)[1] > 0, '2.5 秒で上がる');
+  assert.ok(audibleAt(log, 41.2).length <= 2, '同時に鳴るのは 2 つまで(戻る場所の曲 + 下がっていくボス曲)');
+  // 毎フレーム「探索」を頼んでもフェードは重ならない(ランプが増えない)
+  const n2 = p2.to.gain.events.length, nw = w2.to.gain.events.length, ns = log.sources.length;
+  for (let i = 0; i < 30; i++) audio.setMusicCue('explore');
+  await flush();
+  assert.equal(p2.to.gain.events.length, n2);
+  assert.equal(w2.to.gain.events.length, nw);
+  assert.equal(log.sources.length, ns);
+  audio.stopBgm();
+});
+
+test('B-8: 撃破の直前に頼んだボス曲(p2)の読み込みが探索へ戻った後に終わっても、ボス曲は鳴り出さない', async () => {
+  const log = harness({ delay:url=>/boss-p2\.mp3$/.test(url) ? 50 : 0 });
+  const audio = await import('../../src/audio/audio.js?case=b2');
+  audio.playBgm('duskvillage');
+  await flush();
+  log.at(5); audio.setMusicCue('boss', 'p1'); await flush();
+  log.at(30); audio.setMusicCue('boss', 'p2');      // p2 は読み込み中
+  log.at(31); audio.setMusicCue('explore'); await flush();
+  await new Promise(r=>setTimeout(r, 120)); await flush();
+  const boss = voicesOf(log, BGM_CUE_OPTIONS.boss);
+  assert.equal(boss.length, 1, 'p2 の音源は作らない');
+  assert.ok(isFading(boss[0]), 'p1 は下がっていく');
+  assert.equal(audio.bgmDebugInfo().cue, 'explore');
+  const live = voicesOf(log, BGM_TRACK_OPTIONS.duskvillage).filter(s=>s.stopped === null && !isFading(s));
+  assert.equal(live.length, 1, '場所の曲だけが鳴る');
+  audio.stopBgm();
+});
+
+test('B-8: 下げたボス曲の後始末のタイマーが走っても、ボス曲・戦闘の曲は戻らない(台帳から消えるだけ)', async (t) => {
+  t.mock.timers.enable({ apis:['setTimeout'] });
+  const log = harness();
+  const audio = await import('../../src/audio/audio.js?case=b3');
+  audio.playBgm('duskvillage');
+  for (let i = 0; i < 6; i++){ t.mock.timers.tick(0); await Promise.resolve(); await Promise.resolve(); }
+  await flushReal(t);
+  log.at(5); audio.setMusicCue('boss', 'p1'); await flushReal(t);
+  log.at(20); audio.setMusicCue('explore'); await flushReal(t);
+  const before = log.sources.length;
+  log.at(30);
+  t.mock.timers.tick(10_000);   // killVoice の後始末のタイマー
+  await flushReal(t);
+  assert.equal(log.sources.length, before, '新しい音源を作らない');
+  assert.equal(audio.bgmDebugInfo().voices, 1, '場所の曲だけが台帳に残る');
+  assert.equal(audio.bgmDebugInfo().cue, 'explore');
+  audio.stopBgm();
+});
+async function flushReal(t){ for (let i = 0; i < 10; i++){ t.mock.timers.tick(1); await new Promise(r=>setImmediate(r)); } }

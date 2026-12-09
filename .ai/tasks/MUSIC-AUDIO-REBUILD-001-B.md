@@ -1,0 +1,58 @@
+# MUSIC-AUDIO-REBUILD-001-B — ボス撃破後の BGM 停止不具合の修正
+
+Status: IN_PROGRESS
+優先度: 高（PR #169 の不具合）
+
+## Approval
+
+- [x] Approved（Human 2026-12-09 の依頼「MUSIC-AUDIO-REBUILD-001-B」。Agent Protocol 2.0 で PR 更新まで自律的に進める指示）
+- Approval type: Human Goal + Agent Approval
+- Escalation Check: 該当なし
+
+## Goal
+
+PR #169 の BGM で、宵待ちの村のボスを倒した後もボス曲が鳴り続ける不具合を、戦闘終了の判定・ボス曲の管理・フェード・探索曲の復帰のライフサイクルから根本的に直す。
+
+## 調査（Analyzer）
+
+| 観点 | 結果 |
+| --- | --- |
+| 撃破で戦闘の状態が終わるか | `finishEnemyDeath` が `en.dead = true` にし、`onBossDefeated` を呼ぶ。ボスは「生きていて 18m 以内」の条件から外れる（正しい） |
+| 通常敵の全滅とボス撃破の分岐 | 通常敵の撃破は会話に入らないので、遊べる間の `updateCombatMusic` が静けさを数えて探索へ戻る。**ボスの撃破だけ** `onBossDefeated` が直ちに `state.dialogueActive = true` にする |
+| 撃破の演出中に終了判定を取りこぼすか | **取りこぼす（根本原因 1）**。音楽の状態を進める `updateCombatMusic` は遊べる間の分岐（`14-hud-boot.js` の `!state.dialogueActive`）でしか呼ばれない。宵待ちの村は撃破 → 後日談（約 25 秒の演出）→ 結果画面がすべて会話の状態なので、撃破の瞬間の「ボス」のまま止まる |
+| イベント中の判定 | **保持し続ける（根本原因 2）**。`nextMusicState` は `inEvent` の間は無条件に今の曲を保っていた（PR #169 の仕様）。毎フレーム呼んでも、演出が終わるまで静けさを数えない |
+| フェードがボス曲に効くか | 効く。`setMusicCue('explore')` → `returnToWorld` は今の曲を 2.5 秒、下がっていく途中の曲（フェーズの p1）を 0.08 秒で下げる。原因は audio.js ではなく、`setMusicCue('explore')` が呼ばれないこと |
+| フェーズ 2 の変奏の保持 | 状態は `{cue:'boss', variant:'p2'}`。探索へ戻れば p1 / p2 とも消える（unit で確認） |
+| 古い再生・コールバック | 読み込み中のボス曲は `cueToken` で捨てる。後始末のタイマーは `killVoice` の台帳から消すだけ（unit で確認） |
+| 宵待ちの村固有か共通か | **共通の BGM 管理（ゲームの状態 → 音楽）側**。`onBossDefeated` はどのボスでも会話の状態（演出 or 結果画面）に入るので、ボス戦のある全ての場所で起きる（演出の長い宵待ちの村・森の洋館・幽霊船で目立つ）。宵待ちの村の音源・audio.js の再生処理ではない |
+
+## 計画（Planner）
+
+1. `nextMusicState`: 会話・演出の間も、戦いが終わっている（ボスがいない・敵の目標値が EXIT 未満）なら静けさを数え、`CALM_HOLD`（4 秒）で探索へ戻す。演出中に戦闘・ボスの曲へ入らない・変奏を替えない、戦いが続く会話では今の曲を保つ、は維持
+2. 音楽の状態の更新を `updateMusicCue(dt)` に分け、遊べる間（`updateCombatMusic`）と会話の分岐の両方から毎フレーム呼ぶ
+3. audio.js のフェード（2.5 秒）・戻る位置・同時 2 つまでは変えない
+4. `?dev=1` の BGM 表示に戦闘・ボスの曲（`cue:boss/p2`）を出す（E2E が読む。通常の URL では出ない）
+
+## Files To Change
+
+- `src/core/music-state.js`、`src/legacy/parts/13-update-loop.js`、`src/legacy/parts/14-hud-boot.js`
+- テスト: `tests/unit/music-state.test.js`、`tests/unit/music-cue-playback.test.js`、`tests/boss-defeat-bgm.spec.js`（新規）
+- 記録: DEC-053 の追記、本ファイル
+
+## Files Not To Change
+
+- `src/audio/*`（再生・フェード・台帳）、音源、作曲ツール・Studio・v5、SE、戦闘・撃破の処理・演出
+
+## 受け入れ条件
+
+依頼 §4 の 1〜10（テストとの対応は Implementation Result）
+
+## Status History
+
+| Date | Target | From → To | By | Note |
+| --- | --- | --- | --- | --- |
+| 2026-12-09 | Task | — → IN_PROGRESS | Agent | Human の依頼で起票・着手 |
+
+## Implementation Result
+
+（記入予定）

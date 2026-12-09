@@ -11,7 +11,8 @@
 //   - 戦闘の開始: 戦っている敵(死んでいない・眠っていない)が近い(combatIntensity の目標値が ENTER 以上)
 //   - ボス戦: 生きているボスが BOSS_RANGE 以内にいる間。通常戦闘より優先
 //   - 戦闘の終了: 目標値が EXIT 未満の状態が CALM_HOLD 秒続いたら探索へ戻る(柱の陰に入っただけで戻らない)
-//   - 会話・演出の間(イベント): 今の音楽を保つ(会話の途中で戦闘曲に切り替わらない・会話で戦闘曲が途切れない)
+//   - 会話・演出の間(イベント): 戦闘・ボスの曲へ入らない・替えない。戦いが続いていれば今の曲を保つ。
+//     戦いが終わっていれば(ボスの撃破の演出など)静けさを数えて探索へ戻る(MUSIC-AUDIO-REBUILD-001-B)
 //   - 戦闘曲を鳴らさない場所: 酒場・訓練場(訓練場は試験用の場所で、敵の出入りが頻繁なため)
 
 export const MUSIC_ENTER = 0.35;      // 目標値(0〜1)。通常の敵は 8 の距離で 0、約 5.2 で 0.35
@@ -34,8 +35,17 @@ export function nextMusicState(prev, input) {
   const s = prev || initialMusicState();
   const dt = Math.max(0, Number(input && input.dt) || 0);
   if (!input || NO_COMBAT_MUSIC.has(input.worldKey)) return { cue: 'explore', variant: null, calm: 0 };
-  if (input.inEvent) return { ...s };
   const target = Math.max(0, Math.min(1, Number(input.target) || 0));
+  if (input.inEvent) {
+    /* 会話・演出の間: 戦闘・ボスの曲へは入らない・替えない。ただし戦いが終わっている(ボスがいない・
+       敵が近くにいない)なら、演出の外と同じく静けさを数えて CALM_HOLD 秒で探索へ戻す。
+       ボスの撃破は直ちに演出(後日談・結果画面)へ入るので、数えないとボス曲が鳴り続ける
+       (MUSIC-AUDIO-REBUILD-001-B) */
+    if (s.cue === 'explore' || input.boss || target >= MUSIC_EXIT) return { ...s, calm: s.cue === 'explore' ? 0 : s.calm };
+    const calm = s.calm + dt;
+    if (calm >= CALM_HOLD) return { cue: 'explore', variant: null, calm: 0 };
+    return { cue: s.cue, variant: s.variant, calm };
+  }
   if (input.boss) {
     return { cue: 'boss', variant: bossVariant(input.boss.phase), calm: 0 };
   }
