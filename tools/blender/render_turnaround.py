@@ -1,6 +1,6 @@
 """Turnaround renders (front / 3-4 / side / back) of a character master with Cycles.
 
-  python tools/blender/render_turnaround.py art/characters/warrior/warrior_main.blend OUT_DIR
+  python tools/blender/render_turnaround.py art/characters/warrior/warrior_main.blend OUT_DIR [--head]
   (also called from build_character.py --render OUT_DIR)
 """
 import math
@@ -16,7 +16,8 @@ def _look_at(obj, target):
     obj.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
 
 
-def render(out_dir, char_id=None, samples=24, res=(720, 960)):
+def render(out_dir, char_id=None, samples=24, res=(720, 960), head=False):
+    """head=True: only the head, at front / 45 / 90 both sides / back (face review, CHARACTER-SCULPT-REFINEMENT-002)"""
     os.makedirs(out_dir, exist_ok=True)
     sc = bpy.context.scene
     sc.render.engine = 'CYCLES'
@@ -74,6 +75,8 @@ def render(out_dir, char_id=None, samples=24, res=(720, 960)):
     sc.camera = cam
     views = {'front': 0, 'q45': 40, 'side': 90, 'back': 180, 'side-left': -90}   # side = the character's right; side-left for asymmetric gear
     out = {}
+    if head:
+        views = {}
     for name, yaw in views.items():
         a = math.radians(yaw)
         dist = 7.4
@@ -87,9 +90,13 @@ def render(out_dir, char_id=None, samples=24, res=(720, 960)):
         print('[render]', path, flush=True)
     # face close-up
     cam_d.lens = 110
-    for name, yaw in (('face', 15), ('face-side', 75)):
+    face_views = (('face', 15), ('face-side', 75))
+    if head:
+        face_views = (('head-front', 0), ('head-r45', 45), ('head-r90', 90), ('head-back', 180), ('head-l90', -90), ('head-l45', -45))
+    for name, yaw in face_views:
         a = math.radians(yaw)
-        cam.location = (2.2 * math.sin(a), -2.2 * math.cos(a), 2.32)
+        dd = 3.3 if head else 2.2
+        cam.location = (dd * math.sin(a), -dd * math.cos(a), 2.32)
         _look_at(cam, (0, -0.02, 2.26))
         path = os.path.join(out_dir, f'{char_id or "char"}-{name}.png')
         sc.render.filepath = path
@@ -102,4 +109,4 @@ def render(out_dir, char_id=None, samples=24, res=(720, 960)):
 if __name__ == '__main__':
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
     bpy.ops.wm.open_mainfile(filepath=argv[0])
-    render(argv[1], os.path.splitext(os.path.basename(argv[0]))[0])
+    render(argv[1], os.path.splitext(os.path.basename(argv[0]))[0], head='--head' in argv)
