@@ -77,7 +77,7 @@ def main():
     sc.unit_settings.system = 'METRIC'
     spec = RG.load_spec(meta['classKey'])
     col = M.collection(meta['id'])
-    eye = TX.to_blender_image('T_Eye_' + meta['id'], TX.eye_image())
+    eye = TX.to_blender_image('T_Eye_' + meta['id'], TX.eye_image(**meta.get('eye', {})))
 
     log('model ...')
     kit, mats, weapon_parts = char.build(spec, MT.make, eye, col)

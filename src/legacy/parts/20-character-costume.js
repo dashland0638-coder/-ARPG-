@@ -44,17 +44,34 @@
       mode: COSTUME_LEGACY,
       inst: null, driver: null, outline: null, outlineNear: null, xray: null, shadowProxy: null,
       hidden: [],                       // [{o, mask}] 隠したレガシーのメッシュと元の層
+      body: [],                         // 組み立てた直後のレガシーの体のメッシュ(後から足された効果は隠さない)
+      forceLegacy: false,               // 顔確認モードの比較(試作の体型・前の版の頭)はレガシーで見せる
+      failed: null,                     // 複製・骨の対応に失敗した理由(以後この姿はレガシーのまま。毎フレーム再試行しない)
       swordHost: null, swordClone: null, swordHidden: [], swordXray: [],
     };
     group.userData.costume = ad;
+    group.traverse(o => { if(o.isMesh && !costumeKeepSubtree(ad, o)) ad.body.push(o); });
     loadCostumeAsset(ad.url);
     return ad;
+  }
+
+  /* 姿を捨てる時: 新メインを外し、複製の骨(Skeleton の骨テクスチャ)を解放する。geometry / Material は
+     読み込みの控え(全インスタンス共有)なので解放しない(costumeShared の印 → disposePlayerPartTree が飛ばす) */
+  function detachCostume(group){
+    const ad = group && group.userData && group.userData.costume;
+    if(!ad) return;
+    disableMainCostume(ad);
+    if(ad.inst && ad.inst.skeleton) ad.inst.skeleton.dispose();   // 殻(輪郭線・X 線・影の代役)も同じ Skeleton を使う
+    ad.inst = null; ad.driver = null; ad.outline = ad.outlineNear = ad.xray = ad.shadowProxy = null;
+    ad.body.length = 0;
+    group.userData.costume = null;
   }
 
   /* 描画の直前に 1 回。root(シーン)の直下の姿だけを見る(主人公・支援の姿・顔確認モードの姿はシーン直下に置かれる)。
      cam: そのシーンを描くカメラ(画面に映る大きさで LOD を選ぶ) */
   function syncCostumes(root, cam, rend){
     if(!root) return;
+    if(root === scene) clearShadowProxies();   // 影の描画が無いフレームでも、捨てた姿の代役を持ち続けない
     withShadowProxies(rend || (root === scene ? renderer : null));   // 影の代役(LOD2)を影の描画の間だけ見せる
     const ch = root.children;
     for(let i = 0; i < ch.length; i++){
@@ -74,6 +91,7 @@
   }
 
   function costumeWanted(ad){
+    if(ad.failed || ad.forceLegacy) return COSTUME_LEGACY;
     const job = (ad.group === player) ? (state.job || null) : ad.job;
     const st = costumeAssetState(ad.url);
     return activeCostume({
@@ -158,6 +176,8 @@
           ad.inst.body.parent.add(ad.shadowProxy);
         }
         ad.inst.body.userData.costumeBody = true;
+        // 共有の geometry / Material(読み込みの控え)を、レガシーの片付け(disposePlayerPartTree)が解放しない印
+        ad.inst.root.traverse(o => { if(o.isMesh) o.userData.costumeShared = true; });
       }catch(err){
         console.warn('[costume] could not attach the main costume; staying on legacy', err);
         ad.inst = null; ad.driver = null;
@@ -168,8 +188,8 @@
     ad.group.add(ad.inst.root);
     // レガシーの体(武器・オフハンド・足元の輪の外)を層 31 へ
     ad.hidden.length = 0;
-    ad.group.traverse(o => {
-      if(!o.isMesh || costumeKeepSubtree(ad, o)) return;
+    ad.body.forEach(o => {
+      if(!o.parent || costumeKeepSubtree(ad, o)) return;   // 外された部品・後から武器の枠へ移ったものは触らない
       ad.hidden.push({ o, mask: o.layers.mask });
       o.layers.mask = COSTUME_HIDE_MASK;
     });
@@ -195,7 +215,7 @@
     const sword = ad.inst.weapon.clone();
     sword.position.set(0, 0, 0); sword.rotation.set(0, 0, 0); sword.scale.set(1, 1, 1);
     sword.name = 'costume-weapon';
-    sword.traverse(o => { if(o.isMesh){ o.castShadow = true; o.receiveShadow = false; o.userData.costumeWeapon = true; } });
+    sword.traverse(o => { if(o.isMesh){ o.castShadow = true; o.receiveShadow = false; o.userData.costumeWeapon = true; o.userData.costumeShared = true; } });
     // レガシーの武器のメッシュを隠す(特別な武器のオーラ = P.weaponAura と、魔法などの効果 noOutline は残す)
     host.traverse(o => {
       if(!o.isMesh) return;

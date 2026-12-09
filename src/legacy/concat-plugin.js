@@ -364,7 +364,7 @@ import {
 import { RIG_BONES } from '../core/character-rig.js';
 import {
   loadCostumeAsset, costumeAssetState, instantiateCostume, setCostumeLod, pickCostumeLod, createPivotDriver,
-  makeSkinnedOutline, makeSkinnedXray, makeSkinnedShadowProxy, registerShadowProxy, withShadowProxies, skinnedOutlineMaterial, costumeStats,
+  makeSkinnedOutline, makeSkinnedXray, makeSkinnedShadowProxy, registerShadowProxy, clearShadowProxies, withShadowProxies, skinnedOutlineMaterial, costumeStats,
 } from '../render/character-glb.js';
 
 `;

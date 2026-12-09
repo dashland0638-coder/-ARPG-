@@ -170,7 +170,7 @@ def _emit_restore(undo):
             nt.links.new(prev, out.inputs['Surface'])
 
 
-def bake_all(objs, size=1024, margin=8, ao_samples=48, log=print):
+def bake_all(objs, size=1024, margin=8, ao_samples=48, ao_distance=0.18, log=print):
     sc = bpy.context.scene
     sc.render.engine = 'CYCLES'
     sc.cycles.device = 'CPU'
@@ -212,7 +212,26 @@ def bake_all(objs, size=1024, margin=8, ao_samples=48, log=print):
                 m.node_tree.links.new(a, b)
     run('rough', 'ROUGHNESS', non_color=True)
     run('normal', 'NORMAL', non_color=True, normal_space='TANGENT')
-    run('ao', 'AO', non_color=True, samples=ao_samples)
+    # AO reach: crevices and layer contact only (a 2.6-unit character; the default 1.0 let every hair
+    # lock fully occlude the face below it)
+    if not sc.world:
+        sc.world = bpy.data.worlds.new('SF_BakeWorld')
+    ws = sc.world.light_settings
+    old_dist = ws.distance
+    ws.distance = ao_distance
+    try:
+        run('ao', 'AO', non_color=True, samples=ao_samples)
+    finally:
+        ws.distance = old_dist
+
+    def aow(m, bsdf):
+        v = float(m.get('sf_ao', 1.0))
+        return (v, v, v, 1.0)
+    undo = _emit_swap(mats, aow)
+    try:
+        run('aow', 'EMIT', non_color=True)
+    finally:
+        _emit_restore(undo)
 
     def metal(m, bsdf):
         v = float(m.get('sf_metal', 0.0))
@@ -253,6 +272,9 @@ def compose(imgs, out_dir, ao_strength=0.6, metal_cap=0.65):
     os.makedirs(out_dir, exist_ok=True)
     col = _px(imgs['color'])
     ao = _px(imgs['ao'])[..., :1]
+    if 'aow' in imgs:   # per-material AO weight (materials.make(ao=...))
+        w = np.clip(_px(imgs['aow'])[..., :1], 0, 1)
+        ao = 1.0 - w * (1.0 - np.clip(ao, 0, 1))
     rough = _px(imgs['rough'])[..., :1]
     metal = _px(imgs['metal'])[..., :1]
     # AO is linear; colour pixels from a byte sRGB image are already sRGB-encoded -> multiply in sRGB is fine here

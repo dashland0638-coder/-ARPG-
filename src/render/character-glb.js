@@ -298,6 +298,7 @@ export function makeSkinnedShadowProxy(src, skeleton){
    代役は毎フレームの同期(register)で登録し、影の描画のたびに登録を空にする(捨てた姿を持ち続けない) */
 const _shadowProxies = new Set();
 export function registerShadowProxy(proxy){ if(proxy) _shadowProxies.add(proxy); }
+export function clearShadowProxies(){ _shadowProxies.clear(); }
 export function withShadowProxies(renderer){
   const sm = renderer && renderer.shadowMap;
   if(!sm || sm.__costumeProxies) return;

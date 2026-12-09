@@ -2602,8 +2602,9 @@
      Material(P.roleMats)も本体が使い続けるので破棄しない */
   function disposePlayerPartTree(root, P){
     const keep = new Set(Object.values((P && P.roleMats) || {}));
+    detachCostume(root);   // 新メイン衣装(20-character-costume.js)。読み込みの控えと共有の物は下で飛ばす
     root.traverse(c=>{
-      if(!c.isMesh || c.userData.isOutline || c.userData.isXray) return;
+      if(!c.isMesh || c.userData.isOutline || c.userData.isXray || c.userData.costumeShared) return;
       if(c.geometry) c.geometry.dispose();
       if(c.userData.xrayGeometry) c.userData.xrayGeometry.dispose();   // DEC-039 の頭の壁越しの影の粗い形
       if(c.material && !keep.has(c.material)) c.material.dispose();

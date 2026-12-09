@@ -1979,7 +1979,7 @@
     state.usingAltWeapon = false;
     recomputeStats();                 // ここで state.classDef が新しいクラスになる
     if(rebuild){
-      if(player) scene.remove(player);
+      if(player){ detachCostume(player); scene.remove(player); }
       playerMixerParts = {};
       player = buildPlayer(state.classDef, selectedGender);
       if(state.job) applyJobPromotionVisual();
@@ -2422,7 +2422,7 @@
     currentWorldKey = null; // force a full rebuild even if we're already nominally in the tavern
     buildWorld(world);
 
-    if(player) scene.remove(player);
+    if(player){ detachCostume(player); scene.remove(player); }
     playerMixerParts = {};
     player = buildPlayer(state.classDef, selectedGender);
     if(state.job) applyJobPromotionVisual();   // 上位ジョブ(#9)転身済みなら見た目を再度乗せる

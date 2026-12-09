@@ -157,7 +157,8 @@ def _bsdf(m):
 def make(name, recipe, color, rough=0.7, metal=0.0, **kw):
     """Create material `name` from a recipe. Returns the material.
     kw: color2 (secondary colour), scale (pattern scale), bump (strength), emit (strength),
-        blush (list of (centre3, radius)), image (bpy image for 'eye'), uv (uv map name for 'eye')."""
+        blush (list of (centre3, radius)), image (bpy image for 'eye'), uv (uv map name for 'eye'),
+        ao (AO weight 0..1; skin/eye default 0.45)."""
     m = _new(name)
     m['sf_recipe'] = recipe
     n = N(m)
@@ -272,4 +273,6 @@ def make(name, recipe, color, rough=0.7, metal=0.0, **kw):
         b.inputs['Emission Strength'].default_value = emit
     m['sf_metal'] = metal
     m['sf_emit'] = emit
+    # AO weight (1 = full). Skin under hair locks bakes too dark otherwise (the face read grey)
+    m['sf_ao'] = float(kw.get('ao', 0.45 if recipe in ('skin', 'eye') else 1.0))
     return m

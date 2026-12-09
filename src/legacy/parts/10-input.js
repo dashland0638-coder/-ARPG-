@@ -482,7 +482,7 @@
        全部止め、BGM の状態を空にする(効果音・音量設定・AudioContext はそのまま)。
        次に「はじめる」「つづきから」で入ると、finishEnteringGame の buildWorld がその時点の BGM を鳴らす */
     stopBgm();
-    if(player){ scene.remove(player); player=null; }
+    if(player){ detachCostume(player); scene.remove(player); player=null; }
     if(companion){ scene.remove(companion.group); companion=null; }
   }
 
