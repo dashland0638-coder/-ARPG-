@@ -61,3 +61,39 @@
 3. `applyCameraProfile` の `ray` は毎フレーム closure を作る(割り当てなしの方針なら関数を外へ)
 4. 盗賊の頭巾は `hatMat`(rogueHoodMat)なので、背中に掛かる頭巾の面も帯の対象から外れる(帯は下の面に沿い、頭巾の下に隠れる側なので見た目の破綻は無い)
 5. Minor-6(性能の数値)・Minor-8(Status)は Round 1 から残っている
+
+## Round 3(独立 Reviewer、deb9076): PASS
+
+- Build OK(`npx vite build`)/ Unit `tests/unit/camera-visual-rebuild.test.js` 25 pass・0 fail / E2E は Reviewer では未実行(指示どおり)
+- 連結スコープ: 新しい識別子は `camRay`(13-update-loop.js の 1 箇所だけ。他の parts と重複なし)と `MANOR_END_INSET`(core の中だけ)。`isSolidWall` / `isSeeWall` / `chooseSwing` は concat-plugin.js:254-255 で import 済み
+- 洋館の外: `chooseSwing` の `accept` は `see`(洋館の屋内)の時だけ渡す。屋外・他の世界の回り込みと距離は Round 2 と同じ。戦闘・見下ろし・俯瞰(cw)と battle-camera.js は不変
+
+### Round 2 の Required の確認
+
+| 項目 | 結果 | 確認 |
+|---|---|---|
+| R2-1 低い手すりに `low` を付けない | 解消 | `addLowRailBox` は `rail:true` だけを積む(main は印なし)。`low` を読むのは弾(13-update-loop.js)と `hasLineOfSight`(02:1772)だけで、`rail` を読むのは `lateralClearance` の `notLow` だけ。幽霊船・水路・村の手すりの弾・敵の視線は main と同じに戻った。unit で `low:true` が無いことを確かめる |
+| R2-2 戸口の端の面の重なり | 解消 | 帯の部品(基礎・腰板・壁紙)は端から 4mm、笠木は 8mm、片側の回り縁は 4mm 内側で止まり、端の付け柱・台座の中に隠れる。独立に数え直した(全 2966 部品、縦の 4 面、1e-6 の重なりで): 同じ平面・同じ向きで重なる縦の面は 0 組。unit の `faces()` も 4 面すべてを見るようになり、閾値も 0.01 → 0.001 と厳しくなった。4mm の奥行き差は付け柱の端の面に隠れる側なので深度の精度で問題にならない |
+
+### deb9076 の他の変更
+
+- 屋内の回り込みを透かせない箱だけで選ぶ: 透かせる壁はどの角度でも当たるので比べないのは妥当(壁だけなら回さない、隣の部屋の家具が背後の線に掛かる時は回って避ける)。距離は従来どおり fSee / fSolid の両方で決まり、回った後も `solidCap` と `clearOfWalls` が効く。DEC-054 6c に記録
+- 手前を抜く距離(stNear)を天井より上で即 0: 天井より上では `near` は元から 0。追従の残りを断面として残さないだけで、背面カメラ(天井の下に留める)の挙動は変わらない
+- `camRay`: 毎フレームの closure をやめた(R2 Minor-3 解消)。式は同じ
+- E2E の待ち `Math.abs(c.swing - c.st) < 0.01`: **正当な状態の待ち**と判断。今回の変更で、その場所(隣の部屋に家具)では回り込みが起き、距離は目標の角度と今の角度の短い方で測るため、回っている途中は一時的に短い。待つのは回り込みの収束(SWING_RATE で 1〜2 秒、遅い自動ブラウザではそれ以上)で、判定の値(`dist > 4.4`)・その後の 1.5 秒の待ちは同じ。回り込みが揺れ続ければ 60 秒で失敗する(緩めて通す形ではない)。`cam()` に足した `st` / `cd` は読むだけ
+
+### 回帰の確認
+
+- 弾・敵の視線(`low`)・当たり判定の帯(0.7m)・移動は main と同じ
+- 縦の面の重なりは 0。横の面(上下)には、基礎・台座の床の面、壁紙と付け柱の上の面(回り縁の下)、直交する壁の角の基礎の上の面などで同じ平面の重なりが残るが、床・回り縁・腰板に隠れるか、同じ材質の角の数 cm の帯で、見える z-fighting にはならない(Nit。直すなら角で片方を止める)
+
+### 残りの Minor(文書だけ。PR の前に記録すればよい)
+
+| # | 内容 |
+|---|---|
+| Minor-6 | 性能の数値(描く回数・三角形・形の数。洋館の屋内と戦闘の場面)が analysis / Task にまだ無い。測り方(analysis §4)はあるので、測った値を記録する |
+| Minor-8 | Task の Status が `IMPLEMENTING` のまま。Review PASS に合わせて更新する |
+
+### Required Changes
+
+なし
