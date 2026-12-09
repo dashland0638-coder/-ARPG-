@@ -72,7 +72,7 @@ def render(out_dir, char_id=None, samples=24, res=(720, 960)):
     cam = bpy.data.objects.new('Cam', cam_d)
     sc.collection.objects.link(cam)
     sc.camera = cam
-    views = {'front': 0, 'q45': 40, 'side': 90, 'back': 180}
+    views = {'front': 0, 'q45': 40, 'side': 90, 'back': 180, 'side-left': -90}   # side = the character's right; side-left for asymmetric gear
     out = {}
     for name, yaw in views.items():
         a = math.radians(yaw)
