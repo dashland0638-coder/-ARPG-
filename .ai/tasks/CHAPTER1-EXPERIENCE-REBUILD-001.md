@@ -94,11 +94,17 @@ JS ヒープ 58〜66 MB（変わらない）。シェーダーのプログラム
 ## Completion
 - Reviewer: Round 1 PASS（Minor 5・Nit 4）→ Round 2 PASS（Minor 2）→ Round 3 PASS（Minor 1）。指摘は M3（支援の位置取り）以外すべて反映。`.ai/reports/CHAPTER1-EXPERIENCE-REBUILD-001-review.md`
 - PR: https://github.com/dashland0638-coder/-ARPG-/pull/168（main への merge は Human）
+- #167 の squash merge（b83b94c）の後に main を取り込んだ（ae8349b）。
+  - #167 から受け継いだ 6 ファイルの add/add の衝突は main の版を取った。そのうえで #168 自身の 1 行（荷車の壁の `noCamera:true`）を戻した。
+  - 差分がカメラの作業だけであることは、Reviewer（独立）が確かめた（PASS）。
+- 取り込み後の CI（run 48195820900）で `menu-character-layout.spec.js` が 2 件落ちた（1280×800 と 844×390 タッチ）。
+  - FACT: 設定の数が「期待 11 / 実際 12」だった。12 項目目は DEC-052 で足した本番の設定「探索カメラ」。
+  - 修正: 期待値を 12 にした。仕様変更に合わせた更新で、数はちょうどで数え続ける。`#set-camfollow` が見えることの検査も足した。
 
 ## Autonomy Metrics
 | 項目 | 値 |
 | --- | --- |
-| Auto-fix count | 6（Review R1 の 1 式・道の描画回数・幽霊船の歩行テスト・R2 の 1 式・村の描く回数・R3 の記録） |
+| Auto-fix count | 7（設定の数の期待値（CI）・Review R1 の 1 式・道の描画回数・幽霊船の歩行テスト・R2 の 1 式・村の描く回数・R3 の記録） |
 | Human Escalation count | 0 |
 | Review Rounds | 3 |
 | Human Decision | None |
