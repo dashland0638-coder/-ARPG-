@@ -100,3 +100,9 @@ build / unit 全件 / Protocol / `tests/character-pipeline.spec.js` / 関連す�
 | 2026-12-09 | Task | REVIEWING → IMPLEMENTING | Orchestrator | 設定画 v2 + CHARACTER-DESIGN-REFINEMENT-001（v3）、前回 Reviewer の指摘の修正、main の取り込み（DEC-054 → DEC-055） |
 | 2026-12-09 | Task | IMPLEMENTING → IMPLEMENTING | Orchestrator | CHARACTER-CLOTHING-REBUILD-001: 衣服を構造から作り直す（v4） |
 | 2026-12-09 | Task | IMPLEMENTING → REVIEWING | Tester | unit 2626 pass / 関連 E2E 22 + 再実行 14 pass / 予算 problems none |
+
+## CP-14 CHARACTER-SCULPT-REFINEMENT-002
+- 状態：Reviewer 3 Round 目で FAIL（顔の頭蓋形状のみ）→ Escalation
+- Human Decision 2：髪なしの頭部の卵形（頭蓋が広く顎が小さい）をどう扱うか
+  - 推奨（A）：後続タスクとして、断面テーブルの調整ではなく頭部トポロジーを作り直す（Blender のスカルプトとリトポロジー）。受け入れ基準は 2b の正面と±90°
+  - （B）：アニメ比率として S-1 のまま受け入れる
