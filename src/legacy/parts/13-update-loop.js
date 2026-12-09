@@ -3021,7 +3021,8 @@
        camSwing / camSwingTarget  壁を避ける横の回り込み(rad。描くときだけ)
        camCramp                  狭い・背後が無い状態の判定(ヒステリシス)。続けば見下ろしへ
        camSeeAmount              洋館の屋内で、カメラとキャラの間の壁を透かす強さ(render/see-through.js) */
-  let camSwing = 0, camSwingTarget = 0, camSeeAmount = 0;
+  let camSwing = 0, camSwingTarget = 0, camSeeAmount = 0, camSeeNear = 0;
+  const camSwingAt = {x: 0, z: 0};
   const camCramp = {cramped: false, t: 0};
   const _camPick = {swing: 0, fraction: 1};
   /* 透かせる場所 = 洋館の部屋の中(壁・天井の材質に透過を付けてある所)。天井の高さを返す(外なら null) */
@@ -3080,17 +3081,33 @@
       const px = state.pos.x, pz = state.pos.z;
       /* 1. 横へ回り込む(開けている側の角度)。2. 透かせる屋内では SEE_MIN_DIST より寄らない(間の壁は透かす)。
          3. 透かせない所は従来どおり詰めて上げる */
-      chooseSwing(px, pz, state.camYaw, prof.dist, walls, state.pos.y, camSwingTarget, _camPick);
+      /* 同じ世界の中のテレポート(階段・場面の移動)では回り込みを持ち越さない(Review R1 Minor-2) */
+      if(Math.abs(px - camSwingAt.x) + Math.abs(pz - camSwingAt.z) > 3){ camSwing = camSwingTarget = 0; }
+      camSwingAt.x = px; camSwingAt.z = pz;
+      const y = state.pos.y, D = prof.dist;
+      const ray = (yaw, accept)=> cameraRayFraction(px, pz, px + Math.sin(yaw) * D, pz + Math.cos(yaw) * D, walls, undefined, y, accept);
+      chooseSwing(px, pz, state.camYaw, D, walls, y, camSwingTarget, _camPick);
       camSwingTarget = _camPick.swing;
-      const f = _camPick.fraction;
+      /* 距離は目標の角度と今の角度(回っている途中)の両方で測り、短い方を使う(Review R1 Minor-1) */
+      const yawGoal = state.camYaw + camSwingTarget, yawNow = state.camYaw + camSwing;
       const see = cameraIndoorCeiling() !== null;
-      const allowed = see ? seeThroughDistance(prof.dist, f) : collidedDistance(prof.dist, f);
+      let allowed, solidCap = D;
+      if(see){
+        /* 透かせるのは洋館の壁と扉(see)だけ。書棚・柱・家具の前では従来どおり寄って上げる(Review R1 Major-1) */
+        const fSee = Math.min(ray(yawGoal, isSeeWall), ray(yawNow, isSeeWall));
+        const fSolid = Math.min(ray(yawGoal, isSolidWall), ray(yawNow, isSolidWall));
+        solidCap = collidedDistance(D, fSolid);
+        allowed = Math.min(seeThroughDistance(D, fSee), solidCap);
+      } else {
+        allowed = collidedDistance(D, Math.min(_camPick.fraction, ray(yawNow)));
+      }
       camCollideDist = dt > 0 ? stepCollideDistance(camCollideDist, allowed, dt) : allowed;
-      let d = Math.min(prof.dist, camCollideDist);
-      // 壁の箱の中にカメラを置かない(透かせる屋内で壁の向こうへ下がる時。抜けるか手前へ戻す)
-      if(see) d = clearOfWalls(px, pz, state.camYaw + camSwing, d, walls, state.pos.y);
-      dist = prof.dist + (d - prof.dist) * cw;
-      rise = collideRise(d, prof.dist, see ? SEE_RISE : undefined) * cw;
+      let d = Math.min(D, camCollideDist);
+      // 壁の箱の中にカメラを置かない(透かせる屋内で壁の向こうへ下がる時。抜けるか手前へ戻す。透かせない箱の向こうへは抜けない)
+      if(see) d = clearOfWalls(px, pz, yawNow, d, walls, y, undefined, solidCap);
+      dist = D + (d - D) * cw;
+      /* 透かせない箱で詰めた時は従来どおり上げる(頭越しに見る)。透かせる壁だけなら少しだけ */
+      rise = collideRise(d, D, see && solidCap >= D - 1e-6 ? SEE_RISE : undefined) * cw;
     } else { camCollideDist = prof.dist; camSwingTarget = 0; }
     camSwing = dt > 0 ? stepSwing(camSwing, camSwingTarget * cw, dt) : camSwingTarget * cw;
     state.camDist = dist;
@@ -3124,8 +3141,11 @@
        見ているので、間の壁は円錐の分だけ透かす(画面の下の壁の列を消さない) */
     const near = camSeeAmount > 0 && ceil !== null && camera.position.y < ceil && typeof walls !== 'undefined'
       ? seeNearDistance(state.pos.x, fy, state.pos.z, camera.position.x, camera.position.y, camera.position.z, walls, state.pos.y) : 0;
+    /* 手前を抜く距離も短く追従させる(カメラが壁の面を越える瞬間に、まとめて現れたり消えたりしない。Review R1 Minor-3) */
+    camSeeNear = dt > 0 ? camSeeNear + (near - camSeeNear) * (1 - Math.exp(-dt / 0.15)) : near;
+    if(near === 0 && camSeeNear < 0.05) camSeeNear = 0;
     setSeeThrough(manorSeeUniforms, camera.position.x, camera.position.y, camera.position.z,
-      state.pos.x, fy, state.pos.z, camSeeAmount, near);
+      state.pos.x, fy, state.pos.z, camSeeAmount, camSeeNear);
   }
 
   /* 追加距離の相手。ボスは除く ―― ボスには専用のロックオンカメラが

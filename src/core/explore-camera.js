@@ -140,9 +140,10 @@ export function cameraRigAt(followW, overviewW, combatBlend, distBonus, userHeig
 /* 注視点(px,pz)からカメラ(cx,cz)への線分が、壁(軸平行の箱 {minX,maxX,minZ,maxZ})に最初に当たる
    割合 0..1(当たらなければ 1)。箱は radius だけ膨らませて判定する(カメラ球が壁に埋まらない)。
    注視点を内側に含む箱(自分が立っている足場の境界など)は無視する。
+   accept(w) を渡すと、それが真の箱だけを数える(透かせる壁だけ / それ以外だけ。CAMERA-VISUAL-REBUILD-001)。
    高さの帯(y0〜y1)を持つ壁は、y がその帯に入る時だけ当たる(02-world-common.js の wallApplies と同じ)。
    noCamera の壁(低い物)と、CAMERA_THIN 以下の細い柱は無視する。割り当てなし */
-export function cameraRayFraction(px, pz, cx, cz, walls, radius, y){
+export function cameraRayFraction(px, pz, cx, cz, walls, radius, y, accept){
   const dx = cx - px, dz = cz - pz;
   const rad = radius == null ? CAMERA_RADIUS : radius;
   let best = 1;
@@ -150,6 +151,7 @@ export function cameraRayFraction(px, pz, cx, cz, walls, radius, y){
   for(let i = 0; i < walls.length; i++){
     const w = walls[i];
     if(!w || w.noCamera) continue;
+    if(accept && !accept(w)) continue;
     if(w.y0 !== undefined && y !== undefined && !(y >= w.y0 - 0.5 && y < w.y1)) continue;
     if(w.maxX - w.minX <= CAMERA_THIN && w.maxZ - w.minZ <= CAMERA_THIN) continue;
     const minX = w.minX - rad, maxX = w.maxX + rad, minZ = w.minZ - rad, maxZ = w.maxZ + rad;
@@ -247,16 +249,16 @@ function fractionAt(px, pz, yaw, dist, walls, y){
 export function chooseSwing(px, pz, yaw, dist, walls, y, current, out){
   const r = out || {swing: 0, fraction: 1};
   const cur = current || 0;
-  let best = -Infinity, bestA = 0, bestF = 0;
+  let best = -Infinity, bestA = 0, bestF = 0, f0 = 1;
   for(let i = 0; i < SWING_STEPS.length; i++){
     const a = SWING_STEPS[i];
     const f = fractionAt(px, pz, yaw + a, dist, walls, y);
+    if(a === 0) f0 = f;
     /* 届く割合を最優先し、同じくらいなら 0 に近い角・今の角に近い角(揺れない) */
     const score = f - Math.abs(a) * 0.12 - Math.abs(a - cur) * 0.08;
     if(score > best){ best = score; bestA = a; bestF = f; }
   }
-  /* どの角度も十分に届くなら回さない(開けた所で勝手に回らない) */
-  const f0 = fractionAt(px, pz, yaw, dist, walls, y);
+  /* 真後ろが十分に届くなら回さない(開けた所で勝手に回らない) */
   if(f0 >= 0.97){ bestA = 0; bestF = f0; }
   r.swing = bestA; r.fraction = bestF;
   return r;
@@ -268,6 +270,9 @@ export function stepSwing(current, target, dt){
   return c + (target - c) * (1 - Math.exp(-SWING_RATE * dt));
 }
 
+/* 透かせる壁(see: true の箱 = 洋館の壁と扉)と、それ以外(家具・柱・書棚)。透かせない箱の前では従来どおり寄る */
+export const isSeeWall = w => !!w.see;
+export const isSolidWall = w => !w.see;
 /* 透過できる世界で許す距離。壁の手前で詰めるが、SEE_MIN_DIST より近くへは寄らない(壁は透過で抜く) */
 export function seeThroughDistance(dist, fraction){
   return Math.max(Math.min(dist, SEE_MIN_DIST), collidedDistance(dist, fraction));
@@ -275,9 +280,10 @@ export function seeThroughDistance(dist, fraction){
 
 /* キャラの左右の空き(通路の幅)。注視点から向きに直角な左右へ probe m の線を出し、壁までの距離の和 */
 export const WIDTH_PROBE = 3.0;
+const notLow = w => !w.low;   // 低い手すり(視界を遮らない)は幅として数えない
 export function lateralClearance(px, pz, yaw, walls, y, probe = WIDTH_PROBE){
-  const l = cameraRayFraction(px, pz, px + Math.cos(yaw) * probe, pz - Math.sin(yaw) * probe, walls, 0, y);
-  const r = cameraRayFraction(px, pz, px - Math.cos(yaw) * probe, pz + Math.sin(yaw) * probe, walls, 0, y);
+  const l = cameraRayFraction(px, pz, px + Math.cos(yaw) * probe, pz - Math.sin(yaw) * probe, walls, 0, y, notLow);
+  const r = cameraRayFraction(px, pz, px - Math.cos(yaw) * probe, pz + Math.sin(yaw) * probe, walls, 0, y, notLow);
   return (l + r) * probe;
 }
 
@@ -326,7 +332,7 @@ export function clampBelowCeiling(camY, ceilingY, margin = CEILING_MARGIN){
 /* カメラ(cx,cy,cz)が壁の向こうにいる時、カメラから注視点の側の壁の面までの距離(注視点への線に沿った 3D の長さ)。
    透過のシェーダ(render/see-through.js の stNear)がその手前を全部抜く。壁が間に無ければ 0 */
 export function seeNearDistance(px, py, pz, cx, cy, cz, walls, y){
-  const f = cameraRayFraction(px, pz, cx, cz, walls, undefined, y);
+  const f = cameraRayFraction(px, pz, cx, cz, walls, undefined, y, isSeeWall);
   if(!(f < 1)) return 0;
   const h = Math.hypot(cx - px, cz - pz);
   if(!(h > 0)) return 0;
@@ -341,8 +347,8 @@ function wallCountsForCamera(w, y){
 }
 
 /* 壁の箱の中にカメラを置かない(めり込まない)。向き yaw・距離 d の点が箱(半径 radius で膨らませた)の中なら、
-   箱の向こう側へ抜ける(0.9m 以内)か、手前へ戻す。注視点を含む箱は数えない(足場の境界)。割り当てなし */
-export function clearOfWalls(px, pz, yaw, d, walls, y, radius = CAMERA_RADIUS){
+   箱の向こう側へ抜ける(0.9m 以内、かつ maxD 以内)か、手前へ戻す。注視点を含む箱は数えない(足場の境界)。割り当てなし */
+export function clearOfWalls(px, pz, yaw, d, walls, y, radius = CAMERA_RADIUS, maxD = Infinity){
   if(!walls || !(d > 0)) return d;
   const sx = Math.sin(yaw), sz = Math.cos(yaw);
   for(let iter = 0; iter < 4; iter++){
@@ -361,7 +367,8 @@ export function clearOfWalls(px, pz, yaw, d, walls, y, radius = CAMERA_RADIUS){
     if(Math.abs(sx) > 1e-9){ let a = (minX - px) / sx, b = (maxX - px) / sx; if(a > b){ const s = a; a = b; b = s; } t0 = Math.max(t0, a); t1 = Math.min(t1, b); }
     if(Math.abs(sz) > 1e-9){ let a = (minZ - pz) / sz, b = (maxZ - pz) / sz; if(a > b){ const s = a; a = b; b = s; } t0 = Math.max(t0, a); t1 = Math.min(t1, b); }
     const out = t1 + 0.05, back = t0 - 0.05;
-    d = (out - d <= 0.9) ? out : Math.max(Math.min(d, CAMERA_MIN_DIST), back);
+    // 抜けた先が許される距離(透かせない箱の手前)を越えるなら、手前へ戻す
+    d = (out - d <= 0.9 && out <= maxD) ? out : Math.max(Math.min(d, CAMERA_MIN_DIST), back);
   }
   return d;
 }

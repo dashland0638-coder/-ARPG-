@@ -609,11 +609,13 @@
     const hit = _backRay.intersectObjects(targets, false)[0];
     return hit ? hit.point.z : fallback;
   }
-  function backRibbonTargets(group, bodyR){
+  /* 帯を沿わせる面は胴と服だけ。頭・髪・帽子・肌と、背負い物(矢筒など userData.backSkip)は除く(帯が髪や矢筒の上に浮かない。Review R1 Minor-9) */
+  function backRibbonTargets(group, bodyR, skipMats){
     group.updateMatrixWorld(true);
     const box = new THREE.Box3(), c = new THREE.Vector3(), out = [];
     group.traverse(o=>{
-      if(!o.isMesh || !o.visible || !o.geometry) return;
+      if(!o.isMesh || !o.visible || !o.geometry || o.userData.backSkip) return;
+      if(skipMats && skipMats.includes(o.material)) return;
       box.setFromObject(o); box.getCenter(c);
       if(Math.abs(c.x) < bodyR * 0.9 && c.y > 0.25) out.push(o);
     });
@@ -2006,14 +2008,14 @@
       const quiver = new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.12,0.5,10),
         new THREE.MeshStandardMaterial({color:0x5a4028, roughness:0.85}));
       quiver.position.set(-0.14, HIP_Y+bodyH*0.55, -bodyR-0.1);
-      quiver.rotation.set(0.25, 0, 0.42); quiver.castShadow = true; group.add(quiver);
+      quiver.rotation.set(0.25, 0, 0.42); quiver.castShadow = true; quiver.userData.backSkip = true; group.add(quiver);
       [-0.05,0,0.05].forEach(o=>{
         const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.34,5), darkMat);
         shaft.position.set(-0.14+o, HIP_Y+bodyH*0.9, -bodyR-0.16);
-        shaft.rotation.set(0.25, 0, 0.42); group.add(shaft);
+        shaft.rotation.set(0.25, 0, 0.42); shaft.userData.backSkip = true; group.add(shaft);
         const fl = new THREE.Mesh(new THREE.ConeGeometry(0.035,0.09,4), clothAcc);
         fl.position.set(-0.14+o-0.06, HIP_Y+bodyH*1.02, -bodyR-0.19);
-        fl.rotation.set(0.25, 0, 0.42); group.add(fl);
+        fl.rotation.set(0.25, 0, 0.42); fl.userData.backSkip = true; group.add(fl);
       });
       // 毛皮縁のフード襟(意匠参考: 鷹を連れた狩人案)。ハンチング帽の下、
       // 首回りに毛羽立った襟を足し、フード付きの狩人らしいシルエットに
@@ -2372,7 +2374,7 @@
        上位職は基礎職の帯を引き継ぐ(マントの下に隠れるだけで、貫通しない: 帯は背中の面に沿う) */
     if(classDef.charKey !== 'wanderer'){
       const R = bodyR, Y = (k)=> HIP_Y + bodyH * k;
-      const tg = backRibbonTargets(group, R);
+      const tg = backRibbonTargets(group, R, [hairMat, hatMat, skinMat]);
       const fz = -R * 0.95;
       const back = [];
       if(classDef.key === 'warrior'){

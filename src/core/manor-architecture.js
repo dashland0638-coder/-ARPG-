@@ -76,7 +76,7 @@ export function manorWallPieces(fixed, lo, hi, vertical, h){
     // 端の柱は帯の内側へ寄せる(帯の外へはみ出して開口を狭めない)
     const c = i === 0 ? Math.min(s + pw / 2, hi) : (i === st.length - 1 ? Math.max(s - pw / 2, lo) : s);
     const half = Math.min(pw / 2, (hi - lo) / 2);
-    box('pilaster', c - half, c + half, MANOR_PLINTH_H, topBody, O.pilaster);
+    box('pilaster', c - half, c + half, MANOR_PLINTH_H + 0.1, topBody, O.pilaster);
     box('base', Math.max(lo, c - half - 0.06), Math.min(hi, c + half + 0.06), 0, MANOR_PLINTH_H + 0.1, O.base);
   });
   return out;
@@ -123,4 +123,91 @@ export function manorCeilingAt(rooms, x, z){
     if(x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1) return manorRoomHeight(r);
   }
   return null;
+}
+
+/* =========================================================
+   境の壁を 1 回だけ建てる(Review R1 Major-2)
+
+   部屋ごとに 4 辺を建てると、隣り合う部屋の境の壁が二重になり、部屋ごとの高さが違うと高さの違う部品が
+   同じ面で重なる(Z ファイティング・低い部屋の回り縁が高い部屋の壁に帯で出る)。ここでは全部屋の辺を線ごとに
+   集め、区間ごとに「どの部屋の壁か」を数えて、1 回だけ建てる:
+     ・高さは区間を持つ部屋の高い方。低い部屋の側には、その部屋の高さで片側だけの回り縁を足す
+       (高い方の回り縁は低い部屋の天井より上に隠れる)
+     ・開口の上枠は (線, 区間) ごとに 1 回
+   各部品は、その区間を持つ部屋のうち表で先に出る部屋(owner)が建てる(区画のバッチ・材質はその部屋のもの)。
+   当たり判定は呼ぶ側が従来どおり部屋ごとに積む(重なっても判定は変わらない)
+   ========================================================= */
+/* 辺の内側の向き(部屋の中へ向かう符号)。N = z1 側(内側は -z)、S = z0(+z)、W = x0(+x)、E = x1(-x) */
+function roomSides(r){
+  return [
+    {side: 'N', fixed: r.z1, lo: r.x0, hi: r.x1, gap: r.gaps.N, vertical: false, inward: -1},
+    {side: 'S', fixed: r.z0, lo: r.x0, hi: r.x1, gap: r.gaps.S, vertical: false, inward: +1},
+    {side: 'W', fixed: r.x0, lo: r.z0, hi: r.z1, gap: r.gaps.W, vertical: true, inward: +1},
+    {side: 'E', fixed: r.x1, lo: r.z0, hi: r.z1, gap: r.gaps.E, vertical: true, inward: -1},
+  ];
+}
+const EPS = 1e-6;
+const lineKey = (vertical, fixed)=> (vertical ? 'v' : 'h') + Math.round(fixed * 1000);
+
+/* 全部屋の部品。返り値 Map<roomId, piece[]>。piece は manorWallPieces と同じ形 */
+export function manorLayoutPieces(rooms){
+  const out = new Map();
+  rooms.forEach(r=> out.set(r.id, []));
+  const lines = new Map();      // key → [{lo, hi, room, idx, h, inward, vertical, fixed}]
+  const openings = new Map();   // key|g0|g1 → {fixed, g0, g1, vertical, h, owner}
+  rooms.forEach((r, idx)=>{
+    const h = manorRoomHeight(r);
+    roomSides(r).forEach(sd=>{
+      if(sd.gap === 'full') return;
+      const parts = Array.isArray(sd.gap) ? [[sd.lo, sd.gap[0]], [sd.gap[1], sd.hi]] : [[sd.lo, sd.hi]];
+      const k = lineKey(sd.vertical, sd.fixed);
+      if(!lines.has(k)) lines.set(k, []);
+      parts.forEach(([a, b])=>{ if(b - a > 0.01) lines.get(k).push({lo: a, hi: b, room: r, idx, h, inward: sd.inward, vertical: sd.vertical, fixed: sd.fixed}); });
+      if(Array.isArray(sd.gap)){
+        const ok = k + '|' + Math.round(sd.gap[0] * 1000) + '|' + Math.round(sd.gap[1] * 1000);
+        const o = openings.get(ok);
+        if(!o) openings.set(ok, {fixed: sd.fixed, g0: sd.gap[0], g1: sd.gap[1], vertical: sd.vertical, h, owner: r, idx});
+        else { o.h = Math.max(o.h, h); if(idx < o.idx){ o.owner = r; o.idx = idx; } }
+      }
+    });
+  });
+  lines.forEach(segs=>{
+    // 区間の端で細かく切り、切った区間ごとに覆う部屋を数える
+    const cuts = [...new Set(segs.flatMap(s=> [s.lo, s.hi]).map(v=> Math.round(v * 1000) / 1000))].sort((a, b)=> a - b);
+    const elems = [];
+    for(let i = 0; i < cuts.length - 1; i++){
+      const a = cuts[i], b = cuts[i + 1];
+      if(b - a <= 0.01) continue;
+      const cov = segs.filter(s=> s.lo <= a + EPS && s.hi >= b - EPS);
+      if(!cov.length) continue;
+      const owner = cov.reduce((m, s)=> s.idx < m.idx ? s : m, cov[0]);
+      const h = Math.max(...cov.map(s=> s.h));
+      // 低い部屋の側の回り縁(高さの違う部屋が向かい合う時だけ)
+      const low = cov.filter(s=> s.h < h - EPS);
+      const sig = owner.room.id + '|' + h + '|' + low.map(s=> s.room.id + ':' + s.h).sort().join(',');
+      elems.push({a, b, owner, h, low, sig});
+    }
+    // 同じ持ち主・高さ・低い側が続く区間を 1 本にまとめて建てる(付け柱の間隔を保つ)
+    for(let i = 0; i < elems.length;){
+      let j = i;
+      while(j + 1 < elems.length && elems[j + 1].sig === elems[i].sig && Math.abs(elems[j + 1].a - elems[j].b) < EPS) j++;
+      const e = elems[i], a = e.a, b = elems[j].b, s = e.owner;
+      const list = out.get(s.room.id);
+      list.push(...manorWallPieces(s.fixed, a, b, s.vertical, e.h));
+      e.low.forEach(l=> list.push(...manorSideCornice(l.fixed, a, b, l.vertical, l.h, l.inward)));
+      i = j + 1;
+    }
+  });
+  openings.forEach(o=> out.get(o.owner.id).push(...manorOpeningPieces(o.fixed, o.g0, o.g1, o.vertical, o.h)));
+  return out;
+}
+
+/* 片側だけの回り縁(低い部屋の側。壁の面から内側へ MANOR_OUT.cornice だけ張り出す) */
+export function manorSideCornice(fixed, lo, hi, vertical, h, inward){
+  const t = MANOR_OUT.cornice, off = inward * (MANOR_WALL_T / 2 + t / 2);
+  const y0 = h - MANOR_CORNICE_H, cy = (y0 + h) / 2, along = hi - lo, mid = (lo + hi) / 2;
+  if(!(along > 0.01)) return [];
+  return [vertical
+    ? {kind: 'cornice', cx: fixed + off, cy, cz: mid, sx: t, sy: MANOR_CORNICE_H, sz: along}
+    : {kind: 'cornice', cx: mid, cy, cz: fixed + off, sx: along, sy: MANOR_CORNICE_H, sz: t}];
 }

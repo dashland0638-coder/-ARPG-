@@ -6,7 +6,7 @@ import { chromium } from 'playwright';
 const BASE = process.env.VC_BASE || 'http://localhost:5182/';
 const Q = +(process.env.VC_QUALITY ?? 0);
 const SCEN = process.env.SCEN || 'mansion';
-const OUT = process.env.OUT || '/tmp/claude-0/s/102094485923/scratchpad/before';
+const OUT = process.env.OUT || 'test-results/ch1shots';
 const FOLLOW = process.env.FOLLOW !== '0';
 let PTS = JSON.parse(process.env.PTS || 'null');
 const INJECT = `

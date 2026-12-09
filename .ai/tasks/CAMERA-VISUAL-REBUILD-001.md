@@ -2,7 +2,7 @@
 
 Status: IMPLEMENTING
 Base: `main`（7e5a5b3。PR #169 merged を確認し、作業ブランチを main から作り直した）
-Branch: `claude/music-audio-rebuild-001-dd26xn`（このセッションの指定ブランチ）
+Branch: `claude/camera-visual-rebuild-001-179679542030971`（指定ブランチ `claude/music-audio-rebuild-001-dd26xn` は PR #169 の merge 後に作り直せなかったため、新しいブランチ）
 Request: Human の依頼 2026-12-09「CAMERA-VISUAL-REBUILD-001」
 Analysis: `.ai/reports/CAMERA-VISUAL-REBUILD-001-analysis.md` / Decision: `.ai/decisions/DEC-054-camera-visual-rebuild.md`
 

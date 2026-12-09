@@ -12,11 +12,11 @@ import {
   chooseSwing, stepSwing, SWING_MAX, SWING_STEPS, seeThroughDistance, SEE_MIN_DIST, SEE_RISE, COLLIDE_RISE,
   lateralClearance, stepCrampState, CRAMP_ENTER_TIME, CRAMP_EXIT_TIME, CRAMP_WIDTH, CRAMP_WIDTH_EXIT, CRAMP_ENTER, CRAMP_EXIT,
   stepSeeAmount, SEE_IN_TIME, SEE_OUT_TIME, clampBelowCeiling, CEILING_MARGIN,
-  seeNearDistance, clearOfWalls, CAMERA_RADIUS,
+  seeNearDistance, clearOfWalls, CAMERA_RADIUS, isSeeWall, isSolidWall,
 } from '../../src/core/explore-camera.js';
 import { createSeeThroughUniforms, injectSeeThrough, attachSeeThrough, setSeeThrough, SEE_THROUGH_KEY } from '../../src/render/see-through.js';
 import {
-  manorRoomPieces, manorWallPieces, manorOpeningPieces, manorRoomHeight, manorCeilingAt, pilasterStations,
+  manorRoomPieces, manorLayoutPieces, manorWallPieces, manorOpeningPieces, manorRoomHeight, manorCeilingAt, pilasterStations,
   MANOR_WALL_T, MANOR_OUT, MANOR_HEIGHT, MANOR_HEADER_Y, MANOR_PILASTER_STEP,
 } from '../../src/core/manor-architecture.js';
 
@@ -114,8 +114,9 @@ test('天井より下に留める', () => {
 });
 
 test('壁の向こうのカメラ: 部屋の側の壁の面までの距離(手前を全部抜く)。壁が無ければ 0', () => {
-  const wallN = { minX: -10, maxX: 10, minZ: 1.65, maxZ: 2.35 };   // キャラの 2m 後ろの壁
+  const wallN = { minX: -10, maxX: 10, minZ: 1.65, maxZ: 2.35, see: true };   // キャラの 2m 後ろの壁(透かせる壁)
   assert.equal(seeNearDistance(0, 1.3, 0, 0, 2.8, 4.5, [], 0), 0);
+  assert.equal(seeNearDistance(0, 1.3, 0, 0, 2.8, 4.5, [{ ...wallN, see: false }], 0), 0);   // 透かせない箱は抜かない
   const near = seeNearDistance(0, 1.3, 0, 0, 2.8, 4.5, [wallN], 0);
   const f = (1.65 - CAMERA_RADIUS) / 4.5, full = Math.hypot(4.5, 1.5);
   assert.ok(Math.abs(near - (1 - f) * full) < 1e-9);
@@ -244,12 +245,67 @@ test('組み込み: 当たり判定は従来の帯(厚み 0.7m)を walls へ積�
   assert.match(MANSION_SRC, /buildMansionWalls\(r, wallMat, manorAnomalyGroup\)/);   // 異常空間も同じ部品・正常化で畳める
   const loop = read('13-update-loop.js');
   assert.match(loop, /const yaw = state\.camYaw \+ camSwing;/);
-  assert.match(loop, /chooseSwing\(px, pz, state\.camYaw, prof\.dist, walls/);
-  assert.match(loop, /see \? seeThroughDistance\(prof\.dist, f\) : collidedDistance\(prof\.dist, f\)/);
+  assert.match(loop, /chooseSwing\(px, pz, state\.camYaw, D, walls, y, camSwingTarget, _camPick\)/);
+  // 透かせる壁(see)だけ 4.5m の下限。透かせない箱では従来どおり寄る(Review R1 Major-1)
+  assert.match(loop, /allowed = Math\.min\(seeThroughDistance\(D, fSee\), solidCap\);/);
+  assert.match(loop, /clearOfWalls\(px, pz, yawNow, d, walls, y, undefined, solidCap\)/);
+  assert.match(MANSION_SRC, /see:true/);
   assert.match(loop, /const wantFollowRig = wantF && \(!camCramp\.cramped \|\| wantO\);/);
   assert.match(loop, /camFollowW = stepWeight\(camFollowW, wantFollowRig, dt\);/);
   const boot = read('14-hud-boot.js');
   assert.equal((boot.match(/updateCamera\(dt\);\n\s+updateSeeThrough\(dt\);/g) || []).length, 2, '操作中と演出中');
   // camYaw(移動の向き)の書き手は増やさない: 回り込みは camSwing だけ
   assert.doesNotMatch(loop, /state\.camYaw \+?= *camSwing/);
+});
+
+/* ---- Review Round 1 の回帰 ---- */
+test('透かせない箱(書棚・柱)の前では従来どおり寄る。透かせる壁だけ 4.5m の下限', () => {
+  const D = FOLLOW_CAMERA.dist;
+  const shelf = { minX: -1, maxX: 1, minZ: 1.4, maxZ: 1.8 };            // 背中の 1.4m 後ろの書棚(see 無し)
+  const wall = { ...shelf, see: true };
+  const fS = cameraRayFraction(0, 0, 0, D, [shelf], undefined, 0, isSolidWall);
+  const fW = cameraRayFraction(0, 0, 0, D, [wall], undefined, 0, isSeeWall);
+  assert.ok(fS < 0.3 && fW < 0.3);
+  assert.equal(cameraRayFraction(0, 0, 0, D, [shelf], undefined, 0, isSeeWall), 1);   // 選別が効く
+  assert.equal(cameraRayFraction(0, 0, 0, D, [wall], undefined, 0, isSolidWall), 1);
+  const solidCap = collidedDistance(D, fS);
+  assert.ok(Math.min(seeThroughDistance(D, 1), solidCap) < SEE_MIN_DIST);   // 書棚: 寄る
+  assert.equal(Math.min(seeThroughDistance(D, fW), D), SEE_MIN_DIST);      // 壁: 4.5m を保つ
+  // 透かせない箱の向こうへは抜けない(maxD)
+  assert.ok(clearOfWalls(0, 0, 0, solidCap, [shelf], 0, undefined, solidCap) <= solidCap + 1e-9);
+});
+
+test('横の空き(lateralClearance)は低い手すり(low)を壁と数えない', () => {
+  const rail = { minX: 0.9, maxX: 1.0, minZ: -5, maxZ: 5, low: true };
+  assert.equal(lateralClearance(0, 0, 0, [rail], 0), lateralClearance(0, 0, 0, [], 0));
+});
+
+test('洋館: 境の壁は 1 回だけ建てる。同じ面で重なる部品が 0 組(Review R1 Major-2: z-fighting)', () => {
+  const all = [];
+  manorLayoutPieces(ROOMS).forEach(list => list.forEach(p => all.push(p)));
+  // 壁の長い面(見える面)ごとに、同じ平面・同じ向きで面積が重なる別の部品を数える(背中合わせの接触は数えない)
+  const faces = p => p.sz > p.sx
+    ? [['x+', p.cx + p.sx / 2], ['x-', p.cx - p.sx / 2]]
+    : [['z+', p.cz + p.sz / 2], ['z-', p.cz - p.sz / 2]];
+  const span = (p, ax) => ax[0] === 'x'
+    ? [p.cz - p.sz / 2, p.cz + p.sz / 2, p.cy - p.sy / 2, p.cy + p.sy / 2]
+    : [p.cx - p.sx / 2, p.cx + p.sx / 2, p.cy - p.sy / 2, p.cy + p.sy / 2];
+  const byPlane = new Map();
+  all.forEach((p, i) => faces(p).forEach(([ax, v]) => {
+    const k = ax + Math.round(v * 1000);
+    if (!byPlane.has(k)) byPlane.set(k, []);
+    byPlane.get(k).push([i, span(p, ax)]);
+  }));
+  let overlaps = 0;
+  byPlane.forEach(list => {
+    for (let a = 0; a < list.length; a++) for (let b = a + 1; b < list.length; b++) {
+      if (list[a][0] === list[b][0]) continue;
+      const A = list[a][1], B = list[b][1];
+      const o1 = Math.min(A[1], B[1]) - Math.max(A[0], B[0]), o2 = Math.min(A[3], B[3]) - Math.max(A[2], B[2]);
+      if (o1 > 0.01 && o2 > 0.01) overlaps++;
+    }
+  });
+  assert.equal(overlaps, 0);
+  // 全部屋に部品がある(owner でない部屋も天井下の蛇腹を持つ)
+  assert.ok(all.length > 200);
 });

@@ -3622,7 +3622,8 @@
         if(b-a <= 0.01) return;
         const cx = vertical ? fixed : (a+b)/2, cz = vertical ? (a+b)/2 : fixed;
         const sx = vertical ? 0.7 : b-a, sz = vertical ? b-a : 0.7;
-        const w = {minX:cx-sx/2, maxX:cx+sx/2, minZ:cz-sz/2, maxZ:cz+sz/2};
+        // see: 背面カメラが透かせる壁(カメラはこの箱の向こうへ下がってよい。家具など他の箱の前では従来どおり寄る)
+        const w = {minX:cx-sx/2, maxX:cx+sx/2, minZ:cz-sz/2, maxZ:cz+sz/2, see:true};
         walls.push(w);
         if(parent && parent.userData.manorWalls) parent.userData.manorWalls.push(w);
       });
@@ -3635,7 +3636,7 @@
     const own = parent && !batching;
     if(own) beginStaticBatch();
     const before = own ? new Set(scene.children) : null;
-    manorRoomPieces(r).forEach(p=> addStaticBox(p.cx, p.cy, p.cz, p.sx, p.sy, p.sz, M[p.kind], false));
+    manorLayoutFor(r.id).forEach(p=> addStaticBox(p.cx, p.cy, p.cz, p.sx, p.sy, p.sz, M[p.kind], false));
     manorCeiling(r, M);
     if(own){
       endStaticBatch();
@@ -3644,14 +3645,28 @@
   }
   /* 透過(render/see-through.js)の uniform。洋館の壁・天井の材質が共有する。13-update-loop.js が毎フレーム書く */
   const manorSeeUniforms = createSeeThroughUniforms();
-  /* 壁紙の材質 mat に合わせた部品の材質(壁紙ごとに 1 組を作って使い回す) */
+  /* 境の壁を 1 回だけ建てる部品の割り振り(core/manor-architecture.js manorLayoutPieces。表は固定なので 1 回だけ計算) */
+  let manorLayout = null;
+  function manorLayoutFor(id){
+    if(!manorLayout) manorLayout = manorLayoutPieces(MANSION_ROOMS);
+    return manorLayout.get(id) || [];
+  }
+  /* 石・木・縁・天井の材質は 1 組だけ作って使い回す(洋館に入り直すたびに作らない。Review R1 Minor-5)。
+     壁紙の材質 mat は区画ごとに違うので、その組を mat に控える */
+  let manorSharedMats = null;
   function manorArchMats(mat){
     if(mat.userData.manorArch) return mat.userData.manorArch;
-    const stone = new THREE.MeshStandardMaterial({map:makeMasonryTexture('#4a4450', '#1e1a22', 3, 2, 1, 1), roughness:0.92});
-    const wood  = new THREE.MeshStandardMaterial({map:makePlankTexture('#3a2818', 3, 1, 1), roughness:0.82});
-    const trim  = new THREE.MeshStandardMaterial({color:0x2a1d16, roughness:0.7});
-    const ceil  = new THREE.MeshStandardMaterial({map:makePlankTexture('#2a2026', 8, 3, 3), roughness:0.95});
-    [mat, stone, wood, trim, ceil].forEach(m=> attachSeeThrough(m, manorSeeUniforms));
+    if(!manorSharedMats){
+      manorSharedMats = {
+        stone: new THREE.MeshStandardMaterial({map:makeMasonryTexture('#4a4450', '#1e1a22', 3, 2, 1, 1), roughness:0.92}),
+        wood:  new THREE.MeshStandardMaterial({map:makePlankTexture('#3a2818', 3, 1, 1), roughness:0.82}),
+        trim:  new THREE.MeshStandardMaterial({color:0x2a1d16, roughness:0.7}),
+        ceil:  new THREE.MeshStandardMaterial({map:makePlankTexture('#2a2026', 8, 3, 3), roughness:0.95}),
+      };
+      Object.values(manorSharedMats).forEach(m=> attachSeeThrough(m, manorSeeUniforms));
+    }
+    const {stone, wood, trim, ceil} = manorSharedMats;
+    attachSeeThrough(mat, manorSeeUniforms);
     const M = {body:mat, header:mat, plinth:stone, pilaster:stone, base:stone, wainscot:wood, rail:trim, cornice:trim, head:trim, ceil};
     mat.userData.manorArch = M;
     return M;
