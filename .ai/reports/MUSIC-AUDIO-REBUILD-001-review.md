@@ -60,3 +60,45 @@
 ### Risks
 - 実機（iPhone）でのメモリと CPU は未測定（DEC-053 / MUSIC-AUDIO-005 の残課題のまま）。手続き生成の場所では、戦闘の曲の間も発振器が音量 0 で動き続ける
 - R-1 / R-2 は宵待ちの村（登録曲のある唯一の探索の場所）でだけ起きる。手続き生成の場所は `worldResume.procedural` の経路を通るため影響しない
+
+## Round 2/3
+
+### Review Target
+| 項目 | 値 |
+| --- | --- |
+| Reviewed SHA | `db092da` |
+| Diff range | `6b65ae8..db092da`（Round 1 の指摘への修正） |
+| Independence | 別 Agent・別コンテキスト（読み取り専用。Round 1 と同じ Reviewer） |
+
+### Result
+**CHANGES_REQUIRED**（新しい important が 1 件。R-1〜R-8 はすべて解消）
+
+### 検証
+- `npm run build` 成功
+- `node --test` music-cue-playback / weapon-sfx / tavern-bgm / music-state: 34/34 pass（Implementer の報告では unit 全体が 2575 pass / 0 fail / 1 skip）
+- Round 1 の再現（R-1 / R-2 / R-4）を、テストのハーネスを写した作業用スクリプトで再実行し、修正後は起きないことを確認した
+
+### Round 1 の指摘の確認
+| # | 結果 | 根拠 |
+| --- | --- | --- |
+| R-1 | 解消 | `returnToWorld` は `worldResume` が無ければ何もしない。保留中の戦闘の曲の読み込みは `cueToken` で捨てられる。回帰テストあり |
+| R-2 | 解消（ただし N-1 を参照） | `worldTrack` が読み込み中の URL を持つ。`duckWorld` は戻る先をそこから取る。遅れて読めた場所の曲は、`worldResume` がある間は鳴らさず `worldResume.clock` だけを用意する。場所の曲が失敗した場合は、手続き生成を音量 0 で始めて `worldResume.procedural = true`。戦闘の間に場所の曲が読めてから戻るケースは、正しい位置から 1 本だけ上がることを確認した |
+| R-3 | 解消 | `heldWeaponKey()` は `rigKeyOf(...) === 'wanderer'` で null を返す。静的テストあり |
+| R-4 | 解消 | `playBgm` は聞こえている曲（`bgmCurrent`）だけを 0.6 秒で消し、他は 0.08 秒で切る。`startBufferBgm` はフェード中の音源を 1 本（`fadeEnd` が最も遅いもの）だけ残す。フェード中の手続き生成は `fadingProcedural` で追跡し、次の `playBgm` と `stopBgm` で止める |
+| R-5 | 解消 | `releaseMusicCues` は集合を空にし、microtask で消す。同じ同期処理（`buildWorld`）の `preloadMusicCue` が登録し直した URL と、今の曲 / 場所の曲は残す。消すのは `BGM_CUES` の URL だけ（場所の曲のキャッシュには触れない） |
+| R-6 | 解消 | DEC-053 の見積もりを約 68 MB に訂正 |
+| R-7 | 解消 | `stopBgm` で先読みしたバッファを消し、`stopProceduralFading()` で即停止する |
+| R-8 | 解消 | `inEvent: !!state.dialogueActive \|\| !!cutscene`（`cutscene` は 02-world-common.js:1404 の連結スコープの `let`）。DEC-053 の 6 も合わせて更新 |
+
+`tests/production-build.spec.js` の変更（公開物の `dist/audio/bgm/` の一覧に Studio の書き出しを加え、200 で読めることを足した）は、DEC-053 の Supersedes に理由がある。記録の無い音源を公開物に入れない、という主張は残っている。
+
+### 新しい指摘
+
+| # | ファイル / 箇所 | 問題（根拠） | 期待する状態 | 確認方法 |
+| --- | --- | --- | --- | --- |
+| N-1 (important) | `src/audio/audio.js:956`（`playBgm` の読み込み完了）, `:1159-1161`（`returnToWorld` の読み込み完了） | 場所の曲がまだ読み込み中に**戦闘が始まり、さらに探索へ戻る**と、両方の完了処理が同じ読み込み（同じ Promise）を待つ。`playBgm` の `.then` が先に登録されているので先に走り、その時点で `worldResume` は null なので `startBufferBgm` で場所の曲を始める。続いて `returnToWorld` の `.then` も（`token === cueToken`、`musicCue === 'explore'` なので）**もう 1 本**場所の曲を始め、`bgmCurrent` を上書きする。最初の 1 本は `bgmCurrent` から外れたまま全音量で鳴り続け（2 本が重なり約 +6 dB）、次の場所の移動か `setBgmVolume` まで残る。同時に鳴る数の上限（2）にも数えられない。**再現**: explore-dusk の fetch を 60 ms 遅らせ、`playBgm('duskvillage'); setMusicCue('battle')` → 戦闘の曲を始める → `setMusicCue('explore')` → 読み込みが終わると、減衰中でない場所の曲が 2 本になる（`bgmDebugInfo().voices` = 3）。条件は、場所の曲の読み込みが「戦闘 + 静かな 4 秒」より長くかかること。遅い回線で初めて入ったときに起こりうる | 場所の曲を始めるのは、どちらか 1 つの完了処理だけにする。例: `returnToWorld` の `.then` で `if(bgmCurrent && bgmCurrent.url === w.url) return;` とする。または `playBgm` の完了時に「戻りの処理が既に引き受けた」ことを示す印（例: `worldResume` を破棄する代わりに `worldTrack.pendingReturn` を立てる）を見て、`startBufferBgm` を飛ばす | music-cue-playback に上の再現を足す。読み込みの後、減衰中でない場所の曲が 1 本だけであること |
+| N-2 (nit) | `src/audio/audio.js:937`（`playBgm` の `stopProceduralFading()`） | 0.6 秒以内に場所を 2 回移ると、1 回目でフェード中だった手続き生成のエンジンは `stop()` で即座に（ランプなしで）止まる。音量が残っていれば小さなクリックになりうる。上限 2 を守るためには妥当な選択 | 任意: 即停止の代わりに `BGM_STOP_FADE` のランプをかけてから止める | — |
+
+### Risks
+- Round 1 と同じ: iPhone 実機のメモリと CPU は未測定（MUSIC-AUDIO-005 の残課題）
+- N-1 は宵待ちの村（登録曲のある探索の場所）と遅い読み込みが重なったときだけ起きる。修正は 1〜2 行
