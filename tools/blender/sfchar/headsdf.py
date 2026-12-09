@@ -57,7 +57,22 @@ def plane(p, n, c):
     return p @ (n / np.linalg.norm(n)) - c
 
 
-PRIMS = {'ellipsoid': ellipsoid, 'cone': round_cone, 'plane': plane}
+def contour(p, axes, c, r, e=2.0, below=None, front_of=None):
+    """a curved 2-D outline swept along the third axis: superellipse in the (axes) plane, e.g.
+    axes (0, 1) = the front outline of the jaw (x, y), (2, 1) = the under-jaw curve in profile (z, y).
+    > 0 outside. Used as a trim: one continuous curved jaw line instead of flat planes."""
+    a, b = axes
+    u = np.abs(p[:, a] - c[0]) / r[0]
+    v = np.abs(p[:, b] - c[1]) / r[1]
+    d = ((u ** e + v ** e) ** (1.0 / e) - 1.0) * min(r)
+    if below is not None:                      # trim only under this height (the skull above is kept)
+        d = smin(d, below - p[:, 1], 0.05)
+    if front_of is not None:                   # trim only in front of this depth (the back of the head is kept)
+        d = smin(d, p[:, 2] - front_of, 0.05)
+    return d
+
+
+PRIMS = {'ellipsoid': ellipsoid, 'cone': round_cone, 'plane': plane, 'contour': contour}
 
 
 def stack_sdf(ops):

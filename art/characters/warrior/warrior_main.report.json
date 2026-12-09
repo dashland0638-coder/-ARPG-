@@ -1,6 +1,6 @@
 {
   "file": "public/models/characters/warrior/warrior_main.glb",
-  "bytes": 2778924,
+  "bytes": 2785620,
   "meshes": [
     {
       "name": "warrior_main_body",
@@ -9,7 +9,7 @@
         {
           "material": 0,
           "tris": 28592,
-          "verts": 23111,
+          "verts": 23166,
           "attributes": [
             "JOINTS_0",
             "NORMAL",
@@ -39,7 +39,7 @@
         {
           "material": 0,
           "tris": 9110,
-          "verts": 9819,
+          "verts": 9848,
           "attributes": [
             "JOINTS_0",
             "NORMAL",
@@ -64,12 +64,12 @@
     },
     {
       "name": "warrior_main_body_LOD2",
-      "tris": 3383,
+      "tris": 3382,
       "primitives": [
         {
           "material": 0,
-          "tris": 3383,
-          "verts": 4655,
+          "tris": 3382,
+          "verts": 4676,
           "attributes": [
             "JOINTS_0",
             "NORMAL",
@@ -131,7 +131,7 @@
       "format": "jpeg",
       "w": 1024,
       "h": 1024,
-      "bytes": 20557
+      "bytes": 20523
     },
     {
       "name": "normal",
@@ -139,7 +139,7 @@
       "format": "jpeg",
       "w": 1024,
       "h": 1024,
-      "bytes": 104762
+      "bytes": 103198
     },
     {
       "name": "base",
@@ -147,7 +147,7 @@
       "format": "jpeg",
       "w": 1024,
       "h": 1024,
-      "bytes": 155584
+      "bytes": 157671
     },
     {
       "name": "orm",
@@ -155,7 +155,7 @@
       "format": "jpeg",
       "w": 1024,
       "h": 1024,
-      "bytes": 232483
+      "bytes": 233238
     }
   ],
   "skins": [
@@ -204,7 +204,7 @@
     "SF_Humanoid_L1",
     "weapon_greatsword"
   ],
-  "tris": 42391,
+  "tris": 42390,
   "meshNodes": [
     {
       "name": "warrior_main_body",
@@ -405,8 +405,8 @@
     "SwordGrip": 320,
     "SwordPommel": 192
   },
-  "uvUsage": 0.2480167701543039,
-  "buildSeconds": 77.3,
+  "uvUsage": 0.24927891615864464,
+  "buildSeconds": 87.0,
   "blender": "5.3.1",
   "problems": []
 }

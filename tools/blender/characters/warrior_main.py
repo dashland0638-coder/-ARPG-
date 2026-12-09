@@ -195,6 +195,45 @@ HEAD_STACK = [   # name, op, primitive, args, blend k, mirrored
  ('eyeball','add','ellipsoid',((.100,-.048,.116),(.068,.060,.090)),.004,True),
 ]
 
+# CHARACTER-FACE-REBUILD-003 Round 2, variant E (adopted): a new base, not the old volume set.
+# Rounder, lower skull with a full back; an angled face plane (brow ridge forward, deep nasion, upper lip
+# ahead of the lower lip, chin set back); the jaw is trimmed by CURVED contours -- a U-shaped front
+# outline (x, y) and an under-jaw curve in profile (z, y) that turns up into the neck -- so the cheek
+# turns into the jaw with no straight edge; cheek apple forward under the eye; eyes deep in the socket.
+HEAD_STACK_E = [   # name, op, primitive, args, blend k, mirrored
+
+ # base: a rounder, lower skull with a fuller back (not an egg)
+ ('cranium','add','ellipsoid',((0,.045,-.030),(.186,.200,.188)),0,False),
+ ('crown_back','add','ellipsoid',((0,.090,-.060),(.150,.130,.130)),.05,False),
+ ('parietal','cut','plane',((1,0,0),.182),.05,True),
+ ('occiput','cut','plane',((0,0,-1),.186),.05,False),
+ # face plane, angled in profile: forehead forward, brow ridge, deep nasion
+ ('forehead','add','ellipsoid',((0,.060,.070),(.150,.130,.142)),.05,False),
+ ('face_mask','add','ellipsoid',((0,-.075,.040),(.168,.165,.168)),.06,False),
+ ('brow_ridge','add','ellipsoid',((0,.012,.150),(.150,.032,.074)),.035,False),
+ ('cheekbone','add','ellipsoid',((.128,-.068,.110),(.050,.036,.068)),.04,True),
+ ('cheek_apple','add','ellipsoid',((.080,-.096,.160),(.046,.036,.050)),.045,True),
+ ('cheek','add','ellipsoid',((.094,-.128,.110),(.066,.056,.080)),.06,True),
+ ('muzzle','add','ellipsoid',((0,-.150,.146),(.070,.050,.088)),.045,False),
+ # curved jaw: front outline (U, fuller at the cheek) + under-jaw curve in profile
+ ('jaw_outline','cut','contour',((0,1),(0,-.070),(.176,.176),2.3,-.060),.03,False),
+ ('under_jaw','cut','contour',((2,1),(.070,.000),(.220,.245),2.2,-.040,-.040),.03,False),
+ ('chin','add','ellipsoid',((0,-.214,.166),(.056,.030,.040)),.04,False),
+ ('mentolabial','sub','ellipsoid',((0,-.190,.218),(.030,.008,.010)),.012,False),
+ ('nasion','sub','ellipsoid',((0,-.026,.226),(.024,.018,.016)),.014,False),
+ ('nose_bridge','add','cone',((0,-.042,.204),(0,-.088,.232),.006,.011),.016,False),
+ ('nose_tip','add','ellipsoid',((0,-.094,.234),(.020,.017,.019)),.012,False),
+ ('nose_wing','add','ellipsoid',((.019,-.104,.220),(.012,.010,.011)),.010,True),
+ ('nostril','sub','ellipsoid',((.010,-.110,.228),(.005,.003,.005)),.004,True),
+ ('under_nose','sub','ellipsoid',((0,-.120,.226),(.012,.005,.006)),.008,False),
+ ('upper_lip','add','ellipsoid',((0,-.150,.210),(.026,.009,.012)),.012,False),
+ ('lower_lip','add','ellipsoid',((0,-.171,.204),(.022,.009,.011)),.012,False),
+ ('mouth_corner','sub','ellipsoid',((.034,-.162,.204),(.008,.008,.008)),.008,True),
+ # eyes set deep: socket under the brow ridge, eyeball dome inside it
+ ('eye_socket','sub','ellipsoid',((.096,-.046,.240),(.062,.040,.040)),.022,True),
+ ('eyeball','add','ellipsoid',((.098,-.048,.108),(.066,.058,.090)),.004,True),
+]
+
 # proportion studies (rendered side by side; HEAD_VARIANT is the adopted one, SF_HEAD_VARIANT overrides)
 HEAD_VARIANTS = {
     'A': {},                                                                    # balanced
@@ -211,9 +250,10 @@ HEAD_VARIANTS = {
         'mandible': ((0.120, -0.160, 0.008), (0.038, -0.228, 0.152), 0.032, 0.030),
         'midface': ((0.0, -0.072, 0.060), (0.176, 0.128, 0.150)),
     },
-    'D': {'ops': HEAD_STACK},   # sculpt stack with plane-trimmed jaw (adopted)
+    'D': {'ops': HEAD_STACK},     # sculpt stack, plane-trimmed jaw (Reviewer Round 1: FAIL)
+    'E': {'ops': HEAD_STACK_E},   # new base, curved jaw / under-jaw contours, angled profile (adopted)
 }
-HEAD_VARIANT = 'D'
+HEAD_VARIANT = 'E'
 
 
 def head_design():
@@ -242,7 +282,7 @@ def build_face_parts(k, mats, head):
     for side, sx in (('L', -1), ('R', 1)):
         # eye patch shaped to the lid curves (u inner->outer, v lower->upper)
         nu, nv = 10, 6
-        xi, xo = 0.046, 0.158
+        xi, xo = 0.046, 0.152
         h = 0.090
         rows = []
         uv = []
