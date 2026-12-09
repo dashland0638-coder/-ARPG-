@@ -4421,7 +4421,11 @@
   };
   /* 鳴らす SE の名前。武器別の表(core/weapon-sfx.js。大剣の 3 段)が先で、表に無い組み合わせは
      従来の職業 × クリップ(MOVE_SFX)、それも無ければ 'swing'(MUSIC-AUDIO-REBUILD-001) */
-  function heldWeaponKey(){ return state.classDef ? weaponDefFor(state.classDef.key, state.usingAltWeapon).key : null; }
+  // 武器別の SE の表を引く鍵。影の旅人は武器を持たない(DEC-034。classDef.key は技の借り先の職)ので null = 従来の割り当て
+  function heldWeaponKey(){
+    if(!state.classDef || rigKeyOf(state.classDef) === 'wanderer') return null;
+    return weaponDefFor(state.classDef.key, state.usingAltWeapon).key;
+  }
   function classMoveSfx(name){
     const t = MOVE_SFX[rigKeyOf(state.classDef)];
     return (t && t[name]) || 'swing';

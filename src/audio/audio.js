@@ -889,7 +889,10 @@ import { weaponSwingCue } from '../core/weapon-sfx.js';
 
   function startBufferBgm(ctx, loop, opts, url){
     // 場所を移ったときにフェードアウト中の前の曲は、そのフェードのまま消えていく(短いフェードで上書きしない)
-    for(const v of [...bgmVoices]) if(v.fadeEnd == null) killVoice(v, BGM_STOP_FADE);
+    // ただし下がっていく曲は 1 つだけ残す(新しい曲と合わせて 2 つまで)
+    let keep = null;
+    for(const v of bgmVoices) if(v.fadeEnd != null && !v.dead && (!keep || v.fadeEnd > keep.fadeEnd)) keep = v;
+    for(const v of [...bgmVoices]) if(v !== keep) killVoice(v, BGM_STOP_FADE);
     bgmCurrent = null; bgmClock = null;
     const when = ctx.currentTime;
     bgmCurrent = newBgmVoice(ctx, loop, opts, url, when, 0);   // the copy begins at the top of the song
@@ -930,8 +933,13 @@ import { weaponSwingCue } from '../core/weapon-sfx.js';
     if(bgmEl){ bgmEl.pause(); bgmEl = null; }
     pendingBgmEl = null;
     // 前の場所の曲はフェードで消す(瞬断しない。MUSIC-AUDIO-REBUILD-001)
-    if(proceduralBgm){ proceduralBgm.stop(BGM_WORLD_FADE); proceduralBgm = null; }
-    killAllVoices(BGM_WORLD_FADE);
+    worldTrack = null;
+    stopProceduralFading();
+    if(proceduralBgm){ fadeOutProcedural(proceduralBgm, BGM_WORLD_FADE); proceduralBgm = null; }
+    // 聞こえている曲(今の曲)だけを 0.6 秒で下げ、他(下がっていく途中の曲)は短く切る。同時に鳴るのは 2 つまで
+    const heard = bgmCurrent;
+    for(const v of [...bgmVoices]) killVoice(v, v === heard ? BGM_WORLD_FADE : BGM_STOP_FADE);
+    bgmCurrent = null; bgmClock = null;
     const vol = bgmVolume();
     const url = bgmUrl(key, bgmVariant);
     // initAudio() is safe to call before any user gesture: it just creates a
@@ -941,13 +949,19 @@ import { weaponSwingCue } from '../core/weapon-sfx.js';
     if(url && ctx){
       const opts = BGM_TRACK_OPTIONS[key];
       const resolved = resolveAssetUrl(url);
+      worldTrack = { url:resolved, opts };
       loadBgmBuffer(ctx, resolved, opts).then(loop=>{
         if(token !== bgmToken) return;          // the world/variant changed while this was loading
+        // 読み終わる前に戦闘の曲へ切り替わっていた: 場所の曲は鳴らさず、ここから時計だけ進める(戻るときにその位置から)
+        if(worldResume){ worldResume.clock = { origin:ctx.currentTime, period:loop.period }; return; }
         startBufferBgm(ctx, loop, opts, resolved);
       }, err=>{
         if(token !== bgmToken) return;
         console.warn(`BGM ${key}: ${url} を読めないため手続き生成の BGM に切り替えます`, err && err.message || err);
-        proceduralBgm = startProceduralBgm(ctx, ctx.destination, key, bgmVolume());
+        worldTrack = null;
+        // 戦闘の曲の間なら音量 0 で始め、戻るときに上げる
+        proceduralBgm = startProceduralBgm(ctx, ctx.destination, key, worldResume ? 0 : bgmVolume());
+        if(worldResume){ worldResume.procedural = true; worldResume.url = null; }
       });
       return;
     }
@@ -1015,9 +1029,12 @@ import { weaponSwingCue } from '../core/weapon-sfx.js';
     bgmToken++;
     if(bgmEl){ bgmEl.pause(); bgmEl = null; }
     if(proceduralBgm){ proceduralBgm.stop(); proceduralBgm = null; }
+    stopProceduralFading();   // 場所の移動で下がっている途中の手続き生成も 0.08 秒の扱い(タイトルは無音)
     stopBufferBgm();
     resetMusicCue();
+    for(const k of cuePreloaded) bgmBufferCache.delete(k);   // タイトルでは戦闘の曲のデコード済みの音を持たない
     cuePreloaded.clear();
+    worldTrack = null;
     bgmKey = null;
     bgmVariant = null;
     pendingBgmEl = null;
@@ -1035,6 +1052,18 @@ import { weaponSwingCue } from '../core/weapon-sfx.js';
      鳴る可能性のある音源は、これまでどおり台帳(bgmVoices)にあり、同時に鳴るのは今の曲と下がっていく曲の 2 つまで */
   let musicCue = 'explore', musicVariant = null;
   let worldResume = null;       // 戦闘の間に下げた場所の曲 {url, opts, clock, procedural}
+  let worldTrack = null;        // 今の場所の登録曲 {url(resolved), opts}(読み込み中も)。手続き生成なら null
+  const fadingProcedural = new Set();   // 場所の移動で下がっている途中の手続き生成の BGM
+
+  function fadeOutProcedural(engine, fade){
+    fadingProcedural.add(engine);
+    engine.stop(fade);
+    setTimeout(()=>fadingProcedural.delete(engine), (fade + 0.2) * 1000);
+  }
+  function stopProceduralFading(){
+    for(const e of fadingProcedural) e.stop();
+    fadingProcedural.clear();
+  }
   let cueToken = 0;
   const cuePreloaded = new Set();   // この場所のために読んでおいた戦闘の曲(resolved url)
 
@@ -1057,9 +1086,17 @@ import { weaponSwingCue } from '../core/weapon-sfx.js';
     loadBgmBuffer(ctx, resolved, BGM_CUE_OPTIONS[cue]).catch(()=>{ cuePreloaded.delete(resolved); });
   }
   /* 場所を移ったとき: 前の場所のために読んだ戦闘の曲は手放す(次の preloadMusicCue で読み直す。キャッシュは HTTP 側) */
+  /* 次の場所でも使う曲(戦闘の曲は全ての場所で共通)は読み直さない: 同じ同期処理(buildWorld)の中の preloadMusicCue が
+     もう一度登録した曲は残し、登録されなかった曲(前の場所のボスの曲など)だけを、その後で手放す */
   function releaseMusicCues(){
-    for(const k of cuePreloaded) if(!bgmCurrent || bgmCurrent.url !== k) bgmBufferCache.delete(k);
     cuePreloaded.clear();
+    queueMicrotask(()=>{
+      for(const k of [...bgmBufferCache.keys()]){
+        if(cuePreloaded.has(k) || (bgmCurrent && bgmCurrent.url === k) || (worldTrack && worldTrack.url === k)) continue;
+        if(!Object.keys(BGM_CUES).some(c=>{ const x = BGM_CUES[c]; return [x.url, ...Object.values(x.variants || {})].some(u=>u && resolveAssetUrl(u) === k); })) continue;
+        bgmBufferCache.delete(k);
+      }
+    });
   }
 
   function setMusicCue(cue, variant){
@@ -1089,7 +1126,8 @@ import { weaponSwingCue } from '../core/weapon-sfx.js';
 
   // 場所の曲を下げる(止めない)。戻る位置のために時計を覚えておく
   function duckWorld(ctx){
-    worldResume = { url:bgmCurrent ? bgmCurrent.url : null, opts:BGM_TRACK_OPTIONS[bgmKey], clock:bgmClock ? { ...bgmClock } : null, procedural:!!proceduralBgm };
+    // 場所の曲がまだ読み込み中でも、戻る先は場所の曲(時計は読み終わったときから。playBgm の側)
+    worldResume = { url:worldTrack ? worldTrack.url : null, opts:BGM_TRACK_OPTIONS[bgmKey], clock:bgmClock && bgmCurrent ? { ...bgmClock } : null, procedural:!!proceduralBgm };
     if(proceduralBgm) proceduralBgm.fade(0, BGM_WORLD_DUCK);
     if(bgmCurrent) killVoice(bgmCurrent, BGM_WORLD_DUCK);
     bgmCurrent = null;
@@ -1110,11 +1148,12 @@ import { weaponSwingCue } from '../core/weapon-sfx.js';
 
   function returnToWorld(ctx){
     const w = worldResume;
+    // 場所の曲を下げていない(戦闘の曲が読めない・読み込み中に戻った): 場所の曲はそのまま鳴っている
+    if(!w) return;
     worldResume = null;
     for(const v of [...bgmVoices]) killVoice(v, v === bgmCurrent ? BGM_CUE_OUT : BGM_STOP_FADE);
     bgmCurrent = null;
-    bgmClock = w && w.clock ? w.clock : null;
-    if(!w) return;
+    bgmClock = w.clock || null;
     if(w.procedural){ if(proceduralBgm) proceduralBgm.fade(bgmVolume(), BGM_CUE_OUT); return; }
     if(!w.url) return;
     const token = cueToken;

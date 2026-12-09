@@ -14,7 +14,7 @@ const RATE = 1000;
 const URLS = ['explore-dusk', 'battle', 'boss-p1', 'boss-p2', 'tavern-6-complete'];
 const LEN = { 'explore-dusk':62, battle:32, 'boss-p1':50, 'boss-p2':50, 'tavern-6-complete':49.766667 };
 
-function harness({ fail = () => false } = {}){
+function harness({ fail = () => false, delay = () => 0 } = {}){
   const log = { fetches:[], sources:[], oscillators:0, gains:[] };
   let now = 0;
   const param = v=>({ value:v, events:[], cancelScheduledValues(){}, setValueAtTime(x, t){ this.events.push(['set', x, t]); this.value = x; },
@@ -48,6 +48,8 @@ function harness({ fail = () => false } = {}){
   globalThis.window = { AudioContext:Ctx };
   globalThis.fetch = async url=>{
     log.fetches.push(url);
+    const ms = delay(url);
+    if(ms) await new Promise(r=>setTimeout(r, ms));
     const name = URLS.find(n=>url.endsWith(`/${n}.mp3`));
     if(!name || fail(url)) return { ok:false, status:404, arrayBuffer:async ()=>new ArrayBuffer(0) };
     return { ok:true, status:200, arrayBuffer:async ()=>new ArrayBuffer(URLS.indexOf(name) + 1) };
@@ -208,4 +210,85 @@ test('場所を移る: 前の曲は 0.6 秒で下がる(瞬断しない)。戦�
   audio.setMusicCue('battle');
   await flush();
   assert.equal(voicesOf(log, BGM_CUE_OPTIONS.battle).length, 1, 'タイトルでは戦闘の曲を鳴らさない');
+});
+
+/* 独立 Reviewer の指摘(Round 1)の再発防止 */
+test('R-1: 戦闘の曲が読めないまま探索へ戻っても、場所の曲は鳴り続ける', async () => {
+  const warn = console.warn; console.warn = ()=>{};
+  try{
+    const log = harness({ fail:url=>/battle\.mp3$/.test(url) });
+    const audio = await import('../../src/audio/audio.js?case=r1');
+    audio.playBgm('duskvillage');
+    await flush();
+    const [w] = voicesOf(log, BGM_TRACK_OPTIONS.duskvillage);
+    log.at(4); audio.setMusicCue('battle'); await flush();
+    log.at(9); audio.setMusicCue('explore'); await flush();
+    assert.ok(!isFading(w) && w.stopped === null, '場所の曲は下げない・止めない');
+    assert.equal(voicesOf(log, BGM_TRACK_OPTIONS.duskvillage).length, 1, '作り直さない');
+    // 読み込み中に戻った場合も同じ
+    audio.stopBgm();
+  }finally{ console.warn = warn; }
+});
+
+test('R-2: 場所の曲より先に戦闘の曲が読めた: 場所の曲は戦闘の間は鳴らさず、戦闘の曲を切らない。戻ると場所の曲が上がる', async () => {
+  const log = harness({ delay:url=>/explore-dusk\.mp3$/.test(url) ? 30 : 0 });
+  const audio = await import('../../src/audio/audio.js?case=r2');
+  audio.playBgm('duskvillage');
+  log.at(0.5);
+  audio.setMusicCue('battle');
+  await flush();
+  const [b] = voicesOf(log, BGM_CUE_OPTIONS.battle);
+  assert.ok(b, '戦闘の曲');
+  await new Promise(r=>setTimeout(r, 60)); await flush();
+  assert.equal(voicesOf(log, BGM_TRACK_OPTIONS.duskvillage).length, 0, '戦闘の間は場所の曲を鳴らさない');
+  assert.ok(!isFading(b) && b.stopped === null, '戦闘の曲は切れない');
+  log.at(20);
+  audio.setMusicCue('explore');
+  await flush();
+  const [w] = voicesOf(log, BGM_TRACK_OPTIONS.duskvillage);
+  assert.ok(w, '戻ると場所の曲が鳴る');
+  assert.ok(w.started.offset > 0, '頭からではなく、読み終わってからの時計の位置');
+  assert.deepEqual([lastRamp(b)[1], +(lastRamp(b)[2] - 20).toFixed(6)], [0, 2.5]);
+  audio.stopBgm();
+});
+
+test('R-4: 戦闘の始まりの直後に場所を移っても、同時に鳴りうる BGM は 2 つまで', async () => {
+  const log = harness();
+  const audio = await import('../../src/audio/audio.js?case=r4');
+  audio.playBgm('duskvillage');
+  await flush();
+  log.at(10); audio.setMusicCue('battle'); await flush();
+  log.at(10.3); audio.playBgm('tavern', 'complete'); await flush();
+  const now = 10.3;
+  const audible = log.sources.filter(s=>s.buffer && s.started && (s.stopped === null || s.stopped > now + 0.08 + 0.05 + 1e-9));
+  assert.ok(audible.length <= 2, `鳴りうる音源 ${audible.length}`);
+  assert.ok(audio.bgmDebugInfo().total <= 4);   // 切った音源は台帳に 0.08 秒だけ残る
+  audio.stopBgm();
+});
+
+test('R-7: タイトル(stopBgm)では、場所の移動で下がっている途中の手続き生成の BGM も止める', async () => {
+  const log = harness();
+  const audio = await import('../../src/audio/audio.js?case=r7');
+  audio.playBgm('mansion');
+  const osc = log.osc.slice();
+  log.at(3); audio.playBgm('ghostship');
+  log.at(3.1); audio.stopBgm();
+  assert.ok(osc.every(o=>o.stops > 0), '前の場所の手続き生成も止まっている');
+});
+
+test('R-5: 場所を移っても、全ての場所で共通の戦闘の曲は読み直さない。前の場所のボスの曲は手放す', async () => {
+  const log = harness();
+  const audio = await import('../../src/audio/audio.js?case=r5');
+  audio.playBgm('duskvillage');
+  audio.releaseMusicCues(); audio.preloadMusicCue('battle'); audio.preloadMusicCue('boss', 'p1');
+  await flush();
+  audio.playBgm('mansion');
+  audio.releaseMusicCues(); audio.preloadMusicCue('battle');
+  await flush();
+  assert.equal(log.fetches.filter(u=>u.endsWith('/battle.mp3')).length, 1, '戦闘の曲は 1 回だけ読む');
+  audio.playBgm('ghostship');
+  audio.releaseMusicCues(); audio.preloadMusicCue('battle'); audio.preloadMusicCue('boss', 'p1');
+  await flush();
+  assert.equal(log.fetches.filter(u=>u.endsWith('/boss-p1.mp3')).length, 2, 'ボスのいない場所を挟むとボスの曲は手放している');
+  audio.stopBgm();
 });

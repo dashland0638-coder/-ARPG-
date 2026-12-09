@@ -117,3 +117,10 @@ test('戦騎士: 大剣の SE の芯(前置きの後)を Hit 判定の瞬間に�
   assert.equal(scheduledSwingSfxDelay(0, 'gsSwing3'), 0);
   assert.match(read('src/legacy/parts/05-rendering-rig.js'), /scheduledSwingSfxDelay\(\s*swingSfxDelay\(\{job: state\.job, clip: state\.moveClip, swingDur: state\.swingDur\}\), moveSfxCue\(sfxClip\)\)/);
 });
+
+test('R-3: 影の旅人(武器を持たない、DEC-034)は武器別の表を引かず、従来の割り当てのまま', () => {
+  const src = fs.readFileSync(new URL('../../src/legacy/parts/05-rendering-rig.js', import.meta.url), 'utf8');
+  const m = src.match(/function heldWeaponKey\(\)\{([\s\S]*?)\n  \}/);
+  assert.ok(m, 'heldWeaponKey');
+  assert.match(m[1], /rigKeyOf\(state\.classDef\) === 'wanderer'\) return null/);
+});

@@ -74,7 +74,12 @@ test.describe('公開用のビルド(dist)', () => {
     expect(status).toEqual(stages.map(() => 200));
     // 実機確認用の聞き比べのページ・修正前の音源(MUSIC-BGM-TAVERN-003)は、確認の後に消した。公開物に入れない
     expect(fs.existsSync(path.resolve('dist/audio/bgm/compare')), '聞き比べの音源は公開物に入れない').toBe(false);
-    expect(fs.readdirSync(path.resolve('dist/audio/bgm')).sort()).toEqual(stages.map(st => `tavern-${st}.mp3`));
+    // MUSIC-AUDIO-REBUILD-001 / DEC-053: Studio の書き出し(exports/studio-bgm.json に記録された音源)も公開物に入り、公開の土台の下から読める。
+    // それ以外の音源を公開物に入れない、という主張は変えない
+    const studio = JSON.parse(fs.readFileSync(path.resolve('tools/music-composer/exports/studio-bgm.json'), 'utf8')).songs.flatMap(s => s.files.map(f => f.file));
+    expect(fs.readdirSync(path.resolve('dist/audio/bgm')).sort()).toEqual([...stages.map(st => `tavern-${st}.mp3`), ...studio].sort());
+    const studioStatus = await page.evaluate(async list => Promise.all(list.map(f => fetch(`audio/bgm/${f}`, { method: 'HEAD' }).then(r => r.status))), studio);
+    expect(studioStatus).toEqual(studio.map(() => 200));
     expect(errors).toEqual([]);
   });
 

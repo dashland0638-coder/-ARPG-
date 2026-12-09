@@ -2527,7 +2527,7 @@
       if(d < bossD){ bossD = d; boss = en; }
     });
     musicState = nextMusicState(musicState, {
-      worldKey: currentWorldKey, dt, target, boss: boss ? {phase: boss.phase || 1} : null, inEvent: !!state.dialogueActive,
+      worldKey: currentWorldKey, dt, target, boss: boss ? {phase: boss.phase || 1} : null, inEvent: !!state.dialogueActive || !!cutscene,   // 会話と演出(場面カメラを含む)
     });
     setMusicCue(musicState.cue, musicState.variant);
   }
