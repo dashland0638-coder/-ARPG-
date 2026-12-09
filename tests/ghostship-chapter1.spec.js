@@ -35,7 +35,14 @@ async function readDialogue(page, maxQuiet = 20) {
 }
 const prompt = page => page.evaluate(() => { const e = document.getElementById('interact-btn'); return e.classList.contains('show') ? e.textContent : ''; });
 // キーを押したまま、条件が揃うまで歩く。演出が入ると入力が消されるので、会話を送ってから押し直す
+/* キーの向き(船首 = s など)は「船尾を向いて据えたカメラ」が前提。CHAPTER1-EXPERIENCE-REBUILD-001(DEC-052)で、
+   船尾向きの固定は設定「探索カメラ: 見下ろし」の時だけになった(背後の追従カメラは進行方向へ回る)。
+   ここで確かめたいのはシナリオの進行なので、決まった向きで歩くために見下ろしを選んでから歩く(設定の画面の操作と同じ経路) */
+async function useAnchoredShipCamera(page) {
+  await page.evaluate(() => { const b = document.getElementById('set-camfollow'); if (b && b.textContent === '背後') b.click(); });
+}
 async function walkUntil(page, keys, pred, ms = 240_000) {
+  await useAnchoredShipCamera(page);
   const t0 = Date.now(); let ok = false;
   for (const k of keys) await page.keyboard.down(k);
   while (Date.now() - t0 < ms) {

@@ -260,7 +260,7 @@
     try{
       localStorage.setItem(SETTINGS_KEY, JSON.stringify({
         v:1, sfxIdx, bgmIdx, shakeIdx, brightIdx, qualityIdx, hitStopIdx, dotIdx, shadowOn,
-        camAutoOn, camInvertOn, camHeightIdx
+        camAutoOn, camInvertOn, camHeightIdx, camFollowOn
       }));
     }catch(err){ console.error('saveSettings failed:', err); }
   }
@@ -282,6 +282,8 @@
     if(typeof data.shadowOn === 'boolean'){ shadowOn = data.shadowOn; }
     if(typeof data.camAutoOn === 'boolean'){ camAutoOn = data.camAutoOn; }
     if(typeof data.camInvertOn === 'boolean'){ camInvertOn = data.camInvertOn; }
+    // 古い設定には無い(既定の「背後」のまま)
+    if(typeof data.camFollowOn === 'boolean'){ camFollowOn = data.camFollowOn; }
     if(Number.isInteger(data.camHeightIdx) && CAMHEIGHT_STEPS[data.camHeightIdx]){ camHeightIdx = data.camHeightIdx; }
     applyCamHeightSetting();
     applyShadowSetting();

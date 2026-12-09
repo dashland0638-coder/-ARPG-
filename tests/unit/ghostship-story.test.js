@@ -220,10 +220,13 @@ test('GHOSTSHIP-REBUILD-003: テストモードの帰りの会話は弓師＋魔
 
 test('GHOSTSHIP-REBUILD-003: 船の向きを保つカメラは幽霊船の中だけ。自動カメラが OFF の人のカメラは戻さない', () => {
   const loop = read('13-update-loop.js');
-  assert.match(loop, /const shipAnchored = currentWorldKey === 'ghostship' && gsActive;/);
+  /* CHAPTER1-EXPERIENCE-REBUILD-001(DEC-052)で仕様変更: 船尾向きの固定は「見下ろし」の探索カメラ設定の時だけ。
+     背後の探索カメラでは他の場所と同じく進行方向へ回る。幽霊船の中だけ・自動カメラ OFF の人は戻さない、は従来どおり */
+  assert.match(loop, /const shipAnchored = currentWorldKey === 'ghostship' && gsActive && !cameraWantsFollow\(\);/);
   assert.match(loop, /!findLockOnBoss\(\) && !shipAnchored\)/);
   const fn = ship.slice(ship.indexOf('function gsStepCameraYaw'), ship.indexOf('function gsStepCameraYaw') + 400);
   assert.match(fn, /if\(!camAutoOn \|\|/);
+  assert.match(fn, /if\(cameraWantsFollow\(\)\) return;/);
 });
 
 test('STORY-001: 弓師が閃くのは既存の Skill 2「爆弾投げ」。閃くまで撃てない・交代で持ち越さない・セーブに残る', () => {

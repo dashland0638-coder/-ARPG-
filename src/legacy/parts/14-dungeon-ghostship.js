@@ -1245,6 +1245,7 @@
     // OFF の人のカメラは触らない
     if(!camAutoOn || camAutoResumeT > 0 || cutsceneRunning() || state.dialogueActive) return;
     if(findLockOnBoss()) return;
+    if(cameraWantsFollow()) return;   // 背後の探索カメラは進行方向へ回る(DEC-052)
     state.camYaw = lerpAngle(state.camYaw, Math.PI, 1 - Math.pow(0.35, dt));
   }
 
