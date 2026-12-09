@@ -245,7 +245,7 @@ test('組み込み: 当たり判定は従来の帯(厚み 0.7m)を walls へ積�
   assert.match(MANSION_SRC, /buildMansionWalls\(r, wallMat, manorAnomalyGroup\)/);   // 異常空間も同じ部品・正常化で畳める
   const loop = read('13-update-loop.js');
   assert.match(loop, /const yaw = state\.camYaw \+ camSwing;/);
-  assert.match(loop, /chooseSwing\(px, pz, state\.camYaw, D, walls, y, camSwingTarget, _camPick\)/);
+  assert.match(loop, /chooseSwing\(px, pz, state\.camYaw, D, walls, y, camSwingTarget, _camPick, see \? isSolidWall : undefined\)/);
   // 透かせる壁(see)だけ 4.5m の下限。透かせない箱では従来どおり寄る(Review R1 Major-1)
   assert.match(loop, /allowed = Math\.min\(seeThroughDistance\(D, fSee\), solidCap\);/);
   assert.match(loop, /clearOfWalls\(px, pz, yawNow, d, walls, y, undefined, solidCap\)/);
@@ -275,18 +275,31 @@ test('透かせない箱(書棚・柱)の前では従来どおり寄る。透か
   assert.ok(clearOfWalls(0, 0, 0, solidCap, [shelf], 0, undefined, solidCap) <= solidCap + 1e-9);
 });
 
-test('横の空き(lateralClearance)は低い手すり(low)を壁と数えない', () => {
-  const rail = { minX: 0.9, maxX: 1.0, minZ: -5, maxZ: 5, low: true };
+test('横の空き(lateralClearance)は低い手すり(rail)を壁と数えない。手すりの箱に low(弾・敵の視線が通る)は付けない', () => {
+  const rail = { minX: 0.9, maxX: 1.0, minZ: -5, maxZ: 5, rail: true };
   assert.equal(lateralClearance(0, 0, 0, [rail], 0), lateralClearance(0, 0, 0, [], 0));
+  const src = read('02-world-common.js');
+  const fn = src.slice(src.indexOf('function addLowRailBox('), src.indexOf('function addLowRailBox(') + 1200);
+  assert.match(fn, /rail:true\}\);/);
+  assert.doesNotMatch(fn, /low:true/);   // 戦闘の当たり判定(low)を変えない(Review R2 Major-1)
+});
+
+test('回り込み: 透かせる屋内では透かせない箱(家具)だけで角度を選ぶ', () => {
+  const D = FOLLOW_CAMERA.dist;
+  const seeWall = { minX: -10, maxX: 10, minZ: 1.65, maxZ: 2.35, see: true };
+  const desk = { minX: -0.8, maxX: 0.8, minZ: 3.2, maxZ: 4.2 };   // 調理台ほどの箱(細すぎる箱は数えない)
+  assert.equal(chooseSwing(0, 0, 0, D, [seeWall], 0, 0, undefined, isSolidWall).swing, 0);   // 透かせる壁だけなら回さない
+  const r = chooseSwing(0, 0, 0, D, [seeWall, desk], 0, 0, undefined, isSolidWall);
+  assert.notEqual(r.swing, 0);
+  assert.ok(r.fraction > 0.97);
 });
 
 test('洋館: 境の壁は 1 回だけ建てる。同じ面で重なる部品が 0 組(Review R1 Major-2: z-fighting)', () => {
   const all = [];
   manorLayoutPieces(ROOMS).forEach(list => list.forEach(p => all.push(p)));
-  // 壁の長い面(見える面)ごとに、同じ平面・同じ向きで面積が重なる別の部品を数える(背中合わせの接触は数えない)
-  const faces = p => p.sz > p.sx
-    ? [['x+', p.cx + p.sx / 2], ['x-', p.cx - p.sx / 2]]
-    : [['z+', p.cz + p.sz / 2], ['z-', p.cz - p.sz / 2]];
+  // 4 つの縦の面(壁の面と、戸口に見える端の面)ごとに、同じ平面・同じ向きで面積が重なる別の部品を数える
+  // (背中合わせの接触は向きが逆なので数えない。Review R2 Major-2: 戸口の付け柱と帯の端の面も 0 組)
+  const faces = p => [['x+', p.cx + p.sx / 2], ['x-', p.cx - p.sx / 2], ['z+', p.cz + p.sz / 2], ['z-', p.cz - p.sz / 2]];
   const span = (p, ax) => ax[0] === 'x'
     ? [p.cz - p.sz / 2, p.cz + p.sz / 2, p.cy - p.sy / 2, p.cy + p.sy / 2]
     : [p.cx - p.sx / 2, p.cx + p.sx / 2, p.cy - p.sy / 2, p.cy + p.sy / 2];
@@ -299,10 +312,9 @@ test('洋館: 境の壁は 1 回だけ建てる。同じ面で重なる部品が
   let overlaps = 0;
   byPlane.forEach(list => {
     for (let a = 0; a < list.length; a++) for (let b = a + 1; b < list.length; b++) {
-      if (list[a][0] === list[b][0]) continue;
       const A = list[a][1], B = list[b][1];
       const o1 = Math.min(A[1], B[1]) - Math.max(A[0], B[0]), o2 = Math.min(A[3], B[3]) - Math.max(A[2], B[2]);
-      if (o1 > 0.01 && o2 > 0.01) overlaps++;
+      if (o1 > 0.001 && o2 > 0.001) overlaps++;
     }
   });
   assert.equal(overlaps, 0);

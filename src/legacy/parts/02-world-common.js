@@ -784,8 +784,9 @@
     mesh.position.set(cx, h/2, cz);
     mesh.castShadow = true; mesh.receiveShadow = true;
     scene.add(mesh);
-    // low: 視界を遮らない低い手すり(背面カメラの狭さの判定で、左右の壁として数えない。CAMERA-VISUAL-REBUILD-001)
-    walls.push({minX:cx-sizeX/2, maxX:cx+sizeX/2, minZ:cz-sizeZ/2, maxZ:cz+sizeZ/2, low:true});
+    // rail: 視界を遮らない低い手すり(背面カメラの狭さの判定だけが読む。左右の壁として数えない。CAMERA-VISUAL-REBUILD-001)。
+    // low(弾・敵の視線が通る)とは別の印: 戦闘の当たり判定を変えない(Review R2 Major-1)
+    walls.push({minX:cx-sizeX/2, maxX:cx+sizeX/2, minZ:cz-sizeZ/2, maxZ:cz+sizeZ/2, rail:true});
   }
 
   // pure collision, no visible mesh at all - for boundaries that should be

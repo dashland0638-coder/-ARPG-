@@ -3031,6 +3031,10 @@
     return manorCeilingAt(MANSION_ROOMS, state.pos.x, state.pos.z);
   }
   /* 狭さの判定(毎フレーム)。追従の世界でだけ数える。透かせる場所では背後の壁は透かすので、左右の幅だけで決める */
+  /* 背後の線(長さ D)の届く割合。accept で数える箱を選ぶ */
+  function camRay(px, pz, yaw, D, y, accept){
+    return cameraRayFraction(px, pz, px + Math.sin(yaw) * D, pz + Math.cos(yaw) * D, walls, undefined, y, accept);
+  }
   function updateCameraCramp(dt){
     if(!cameraWantsFollow() || typeof walls === 'undefined'){ camCramp.cramped = false; camCramp.t = 0; return; }
     const px = state.pos.x, pz = state.pos.z, y = state.pos.y;
@@ -3085,21 +3089,21 @@
       if(Math.abs(px - camSwingAt.x) + Math.abs(pz - camSwingAt.z) > 3){ camSwing = camSwingTarget = 0; }
       camSwingAt.x = px; camSwingAt.z = pz;
       const y = state.pos.y, D = prof.dist;
-      const ray = (yaw, accept)=> cameraRayFraction(px, pz, px + Math.sin(yaw) * D, pz + Math.cos(yaw) * D, walls, undefined, y, accept);
-      chooseSwing(px, pz, state.camYaw, D, walls, y, camSwingTarget, _camPick);
+      const see = cameraIndoorCeiling() !== null;
+      // 透かせる屋内では、透かせない箱(家具・柱)だけで回り込みを選ぶ(透かせる壁はどの角度でも当たるので比べない)
+      chooseSwing(px, pz, state.camYaw, D, walls, y, camSwingTarget, _camPick, see ? isSolidWall : undefined);
       camSwingTarget = _camPick.swing;
       /* 距離は目標の角度と今の角度(回っている途中)の両方で測り、短い方を使う(Review R1 Minor-1) */
       const yawGoal = state.camYaw + camSwingTarget, yawNow = state.camYaw + camSwing;
-      const see = cameraIndoorCeiling() !== null;
       let allowed, solidCap = D;
       if(see){
         /* 透かせるのは洋館の壁と扉(see)だけ。書棚・柱・家具の前では従来どおり寄って上げる(Review R1 Major-1) */
-        const fSee = Math.min(ray(yawGoal, isSeeWall), ray(yawNow, isSeeWall));
-        const fSolid = Math.min(ray(yawGoal, isSolidWall), ray(yawNow, isSolidWall));
+        const fSee = Math.min(camRay(px, pz, yawGoal, D, y, isSeeWall), camRay(px, pz, yawNow, D, y, isSeeWall));
+        const fSolid = Math.min(camRay(px, pz, yawGoal, D, y, isSolidWall), camRay(px, pz, yawNow, D, y, isSolidWall));
         solidCap = collidedDistance(D, fSolid);
         allowed = Math.min(seeThroughDistance(D, fSee), solidCap);
       } else {
-        allowed = collidedDistance(D, Math.min(_camPick.fraction, ray(yawNow)));
+        allowed = collidedDistance(D, Math.min(_camPick.fraction, camRay(px, pz, yawNow, D, y)));
       }
       camCollideDist = dt > 0 ? stepCollideDistance(camCollideDist, allowed, dt) : allowed;
       let d = Math.min(D, camCollideDist);
@@ -3142,7 +3146,9 @@
     const near = camSeeAmount > 0 && ceil !== null && camera.position.y < ceil && typeof walls !== 'undefined'
       ? seeNearDistance(state.pos.x, fy, state.pos.z, camera.position.x, camera.position.y, camera.position.z, walls, state.pos.y) : 0;
     /* 手前を抜く距離も短く追従させる(カメラが壁の面を越える瞬間に、まとめて現れたり消えたりしない。Review R1 Minor-3) */
-    camSeeNear = dt > 0 ? camSeeNear + (near - camSeeNear) * (1 - Math.exp(-dt / 0.15)) : near;
+    /* 天井より上(見下ろし・戦闘)や屋外では追従させずに 0(壁の上から見る画に断面を残さない) */
+    const below = ceil !== null && camera.position.y < ceil;
+    camSeeNear = !below ? 0 : (dt > 0 ? camSeeNear + (near - camSeeNear) * (1 - Math.exp(-dt / 0.15)) : near);
     if(near === 0 && camSeeNear < 0.05) camSeeNear = 0;
     setSeeThrough(manorSeeUniforms, camera.position.x, camera.position.y, camera.position.z,
       state.pos.x, fy, state.pos.z, camSeeAmount, camSeeNear);

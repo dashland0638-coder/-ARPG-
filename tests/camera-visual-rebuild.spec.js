@@ -14,7 +14,7 @@ const PROBE = `
     get world(){ return currentWorldKey; },
     go(x, z, yaw){ state.pos.set(x, 0, z); state.yVel = 0; touchMove.x = 0; touchMove.y = 0; if(yaw !== undefined){ state.camYaw = yaw; state.facing = yaw + Math.PI; } },
     calm(){ stopCutscene(); state.dialogueActive = false; clearSceneShot(); document.getElementById('dialogue-overlay').classList.remove('active'); state.combatStanceT = 0; },
-    cam(){ return { dist: state.camDist, fw: camFollowW, ow: camOverviewW, blend: combatCamBlend, cramp: camCramp.cramped, swing: camSwing,
+    cam(){ return { dist: state.camDist, fw: camFollowW, ow: camOverviewW, blend: combatCamBlend, cramp: camCramp.cramped, swing: camSwing, st: camSwingTarget, cd: camCollideDist,
       x: camera.position.x, y: camera.position.y, z: camera.position.z, see: manorSeeUniforms.stAmount.value, near: manorSeeUniforms.stNear.value, ceil: cameraIndoorCeiling() }; },
     /* 左右に壁を立てて狭い通路を作る(当たり判定の箱だけ。見た目は無い)。half = 中心から壁の内側まで */
     narrow(half){ this.clear(); const x = state.pos.x, z = state.pos.z;
@@ -98,6 +98,8 @@ test.describe('背面カメラと洋館の建築(CAMERA-VISUAL-REBUILD-001)', ()
       await page.waitForTimeout(2500);
       await page.evaluate(() => window.__cv.calm());
       await waitCam(page, 'c.fw > 0.99 && c.blend < 0.02 && c.see > 0.99');
+      // 回り込み(隣の部屋の家具を避けて回る)が落ち着くまで待つ(固定の待ちではなく、回り込みの角度で判定する。自動ブラウザは時間の進みが遅い)
+      await waitCam(page, 'Math.abs(c.swing - c.st) < 0.01', 60_000);
       await page.waitForTimeout(1500);
       const c = await page.evaluate(() => window.__cv.cam());
       expect(c.dist).toBeGreaterThan(4.4);

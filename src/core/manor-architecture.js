@@ -30,6 +30,7 @@ export const MANOR_PILASTER_W = 0.42;
 export const MANOR_HEADER_Y = 2.45;         // 扉の高さ 2.1m の上に枠
 export const MANOR_HEADER_MAX_GAP = 8.01;   // これより広い開口(部屋同士の大きな口)は梁にせず開けたまま
 /* 張り出し(片側)。当たり判定の帯からの最大は台座の 0.14m */
+export const MANOR_END_INSET = 0.004;
 export const MANOR_OUT = Object.freeze({plinth: 0.05, wainscot: 0.03, rail: 0.06, cornice: 0.08, pilaster: 0.11, base: 0.14, jamb: 0.08});
 
 export const MANOR_HEIGHT = Object.freeze({hall: 4.4, room: 3.6, corridor: 3.2});
@@ -63,13 +64,16 @@ export function manorWallPieces(fixed, lo, hi, vertical, h){
   };
   const st = pilasterStations(lo, hi);
   const topBody = h - MANOR_CORNICE_H;
+  /* 端の付け柱・台座の端の面と、帯の部品の端の面を同じ平面に置かない(戸口を通る時の z-fighting。Review R2 Major-2)。
+     帯の部品は端から END_INSET だけ短くする(端は付け柱・台座の中に隠れる) */
+  const L = st.length ? lo + MANOR_END_INSET : lo, H = st.length ? hi - MANOR_END_INSET : hi;
   for(let i = 0; i < st.length - 1; i++){
-    const a = st[i], b = st[i + 1];
+    const a = i === 0 ? L : st[i], b = i === st.length - 2 ? H : st[i + 1];
     box('plinth', a, b, 0, MANOR_PLINTH_H, O.plinth);
     box('wainscot', a, b, MANOR_PLINTH_H, MANOR_WAINSCOT_H, O.wainscot);
     box('body', a, b, MANOR_WAINSCOT_H, topBody, 0);
   }
-  box('rail', lo, hi, MANOR_WAINSCOT_H, MANOR_WAINSCOT_H + MANOR_RAIL_H, O.rail);
+  box('rail', L + MANOR_END_INSET, H - MANOR_END_INSET, MANOR_WAINSCOT_H, MANOR_WAINSCOT_H + MANOR_RAIL_H, O.rail);
   box('cornice', lo, hi, topBody, h, O.cornice);
   const pw = MANOR_PILASTER_W;
   st.forEach((s, i)=>{
@@ -205,6 +209,8 @@ export function manorLayoutPieces(rooms){
 /* 片側だけの回り縁(低い部屋の側。壁の面から内側へ MANOR_OUT.cornice だけ張り出す) */
 export function manorSideCornice(fixed, lo, hi, vertical, h, inward){
   const t = MANOR_OUT.cornice, off = inward * (MANOR_WALL_T / 2 + t / 2);
+  // 端は付け柱の端の面と同じ平面に置かない(Review R2 Major-2)
+  lo += MANOR_END_INSET; hi -= MANOR_END_INSET;
   const y0 = h - MANOR_CORNICE_H, cy = (y0 + h) / 2, along = hi - lo, mid = (lo + hi) / 2;
   if(!(along > 0.01)) return [];
   return [vertical

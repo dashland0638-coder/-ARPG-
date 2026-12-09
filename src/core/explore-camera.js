@@ -240,19 +240,20 @@ export const SEE_MIN_DIST = 4.5;
 export const SEE_RISE = 0.7;
 
 /* 角度 a の候補で、線分が壁まで届く割合。cameraRayFraction を角度ごとに呼ぶだけ */
-function fractionAt(px, pz, yaw, dist, walls, y){
-  return cameraRayFraction(px, pz, px + Math.sin(yaw) * dist, pz + Math.cos(yaw) * dist, walls, undefined, y);
+function fractionAt(px, pz, yaw, dist, walls, y, accept){
+  return cameraRayFraction(px, pz, px + Math.sin(yaw) * dist, pz + Math.cos(yaw) * dist, walls, undefined, y, accept);
 }
 
 /* 回り込む角度を選ぶ。今の角度 current に近く、壁まで届く割合の高い候補を選ぶ。
-   返り値 {swing, fraction}: fraction は選んだ角度での割合(0..1)。out を渡すと割り当てない */
-export function chooseSwing(px, pz, yaw, dist, walls, y, current, out){
+   返り値 {swing, fraction}: fraction は選んだ角度での割合(0..1)。out を渡すと割り当てない。
+   accept を渡すとその箱だけで測る(透かせる屋内では isSolidWall: 透かせない家具・柱を避けて回る) */
+export function chooseSwing(px, pz, yaw, dist, walls, y, current, out, accept){
   const r = out || {swing: 0, fraction: 1};
   const cur = current || 0;
   let best = -Infinity, bestA = 0, bestF = 0, f0 = 1;
   for(let i = 0; i < SWING_STEPS.length; i++){
     const a = SWING_STEPS[i];
-    const f = fractionAt(px, pz, yaw + a, dist, walls, y);
+    const f = fractionAt(px, pz, yaw + a, dist, walls, y, accept);
     if(a === 0) f0 = f;
     /* 届く割合を最優先し、同じくらいなら 0 に近い角・今の角に近い角(揺れない) */
     const score = f - Math.abs(a) * 0.12 - Math.abs(a - cur) * 0.08;
@@ -280,7 +281,7 @@ export function seeThroughDistance(dist, fraction){
 
 /* キャラの左右の空き(通路の幅)。注視点から向きに直角な左右へ probe m の線を出し、壁までの距離の和 */
 export const WIDTH_PROBE = 3.0;
-const notLow = w => !w.low;   // 低い手すり(視界を遮らない)は幅として数えない
+const notLow = w => !w.low && !w.rail;   // 低い手すり(rail。視界を遮らない)は幅として数えない
 export function lateralClearance(px, pz, yaw, walls, y, probe = WIDTH_PROBE){
   const l = cameraRayFraction(px, pz, px + Math.cos(yaw) * probe, pz - Math.sin(yaw) * probe, walls, 0, y, notLow);
   const r = cameraRayFraction(px, pz, px - Math.cos(yaw) * probe, pz + Math.sin(yaw) * probe, walls, 0, y, notLow);
