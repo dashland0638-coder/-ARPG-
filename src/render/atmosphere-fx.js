@@ -10,7 +10,7 @@
    値は core/location-atmosphere.js の表から。 */
 import * as THREE from 'three';
 
-const KIND_ID = { dust: 0, firefly: 1, spore: 2, mist: 3, drip: 4, pollen: 5, ember: 6, snow: 7 };
+const KIND_ID = { dust: 0, firefly: 1, spore: 2, mist: 3, drip: 4, pollen: 5, ember: 6, snow: 7, leaf: 8, mote: 9, gust: 10 };
 
 const PARTICLE_VS = `
 attribute vec4 aSeed;
@@ -49,9 +49,22 @@ void main(){
     vel = vec3( 0.05, 0.9 + r * 0.6, 0.03 );
     sway = vec3( sin( t * 2.0 + r * 50.0 ), 0.0, cos( t * 1.7 + r * 31.0 ) ) * 0.25;
     tw = 0.6 + 0.4 * sin( t * 9.0 + r * 80.0 );
-  } else {                            // 雪
+  } else if ( uKind < 7.5 ) {         // 雪
     vel = vec3( 0.1, -0.6, 0.05 );
     sway = vec3( sin( t * 0.6 + r * 21.0 ), 0.0, cos( t * 0.5 + r * 15.0 ) ) * 0.5;
+  } else if ( uKind < 8.5 ) {         // 木の葉: 大きく揺れながら舞い落ち、裏返るたびに明滅する(EFFECT-REBUILD-001)
+    vel = vec3( 0.35, -0.42 - r * 0.2, 0.15 );
+    float ph = t * ( 0.9 + r * 0.6 ) + r * 37.0;
+    sway = vec3( sin( ph ), sin( ph * 2.0 ) * 0.25, cos( ph * 0.8 ) ) * 0.9;
+    tw = 0.45 + 0.55 * abs( sin( t * ( 1.6 + r * 1.2 ) + r * 41.0 ) );
+  } else if ( uKind < 9.5 ) {         // 光の粒: 差し込む光の中をゆっくり昇り、瞬く(神殿)
+    vel = vec3( 0.02, 0.16 + r * 0.08, 0.015 );
+    sway = vec3( sin( t * 0.25 + r * 27.0 ), 0.0, cos( t * 0.22 + r * 19.0 ) ) * 0.3;
+    tw = smoothstep( 0.35, 1.0, 0.5 + 0.5 * sin( t * ( 0.8 + r * 1.4 ) + r * 70.0 ) );
+  } else {                            // 吹き込む風: 速く横に流れ、波のように強まって消える(塔)
+    vel = vec3( 2.4 + r * 1.2, 0.05, 0.8 );
+    sway = vec3( 0.0, sin( t * 1.3 + r * 23.0 ) * 0.35, 0.0 );
+    tw = smoothstep( 0.4, 1.0, sin( t * 0.7 + s.x * 5.0 + s.y * 2.0 ) );
   }
   vec3 lo = uCenter - uBox * 0.5;
   vec3 p = mod( s * uBox + vel * t + sway - lo, uBox ) + lo;
@@ -101,7 +114,7 @@ export function makeParticleField(spec){
       uKind: { value: kind },
       uColor: { value: new THREE.Color(spec.color) },
       uOpacity: { value: spec.opacity },
-      uSoft: { value: kind === 3 ? 0.0 : (kind === 1 || kind === 6 ? 0.15 : 0.35) },
+      uSoft: { value: kind === 3 ? 0.0 : (kind === 1 || kind === 6 || kind === 9 ? 0.15 : (kind === 8 ? 0.55 : 0.35)) },
     },
     vertexShader: PARTICLE_VS,
     fragmentShader: PARTICLE_FS,

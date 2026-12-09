@@ -207,6 +207,14 @@ test('森: 深さの空気は毎フレーム滑らかに寄せ、屋敷の中・
   assert.match(fn, /scene\.fog\.density = forestMoodNow\.fog;/);
   assert.doesNotMatch(fn, /new THREE\./);
   assert.equal((hud.match(/updateForestMood\(dt\);/g) || []).length, 2);
+  // PR #167 CI: 空気の移り変わりは実時間で寄せる(シミュレーションの dt は 50ms で頭打ち・自動操作 1/4 倍・ヒットストップで縮む)
+  assert.match(fn, /const k = 1 - Math\.pow\(0\.25, cutsceneRealDt > 0 \? cutsceneRealDt : Math\.min\(dt \|\| 0, 0\.1\)\);/);
+  // 実時間 6 秒で入口の値へ 99.9% 以上寄る(1 フレームが 0.25 秒以内 = 4fps 以上なら。それより遅い端末では 1 フレーム 0.25 秒分しか寄らない)
+  for (const step of [1 / 60, 0.25]) {
+    let v = 0.0235; const target = 0.0145;
+    for (let t = 0; t < 6 - 1e-9; t += step) v += (target - v) * (1 - Math.pow(0.25, step));
+    assert.ok(Math.abs(v - target) < 0.001 * 0.009, `step ${step}: ${v}`);
+  }
 });
 
 test('森 Review R1: 道の中に当たり判定の無い岩を置かない(素通りになる)。道の縁に掛かる岩は当たり判定を持つ', () => {

@@ -275,6 +275,8 @@
     /* 影の旅人の技(variant.echo、core/wanderer-style.js): 動き出す前の位置と向きに
        影を残し、0.45 秒後に追撃させる(下の末尾で予約。17-wanderer-style.js) */
     const echoFrom = variant.echo ? {x:state.pos.x, z:state.pos.z, yaw:state.facing} : null;
+    // 属性(EFFECT-REBUILD-001): 既存のスキルのキーから(core/vfx-profiles.js SKILL_ELEMENT)。見た目だけ
+    const vfxEl = setSkillVfxElement(variant.key);
 
     state.swinging = true;
     beginMove(variant.key || 'basic');
@@ -293,6 +295,7 @@
       checkMimicRevealInRange(state.classDef.meleeRange||2.6, state.classDef.meleeAngle||Math.PI/2.1, dmg);
     } else if(variant.mode==='aoe'){
       spawnUltimateVFX(state.pos.clone(), {radius:variant.radius, vfxColor:variant.vfxColor});
+      spawnSkillAreaVfx(state.pos, variant.radius, vfxEl);   // 判定と同じ半径の内側に、属性の形と動き
       enemies.forEach(en=>{
         if(en.dead || en.dormant) return;
         if(!isBossAccessible(en)) return;
@@ -323,6 +326,12 @@
           if(d <= bestD){ bestD = d; second = en; }
         });
         if(second) dealDamageToEnemy(second, Math.round(dmg * (variant.chainMul||0.6)), false);
+        // 稲妻の折れ線: 杖の先 → 最初の的 → 飛び移った的(見た目だけ。判定は上のまま)
+        if(combatVfx){
+          const from = projectileOrigin(), tp = target.group.position;
+          combatVfx.boltLine(from, {x:tp.x, y:tp.y + 1, z:tp.z}, 0x8ac8ff);
+          if(second){ const sp = second.group.position; combatVfx.boltLine({x:tp.x, y:tp.y + 1, z:tp.z}, {x:sp.x, y:sp.y + 1, z:sp.z}, 0x8ac8ff); }
+        }
       }
     } else if(variant.mode==='line'){
       /* 鷹の目(#14-18): 貫通の一射/天賦の一矢は即着弾(飛翔時間なし)なので、
@@ -964,77 +973,149 @@
      swing is the one place per frame allocation would actually hurt.
   ========================================================= */
   const TRAIL_SEGS = 16;
+  /* EFFECT-REBUILD-001: 軌跡は 3 層 ―― 帯(刃の上の柔らかい面)・剣筋(刃先の細く明るい線)・残像(素早い職だけ、
+     数フレーム遅れて付いてくる剣筋)。太さ・長さ・濃さ・色は職業ごと(core/vfx-profiles.js CLASS_VFX.trail)。
+     どの層も頂点色の透明度(RGBA)で、新しい所ほど濃く・古い所ほど細く薄い(時間で消える)。
+     バッファは起動時に確保した固定長(毎フレーム確保しない)。material の色だけを振りごとに替える */
+  const TRAIL_ECHO_LAG = 3;
   let trailMesh = null, trailPos = null, trailMat = null;
+  let trailEdgeMesh = null, trailEcho = null;
   let trailSamples = [], trailFade = 0;
+  const trailSpare = [];
 
-  function ensureTrail(){
-    if(trailMesh) return trailMesh;
+  function makeTrailRibbon(){
     const geo = new THREE.BufferGeometry();
-    trailPos = new Float32Array(TRAIL_SEGS * 6 * 3);   // two triangles per segment
-    geo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
+    const pos = new Float32Array(TRAIL_SEGS * 6 * 3);   // two triangles per segment
+    const col = new Float32Array(TRAIL_SEGS * 6 * 4);
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 4).setUsage(THREE.DynamicDrawUsage));
+    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
     /* Normal blending, not additive. Additive on a light floor pushed the
        ribbon towards white and made it the brightest thing on screen - which
        put the flourish above the arc that actually carries the hitbox. */
-    trailMat = new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:0,
-                                            side:THREE.DoubleSide, depthWrite:false});
-    trailMesh = new THREE.Mesh(geo, trailMat);
-    trailMesh.frustumCulled = false;
-    trailMesh.userData.noOutline = true;
-    scene.add(trailMesh);
+    const mat = new THREE.MeshBasicMaterial({color:0xffffff, vertexColors:true, transparent:true, opacity:0,
+                                             side:THREE.DoubleSide, depthWrite:false});
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.frustumCulled = false;
+    mesh.visible = false;
+    mesh.userData.noOutline = true;
+    mesh.userData.noWorldSurface = true;
+    scene.add(mesh);
+    return {mesh, pos, col, mat};
+  }
+  function ensureTrail(){
+    if(trailMesh){
+      [trailMesh, trailEdgeMesh.mesh, trailEcho.mesh].forEach(m=>{ if(m.parent !== scene) scene.add(m); });
+      return trailMesh;
+    }
+    const band = makeTrailRibbon();
+    trailMesh = band.mesh; trailPos = band.pos; trailMat = band.mat;
+    trailMesh.userData.ribbon = band;
+    trailEdgeMesh = makeTrailRibbon();
+    trailEcho = makeTrailRibbon();
     return trailMesh;
+  }
+
+  /* 1 本のリボンを書く。samples[from .. from+count) を、刃の上の tIn(古い所は tInOld へ寄る)〜 tOut の帯として。
+     aOut / aIn = 外の縁 / 内の縁の濃さ、power = 古い所ほど薄くなる曲がり */
+  function writeTrailRibbon(R, from, count, tIn, tInOld, tOut, aOut, aIn, power){
+    const pos = R.pos, col = R.col;
+    let w = 0, c = 0;
+    const n = Math.max(0, count - 1);
+    for(let i=0;i<TRAIL_SEGS;i++){
+      const a = trailSamples[from + i], b = trailSamples[from + i + 1];
+      if(i >= n || !a || !b){
+        // collapse unused segments to a point rather than leaving stale data
+        for(let k=0;k<18;k++) pos[w++] = 0;
+        for(let k=0;k<24;k++) col[c++] = 0;
+        continue;
+      }
+      // age: 0 = 新しい(先頭)、1 = 古い(尾)
+      const ageA = 1 - i / n, ageB = 1 - (i + 1) / n;
+      const ia = tIn + (tInOld - tIn) * ageA, ib = tIn + (tInOld - tIn) * ageB;
+      const ax = a.gx + (a.tx-a.gx)*ia, ay = a.gy + (a.ty-a.gy)*ia, az = a.gz + (a.tz-a.gz)*ia;
+      const bx = b.gx + (b.tx-b.gx)*ib, by = b.gy + (b.ty-b.gy)*ib, bz = b.gz + (b.tz-b.gz)*ib;
+      const oax = a.gx + (a.tx-a.gx)*tOut, oay = a.gy + (a.ty-a.gy)*tOut, oaz = a.gz + (a.tz-a.gz)*tOut;
+      const obx = b.gx + (b.tx-b.gx)*tOut, oby = b.gy + (b.ty-b.gy)*tOut, obz = b.gz + (b.tz-b.gz)*tOut;
+      const fa = Math.pow(1 - ageA, power), fb = Math.pow(1 - ageB, power);
+      const oa = aOut*fa, ob = aOut*fb, na = aIn*fa, nb = aIn*fb;
+      pos[w++]=ax; pos[w++]=ay; pos[w++]=az;    col[c++]=1; col[c++]=1; col[c++]=1; col[c++]=na;
+      pos[w++]=oax; pos[w++]=oay; pos[w++]=oaz; col[c++]=1; col[c++]=1; col[c++]=1; col[c++]=oa;
+      pos[w++]=obx; pos[w++]=oby; pos[w++]=obz; col[c++]=1; col[c++]=1; col[c++]=1; col[c++]=ob;
+      pos[w++]=ax; pos[w++]=ay; pos[w++]=az;    col[c++]=1; col[c++]=1; col[c++]=1; col[c++]=na;
+      pos[w++]=obx; pos[w++]=oby; pos[w++]=obz; col[c++]=1; col[c++]=1; col[c++]=1; col[c++]=ob;
+      pos[w++]=bx; pos[w++]=by; pos[w++]=bz;    col[c++]=1; col[c++]=1; col[c++]=1; col[c++]=nb;
+    }
+    R.mesh.geometry.attributes.position.needsUpdate = true;
+    R.mesh.geometry.attributes.color.needsUpdate = true;
+  }
+  function hideTrailRibbons(){
+    if(!trailMesh) return;
+    trailMat.opacity = 0; trailMesh.visible = false;
+    trailEdgeMesh.mat.opacity = 0; trailEdgeMesh.mesh.visible = false;
+    trailEcho.mat.opacity = 0; trailEcho.mesh.visible = false;
+  }
+  function releaseTrailSamples(keep){
+    while(trailSamples.length > keep) trailSpare.push(trailSamples.shift());
   }
 
   const _tipW = new THREE.Vector3(), _gripW3 = new THREE.Vector3();
   function updateBladeTrail(dt){
     const P = playerMixerParts;
     const st = state.classDef ? activeStance(rigKeyOf(state.classDef), state.usingAltWeapon) : null;
-    if(!P.weaponTip || !P.weapon || !st || st.trail === false){ trailSamples.length = 0; return; }
+    if(!P.weaponTip || !P.weapon || !st || st.trail === false){ releaseTrailSamples(0); hideTrailRibbons(); return; }
+    const prof = classVfx(state.classDef.key, state.job, vfxCharKey()).trail;
+    const segs = Math.max(3, Math.min(TRAIL_SEGS, prof.segs));
 
     if(state.swinging){
       P.weaponTip.getWorldPosition(_tipW);
       P.weapon.getWorldPosition(_gripW3);
-      trailSamples.push({
-        tx:_tipW.x, ty:_tipW.y, tz:_tipW.z,
-        gx:_gripW3.x, gy:_gripW3.y, gz:_gripW3.z
-      });
-      if(trailSamples.length > TRAIL_SEGS+1) trailSamples.shift();
+      const s = trailSpare.pop() || {tx:0, ty:0, tz:0, gx:0, gy:0, gz:0};
+      s.tx = _tipW.x; s.ty = _tipW.y; s.tz = _tipW.z;
+      s.gx = _gripW3.x; s.gy = _gripW3.y; s.gz = _gripW3.z;
+      trailSamples.push(s);
+      releaseTrailSamples(segs + 1 + (prof.echo ? TRAIL_ECHO_LAG : 0));
       trailFade = 1;
     } else {
       trailFade = Math.max(0, trailFade - dt*5.5);
       if(trailFade <= 0){
-        trailSamples.length = 0;
-        if(trailMat) trailMat.opacity = 0;
+        releaseTrailSamples(0);
+        hideTrailRibbons();
         return;
       }
-      if(trailSamples.length > 1) trailSamples.shift();   // the tail catches up
+      if(trailSamples.length > 1) trailSpare.push(trailSamples.shift());   // the tail catches up
     }
 
-    if(trailSamples.length < 3){ if(trailMat) trailMat.opacity = 0; return; }
-    const mesh = ensureTrail();
-    let w = 0;
-    for(let i=0;i<TRAIL_SEGS;i++){
-      const i0 = i, i1 = i+1;
-      const a = trailSamples[i0], b = trailSamples[i1];
-      if(!a || !b){
-        // collapse unused segments to a point rather than leaving stale data
-        for(let k=0;k<18;k++) trailPos[w++] = 0;
-        continue;
-      }
-      // the ribbon narrows towards the tail: the near edge slides up the blade
-      const fa = i / TRAIL_SEGS, fb = (i+1) / TRAIL_SEGS;
-      const ax = a.gx + (a.tx-a.gx)*(0.15+fa*0.55), ay = a.gy + (a.ty-a.gy)*(0.15+fa*0.55), az = a.gz + (a.tz-a.gz)*(0.15+fa*0.55);
-      const bx = b.gx + (b.tx-b.gx)*(0.15+fb*0.55), by = b.gy + (b.ty-b.gy)*(0.15+fb*0.55), bz = b.gz + (b.tz-b.gz)*(0.15+fb*0.55);
-      trailPos[w++]=ax; trailPos[w++]=ay; trailPos[w++]=az;
-      trailPos[w++]=a.tx; trailPos[w++]=a.ty; trailPos[w++]=a.tz;
-      trailPos[w++]=b.tx; trailPos[w++]=b.ty; trailPos[w++]=b.tz;
-      trailPos[w++]=ax; trailPos[w++]=ay; trailPos[w++]=az;
-      trailPos[w++]=b.tx; trailPos[w++]=b.ty; trailPos[w++]=b.tz;
-      trailPos[w++]=bx; trailPos[w++]=by; trailPos[w++]=bz;
-    }
-    mesh.geometry.attributes.position.needsUpdate = true;
-    mesh.geometry.computeBoundingSphere();
-    trailMat.color.set(state.classDef.atkColorHex || '#ffffff');
-    trailMat.opacity = 0.17 * trailFade;   // a suggestion of the arc, not the headline
+    if(trailSamples.length < 3){ hideTrailRibbons(); return; }
+    ensureTrail();
+    const total = trailSamples.length;
+    const lag = prof.echo ? Math.min(TRAIL_ECHO_LAG, Math.max(0, total - 3)) : 0;
+    // 帯と剣筋は新しい側の segs+1 本、残像は lag だけ古い同じ長さ
+    const bandCount = Math.min(segs + 1, total);
+    const bandFrom = total - bandCount;
+    const band = trailMesh.userData.ribbon;
+    const b0 = prof.band[0], b1 = prof.band[1];
+    // 帯: 内の縁は柔らかく透ける。古い所ほど刃先へ細る(最後は刃先の 15% だけ)
+    writeTrailRibbon(band, bandFrom, bandCount, b0, b1 - (b1 - b0) * 0.15, b1, 1, 0.12, 1.3);
+    trailMat.color.setHex(prof.color);
+    trailMat.opacity = prof.alpha * trailFade;
+    trailMesh.visible = true;
+    // 剣筋: 刃先の細い線。振りの形(武器がどう動いたか)をはっきり見せる
+    const E = trailEdgeMesh;
+    if(prof.edge > 0){
+      writeTrailRibbon(E, bandFrom, bandCount, 0.9, 0.94, 1.0, 1, 0.5, 2.0);
+      E.mat.color.setHex(prof.edgeColor);
+      E.mat.opacity = prof.edge * trailFade;
+      E.mesh.visible = true;
+    } else { E.mat.opacity = 0; E.mesh.visible = false; }
+    // 残像(盗賊・バーサーカー・影の旅人): 少し遅れて付いてくる、薄い剣筋
+    const C = trailEcho;
+    if(lag > 0 && bandFrom - lag >= 0){
+      writeTrailRibbon(C, bandFrom - lag, bandCount, 0.78, 0.9, 1.0, 1, 0.2, 1.6);
+      C.mat.color.setHex(prof.color);
+      C.mat.opacity = Math.min(0.5, prof.alpha * 1.4) * trailFade;
+      C.mesh.visible = true;
+    } else { C.mat.opacity = 0; C.mesh.visible = false; }
   }
 
   /* 修正案3: 職業ごとの回避/ジャンプモーション差別化。
@@ -2214,6 +2295,16 @@
       p.mesh.position.addScaledVector(p.dir, p.speed*dt);
       if(p.light) p.light.position.copy(p.mesh.position);   // borrowed from the pool, not a child of the mesh - see spawnProjectileSingle()
       p.life -= dt;
+      /* 飛翔体の尾(EFFECT-REBUILD-001): 魔弾は漂う魔力の粒、矢は射線に残る細い筋、鷹の目は長く鋭い筋。
+         敵の弾も同じ筋で「どこから飛んで来るか」を残す。画質で間引く(VFX_QUALITY.projectileTrailStep)。見た目だけ */
+      if(combatVfx){
+        p.vfxStep = (p.vfxStep || 0) + 1;
+        if(p.vfxStep >= vfxQuality(qualityIdx).projectileTrailStep){
+          p.vfxStep = 0;
+          const pm = p.mesh.material;
+          combatVfx.trail(p.mesh.position, p.dir, p.vfxColor || (pm && pm.color ? pm.color.getHex() : 0xffb070), p.vfxTrail || 'streak');
+        }
+      }
 
       let hitWall = false;
       for(const w of walls){
@@ -2693,6 +2784,96 @@
     decals = [];
   }
 
+  /* =========================================================
+     戦闘エフェクト(EFFECT-REBUILD-001、設計 .ai/design/EFFECT-REBUILD-001-design.md)
+
+     命中・属性・被弾・撃破・予兆の着弾を、形・動き・時間変化で描き分ける(render/combat-vfx.js、
+     値は core/vfx-profiles.js)。既存の spawnHitSpark(火花 + プールの光)はそのまま残し、その上に重ねる。
+     ・起動時(initThree)に全部を作って scene に常駐させる ―― 世界を作った後の renderer.compile
+       (05b-render-warmup.js)で材質が事前に作られ、初めてのヒットでシェーダを作らない
+     ・点光源を使わない(LIGHT_POOL_SIZE・foeLightPad の数は変わらない)
+     ・見た目だけ。判定・ダメージ・ヒットストップ・揺れ・AI には何も書かない
+  ========================================================= */
+  let combatVfx = null;
+  /* スキルの属性(executeVariant / 必殺技 / 観測の灯で決め、少しの間だけ命中の表現に乗る)。
+     通常攻撃の振り(swingOnce)で消す ―― スキルの後の通常攻撃が属性を引きずらない */
+  let vfxSkillElement = null, vfxSkillElementT = 0;
+  function vfxFloorAt(x, z, y){
+    const f = telegraphFloorY(x, z, y);
+    return (f == null || !Number.isFinite(f) || Math.abs(f - y) > 2.5) ? y : f;
+  }
+  function initCombatVfx(){
+    if(combatVfx){ if(combatVfx.root.parent !== scene) scene.add(combatVfx.root); return combatVfx; }
+    combatVfx = createCombatVfx(scene, {floorAt: vfxFloorAt});
+    combatVfx.setQuality(typeof qualityIdx === 'number' ? qualityIdx : 1);
+    ensureTrail();   // 刃の軌跡も起動時に作る(材質を事前準備に含める)
+    return combatVfx;
+  }
+  function vfxCharKey(){ return state.classDef && rigKeyOf(state.classDef) === 'wanderer' ? 'wanderer' : null; }
+  function setSkillVfxElement(skillKey, life){
+    const el = skillElement(vfxCharKey() || (state.classDef && state.classDef.key), skillKey);
+    vfxSkillElement = el === 'physical' ? null : el;
+    vfxSkillElementT = vfxSkillElement ? (life || 0.9) : 0;
+    return el;
+  }
+  function clearSkillVfxElement(){ vfxSkillElement = null; vfxSkillElementT = 0; }
+  function updateCombatVfx(dt){
+    if(!combatVfx) return;
+    if(combatVfx.quality !== qualityIdx) combatVfx.setQuality(qualityIdx);
+    combatVfx.setPixelRatio(renderer ? renderer.getPixelRatio() * (dotOn() ? 0.5 : 1) : 1);
+    if(vfxSkillElementT > 0){ vfxSkillElementT -= dt; if(vfxSkillElementT <= 0) vfxSkillElement = null; }
+    stepTelegraphClock(dt);   // 予兆の明滅の位相(07 applyTelegraphLook)
+    combatVfx.update(dt);
+  }
+  function clearCombatVfx(){
+    if(combatVfx) combatVfx.clear();
+    clearSkillVfxElement();
+  }
+  /* 敵への命中(dealDamageToEnemy から)。o: {weight, isFinish, isCrit, guard, isAlly, isBoss, executing, element} */
+  function spawnImpactVfx(pos, dir, o){
+    if(!combatVfx || !pos) return null;
+    const cd = state.classDef || {};
+    const element = o.element || (o.isAlly ? null : vfxSkillElement) || null;
+    const p = resolveImpact({
+      classKey: cd.key, job: state.job, charKey: vfxCharKey(), element,
+      weight: o.weight, isFinish: o.isFinish, isCrit: o.isCrit, executing: o.executing,
+      guard: o.guard, isAlly: o.isAlly, isBoss: o.isBoss, qualityIdx,
+    });
+    combatVfx.impact(pos, dir, p);
+    // 炎の一撃は床に小さな焦げ跡を残す(既存の焦げ跡のプール。上限 DECAL_MAX)
+    if(p.scorch && !o.isAlly) spawnScorch(new THREE.Vector3(pos.x, pos.y - 1.2, pos.z), 0.9 * p.size, p.layers[1], 3.5);
+    return p;
+  }
+  /* 撃破の散り際。色はその敵の体の色(baseColor)、無ければ淡い灰 */
+  function spawnDeathVfx(en, isBoss){
+    if(!combatVfx || !en || !en.group) return;
+    const bc = en.baseColor;
+    const col = bc == null ? 0xd8c8b0 : (typeof bc === 'number' ? bc : (bc.isColor ? bc.getHex() : new THREE.Color(bc).getHex()));
+    combatVfx.death(en.group.position, col, !!isBoss);
+  }
+  /* プレイヤーが受けた一撃(spawnDamagePopup の isIncoming から)。暖色の自分の攻撃と混ざらない赤と黒 */
+  function spawnIncomingVfx(amount){
+    if(!combatVfx || !player || !(amount > 0)) return;
+    const w = Math.min(1.6, 0.6 + amount / Math.max(20, (state.maxHp || 100) * 0.15));
+    combatVfx.incoming(state.pos, null, w);
+  }
+  /* 魔力の蓄積(swingOnce の遠隔の発射から)。魔法使いは集まって弾ける粒、魔導士は符の輪と渦。弓師は弦の小さな閃き */
+  const _castDir = new THREE.Vector3();
+  function spawnCastVfx(styleKey){
+    if(!combatVfx || !state.classDef) return;
+    const prof = classVfx(state.classDef.key, state.job, vfxCharKey());
+    const origin = projectileOrigin();
+    _castDir.set(Math.sin(state.facing), 0, Math.cos(state.facing));
+    const power = styleKey === 'finish' ? 1.5 : (styleKey === 3 ? 1.2 : 1);
+    if(state.classDef.key === 'mage') combatVfx.cast(origin, _castDir, prof.trail.color, state.job === 'archmage' ? 'rune' : 'gather', power);
+    else if(state.classDef.key === 'archer') combatVfx.cast(origin, null, prof.trail.color, 'gather', 0.6 * power);
+  }
+  /* 範囲スキルの属性の弾け。radius は判定の半径(輪はその内側だけ) */
+  function spawnSkillAreaVfx(center, radius, element){
+    if(!combatVfx) return;
+    combatVfx.elementBurst(center, element || vfxSkillElement || 'physical', radius, element === 'physical' || !element && !vfxSkillElement ? 0.6 : 1);
+  }
+
   function spawnHitSpark(pos, color, power, dir){
     power = power || 1;
     const col = color || 0xffe6a0;
@@ -2745,12 +2926,13 @@
      「消える途中の形」で固まる ―― 撃破からイベントへ移る境界では、
      フェードを待たずにここで畳む(endCombatPresentation から呼ぶ)。 */
   function clearBladeTrail(){
-    trailSamples.length = 0;
+    releaseTrailSamples(0);
     trailFade = 0;
-    if(trailMat) trailMat.opacity = 0;
+    hideTrailRibbons();
   }
 
   function clearSparks(){
+    clearCombatVfx();   // 戦闘エフェクト(EFFECT-REBUILD-001)も同じ境界で畳む
     sparks.forEach(s=>{
       s.bits.forEach(b=> giveMesh(s.pool, b.mesh));
       if(s.glow) giveLight(s.glow);

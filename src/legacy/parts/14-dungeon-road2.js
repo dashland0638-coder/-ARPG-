@@ -1933,6 +1933,7 @@
       const c = C.chest;
       if(!c.opened && state.pos.distanceTo(c.pos) < 1.7 && !state.dialogueActive){
         c.opened = true; sfx('chest');
+        if(combatVfx) combatVfx.sparkle(c.pos, 0xffe2a0, 16);
         road2GrantChest(C.def);
       }
       if(c.opened && c.lidAngle > -1.9){ c.lidAngle = Math.max(-1.9, c.lidAngle - (dt || 0) * 4.5); c.lidPivot.rotation.x = c.lidAngle; }

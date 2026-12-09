@@ -675,6 +675,8 @@
 
     const contact = en.group.position.clone(); contact.y += en.isBoss ? 2.4 : 1.2;
     spawnHitSpark(contact, 0xfff0b0, 1.8, null);
+    spawnImpactVfx(contact, null, {weight: 1.8});   // 踏みつけ: 職業の命中の形(見た目だけ)
+    if(combatVfx) combatVfx.dust(en.group.position, 1.2, null);
     hitStop(0.05); addShake(0.14);
     sfx('bigHit');
     addUltGauge(6);
@@ -816,7 +818,7 @@
       const en = enemies[i];
       if(en.arenaSpawned){
         scene.remove(en.group);
-        if(en.meleeTelegraphMesh) scene.remove(en.meleeTelegraphMesh);   // 床の予兆の弧は scene 直下
+        if(en.meleeTelegraphMesh) removeTelegraphMesh(en.meleeTelegraphMesh);   // 床の予兆の弧は scene 直下
         enemies.splice(i, 1);
       }
     }
@@ -1355,6 +1357,12 @@
       ? meleeTelegraphShape(kind, en.servantAttack, en.butlerPhase || 1) : null;
     let m = en.meleeTelegraphMesh;
     if(!shape){
+      /* 予兆の弧が振り抜きへ移った瞬間(EFFECT-REBUILD-001): 同じ扇の内側に、床を薙ぐ三日月。
+         AI の状態を読むだけ(判定・AI には触れない) */
+      if(m && m.visible && combatVfx && !en.dead && en.servantState === 'strike' && m.userData.reach > 0){
+        combatVfx.groundSlash(m.position.x, m.position.y, m.position.z, m.userData.facing || 0, m.userData.reach, m.userData.halfAngle,
+                              0xff5a3c, en.meleeKind === 'butler' || en.meleeKind === 'warden' ? 1.3 : 1);
+      }
       if(m) m.visible = false;
       return;
     }
@@ -1380,6 +1388,14 @@
     const gy = groundSlabs.length ? (groundYAt(x, z, en.group.position.y) || 0) : 0;
     m.position.set(x, gy + 0.14, z);
     m.visible = true;
+    /* 確定の明滅(EFFECT-REBUILD-001)。進み具合は予兆の残り時間の素直な割合(判定と同じ時計)。
+       扇の攻撃なので、円の着弾・縁の火の粉は出さない(arc。扇の外を光らせない) */
+    const plan = meleeAttackPlan(kind, en.servantAttack, en.butlerPhase || 1);
+    const k = plan.telegraph > 0 ? 1 - Math.max(0, Math.min(1, (en.servantT || 0) / plan.telegraph)) : 1;
+    const u = m.userData;
+    if(u.ringBase == null){ u.ring = m; u.ringBase = m.material.opacity; u.arc = true; }
+    u.facing = facing; u.color = 0xff5a3c; u.tier = telegraphTierFor(en);
+    applyTelegraphLook(u, k, x, gy + 0.14, z);
   }
 
   /* 使用人。影腕の形だけで「今から何が来るか」と「今は隙だ」を伝える */
@@ -2573,7 +2589,7 @@
        この分身を持ち続けると、消えた場所を叩き続けて散る演出が繰り返された(CH1-COMP W3 で発見) */
     clone.dead = true;
     scene.remove(clone.group);
-    if(clone.meleeTelegraphMesh) scene.remove(clone.meleeTelegraphMesh);   // 足元の輪(CH1-COMP W3)
+    if(clone.meleeTelegraphMesh) removeTelegraphMesh(clone.meleeTelegraphMesh);   // 足元の輪(CH1-COMP W3)
     // 散った分身をソフトロックが掴んだままにしない(消えた場所へ向き続けないように)
     if(state.berserkerLock && state.berserkerLock.en === clone) state.berserkerLock = null;
     const idx = enemies.indexOf(clone);
@@ -2591,7 +2607,7 @@
       if(!c) return;
       c.dead = true;
       scene.remove(c.group);
-      if(c.meleeTelegraphMesh) scene.remove(c.meleeTelegraphMesh);   // 足元の輪(CH1-COMP W3)
+      if(c.meleeTelegraphMesh) removeTelegraphMesh(c.meleeTelegraphMesh);   // 足元の輪(CH1-COMP W3)
       if(state.berserkerLock && state.berserkerLock.en === c) state.berserkerLock = null;
       const idx = enemies.indexOf(c);
       if(idx >= 0) enemies.splice(idx, 1);
@@ -3263,20 +3279,44 @@
     }
     return m;
   }
+  /* 予兆ごとに複製した材質(下の makeGroundTelegraph)を、外す時に解放する。形は共有のキャッシュなので解放しない。
+     床の円の予兆でない物(洋館の扇の弧など)は今まで通り外すだけ(Review R1 Minor-1) */
+  function removeTelegraphMesh(obj){
+    if(!obj) return;
+    scene.remove(obj);
+    const u = obj.userData;
+    if(u && u.groundTelegraph && !u.matsDisposed){
+      u.matsDisposed = true;
+      [u.ring, u.fill, u.inner].forEach(m=>{ if(m && m.material) m.material.dispose(); });
+    }
+  }
+  const _telegraphLookOut = {};   // telegraphLook の書き込み先(毎フレーム新しい物を作らない。Review R1 Minor-2)
   function makeGroundTelegraph(radius, color, opts){
     opts = opts || {};
     const geo = groundTelegraphGeos(radius, opts.width || 0.2);
     const mat = groundTelegraphMats(color, opts.ringOpacity != null ? opts.ringOpacity : 0.85,
                                     opts.fillOpacity != null ? opts.fillOpacity : 0.3);
     const g = new THREE.Group();
-    const ring = new THREE.Mesh(geo.ring, mat.ring);
+    /* EFFECT-REBUILD-001: 材質は予兆ごとに 1 組(共有の材質の複製。同じシェーダ)。満ちる最後の一拍の
+       「確定」の明滅を、同じ色の別の敵の予兆へ移さないため。内側の縁(ボス・大技)は外周の 0.9 倍 ―― 外へは出ない */
+    const ringMat = mat.ring.clone(), fillMat = mat.fill.clone();
+    const ring = new THREE.Mesh(geo.ring, ringMat);
     ring.rotation.x = -Math.PI/2;
-    const fill = new THREE.Mesh(geo.fill, mat.fill);
+    const fill = new THREE.Mesh(geo.fill, fillMat);
     fill.rotation.x = -Math.PI/2;
     fill.position.y = 0.005;
-    g.add(ring); g.add(fill);
+    const inner = new THREE.Mesh(groundTelegraphGeos(radius * 0.9, (opts.width || 0.2) * 0.6).ring, mat.ring.clone());
+    inner.rotation.x = -Math.PI/2;
+    inner.position.y = 0.008;
+    inner.visible = false;
+    g.add(ring); g.add(fill); g.add(inner);
     g.userData.ring = ring;
     g.userData.fill = fill;
+    g.userData.inner = inner;
+    g.userData.ringBase = ringMat.opacity;
+    g.userData.fillBase = fillMat.opacity;
+    g.userData.color = color;
+    g.userData.tier = opts.tier || 'normal';
     g.userData.reach = radius;
     g.userData.groundTelegraph = true;   // Debug Info が床の円の予兆だけを数える印
     g.visible = false;
@@ -3299,6 +3339,37 @@
     g.position.set(x, gy + 0.06, z);
     g.userData.fill.scale.setScalar(Math.max(0.001, Math.min(1, progress)));
     g.visible = true;
+    applyTelegraphLook(g.userData, progress, x, gy + 0.06, z);
+  }
+
+  /* 予兆の見え方(EFFECT-REBUILD-001、core/vfx-profiles.js telegraphLook)。
+     溜めの間はゆっくり濃く、確定(もう止まらない)に入ると明滅が速まり縁が明るくなる。ボス・強敵は確定の間、
+     縁から火の粉が昇り、ボスは内側の二重の縁が出る。満ちた瞬間(0.97 を跨いだ時)に、判定の半径の内側で
+     着弾の衝撃が広がる。どれも見た目だけ ―― 半径・中心・満ちる時刻は呼び出し側の値のまま(判定と一致)。
+     u: 予兆の userData({ringMat?, ring, fill, inner?, ringBase, fillBase, color, tier, reach, lastK}) */
+  let telegraphClock = 0, telegraphDt = 1/60;
+  function stepTelegraphClock(dt){ telegraphDt = Math.max(0, Math.min(0.1, dt || 0)); telegraphClock += telegraphDt; }
+  function applyTelegraphLook(u, progress, x, y, z){
+    if(!u || u.ringBase == null) return;
+    if(u.fill && u.fill.visible === false){ u.lastK = progress; return; }   // 満ちない輪(泡沫)は時刻を示さないので明滅させない
+    const tier = u.tier || 'normal';
+    const L = telegraphLook(progress, tier, telegraphClock, _telegraphLookOut);
+    const ringMat = u.ring && u.ring.material, fillMat = u.fill && u.fill.material;
+    if(ringMat) ringMat.opacity = Math.min(1, u.ringBase * L.ringOpacityMul);
+    if(fillMat) fillMat.opacity = Math.min(0.85, u.fillBase * L.fillOpacityMul);
+    if(u.inner){
+      u.inner.visible = L.innerRim && L.innerRimOpacity > 0.01;
+      if(u.inner.visible) u.inner.material.opacity = Math.min(1, L.innerRimOpacity);
+    }
+    if(combatVfx && !u.arc){
+      if(L.sparksPerSec > 0){
+        u.sparkAcc = (u.sparkAcc || 0) + L.sparksPerSec * telegraphDt;
+        const n = Math.floor(u.sparkAcc);
+        if(n > 0){ u.sparkAcc -= n; combatVfx.rimSparks(x, y, z, u.reach, u.color, Math.min(4, n)); }
+      }
+      if(telegraphReleased(u.lastK, progress)) combatVfx.telegraphRelease(x, y, z, u.reach, u.color, tier);
+    }
+    u.lastK = progress;
   }
 
   /* 足元の表示を置く。中心は毎フレーム漁師の今の位置(判定もその位置から測る)。
@@ -3307,7 +3378,7 @@
   function placeFisherMeleeTelegraph(en){
     let g = en.meleeTelegraphMesh;
     if(!g){
-      g = makeGroundTelegraph(FISHER_MELEE_RANGE, FISHER_MELEE_TELEGRAPH_COLOR, {width: FISHER_MELEE_RING_WIDTH});
+      g = makeGroundTelegraph(FISHER_MELEE_RANGE, FISHER_MELEE_TELEGRAPH_COLOR, {width: FISHER_MELEE_RING_WIDTH, tier: telegraphTierFor(en)});
       en.meleeTelegraphMesh = g;
     }
     const k = fisherMeleeProgress(en.fisherMelee);
@@ -3341,7 +3412,7 @@
     if(k == null){ if(en.meleeTelegraphMesh) en.meleeTelegraphMesh.visible = false; return; }
     if(!en.meleeTelegraphMesh){
       en.meleeTelegraphMesh = makeGroundTelegraph(PROVISIONAL_ECHO_RADIUS, KEEPER_TELEGRAPH_COLOR,
-        {width: 0.24, ringOpacity: 0.9, fillOpacity: 0.3});
+        {width: 0.24, ringOpacity: 0.9, fillOpacity: 0.3, tier: 'elite'});   // 中ボス(W2-MB2)
     }
     placeGroundTelegraph(en.meleeTelegraphMesh, en.group.position.x, en.group.position.z, en.group.position.y, k);
   }
@@ -3356,11 +3427,13 @@
      表示の持ち主は既存の en.meleeTelegraphMesh(撃破・Arena の Clear・世界の破棄・分身の消滅で片付く)。
      敵の group の子にしない(泡沫・水門守のように拡大した敵でも半径がずれない)
      --------------------------------------------------------- */
-  function placeVillageRing(en, k, radius, color, style){
+  function placeVillageRing(en, k, radius, color, style, ringKind){
     if(k == null){ if(en.meleeTelegraphMesh) en.meleeTelegraphMesh.visible = false; return; }
     let g = en.meleeTelegraphMesh;
     if(!g){
-      g = makeGroundTelegraph(radius, color, style);
+      /* 水鏡の影・分身・同じ色のボスの近接は同じ段階(通常)に揃える ―― 輪の見え方で本体を教えない(WORK 3。見分けるのは溜めの長さ。
+         villageRingTier、core/vfx-profiles.js。Review R1 Critical-1) */
+      g = makeGroundTelegraph(radius, color, Object.assign({tier: villageRingTier(ringKind, en)}, style));
       if(style && style.noFill) g.userData.fill.visible = false;   // 満ちない輪(泡沫)
       en.meleeTelegraphMesh = g;
     }
@@ -3371,12 +3444,12 @@
   function updateVillageTelegraphs(){
     for(const en of enemies){
       if(en.atkType === 'mirror'){
-        placeVillageRing(en, mirrorRingProgress(en), MIRROR_STRIKE_RADIUS, RING_COLORS.mirror, RING_STYLE.mirror);
+        placeVillageRing(en, mirrorRingProgress(en), MIRROR_STRIKE_RADIUS, RING_COLORS.mirror, RING_STYLE.mirror, 'mirror');
       } else if(en.atkType === 'foam'){
-        placeVillageRing(en, foamRingVisible(en) ? 1 : null, FOAM_CONTACT_RADIUS, RING_COLORS.foam, RING_STYLE.foam);
+        placeVillageRing(en, foamRingVisible(en) ? 1 : null, FOAM_CONTACT_RADIUS, RING_COLORS.foam, RING_STYLE.foam, 'foam');
       } else if(en.isBoss && en.key === 'duskEcho'){
         placeVillageRing(en, bossMeleeRingProgress(en), bossMeleeHitRadius(en.atkReach),
-                         RING_COLORS.bossMelee, RING_STYLE.bossMelee);
+                         RING_COLORS.bossMelee, RING_STYLE.bossMelee, 'bossMelee');
       }
     }
   }
@@ -3422,7 +3495,7 @@
   const KEEPER_TELEGRAPH_COLOR = 0xff5a36;        // 本体: 赤みの強い橙(漁師の橙とも分ける)
   const KEEPER_ECHO_TELEGRAPH_COLOR = 0xffd04a;   // 残響: 黄
   function removeEchoTelegraph(e){
-    if(e && e.telegraph){ scene.remove(e.telegraph); e.telegraph = null; }
+    if(e && e.telegraph){ removeTelegraphMesh(e.telegraph); e.telegraph = null; }
   }
 
   function clearKeeperEchoes(){
@@ -5231,18 +5304,31 @@
     if(enqueuePhaseBurst(b.queue) === 'start') beginPhaseBurstTelegraph(b);
   }
 
+  /* 号笛の輪の形と材質は 1 組だけ作って使い回す(EFFECT-REBUILD-001。以前は予兆のたびに new して dispose していた)。
+     同時に号笛を溜めるボスは 1 体だけなので、材質の不透明度は共有でよい */
+  let phaseBurstRes = null;
+  function phaseBurstResources(){
+    if(!phaseBurstRes){
+      phaseBurstRes = {
+        ringGeo: new THREE.RingGeometry(PHASE_BURST_RADIUS - 0.22, PHASE_BURST_RADIUS, 48),
+        fillGeo: new THREE.CircleGeometry(PHASE_BURST_RADIUS, 40),
+        ringMat: new THREE.MeshBasicMaterial({color:PHASE_BURST_COLOR, transparent:true, opacity:0.85, side:THREE.DoubleSide, depthWrite:false}),
+        fillMat: new THREE.MeshBasicMaterial({color:PHASE_BURST_COLOR, transparent:true, opacity:0.22, side:THREE.DoubleSide, depthWrite:false}),
+      };
+    }
+    return phaseBurstRes;
+  }
   function beginPhaseBurstTelegraph(b){
     const en = b.en;
     removePhaseBurstMeshes(b);
+    const R = phaseBurstResources();
     // 外周の輪: 爆発の半径そのもの。最初からはっきり見せる(どこまで離れれば安全か)
-    b.ringMat = new THREE.MeshBasicMaterial({color:PHASE_BURST_COLOR, transparent:true, opacity:0.85,
-                  side:THREE.DoubleSide, depthWrite:false});
-    b.ring = new THREE.Mesh(new THREE.RingGeometry(PHASE_BURST_RADIUS - 0.22, PHASE_BURST_RADIUS, 48), b.ringMat);
+    b.ringMat = R.ringMat; b.ringMat.opacity = 0.85;
+    b.ring = new THREE.Mesh(R.ringGeo, b.ringMat);
     b.ring.rotation.x = -Math.PI/2;
     // 内側の円: 0 から爆発の半径まで満ちる(いつ爆発するか)
-    b.fillMat = new THREE.MeshBasicMaterial({color:PHASE_BURST_COLOR, transparent:true, opacity:0.22,
-                  side:THREE.DoubleSide, depthWrite:false});
-    b.fill = new THREE.Mesh(new THREE.CircleGeometry(PHASE_BURST_RADIUS, 40), b.fillMat);
+    b.fillMat = R.fillMat; b.fillMat.opacity = 0.22;
+    b.fill = new THREE.Mesh(R.fillGeo, b.fillMat);
     b.fill.rotation.x = -Math.PI/2;
     b.fill.scale.setScalar(0.001);
     scene.add(b.ring); scene.add(b.fill);
@@ -5263,11 +5349,19 @@
     b.ringMat.opacity = 0.6 + 0.35*Math.abs(Math.sin(k*k*Math.PI*6));
     const mat = b.en.body && b.en.body.material;
     if(mat && b.baseEmissive != null) mat.emissiveIntensity = Math.min(1.4, b.baseEmissive + 0.5*k + 0.25*Math.abs(Math.sin(k*Math.PI*5)));
+    // ボスの大技(EFFECT-REBUILD-001): 確定の間、縁から火の粉が昇る。輪の明滅は上の既存のまま(見た目だけ)
+    if(combatVfx){
+      const L = telegraphLook(k, 'bossUlt', telegraphClock, _telegraphLookOut);
+      b.sparkAcc = (b.sparkAcc || 0) + L.sparksPerSec * telegraphDt;
+      const n = Math.floor(b.sparkAcc);
+      if(n > 0){ b.sparkAcc -= n; combatVfx.rimSparks(p.x, gy + 0.16, p.z, PHASE_BURST_RADIUS, PHASE_BURST_COLOR, Math.min(5, n)); }
+    }
   }
 
   function removePhaseBurstMeshes(b){
-    if(b.ring){ scene.remove(b.ring); b.ring.geometry.dispose(); b.ringMat.dispose(); b.ring = null; }
-    if(b.fill){ scene.remove(b.fill); b.fill.geometry.dispose(); b.fillMat.dispose(); b.fill = null; }
+    // 形と材質は使い回し(phaseBurstResources)。メッシュを外すだけ
+    if(b.ring){ scene.remove(b.ring); b.ring = null; }
+    if(b.fill){ scene.remove(b.fill); b.fill = null; }
     const mat = b.en.body && b.en.body.material;
     if(mat && b.baseEmissive != null) mat.emissiveIntensity = b.baseEmissive;
     b.baseEmissive = null;
@@ -5286,6 +5380,11 @@
       }
       const r = advancePhaseBurst(b.queue, dt);
       if(r.fired){
+        // 爆発の瞬間: 判定の半径の内側で、ボスの大技の着弾(見た目だけ。EFFECT-REBUILD-001)
+        if(combatVfx && b.ring){
+          const bp = b.ring.position;
+          combatVfx.telegraphRelease(bp.x, bp.y, bp.z, PHASE_BURST_RADIUS, PHASE_BURST_COLOR, 'bossUlt');
+        }
         removePhaseBurstMeshes(b);
         const hit = detonateBossPhaseBurst(en);
         emitArenaFeedback('PHASE BURST', hit ? 'DETONATE (in range)' : 'DETONATE (out of range)');
@@ -5845,6 +5944,10 @@
     // 分かるよう金属質な色にし、効果音も'metal'素材で鳴らして「弾かれた」
     // 感触を出す(実際の敵の材質に関係なく、ガード中はこちらを優先する)
     spawnHitSpark(contact, guardAbsorbed ? 0xdfe8ff : (isAlly ? 0x8fd9ff : 0xffe6a0), weight, away);
+    /* 命中の形(EFFECT-REBUILD-001): 職業の武器・属性・重さで描き分ける(剣筋の三日月・衝撃の輪・破片・
+       属性の粒)。見た目だけ ―― weight は上の既存の値を読むだけで、ダメージ・判定・ヒットストップに触れない */
+    spawnImpactVfx(contact, away, {weight, isFinish: !!opts.isFinish, isCrit, guard: guardAbsorbed, isAlly,
+                                   isBoss: !!en.isBoss, executing, element: opts.vfxElement || null});
     sfx(weight > 1.5 || en.isBoss ? 'bigHit' : 'hit', {weight, material: guardAbsorbed ? 'metal' : materialOf(en)});
     // 比較対象。結晶の破壊と同じスパーク+SEを通る「普通のヒット」がどれだけ
     // かかっているかが分かれば、結晶固有の処理を切り分けられる
@@ -5920,6 +6023,8 @@
          既存の火花・カメラ・閃光・SE を一段強く鳴らすだけにしてある */
       const style = executionStyle(state.classDef && state.classDef.key, state.job);
       spawnHitSpark(contact, style.color, 2.2, away);
+      // 「怪異を断つ/祓う」所作: 祓いの光の粒が昇る(見た目だけ。EFFECT-REBUILD-001)
+      if(combatVfx) combatVfx.sparkle(contact, style.color, 20);
       /* 戦闘を締める一撃なので、演出は必殺技より一段強い(core/execution.js)。
          直前に通常ヒットの hitStop が走っているため force で不応期を越える
          ―― 処刑だけは必ず「止まる」ようにしたい */
@@ -6031,6 +6136,7 @@
         if(en.midbossName && en.midbossFlavor) spawnLog(en.midbossFlavor);   // Phase C(#36): 中ボスだけの短い余韻
         // topple away from the killing blow, then sink through the floor
         startDeathFall(en, from);
+        spawnDeathVfx(en, false);   // 散り際(見た目だけ。EFFECT-REBUILD-001)
         if(en.isBoss){
           clearBossVfx(en);
           en.guardT = 0;

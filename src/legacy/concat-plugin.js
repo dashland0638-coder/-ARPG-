@@ -293,6 +293,9 @@ import { sweptForm, bladeForm, hornForm, weldForms } from '../render/foe-forms.j
 import { atmosphereFor, particleOpacity, mistOpacity } from '../core/location-atmosphere.js';
 import { applyWorldSurface, setWorldSurface, setWorldSurfaceTime, attachWaterSurface } from '../render/world-surface.js';
 import { makeParticleField, makeGroundMist, makeContactShadows, setContactShadow, commitContactShadows, CONTACT_MAX, makeLightShafts, shaftMaterials } from '../render/atmosphere-fx.js';
+// 戦闘・環境エフェクト(EFFECT-REBUILD-001)。表は core、形と動きは render
+import { resolveImpact, classVfx, skillElement, telegraphLook, telegraphReleased, telegraphTierFor, villageRingTier, vfxQuality } from '../core/vfx-profiles.js';
+import { createCombatVfx } from '../render/combat-vfx.js';
 /* VISUAL-REBUILD-001 VR-2a: 剣士の系列の体の断面(12〜14 点・6〜9 段) */
 import { vr2Sections, roundSection } from '../core/body-shape-vr2.js';
 /* VISUAL-REBUILD-001 VR-2m1: 歩行・走行の接地(距離で進む立脚 / 遊脚、脚の 2 関節 + 開きの閉じた式) */

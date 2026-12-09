@@ -1447,6 +1447,7 @@
       updateMagicCircleVFX(dt);
       updateWeaponAura(dt);
       updateSparks(dt);
+      updateCombatVfx(dt);   // 戦闘エフェクト(EFFECT-REBUILD-001)。ゲーム時間で進む
       updateShake(dt);
       updateCombatMusic(dt);
       tickMobBarTimers(dt);
@@ -1529,6 +1530,7 @@
       updateGhostShip(dt);
       updateShake(dt);
       updateSparks(dt);
+      updateCombatVfx(dt);   // 戦闘エフェクト(EFFECT-REBUILD-001)。ゲーム時間で進む
       /* 斬撃の弧と魔法陣のフェードも進める。どちらも opacity を下げて
          消えたらメッシュを外すだけで、判定にもゲーム状態にも触らない ――
          ここを止めていると、演出へ入る直前の一撃が「消える途中の形」で
@@ -1544,6 +1546,7 @@
       hideMobBars();
       clearMovementInput(false); wasPlayable = false;   // never leave the stick held
       updateBodyWhileScripted(dt);   // 会話中も呼吸を止めない(CH1-EXP X-4)
+      updateCombatVfx(dt);   // 撃破の散り際など、会話の直前に出た戦闘エフェクトを消える途中で固めない(EFFECT-REBUILD-001)
       /* 島の遠景の人影(showIslandStranger)は、島の地の文を読んでいる間に
          歩いていく。加入前の人物を動かすだけで、他のワールドでは何もしない */
       updatePreJoinFigures(dt);

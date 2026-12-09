@@ -1,6 +1,6 @@
 # ENVIRONMENT-FIX-001 — 神殿の移動床の足踏みの修正 ＋ 洋館周辺の森の再設計・最適化
 
-Status: REVIEWING
+Status: DONE
 Base: `main` @ `d5092a5`（PR #164 merged 2026-12-08T13:13:42Z を確認してから着手）
 Branch: `claude/environment-fix-001-ohg72k`
 Request: Human の依頼 2026-12-08「追加開発指示：ENVIRONMENT-FIX-001」
@@ -50,6 +50,7 @@ Implementation: ALLOWED
 
 ## Status History
 - 2026-12-08 ANALYZING → IMPLEMENTING → TESTING → REVIEWING（Review Handoff は下）
+- 2026-12-08 Review Round 1 CHANGES_REQUIRED → 修正（b797e87）→ Round 2 PASS → PR #167 → DONE
 
 ## Implementation Result
 
@@ -105,3 +106,46 @@ Implementation: ALLOWED
 - Implementation SHA: この Task file を更新した commit（push 済み。`git log -1 -- .ai/tasks/ENVIRONMENT-FIX-001.md`）
 - Diff range: `d5092a5..<Implementation SHA>`
 - Artifacts: Analysis `.ai/reports/ENVIRONMENT-FIX-001-analysis.md` / Design `.ai/design/ENVIRONMENT-FIX-001-design.md`
+
+## Completion
+- Reviewer: Round 1 CHANGES_REQUIRED（Major 1・Minor 3・Nit 2）→ Round 2 PASS（`.ai/reports/ENVIRONMENT-FIX-001-review.md`）
+- R1 修正後: Unit 2503 PASS（skip 1 既存）/ E2E 森・移動床 6/6
+- PR: https://github.com/dashland0638-coder/-ARPG-/pull/167（main への merge は Human）
+
+## Autonomy Metrics
+| 項目 | 値 |
+| --- | --- |
+| Auto-fix count | 5（E2E の漏れ検査で見つかった隙間 4 群・Review R1 の指摘 1 式） |
+| Human Escalation count | 0 |
+| Review Rounds | 2 |
+| Human Decision | None |
+
+## PR #167 CI 失敗の修正（CI run 48101580204, HEAD 35285bb）
+
+失敗 2 件（shard 9 / 14）。CPU を 20 倍に絞る（`Emulation.setCPUThrottlingRate`）と手元で 2 件とも再現した（6 倍では再現しない）。
+
+### A. mansion-forest-route「塔の初見演出後の操作復帰」: `entryMood.fog < deepMood.fog - 0.004` が 0.01588 < 0.01457 で失敗
+- FACT: 落ちた比較は霧の濃さ（出口へ戻って 6 秒後の霧が、深部の霧より 0.004 以上薄い）。操作の戻りそのものを測る比較ではない。
+- FACT: `updateForestMood` の寄せはシミュレーションの dt（1 フレーム 50ms で頭打ち・自動操作で 1/4 倍・ヒットストップで縮む）を使っていた。20 倍に絞ると、6 秒後の入口の霧は 0.01686（深部 0.01880）で、寄りきっていなかった。比べる側の深部の霧(訪れて 1.5 秒後)も 0.01880 で、寄せる先の約 0.0235 に届いていなかった(両端とも寄りきらず、差が詰まっていた)。
+- INFERENCE: 重い CI 環境では実時間あたりのシミュレーションの進みが遅く、空気の移り変わり（見せ方）が遅れていた。重い端末やヒットストップの間に、霧の移り変わりが止まって見える実装上の不具合と同じもの。
+- 修正（実装）: 霧と光の寄せを実時間（`cutsceneRealDt`、0.25 秒で頭打ち）にした。これは CH1-EXP X-2「演出の待ちは実時間」と同じ考え方。閾値と待機時間は変えていない。
+- 回帰テストの追加: 演出の後、入力が無ければ動かない（シミュレーションの時間 0.3 秒で 0.02 未満）。入力すれば動く（シミュレーションの時間 0.3 秒で 0.3 超）。Unit には、寄せが実時間であることと、実時間 6 秒で 99.9% 寄ることを足した。
+
+### B. temple-platform-gait「降りた後も進む」: `dist > 0.3` が 0.1995 で失敗
+- FACT: 降りた後の速さはシミュレーションの時間 1 秒あたり 3.90〜3.98 m/s で、止まっている床の上の歩き（3.91〜3.99）と同じだった。運ばれた分の残り（`carryLeft`）は 0。
+- FACT: 20 倍に絞ると、実時間 1.2 秒の窓には読み取りが 1 回しか入らず、距離は 0 になった。
+- INFERENCE: 実装の不具合ではない。原因は測り方で、実時間の窓で距離を測っていたため、重い CI では窓の中のシミュレーションの時間が足りなかった（実時間の約 1/16）。
+- 修正（測り方の時間の基準）: 距離はシミュレーションの時間（`mechTime`）の窓で測る。窓の長さは、この spec を作った環境で実時間 1.2 秒の窓に入っていた量（歩き出しの 0.06 秒を除いた 0.16 秒）で、閾値 0.3 は同じ。あわせて、降りた後の速さが 3.0〜5.0 m/s に入ることを足した（条件は厳しくなっている）。
+- 残る点: 同じ spec のほかの実時間の窓（運ばれた距離・攻撃が出たこと）は、12 倍に絞っても通る。20 倍では落ちるが、CI では通っている。
+
+### 確認
+- 通常速度: 森 3/3・移動床 3/3
+- CPU を 20 倍に絞った場合: 森 3/3。移動床は、場面 3〜6（降りた後を含む）が通る。
+- CPU を 12 倍に絞った場合: 移動床 3/3
+- Reviewer（独立）: R1 PASS（Minor 3・Nit 2）→ R2 PASS（Minor 1・Nit 1、両方対応）。R1 で対応したもの: Minor 1（`watchSim` は歩き出しを除いた最初の読み取りから測る。読み取りが 2 回以上あることも確かめる）、Minor 2（演出後の歩きはシミュレーションの時間 0.3 秒で止める）、Nit 1・2（コメントと FACT を足した）。Minor 3 は該当する原因が無く、記録のみ。
+- CI 再実行（run 48179678232）で shard 12 の移動床「床に運ばれている」（`carried > 0.5`）が 0.18653 で落ちた。
+  - FACT: 手元で CPU を 20 倍に絞った値（0.18652546973612516）と同じだった。床の位相 `p.t` はシミュレーションの dt で進む（`updatePlatforms`）。
+  - INFERENCE: B と同じ原因。実時間 7 秒の窓では、重い CI では床がほとんど動かなかった（CI の値から逆算すると、シミュレーションの進みは実時間の約 0.13 倍。名目の 0.25 倍より遅い。1/16 は手元の 20 倍の場合）（折り返しの近くは sin の頂点で、ほぼ止まって見える）。
+  - 修正（測り方の時間の基準）: spec 内の `watch` は、実時間 ms が過ぎ、かつシミュレーションの時間が ms × `SIM_TIME_SCALE` 進むまで読む。窓は元の実時間より短くならないので、「歩かない」「足が浮かない」の検査は弱くならない。閾値と待機は同じ。
+  - 測り始めの前の待ち（1200〜1800ms）も同じ方法にした（`settle`。元の待ちより短くならない）。これで、測り始めの床の位相が端末の速さに左右されない（Reviewer R2 Minor 1）。
+  - これで、20 倍で落ちることがあった「新しい向きへ歩ける」「床の上で攻撃が出る」の窓も同じ方法にそろった。
