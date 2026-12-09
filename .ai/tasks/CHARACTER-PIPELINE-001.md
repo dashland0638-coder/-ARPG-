@@ -108,3 +108,10 @@ build / unit 全件 / Protocol / `tests/character-pipeline.spec.js` / 関連す�
   - （B）：アニメ比率として S-1 のまま受け入れる
 - Human Decision 2 = A（Human 回答済み）：頭部を SDF 解剖学スカルプトとクワッドリトポロジーで新規制作（`sfchar/headsdf.py`）。断面テーブルは削除した。独立 Reviewer を新しく起動して再レビューする
 - 頭部の新規制作：独立 Reviewer Round 2 で PASS（a452ec0）。PR を作成する。7クラスへの展開は Human の承認後に開始する
+
+## CP-15 CHARACTER-FACE-REBUILD-003（顔面構造の全面再設計）
+
+- 方式：順序付きスカルプトスタック（`sfchar/headsdf.stack_sdf`）。頬の塊を足した後、顎の線と顎の下を平面で削る。形状案 A / C（ボリュームのブレンド）と D（スタック、採用）を比較した
+- 検証：髪なし・髪ありで正面・45°・90°・反対側。ゲーム内 844×390（`design-fidelity.md` §9）
+- E2E で見つかったジャケットと右前腕のめり込みを修正。腕の判定は、今の姿勢で焼いた見えている面で行う（`installVisibleBody`）
+- 独立 Reviewer：§9 に記録
