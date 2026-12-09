@@ -483,6 +483,14 @@
       setupWalkTalkForWorld(key);   // 歩きながらの掛け合い(第一章のシナリオの帯・話題の列を作り直す。14-walk-talk.js)
       playBgm(key, bgmVariantForWorld(key));   // procedural music if this world has no track registered (asset-manifest.js)
       combatIntensity = 0; setBgmIntensity(0);   // fresh room, not still "loud" from the last one
+      /* 戦闘・ボスの曲(MUSIC-AUDIO-REBUILD-001): 新しい場所は探索の曲から。戦闘のある場所では戦闘の曲を先に読み、
+         ボスがいる場所ではボスの曲(フェーズ 1)も読んでおく(戦闘が始まった瞬間に鳴るように)。前の場所の分は手放す */
+      musicState = initialMusicState();
+      releaseMusicCues();
+      if(!NO_COMBAT_MUSIC.has(key)){
+        preloadMusicCue('battle');
+        if(enemies.some(en=>en.isBoss)) preloadMusicCue('boss', 'p1');
+      }
       requestRenderWarmup();   // 初めて見える場所・後から出る敵のシェーダを最初の描画の前にまとめて作る(05b-render-warmup.js)
     }catch(err){
       console.error(`buildWorld(${key}) failed:`, err);

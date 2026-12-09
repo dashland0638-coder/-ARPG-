@@ -678,7 +678,7 @@
     spawnImpactVfx(contact, null, {weight: 1.8});   // 踏みつけ: 職業の命中の形(見た目だけ)
     if(combatVfx) combatVfx.dust(en.group.position, 1.2, null);
     hitStop(0.05); addShake(0.14);
-    sfx('bigHit');
+    sfx('enemyStep');   // 踏み台の一打(以前は大打撃 bigHit を流用。MUSIC-AUDIO-REBUILD-001)
     addUltGauge(6);
     emitArenaFeedback('ENEMY STEP', staggered ? `STAGGER +${ENEMY_STEP_STAGGER}` : 'STAGGER -');
   }
@@ -5617,7 +5617,7 @@
     state.braceCounterT = 3.0;
     hitStop(0.07);
     addShake(0.10);
-    sfx('perfectDodge');
+    sfx('perfectBrace');   // 受け流し専用(回避成功のチャイムと区別。MUSIC-AUDIO-REBUILD-001)
     spawnToast('🛡️ 受け流し成功! 反撃の好機!', '#ffcf6a');
     emitArenaFeedback('PERFECT BRACE', `COUNTER WINDOW ${state.braceCounterT.toFixed(1)}s`);
   }
@@ -5663,7 +5663,7 @@
         JOB_TRAITS[state.job].onPerfectDodge(attacker, 2.2);   // 静止して受け切った分、やや大きく崩す
         bracedThisCall = true;
       } else {
-        sfx('perfectDodge');
+        sfx('perfectBrace');   // パリィ = 受け止めた音(回避成功の音とは別。MUSIC-AUDIO-REBUILD-001)
         spawnToast(`🛡️ パリィ成功! HP+${healAmt}`, '#7ecbe8');
       }
     }
@@ -5996,7 +5996,7 @@
           // Combat Test Arenaでは、監査#5で指摘された「内部処理のみで
           // プレイヤーが気づけない」を解消するため、実際の倍率つきで
           // 明示表示する(通常ゲームのUIはこれ以上増やさない)
-          sfx('perfectDodge', {weight});
+          sfx('punishHit', {weight});   // 反撃専用(以前は回避成功の音を流用。MUSIC-AUDIO-REBUILD-001)
           emitArenaFeedback(midWindup ? 'WINDUP PUNISH' : 'RECOVERY PUNISH', `STAGGER ×${punishBonusMul.toFixed(1)}`);
         }
         // 大怯び/ノックダウンの閾値判定はapplyStaggerResult()に統一済み
@@ -6096,7 +6096,7 @@
     const broke = openExecutionWindow(en);
     // ダウンの中央トーストは出さない(CH1 中央メッセージ削減)。処刑できる間は攻撃ボタンが「処刑」に変わる
     addShake(en.isBoss ? 0.18 : 0.10);
-    sfx('bigHit');
+    sfx('postureBreak');   // 体幹崩し専用(以前は大打撃 bigHit を流用。MUSIC-AUDIO-REBUILD-001)
     /* 崩した手応え。崩した一撃そのものが直前に不応期を使っているので、
        必殺技・処刑と同じ force で1回だけ通す。大きさは
        通常ヒット < Break < 必殺技 < 処刑 の階層を保つ(core/break-window.js) */

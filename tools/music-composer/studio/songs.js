@@ -1,0 +1,167 @@
+/* MUSIC-AUDIO-REBUILD-001: Studio の試作曲(3 曲)。手で書いた譜面。書き方は studio-core.js の冒頭
+
+   方向性「控えめな中世ファンタジー」(PS / PS2 時代の音数の少なさ):
+     1. 探索アンビエント「黄昏の小径」 D ドリア(Bb の和音でエオリアを混ぜる)、64 BPM、16 小節(60 秒)
+        環境音(風・木の葉・遠くの鳥)と低いドローンが主体。旋律(フルート)は 3〜6・9〜15 小節だけで、
+        7〜8 小節はリュートが短く答える。1〜2 小節と 16 小節は旋律を置かない(間)
+     2. 通常戦闘「剣戟の律動」 E エオリア(B 和音で導音)、128 BPM、16 小節(30 秒)
+        チェロの 8 分音符の刻みとフレームドラムでテンポを作る。旋律はヴィオラの中音域で、
+        攻撃・回避の効果音の帯域(2〜6 kHz の高い擦過音)と重ならないようにフルート・鐘は使わない
+     3. ボス戦「黒鐘の主」 C 和声的短音階(Db のフリギア的な影)、120 BPM、24 小節(48 秒)
+        鐘の弔鐘・低弦のオクターブの刻み・重い太鼓。フェーズ 2 でフルートの対旋律・太鼓の裏拍・鐘の追加が加わる
+        (同じテンポ・同じ長さなので、ゲームでは同じ位置からクロスフェードできる)
+
+   1 周の長さは 1/300 秒の整数倍(44.1 kHz でも 48 kHz でもサンプル数が整数。MUSIC-BGM-TAVERN-002 と同じ規則)。
+     60 秒 = 16 小節 × 4 拍 × 60 / 64、30 秒 = 64 × 60 / 128、48 秒 = 96 × 60 / 120 */
+(function(root, factory){
+  const api = factory(root.StudioCore || (typeof require === 'function' ? require('./studio-core.js') : null));
+  if(typeof module === 'object' && module.exports) module.exports = api;
+  root.StudioSongs = api;
+})(typeof window !== 'undefined' ? window : globalThis, function(Core){
+  'use strict';
+  const N = Core.noteToMidi, name = m=>Core.midiToName(m, true);
+
+  const rest = bars=>Array.from({ length:bars }, ()=>'r:4').join(' | ');
+
+  /* 低弦の刻み(8 分音符 × 8)。pattern は根音からの半音、third はその和音の 3 度 */
+  function ostinato(chords, pattern, vel){
+    return chords.map(([root, quality])=>{
+      const r = N(root), third = quality === 'm' ? 3 : 4;
+      return pattern.map((p, i)=>{
+        const semi = p === 'third' ? third : p;
+        const accent = i === 0 ? vel + 0.12 : i === 4 ? vel + 0.04 : vel;
+        return `${name(r + semi)}:.5@${accent.toFixed(2)}`;
+      }).join(' ');
+    }).join(' | ');
+  }
+  /* 太鼓。hits = [[拍, 'K' | 'S', 強さ], ...] を小節ごとに。extra(小節番号 → 追加の hits) */
+  function drums(bars, hits, extra){
+    const notes = [];
+    for(let b = 0; b < bars; b++){
+      const list = hits.concat((extra && extra[b + 1]) || []);
+      for(const [t, k, v] of list) notes.push({ t:b * 4 + t, d:Math.min(0.5, 4 - t), m:k === 'K' ? 36 : 38, v });
+    }
+    return notes;
+  }
+
+  /* ---- 1. 探索アンビエント -------------------------------------------- */
+  const explore = {
+    id:'explore', title:'黄昏の小径', subtitle:'探索アンビエント', scene:'探索',
+    key:'D ドリア(Bb の和音でエオリアを混ぜる)', bpm:64, beatsPerBar:4, bars:16,
+    mood:'環境音が主役。旋律は時々だけ現れ、長く聴いても疲れない',
+    sections:[{ bar:1, label:'空気' }, { bar:3, label:'旋律 A' }, { bar:7, label:'答え' }, { bar:9, label:'旋律 B' }, { bar:13, label:'結び' }, { bar:16, label:'間' }],
+    game:{ name:'explore-dusk', worlds:['duskvillage'] },
+    tracks:[
+      { id:'flute', instrument:'Flute', role:'melody', volume:0.95, pan:0.05, reverb:0.38, score:[
+        'r:4 | r:4 | r:1 A4:1@0.62 D5:1.5@0.74 E5:.5@0.66 | F5:3@0.8 E5:1@0.66 | D5:2@0.72 C5:1@0.64 A4:1@0.62 | G4:4@0.6 |',
+        'r:4 | r:4 |',
+        'A4:1@0.62 B4:1@0.7 D5:2@0.76 | E5:1.5@0.8 F5:.5@0.74 E5:1@0.7 D5:1@0.66 | C5:2@0.7 A4:1@0.62 C5:1@0.66 | G4:4@0.6 |',
+        'D5:3@0.7 C5:1@0.62 | A4:2@0.62 G4:2@0.58 | A4:4@0.56 | r:4'
+      ] },
+      { id:'lute', name:'リュート', instrument:'Guitar', role:'melody', volume:0.8, pan:-0.25, reverb:0.3, score:[
+        rest(6) + ' |', 'r:1 F4:.5@0.6 G4:.5@0.62 A4:1@0.7 Bb4:1@0.66 | G4:3@0.64 E4:1@0.56 |', rest(8)
+      ] },
+      { id:'harp', instrument:'Harp', role:'accomp', volume:0.5, pan:0.3, reverb:0.45, vel:0.5, score:[
+        'r:4 D3:1 A3:1 E4:2',
+        'D3:1 A3:1 E4:1 F4:5  C3:1 G3:1 D4:1 E4:5',
+        'Bb2:1 F3:1 C4:2  C3:1 G3:1 D4:2',
+        'D3:1 A3:1 E4:1 F4:5  F2:1 C3:1 G3:2  C3:1 G3:1 E4:2',
+        'Bb2:1 F3:1 D4:2  C3:1 G3:1 E4:2  D3:1 A3:1 F4:6'
+      ] },
+      { id:'cello', name:'チェロ(ドローン)', instrument:'Cello', role:'accomp', volume:0.5, pan:-0.1, reverb:0.35, vel:0.55, score:[
+        'D2:8 D2:8 C2:8 Bb1:4 C2:4 D2:8 F2:4 C2:4 Bb1:4 C2:4 D2:8'
+      ] },
+      { id:'viola', name:'ヴィオラ(5 度の持続)', instrument:'Viola', role:'accomp', volume:0.4, pan:0.15, reverb:0.45, vel:0.45, score:[
+        'A3:8 r:48 A3:8'
+      ] },
+      { id:'bell', name:'遠い鐘', instrument:'Bell', role:'accomp', volume:0.45, pan:-0.35, reverb:0.6, score:[ 'r:32 D5:4@0.35 r:28' ] }
+    ],
+    ambience:[
+      { kind:'wind', volume:1.0 },
+      { kind:'leaves', volume:0.8 },
+      { kind:'birds', volume:0.45, density:0.8 }
+    ]
+  };
+
+  /* ---- 2. 通常戦闘 ---------------------------------------------------- */
+  const battleChords = [['E2','m'],['E2','m'],['C2',''],['D2',''],['E2','m'],['E2','m'],['C2',''],['B1',''],
+                        ['A2','m'],['A2','m'],['E2','m'],['E2','m'],['C2',''],['D2',''],['B1',''],['B1','']];
+  const battleBass = battleChords.map(([r])=>{
+    const m = N(r) - 12 >= 28 ? N(r) - 12 : N(r);
+    return `${name(m)}:1.5@0.78 ${name(m)}:2.5@0.66`;
+  }).join(' | ');
+  const battle = {
+    id:'battle', title:'剣戟の律動', subtitle:'通常戦闘', scene:'通常戦闘',
+    key:'E エオリア', bpm:128, beatsPerBar:4, bars:16,
+    mood:'刻みと太鼓でテンポを作る。派手にせず、攻撃・回避の効果音の上を空けておく',
+    sections:[{ bar:1, label:'A' }, { bar:9, label:'B(高まり)' }, { bar:15, label:'戻り' }],
+    game:{ name:'battle', cue:'battle' },
+    tracks:[
+      { id:'viola', name:'ヴィオラ(主旋律)', instrument:'Viola', role:'melody', volume:0.95, pan:0.1, reverb:0.22, score:[
+        'r:1 B3:.5@0.7 E4:.5@0.74 G4:1.5@0.82 F#4:.5@0.7 | E4:3@0.78 B3:1@0.66 | C4:.5@0.7 E4:.5@0.72 G4:1@0.78 A4:1.5@0.84 G4:.5@0.7 | F#4:2@0.8 A4:1@0.74 F#4:1@0.7 |',
+        'G4:1.5@0.82 F#4:.5@0.72 E4:1@0.74 B4:1@0.86 | B4:3@0.86 A4:.5@0.72 G4:.5@0.7 | A4:1.5@0.82 G4:.5@0.72 E4:1@0.74 C5:1@0.86 | B4:2@0.84 D#4:1@0.72 F#4:1@0.76 |',
+        'C5:1.5@0.88 B4:.5@0.76 A4:2@0.8 | E4:1@0.74 A4:1@0.78 C5:1@0.82 E5:1@0.9 | D5:1.5@0.86 B4:.5@0.76 G4:2@0.78 | E4:2@0.74 r:2 |',
+        'E4:.5@0.74 G4:.5@0.76 C5:1@0.82 E5:1.5@0.9 D5:.5@0.78 | D5:1@0.84 A4:1@0.76 F#4:1@0.74 A4:1@0.78 | B4:3@0.86 A4:1@0.74 | B4:2@0.8 D#4:1@0.72 F#4:1@0.76'
+      ] },
+      { id:'cello', name:'チェロ(刻み)', instrument:'Cello', role:'accomp', volume:0.7, pan:-0.15, reverb:0.15,
+        score:[ ostinato(battleChords, [0, 0, 12, 0, 7, 0, 12, 7], 0.5) ] },
+      { id:'bass', name:'コントラバス', instrument:'Bass', role:'accomp', volume:0.6, pan:0, reverb:0.1, score:[ battleBass ] },
+      { id:'viola2', name:'ヴィオラ(和声)', instrument:'Viola', role:'accomp', volume:0.42, pan:-0.3, reverb:0.3, vel:0.5,
+        score:[ 'r:32 C4:8 B3:8 C4:4 D4:4 D#4:8' ] },
+      { id:'drums', name:'フレームドラム', instrument:'Drums', role:'accomp', volume:0.62, pan:0, reverb:0.12,
+        notes:drums(16, [[0,'K',0.9],[1,'S',0.42],[1.5,'K',0.58],[2,'K',0.8],[3,'S',0.52]],
+          { 8:[[3.5,'S',0.48]], 16:[[2.5,'S',0.46],[3.5,'S',0.56]] }), score:[] }
+    ],
+    ambience:[]
+  };
+
+  /* ---- 3. ボス戦 ------------------------------------------------------ */
+  const bossChords = [['C2','m'],['C2','m'],['Ab2',''],['G2',''],['C2','m'],['C2','m'],['Db2',''],['G2',''],
+                      ['F2','m'],['F2','m'],['C2','m'],['C2','m'],['Ab2',''],['Bb1',''],['G2',''],['G2',''],
+                      ['C2','m'],['Ab2',''],['Db2',''],['Db2',''],['C2','m'],['Ab2',''],['G2',''],['G2','']];
+  const bossBassRoot = { C2:'C2', Ab2:'Ab1', G2:'G1', Db2:'Db2', F2:'F1', Bb1:'Bb1' };
+  const bossBass = bossChords.map(([r])=>`${bossBassRoot[r]}:2.5@0.82 ${bossBassRoot[r]}:1.5@0.7`).join(' | ');
+  const bellTolls = (bars)=>{
+    const notes = [];
+    for(const [bar, n, v] of bars) notes.push({ t:(bar - 1) * 4, d:4, m:N(n), v });
+    return notes;
+  };
+  const boss = {
+    id:'boss', title:'黒鐘の主', subtitle:'ボス戦', scene:'ボス戦',
+    key:'C 短調(和声的)', bpm:120, beatsPerBar:4, bars:24, phases:2,
+    mood:'弔鐘と低弦のオクターブで存在感を出す。フェーズ 2 で対旋律と裏拍が加わる',
+    sections:[{ bar:1, label:'鐘' }, { bar:3, label:'主題' }, { bar:9, label:'展開' }, { bar:17, label:'頂点' }],
+    game:{ name:'boss', cue:'boss' },
+    tracks:[
+      { id:'viola', name:'ヴィオラ(主題)', instrument:'Viola', role:'melody', volume:0.95, pan:0.05, reverb:0.3, score:[
+        'r:4 | r:4 | Eb4:1@0.74 Ab4:1@0.8 C5:2@0.86 | B4:1.5@0.84 D5:.5@0.76 G4:2@0.78 |',
+        'C5:1.5@0.86 D5:.5@0.78 Eb5:1@0.88 D5:1@0.8 | C5:2@0.84 G4:2@0.76 | Ab4:1@0.8 F4:1@0.74 Db5:1.5@0.9 C5:.5@0.78 | B4:3@0.86 r:1 |',
+        'F4:1@0.76 Ab4:1@0.8 C5:1@0.84 F5:1@0.9 | Eb5:1.5@0.88 Db5:.5@0.78 C5:2@0.82 | G4:1@0.76 C5:1@0.82 Eb5:1.5@0.9 D5:.5@0.8 | C5:3@0.84 r:1 |',
+        'Eb5:1@0.88 C5:1@0.8 Ab4:1@0.78 C5:1@0.82 | D5:1.5@0.88 F5:.5@0.84 Bb4:2@0.8 | B4:1@0.84 D5:1@0.88 G5:2@0.94 | F5:1@0.9 D5:1@0.84 B4:2@0.82 |',
+        'G5:2@0.96 Eb5:1@0.88 C5:1@0.84 | Ab4:1@0.82 C5:1@0.86 Eb5:2@0.9 | F5:1.5@0.94 Eb5:.5@0.86 Db5:2@0.88 | C5:1@0.84 Db5:1@0.88 F5:2@0.94 |',
+        'Eb5:1.5@0.92 D5:.5@0.84 C5:2@0.88 | C5:1@0.84 Eb5:1@0.88 Ab4:2@0.84 | G4:1@0.8 B4:1@0.86 D5:2@0.9 | B4:2@0.84 r:2'
+      ] },
+      { id:'flute', name:'フルート(対旋律・P2)', instrument:'Flute', role:'melody', volume:0.7, pan:-0.2, reverb:0.4, phase:2, vel:0.6, score:[
+        'r:64 G5:4 Ab5:4 Ab5:4 F5:4 G5:4 Eb5:4 D5:4 D5:4'
+      ] },
+      { id:'cello', name:'チェロ(刻み)', instrument:'Cello', role:'accomp', volume:0.72, pan:-0.12, reverb:0.2,
+        score:[ ostinato(bossChords, [0, 0, 12, 0, 'third', 0, 7, 0], 0.55) ] },
+      { id:'bass', name:'コントラバス', instrument:'Bass', role:'accomp', volume:0.66, pan:0, reverb:0.12, score:[ bossBass ] },
+      { id:'pad', name:'ヴィオラ(頂点の和声)', instrument:'Viola', role:'accomp', volume:0.4, pan:-0.32, reverb:0.38, vel:0.52,
+        score:[ 'r:64 Eb4:4 Eb4:4 F4:8 Eb4:4 C4:4 D4:8' ] },
+      { id:'bell', name:'黒鐘', instrument:'Bell', role:'accomp', volume:0.55, pan:0.25, reverb:0.55, score:[],
+        notes:bellTolls([[1,'C4',0.62],[5,'C4',0.58],[9,'F4',0.56],[11,'C4',0.56],[17,'C4',0.66],[21,'C4',0.62]]) },
+      { id:'bell2', name:'黒鐘(P2)', instrument:'Bell', role:'accomp', volume:0.45, pan:-0.25, reverb:0.55, phase:2, score:[],
+        notes:bellTolls([[3,'C5',0.5],[7,'F4',0.5],[13,'C5',0.5],[15,'G4',0.5],[19,'F4',0.5],[23,'G4',0.52]]) },
+      { id:'drums', name:'太鼓', instrument:'Drums', role:'accomp', volume:0.7, pan:0, reverb:0.15,
+        notes:drums(24, [[0,'K',0.95],[1,'S',0.48],[1.75,'K',0.6],[2,'K',0.85],[3,'S',0.58],[3.5,'K',0.55]]), score:[] },
+      { id:'drums2', name:'太鼓(裏拍・P2)', instrument:'Drums', role:'accomp', volume:0.5, pan:0.1, reverb:0.15, phase:2,
+        notes:drums(24, [[0.5,'K',0.5],[2.5,'S',0.44]], { 8:[[3.25,'S',0.4],[3.75,'S',0.5]], 16:[[3.25,'S',0.4],[3.75,'S',0.5]], 24:[[3.25,'S',0.42],[3.75,'S',0.55]] }), score:[] }
+    ],
+    ambience:[ { kind:'rumble', volume:0.45 } ]
+  };
+
+  const DEFS = [explore, battle, boss];
+  // 書き出しの drums トラックは score:[] と notes の両方を持つ(validateSong の長さの検算は score だけを見るので除く)
+  return { DEFS, byId:id=>DEFS.find(d=>d.id === id) || null };
+});

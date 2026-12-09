@@ -373,7 +373,7 @@
           dealDamageToEnemy(en, dmg, false, predictHit ? {staggerMul:3.0, ultGauge:8} : undefined);
           if(predictHit){
             spawnToast('🎯 未来を射抜いた!', '#6adfc0');
-            sfx('perfectDodge');
+            sfx('predictiveHit');   // 予測射撃の的中(MUSIC-AUDIO-REBUILD-001)
           }
         }
       });
@@ -2382,7 +2382,7 @@
             impactTarget = en;
             if(predictHit){
               spawnToast('🎯 未来を射抜いた!', '#6adfc0');
-              sfx('perfectDodge');
+              sfx('predictiveHit');   // 予測射撃の的中(MUSIC-AUDIO-REBUILD-001)
               emitArenaFeedback('PREDICTIVE HIT', 'STAGGER ×3.0');
             }
             if(p.pierce){
@@ -2518,7 +2518,20 @@
     const rate = target > combatIntensity ? 2.2 : 0.6;
     combatIntensity += (target - combatIntensity) * Math.min(1, rate*dt);
     setBgmIntensity(combatIntensity);
+    /* 戦闘・ボスの曲への切り替え(MUSIC-AUDIO-REBUILD-001。判定は core/music-state.js)。
+       ボス = 生きていて BOSS_RANGE 以内のボス。フェーズ 2 以降は変奏(同じ位置からクロスフェード) */
+    let boss = null, bossD = BOSS_RANGE;
+    enemies.forEach(en=>{
+      if(!en.isBoss || en.dead || en.dormant) return;
+      const d = state.pos.distanceTo(en.group.position);
+      if(d < bossD){ bossD = d; boss = en; }
+    });
+    musicState = nextMusicState(musicState, {
+      worldKey: currentWorldKey, dt, target, boss: boss ? {phase: boss.phase || 1} : null, inEvent: !!state.dialogueActive,
+    });
+    setMusicCue(musicState.cue, musicState.variant);
   }
+  let musicState = initialMusicState();
 
   /* A burst of shards at the point of contact, plus a one-frame light.
      Everything here is pooled. Building a BoxGeometry per shard meant every

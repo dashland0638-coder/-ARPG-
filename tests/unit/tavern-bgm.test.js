@@ -89,8 +89,10 @@ test('登録: 酒場はアプリの 6 段階(名前・順)をそれぞれのフ�
   assert.equal(o.loopStart, META.loop.start);
   assert.equal(o.loopEnd, META.loop.end);
   assert.ok(o.gain > 0 && o.gain <= 1, `gain ${o.gain}`);
-  // 他のワールドは今まで通り(手続き生成)。古い 1 曲版は残っていない
-  for (const [k, v] of Object.entries(BGM_TRACKS)) if (k !== 'tavern') assert.equal(v, null, k);
+  // 他のワールドは今まで通り(手続き生成)。古い 1 曲版は残っていない。
+  // 例外: 宵待ちの村の探索曲(MUSIC-AUDIO-REBUILD-001 / DEC-053 で登録。ファイル・ループ点は tests/unit/studio-bgm.test.js で検証)
+  const REGISTERED_LATER = new Set(['duskvillage']);
+  for (const [k, v] of Object.entries(BGM_TRACKS)) if (k !== 'tavern' && !REGISTERED_LATER.has(k)) assert.equal(v, null, k);
   assert.ok(!fs.existsSync(path.join(root, 'public/audio/bgm/tavern.mp3')));
 });
 
@@ -178,8 +180,11 @@ test('v5.71.0(MUSIC-BGM-TAVERN-003): v5.70.0 から酒場のチェロの長さ�
   const before = JSON.parse(fs.readFileSync(path.join(dir, 'exports/tavern-stages-v5_70.json'), 'utf8'));
   assert.equal(before.source.html, 'ARPG_Music_AI_Composer_v5_70_0_samples.html');
   assert.ok(!fs.existsSync(path.join(root, 'public/audio/bgm/compare')), '聞き比べの音源は public/ に置かない');
-  assert.deepEqual(fs.readdirSync(path.join(root, 'public/audio/bgm')).sort(), Object.values(BGM_VARIANTS.tavern).map(u=>path.basename(u)).sort(),
-    'public/audio/bgm/ は 6 段階の音源だけ');
+  // MUSIC-AUDIO-REBUILD-001 / DEC-053: Studio の書き出し(exports/studio-bgm.json に記録された音源)も置く。
+  // それ以外(聞き比べ・記録の無い音源)は置かない、という主張は変えない
+  const studio = JSON.parse(fs.readFileSync(path.join(dir, 'exports/studio-bgm.json'), 'utf8')).songs.flatMap(s=>s.files.map(f=>f.file));
+  assert.deepEqual(fs.readdirSync(path.join(root, 'public/audio/bgm')).sort(), [...Object.values(BGM_VARIANTS.tavern).map(u=>path.basename(u)), ...studio].sort(),
+    'public/audio/bgm/ は 6 段階の音源と Studio の書き出しだけ');
   // 曲の形は同じ(種・テンポ・音数・1 周)。音量の倍率も同じ(音量で隠していない)
   for (const k of ['seed', 'tempo', 'phraseLen', 'text']) assert.equal(META.source[k], before.source[k], k);
   assert.deepEqual(META.loop, before.loop);

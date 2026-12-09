@@ -206,7 +206,20 @@ export function startProceduralBgm(ctx, destination, worldKey, initialVolume) {
   scheduleNextEvent();
 
   return {
-    setVolume(v) { out.gain.value = v; },
+    setVolume(v) {
+      try { out.gain.cancelScheduledValues(ctx.currentTime); } catch (e) {}
+      out.gain.value = v;
+    },
+    // 音量を seconds 秒でゆっくり変える(戦闘の曲へ切り替えるとき 0 へ下げ、戻るときに元へ上げる。
+    // MUSIC-AUDIO-REBUILD-001)。止めないので、戻ったときに頭から鳴り直さない
+    fade(v, seconds) {
+      const t = ctx.currentTime;
+      try {
+        out.gain.cancelScheduledValues(t);
+        out.gain.setValueAtTime(out.gain.value, t);
+        out.gain.linearRampToValueAtTime(v, t + Math.max(0.01, seconds || 0));
+      } catch (e) { out.gain.value = v; }
+    },
     // v: 0 (calm) .. 1 (thick of a fight). Ramped with setTargetAtTime
     // rather than snapped, so it reads as the room's mood shifting rather
     // than a hard cut when an enemy steps in or out of range.
@@ -218,7 +231,20 @@ export function startProceduralBgm(ctx, destination, worldKey, initialVolume) {
       pulseGain.gain.setTargetAtTime(pulseLevel, t, 0.6);
       pulseLfoDepth.gain.setTargetAtTime(pulseLevel, t, 0.6);
     },
-    stop() {
+    // fadeSeconds > 0: その時間で消してから止める(場所を移るときの瞬断を避ける。MUSIC-AUDIO-REBUILD-001)
+    stop(fadeSeconds) {
+      if (fadeSeconds > 0 && !stopped) {
+        stopped = true;
+        if (timer) clearTimeout(timer);
+        const t = ctx.currentTime;
+        try {
+          out.gain.cancelScheduledValues(t);
+          out.gain.setValueAtTime(out.gain.value, t);
+          out.gain.linearRampToValueAtTime(0, t + fadeSeconds);
+        } catch (e) {}
+        setTimeout(() => this.stop(), (fadeSeconds + 0.1) * 1000);
+        return;
+      }
       stopped = true;
       if (timer) clearTimeout(timer);
       try { pulseOsc.stop(); } catch (e) {}

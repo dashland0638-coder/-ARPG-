@@ -25,6 +25,11 @@ export const BGM_TRACKS = {
   temple: null,
   ghostship: null,
   waterway: null,
+  /* 宵待ちの村(第一章 ②)の探索曲。BGM Composer Studio の試作「黄昏の小径」(D ドリア、64 BPM、60 秒)。
+     環境音(風・木の葉・遠くの鳥)と低いドローンが主体で、旋律は時々だけ(MUSIC-AUDIO-REBUILD-001)。
+     書き出し: tools/music-composer/scripts/render-studio.mjs、元データ: tools/music-composer/studio/songs.js、
+     ループ点・音量: tools/music-composer/exports/studio-bgm.json。他の場所は手続き生成の BGM のまま */
+  duskvillage: '/audio/bgm/explore-dusk.mp3',
 };
 
 /* Per-track playback options (optional; a track without an entry loops the
@@ -48,6 +53,26 @@ export const BGM_TRACK_OPTIONS = {
   // gain 0.5(-6 dB): 完成版の書き出しは -14 LUFS。音量「中」(0.4)で約 -28 LUFS。全段階に同じ倍率なので、
   // 楽器が増えるほど大きくなるアプリの聞こえ方はそのまま
   tavern: { loopStart: 1, loopEnd: 48.766667, gain: 0.5 },
+  // exports/studio-bgm.json の loop / gameGain(探索は環境音が主役なので、酒場より一段小さく: 目安 -24 LUFS)
+  duskvillage: { loopStart: 1, loopEnd: 61, gain: 0.309 },
+};
+
+/* 戦闘・ボスの曲(MUSIC-AUDIO-REBUILD-001)。場所によらず共通で、ゲームの状態(core/music-state.js)が
+   setMusicCue(cue, variant) で選ぶ。読めないときは場所の曲のまま(手続き生成なら戦闘の強弱が効く)。
+     battle: 通常戦闘「剣戟の律動」(E エオリア、128 BPM、30 秒)
+     boss:   ボス戦「黒鐘の主」(C 短調、120 BPM、48 秒)。variants はボスのフェーズ(p2 = フェーズ 2 以降)。
+             同じテンポ・同じ長さ・同じループ点なので、フェーズが変わると同じ位置からクロスフェードする */
+export const BGM_CUES = {
+  battle: { url: '/audio/bgm/battle.mp3' },
+  boss: {
+    url: '/audio/bgm/boss-p1.mp3',
+    variants: { p1: '/audio/bgm/boss-p1.mp3', p2: '/audio/bgm/boss-p2.mp3' },
+  },
+};
+// exports/studio-bgm.json の loop / gameGain(全フェーズで共通)
+export const BGM_CUE_OPTIONS = {
+  battle: { loopStart: 1, loopEnd: 31, gain: 0.484 },
+  boss: { loopStart: 1, loopEnd: 49, gain: 0.525 },
 };
 
 /* Alternative versions of one world's track (optional). playBgm(key, variant)

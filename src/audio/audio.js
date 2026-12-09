@@ -5,8 +5,9 @@
 // no code changes elsewhere. Touches game state through state.sfxVolume
 // and state.bgmVolume only.
 import { state } from '../core/state.js';
-import { BGM_TRACKS, BGM_TRACK_OPTIONS, BGM_VARIANTS, SFX_FILES } from './asset-manifest.js';
+import { BGM_TRACKS, BGM_TRACK_OPTIONS, BGM_VARIANTS, BGM_CUES, BGM_CUE_OPTIONS, SFX_FILES } from './asset-manifest.js';
 import { startProceduralBgm } from './procedural-bgm.js';
+import { weaponSwingCue } from '../core/weapon-sfx.js';
 
   // asset-manifest.js entries are written as site-root-relative paths
   // ('/audio/bgm/tavern-6-complete.mp3'), but GitHub Pages serves this app from a
@@ -231,15 +232,17 @@ import { startProceduralBgm } from './procedural-bgm.js';
       tone('triangle', 1500, 2400, 0.05, 0.05);
     },
     slashHeavy(){
-      /* A cut, not a gust. The old version was a long low swoosh, which is
-         the sound of moving air and not of a blade going through anything -
-         hence the "違和感". This is a short bright shear with a brief
-         metallic ring behind it, which is what reads as steel biting. */
-      noise(0.07, 0.30, 5600, 2400, 5.0);                    // the shear itself
-      noise(0.15, 0.16, 2200, 700, 1.4, 0.02);               // the follow-through
-      tone('triangle', 2100, 1500, 0.20, 0.07, 0.01);        // blade ring
-      tone('triangle', 3150, 2300, 0.14, 0.04, 0.015);       // and its harmonic
-      tone('sine', 130, 80, 0.16, 0.09, 0.02);               // the body behind it
+      /* 刀・重い敵の斬撃(MUSIC-AUDIO-REBUILD-001 で作り直し)。
+         旧版は「鳥の鳴き声のよう」だった: 5.6kHz→2.4kHz を Q5 の狭い帯域で滑らせたノイズと、
+         2.1kHz→1.5kHz / 3.15kHz→2.3kHz の三角波 2 本 ―― 高い音程が滑り落ちる音を 3 本重ねていた
+         (大剣は gsSwing1〜3 で先に直していたが、こちらは刀・処刑・敵の攻撃で鳴り続けていた)。
+         こちらは音程を持たせない: 帯域の広い(Q 1 前後の)ノイズで鋼が通る「ザッ」を作り、
+         重さは低い胴で出す。高域の三角波と、狭い帯域の高域グリッサンドは 1 本も使わない */
+      const v = gsVary();
+      noise(0.085, 0.26, 3000*v, 1150*v, 1.1);               // 鋼が通る(広い帯域・音程なし)
+      noise(0.16, 0.15, 1300*v, 420*v, 0.8, 0.015);          // 振り抜けの空気
+      noise(0.03, 0.06, 4300*v, 3700*v, 0.9, 0.004);         // 刃先のざらつき(ごく短く、ほぼ平ら)
+      tone('sine', 150*v, 88*v, 0.17, 0.10, 0.02);           // 胴
     },
     slashOverhead(){                                         // the split, then the floor
       noise(0.16, 0.16, 700, 300, 0.7);                      // the heave
@@ -292,11 +295,14 @@ import { startProceduralBgm } from './procedural-bgm.js';
       noise(0.17, 0.26, 1050*v, 300*v, 0.80);
       noise(0.21, 0.18, 280*v, 115*v, 0.70, 0.015);
       tone('sine', 112*v, 66*v, 0.20, 0.14, 0.02);
-      noise(0.045, 0.06, 2700*v, 1600*v, 1.1, 0.012);
+      // 鋭さ: 1 段目より擦過を少し明るく・長く(帯域は広いまま。音程を持たせない)
+      noise(0.055, 0.07, 3000*v, 1700*v, 1.0, 0.012);
     },
     /* 3段目(フィニッシュ): 最後まで振り抜く。音量を上げるのではなく、
        構造を変える ―― 刃が加速していく短い前置きを付け、掃引を長く
-       下まで落としきり、胴を1本厚くして余韻を残す */
+       下まで落としきり、胴を1本厚くして余韻を残す。
+       前置きは 0.07 秒(core/weapon-sfx.js の SWING_SFX_LEAD。戦騎士は SE を判定の瞬間へ
+       遅らせるので、その分だけ早く鳴らし始めて本体を判定に合わせる) */
     gsSwing3(){
       const v = gsVary();
       noise(0.10, 0.10, 520*v, 900*v, 0.90);             // 振りかぶり(中低域なので鳥にならない)
@@ -306,6 +312,9 @@ import { startProceduralBgm } from './procedural-bgm.js';
       tone('sine', 74*v, 44*v, 0.30, 0.10, 0.095);       //    その下支え
       noise(0.05, 0.07, 2600*v, 1500*v, 1.2, 0.075);     // C: 鋼の擦過
       tone('sawtooth', 520*v, 300*v, 0.16, 0.035, 0.09); //    中域の短い鳴り
+      // 余韻: 振り抜いた後に空気が戻る低い尾(1・2 段目には無い)
+      noise(0.45, 0.06, 420*v, 150*v, 0.6, 0.30);
+      tone('sine', 58*v, 40*v, 0.50, 0.05, 0.28);
     },
     /* 武器スキル 'dash'(STEP 3-A.2 以前は攻撃ボタン長押しの溜め技。
        releaseSkill → variant 'dash' → MOVE_SFX.warrior.dash)。
@@ -452,6 +461,41 @@ import { startProceduralBgm } from './procedural-bgm.js';
       noise(0.14, 0.10, 1600, 3400, 1.8);
       tone('triangle', 900, 1800, 0.16, 0.14, 0.02);
       tone('triangle', 1350, 2700, 0.14, 0.10, 0.05);
+    },
+    /* ---- 戦闘の手応え(MUSIC-AUDIO-REBUILD-001) -----------------------
+       以前はどれも perfectDodge(回避成功の上昇するチャイム)か bigHit(大打撃)を流用していて、
+       「回避した」「崩した」「読みが当たった」が同じ音で区別できなかった。役割ごとに分ける */
+    // 反撃(敵の予備動作中・攻撃後の隙に当てた): 重い一打 + 短い割れ。報酬のチャイムにはしない
+    punishHit(){
+      noise(0.06, 0.22, 2200, 800, 1.4);
+      tone('sine', 92, 48, 0.24, 0.17, 0.005);
+      noise(0.14, 0.10, 900, 260, 0.8, 0.02);
+    },
+    // 受け流し(戦騎士の構え・パリィ): 鋼と鋼の打ち合い。音程は揺らさず(滑らせると鳥になる)、短い鳴りで止める
+    perfectBrace(){
+      noise(0.05, 0.24, 3600, 2200, 1.8);
+      tone('triangle', 1240, 1236, 0.30, 0.09, 0.005);
+      tone('triangle', 1862, 1858, 0.22, 0.045, 0.006);
+      tone('sine', 140, 90, 0.16, 0.12);
+    },
+    // 予測射撃の的中: 狙いが通った「コッ」+ 低い手応え。回避成功の音とは別にする
+    predictiveHit(){
+      tone('sine', 1500, 1480, 0.05, 0.07);
+      noise(0.05, 0.16, 1800, 700, 1.2, 0.01);
+      tone('sine', 120, 70, 0.20, 0.13, 0.015);
+    },
+    // 体幹崩し(ダウン・処刑の窓が開く): 崩れ落ちる重い音。大打撃(bigHit)とは別の「構えが砕けた」音
+    postureBreak(){
+      noise(0.04, 0.26, 3000, 2200, 1.4);                // 割れ
+      noise(0.30, 0.30, 1600, 260, 0.8, 0.02);           // 崩れ
+      tone('sine', 76, 38, 0.48, 0.24, 0.02);            // 地に落ちる重さ
+      tone('triangle', 300, 190, 0.18, 0.05, 0.03);
+    },
+    // 敵を踏み台にした(Enemy Step): 弾む靴底の一打。大打撃の流用をやめる
+    enemyStep(){
+      noise(0.05, 0.18, 900, 300, 1.0);
+      tone('sine', 170, 82, 0.18, 0.18);
+      noise(0.10, 0.06, 600, 1100, 0.8, 0.04);           // 跳ね上がる空気(中低域)
     },
     thorn(){ noise(0.26, 0.20, 700, 180, 0.8); tone('square', 150, 70, 0.22, 0.12); },
     spore(){ noise(0.34, 0.08, 500, 220, 0.7); },
@@ -626,6 +670,14 @@ import { startProceduralBgm } from './procedural-bgm.js';
     src.start();
   }
 
+  /* 武器別の攻撃SE(core/weapon-sfx.js の表)。表に無い武器・クリップは fallbackCue(従来の割り当て)、それも無ければ 'swing'。
+     鳴らした SE の名前を返す */
+  function weaponSwing(weaponKey, clip, fallbackCue){
+    const cue = weaponSwingCue(weaponKey, clip) || fallbackCue || 'swing';
+    sfx(cue);
+    return cue;
+  }
+
   function sfx(name, arg){
     if(!audioCtx || !state.sfxVolume) return;
     const buf = sfxBufferCache.get(name);
@@ -689,6 +741,13 @@ import { startProceduralBgm } from './procedural-bgm.js';
   const BGM_CROSSFADE = 2.0;    // s, variant switch
   const BGM_STOP_FADE = 0.08;   // s, a stop fades instead of cutting mid-waveform
   const BGM_KILL_MARGIN = 0.15; // s after a fade's end, the timer cuts the voice whatever the audio clock did
+  /* 場所を移るときのフェード(MUSIC-AUDIO-REBUILD-001)。以前は 0.08 秒で切っていて、場所の切り替えで曲が瞬断していた。
+     stopBgm(タイトルへ戻る)は 0.08 秒のまま(DEC-015) */
+  const BGM_WORLD_FADE = 0.6;
+  /* 戦闘・ボスの曲(setMusicCue)。入りは短く(戦闘の始まりを待たせない)、終わりは長く(探索の曲へ静かに戻る) */
+  const BGM_CUE_IN = 0.8;
+  const BGM_CUE_OUT = 2.5;
+  const BGM_WORLD_DUCK = 1.0;   // 戦闘の曲が始まるとき、場所の曲を下げる時間
 
   function bgmVolume(){ return state.bgmVolume != null ? state.bgmVolume : 0.4; }
   function bgmUrl(key, variant){
@@ -699,7 +758,8 @@ import { startProceduralBgm } from './procedural-bgm.js';
   function setBgmVolume(v){
     state.bgmVolume = v;
     if(bgmEl) bgmEl.volume = v;
-    if(proceduralBgm) proceduralBgm.setVolume(v);
+    // 戦闘の曲が鳴っている間、下げてある手続き生成の BGM は 0 のまま(戻るときにこの音量へ上げる)
+    if(proceduralBgm && !(worldResume && worldResume.procedural)) proceduralBgm.setVolume(v);
     if(bgmCurrent && audioCtx){
       const g = bgmCurrent.gain.gain, t = audioCtx.currentTime;
       g.cancelScheduledValues(t);
@@ -763,9 +823,13 @@ import { startProceduralBgm } from './procedural-bgm.js';
     }
     return bgmBufferCache.get(url);
   }
-  // keep only the buffer that is playing (each stage is ~18 MB decoded)
+  // keep only the buffer that is playing (each stage is ~18 MB decoded) - plus, during a fight, the world's
+  // own track (so the music returns to it without re-decoding) and the cue tracks preloaded for this world
   function keepOnlyBgmBuffer(url){
-    for(const k of [...bgmBufferCache.keys()]) if(k !== url) bgmBufferCache.delete(k);
+    for(const k of [...bgmBufferCache.keys()]){
+      if(k === url || (worldResume && k === worldResume.url) || cuePreloaded.has(k)) continue;
+      bgmBufferCache.delete(k);
+    }
   }
 
   function newBgmVoice(ctx, loop, opts, url, when, offset, startGain){
@@ -824,7 +888,9 @@ import { startProceduralBgm } from './procedural-bgm.js';
   }
 
   function startBufferBgm(ctx, loop, opts, url){
-    killAllVoices(BGM_STOP_FADE);
+    // 場所を移ったときにフェードアウト中の前の曲は、そのフェードのまま消えていく(短いフェードで上書きしない)
+    for(const v of [...bgmVoices]) if(v.fadeEnd == null) killVoice(v, BGM_STOP_FADE);
+    bgmCurrent = null; bgmClock = null;
     const when = ctx.currentTime;
     bgmCurrent = newBgmVoice(ctx, loop, opts, url, when, 0);   // the copy begins at the top of the song
     bgmClock = { origin:when, period:loop.period };
@@ -860,10 +926,12 @@ import { startProceduralBgm } from './procedural-bgm.js';
     bgmKey = key;
     bgmVariant = variant == null ? null : variant;
     const token = ++bgmToken;
+    resetMusicCue();
     if(bgmEl){ bgmEl.pause(); bgmEl = null; }
     pendingBgmEl = null;
-    if(proceduralBgm){ proceduralBgm.stop(); proceduralBgm = null; }
-    stopBufferBgm();
+    // 前の場所の曲はフェードで消す(瞬断しない。MUSIC-AUDIO-REBUILD-001)
+    if(proceduralBgm){ proceduralBgm.stop(BGM_WORLD_FADE); proceduralBgm = null; }
+    killAllVoices(BGM_WORLD_FADE);
     const vol = bgmVolume();
     const url = bgmUrl(key, bgmVariant);
     // initAudio() is safe to call before any user gesture: it just creates a
@@ -901,6 +969,7 @@ import { startProceduralBgm } from './procedural-bgm.js';
      a track still loading just loads the new variant instead. */
   function setBgmVariant(key, variant){
     if(key !== bgmKey) return;
+    if(musicCue !== 'explore') return;   // 戦闘の曲の間は場所の曲の段階を替えない(酒場には戦闘の曲が無い)
     const next = variant == null ? null : variant;
     if(next === bgmVariant) return;
     const fromUrl = bgmUrl(key, bgmVariant), toUrl = bgmUrl(key, next);
@@ -947,9 +1016,119 @@ import { startProceduralBgm } from './procedural-bgm.js';
     if(bgmEl){ bgmEl.pause(); bgmEl = null; }
     if(proceduralBgm){ proceduralBgm.stop(); proceduralBgm = null; }
     stopBufferBgm();
+    resetMusicCue();
+    cuePreloaded.clear();
     bgmKey = null;
     bgmVariant = null;
     pendingBgmEl = null;
+  }
+
+  /* ---- 戦闘・ボスの曲(MUSIC-AUDIO-REBUILD-001) ----------------------------
+     setMusicCue('battle' | 'boss' | 'explore', variant) をゲームの状態(core/music-state.js)から毎フレーム呼ぶ
+     (同じ値なら何もしない)。BGM_CUES に登録した曲を、場所の曲の上に重ねず切り替える:
+       - 探索 → 戦闘: 場所の曲を BGM_WORLD_DUCK 秒で下げ、戦闘の曲を頭から BGM_CUE_IN 秒で上げる。
+         場所の曲は止めない(登録曲は同じ時計を持ち続け、手続き生成の BGM は音量 0 で動き続ける)
+       - 戦闘 → 探索: 戦闘の曲を BGM_CUE_OUT 秒で下げ、場所の曲を「戦闘の間も鳴っていたとしたらの位置」から上げる
+       - ボスのフェーズ(variant p1 → p2): 同じテンポ・同じ長さの変奏なので、同じ位置から 2 秒でクロスフェード
+       - 戦闘 → ボス(別の曲): 前の曲を下げ、ボスの曲を頭から
+     曲が読めない(未登録・404・デコード失敗)ときは場所の曲のまま(手続き生成なら setBgmIntensity の強弱がそのまま効く)。
+     鳴る可能性のある音源は、これまでどおり台帳(bgmVoices)にあり、同時に鳴るのは今の曲と下がっていく曲の 2 つまで */
+  let musicCue = 'explore', musicVariant = null;
+  let worldResume = null;       // 戦闘の間に下げた場所の曲 {url, opts, clock, procedural}
+  let cueToken = 0;
+  const cuePreloaded = new Set();   // この場所のために読んでおいた戦闘の曲(resolved url)
+
+  function cueUrl(cue, variant){
+    const c = BGM_CUES[cue];
+    if(!c) return null;
+    return (variant && c.variants && c.variants[variant]) || c.url || null;
+  }
+  function resetMusicCue(){
+    cueToken++;
+    musicCue = 'explore'; musicVariant = null; worldResume = null;
+  }
+
+  /* 戦闘の曲を先に読んでおく(場所に入ったとき。戦闘が始まった瞬間に鳴るように)。読み込み・デコードだけで、鳴らさない */
+  function preloadMusicCue(cue, variant){
+    const ctx = initAudio(), url = cueUrl(cue, variant);
+    if(!ctx || !url) return;
+    const resolved = resolveAssetUrl(url);
+    cuePreloaded.add(resolved);
+    loadBgmBuffer(ctx, resolved, BGM_CUE_OPTIONS[cue]).catch(()=>{ cuePreloaded.delete(resolved); });
+  }
+  /* 場所を移ったとき: 前の場所のために読んだ戦闘の曲は手放す(次の preloadMusicCue で読み直す。キャッシュは HTTP 側) */
+  function releaseMusicCues(){
+    for(const k of cuePreloaded) if(!bgmCurrent || bgmCurrent.url !== k) bgmBufferCache.delete(k);
+    cuePreloaded.clear();
+  }
+
+  function setMusicCue(cue, variant){
+    const next = cue || 'explore', nv = next === 'explore' ? null : (variant == null ? null : variant);
+    if(next === musicCue && nv === musicVariant) return;
+    const ctx = audioCtx;
+    if(bgmKey == null || !ctx || bgmEl){ musicCue = next; musicVariant = nv; return; }
+    const prev = musicCue;
+    musicCue = next; musicVariant = nv;
+    const token = ++cueToken;
+    if(next === 'explore'){ returnToWorld(ctx); return; }
+    const url = cueUrl(next, nv);
+    if(!url){ if(prev !== 'explore') returnToWorld(ctx); return; }
+    const resolved = resolveAssetUrl(url), opts = BGM_CUE_OPTIONS[next];
+    loadBgmBuffer(ctx, resolved, opts).then(loop=>{
+      if(token !== cueToken) return;
+      if(bgmCurrent && bgmCurrent.url === resolved) return;
+      if(!worldResume) duckWorld(ctx);
+      if(bgmCurrent && bgmCurrent.cue === next) crossfadeBufferBgm(ctx, loop, opts, resolved);   // ボスのフェーズ: 同じ位置から
+      else startCueVoice(ctx, loop, opts, resolved);
+      if(bgmCurrent) bgmCurrent.cue = next;
+    }, err=>{
+      if(token !== cueToken) return;
+      console.warn(`BGM ${next}: ${url} を読めないため場所の曲のままにします`, err && err.message || err);
+    });
+  }
+
+  // 場所の曲を下げる(止めない)。戻る位置のために時計を覚えておく
+  function duckWorld(ctx){
+    worldResume = { url:bgmCurrent ? bgmCurrent.url : null, opts:BGM_TRACK_OPTIONS[bgmKey], clock:bgmClock ? { ...bgmClock } : null, procedural:!!proceduralBgm };
+    if(proceduralBgm) proceduralBgm.fade(0, BGM_WORLD_DUCK);
+    if(bgmCurrent) killVoice(bgmCurrent, BGM_WORLD_DUCK);
+    bgmCurrent = null;
+  }
+
+  function startCueVoice(ctx, loop, opts, url){
+    const old = bgmCurrent;
+    for(const v of [...bgmVoices]) if(v !== old && v.fadeEnd == null) killVoice(v, BGM_STOP_FADE);
+    if(old) killVoice(old, BGM_WORLD_DUCK);
+    const t = ctx.currentTime + 0.02;
+    const voice = newBgmVoice(ctx, loop, opts, url, t, 0, 0);
+    voice.gain.gain.setValueAtTime(0, t);
+    voice.gain.gain.linearRampToValueAtTime(bgmVolume() * voice.trim, t + BGM_CUE_IN);
+    bgmCurrent = voice;
+    bgmClock = { origin:t, period:loop.period };
+    keepOnlyBgmBuffer(url);
+  }
+
+  function returnToWorld(ctx){
+    const w = worldResume;
+    worldResume = null;
+    for(const v of [...bgmVoices]) killVoice(v, v === bgmCurrent ? BGM_CUE_OUT : BGM_STOP_FADE);
+    bgmCurrent = null;
+    bgmClock = w && w.clock ? w.clock : null;
+    if(!w) return;
+    if(w.procedural){ if(proceduralBgm) proceduralBgm.fade(bgmVolume(), BGM_CUE_OUT); return; }
+    if(!w.url) return;
+    const token = cueToken;
+    loadBgmBuffer(ctx, w.url, w.opts).then(loop=>{
+      if(token !== cueToken || musicCue !== 'explore') return;
+      const t = ctx.currentTime + 0.02;
+      const offset = w.clock ? bgmPosition(t, loop.period) : 0;
+      const voice = newBgmVoice(ctx, loop, w.opts, w.url, t, offset, 0);
+      voice.gain.gain.setValueAtTime(0, t);
+      voice.gain.gain.linearRampToValueAtTime(bgmVolume() * voice.trim, t + BGM_CUE_OUT);
+      bgmCurrent = voice;
+      if(!w.clock) bgmClock = { origin:t, period:loop.period };
+      keepOnlyBgmBuffer(w.url);
+    }, ()=>{});
   }
 
   /* bgmDebugInfo() (?dev=1 の表示用。CHARACTER-VIS-002 T-2R-1): 音が出うる BGM の数と状態。
@@ -959,8 +1138,8 @@ import { startProceduralBgm } from './procedural-bgm.js';
     const voices = [...bgmVoices].filter(v => !v.dead).length;
     const procedural = proceduralBgm ? 1 : 0;
     const el = (bgmEl && !bgmEl.paused) ? 1 : 0;
-    return { total: voices + procedural + el, voices, procedural, el, key: bgmKey, variant: bgmVariant,
+    return { total: voices + procedural + el, voices, procedural, el, key: bgmKey, variant: bgmVariant, cue: musicCue, cueVariant: musicVariant,
       ctx: audioCtx ? audioCtx.state : 'none', ...audioDiag };
   }
 
-export { suspendAudio, bgmDebugInfo, initAudio, resumeAudio, setSfxVolume, sfx, ambient, setBgmVolume, setBgmIntensity, playBgm, setBgmVariant, stopBgm };
+export { setMusicCue, preloadMusicCue, releaseMusicCues, weaponSwing, suspendAudio, bgmDebugInfo, initAudio, resumeAudio, setSfxVolume, sfx, ambient, setBgmVolume, setBgmIntensity, playBgm, setBgmVariant, stopBgm };

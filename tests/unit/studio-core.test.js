@@ -1,0 +1,164 @@
+/* BGM Composer Studio のコアと試作曲(MUSIC-AUDIO-REBUILD-001。tools/music-composer/studio/)。
+   過去の試作の問題(旋律が見えない・環境音が大きすぎる・電子音的な旋律・楽器間の音量の偏り)が
+   構造として再発しないことを確かめる。音そのものの確認は render-studio.mjs の stems(tests/unit/studio-bgm.test.js) */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const dir = path.join(root, 'tools/music-composer/studio');
+await import(path.join(dir, 'studio-core.js'));
+await import(path.join(dir, 'songs.js'));
+const Core = globalThis.StudioCore, Songs = globalThis.StudioSongs;
+const songs = Songs.DEFS.map(d=>Core.buildSong(d));
+const byId = id=>songs.find(s=>s.id === id);
+
+test('譜面の書き方: 音名・休符・和音・強さ・小節線', () => {
+  const p = Core.parseLine('D5:2 r:1 F#4:.5@0.6 Bb3:.5 | [D3,A3]:4');
+  assert.deepEqual(p.notes.map(n=>[n.t, n.d, n.m, n.v]), [[0, 2, 74, 0.8], [3, 0.5, 66, 0.6], [3.5, 0.5, 58, 0.8], [4, 4, 50, 0.8], [4, 4, 57, 0.8]]);
+  assert.deepEqual(p.bars, [4, 4]);
+  assert.deepEqual(p.errors, []);
+  assert.deepEqual(Core.parseLine('X9:1 D4').errors, ['X9:1', 'D4']);
+  assert.equal(Core.noteToMidi('C4'), 60);
+  assert.equal(Core.midiToName(70, true), 'Bb4');
+});
+
+test('試作曲は 3 曲(探索アンビエント・通常戦闘・ボス戦)。譜面の検算に問題が無い', () => {
+  assert.deepEqual(Songs.DEFS.map(d=>d.id), ['explore', 'battle', 'boss']);
+  for (const d of Songs.DEFS) {
+    assert.deepEqual(Core.validateSong(d), [], d.id);
+    assert.deepEqual(Core.buildSong(d).errors, [], d.id);
+  }
+});
+
+test('1 周の長さは 1/300 秒の整数倍(44.1kHz でも 48kHz でもサンプル数が整数。ゲームの継ぎ目の規則)', () => {
+  const expect = { explore:60, battle:30, boss:48 };
+  for (const s of songs) {
+    const P = Core.durationSec(s);
+    assert.equal(P, expect[s.id], s.id);
+    assert.ok(Math.abs(P * 300 - Math.round(P * 300)) < 1e-9, s.id);
+  }
+});
+
+test('テンポ・音楽の密度: 探索 < 通常戦闘、ボスは通常戦闘と違う曲(調・テンポ・長さ・楽器)', () => {
+  const ex = byId('explore'), ba = byId('battle'), bo = byId('boss');
+  const density = s=>Core.activeTracks(s, s.phases || 1).reduce((n, t)=>n + t.notes.length, 0) / Core.durationSec(s);
+  assert.ok(ex.bpm < 80 && ba.bpm >= 120, 'テンポ');
+  assert.ok(density(ex) * 4 < density(ba), `密度 探索 ${density(ex).toFixed(2)} / 戦闘 ${density(ba).toFixed(2)} 音/秒`);
+  assert.notEqual(bo.key, ba.key);
+  assert.notEqual(bo.bpm, ba.bpm);
+  assert.ok(bo.tracks.some(t=>t.instrument === 'Bell') && !ba.tracks.some(t=>t.instrument === 'Bell'), 'ボスだけの鐘');
+  // 探索は環境音が主体: 環境音のベッドがあり、旋律が無い小節(間)がある
+  assert.ok(ex.ambience.some(a=>a.kind === 'wind'));
+  const melodyBars = new Set();
+  for (const t of ex.tracks.filter(t=>t.role === 'melody')) for (const n of t.notes) melodyBars.add(Math.floor(n.t / 4));
+  assert.ok(melodyBars.size <= ex.bars - 3 && melodyBars.size >= ex.bars / 2, `旋律のある小節 ${melodyBars.size} / ${ex.bars}`);
+});
+
+test('旋律は手で書いた旋法の譜面(電子的な自動生成ではない): 音は調の音だけ、跳躍は 1 オクターブ以内', () => {
+  // D ドリア + エオリアの Bb(旋法の混合)/ E エオリア(B 和音の D#)/ C 和声的短音階(+ Db のフリギア的な影、Ab・Bb の長和音)
+  const scale = { explore:[2, 4, 5, 7, 9, 10, 11, 0], battle:[4, 6, 7, 9, 11, 0, 2, 3], boss:[0, 2, 3, 5, 7, 8, 10, 11, 1] };
+  for (const s of songs) {
+    const pcs = new Set(scale[s.id]);
+    for (const t of s.tracks.filter(t=>t.instrument !== 'Drums')) {
+      for (const n of t.notes) assert.ok(pcs.has(n.m % 12), `${s.id}/${t.id}: ${Core.midiToName(n.m)} は調の外`);
+    }
+    for (const t of s.tracks.filter(t=>t.role === 'melody')) {
+      for (let i = 1; i < t.notes.length; i++) assert.ok(Math.abs(t.notes[i].m - t.notes[i - 1].m) <= 12, `${s.id}/${t.id}: ${i} 番目の跳躍`);
+    }
+  }
+});
+
+test('音色は場面に必要なものだけ(アコースティックの楽器と環境音。シンセの音色は持たない)', () => {
+  const allowed = new Set(['Flute', 'Viola', 'Cello', 'Bass', 'Harp', 'Guitar', 'Bell', 'Drums']);
+  for (const s of songs) {
+    for (const t of s.tracks) assert.ok(allowed.has(t.instrument), `${s.id}/${t.id}: ${t.instrument}`);
+  }
+  // 戦闘は SE の高い帯域を空ける(フルート・鐘を使わない)。探索は太鼓を使わない
+  assert.ok(!byId('battle').tracks.some(t=>['Flute', 'Bell'].includes(t.instrument)));
+  assert.ok(!byId('explore').tracks.some(t=>t.instrument === 'Drums'));
+});
+
+test('旋律・伴奏・環境音は別の層。どの曲にも旋律の層がある(旋律が画面に出る前提)', () => {
+  for (const s of songs) {
+    for (const t of s.tracks) assert.ok(['melody', 'accomp'].includes(t.role), `${s.id}/${t.id}`);
+    const mel = s.tracks.filter(t=>t.role === 'melody');
+    assert.ok(mel.length >= 1 && mel.every(t=>t.notes.length > 0), s.id);
+  }
+  assert.deepEqual(Core.LAYERS, ['melody', 'accomp', 'ambience']);
+});
+
+test('バランスガード: 環境音は旋律の 0.5 倍(-6 dB)まで、伴奏は旋律まで。ガードを切ると自由', () => {
+  let b = Core.busGains({ melody:0.8, accomp:1.2, ambience:1.0 });
+  assert.equal(b.ambience, 0.4);
+  assert.equal(b.accomp, 0.8);
+  assert.deepEqual(b.limited, { ambience:true, accomp:true });
+  b = Core.busGains({ melody:0.8, accomp:1.2, ambience:1.0 }, { guard:false });
+  assert.deepEqual([b.melody, b.accomp, b.ambience], [0.8, 1.2, 1.0]);
+  b = Core.busGains(Core.DEFAULT_MIX);
+  assert.deepEqual(b.limited, {}, '既定値はガードに掛からない');
+  assert.ok(b.ambience < b.accomp && b.accomp < b.melody, '既定は 旋律 > 伴奏 > 環境音');
+});
+
+test('トラックの音量: ミュート・ソロ・楽器の補正(同じスライダー値で同じくらいの大きさ)', () => {
+  const t = { id:'a', instrument:'Guitar', volume:0.5 };
+  assert.equal(Core.trackGain(t, {}), 0.5 * Core.INSTRUMENT_TRIM.Guitar);
+  assert.equal(Core.trackGain(t, { mute:{ a:true } }), 0);
+  assert.equal(Core.trackGain(t, { solo:{ b:true } }), 0);
+  assert.equal(Core.trackGain(t, { solo:{ a:true }, volume:{ a:1 } }), Core.INSTRUMENT_TRIM.Guitar);
+  for (const k of ['Flute', 'Viola', 'Cello', 'Bass', 'Harp', 'Guitar', 'Bell', 'Drums']) assert.ok(Core.INSTRUMENT_TRIM[k] > 0, k);
+});
+
+test('ボスのフェーズ 2: 対旋律(フルート)・鐘・裏拍の太鼓が加わる。フェーズ 1 の音はそのまま', () => {
+  const s = byId('boss');
+  assert.equal(s.phases, 2);
+  const p1 = Core.activeTracks(s, 1).map(t=>t.id), p2 = Core.activeTracks(s, 2).map(t=>t.id);
+  assert.ok(p1.every(id=>p2.includes(id)));
+  assert.deepEqual(p2.filter(id=>!p1.includes(id)), ['flute', 'bell2', 'drums2']);
+  assert.equal(Core.eventsInRange(s, 0, 96, 1).length < Core.eventsInRange(s, 0, 96, 2).length, true);
+});
+
+test('編集: 移調・移動・長さ・削除・追加と、書き出し → 読み込みで同じ曲に戻る', () => {
+  const s = Core.buildSong(Songs.byId('explore'));
+  const fl = s.tracks.find(t=>t.id === 'flute'), n = fl.notes[0], m0 = n.m;
+  Core.transposeNote(n, 2); assert.equal(n.m, m0 + 2);
+  Core.resizeNote(n, 0.5, s); Core.moveNote(n, -100, s); assert.equal(n.t, 0);
+  const add = Core.addNote(fl, { t:10, d:1, m:74, v:0.7 });
+  assert.ok(fl.notes.includes(add));
+  const json = JSON.parse(JSON.stringify(Core.exportSong(s)));
+  const back = Core.importSong(json, Core.buildSong(Songs.byId('explore')));
+  assert.deepEqual(back.tracks.find(t=>t.id === 'flute').notes, fl.notes);
+  Core.deleteNote(fl, add);
+  assert.ok(!fl.notes.includes(add));
+  assert.throws(()=>Core.importSong({ format:'x' }, s));
+});
+
+test('環境音の単発は小節ごとに決まった種(何周しても同じ小節で同じ音。書き出しのループが揃う)', () => {
+  const s = byId('explore'), birds = s.ambience.find(a=>a.kind === 'birds');
+  const a = Core.ambienceEvents(s, birds, 5), b = Core.ambienceEvents(s, birds, 5);
+  assert.deepEqual(a, b);
+  let total = 0;
+  for (let bar = 0; bar < s.bars; bar++) total += Core.ambienceEvents(s, birds, bar).length;
+  assert.ok(total >= 1 && total <= s.bars / 2, `鳥は控えめ(${total} 回 / ${s.bars} 小節)`);
+});
+
+test('画面: 再生・一時停止・停止は画面下部に固定。層ごと・楽器ごとの音量、タイムライン、旋律と伴奏の色分け', () => {
+  const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
+  assert.match(html, /\.transport\{position:fixed;left:0;right:0;bottom:0/);
+  for (const id of ['playBtn', 'stopBtn', 'toStart', 'timeline', 'layers', 'tracks', 'guard', 'srcSeg', 'editor']) assert.match(html, new RegExp(`id="${id}"`), id);
+  assert.match(html, /--melody:#f39aae/);
+  assert.match(html, /--accomp:#a9a2ec/);
+  // 旧アプリと同じ CC0 サンプルエンジンを使う(作り直さない)
+  assert.match(html, /<script src="\.\.\/sample-engine\.js"><\/script>/);
+  assert.match(html, /<script src="\.\.\/samples\/manifest\.js"><\/script>/);
+  const app = fs.readFileSync(path.join(dir, 'studio-app.js'), 'utf8');
+  assert.match(app, /source:store\.get\('source', 'synth'\)/, '音源の既定は合成音(MUSIC-AUDIO-001 決定 #6 / 段階導入)');
+});
+
+test('旧アプリ(酒場 BGM の書き出し元)は変えていない', () => {
+  const tavernMeta = JSON.parse(fs.readFileSync(path.join(root, 'tools/music-composer/exports/tavern-stages.json'), 'utf8'));
+  const sha = (f)=>import('node:crypto').then(c=>c.createHash('sha256').update(fs.readFileSync(f)).digest('hex'));
+  return sha(path.join(root, 'tools/music-composer', tavernMeta.source.html)).then(h=>assert.equal(h, tavernMeta.source.htmlSha256));
+});
