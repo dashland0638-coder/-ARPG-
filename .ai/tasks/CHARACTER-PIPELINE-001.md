@@ -107,3 +107,4 @@ build / unit 全件 / Protocol / `tests/character-pipeline.spec.js` / 関連す�
   - 推奨（A）：後続タスクとして、断面テーブルの調整ではなく頭部トポロジーを作り直す（Blender のスカルプトとリトポロジー）。受け入れ基準は 2b の正面と±90°
   - （B）：アニメ比率として S-1 のまま受け入れる
 - Human Decision 2 = A（Human 回答済み）：頭部を SDF 解剖学スカルプトとクワッドリトポロジーで新規制作（`sfchar/headsdf.py`）。断面テーブルは削除した。独立 Reviewer を新しく起動して再レビューする
+- 頭部の新規制作：独立 Reviewer Round 2 で PASS（a452ec0）。PR を作成する。7クラスへの展開は Human の承認後に開始する
