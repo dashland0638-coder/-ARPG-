@@ -1,3 +1,32 @@
+# BGM Composer Studio（MUSIC-AUDIO-REBUILD-001）
+
+`studio/` は場面ごとの試作曲を作って聴き比べる制作環境。v5.x の作曲アプリ（下）は**変えずに**残し、その CC0 サンプル音源と `sample-engine.js` を使う。
+
+```sh
+npm run dev   # → http://localhost:5173/tools/music-composer/studio/index.html
+```
+
+| ファイル | 中身 |
+| --- | --- |
+| `studio/index.html` | 画面（淡いパステル、iPhone 縦でも使える。再生 / 一時停止 / 停止は画面下に固定） |
+| `studio/studio-app.js` | 画面の動き: 曲・音源・ボスのフェーズの切り替え、タイムライン（旋律は音の高さの線つきの太い段、伴奏は細い段、環境音は帯）、音符のタップで選択・試聴・編集、層と楽器のミキサー、JSON の書き出し / 読み込み |
+| `studio/studio-core.js` | 記譜（`D5:2 r:1 [D3,A3]:4 @0.8 \|`）、曲の検証（小節・音域）、層（旋律 / 伴奏 / 環境音）のバス音量とバランスガード（環境音 ≤ 旋律 −6 dB・伴奏 ≤ 旋律）、楽器の音量の揃え（`INSTRUMENT_TRIM`）、編集の操作、環境音のイベント（固定シード） |
+| `studio/songs.js` | 試作曲: 探索「黄昏の小径」/ 通常戦闘「剣戟の律動」/ ボス「黒鐘の主」（2 フェーズ） |
+| `studio/studio-player.js` | 再生: 合成音（撥弦は Karplus-Strong、弦・笛はゆるい立ち上がりと遅れて掛かるビブラート、鐘は倍音）/ サンプル（読めない音は合成音）、層のバスと残響、環境音（風・地鳴りの帯と、鳥・木の葉・水の粒） |
+| `scripts/render-studio.mjs` | 3 曲をゲーム用に書き出す（Chromium の OfflineAudioContext・サンプル音源・固定シード）。層・楽器別のステムで旋律 / 伴奏 / 環境音の差を測り、`exports/studio-bgm.json` に記録する |
+
+- 音源の既定は**合成音**。サンプルは選んで再生したときだけ読む（MUSIC-AUDIO-003 の段階導入を維持。004〜007 は変えない）
+- 層の既定は 旋律 100% / 伴奏 72% / 環境音 32%。ガードを外すと求めた値のまま鳴る（試聴用）
+- 編集は「選んだ音」のカード（半音 / オクターブ / 前後 / 長さ / 強さ / 複製 / 削除 / 試聴）。編集・音量はブラウザに保存し、「試作曲に戻す」で消える
+- ゲームへ入れるとき: Studio で JSON を書き出し → `songs.js` に反映 → 書き出し → `src/audio/asset-manifest.js` のループ点・`gain` を `exports/studio-bgm.json` に合わせる（`tests/unit/studio-bgm.test.js` が一致を確かめる）
+
+```sh
+CHROMIUM_PATH=/opt/pw-browsers/chromium node tools/music-composer/scripts/render-studio.mjs --stems 1
+#   → public/audio/bgm/{explore-dusk,battle,boss-p1,boss-p2}.mp3 と exports/studio-bgm.json
+```
+
+---
+
 # ARPG Music AI Composer — サンプル音源の試作（MUSIC-AUDIO-001）
 
 ゲーム本体とは独立した作曲アプリ（単一 HTML）。ゲームの build・実行からは参照されない。

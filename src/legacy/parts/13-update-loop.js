@@ -373,7 +373,7 @@
           dealDamageToEnemy(en, dmg, false, predictHit ? {staggerMul:3.0, ultGauge:8} : undefined);
           if(predictHit){
             spawnToast('🎯 未来を射抜いた!', '#6adfc0');
-            sfx('perfectDodge');
+            sfx('predictiveHit');   // 予測射撃の的中(MUSIC-AUDIO-REBUILD-001)
           }
         }
       });
@@ -2382,7 +2382,7 @@
             impactTarget = en;
             if(predictHit){
               spawnToast('🎯 未来を射抜いた!', '#6adfc0');
-              sfx('perfectDodge');
+              sfx('predictiveHit');   // 予測射撃の的中(MUSIC-AUDIO-REBUILD-001)
               emitArenaFeedback('PREDICTIVE HIT', 'STAGGER ×3.0');
             }
             if(p.pierce){
@@ -2501,7 +2501,8 @@
      audio.js) - there's just nothing for it to shape yet.
   ========================================================= */
   let combatIntensity = 0;
-  function updateCombatMusic(dt){
+  // 近くの敵の目標値(0〜1)。通常の敵は 8、ボスは 14 の距離から上がる
+  function combatMusicTarget(){
     let target = 0;
     enemies.forEach(en=>{
       if(en.dead || en.dormant) return;
@@ -2511,14 +2512,39 @@
       const w = (1 - d/range) * (en.isBoss ? 1.4 : 1.0);
       if(w > target) target = w;
     });
-    target = Math.min(1, target);
+    return Math.min(1, target);
+  }
+  function updateCombatMusic(dt){
+    const target = combatMusicTarget();
     // rises quickly (a fight shouldn't take a second to announce itself)
     // but falls slowly, so ducking behind a pillar mid-fight doesn't
     // instantly drop the music back to a hush
     const rate = target > combatIntensity ? 2.2 : 0.6;
     combatIntensity += (target - combatIntensity) * Math.min(1, rate*dt);
     setBgmIntensity(combatIntensity);
+    updateMusicCue(dt, target);
   }
+  /* 戦闘・ボスの曲への切り替え(MUSIC-AUDIO-REBUILD-001。判定は core/music-state.js)。
+     ボス = 生きていて BOSS_RANGE 以内のボス。フェーズ 2 以降は変奏(同じ位置からクロスフェード)。
+     遊べる間(updateCombatMusic)だけでなく、会話・演出の間(14-hud-boot.js の会話の分岐)も毎フレーム呼ぶ。
+     ボスの撃破は直ちに会話の状態(onBossDefeated → 後日談 → 結果画面)へ入るので、遊べる間だけだと
+     撃破の瞬間の「ボス」のまま止まり、ボス曲が鳴り続けた(MUSIC-AUDIO-REBUILD-001-B) */
+  function updateMusicCue(dt, target = combatMusicTarget()){
+    let boss = null, bossD = BOSS_RANGE, bossAlive = false;
+    enemies.forEach(en=>{
+      if(!en.isBoss || en.dead) return;
+      bossAlive = true;   // 眠っている・遠いボスも「まだ倒していない」(演出の間に静けさを数えない)
+      if(en.dormant) return;
+      const d = state.pos.distanceTo(en.group.position);
+      if(d < bossD){ bossD = d; boss = en; }
+    });
+    musicState = nextMusicState(musicState, {
+      worldKey: currentWorldKey, dt, target, boss: boss ? {phase: boss.phase || 1} : null, bossAlive,
+      inEvent: !!state.dialogueActive || !!cutscene,   // 会話と演出(場面カメラを含む)
+    });
+    setMusicCue(musicState.cue, musicState.variant);
+  }
+  let musicState = initialMusicState();
 
   /* A burst of shards at the point of contact, plus a one-frame light.
      Everything here is pooled. Building a BoxGeometry per shard meant every

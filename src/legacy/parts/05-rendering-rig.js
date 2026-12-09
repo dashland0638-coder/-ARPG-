@@ -4419,9 +4419,20 @@
               dash:'bowVolley', retreat:'bowVolley', spin:'bowVolley', ult:'bowVolley',
               basic3:'bowVolley', basic4:'knifeThrow', uppercut:'slashLight' }       // 3段目=spin, フィニッシュ=skill2 のSEを流用
   };
-  function moveSfx(name){
+  /* 鳴らす SE の名前。武器別の表(core/weapon-sfx.js。大剣の 3 段)が先で、表に無い組み合わせは
+     従来の職業 × クリップ(MOVE_SFX)、それも無ければ 'swing'(MUSIC-AUDIO-REBUILD-001) */
+  // 武器別の SE の表を引く鍵。影の旅人は武器を持たない(DEC-034。classDef.key は技の借り先の職)ので null = 従来の割り当て
+  function heldWeaponKey(){
+    if(!state.classDef || rigKeyOf(state.classDef) === 'wanderer') return null;
+    return weaponDefFor(state.classDef.key, state.usingAltWeapon).key;
+  }
+  function classMoveSfx(name){
     const t = MOVE_SFX[rigKeyOf(state.classDef)];
-    sfx((t && t[name]) || 'swing');
+    return (t && t[name]) || 'swing';
+  }
+  function moveSfxCue(name){ return weaponSwingCue(heldWeaponKey(), name) || classMoveSfx(name); }
+  function moveSfx(name){
+    weaponSwing(heldWeaponKey(), name, classMoveSfx(name));   // audio.js。表に無ければ第 3 引数(従来の割り当て)
   }
 
   // 上位ジョブ(#9)の攻撃モーション差別化(資料23番: 戦騎士=重量感/
@@ -4539,7 +4550,10 @@
        swingSfxDelay() が 0 を返す職・クリップ(=遅延を持たない大多数)は
        今まで通りその場で鳴らす。1フレームも変わらない。 */
     const sfxClip = sfxName || state.moveClip;
-    const sfxDelay = swingSfxDelay({job: state.job, clip: state.moveClip, swingDur: state.swingDur});
+    /* 音の芯を判定の瞬間に合わせる: 前置き(振り抜きの加速)を持つ SE は、その分だけ早く鳴らし始める
+       (core/weapon-sfx.js の SWING_SFX_LEAD。大剣のフィニッシュ gsSwing3 は 0.07 秒) */
+    const sfxDelay = scheduledSwingSfxDelay(
+      swingSfxDelay({job: state.job, clip: state.moveClip, swingDur: state.swingDur}), moveSfxCue(sfxClip));
     if(sfxDelay > 0){
       state.pendingMoveSfx = {t: sfxDelay, clip: sfxClip};
     } else {

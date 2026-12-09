@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f3fb">
+<title>BGM Composer Studio</title>
+<!-- MUSIC-AUDIO-REBUILD-001: BGM Composer Studio(試作曲で場面ごとの音楽の方向性を共有する制作環境)。
+     旧アプリ(../ARPG_Music_AI_Composer_v5_*.html)は酒場 BGM の書き出し元として残し、変更しない。
+     音源は旧アプリと同じ ../sample-engine.js と ../samples/(CC0) を使う -->
+<style>
+  :root{
+    --bg:#f6f3fb; --card:#ffffff; --ink:#35334a; --sub:#8a86a3; --line:#ece8f5;
+    --melody:#f39aae; --melody-soft:#fde3e9; --accomp:#a9a2ec; --accomp-soft:#e9e6fc;
+    --amb:#8fd3b8; --amb-soft:#dcf3ea; --accent:#7f77dd; --warn:#f2b866;
+    --radius:18px; --shadow:0 4px 18px rgba(80,70,140,.08);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",system-ui,sans-serif}
+  body{padding:env(safe-area-inset-top) 0 calc(96px + env(safe-area-inset-bottom))}
+  header{padding:18px 18px 6px}
+  h1{font-size:24px;margin:0;font-weight:700;letter-spacing:.01em}
+  .lead{color:var(--sub);font-size:13px;margin:2px 0 0}
+  .wrap{max-width:980px;margin:0 auto;padding:0 12px}
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 14px 12px;margin:12px 0}
+  .card h2{font-size:13px;margin:0 0 10px;color:var(--sub);font-weight:600;letter-spacing:.04em}
+  .seg{display:flex;gap:6px;background:#efeaf8;border-radius:14px;padding:4px}
+  .seg button{flex:1;border:0;background:transparent;border-radius:11px;padding:9px 6px;font:inherit;color:var(--ink);cursor:pointer}
+  .seg button.on{background:#fff;box-shadow:0 1px 6px rgba(80,70,140,.15);font-weight:600}
+  .seg button small{display:block;font-size:11px;color:var(--sub);font-weight:400}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .pill{display:inline-flex;align-items:center;gap:6px;background:#f3f0fa;border-radius:999px;padding:4px 10px;font-size:12px;color:var(--sub)}
+  .info{margin-top:10px;font-size:13px;color:var(--sub)}
+  .info b{color:var(--ink);font-weight:600}
+  .legend{display:flex;gap:12px;font-size:12px;color:var(--sub);margin:0 0 8px}
+  .legend i{display:inline-block;width:18px;height:8px;border-radius:4px;margin-right:4px;vertical-align:middle}
+  #timelineBox{position:relative;overflow-x:auto;border-radius:12px;background:#fbfaff;border:1px solid var(--line)}
+  #timeline{display:block;touch-action:pan-x}
+  .mixer-layer{display:grid;grid-template-columns:72px 1fr 52px 64px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+  .mixer-layer:last-of-type{border-bottom:0}
+  .lname{font-weight:600;display:flex;align-items:center;gap:6px}
+  .lname i{width:10px;height:10px;border-radius:50%;display:inline-block}
+  input[type=range]{width:100%;accent-color:var(--accent);height:28px}
+  .meter{height:8px;background:#f1eef8;border-radius:4px;overflow:hidden}
+  .meter span{display:block;height:100%;width:0;border-radius:4px;transition:width .08s}
+  .val{font-variant-numeric:tabular-nums;font-size:12px;color:var(--sub);text-align:right}
+  .limited{color:var(--warn);font-size:11px}
+  details.tracks{margin-top:6px}
+  details.tracks summary{cursor:pointer;color:var(--sub);font-size:13px;padding:6px 0}
+  .trk{display:grid;grid-template-columns:14px 1fr 1.2fr 36px 36px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line)}
+  .trk .nm{font-size:13px}
+  .trk .nm small{display:block;color:var(--sub);font-size:11px}
+  .tbtn{border:0;border-radius:9px;background:#f1eef8;font:600 12px/1 inherit;padding:8px 0;cursor:pointer;color:var(--sub)}
+  .tbtn.on.m{background:#ffe1d6;color:#c46a4d}
+  .tbtn.on.s{background:#fff1c9;color:#a77d12}
+  .dot{width:12px;height:12px;border-radius:50%}
+  .switch{display:inline-flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;user-select:none}
+  .switch input{appearance:none;width:42px;height:26px;border-radius:13px;background:#e3def0;position:relative;transition:.2s;margin:0}
+  .switch input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:.2s}
+  .switch input:checked{background:var(--amb)}
+  .switch input:checked::after{left:19px}
+  .editor{display:none}
+  .editor.on{display:block}
+  .editor .sel{font-size:14px;margin-bottom:8px}
+  .editor .sel b{font-size:18px}
+  .btns{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .btns button,.act{border:0;border-radius:12px;background:#f1eef8;padding:10px 4px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer}
+  .btns button.danger{background:#ffe4e6;color:#b4485c}
+  .btns button.primary,.act.primary{background:var(--accent);color:#fff}
+  .note{font-size:12px;color:var(--sub);margin:8px 0 0}
+  .status{font-size:12px;color:var(--sub)}
+  .transport{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));z-index:10}
+  .transport .in{max-width:980px;margin:0 auto;display:flex;align-items:center;gap:12px}
+  .tp{width:46px;height:46px;border-radius:50%;border:0;background:#f1eef8;font-size:18px;color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .tp.main{width:58px;height:58px;background:var(--accent);color:#fff;font-size:22px;box-shadow:0 4px 14px rgba(127,119,221,.4)}
+  .pos{flex:1;min-width:0}
+  .pos .t{font-variant-numeric:tabular-nums;font-size:14px;font-weight:600}
+  .pos .b{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bar{height:4px;background:#ece8f5;border-radius:2px;margin-top:6px;overflow:hidden}
+  .bar span{display:block;height:100%;width:0;background:var(--accent)}
+  @media (max-width:560px){ .mixer-layer{grid-template-columns:60px 1fr 40px} .mixer-layer .meter{grid-column:1/-1} }
+</style>
+</head>
+<body>
+<header class="wrap">
+  <h1>BGM Composer Studio</h1>
+  <p class="lead">控えめな中世ファンタジー ― 試作曲で場面ごとの音楽の方向性を確かめる</p>
+</header>
+<main class="wrap">
+  <section class="card">
+    <div class="seg" id="songSeg" role="tablist" aria-label="試作曲"></div>
+    <div class="info" id="songInfo"></div>
+    <div class="row" style="margin-top:10px">
+      <div class="seg" id="srcSeg" style="flex:1;min-width:220px" aria-label="音源">
+        <button data-src="synth">合成音<small>既定</small></button>
+        <button data-src="sample">サンプル<small>CC0 収録音</small></button>
+      </div>
+      <div class="seg" id="phaseSeg" style="flex:1;min-width:200px;display:none" aria-label="ボスのフェーズ">
+        <button data-phase="1">フェーズ 1</button>
+        <button data-phase="2">フェーズ 2</button>
+      </div>
+    </div>
+    <div class="status" id="srcStatus" style="margin-top:6px"></div>
+  </section>
+
+  <section class="card">
+    <h2>タイムライン(曲の全体)</h2>
+    <div class="legend"><span><i style="background:var(--melody)"></i>旋律</span><span><i style="background:var(--accomp)"></i>伴奏</span><span><i style="background:var(--amb)"></i>環境音</span></div>
+    <div id="timelineBox"><canvas id="timeline" aria-label="タイムライン。タップで再生位置、音をタップで選択"></canvas></div>
+    <p class="note">空いた所をタップすると再生位置が移ります。音をタップすると選んで編集できます。</p>
+  </section>
+
+  <section class="card editor" id="editor">
+    <h2>選んだ音</h2>
+    <div class="sel" id="selInfo"></div>
+    <div class="btns">
+      <button data-ed="up">半音 ↑</button><button data-ed="down">半音 ↓</button>
+      <button data-ed="oup">8度 ↑</button><button data-ed="odown">8度 ↓</button>
+      <button data-ed="left">← 半拍</button><button data-ed="right">半拍 →</button>
+      <button data-ed="short">短く</button><button data-ed="long">長く</button>
+      <button data-ed="soft">弱く</button><button data-ed="loud">強く</button>
+      <button data-ed="dup">後ろに複製</button><button data-ed="del" class="danger">削除</button>
+    </div>
+    <div class="row" style="margin-top:8px"><button class="act primary" data-ed="play" style="flex:1">♪ この音を試聴</button><button class="act" data-ed="close">閉じる</button></div>
+  </section>
+
+  <section class="card">
+    <h2>音量(層ごと・楽器ごと)</h2>
+    <div id="layers"></div>
+    <label class="switch" style="margin-top:6px"><input type="checkbox" id="guard" checked> バランスガード(環境音は旋律より −6 dB 以下・伴奏は旋律以下)</label>
+    <details class="tracks" open><summary>楽器ごと</summary><div id="tracks"></div></details>
+  </section>
+
+  <section class="card">
+    <h2>データ</h2>
+    <div class="row">
+      <button class="act" id="exportBtn">曲データを書き出す(JSON)</button>
+      <label class="act" style="display:inline-block">読み込む<input type="file" id="importFile" accept="application/json" hidden></label>
+      <button class="act" id="resetBtn">試作曲に戻す</button>
+    </div>
+    <p class="note" id="songMood"></p>
+  </section>
+</main>
+
+<nav class="transport" aria-label="再生">
+  <div class="in">
+    <button class="tp" id="toStart" aria-label="先頭へ">⏮</button>
+    <button class="tp main" id="playBtn" aria-label="再生">▶</button>
+    <button class="tp" id="stopBtn" aria-label="停止">■</button>
+    <div class="pos"><div class="t" id="posTime">0:00 / 0:00</div><div class="b" id="posBar">1 小節</div><div class="bar"><span id="posBarFill"></span></div></div>
+    <button class="tp" id="loopBtn" aria-label="ループ" title="ループ">🔁</button>
+  </div>
+</nav>
+
+<script src="../samples/manifest.js"></script>
+<script src="../sample-engine.js"></script>
+<script src="studio-core.js"></script>
+<script src="songs.js"></script>
+<script src="studio-player.js"></script>
+<script src="studio-app.js"></script>
+</body>
+</html>

@@ -1531,6 +1531,9 @@
       updateShake(dt);
       updateSparks(dt);
       updateCombatVfx(dt);   // 戦闘エフェクト(EFFECT-REBUILD-001)。ゲーム時間で進む
+      /* 戦闘・ボスの曲の終わりも演出の間に進める。ボス撃破の後の演出(宵待ちの村の後日談・幽霊船の解放・
+         洋館の再会)はこの分岐を通るので、ここで呼ばないとボス曲が鳴り続ける(MUSIC-AUDIO-REBUILD-001-B) */
+      updateMusicCue(dt);
       /* 斬撃の弧と魔法陣のフェードも進める。どちらも opacity を下げて
          消えたらメッシュを外すだけで、判定にもゲーム状態にも触らない ――
          ここを止めていると、演出へ入る直前の一撃が「消える途中の形」で
@@ -1547,6 +1550,7 @@
       clearMovementInput(false); wasPlayable = false;   // never leave the stick held
       updateBodyWhileScripted(dt);   // 会話中も呼吸を止めない(CH1-EXP X-4)
       updateCombatVfx(dt);   // 撃破の散り際など、会話の直前に出た戦闘エフェクトを消える途中で固めない(EFFECT-REBUILD-001)
+      updateMusicCue(dt);   // 戦闘・ボスの曲の終わりも会話・演出の間に進める(ボス撃破の後日談でボス曲が鳴り続けない。MUSIC-AUDIO-REBUILD-001-B)
       /* 島の遠景の人影(showIslandStranger)は、島の地の文を読んでいる間に
          歩いていく。加入前の人物を動かすだけで、他のワールドでは何もしない */
       updatePreJoinFigures(dt);
@@ -2589,7 +2593,10 @@
     const tick = ()=>{
       const i = bgmDebugInfo(), d = lifeDiag;
       l1.textContent = `BGM ${i.total} ${i.key || '-'}${i.variant ? '/' + i.variant : ''} ${i.ctx}`
-        + (i.procedural ? ' proc' : '') + (i.el ? ' el' : '');
+        + (i.procedural ? ' proc' : '') + (i.el ? ' el' : '')
+        // 戦闘・ボスの曲と、探索へ戻るまでの静けさの秒数(MUSIC-AUDIO-REBUILD-001-B)
+        + (i.cue && i.cue !== 'explore' ? ` cue:${i.cue}${i.cueVariant ? '/' + i.cueVariant : ''}` : '')
+        + (musicState.cue !== 'explore' && musicState.calm > 0 ? ` calm:${musicState.calm.toFixed(1)}` : '');
       l2.textContent = `${kind} ${document.visibilityState} ctx#${i.ctxCreated} play${i.playCalls} stop${i.stopCalls}`
         + ` hid${d.hidden} vis${d.visible} ph${d.pagehide} ps${d.pageshow} rs${d.renderStop}`
         + ` 他${audioChannel ? d.others : '?'} claim${d.claimsIn} ${i.last}`;

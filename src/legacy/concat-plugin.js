@@ -34,7 +34,8 @@ import {
   makeStoneTileTexture, makeGrassTexture, applySurfaceDetail, makeNoiseTexture, makeTileTexture,
   getMaxAnisotropy, makeLeatherTexture, makeMetalTexture, makeClothTexture, makeFurTexture, applyBump,
 } from '../textures/textures.js';
-import { suspendAudio, bgmDebugInfo, initAudio, resumeAudio, setSfxVolume, sfx, ambient, setBgmVolume, setBgmIntensity, playBgm, setBgmVariant, stopBgm } from '../audio/audio.js';
+import { suspendAudio, bgmDebugInfo, initAudio, resumeAudio, setSfxVolume, sfx, ambient, setBgmVolume, setBgmIntensity, playBgm, setBgmVariant, stopBgm, weaponSwing, setMusicCue, preloadMusicCue, releaseMusicCues } from '../audio/audio.js';
+import { initialMusicState, nextMusicState, NO_COMBAT_MUSIC, BOSS_RANGE } from '../core/music-state.js';
 // 酒場 BGM の加入段階(MUSIC-BGM-TAVERN-002)
 import { tavernBgmStage, TAVERN_BGM_STAGES } from '../core/tavern-bgm.js';
 import { groupsFromGraph, allCombos, comboKey, comboKeyFromPath, comboProgress, suggestUnseenCombo } from '../core/route-combos.js';
@@ -60,6 +61,7 @@ import { telegraphLead, isTelegraphing, predictLeadPosition, canTurnAssist, assi
 import { meleeHitTest, surfaceDistance } from '../core/melee-hit.js';
 import { canEnemyStep, isStompableState, ENEMY_STEP_STAGGER, ENEMY_STEP_BOUNCE_VY } from '../core/enemy-step.js';
 import { clipFracAt, impactFrac, swingSfxDelay } from '../core/swing-timing.js';
+import { weaponSwingCue, scheduledSwingSfxDelay } from '../core/weapon-sfx.js';
 import { pickSoftLockTarget, holdsSoftLock, SOFT_LOCK_TURN_RATE } from '../core/soft-lock.js';
 import { archerDistanceBonusMul } from '../core/archer-distance.js';
 import { MAGE_IMPACT_AOE_RADIUS, mageImpactAoeDamage } from '../core/mage-impact-aoe.js';

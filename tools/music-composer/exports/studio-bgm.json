@@ -1,0 +1,319 @@
+{
+  "source": {
+    "engine": "tools/music-composer/studio/studio-player.js",
+    "mode": "sample",
+    "renderer": "Chromium 158.0.8127.88 OfflineAudioContext",
+    "encoder": "ffmpeg libmp3lame 128k CBR",
+    "studioSha256": {
+      "studio/studio-core.js": "9b632454647bf9bcc3727b8ef68277a3c110326cdb88212e595af80d1a82d78c",
+      "studio/songs.js": "3528323e0e5078235fd34d0eefd61675cd3433ff0956d3e7fd89c3c38c6ebae5",
+      "studio/studio-player.js": "60990688d77398d76ccd9518ce90f47f3420aa351c120e5dd9dd4f3477c77b22"
+    }
+  },
+  "songs": [
+    {
+      "id": "explore",
+      "title": "黄昏の小径",
+      "bpm": 64,
+      "bars": 16,
+      "game": {
+        "name": "explore-dusk",
+        "worlds": [
+          "duskvillage"
+        ]
+      },
+      "loop": {
+        "start": 1,
+        "end": 61,
+        "period": 60,
+        "periodSamples": 2646000,
+        "rate": 44100
+      },
+      "gainDb": 15.47,
+      "targetLufs": -24,
+      "gameGain": 0.309,
+      "files": [
+        {
+          "phase": 1,
+          "file": "explore-dusk.mp3",
+          "bytes": 993090,
+          "sha256": "95390aa3c388485b3c2f625fc9e417c204fdf001a03ee81994fe63dee74da099",
+          "duration": 62,
+          "lufs": -13.8,
+          "check": {
+            "peak": 0.8912509083747864,
+            "rms": 0.1506122915911819,
+            "periodicityMaxDiff": 0,
+            "seamStep": 0,
+            "windowMedianDb": -17.09,
+            "dropouts": 0,
+            "tailEnd": 0,
+            "sample": 81,
+            "synth": 0
+          }
+        }
+      ],
+      "stems": {
+        "layers": {
+          "melody": {
+            "rmsDb": -37.67,
+            "inMelodyDb": -36.6
+          },
+          "accomp": {
+            "rmsDb": -42,
+            "inMelodyDb": -41.98
+          },
+          "ambience": {
+            "rmsDb": -46.42,
+            "inMelodyDb": -46.46
+          }
+        },
+        "tracks": {
+          "flute": {
+            "instrument": "Flute",
+            "role": "melody",
+            "activeRmsDb": -36.72
+          },
+          "lute": {
+            "instrument": "Guitar",
+            "role": "melody",
+            "activeRmsDb": -39.24
+          },
+          "harp": {
+            "instrument": "Harp",
+            "role": "accomp",
+            "activeRmsDb": -42.59
+          },
+          "cello": {
+            "instrument": "Cello",
+            "role": "accomp",
+            "activeRmsDb": -41.51
+          },
+          "viola": {
+            "instrument": "Viola",
+            "role": "accomp",
+            "activeRmsDb": -51.25
+          },
+          "bell": {
+            "instrument": "Bell",
+            "role": "accomp",
+            "activeRmsDb": -47.75
+          }
+        },
+        "melodyOverAccompDb": 5.38,
+        "melodyOverAmbienceDb": 9.86
+      }
+    },
+    {
+      "id": "battle",
+      "title": "剣戟の律動",
+      "bpm": 128,
+      "bars": 16,
+      "game": {
+        "name": "battle",
+        "cue": "battle"
+      },
+      "loop": {
+        "start": 1,
+        "end": 31,
+        "period": 30,
+        "periodSamples": 1323000,
+        "rate": 44100
+      },
+      "gainDb": 14.01,
+      "targetLufs": -20,
+      "gameGain": 0.484,
+      "files": [
+        {
+          "phase": 1,
+          "file": "battle.mp3",
+          "bytes": 512854,
+          "sha256": "1af7327672f6a7f52fb6082abe1a61690fb4c5f2b6214234e6cb44bf878a94b8",
+          "duration": 32,
+          "lufs": -13.7,
+          "check": {
+            "peak": 0.8912509083747864,
+            "rms": 0.15404590306276844,
+            "periodicityMaxDiff": 0,
+            "seamStep": 0,
+            "windowMedianDb": -16.08,
+            "dropouts": 0,
+            "tailEnd": 0,
+            "sample": 301,
+            "synth": 0
+          }
+        }
+      ],
+      "stems": {
+        "layers": {
+          "melody": {
+            "rmsDb": -35.87,
+            "inMelodyDb": -35.67
+          },
+          "accomp": {
+            "rmsDb": -39.44,
+            "inMelodyDb": -39.4
+          },
+          "ambience": {
+            "rmsDb": -180,
+            "inMelodyDb": -180
+          }
+        },
+        "tracks": {
+          "viola": {
+            "instrument": "Viola",
+            "role": "melody",
+            "activeRmsDb": -35.87
+          },
+          "cello": {
+            "instrument": "Cello",
+            "role": "accomp",
+            "activeRmsDb": -40.81
+          },
+          "bass": {
+            "instrument": "Bass",
+            "role": "accomp",
+            "activeRmsDb": -40.45
+          },
+          "viola2": {
+            "instrument": "Viola",
+            "role": "accomp",
+            "activeRmsDb": -47.88
+          },
+          "drums": {
+            "instrument": "Drums",
+            "role": "accomp",
+            "activeRmsDb": -44.96
+          }
+        },
+        "melodyOverAccompDb": 3.73,
+        "melodyOverAmbienceDb": 144.33
+      }
+    },
+    {
+      "id": "boss",
+      "title": "黒鐘の主",
+      "bpm": 120,
+      "bars": 24,
+      "game": {
+        "name": "boss",
+        "cue": "boss"
+      },
+      "loop": {
+        "start": 1,
+        "end": 49,
+        "period": 48,
+        "periodSamples": 2116800,
+        "rate": 44100
+      },
+      "gainDb": 13.13,
+      "targetLufs": -19,
+      "gameGain": 0.525,
+      "files": [
+        {
+          "phase": 1,
+          "file": "boss-p1.mp3",
+          "bytes": 801246,
+          "sha256": "e205e0c693562ca51048ea7ff79a7d142dc818e1270e583212604b9eda2d9984",
+          "duration": 50,
+          "lufs": -13.9,
+          "check": {
+            "peak": 0.7986677289009094,
+            "rms": 0.14729899560645543,
+            "periodicityMaxDiff": 0,
+            "seamStep": 0,
+            "windowMedianDb": -16.5,
+            "dropouts": 0,
+            "tailEnd": 0,
+            "sample": 460,
+            "synth": 0
+          }
+        },
+        {
+          "phase": 2,
+          "file": "boss-p2.mp3",
+          "bytes": 801246,
+          "sha256": "1ae477834882e387c4b31abf6edd3d47e41085818d1715c527368a846f0706e1",
+          "duration": 50,
+          "lufs": -13.4,
+          "check": {
+            "peak": 0.8912509083747864,
+            "rms": 0.1568294218181343,
+            "periodicityMaxDiff": 0,
+            "seamStep": 0,
+            "windowMedianDb": -16.04,
+            "dropouts": 0,
+            "tailEnd": 0,
+            "sample": 528,
+            "synth": 0
+          }
+        }
+      ],
+      "stems": {
+        "layers": {
+          "melody": {
+            "rmsDb": -35.17,
+            "inMelodyDb": -34.62
+          },
+          "accomp": {
+            "rmsDb": -37.86,
+            "inMelodyDb": -37.81
+          },
+          "ambience": {
+            "rmsDb": -49.91,
+            "inMelodyDb": -50.43
+          }
+        },
+        "tracks": {
+          "viola": {
+            "instrument": "Viola",
+            "role": "melody",
+            "activeRmsDb": -35.69
+          },
+          "flute": {
+            "instrument": "Flute",
+            "role": "melody",
+            "activeRmsDb": -38.28
+          },
+          "cello": {
+            "instrument": "Cello",
+            "role": "accomp",
+            "activeRmsDb": -39.07
+          },
+          "bass": {
+            "instrument": "Bass",
+            "role": "accomp",
+            "activeRmsDb": -40.07
+          },
+          "pad": {
+            "instrument": "Viola",
+            "role": "accomp",
+            "activeRmsDb": -47.54
+          },
+          "bell": {
+            "instrument": "Bell",
+            "role": "accomp",
+            "activeRmsDb": -42.25
+          },
+          "bell2": {
+            "instrument": "Bell",
+            "role": "accomp",
+            "activeRmsDb": -45.06
+          },
+          "drums": {
+            "instrument": "Drums",
+            "role": "accomp",
+            "activeRmsDb": -42.51
+          },
+          "drums2": {
+            "instrument": "Drums",
+            "role": "accomp",
+            "activeRmsDb": -53.44
+          }
+        },
+        "melodyOverAccompDb": 3.19,
+        "melodyOverAmbienceDb": 15.81
+      }
+    }
+  ]
+}
