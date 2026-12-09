@@ -2968,11 +2968,14 @@
 
 
 
+  /* camSwing: 背面カメラが壁を避けて横へ回り込む角(描くときだけ。移動の向き camYaw は変えない。
+     CAMERA-VISUAL-REBUILD-001、core/explore-camera.js chooseSwing) */
   function getCamOffset(){
+    const yaw = state.camYaw + camSwing;
     return new THREE.Vector3(
-      Math.sin(state.camYaw) * state.camDist,
+      Math.sin(yaw) * state.camDist,
       state.camHeight,
-      Math.cos(state.camYaw) * state.camDist
+      Math.cos(yaw) * state.camDist
     );
   }
 
@@ -3014,6 +3017,31 @@
   let camFollowOn = true;       // 14-hud-boot.js の設定「探索カメラ」(背後 / 見下ろし)
   let camModeWorld = null;      // 最後にモードの重みを合わせた世界(入場の検出)
   const _camRig = {dist: 0, height: 0, lookY: 0};
+  /* CAMERA-VISUAL-REBUILD-001(core/explore-camera.js):
+       camSwing / camSwingTarget  壁を避ける横の回り込み(rad。描くときだけ)
+       camCramp                  狭い・背後が無い状態の判定(ヒステリシス)。続けば見下ろしへ
+       camSeeAmount              洋館の屋内で、カメラとキャラの間の壁を透かす強さ(render/see-through.js) */
+  let camSwing = 0, camSwingTarget = 0, camSeeAmount = 0, camSeeNear = 0;
+  const camSwingAt = {x: 0, z: 0};
+  const camCramp = {cramped: false, t: 0};
+  const _camPick = {swing: 0, fraction: 1};
+  /* 透かせる場所 = 洋館の部屋の中(壁・天井の材質に透過を付けてある所)。天井の高さを返す(外なら null) */
+  function cameraIndoorCeiling(){
+    if(currentWorldKey !== 'mansion') return null;
+    return manorCeilingAt(MANSION_ROOMS, state.pos.x, state.pos.z);
+  }
+  /* 狭さの判定(毎フレーム)。追従の世界でだけ数える。透かせる場所では背後の壁は透かすので、左右の幅だけで決める */
+  /* 背後の線(長さ D)の届く割合。accept で数える箱を選ぶ */
+  function camRay(px, pz, yaw, D, y, accept){
+    return cameraRayFraction(px, pz, px + Math.sin(yaw) * D, pz + Math.cos(yaw) * D, walls, undefined, y, accept);
+  }
+  function updateCameraCramp(dt){
+    if(!cameraWantsFollow() || typeof walls === 'undefined'){ camCramp.cramped = false; camCramp.t = 0; return; }
+    const px = state.pos.x, pz = state.pos.z, y = state.pos.y;
+    const see = cameraIndoorCeiling() !== null;
+    const clear = see ? 1 : chooseSwing(px, pz, state.camYaw, FOLLOW_CAMERA.dist, walls, y, camSwingTarget, _camPick).fraction;
+    stepCrampState(camCramp, clear, lateralClearance(px, pz, state.camYaw, walls, y), dt);
+  }
   function cameraWantsFollow(){
     return worldCameraMode(currentWorldKey, {followEnabled: camFollowOn}) === 'follow';   // 訓練場・闘技場は一覧に無いので従来の見下ろし
   }
@@ -3024,14 +3052,18 @@
     /* ボスのロックオン中(LOCK_ON_RANGE 40m)は追従へ落とさない。戦闘の構え(combatStanceT)は近づくか攻撃した時しか
        延びないので、距離を取って様子を見る魔法使い・弓師ではボス戦の途中で低い追従へ落ちてしまう(Review R1)。
        探索の側を従来の見下ろしにしておけば、構えが切れても高い画のまま */
+    if(camModeWorld !== currentWorldKey){ camCramp.cramped = false; camCramp.t = 0; camSwing = camSwingTarget = 0; }
+    else updateCameraCramp(dt);
     const wantF = cameraWantsFollow() && !findLockOnBoss(), wantO = wantF && cameraWantsOverview();
+    /* 狭い所(camCramp)では背面の追従をやめ、従来の見下ろしへ(依頼の「B. 俯瞰カメラ」)。特殊俯瞰の区画はそのまま俯瞰 */
+    const wantFollowRig = wantF && (!camCramp.cramped || wantO);
     if(camModeWorld !== currentWorldKey){
       camModeWorld = currentWorldKey;
-      camFollowW = wantF ? 1 : 0; camOverviewW = wantO ? 1 : 0; camCollideDist = 0;
+      camFollowW = wantFollowRig ? 1 : 0; camOverviewW = wantO ? 1 : 0; camCollideDist = 0;
       updateCameraFar();
       return;
     }
-    camFollowW = stepWeight(camFollowW, wantF, dt);
+    camFollowW = stepWeight(camFollowW, wantFollowRig, dt);
     camOverviewW = stepWeight(camOverviewW, wantO, dt);
     updateCameraFar();
   }
@@ -3051,13 +3083,37 @@
     const cw = fw * (1 - ow) * (1 - combatCamBlend);
     if(cw > 0.01 && typeof walls !== 'undefined'){
       const px = state.pos.x, pz = state.pos.z;
-      const f = cameraRayFraction(px, pz, px + Math.sin(state.camYaw) * prof.dist, pz + Math.cos(state.camYaw) * prof.dist, walls, undefined, state.pos.y);
-      const allowed = collidedDistance(prof.dist, f);
+      /* 1. 横へ回り込む(開けている側の角度)。2. 透かせる屋内では SEE_MIN_DIST より寄らない(間の壁は透かす)。
+         3. 透かせない所は従来どおり詰めて上げる */
+      /* 同じ世界の中のテレポート(階段・場面の移動)では回り込みを持ち越さない(Review R1 Minor-2) */
+      if(Math.abs(px - camSwingAt.x) + Math.abs(pz - camSwingAt.z) > 3){ camSwing = camSwingTarget = 0; }
+      camSwingAt.x = px; camSwingAt.z = pz;
+      const y = state.pos.y, D = prof.dist;
+      const see = cameraIndoorCeiling() !== null;
+      // 透かせる屋内では、透かせない箱(家具・柱)だけで回り込みを選ぶ(透かせる壁はどの角度でも当たるので比べない)
+      chooseSwing(px, pz, state.camYaw, D, walls, y, camSwingTarget, _camPick, see ? isSolidWall : undefined);
+      camSwingTarget = _camPick.swing;
+      /* 距離は目標の角度と今の角度(回っている途中)の両方で測り、短い方を使う(Review R1 Minor-1) */
+      const yawGoal = state.camYaw + camSwingTarget, yawNow = state.camYaw + camSwing;
+      let allowed, solidCap = D;
+      if(see){
+        /* 透かせるのは洋館の壁と扉(see)だけ。書棚・柱・家具の前では従来どおり寄って上げる(Review R1 Major-1) */
+        const fSee = Math.min(camRay(px, pz, yawGoal, D, y, isSeeWall), camRay(px, pz, yawNow, D, y, isSeeWall));
+        const fSolid = Math.min(camRay(px, pz, yawGoal, D, y, isSolidWall), camRay(px, pz, yawNow, D, y, isSolidWall));
+        solidCap = collidedDistance(D, fSolid);
+        allowed = Math.min(seeThroughDistance(D, fSee), solidCap);
+      } else {
+        allowed = collidedDistance(D, Math.min(_camPick.fraction, camRay(px, pz, yawNow, D, y)));
+      }
       camCollideDist = dt > 0 ? stepCollideDistance(camCollideDist, allowed, dt) : allowed;
-      const d = Math.min(prof.dist, camCollideDist);
-      dist = prof.dist + (d - prof.dist) * cw;
-      rise = collideRise(d, prof.dist) * cw;
-    } else camCollideDist = prof.dist;
+      let d = Math.min(D, camCollideDist);
+      // 壁の箱の中にカメラを置かない(透かせる屋内で壁の向こうへ下がる時。抜けるか手前へ戻す。透かせない箱の向こうへは抜けない)
+      if(see) d = clearOfWalls(px, pz, yawNow, d, walls, y, undefined, solidCap);
+      dist = D + (d - D) * cw;
+      /* 透かせない箱で詰めた時は従来どおり上げる(頭越しに見る)。透かせる壁だけなら少しだけ */
+      rise = collideRise(d, D, see && solidCap >= D - 1e-6 ? SEE_RISE : undefined) * cw;
+    } else { camCollideDist = prof.dist; camSwingTarget = 0; }
+    camSwing = dt > 0 ? stepSwing(camSwing, camSwingTarget * cw, dt) : camSwingTarget * cw;
     state.camDist = dist;
     state.camHeight = prof.height + rise;
     camLookY = prof.lookY;
@@ -3068,7 +3124,34 @@
     let g = null;
     if(groundSlabs.length) g = groundYAt(p.x, p.z, state.pos.y + 1);
     if(g !== null) p.y = liftAboveGround(p.y, g);
+    /* 洋館の屋内: 背面カメラは天井より下に留める(天井は下からしか見えない片面の板。CAMERA-VISUAL-REBUILD-001)。
+       見下ろし・戦闘・俯瞰へ移る間は留める量を同じ重みで緩める(天井の面を横切る瞬間は板が真横で見えない) */
+    const ceil = cameraIndoorCeiling();
+    if(ceil !== null){
+      const cw = easeWeight(camFollowW) * (1 - easeWeight(camOverviewW)) * (1 - combatCamBlend);
+      const y = clampBelowCeiling(p.y, ceil);
+      p.y += (y - p.y) * cw;
+    }
     return p;
+  }
+  /* 透過の uniform を書く(updateCamera の後。14-hud-boot.js の操作中・演出中の両方の分岐で呼ぶ)。洋館の屋内でだけ強さを上げる。
+     円錐はカメラ → キャラの胸の高さ(camLookY)。キャラの向こうの壁は透かさない */
+  function updateSeeThrough(dt){
+    const ceil = cameraIndoorCeiling();
+    const want = ceil !== null && !(state.dialogueBoss && !state.dialogueBoss.dead);
+    camSeeAmount = dt > 0 ? stepSeeAmount(camSeeAmount, want, dt) : (want ? 1 : 0);
+    const fy = state.pos.y + Math.max(1.0, camLookY);
+    /* 壁の手前を全部抜くのは、カメラが天井より下(壁の高さの中)にいる時だけ。見下ろし・戦闘のカメラは壁の上から
+       見ているので、間の壁は円錐の分だけ透かす(画面の下の壁の列を消さない) */
+    const near = camSeeAmount > 0 && ceil !== null && camera.position.y < ceil && typeof walls !== 'undefined'
+      ? seeNearDistance(state.pos.x, fy, state.pos.z, camera.position.x, camera.position.y, camera.position.z, walls, state.pos.y) : 0;
+    /* 手前を抜く距離も短く追従させる(カメラが壁の面を越える瞬間に、まとめて現れたり消えたりしない。Review R1 Minor-3) */
+    /* 天井より上(見下ろし・戦闘)や屋外では追従させずに 0(壁の上から見る画に断面を残さない) */
+    const below = ceil !== null && camera.position.y < ceil;
+    camSeeNear = !below ? 0 : (dt > 0 ? camSeeNear + (near - camSeeNear) * (1 - Math.exp(-dt / 0.15)) : near);
+    if(near === 0 && camSeeNear < 0.05) camSeeNear = 0;
+    setSeeThrough(manorSeeUniforms, camera.position.x, camera.position.y, camera.position.z,
+      state.pos.x, fy, state.pos.z, camSeeAmount, camSeeNear);
   }
 
   /* 追加距離の相手。ボスは除く ―― ボスには専用のロックオンカメラが
