@@ -24,7 +24,7 @@ const PROBE = `
     inWall(){ const x = camera.position.x, z = camera.position.z;
       return walls.some(w => !w.noCamera && x > w.minX && x < w.maxX && z > w.minZ && z < w.maxZ); },
     arch(){ let ceil = 0; scene.traverse(o => { if(o.userData && o.userData.manorCeiling) ceil++; });
-      const foyerE = walls.filter(w => Math.abs((w.minX + w.maxX) / 2 - 17) < 0.01 && w.minZ >= -66 - 0.01 && w.maxZ <= -48 + 0.01);
+      const foyerE = walls.filter(w => !doors.some(d => d.entry === w) && Math.abs((w.minX + w.maxX) / 2 - 17) < 0.01 && w.minZ >= -66 - 0.01 && w.maxZ <= -48 + 0.01);
       return { ceil, foyerE: foyerE.map(w => +(w.maxX - w.minX).toFixed(3)) }; },
     stance(t){ state.combatStanceT = t; },
     /* 一定時間、毎フレームの camFollowW の向きの変化(増 → 減 → 増)の回数を数える(往復の検出) */
