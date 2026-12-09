@@ -1,6 +1,6 @@
 # MUSIC-AUDIO-REBUILD-001 — BGM Composer 先行整備 + ゲーム内 BGM / SE 刷新
 
-Status: REVIEWING
+Status: DONE（PR #169。CONTENT READY = HUMAN DEVICE CHECK REQUIRED。merge は Human）
 優先度: 通常
 
 ## Approval
@@ -61,6 +61,7 @@ DEC-053 の 1〜11 を参照（Task を越えて効くため DEC に記録）。
 | 2026-12-09 | Review | Round 1 CHANGES_REQUIRED | Reviewer | R-1〜R-4(重要)・R-5〜R-8(nit)。全て修正(db092da) |
 | 2026-12-09 | Review | Round 2 CHANGES_REQUIRED | Reviewer | N-1(重要)・N-2(nit)。修正(dac2cbc) |
 | 2026-12-09 | Review | Round 3 PASS | Reviewer | |
+| 2026-12-09 | Task | REVIEWING → DONE | Agent | PR #169 作成(merge は Human) |
 
 ## Implementation Result
 
@@ -79,4 +80,4 @@ DEC-053 の 1〜11 を参照（Task を越えて効くため DEC に記録）。
 | Auto Fix Count | 2（Review Fix Loop: Round 1・Round 2） |
 | Reviewer Round Count | 3 |
 | Test Retry Count | 2（`bgm-regression.spec.js:200`: 修正の途中・並行実行の負荷で 3 分のタイムアウト、最終コードの単独の再実行で PASS。`music-sample-engine.spec.js:174`。書き出しと並行の負荷でタイミングが 0.013 秒超過、単独の再実行で PASS。本変更は v5 アプリに触れていない） |
-| PR Created | 下記 |
+| PR Created | Yes（#169） |
