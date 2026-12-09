@@ -60,12 +60,13 @@ def head_sdf(design):
         m = mirror(p)
         cr = ellipsoid(p, *D['cranium'])
         cr = smax(cr, np.abs(p[:, 0]) - D['parietal_plane'], 0.035)          # flat side planes of the skull
+        cr = smax(cr, -p[:, 2] - D['occipital_plane'], 0.05)                 # flatter back of the skull
         d = smin(cr, ellipsoid(p, *D['forehead']), 0.05)
         d = smin(d, ellipsoid(p, *D['midface']), 0.06)
         d = smin(d, ellipsoid(m, *D['cheekbone']), 0.035)                     # zygomatic mass
-        d = smin(d, ellipsoid(m, *D['cheek']), 0.05)                          # buccal fill: cheekbone -> jaw
-        d = smin(d, round_cone(m, *D['ramus']), 0.06)                         # jaw: ramus up to the ear
-        d = smin(d, round_cone(m, *D['mandible']), 0.06)                      # jaw body: gonial angle -> chin
+        d = smin(d, ellipsoid(m, *D['cheek']), 0.06)                          # buccal fill: cheekbone -> jaw
+        d = smin(d, round_cone(m, *D['ramus']), 0.035)                         # jaw: ramus up to the ear
+        d = smin(d, round_cone(m, *D['mandible']), 0.035)                      # jaw body: gonial angle -> chin
         d = smin(d, ellipsoid(p, *D['muzzle']), 0.05)
         d = smin(d, ellipsoid(p, *D['chin']), 0.03)
         d = smin(d, round_cone(m, *D['brow']), 0.03)

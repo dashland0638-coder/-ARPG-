@@ -123,16 +123,17 @@ def arc_ring(y, rx, rz, a_from, a_to, n, cz=0.0, p=2.4, rz_back=None, cx=0.0, dy
 # relative to the head centre, x right (mirrored), y up, z forward. Five-head stature: top +0.252,
 # chin bottom -0.252 (head height = headR * 2).
 HEAD_DESIGN = {
-    'cranium':      ((0.0, 0.030, -0.034), (0.194, 0.222, 0.220)),
-    'parietal_plane': 0.184,                                                   # flat skull sides
+    'cranium':      ((0.0, 0.030, -0.012), (0.186, 0.222, 0.204)),
+    'parietal_plane': 0.176,                                                   # flat skull sides
+    'occipital_plane': 0.186,                                                  # back of the skull (z > -0.186)
     'forehead':     ((0.0, 0.060, 0.066), (0.156, 0.140, 0.146)),
-    'midface':      ((0.0, -0.066, 0.050), (0.182, 0.128, 0.158)),
-    'cheekbone':    ((0.120, -0.058, 0.128), (0.060, 0.032, 0.056)),
-    'cheek':        ((0.106, -0.118, 0.092), (0.062, 0.066, 0.074)),
-    'ramus':        ((0.146, -0.056, -0.036), (0.118, -0.150, -0.006), 0.032, 0.034),
-    'mandible':     ((0.118, -0.150, -0.006), (0.030, -0.226, 0.150), 0.034, 0.028),
+    'midface':      ((0.0, -0.064, 0.060), (0.184, 0.126, 0.152)),
+    'cheekbone':    ((0.122, -0.056, 0.134), (0.060, 0.032, 0.056)),
+    'cheek':        ((0.104, -0.128, 0.088), (0.064, 0.066, 0.076)),
+    'ramus':        ((0.140, -0.060, -0.020), (0.114, -0.158, 0.010), 0.030, 0.028),
+    'mandible':     ((0.114, -0.158, 0.010), (0.030, -0.228, 0.160), 0.028, 0.026),
     'muzzle':       ((0.0, -0.150, 0.122), (0.080, 0.056, 0.080)),
-    'chin':         ((0.0, -0.220, 0.162), (0.042, 0.031, 0.034)),
+    'chin':         ((0.0, -0.220, 0.170), (0.042, 0.031, 0.036)),
     'brow':         ((0.0, 0.002, 0.186), (0.132, 0.012, 0.150), 0.016, 0.012),
     'nose_bridge':  ((0.0, -0.012, 0.196), (0.0, -0.108, 0.228), 0.008, 0.011),
     'nose_tip':     ((0.0, -0.112, 0.226), (0.016, 0.013, 0.013)),
@@ -149,7 +150,7 @@ def build_head(k, mats):
     """Head = anatomical-volume sculpt (SDF) + clean quad retopology (sfchar.headsdf)."""
     R = k.B['headR']
     hc = (0.0, k.P['head'][1], -0.045)
-    pts, faces, f = HS.build(HEAD_DESIGN, n=16, warp=0.55)
+    pts, faces, f = HS.build(HEAD_DESIGN, n=16, warp=0.62)   # face density x2.6
     verts = [(hc[0] + x, hc[1] + y, hc[2] + z) for x, y, z in pts]
     head = M.mesh_object('Head', verts, faces, k.col)
     k.add(head, 'skin', W.rigid('head'), 1.8)
@@ -319,7 +320,7 @@ def build_hair(k, mats):
 
 def build_neck(k):
     hc = k.hc
-    rings = [M.hring(y, rx, rx * 0.92, 12, cz=-0.03) for y, rx in ((1.93, 0.080), (2.00, 0.072), (2.08, 0.068), (2.16, 0.066))]
+    rings = [M.hring(y, rx, rx * 0.92, 12, cz=-0.05) for y, rx in ((1.93, 0.080), (2.00, 0.072), (2.08, 0.068), (2.16, 0.066))]
     o = M.loft('Neck', rings, True, True, True, None, None, k.col)   # hidden under the muffler
     k.add(o, 'skin', W.neck(), 1.0)
 
