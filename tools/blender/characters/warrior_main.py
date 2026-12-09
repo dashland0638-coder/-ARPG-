@@ -419,8 +419,8 @@ def build_inner(k):
     k.add(hn, 'inner', W.rigid('waist'), 1.0)
     # cowl: loose dark wrap that sits on the collarbones and climbs the back of the neck
     rc = []
-    for y, rx, rz, cz in ((1.90, 0.180, 0.160, -0.030), (1.945, 0.172, 0.156, -0.034), (1.985, 0.150, 0.138, -0.040),
-                          (2.02, 0.130, 0.122, -0.046), (2.05, 0.118, 0.110, -0.052)):
+    for y, rx, rz, cz in ((1.90, 0.196, 0.176, -0.026), (1.96, 0.190, 0.172, -0.029), (2.03, 0.164, 0.150, -0.036),
+                          (2.09, 0.142, 0.132, -0.044), (2.13, 0.132, 0.122, -0.050)):
         rc.append(M.hring(y, rx, rz, 18, cz=cz))
     cowl = M.loft('Cowl', rc, True, False, False, None, None, k.col)
     M.subsurf(cowl, 1)
@@ -461,13 +461,14 @@ def build_jacket(k):
 
     # long skirt: four panels (front L/R, back L/R) split by side vents below the hips; the back is
     # longest (mid-calf), the front panels are cut shorter and uneven (left longer than right)
-    SK = ((1.30, 0.236, 0.182, 0.178), (1.20, 0.246, 0.188, 0.186), (1.10, 0.256, 0.196, 0.196), (1.00, 0.266, 0.202, 0.204),
-          (0.90, 0.276, 0.208, 0.212), (0.80, 0.286, 0.216, 0.220), (0.70, 0.294, 0.222, 0.228))
+    # oversized: the skirt flares from the hips to a wide hem near the calf (the sheet's A-line overcoat)
+    SK = ((1.30, 0.238, 0.184, 0.180), (1.19, 0.258, 0.196, 0.196), (1.07, 0.282, 0.212, 0.216), (0.95, 0.306, 0.228, 0.236),
+          (0.83, 0.328, 0.242, 0.254), (0.72, 0.346, 0.254, 0.268), (0.62, 0.360, 0.262, 0.280))
     panels = (('FrontL', 90 + 24, 182, 0.08), ('BackL', 186, 268, 0.0), ('BackR', 272, 354, 0.0), ('FrontR', 358, 360 + 90 - 24, 0.14))
     for nm, a0, a1, lift in panels:
         tr = []
         for y, rx, rz, rzb in SK:
-            f = smoothstep(1.24, 0.70, y)
+            f = smoothstep(1.24, 0.62, y)
             g_extra = 26.0 * f if nm.startswith('Front') else 0.0
             aa0 = a0 + (g_extra if nm == 'FrontL' else 0.0)
             aa1 = a1 - (g_extra if nm == 'FrontR' else 0.0)
@@ -479,7 +480,7 @@ def build_jacket(k):
             if nm in ('BackL', 'FrontR'):
                 aa0 += v if nm == 'BackL' else 0.0
                 aa1 -= v if nm == 'FrontR' else 0.0
-            dyf = (lambda a, y=y, lift=lift: lift * (1.10 - y) / 0.40 * max(0.0, math.sin(a)) ** 0.7) if lift else None
+            dyf = (lambda a, y=y, lift=lift: lift * (1.10 - y) / 0.48 * max(0.0, math.sin(a)) ** 0.7) if lift else None
             tr.append(arc_ring(y, rx, rz, aa0, aa1, 12, rz_back=rzb, p=2.3, dy=dyf))
         t = M.loft('Coat' + nm, tr, False, False, False, k.col)
         M.solidify(t, 0.011, 1.0)
@@ -510,11 +511,11 @@ def build_jacket(k):
 
     # shoulder capelet: covers the shoulders and the upper arms, open at the front, ragged hem
     hr = []
-    rows = ((2.06, 0.205, 0.180, 132, 408), (2.00, 0.290, 0.226, 128, 412), (1.94, 0.360, 0.250, 124, 416),
-            (1.86, 0.390, 0.262, 120, 420), (1.78, 0.400, 0.270, 118, 422), (1.71, 0.404, 0.276, 116, 424))
+    rows = ((2.06, 0.210, 0.184, 132, 408), (2.00, 0.300, 0.232, 128, 412), (1.93, 0.376, 0.258, 124, 416),
+            (1.84, 0.414, 0.274, 120, 420), (1.74, 0.430, 0.286, 118, 422), (1.64, 0.438, 0.296, 116, 424))
     for y, rx, rz, a0, a1 in rows:
         ring = arc_ring(y, rx, rz, a0, a1, 25, cz=-0.01, p=2.3)
-        f = smoothstep(1.98, 1.71, y)
+        f = smoothstep(1.98, 1.64, y)
         out = []
         for i, (px, py, pz) in enumerate(ring):
             a = D(lerp(a0, a1, i / 24))
@@ -552,13 +553,13 @@ def build_sleeves(k):
                   # elbow for the bend, widening into a deep cuff over the glove
             (sh[1] + 0.060, 0.034, 0.044, 0.050),
             (sh[1] + 0.046, 0.072, 0.080, 0.030),
-            (sh[1] + 0.012, 0.100, 0.100, 0.010),
-            (sh[1] - 0.080, 0.104, 0.102, 0.0),
-            (sh[1] - 0.220, 0.098, 0.098, 0.0),
-            (el[1] + 0.02, 0.100, 0.100, 0.0),
-            (el[1] - 0.08, 0.104, 0.104, 0.0),
-            (el[1] - 0.20, 0.110, 0.108, 0.0),
-            (el[1] - 0.30, 0.116, 0.112, 0.0),
+            (sh[1] + 0.012, 0.108, 0.106, 0.010),
+            (sh[1] - 0.080, 0.114, 0.110, 0.0),
+            (sh[1] - 0.220, 0.110, 0.106, 0.0),
+            (el[1] + 0.02, 0.112, 0.108, 0.0),
+            (el[1] - 0.08, 0.118, 0.114, 0.0),
+            (el[1] - 0.20, 0.126, 0.120, 0.0),
+            (el[1] - 0.30, 0.134, 0.126, 0.0),
         ]
         rings = [M.hring(y, rx, rz, 10, cx=x - sx * dx, cz=0.0) for (y, rx, rz, dx) in prof]
         o = M.loft('Sleeve' + side, rings, True, True, False, None, None, k.col)
@@ -566,14 +567,14 @@ def build_sleeves(k):
         M.apply_modifiers(o)
         k.add(o, 'coat', W.arm(), 1.0)
         # cuff strap (webbing) + bicep band (ripstop)
-        for nm, y, r, h, mat in (('Cuff', el[1] - 0.27, 0.122, 0.036, 'coat'), ('Band', el[1] - 0.21, 0.116, 0.010, 'tan')):
+        for nm, y, r, h, mat in (('Cuff', el[1] - 0.27, 0.140, 0.036, 'coat'), ('Band', el[1] - 0.21, 0.130, 0.010, 'tan')):
             rr = [M.hring(y + dy, r, r, 12, cx=x) for dy in (-h, h)]
             b = M.loft(nm + side, rr, True, False, False, None, None, k.col)
             M.solidify(b, 0.006, 1.0)
             M.bevel(b, 0.002, 1)
             M.apply_modifiers(b)
             k.add(b, mat, W.arm(cap_to_waist=0.0), 1.0)
-        snap = M.tube('CuffSnap' + side, [(x + sx * 0.0, el[1] - 0.21, 0.118), (x, el[1] - 0.21, 0.128)], lambda t: (0.012, 0.012), n=8, up=(0, 1, 0))
+        snap = M.tube('CuffSnap' + side, [(x + sx * 0.0, el[1] - 0.21, 0.132), (x, el[1] - 0.21, 0.142)], lambda t: (0.012, 0.012), n=8, up=(0, 1, 0))
         k.add(snap, 'gold', W.rigid('elbow' + side), 1.0)
 
 
@@ -656,8 +657,8 @@ def build_pants(k):
         # cropped balloon pants: the seat and thigh follow the body, the leg balloons from the thigh to
         # below the knee (front knee room, calf room behind), then gathers into a cuff at mid-calf
         prof = ((hipY + 0.02, 0.132, 0.138, 0.006, 0.004), (hipY - 0.12, 0.150, 0.146, 0.0, 0.012), (hipY - 0.30, 0.166, 0.158, 0.004, 0.022),
-                (kn + 0.08, 0.184, 0.172, 0.010, 0.032), (kn - 0.05, 0.196, 0.182, 0.014, 0.036), (kn - 0.14, 0.186, 0.174, 0.006, 0.030),
-                (0.475, 0.160, 0.152, -0.004, 0.018), (0.45, 0.120, 0.116, -0.004, 0.006), (0.435, 0.096, 0.094, 0.0, 0.0))
+                (kn + 0.08, 0.202, 0.186, 0.010, 0.036), (kn - 0.05, 0.218, 0.198, 0.014, 0.042), (kn - 0.14, 0.208, 0.190, 0.006, 0.034),
+                (0.475, 0.176, 0.166, -0.004, 0.020), (0.45, 0.120, 0.116, -0.004, 0.006), (0.435, 0.096, 0.094, 0.0, 0.0))
         rr = [M.hring(y, rx, rz, 11, cx=hx + sx * dx, cz=cz) for y, rx, rz, cz, dx in prof]
         leg = M.loft('PantsLeg' + side, rr, True, False, True, None, None, k.col)
         M.subsurf(leg, 1)
