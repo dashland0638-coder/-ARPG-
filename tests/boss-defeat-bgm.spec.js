@@ -85,6 +85,7 @@ test('宵待ちの村: ボスを倒すと、4 秒の静けさの後にボス曲�
   const P = await page.evaluate(() => /** @type {any} */ (window).__bb);
   const summary = P.log.map(e => `${e.sim} ${e.text}`).join('\n') + '\n' + P.starts.map(s => `${s.sim} start period=${s.period} offset=${s.offset}`).join('\n');
   test.info().annotations.push({ type: 'bgm', description: summary });
+  console.log(summary);
   expect(defeated, `撃破の後に静けさを数え始める\n${summary}`).toBe(true);
   const calmLog = P.log.filter(e => /calm:/.test(e.text));
   const defeatSim = calmLog[0].sim;
