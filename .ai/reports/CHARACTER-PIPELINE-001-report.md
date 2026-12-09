@@ -1,6 +1,6 @@
 # CHARACTER-PIPELINE-001 報告: Blender × Three.js キャラクター制作基盤・剣士プロトタイプ
 
-ブランチ `claude/character-pipeline-blender-threejs-19to9x`。決定は `.ai/decisions/DEC-054-character-pipeline.md`、
+ブランチ `claude/character-pipeline-blender-threejs-19to9x`。決定は `.ai/decisions/DEC-055-character-pipeline.md`、
 手順と仕様は `docs/CHARACTER_PIPELINE.md`、設定画との差分は `.ai/reports/CHARACTER-PIPELINE-001-design-fidelity.md`。
 
 ## 1. 調査結果(要約。詳細 `CHARACTER-PIPELINE-001-analysis.md`)

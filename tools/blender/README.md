@@ -3,7 +3,7 @@
 Blender で造形したキャラクターを、ゲームの GLB(`public/models/characters/<class>/<id>.glb`)へ書き出す。
 `.blend`(`art/characters/<class>/<id>.blend`)が編集可能なマスター、`.glb` がゲームへの組み込み用。
 方式と設計は [`docs/CHARACTER_PIPELINE.md`](../../docs/CHARACTER_PIPELINE.md)、決定は
-[`.ai/decisions/DEC-054-character-pipeline.md`](../../.ai/decisions/DEC-054-character-pipeline.md)。
+[`.ai/decisions/DEC-055-character-pipeline.md`](../../.ai/decisions/DEC-055-character-pipeline.md)。
 
 ## 環境
 

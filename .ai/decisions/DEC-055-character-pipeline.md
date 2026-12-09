@@ -2,7 +2,7 @@
 
 ## ID
 
-DEC-054（CHARACTER-PIPELINE-001: Blender をキャラクターの正式な制作環境にし、GLB を Three.js のレガシーのリグへ載せる）
+DEC-055（CHARACTER-PIPELINE-001: Blender をキャラクターの正式な制作環境にし、GLB を Three.js のレガシーのリグへ載せる）
 
 ## Date
 

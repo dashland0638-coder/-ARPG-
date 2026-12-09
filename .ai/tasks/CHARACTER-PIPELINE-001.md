@@ -33,7 +33,7 @@ Phase 0（調査）→ 1（Blender 基盤）→ 2（共通構造）→ 3（剣�
 4. `src/render/character-glb.js`（読み込み・複製・ピボット差分のスキニング・骨に追従する輪郭線/壁越しの殻・LOD）、`20-character-costume.js`（衣装の枠・層での切り替え・武器の差し替え）
 5. 衣装の登録・セーブの純追加・設定の「衣装」
 6. Unit（骨格・衣装・GLB の構造）・E2E（表示・骨 = ピボット・モーション・切替・セーブ・上位職）・性能の計測
-7. ドキュメント（DEC-054、`docs/CHARACTER_PIPELINE.md`、`tools/blender/README.md`、報告）
+7. ドキュメント（DEC-055、`docs/CHARACTER_PIPELINE.md`、`tools/blender/README.md`、報告）
 
 ## Files To Change
 新規: `src/core/character-rig.js`、`src/core/character-costume.js`、`src/render/character-glb.js`、`src/legacy/parts/20-character-costume.js`、`tools/blender/**`、`tools/character-pipeline/**`、`public/models/characters/warrior/warrior_main.glb`、`art/characters/warrior/**`、`tests/unit/character-{rig,costume,glb-asset}.test.js`、`tests/character-pipeline.spec.js`、ドキュメント。

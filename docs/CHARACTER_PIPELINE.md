@@ -1,6 +1,6 @@
 # キャラクター制作パイプライン(Blender × Three.js)
 
-CHARACTER-PIPELINE-001(DEC-054)で導入。キャラクターの正式な制作資産は **Blender で造形した GLB**。
+CHARACTER-PIPELINE-001(DEC-055)で導入。キャラクターの正式な制作資産は **Blender で造形した GLB**。
 コードで形を組むレガシーの姿(`buildPlayer()`)は消さず、**リグ(骨格・モーション)の正本** と **レガシー衣装** として残る。
 
 ## 1. 全体の流れ

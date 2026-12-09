@@ -118,7 +118,7 @@ const BUDGET = [
   {key:'archer',  job:'hawkEye',      name:'鷹の目',       body:88, total:325, tris:35000, mats:27},
   {key:'rogue',   job:null,           name:'盗賊',         body:80, total:293, tris:35000, mats:24},
   {key:'rogue',   job:'berserker',    name:'バーサーカー', body:85, total:313, tris:35000, mats:26},
-  /* CHARACTER-PIPELINE-001(DEC-054): 剣士の新メイン衣装(Blender の GLB)。上の剣士の行はレガシー衣装へ切り替えて
+  /* CHARACTER-PIPELINE-001(DEC-055): 剣士の新メイン衣装(Blender の GLB)。上の剣士の行はレガシー衣装へ切り替えて
      T-0 の記録値のまま測る。新メインはゲームのカメラの距離で LOD1(本体)+ LOD2(輪郭線・壁越しの影・影の代役)+ 剣で、
      描画 7 回・三角形の上限 35,000(E-2 = A)の内。本体 = GLB の本体 + 剣、Material = アトラス + 足元の輪 */
   {key:'warrior', job:null, costume:'main', name:'剣士(新メイン衣装)', body:3, total:8, tris:35000, mats:2},

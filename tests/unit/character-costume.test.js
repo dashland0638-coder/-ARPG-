@@ -1,4 +1,4 @@
-// CHARACTER-PIPELINE-001(DEC-054)の単体テスト: 衣装の登録と選び方(src/core/character-costume.js)と、
+// CHARACTER-PIPELINE-001(DEC-055)の単体テスト: 衣装の登録と選び方(src/core/character-costume.js)と、
 // セーブへの純追加(09-save-load.js)。旧セーブ・壊れたセーブ・上位職・影の旅人でいつもレガシーへ戻れること。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

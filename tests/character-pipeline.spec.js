@@ -1,5 +1,5 @@
 // @ts-check
-/* CHARACTER-PIPELINE-001(DEC-054): Blender で造形した剣士の新メイン衣装(GLB)のゲーム内の検証。
+/* CHARACTER-PIPELINE-001(DEC-055): Blender で造形した剣士の新メイン衣装(GLB)のゲーム内の検証。
  *
  * ・GLB を GLTFLoader で読み、剣士(テストモード・本編)に新メインとして表示する。レガシーの体は層 31 へ移して
  *   見えなくなり(消えない)、武器の枠には GLB の大剣が入る

@@ -1,6 +1,6 @@
 /* CHARACTER-PIPELINE-001: Blender で作ったキャラクターの GLB をゲームのリグへ載せる。
 
-   ■ 方式(.ai/decisions/DEC-054-character-pipeline.md)
+   ■ 方式(.ai/decisions/DEC-055-character-pipeline.md)
      GLB の骨(SF-Humanoid-L1、core/character-rig.js)は、buildPlayer() が組むピボット(Group)と同じ位置に
      置いてある。ここでは各骨を「対応するピボットの、休めの姿勢からの差分」で毎フレーム動かす:
 

@@ -1,6 +1,6 @@
 /* CHARACTER-PIPELINE-001: Blender で作るキャラクターの共通骨格「SF-Humanoid-L1」。
 
-   方針(.ai/decisions/DEC-054-character-pipeline.md):
+   方針(.ai/decisions/DEC-055-character-pipeline.md):
      既存のモーション(CLIPS・applyPose・歩行の層・足首・視線のリグ)は、buildPlayer() が組む
      Group のピボット(legL / kneeL / ankleL / waist / armL / elbowL / headLookPivot / eyePivot …)を
      毎フレーム回して作られている。骨格を新しく作り直すとこれらを全部作り直すことになるので、

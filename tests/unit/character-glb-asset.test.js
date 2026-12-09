@@ -1,4 +1,4 @@
-// CHARACTER-PIPELINE-001(DEC-054)の単体テスト: Blender で書き出した剣士の新メイン衣装(GLB)の構造を、
+// CHARACTER-PIPELINE-001(DEC-055)の単体テスト: Blender で書き出した剣士の新メイン衣装(GLB)の構造を、
 // ゲームを起動せずに Node で読んで確かめる(tools/blender/sfchar/inspect.py と同じ検査の JS 版)。
 //   ・骨が SF-Humanoid-L1 の 16 本で、休めの位置(逆バインド行列の逆)が共通骨格の式と一致する
 //   ・本体 / LOD1 / LOD2 / 武器の 4 メッシュ、Material 1 つ、テクスチャ 1024 以下、容量・三角形がモバイルの予算内

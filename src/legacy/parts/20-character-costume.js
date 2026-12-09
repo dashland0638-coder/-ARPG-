@@ -1,6 +1,6 @@
   /* =========================================================
      CHARACTER-PIPELINE-001: 新メイン衣装(Blender で造形した GLB)をレガシーの姿へ載せる
-     (方式: .ai/decisions/DEC-054-character-pipeline.md / docs/CHARACTER_PIPELINE.md)
+     (方式: .ai/decisions/DEC-055-character-pipeline.md / docs/CHARACTER_PIPELINE.md)
 
      ・buildPlayer() はいつも通りレガシーの姿(リグ = ピボットの Group)を組む。末尾で attachCostume() が
        その姿に「衣装の枠」(group.userData.costume)を付けるだけ。モーション・判定・タイミングのコードは触らない

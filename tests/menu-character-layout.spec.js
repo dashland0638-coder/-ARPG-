@@ -118,7 +118,7 @@ for (const [label, viewport, hasTouch] of [['1280×800', { width: 1280, height: 
       // 増える(通常の URL では出ない)。本番の設定は 13 項目(下の「衣装」を含む)
       await page.click('#menu-overlay [data-menu-tab="settings"]');
       await expect(page.locator('#menu-overlay [data-menu-tab="settings"]')).toHaveClass(/active/);
-      // 13 項目目は CHARACTER-PIPELINE-001(DEC-054)で足した本番の設定「衣装」(新メイン / レガシー)
+      // 13 項目目は CHARACTER-PIPELINE-001(DEC-055)で足した本番の設定「衣装」(新メイン / レガシー)
       await expect(page.locator('#menu-overlay .menu-setting-btn:not(#set-bgm-stage):not(#set-face-preview)')).toHaveCount(13);
       await expect(page.locator('#set-costume')).toBeVisible();
       await expect(page.locator('#set-camfollow')).toBeVisible();

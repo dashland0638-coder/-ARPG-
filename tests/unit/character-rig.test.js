@@ -1,4 +1,4 @@
-// CHARACTER-PIPELINE-001(DEC-054)の単体テスト: 共通骨格 SF-Humanoid-L1(src/core/character-rig.js)が、
+// CHARACTER-PIPELINE-001(DEC-055)の単体テスト: 共通骨格 SF-Humanoid-L1(src/core/character-rig.js)が、
 // buildPlayer() の組み立ての式(ピボットの位置)と一致し続けることを確かめる。骨の位置がずれると、GLB の骨を
 // ピボットの差分で動かす方式(render/character-glb.js)で衣装が体からずれる。Run with `npm run test:unit`。
 import { test } from 'node:test';
