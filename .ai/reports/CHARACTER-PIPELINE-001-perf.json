@@ -1,23 +1,23 @@
 {
- "date": "2026-12-09T10:39:34.866Z",
+ "date": "2026-12-09T13:53:41.905Z",
  "viewport": "844x390",
  "throttle": 4,
  "frames": 60,
  "asset": {
   "status": "ready",
-  "ms": 706,
+  "ms": 635,
   "error": null,
   "url": "/models/characters/warrior/warrior_main.glb"
  },
  "stats": {
   "meshes": 4,
-  "tris": 29518,
-  "lod1Tris": 13190,
-  "lod2Tris": 3354,
+  "tris": 29908,
+  "lod1Tris": 12517,
+  "lod2Tris": 3397,
   "materials": 1,
   "textures": 4,
   "gpuTextureBytes": 22369621,
-  "loadMs": 706
+  "loadMs": 635
  },
  "legacy": {
   "player": {
@@ -37,16 +37,16 @@
   },
   "playerCalls": 249,
   "ms": {
-   "avg": 81.85,
-   "p95": 105.4
+   "avg": 78.96,
+   "p95": 93.7
   },
   "crowd": {
    "calls": 743,
    "tris": 124046
   },
   "crowdMs": {
-   "avg": 116.63,
-   "p95": 142
+   "avg": 121.52,
+   "p95": 147.8
   }
  },
  "main": {
@@ -55,11 +55,11 @@
    "outline": 2,
    "xray": 2,
    "shadow": 1,
-   "tris": 24288
+   "tris": 23701
   },
   "frame": {
    "calls": 44,
-   "tris": 32606
+   "tris": 32062
   },
   "noPlayer": {
    "calls": 34,
@@ -67,16 +67,16 @@
   },
   "playerCalls": 10,
   "ms": {
-   "avg": 98.5,
-   "p95": 114.4
+   "avg": 101.24,
+   "p95": 120.4
   },
   "crowd": {
    "calls": 76,
-   "tris": 148814
+   "tris": 146094
   },
   "crowdMs": {
-   "avg": 205.74,
-   "p95": 246.9
+   "avg": 202.15,
+   "p95": 229.2
   }
  },
  "errors": []

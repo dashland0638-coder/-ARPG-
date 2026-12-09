@@ -267,9 +267,9 @@ def build_hair(k, mats):
     hc = (k.hc[0], k.hc[1] + 0.012, k.hc[2])
     R = k.R
     r = (R * 1.0, R * 1.03, R * 0.86, R * 1.02)
-    # skull shell: arcs open at the forehead (the bangs cover the opening)
+    # skull shell: arcs open at the forehead (the bangs cover the opening); reaches down to the nape
     rings = []
-    for e, gap in ((-40, 165), (-22, 128), (-5, 100), (12, 74), (30, 52), (46, 32), (60, 16), (72, 8), (82, 4)):
+    for e, gap in ((-56, 200), (-40, 165), (-22, 128), (-5, 100), (12, 74), (30, 52), (46, 32), (60, 16), (72, 8), (82, 4)):
         a0 = 90 + gap / 2
         a1 = 90 - gap / 2 + 360
         rings.append([ell_point(hc, r, lerp(a0, a1, i / 15), e, 1.075) for i in range(16)])
@@ -304,19 +304,17 @@ def build_hair(k, mats):
         return lock(name, a0, e0, a1, e1, 1.06, m1, w, th=th, twist=twist, curl=0.15, ease=0.75, n_pts=n_pts, bulge=0.03, wexp=1.05)
 
     # crown spikes: up and back, fanning out (the big silhouette)
-    spike('Top_F', 92, 84, 98, 66, 1.95, w=0.175)
-    spike('Top_FR', 55, 80, 38, 58, 1.93)
-    spike('Top_FL', 128, 80, 145, 58, 1.92)
-    spike('Top_B', 270, 82, 270, 50, 2.03, w=0.180)
-    spike('Top_BR', 318, 78, 330, 44, 1.99)
-    spike('Top_BL', 222, 78, 210, 44, 1.99)
-    spike('Top_R', 5, 70, -8, 30, 1.87)
-    spike('Top_L', 175, 70, 188, 30, 1.87)
-    spike('Mid_BR', 345, 62, 352, 18, 1.48, w=0.110)
-    spike('Mid_BL', 195, 62, 188, 18, 1.48, w=0.110)
+    spike('Top_F', 92, 84, 98, 66, 1.82, w=0.175)
+    spike('Top_FR', 55, 80, 38, 58, 1.80)
+    spike('Top_FL', 128, 80, 145, 58, 1.79)
+    spike('Top_B', 270, 82, 270, 50, 1.90, w=0.180)
+    spike('Top_BR', 318, 78, 330, 44, 1.86)
+    spike('Top_BL', 222, 78, 210, 44, 1.86)
+    spike('Top_R', 5, 70, -8, 30, 1.74)
+    spike('Top_L', 175, 70, 188, 30, 1.74)
     # back spikes: down and out over the nape
-    for i, (a, e1, m1) in enumerate(((240, -22, 1.40), (270, -32, 1.36), (300, -22, 1.40), (215, -8, 1.42), (325, -8, 1.42),
-                                     (255, 8, 1.48), (285, 8, 1.48))):
+    for i, (a, e1, m1) in enumerate(((240, -26, 1.30), (270, -36, 1.26), (300, -26, 1.30), (215, -10, 1.32), (325, -10, 1.32),
+                                     (255, 4, 1.36), (285, 4, 1.36))):
         spike(f'Back_{i}', a, 42 if e1 < 0 else 58, a + (a - 270) * 0.15, e1, m1, w=0.115, th=0.038)
     # pointed bangs over the forehead (centre split slightly to the right)
     lock('Bang_C',  92, 64,  86, 0,   1.07, 1.18, 0.084, th=0.026, twist=D(8), curl=0.15, ease=1.3, wexp=1.1)
@@ -613,9 +611,9 @@ def build_pants(k):
         hx = k.P['hip' + side][0]
         kn = k.P['knee' + side][1]
         # balloon cargo pants: very roomy from the thigh to below the knee, gathered into the boots
-        prof = ((hipY + 0.02, 0.134, 0.140, 0.006, 0.004), (hipY - 0.12, 0.158, 0.152, 0.0, 0.016), (hipY - 0.30, 0.172, 0.164, 0.0, 0.026),
-                (kn + 0.08, 0.180, 0.170, 0.006, 0.030), (kn - 0.05, 0.182, 0.172, 0.010, 0.030), (kn - 0.15, 0.168, 0.160, 0.006, 0.024),
-                (0.46, 0.138, 0.132, 0.0, 0.012), (0.425, 0.114, 0.110, 0.0, 0.004), (0.405, 0.102, 0.100, 0.0, 0.0))
+        prof = ((hipY + 0.02, 0.134, 0.140, 0.006, 0.004), (hipY - 0.12, 0.164, 0.156, 0.0, 0.020), (hipY - 0.30, 0.184, 0.172, 0.0, 0.034),
+                (kn + 0.08, 0.198, 0.182, 0.006, 0.044), (kn - 0.06, 0.208, 0.188, 0.012, 0.050), (kn - 0.16, 0.198, 0.182, 0.010, 0.044),
+                (0.47, 0.166, 0.156, 0.004, 0.026), (0.445, 0.132, 0.126, 0.0, 0.010), (0.43, 0.116, 0.112, 0.0, 0.0))
         rr = [M.hring(y, rx, rz, 12, cx=hx + sx * dx, cz=cz) for y, rx, rz, cz, dx in prof]
         leg = M.loft('PantsLeg' + side, rr, True, False, True, None, None, k.col)
         M.subsurf(leg, 1)
@@ -626,13 +624,13 @@ def build_pants(k):
         pp = []
         for j in range(4):
             y = lerp(cy - 0.09, cy + 0.09, j / 3)
-            pp.append(arc_ring(y, 0.188, 0.180, -40 if sx > 0 else 180 - 40, 40 if sx > 0 else 180 + 40, 6, cx=hx + sx * 0.026))
+            pp.append(arc_ring(y, 0.198, 0.186, -40 if sx > 0 else 180 - 40, 40 if sx > 0 else 180 + 40, 6, cx=hx + sx * 0.040))
         pk = M.panel('CargoPocket' + side, pp, k.col)
         M.solidify(pk, 0.016, 1.0)
         M.bevel(pk, 0.003, 1)
         M.apply_modifiers(pk)
         k.add(pk, 'pants', W.leg(False), 1.0)
-        fl = [arc_ring(cy + 0.095 + dy, 0.200, 0.192, -42 if sx > 0 else 138, 42 if sx > 0 else 222, 6, cx=hx + sx * 0.026) for dy in (0.0, -0.04)]
+        fl = [arc_ring(cy + 0.095 + dy, 0.210, 0.198, -42 if sx > 0 else 138, 42 if sx > 0 else 222, 6, cx=hx + sx * 0.040) for dy in (0.0, -0.04)]
         flap = M.panel('PocketFlap' + side, fl, k.col)
         M.solidify(flap, 0.006, 1.0)
         M.bevel(flap, 0.002, 1)
@@ -740,7 +738,7 @@ def build_legs_gear(k):
     for side, sx in (('L', -1), ('R', 1)):
         hx = k.P['hip' + side][0]
         kn = k.P['knee' + side][1]
-        st = [M.hring(kn - 0.15 + dy, 0.172, 0.164, 14, cx=hx + sx * 0.024) for dy in (-0.012, 0.012)]
+        st = [M.hring(kn - 0.17 + dy, 0.204, 0.186, 14, cx=hx + sx * 0.046) for dy in (-0.012, 0.012)]
         s = M.loft('KneeStrap' + side, st, True, False, False, None, None, k.col)
         M.solidify(s, 0.006, 1.0)
         M.apply_modifiers(s)
@@ -752,15 +750,15 @@ def build_boots(k):
         hx = k.P['ankle' + side][0]
         # shaft (ankle up into the gaiter)
         # chunky trekking boot: tall padded shaft with a folded cuff
-        sr = [M.hring(y, r, r * 1.06, 14, cx=hx, cz=-0.01) for y, r in ((0.44, 0.112), (0.42, 0.116), (0.38, 0.110), (0.26, 0.102), (0.15, 0.094), (0.10, 0.088))]
+        sr = [M.hring(y, r, r * 1.06, 14, cx=hx, cz=-0.01) for y, r in ((0.46, 0.124), (0.44, 0.130), (0.40, 0.124), (0.26, 0.114), (0.15, 0.104), (0.10, 0.098))]
         shaft = M.loft('BootShaft' + side, sr, True, False, False, None, None, k.col)
         M.subsurf(shaft, 1)
         M.apply_modifiers(shaft)
         k.add(shaft, 'boot', W.shin_to_foot(), 1.0)
         # foot: sections along +Z (heel -> toe) in the XY plane
         secs = []
-        for z, w, top, bot in ((-0.115, 0.050, 0.10, 0.03), (-0.085, 0.074, 0.16, 0.025), (-0.02, 0.080, 0.16, 0.025),
-                               (0.06, 0.082, 0.135, 0.025), (0.14, 0.080, 0.100, 0.025), (0.20, 0.072, 0.085, 0.026), (0.24, 0.048, 0.068, 0.03)):
+        for z, w, top, bot in ((-0.115, 0.050, 0.10, 0.03), (-0.085, 0.082, 0.17, 0.025), (-0.02, 0.090, 0.17, 0.025),
+                               (0.06, 0.092, 0.145, 0.025), (0.14, 0.090, 0.110, 0.025), (0.20, 0.080, 0.092, 0.026), (0.245, 0.054, 0.072, 0.03)):
             ring = []
             for i in range(10):
                 a = TAU * i / 10
@@ -781,7 +779,7 @@ def build_boots(k):
                 a = TAU * i / 16
                 c, s = math.cos(a), math.sin(a)
                 zc = 0.06
-                ring.append((hx + 0.088 * M.se(c, 2.4), y, zc + (0.192 if s > 0 else 0.186) * M.se(s, 2.2)))
+                ring.append((hx + 0.098 * M.se(c, 2.4), y, zc + (0.198 if s > 0 else 0.188) * M.se(s, 2.2)))
             so.append(ring)
         sole = M.loft('BootSole' + side, so, True, True, True, None, None, k.col)
         M.bevel(sole, 0.004, 1)
@@ -789,7 +787,7 @@ def build_boots(k):
         k.add(sole, 'rubber', W.rigid('ankle' + side), 1.0)
         # light gray rubber toe cap
         tc = []
-        for z, w, top in ((0.15, 0.084, 0.095), (0.20, 0.076, 0.082), (0.235, 0.056, 0.070), (0.252, 0.030, 0.058)):
+        for z, w, top in ((0.15, 0.094, 0.105), (0.20, 0.084, 0.090), (0.24, 0.062, 0.076), (0.257, 0.034, 0.062)):
             tc.append(arc_ring(z, w + 0.003, top - 0.035, 0, 180, 9, p=2.4))
         tc = [[(hx + px, 0.03 + pz, zz) for px, zz, pz in ring] for ring in tc]
         toe = M.loft('BootToe' + side, tc, False, False, False, k.col)
@@ -797,12 +795,12 @@ def build_boots(k):
         M.apply_modifiers(toe)
         k.add(toe, 'rubber', W.rigid('ankle' + side), 1.0)
         # shaft strap with a gold buckle
-        ss = [M.hring(0.32 + dy, 0.110, 0.116, 14, cx=hx, cz=-0.01) for dy in (-0.014, 0.014)]
+        ss = [M.hring(0.32 + dy, 0.120, 0.126, 14, cx=hx, cz=-0.01) for dy in (-0.014, 0.014)]
         sst = M.loft('ShaftStrap' + side, ss, True, False, False, None, None, k.col)
         M.solidify(sst, 0.006, 1.0)
         M.apply_modifiers(sst)
         k.add(sst, 'leather', W.shin_to_foot(), 1.0)
-        sb = M.tube('ShaftBuckle' + side, [(hx + sx * 0.108, 0.32, 0.02), (hx + sx * 0.122, 0.32, 0.02)], lambda t: (0.018, 0.014), n=4, up=(0, 1, 0), p=6.0)
+        sb = M.tube('ShaftBuckle' + side, [(hx + sx * 0.118, 0.32, 0.02), (hx + sx * 0.132, 0.32, 0.02)], lambda t: (0.018, 0.014), n=4, up=(0, 1, 0), p=6.0)
         k.add(sb, 'gold', W.shin_to_foot(), 1.0)
         # instep straps with gold buckles
         for i, z in enumerate((0.02, 0.09)):
@@ -811,13 +809,13 @@ def build_boots(k):
                 ring = []
                 for j in range(10):
                     a = math.pi * j / 9
-                    ring.append((hx + 0.088 * math.cos(a), 0.035 + (0.140 - 0.025 * i) * math.sin(a) ** 0.8, z + dz))
+                    ring.append((hx + 0.098 * math.cos(a), 0.035 + (0.150 - 0.025 * i) * math.sin(a) ** 0.8, z + dz))
                 st.append(ring)
             s = M.loft(f'BootStrap{i}' + side, st, False, False, False, k.col)
             M.solidify(s, 0.006, 1.0)
             M.apply_modifiers(s)
             k.add(s, 'leather', W.rigid('ankle' + side), 1.0)
-            bk = M.tube(f'BootBuckle{i}' + side, [(hx + sx * 0.090, 0.095 - 0.012 * i, z), (hx + sx * 0.102, 0.095 - 0.012 * i, z)], lambda t: (0.014, 0.010), n=4, up=(0, 1, 0), p=6.0)
+            bk = M.tube(f'BootBuckle{i}' + side, [(hx + sx * 0.100, 0.100 - 0.012 * i, z), (hx + sx * 0.112, 0.100 - 0.012 * i, z)], lambda t: (0.014, 0.010), n=4, up=(0, 1, 0), p=6.0)
             M.bevel(bk, 0.002, 1)
             M.apply_modifiers(bk)
             k.add(bk, 'gold', W.rigid('ankle' + side), 1.0)
@@ -921,5 +919,5 @@ META = {
     'out_blend': 'art/characters/warrior/warrior_main.blend',
     'atlas': 1024,
     'weapon_node': 'weapon_greatsword',
-    'lod1_ratio': 0.47, 'lod2_ratio': 0.12,
+    'lod1_ratio': 0.44, 'lod2_ratio': 0.12,
 }
