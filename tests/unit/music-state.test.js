@@ -113,14 +113,35 @@ test('B-10: 酒場・訓練場・探索のままの演出に副作用がない',
   for (const worldKey of NO_COMBAT_MUSIC) assert.equal(run(initialMusicState(), 5, { worldKey, target:1, inEvent:true }).cue, 'explore');
 });
 
-test('B-2: 会話・演出の間(ボス撃破の後日談・結果画面)もフレームごとに音楽の状態を進める', async () => {
+test('B-2: 演出・会話の間(ボス撃破の後日談・結果画面)もフレームごとに音楽の状態を進める', async () => {
   const fs = await import('node:fs');
   const hud = fs.readFileSync(new URL('../../src/legacy/parts/14-hud-boot.js', import.meta.url), 'utf8');
+  // 撃破の後の演出(宵待ちの村の後日談・幽霊船の解放・洋館の再会)は演出の分岐、結果画面などは会話の分岐を通る
+  const cut = hud.slice(hud.indexOf('} else if(state.started && cutscene){'), hud.indexOf('} else if(state.started && state.dialogueActive){'));
+  assert.ok(cut.length > 0, '演出の分岐');
+  assert.match(cut, /\bupdateMusicCue\(dt\)/, '演出の分岐で updateMusicCue を呼ぶ');
   const branch = hud.slice(hud.indexOf('} else if(state.started && state.dialogueActive){'), hud.indexOf('} else if(state.started && state.paused){'));
   assert.ok(branch.length > 0, '会話の分岐');
   assert.match(branch, /\bupdateMusicCue\(dt\)/, '会話の分岐で updateMusicCue を呼ぶ');
+  // ボス撃破の経路: onBossDefeated → playDuskEpilogue → playCutscene(cutscene を置く)
+  const prog = fs.readFileSync(new URL('../../src/legacy/parts/12-progression-ui.js', import.meta.url), 'utf8');
+  assert.match(prog, /function onBossDefeated[\s\S]*?playDuskEpilogue\(/);
+  const dusk = fs.readFileSync(new URL('../../src/legacy/parts/14-dungeon-duskvillage.js', import.meta.url), 'utf8');
+  assert.match(dusk, /function playDuskEpilogue[\s\S]*?playCutscene\(/);
   const loop = fs.readFileSync(new URL('../../src/legacy/parts/13-update-loop.js', import.meta.url), 'utf8');
   const fn = loop.slice(loop.indexOf('function updateCombatMusic(dt){'), loop.indexOf('let musicState = initialMusicState();'));
   assert.match(fn, /function updateCombatMusic\(dt\)\{[\s\S]*?updateMusicCue\(dt, target\);/, '遊べる間も同じ updateMusicCue');
   assert.match(fn, /function updateMusicCue\(dt[^{]*\{[\s\S]*?nextMusicState\([\s\S]*?inEvent:[\s\S]*?setMusicCue\(musicState\.cue, musicState\.variant\)/);
+});
+
+test('B-6: 演出の間、倒していないボスがいれば(18m の外・眠っている)静けさを数えない。撃破した後だけ数える', () => {
+  let s = bossFight();
+  s = run(s, 20, { target:0, boss:null, bossAlive:true, inEvent:true });
+  assert.deepEqual([s.cue, s.variant, s.calm], ['boss', 'p2', 0], '段階の演出でボスから離れてもボス曲のまま(戻った後に頭から鳴り直さない)');
+  s = run(s, CALM_HOLD + 0.2, { target:0, boss:null, bossAlive:false, inEvent:true });
+  assert.equal(s.cue, 'explore', '倒した後は 4 秒で探索へ');
+  // 演出の外は従来どおり(遠いボスは数える: 戦闘の場を離れたら戻る)
+  let o = bossFight();
+  o = run(o, CALM_HOLD + 0.2, { target:0, boss:null, bossAlive:true });
+  assert.equal(o.cue, 'explore');
 });

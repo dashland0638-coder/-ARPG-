@@ -2530,14 +2530,17 @@
      ボスの撃破は直ちに会話の状態(onBossDefeated → 後日談 → 結果画面)へ入るので、遊べる間だけだと
      撃破の瞬間の「ボス」のまま止まり、ボス曲が鳴り続けた(MUSIC-AUDIO-REBUILD-001-B) */
   function updateMusicCue(dt, target = combatMusicTarget()){
-    let boss = null, bossD = BOSS_RANGE;
+    let boss = null, bossD = BOSS_RANGE, bossAlive = false;
     enemies.forEach(en=>{
-      if(!en.isBoss || en.dead || en.dormant) return;
+      if(!en.isBoss || en.dead) return;
+      bossAlive = true;   // 眠っている・遠いボスも「まだ倒していない」(演出の間に静けさを数えない)
+      if(en.dormant) return;
       const d = state.pos.distanceTo(en.group.position);
       if(d < bossD){ bossD = d; boss = en; }
     });
     musicState = nextMusicState(musicState, {
-      worldKey: currentWorldKey, dt, target, boss: boss ? {phase: boss.phase || 1} : null, inEvent: !!state.dialogueActive || !!cutscene,   // 会話と演出(場面カメラを含む)
+      worldKey: currentWorldKey, dt, target, boss: boss ? {phase: boss.phase || 1} : null, bossAlive,
+      inEvent: !!state.dialogueActive || !!cutscene,   // 会話と演出(場面カメラを含む)
     });
     setMusicCue(musicState.cue, musicState.variant);
   }

@@ -29,6 +29,7 @@ export function initialMusicState() {
      worldKey, dt
      target       : combatIntensity の目標値(0〜1。13-update-loop.js と同じ計算)
      boss         : 戦っているボス { phase } か null(生きていて BOSS_RANGE 以内)
+     bossAlive    : この場所に倒していないボスがいるか(距離・眠りを問わない。イベントの間の終わりの判定に使う)
      inEvent      : 会話・演出の最中(state.dialogueActive)
    戻り値: 新しい状態 { cue, variant, calm }(元の状態は変えない) */
 export function nextMusicState(prev, input) {
@@ -41,7 +42,9 @@ export function nextMusicState(prev, input) {
        敵が近くにいない)なら、演出の外と同じく静けさを数えて CALM_HOLD 秒で探索へ戻す。
        ボスの撃破は直ちに演出(後日談・結果画面)へ入るので、数えないとボス曲が鳴り続ける
        (MUSIC-AUDIO-REBUILD-001-B) */
-    if (s.cue === 'explore' || input.boss || target >= MUSIC_EXIT) return { ...s, calm: s.cue === 'explore' ? 0 : s.calm };
+    // 戦いが続いている: 18m 以内のボス、この場所に倒していないボス(遠い・眠っている。段階の演出でボスから
+    // 離れても数えない)、近くの敵
+    if (s.cue === 'explore' || input.boss || input.bossAlive || target >= MUSIC_EXIT) return { ...s, calm: s.cue === 'explore' ? 0 : s.calm };
     const calm = s.calm + dt;
     if (calm >= CALM_HOLD) return { cue: 'explore', variant: null, calm: 0 };
     return { cue: s.cue, variant: s.variant, calm };
