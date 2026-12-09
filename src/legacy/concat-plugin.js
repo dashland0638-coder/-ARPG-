@@ -43,6 +43,8 @@ import { NOTICE_KINDS, NOTICE_TOP_MAX, NOTICE_QUEUE_MAX, NOTICE_QUEUE_STALE_MS, 
 import { pickWeighted, equipmentStatBonus, equipmentSellPrice } from '../core/loot-math.js';
 import { timeLimitForStars } from '../core/scenario-timer.js';
 import { groupMansionLamps, pickMansionLampZone } from '../core/mansion-lamp-zones.js';
+import { FOREST_PATH, FOREST_HALF_WIDTH, FOREST_SIDE_PATHS, FOREST_BEATS, FOREST_OMEN_POS, MANSION_TOWER, distToForestPath, forestClearance, forestDepthAt, forestMood, planForestTrees, planForestDressing, makeForestRng } from '../core/mansion-forest.js';   // 森の洋館の森(ENVIRONMENT-FIX-001)
+import { makeForestTrees, makeForestRocks, forestTreeSharedAssets } from '../render/forest-trees.js';
 import { turnTowardAngle, turnBudget, resolveTurnRate, angleDiff } from '../core/enemy-facing.js';
 import {
   punishWindowMultiplier, staggerGain, canGainPosture, gainPosture, stepPostureRecovery,

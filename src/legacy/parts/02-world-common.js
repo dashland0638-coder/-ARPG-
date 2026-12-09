@@ -321,6 +321,8 @@
     // 幽霊船の乗組員の残影の共有部品(GHOSTSHIP-REBUILD-002)。材質も同じ表にあるので、ジオメトリだけ守る
     gsCrewCache.forEach(g=>{ if(g && g.isBufferGeometry) keep.add(g); });
     groundTelegraphGeoCache.forEach(g=>{ keep.add(g.ring); keep.add(g.fill); });
+    // 森の木・岩の共有の形(render/forest-trees.js)。全区画の InstancedMesh が同じ形を使う
+    { const ft = forestTreeSharedAssets(); keep.add(ft.trunk); keep.add(ft.leaf); keep.add(ft.rock); }
     memoryNetGeoCache.forEach(g=>{ keep.add(g.net); keep.add(g.ring); keep.add(g.fill); });
     collectGeometries(sparkPool, keep);
     collectGeometries(dustPool, keep);
@@ -449,6 +451,7 @@
     nearbyChest = null; nearbyStallTrigger = null; nearbyBartender = false; nearbySmith = false; nearbyShadowGuide = false; nearbyRoad2Camp = null;
     mansionRoof = null; restroomRoof = null; platform = null;
     mansionOutdoor = null; mansionOutdoorHidden = false; mansionIslands = [];
+    disposeMansionForestDraw();   // 森の木・岩の InstancedMesh(共有の形・材質は残す。ENVIRONMENT-FIX-001)
     mansionShell = null; mansionShellHidden = false;
     roomCells = null; clearSceneShot();
     currentWorldKey = null;
@@ -1019,6 +1022,15 @@
     });
   }
 
+  /* 外から運ばれた分(ENVIRONMENT-FIX-001)。移動床に乗っている間の座標の変化は、プレイヤー自身の移動ではない。
+     足の運び(13-update-loop.js vr2GaitAdvance)は「位置の変化 − 運ばれた分」を自分の移動として数え、
+     地面に着いている足の杭も同じだけ一緒に運ぶ ―― 乗っているだけで歩き出したり、置いてきた足を
+     取りに行く足踏みをしたりしない。足の運びが読むたびに 0 へ戻す(読まれない間は溜まり、その間の
+     位置の変化と一緒に次の 1 回で差し引かれる)。ノックバックなどは今まで通り(ここへ足さない) */
+  const externalCarry = { x: 0, z: 0 };
+  function addExternalCarry(dx, dz){ externalCarry.x += dx; externalCarry.z += dz; }
+  function takeExternalCarry(out){ out.x = externalCarry.x; out.z = externalCarry.z; externalCarry.x = 0; externalCarry.z = 0; return out; }
+
   function updatePlatforms(dt){
     platforms.forEach(p=>{
       if(!p.move) return;
@@ -1033,7 +1045,7 @@
       const dx = nx - (p.minX+p.maxX)/2, dz = nz - (p.minZ+p.maxZ)/2;
       p.minX+=dx; p.maxX+=dx; p.minZ+=dz; p.maxZ+=dz;
       p.mesh.position.x = nx; p.mesh.position.z = nz;
-      if(riding){ state.pos.x += dx; state.pos.z += dz; }
+      if(riding){ state.pos.x += dx; state.pos.z += dz; addExternalCarry(dx, dz); }
     });
   }
 

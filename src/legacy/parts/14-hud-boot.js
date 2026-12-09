@@ -567,7 +567,7 @@
     // 酒場の二階、周回★4の屋根裏。どれも互いに重ならず、他ダンジョンの
     // 区画とも重ならないことを確認してある(重なると他所のミニマップが壊れる)
     {minX:46,   maxX:66,   minZ:4,    maxZ:26  },  // 酒場2階(宿場)
-    {minX:-44,  maxX:44,   minZ:-38,  maxZ:31  },  // 森 / 前庭 / 酒場1階
+    {minX:-72,  maxX:44,   minZ:-38,  maxZ:31  },  // 森 / 前庭 / 酒場1階(森の奥 x -68 まで)
     {minX:-34,  maxX:34,   minZ:-102, maxZ:-39 },  // 洋館 一階前半
     {minX:46,   maxX:110,  minZ:-100, maxZ:-20 },  // 洋館 二階
     {minX:52,   maxX:102,  minZ:36,   maxZ:102 },  // 洋館 一階奥(使用人区画)
@@ -625,7 +625,7 @@
   const EXTRA_ROOM_NAMES = [
     {x0:129, x1:151, z0:123,  z1:145,  name:'地下のさらに奥'},    // 洋館 (周回★3+)
     {x0:148, x1:172, z0:-52,  z1:-28,  name:'屋根裏の間'},        // 洋館 (周回★4+)
-    {x0:-45, x1:45,  z0:-38,  z1:4,    name:'古い森道'},          // 洋館シナリオの森
+    {x0:-72, x1:45,  z0:-38,  z1:4,    name:'古い森道'},          // 洋館シナリオの森(西の森の奥 x -68 まで。ENVIRONMENT-FIX-001)
     {x0:46,  x1:66,  z0:4,    z1:26,   name:'酒場の二階'},
     {x0:-44, x1:-20, z0:132,  z1:158,  name:'船倉・最深部'},      // 幽霊船 (周回★4+)
     {x0:152, x1:161, z0:-131, z1:-105, name:'神殿・最深部'},      // 神殿 (周回★4+)
@@ -1463,6 +1463,7 @@
       updateArenaPanel(dt);   // Combat Test Arena専用。state.testMode以外では即return
       updateDoors(dt);
       updateMansionRoof();
+      updateForestMood(dt);   // 森の深さで霧・光を変える(ENVIRONMENT-FIX-001)
       updateRoomCells(dt);
       updateTowerTiers();   // 時計塔: 今の階と、その下に見える階だけを描く(CLOCKTOWER-002)
       updateRestroomRoof();
@@ -1504,6 +1505,7 @@
          のがこれ。判定は state.pos を見るだけなので、演出中に呼んでも
          副作用は無い */
       updateMansionRoof();
+      updateForestMood(dt);   // 森の深さで霧・光を変える(ENVIRONMENT-FIX-001)
       updateRoomCells(dt);
       updateTowerTiers();   // 時計塔: 今の階と、その下に見える階だけを描く(CLOCKTOWER-002)
       updateRestroomRoof();
