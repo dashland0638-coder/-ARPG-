@@ -1,15 +1,15 @@
 {
   "file": "public/models/characters/warrior/warrior_main.glb",
-  "bytes": 2787008,
+  "bytes": 2795704,
   "meshes": [
     {
       "name": "warrior_main_body",
-      "tris": 28552,
+      "tris": 28580,
       "primitives": [
         {
           "material": 0,
-          "tris": 28552,
-          "verts": 23261,
+          "tris": 28580,
+          "verts": 23338,
           "attributes": [
             "JOINTS_0",
             "NORMAL",
@@ -18,14 +18,14 @@
             "WEIGHTS_0"
           ],
           "min": [
-            -0.4754149317741394,
+            -0.454902321100235,
             0,
             -0.4024260938167572
           ],
           "max": [
             0.44600000977516174,
             2.6396231651306152,
-            0.2799641489982605
+            0.27221599221229553
           ],
           "targets": 0
         }
@@ -34,12 +34,12 @@
     },
     {
       "name": "warrior_main_body_LOD1",
-      "tris": 9099,
+      "tris": 9107,
       "primitives": [
         {
           "material": 0,
-          "tris": 9099,
-          "verts": 9896,
+          "tris": 9107,
+          "verts": 9936,
           "attributes": [
             "JOINTS_0",
             "NORMAL",
@@ -48,14 +48,14 @@
             "WEIGHTS_0"
           ],
           "min": [
-            -0.47465935349464417,
+            -0.45490291714668274,
             0.0002948615001514554,
             -0.40224000811576843
           ],
           "max": [
             0.4440000355243683,
             2.6374781131744385,
-            0.27894270420074463
+            0.27127575874328613
           ],
           "targets": 0
         }
@@ -64,12 +64,12 @@
     },
     {
       "name": "warrior_main_body_LOD2",
-      "tris": 3382,
+      "tris": 3383,
       "primitives": [
         {
           "material": 0,
-          "tris": 3382,
-          "verts": 4667,
+          "tris": 3383,
+          "verts": 4684,
           "attributes": [
             "JOINTS_0",
             "NORMAL",
@@ -78,14 +78,14 @@
             "WEIGHTS_0"
           ],
           "min": [
-            -0.4696473181247711,
-            0.0015779644018039107,
+            -0.45849835872650146,
+            0.0002948628971353173,
             -0.4030868113040924
           ],
           "max": [
             0.4454305171966553,
             2.6372976303100586,
-            0.275808721780777
+            0.2706488370895386
           ],
           "targets": 0
         }
@@ -131,7 +131,7 @@
       "format": "jpeg",
       "w": 1024,
       "h": 1024,
-      "bytes": 20551
+      "bytes": 20540
     },
     {
       "name": "normal",
@@ -139,7 +139,7 @@
       "format": "jpeg",
       "w": 1024,
       "h": 1024,
-      "bytes": 104794
+      "bytes": 104421
     },
     {
       "name": "base",
@@ -147,7 +147,7 @@
       "format": "jpeg",
       "w": 1024,
       "h": 1024,
-      "bytes": 155961
+      "bytes": 156394
     },
     {
       "name": "orm",
@@ -155,7 +155,7 @@
       "format": "jpeg",
       "w": 1024,
       "h": 1024,
-      "bytes": 228049
+      "bytes": 229502
     }
   ],
   "skins": [
@@ -204,7 +204,7 @@
     "SF_Humanoid_L1",
     "weapon_greatsword"
   ],
-  "tris": 42339,
+  "tris": 42376,
   "meshNodes": [
     {
       "name": "warrior_main_body",
@@ -286,9 +286,9 @@
     "HemCord1": 30,
     "CordStopper1": 72,
     "JacketPocketL": 76,
-    "PocketFlapL": 100,
+    "PocketFlapL": 104,
     "JacketPocketR": 76,
-    "PocketFlapR": 92,
+    "PocketFlapR": 116,
     "FunnelCollar": 336,
     "CollarRim": 132,
     "HoodDown": 476,
@@ -405,8 +405,8 @@
     "SwordGrip": 320,
     "SwordPommel": 192
   },
-  "uvUsage": 0.24366538129939153,
-  "buildSeconds": 112.5,
+  "uvUsage": 0.2431972457877172,
+  "buildSeconds": 117.6,
   "blender": "5.3.1",
   "problems": []
 }
