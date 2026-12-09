@@ -1471,6 +1471,7 @@
       updateGuestArrows(dt);   // 支援の矢(時計塔。CLOCKTOWER-002)
       updateManorSmith(dt);   // 洋館で同行中の鍛冶屋(仕様 8)。戦闘には関与しない
       updateCamera(dt);
+      updateSeeThrough(dt);   // 背面カメラとキャラの間の壁を透かす(CAMERA-VISUAL-REBUILD-001。洋館の屋内だけ)
       updateSunShadow();
       updateHUD();
       updateExecutePrompt();   // 処刑の窓が開いている間だけ出る(Phase 4)
@@ -1550,6 +1551,7 @@
       updateSwingVFX(dt);
       updateMagicCircleVFX(dt);
       updateCamera(dt);
+      updateSeeThrough(dt);   // 背面カメラとキャラの間の壁を透かす(CAMERA-VISUAL-REBUILD-001。洋館の屋内だけ)
       /* 描画とミニマップは、この関数の先頭(drawMinimap)と末尾(renderScene)で毎フレーム一度だけ行う。
          以前はこの分岐でも呼んでいたので、演出の間だけ一フレームに二回描画していた(CLOCKTOWER-002 の計測:
          演出中に FPS が約半分。仕掛けを「見せてから話す」場面ほど重く見えた原因) */

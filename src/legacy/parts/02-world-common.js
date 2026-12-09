@@ -161,6 +161,8 @@
       mansionZone('lord',     cellBatch(buildMansionLordsRoom));
       initRoomCells('mansion', MANSION_ROOMS, scene.children.filter(o=> !beforeManor.has(o)));
       initMansionLamps();
+      /* 背面カメラとキャラの間に入った扉も、壁と同じく透かす(CAMERA-VISUAL-REBUILD-001。閉じた扉が画面を塞いでいた) */
+      doors.forEach(d=>{ d.entry.see = true; d.group.traverse(o=>{ if(o.isMesh && o.material) attachSeeThrough(o.material, manorSeeUniforms); }); });
     } },
     /* 第一章の本編は「帰れない」船(GHOSTSHIP-REBUILD-002、14-dungeon-ghostship.js)。
        テストモードの旧成長・周回は既存の船のまま */
@@ -782,7 +784,9 @@
     mesh.position.set(cx, h/2, cz);
     mesh.castShadow = true; mesh.receiveShadow = true;
     scene.add(mesh);
-    walls.push({minX:cx-sizeX/2, maxX:cx+sizeX/2, minZ:cz-sizeZ/2, maxZ:cz+sizeZ/2});
+    // rail: 視界を遮らない低い手すり(背面カメラの狭さの判定だけが読む。左右の壁として数えない。CAMERA-VISUAL-REBUILD-001)。
+    // low(弾・敵の視線が通る)とは別の印: 戦闘の当たり判定を変えない(Review R2 Major-1)
+    walls.push({minX:cx-sizeX/2, maxX:cx+sizeX/2, minZ:cz-sizeZ/2, maxZ:cz+sizeZ/2, rail:true});
   }
 
   // pure collision, no visible mesh at all - for boundaries that should be

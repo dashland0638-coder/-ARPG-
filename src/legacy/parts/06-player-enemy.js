@@ -596,6 +596,60 @@
   }
 
   /* CHARACTER-REBUILD-001 W6: 影の旅人以外のプレイヤーの衣装は丸い断面(makeGarmentLoft、05-rendering-rig.js) */
+  /* CAMERA-VISUAL-REBUILD-001: 背中に沿う帯(肩掛けの革帯・下ろした頭巾の垂れ)。
+     背面カメラでは後ろ姿が長く映るので、髪・上着・装備が一つの塊に見えないよう、背中の面に沿った薄い帯を足す。
+     pts = [[x, y, 幅], ...](group の座標。背中は -z)。各点で背中の面を後ろから測り(Raycaster)、その面の
+     少し外側に厚み thick の帯を張る ―― 上着の形が職ごとに違っても、浮かず・埋まらない。
+     測るのは背中の中央付近(|x| < 0.9 × 胸幅)の物だけ(腕・武器を拾わない)。作るのは一度(体を組む時)だけ */
+  const _backRay = new THREE.Raycaster();
+  const _backFrom = new THREE.Vector3(), _backDir = new THREE.Vector3(0, 0, 1);
+  function backSurfaceZ(targets, x, y, fallback){
+    _backFrom.set(x, y, -3);
+    _backRay.set(_backFrom, _backDir);
+    _backRay.far = 3;
+    const hit = _backRay.intersectObjects(targets, false)[0];
+    return hit ? hit.point.z : fallback;
+  }
+  /* 帯を沿わせる面は胴と服だけ。頭・髪・帽子・肌と、背負い物(矢筒など userData.backSkip)は除く(帯が髪や矢筒の上に浮かない。Review R1 Minor-9) */
+  function backRibbonTargets(group, bodyR, skipMats){
+    group.updateMatrixWorld(true);
+    const box = new THREE.Box3(), c = new THREE.Vector3(), out = [];
+    group.traverse(o=>{
+      if(!o.isMesh || !o.visible || !o.geometry || o.userData.backSkip) return;
+      if(skipMats && skipMats.includes(o.material)) return;
+      box.setFromObject(o); box.getCenter(c);
+      if(Math.abs(c.x) < bodyR * 0.9 && c.y > 0.25) out.push(o);
+    });
+    return out;
+  }
+  function buildBackRibbon(group, targets, pts, thick, mat, fallbackZ){
+    const P = pts.map(([x, y, w])=> ({x, y, w, z: backSurfaceZ(targets, x, y, fallbackZ) - 0.006}));
+    const pos = [], idx = [];
+    for(let i = 0; i < P.length; i++){
+      const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)];
+      let dx = b.x - a.x, dy = b.y - a.y; const L = Math.hypot(dx, dy) || 1; dx /= L; dy /= L;
+      const nx = -dy * P[i].w / 2, ny = dx * P[i].w / 2;
+      const zo = P[i].z - thick, zi = P[i].z + 0.004;   // 外の面と、背中へ少し差し込んだ内の面
+      pos.push(P[i].x + nx, P[i].y + ny, zo,  P[i].x - nx, P[i].y - ny, zo,
+               P[i].x + nx, P[i].y + ny, zi,  P[i].x - nx, P[i].y - ny, zi);
+    }
+    for(let i = 0; i < P.length - 1; i++){
+      const o = i * 4, n = o + 4;
+      idx.push(o, n, o + 1,  o + 1, n, n + 1);          // 外の面(後ろ向き)
+      idx.push(o + 2, o, n + 2,  o, n, n + 2);          // 上の縁
+      idx.push(o + 1, o + 3, n + 1,  o + 3, n + 3, n + 1);   // 下の縁
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, mat);
+    m.castShadow = true;
+    m.userData.backDetail = true;
+    group.add(m);
+    return m;
+  }
+
   function buildPlayer(classDef, gender){
     return withRoundGarments(classDef && classDef.charKey !== 'wanderer', () => buildPlayerParts(classDef, gender));
   }
@@ -1955,14 +2009,14 @@
       const quiver = new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.12,0.5,10),
         new THREE.MeshStandardMaterial({color:0x5a4028, roughness:0.85}));
       quiver.position.set(-0.14, HIP_Y+bodyH*0.55, -bodyR-0.1);
-      quiver.rotation.set(0.25, 0, 0.42); quiver.castShadow = true; group.add(quiver);
+      quiver.rotation.set(0.25, 0, 0.42); quiver.castShadow = true; quiver.userData.backSkip = true; group.add(quiver);
       [-0.05,0,0.05].forEach(o=>{
         const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.34,5), darkMat);
         shaft.position.set(-0.14+o, HIP_Y+bodyH*0.9, -bodyR-0.16);
-        shaft.rotation.set(0.25, 0, 0.42); group.add(shaft);
+        shaft.rotation.set(0.25, 0, 0.42); shaft.userData.backSkip = true; group.add(shaft);
         const fl = new THREE.Mesh(new THREE.ConeGeometry(0.035,0.09,4), clothAcc);
         fl.position.set(-0.14+o-0.06, HIP_Y+bodyH*1.02, -bodyR-0.19);
-        fl.rotation.set(0.25, 0, 0.42); group.add(fl);
+        fl.rotation.set(0.25, 0, 0.42); fl.userData.backSkip = true; group.add(fl);
       });
       // 毛皮縁のフード襟(意匠参考: 鷹を連れた狩人案)。ハンチング帽の下、
       // 首回りに毛羽立った襟を足し、フード付きの狩人らしいシルエットに
@@ -2314,6 +2368,34 @@
       playerMixerParts.offhandGripHand = null;
       playerMixerParts.offhandGripOff = null;
       playerMixerParts.offhandAimedWep = null;
+    }
+
+    /* CAMERA-VISUAL-REBUILD-001: 後ろ姿だけで職が分かるよう、背中に沿う帯を 1〜3 本足す(buildBackRibbon)。
+       5 頭身・配色の役割(革帯 = boot(深い革の色。belt は職によって金具の色)、頭巾 = hat、金具 = trim)・既存の意匠はそのまま。影の旅人は対象外。
+       上位職は基礎職の帯を引き継ぐ(マントの下に隠れるだけで、貫通しない: 帯は背中の面に沿う) */
+    if(classDef.charKey !== 'wanderer'){
+      const R = bodyR, Y = (k)=> HIP_Y + bodyH * k;
+      const tg = backRibbonTargets(group, R, [hairMat, hatMat, skinMat]);
+      const fz = -R * 0.95;
+      const back = [];
+      if(classDef.key === 'warrior'){
+        // 右肩から左腰へ斜めに掛けた革帯と、左腰の小物入れ(旅の剣士)
+        back.push(buildBackRibbon(group, tg, [[R*0.62, Y(0.93), R*0.20], [R*0.25, Y(0.66), R*0.21], [-R*0.15, Y(0.38), R*0.21], [-R*0.62, Y(0.10), R*0.20]], 0.014, bootMat, fz));
+        back.push(buildBackRibbon(group, tg, [[-R*0.62, Y(0.13), R*0.34], [-R*0.62, Y(-0.02), R*0.34]], 0.05, bootMat, fz));
+      } else if(classDef.key === 'archer'){
+        // 矢筒の帯: 左肩の矢筒から右腰へ
+        back.push(buildBackRibbon(group, tg, [[-R*0.55, Y(0.90), R*0.18], [-R*0.10, Y(0.60), R*0.19], [R*0.35, Y(0.32), R*0.19], [R*0.66, Y(0.10), R*0.18]], 0.012, bootMat, fz));
+      } else if(classDef.key === 'rogue'){
+        // 背中で交差する革の吊り帯(短剣の吊り具)と、交点の金具
+        back.push(buildBackRibbon(group, tg, [[R*0.60, Y(0.92), R*0.16], [0, Y(0.52), R*0.17], [-R*0.58, Y(0.12), R*0.16]], 0.012, bootMat, fz));
+        back.push(buildBackRibbon(group, tg, [[-R*0.60, Y(0.92), R*0.16], [0, Y(0.52), R*0.17], [R*0.58, Y(0.12), R*0.16]], 0.016, bootMat, fz));
+        back.push(buildBackRibbon(group, tg, [[0, Y(0.57), R*0.22], [0, Y(0.47), R*0.22]], 0.026, trimMat, fz));
+      } else if(classDef.key === 'mage'){
+        // 背中に下ろした頭巾(肩の線から肩甲骨の下まで、先へ細く)と、腰の飾り紐の垂れ
+        back.push(buildBackRibbon(group, tg, [[0, Y(0.97), R*1.10], [0, Y(0.84), R*0.95], [0, Y(0.70), R*0.62], [0, Y(0.58), R*0.18]], 0.03, hatMat, fz));
+        [-1, 1].forEach(sx=> back.push(buildBackRibbon(group, tg, [[sx*R*0.16, Y(0.06), R*0.11], [sx*R*0.22, Y(-0.10), R*0.10], [sx*R*0.26, Y(-0.26), R*0.08]], 0.01, hatMat, fz)));
+      }
+      playerMixerParts.backDetail = back;
     }
 
     /* Everything above the belt moves onto a waist pivot, so the torso can
