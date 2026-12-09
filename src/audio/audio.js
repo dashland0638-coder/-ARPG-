@@ -1061,7 +1061,8 @@ import { weaponSwingCue } from '../core/weapon-sfx.js';
     setTimeout(()=>fadingProcedural.delete(engine), (fade + 0.2) * 1000);
   }
   function stopProceduralFading(){
-    for(const e of fadingProcedural) e.stop();
+    // 下がっている途中の音量から 0.08 秒で 0 へ下げてから止める(いきなり止めるとクリックが出る)
+    for(const e of fadingProcedural){ try{ e.fade(0, BGM_STOP_FADE); }catch(err){} setTimeout(()=>e.stop(), (BGM_STOP_FADE + 0.02) * 1000); }
     fadingProcedural.clear();
   }
   let cueToken = 0;
@@ -1159,6 +1160,8 @@ import { weaponSwingCue } from '../core/weapon-sfx.js';
     const token = cueToken;
     loadBgmBuffer(ctx, w.url, w.opts).then(loop=>{
       if(token !== cueToken || musicCue !== 'explore') return;
+      // 場所の曲の初めての読み込みが戻った後に終わった: playBgm の側がもう鳴らしている(2 つ目を作らない)
+      if(bgmCurrent && bgmCurrent.url === w.url) return;
       const t = ctx.currentTime + 0.02;
       const offset = w.clock ? bgmPosition(t, loop.period) : 0;
       const voice = newBgmVoice(ctx, loop, w.opts, w.url, t, offset, 0);

@@ -266,13 +266,14 @@ test('R-4: 戦闘の始まりの直後に場所を移っても、同時に鳴り
   audio.stopBgm();
 });
 
-test('R-7: タイトル(stopBgm)では、場所の移動で下がっている途中の手続き生成の BGM も止める', async () => {
+test('R-7: タイトル(stopBgm)では、場所の移動で下がっている途中の手続き生成の BGM も 0.08 秒で止める', async () => {
   const log = harness();
   const audio = await import('../../src/audio/audio.js?case=r7');
   audio.playBgm('mansion');
   const osc = log.osc.slice();
   log.at(3); audio.playBgm('ghostship');
   log.at(3.1); audio.stopBgm();
+  await new Promise(r=>setTimeout(r, 150));
   assert.ok(osc.every(o=>o.stops > 0), '前の場所の手続き生成も止まっている');
 });
 
@@ -290,5 +291,18 @@ test('R-5: 場所を移っても、全ての場所で共通の戦闘の曲は読
   audio.releaseMusicCues(); audio.preloadMusicCue('battle'); audio.preloadMusicCue('boss', 'p1');
   await flush();
   assert.equal(log.fetches.filter(u=>u.endsWith('/boss-p1.mp3')).length, 2, 'ボスのいない場所を挟むとボスの曲は手放している');
+  audio.stopBgm();
+});
+
+test('N-1: 場所の曲の読み込み中に戦闘 → 探索と戻っても、場所の曲は 1 つだけ', async () => {
+  const log = harness({ delay:url=>/explore-dusk\.mp3$/.test(url) ? 60 : 0 });
+  const audio = await import('../../src/audio/audio.js?case=n1');
+  audio.playBgm('duskvillage');
+  log.at(0.5); audio.setMusicCue('battle'); await flush();
+  log.at(6); audio.setMusicCue('explore'); await flush();
+  await new Promise(r=>setTimeout(r, 100)); await flush();
+  const ws = voicesOf(log, BGM_TRACK_OPTIONS.duskvillage).filter(s=>s.stopped === null && !isFading(s));
+  assert.equal(ws.length, 1, '場所の曲は 1 つ');
+  assert.ok(audio.bgmDebugInfo().voices <= 2);
   audio.stopBgm();
 });
