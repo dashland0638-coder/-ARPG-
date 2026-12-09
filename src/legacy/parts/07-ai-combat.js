@@ -2,6 +2,7 @@
 // (07-ai-combat.js - concatenated with the other src/legacy/parts/*.js files
 // into one shared scope at build time; see src/legacy/concat-plugin.js)
 
+  /* =========================================================
      WATERWAY GAUNTLET
      The old mid-boss was one big charger. It is now five strong mobs fought
      one after another in the same flooded arena - a different threat each

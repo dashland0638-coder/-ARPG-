@@ -184,6 +184,8 @@ import * as THREE from 'three';
     levelGrowth:{vit:0, str:0, mag:0, mnd:0, agi:0, foc:0},
     // #9/Phase B 上位ジョブ: null="未転身"、転身後は'battleKnight'等の上位職キー
     job:null,
+    /* CHARACTER-VISUAL-REBUILD-002(DEC-055): 衣装パターン 'main'(新衣装)| 'legacy'(旧衣装)。見た目だけ */
+    outfit:'main',
     debugMode:false,
     /* Debug Motion Preview の Visual Freeze(05-rendering-rig.js)。
        デバッグモード中にだけ立てられ、見た目のリグだけを固定する。

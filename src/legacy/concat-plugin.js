@@ -288,6 +288,9 @@ import {
 import { makeTrapezoidBox, makeWedge, makePlate, makePrism, makeLoft } from '../render/lowpoly-primitives.js';
 /* プレイヤー専用の配色表・質感表(CHARACTER-VIS-001 T-5)。CLASSES の color / trim は
    支援AI・VFX・足元リングも読むため変えず、プレイヤーの服の色だけをこの表から取る */
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { OUTFIT_KEYS, DEFAULT_OUTFIT, OUTFIT_LABEL, normalizeOutfit, outfitFromSearch, nextOutfit, outfitFor, MAIN_KEYS, MAIN_ROLES,
+  resolveMainPalette, mainRoleFinish, mainFaceFor, mainHairFor } from '../render/outfit-pattern.js';
 import { PLAYER_FINISH, WEAPON_FINISH, paletteKeyFor, resolvePalette, PLAYER_FINISH_VR1, isVr1PaletteKey, vr1RoleFinish } from '../render/player-palette.js';
 /* VISUAL-REBUILD-001 VR-1: キャラクターの素材の見え方(MeshStandardMaterial への小さな差し込み) */
 import { attachCharacterShading, setCharacterShading } from '../render/character-shading.js';

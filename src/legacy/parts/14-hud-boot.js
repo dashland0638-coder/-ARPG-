@@ -1588,6 +1588,8 @@
   ========================================================= */
   function beginGame(){
     state.gender = selectedGender;
+    // 衣装(DEC-055): 新しい冒険は新衣装から(開発用の ?dev=1&outfit= が優先)
+    state.outfit = outfitFromSearch(location.search) || DEFAULT_OUTFIT;
     state.name = playerName || '名もなき冒険者';
     state.personality = selectedPersonality;
     state.cautiousTimer = 0; state.killStreak = 0; state.killStreakT = 0; state.justDodgedT = 0; state.dodgeAttackWindowT = 0;

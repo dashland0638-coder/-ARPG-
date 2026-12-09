@@ -85,6 +85,8 @@
       /* 道(新)の到達したエリアの番号(ROAD-VISUAL-003 R3-4、DEC-025 E-3)。純追加の項目で、
          無い旧セーブは 0(最初から)と読む。加入したかどうかはここから導く(core/road-party.js) */
       roadArea:sanitizeRoadArea(state.roadArea),
+      /* 衣装パターン(CHARACTER-VISUAL-REBUILD-002、DEC-055)。純追加の項目で、無い旧セーブは新衣装(main)と読む */
+      outfit:normalizeOutfit(state.outfit),
     };
   }
 
@@ -160,6 +162,8 @@
     state.gender = selectedGender;
     state.name = playerName || '名もなき冒険者';
     state.personality = selectedPersonality;
+    // 衣装(DEC-055): 無い・不正な値は新衣装へ。開発用の ?dev=1&outfit= が優先
+    state.outfit = outfitFromSearch(location.search) || normalizeOutfit(data.outfit);
     state.cautiousTimer = 0; state.killStreak = 0; state.killStreakT = 0; state.justDodgedT = 0; state.dodgeAttackWindowT = 0;
     state.perfectDodgeWindowT = 0; state.perfectDodgeCD = 0; state.braceCounterT = 0;
     state.barrierActive = false; state.barrierT = 0; state.barrierParryCD = 0;

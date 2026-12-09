@@ -46,7 +46,7 @@ await page.route('**/__legacy-core-concatenated.js*', async route => {
   const body = await r.text();
   await route.fulfill({ response: r, body: body + `\n;window.__vc = { state, THREE, get scene(){return scene;}, get renderer(){return renderer;}, get player(){return player;}, get P(){return playerMixerParts;}, get sun(){return sunLight;}, get hemi(){return hemiLight;}, get rim(){return rimLight;}, armWeaponNow, attackInputDown, attackInputUp };` });
 });
-await page.goto(BASE + '?dev=1');
+await page.goto(BASE + '?dev=1' + (process.env.VC_QUERY || ''));
 await page.waitForFunction(() => document.getElementById('title-screen').style.display === 'flex', null, { timeout: 30000 });
 await page.click('#open-testmode-btn');
 await page.click('#testmode-rules-grid [data-test-rules="legacy"]');

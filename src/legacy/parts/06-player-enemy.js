@@ -665,6 +665,12 @@
     /* CHARACTER-VIS-002 T-1(DEC-036): 4職だけが選ぶ頭・顔の改善(頭の下半分の丸い断面、
        角の目立たない目、頭へ埋まる首)。影の旅人(charKey)は既定のまま(DEC-034 の完成形、AD-3) */
     const softHead = classDef.charKey !== 'wanderer';
+    /* CHARACTER-VISUAL-REBUILD-002(DEC-055): 衣装パターン。main = 新衣装(06c-outfit-main.js が職の装飾を組む)、
+       legacy = 旧衣装(このファイルの従来の組み立てのまま)。骨格・体・モーションのリグは共通。影の旅人は常に legacy */
+    const OUTFIT = outfitFor(state.outfit, classDef.charKey);
+    const MAIN = OUTFIT === 'main';
+    playerMixerParts.outfit = OUTFIT;
+    const mainFace = MAIN ? mainFaceFor(classDef.key) : null;
     /* VISUAL-REBUILD-001 VR-1(DEC-048): 剣士の系列だけが素材の差し込み(character-shading.js)と細い暗色の
        輪郭線を持つ。影の旅人(charKey)は対象外。どの質感を使うかは applyPlayerPalette() が配色表の行で
        決める(VR1_PALETTE_KEYS)。CHARACTER-REBUILD-001 W2(DEC-050)で 8 職すべてへ広げた */
@@ -1072,7 +1078,7 @@
     /* CHARACTER-VIS-001 T-4(Human: 「頭身に対して全キャラ顔の見た目がおかしい。目が
        大きすぎるし離れすぎてる。もっと普通に」): 0.85 → 0.72(候補値、V-1 で調整)。
        左右の間隔は下の EYE_SPACING(旧 0.115)。目の点数・輪郭・3層構造は不変 */
-    const eyeSizeMul = 0.72;
+    const eyeSizeMul = MAIN ? mainFace.size : 0.72;   // 新衣装: PS1 の大きく印象的な目(職ごと、outfit-pattern.js MAIN_FACE)
     const scleraR = 0.062*eyeSizeMul;
     const scleraZScale = 0.6;
     const scleraHalfDepth = scleraR*scleraZScale;
@@ -1094,8 +1100,8 @@
     /* T-4(Human: 「もう少し可愛く。黒目を大きくするか目を縦長に」): 目全体の大きさ・
        間隔(上の eyeSizeMul / 下の EYE_SPACING)は Human が OK とした値のまま、
        黒目の基準半径を 0.038 → 0.046、白目の縦横比を 1.15 → 1.28 にする(候補値) */
-    const EYE_SCLERA_ASPECT = 1.28;
-    const pupilR = 0.046*eyeSizeMul, pupilPoke = 0.008, pupilZScale = 0.6;
+    const EYE_SCLERA_ASPECT = MAIN ? mainFace.aspect : 1.28;
+    const pupilR = 0.046*eyeSizeMul*(MAIN ? mainFace.pupil : 1), pupilPoke = 0.008, pupilZScale = 0.6;
     const pupilHalfDepth = pupilR*pupilZScale;
     const highlightR = 0.013*eyeSizeMul, highlightPoke = 0.014, highlightZScale = 0.6;
     const highlightHalfDepth = highlightR*highlightZScale;
@@ -1106,7 +1112,7 @@
     // eyeSpacingMul: classDef.hairColor等と同じ「見た目専用の追加
     // フィールド」(Phase 7、詳細は01-character-creation.jsのmage側
     // コメント参照)。未指定クラスは1.0で従来通り無変化
-    const eyeSpacingMul = classDef.eyeSpacingMul!=null ? classDef.eyeSpacingMul : 1.0;
+    const eyeSpacingMul = (classDef.eyeSpacingMul!=null ? classDef.eyeSpacingMul : 1.0) * (MAIN ? mainFace.spacing : 1);
     /* 目の外周の点の数(CHARACTER-VIS-002 T-1、AD-10)。4職は白目 14・瞳 12・ハイライト 8 で
        角を目立たなくする(既定は 8 / 6 / 4)。白目は 16(4 の倍数)で真上・真下と真横に頂点が来るので、
        描画上の縦横比も確定値 1.28 のまま。大きさ・間隔・瞳の色は上の確定値のまま。
@@ -1228,7 +1234,7 @@
        classDef.key が剣士(kit)のまま charKey で区別される(recomputeStats)。
        影の旅人は帽子を被らない(Human: 操作時デザイン案)ので、剣士のキャップの
        判定を使わず、表に無いキー(= 被り物なし)で髪を作る */
-    const hairCoverageKey = classDef.charKey === 'wanderer' ? 'wanderer' : classDef.key;
+    const hairCoverageKey = MAIN ? mainHairFor(classDef.key).shell : (classDef.charKey === 'wanderer' ? 'wanderer' : classDef.key);
     const hair = new THREE.Mesh(makeCharacterHairShell({...HEAD_DIMS, classKey: hairCoverageKey, napeSideIn: softHead}), hairMat);
     hair.position.set(0, head.position.y, HEAD_BACK_Z);
     hair.castShadow = true;
@@ -1475,6 +1481,8 @@
        変えるたびに襟まで回ると人形が首から上を捻っているようにしか見えない */
     const headwearMeshes = [];
 
+    /* 新衣装(DEC-055): ここから下の職の装飾(旧衣装の意匠)は、新衣装では組んだ後に外す。外す範囲を覚えておく */
+    const legacyDecorA = MAIN ? mainTreeSnapshot(group) : null;
     /* ---------- class-specific headgear & flourishes ---------- */
     const hY = head.position.y;
     const metalMat = new THREE.MeshStandardMaterial({color:0x9aa0a8, ...PLAYER_FINISH.knife});
@@ -2070,6 +2078,7 @@
       jacket.castShadow = true; group.add(jacket);
     }
 
+    const legacyDecorB = MAIN ? mainTreeSnapshot(group) : null;
     // arms - shoulder and elbow pivots, with the pauldron on the shoulder
     // and the hand on the forearm, so both travel with the limb instead of
     // hanging in space while the arm rotates out from under them
@@ -2206,6 +2215,7 @@
     playerMixerParts.handL = handL;
     playerMixerParts.handR = handR;
 
+    const legacyDecorC = MAIN ? mainTreeSnapshot(group) : null;
     /* Phase 10 Priority 1-B: Mage/Archmageの長い袖(sleeve)。旧実装は
        group直下の固定座標に置かれ、腕の実際の回転(STANCE.mage)に一切
        追従しなかった(詳細は上のclassDef.key==='mage'ブロック側の
@@ -2293,6 +2303,9 @@
       });
     }
 
+    /* 新衣装: 旧衣装の職の装飾(帽子・襟・上着・袖・小物)と旧衣装の髪の房を外す。体・腕・脚・手・目・頭は残す */
+    if(MAIN) mainStripLegacyDecor(group, [[legacyDecorA, legacyDecorB], [legacyDecorC, mainTreeSnapshot(group)]],
+      {bangMeshes, sideHairMeshes, backHairMeshes, headwearMeshes});
     // class stance, straight out of the choreography table
     // (rigKeyOf: 影の旅人は自分の構え。4 人は classDef.key のまま。05-rendering-rig.js)
     const rigKey = rigKeyOf(classDef);
@@ -2372,7 +2385,7 @@
     /* CAMERA-VISUAL-REBUILD-001: 後ろ姿だけで職が分かるよう、背中に沿う帯を 1〜3 本足す(buildBackRibbon)。
        5 頭身・配色の役割(革帯 = boot(深い革の色。belt は職によって金具の色)、頭巾 = hat、金具 = trim)・既存の意匠はそのまま。影の旅人は対象外。
        上位職は基礎職の帯を引き継ぐ(マントの下に隠れるだけで、貫通しない: 帯は背中の面に沿う) */
-    if(classDef.charKey !== 'wanderer'){
+    if(classDef.charKey !== 'wanderer' && !MAIN){   // 新衣装は 06c が背中の装備を組む
       const R = bodyR, Y = (k)=> HIP_Y + bodyH * k;
       const tg = backRibbonTargets(group, R, [hairMat, hatMat, skinMat]);
       const fz = -R * 0.95;
@@ -2397,6 +2410,13 @@
       playerMixerParts.backDetail = back;
     }
 
+    /* 新衣装(DEC-055): 骨格の上に新衣装の部品を組む(06c-outfit-main.js)。ここではまだ group の座標(waist へ移す前) */
+    if(MAIN) buildMainOutfit({
+      classDef, B, A, group, head, hair, headR, hY, bodyH, bodyR, HIP_Y, HEAD_DIMS, headOut,
+      armL, armR, elbowL, elbowR, handL, handR, legL, legR, kneeL, kneeR, torso, pelvis, UA, FA,
+      faceMeshes, bangMeshes, sideHairMeshes, backHairMeshes, headwearMeshes,
+      mats: {clothMat, clothMatFlat, subMat, subMatFlat, clothAcc, layerMat, hatMat, trimMat, trimMatFlat, beltMat, bootMat, skinMat, hairMat},
+    });
     /* Everything above the belt moves onto a waist pivot, so the torso can
        counter-rotate against the stride instead of the whole body turning as
        one rigid post. The legs, the pelvis and the footing ring stay on the
@@ -2513,6 +2533,8 @@
       accent:clothAcc, layer:layerMat, hat:hatMat,
       trim:trimMat, trimFlat:trimMatFlat, belt:beltMat, boot:bootMat,
     };
+    // 新衣装の追加の役割(革・金属・外套・毛皮・装飾)。06c が作った Material
+    if(MAIN && playerMixerParts.mainMats) Object.assign(playerMixerParts.roleMats, playerMixerParts.mainMats);
     if(vr1Build){
       // VR-1: 肌・髪も役割に入れる(質感の表で書き、武器の差し替え・転身の解除で破棄しない)
       playerMixerParts.roleMats.skin = skinMat;
@@ -2621,6 +2643,8 @@
   }
 
   function applyPlayerPalette(P, key){
+    // 新衣装(DEC-055): 新衣装の配色表・質感表(outfit-pattern.js)。旧衣装はこの下の従来の経路のまま
+    if(P && P.outfit === 'main' && P.roleMats && P.roleMats.main && P.roleMats.main.userData.csUniforms){ applyMainPalette(P, key); return; }
     const R = P && P.roleMats;
     const pal = resolvePalette(key);
     if(!R || !pal) return;
@@ -2864,6 +2888,8 @@
     // 戦騎士の兜で隠した球目(sclera/pupil/highlight)も可視へ戻す。
     // head/hairも含め一括で可視にしておく(誤って隠れたまま残る事故を防ぐ)
     if(P.headGroupParts) P.headGroupParts.forEach(m=>{ m.visible = true; });
+    // 新衣装(DEC-055): 上位職で隠した基礎職の新衣装の部品を戻す
+    if(P.mainBaseHidden) P.mainBaseHidden.forEach(m=>{ m.visible = true; });
     /* T-5(HDR-T5-10): 役割別 Material を基礎職(影の旅人は自分)の配色表の行へ
        戻す。全 role の上書きなので、どの上位職の色だったかに依存せず残らない */
     if(P.basePaletteKey) applyPlayerPalette(P, P.basePaletteKey);
@@ -2886,6 +2912,8 @@
     if(!player || !P.waist || !P.build || !state.job) return;
     const uj = upperJobFor(state.classDef.key);
     if(!uj || uj.key !== state.job) return;
+    // 新衣装(DEC-055): 上位職の新衣装(06c-outfit-main.js)。旧衣装はこの下の従来の装飾
+    if(P.outfit === 'main'){ applyMainJobVisual(uj.key); return; }
     // W6: 上位職の装飾の衣装も丸い断面(影の旅人以外。終わりで戻す)
     const garmentPrev = garmentRound; garmentRound = !!P.vr1Build;
     try {   // 途中で例外が出ても、敵・NPC の衣装を丸い断面のまま作らないよう必ず戻す
@@ -5605,5 +5633,3 @@
     if(x>-10 && x<10 && z>4 && z<26) return 'tavern';
     return 'mansion';                               // forest, mansion, basement, 2F
   }
-
-  /* =========================================================

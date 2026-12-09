@@ -162,6 +162,12 @@
   document.getElementById('loot-menu-btn').addEventListener('pointerdown', e=>{ e.preventDefault(); toggleMenu(); });
 
   document.getElementById('menu-resume').addEventListener('click', ()=> setOverlay('none'));
+  // 衣装の切り替え(CHARACTER-VISUAL-REBUILD-002、DEC-055)。見た目だけ組み直し、セーブする(テストモードはセーブしない既存の規則)
+  document.getElementById('menu-outfit').addEventListener('click', ()=>{
+    setPlayerOutfit(nextOutfit(state.outfit));
+    refreshMenuStats();
+    sfx('ui');
+  });
   document.getElementById('menu-save').addEventListener('click', ()=>{
     // テストモードでは通常のセーブに書かない(失敗ではないので、そう伝える。TEST-CHAPTER-SELECT-001)
     if(state.testMode){ spawnLog('🛠 テストモード中は通常のセーブに書き込みません'); sfx('ui'); return; }
@@ -423,6 +429,14 @@
     document.getElementById('menu-name').textContent = state.name;
     document.getElementById('menu-class').textContent = legacyGrowth()
       ? `${state.classDef.name} (Lv.${state.level})` : state.classDef.name;
+    const outfitBtn = document.getElementById('menu-outfit');
+    if(outfitBtn){
+      const o = outfitFor(state.outfit, state.classDef && state.classDef.charKey);
+      outfitBtn.textContent = OUTFIT_LABEL[o];
+      outfitBtn.dataset.outfit = o;
+      // 影の旅人は衣装の対象外(旧衣装のまま)
+      outfitBtn.disabled = !!(state.classDef && state.classDef.charKey === 'wanderer');
+    }
     document.getElementById('menu-hp').textContent = `${Math.ceil(state.hp)} / ${state.maxHp}`;
     document.getElementById('menu-mp').textContent = `${Math.ceil(state.mp)} / ${state.maxMp}`;
     document.getElementById('menu-atk').textContent = state.classDef.atk;
