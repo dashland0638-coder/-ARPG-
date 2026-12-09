@@ -25,25 +25,33 @@
   (三角形・メッシュ・Material・テクスチャ・容量・骨・UV の検証 → `art/characters/<class>/<id>.report.json`)
 - `tools/character-pipeline/export-rig-spec.mjs`(ゲームの BUILD → 骨格の仕様)、`perf-costume.mjs`(性能の計測)
 
-## 4. 制作した 3D モデル(剣士 新メイン v2)
+## 4. 制作した 3D モデル(剣士 新メイン v4 = CHARACTER-CLOTHING-REBUILD-001)
 
-デザインの正本は Human 提供の設定画 `art/characters/_concept/main-pattern-sheet.png`。
+Human の依頼の流れ: 品質ゲート → 設定画 v1 → CHARACTER-DESIGN-REFINEMENT-001(顔・身体・大人向け)と設定画 v2 → **CHARACTER-CLOTHING-REBUILD-001**
+(衣服の構造から作り直し、「Urban Techwear × Fantasy Adventurer」、ダークオリーブ / チャコール / ダークブラウン / グレージュ / ガンメタル / 真鍮)。
+衣服は v1〜v3 を流用せず新しいメッシュで作った。頭・髪は REFINEMENT-001 のもの。品質ゲートの全ビューと評価は `CHARACTER-PIPELINE-001-design-fidelity.md`。
 
-| 正面 | 側面 | 背面 | 斜め | 顔 |
-| --- | --- | --- | --- | --- |
-| ![](img/CHARACTER-PIPELINE-001/main-v2-front.jpg) | ![](img/CHARACTER-PIPELINE-001/main-v2-side.jpg) | ![](img/CHARACTER-PIPELINE-001/main-v2-back.jpg) | ![](img/CHARACTER-PIPELINE-001/main-v2-q45.jpg) | ![](img/CHARACTER-PIPELINE-001/main-v2-face.jpg) |
+![正面・左側面・背面・斜め・右側面](img/CHARACTER-PIPELINE-001/rebuild-1-turnaround.jpg)
 
-部位: 頭・顔(スカルプトの鼻・眼窩・頬)、スパイク髪 29 束、赤いマフラーとケープ、炭色のインナー、生成りのオーバーサイズのジャケット(前立て・裾帯・革の肩当て・金の鋲)、
-太い袖と折り返しの袖口、革のガントレット・ブレーサー、ベルト 2 本・ポーチ・垂れる帯・剣帯、炭色のバルーンカーゴ、トレッキングブーツ、大剣、耳飾り。
+| 新規のメッシュ(主なもの) | 素材(Material の元。焼き込みで 1 枚のアトラスへ) |
+| --- | --- |
+| JacketBody・Placket L/R・ZipPull・HemBand・HemCord/CordStopper・JacketPocket/PocketFlap L/R・FunnelCollar・CollarRim・HoodDown・HoodLining | M_OliveShell・M_OliveRipstop・M_GreigeRib・M_Gunmetal |
+| Sleeve L/R・RibCuff L/R・ElbowPanel L/R・SleevePocket・SleeveZip | M_OliveShell・M_GreigeRib・M_CharcoalRipstop |
+| Mantle・MantleStrap・Pauldron0/1・PauldronRivet | M_WaxedCanvas・M_LeatherBrown・M_Gunmetal・M_AntiqueBrass |
+| InnerTorso・ChestBib・MockNeck・InnerZip・UnderLayer | M_CharcoalKnit・M_CharcoalRipstop・M_GreigeRib |
+| PantsSeat・PantsLeg L/R・PantCuff L/R・KneePanel L/R・CargoPocket/CargoFlap/CargoSnap L/R・HemToggle/HemStopper L/R | M_PantsTwill・M_PantsCuff・M_CharcoalRipstop・M_LeatherBrown |
+| Belt・BeltBuckle・HipRig・RigBuckle・PouchR0/R1/Back(+Flap・Snap)・SwordFrog・FrogRing・Harness・HarnessBuckle・HarnessRing・MountPlate | M_LeatherBrown・M_GreigeRib・M_Gunmetal・M_AntiqueBrass |
+| Palm/Fingers/Thumb・GloveCuff・GloveTab・Knuckle L/R | M_LeatherGlove・M_LeatherBrown・M_Gunmetal |
+| Sock L/R・BootShaft・BootCollar・BootFoot・BootPanel・BootMidsole・BootSole・Lug0-4・BootToe・Laces・Hook・BootStrap・BootBuckle L/R | M_GreigeRib・M_BootLeather・M_CharcoalKnit・M_Rubber・M_Gunmetal |
 
-| 項目 | 値 | 予算 |
-| --- | --- | --- |
-| LOD0 三角形(本体) | 28,458 | 30,000 |
-| LOD1 / LOD2 | 12,517 / 3,397 | 16,000 / 4,500 |
-| 武器 | 1,450 | — |
-| メッシュ / Material | 4 / 1 | 4 / 1 |
-| テクスチャ | 1024² × 4 | 1024² |
-| GLB | 2.79 MB(2,787,544 B) | 2.8 MB |
+| 項目 | 値(v4) | 作り直し前(v3) | 予算 |
+| --- | --- | --- | --- |
+| LOD0 三角形(本体) | 28,244 | 28,444 | 30,000 |
+| LOD1 / LOD2 | 9,564 / 3,346 | 11,377 / 3,393 | 16,000 / 4,500 |
+| 武器 | 1,450 | 1,450 | — |
+| メッシュ / Material | 4 / 1 | 4 / 1 | 4 / 1 |
+| テクスチャ | 1024² × 4 | 1024² × 4 | 1024² |
+| GLB | 2.78 MB(2,782,564 B) | 2.79 MB | 2.8 MB |
 
 自動化と手作業の区分: 造形・UV・ウェイト・素材・焼き込み・出力・検証はスクリプト。顔と布の皺のスカルプトの仕上げ、ウェイトの手直し、テクスチャの手描きは `.blend` を GUI で開いて行う工程(任意)。
 
@@ -53,38 +61,46 @@
 - モーション: 待機・歩行・走行・回避・通常攻撃・スキル・被弾・必殺技(終了系)とその後の戻りで、骨 = ピボット(1 mm 以内)を E2E で確認
 - 衣装切替: 設定「衣装」→ 新メイン / レガシー。旧セーブ(`costumes` 無し)は新メイン、レガシーを選んだセーブはレガシーで始まる
 
-| 待機 | 歩行 | 攻撃 | レガシー衣装 |
-| --- | --- | --- | --- |
-| ![](img/CHARACTER-PIPELINE-001/game-main-idle-zoom.jpg) | ![](img/CHARACTER-PIPELINE-001/game-main-walk.jpg) | ![](img/CHARACTER-PIPELINE-001/game-main-attack.jpg) | ![](img/CHARACTER-PIPELINE-001/game-legacy-idle.jpg) |
+![ゲーム内のモーション(844×390)](img/CHARACTER-PIPELINE-001/rebuild-8-ingame-motions.jpg)
+![作り直し前・後・レガシー(ゲーム内)](img/CHARACTER-PIPELINE-001/rebuild-compare-ingame.jpg)
 
 ## 6. iPhone 相当の性能(844×390、CPU 4 倍遅く、`CHARACTER-PIPELINE-001-perf.json`)
 
-| | レガシー | 新メイン |
-| --- | --- | --- |
-| 主人公の描画回数 | 249 | 10 |
-| フレームの描画回数 / 三角形 | 283 / 37,190 | 44 / 32,062 |
-| 1 フレーム(平均 / p95) | 79 ms / 94 ms | 101 ms / 120 ms |
-| 5 人表示: 描画回数 / 三角形 | 743 / 124,046 | 76 / 146,094 |
-| 5 人表示: 1 フレーム(平均) | 122 ms | 202 ms |
+| | レガシー | 新メイン v3(前) | 新メイン v4(後) |
+| --- | --- | --- | --- |
+| 主人公の描画回数 | 257 | 10 | 10 |
+| 主人公の三角形(LOD1 + 殻) | 25,342 | 23,701 | 20,646 |
+| フレームの描画回数 / 三角形 | 291 / 37,286 | 44 / 32,062 | 44 / 28,956 |
+| 1 フレーム(平均 / p95) | 99 ms / 123 ms | 101 ms / 120 ms | 110 ms / 141 ms |
+| 5 人表示: 描画回数 / 三角形 | 767 / 124,382 | 76 / 146,094 | 104 / 132,004 |
+| 5 人表示: 1 フレーム(平均) | 141 ms | 202 ms | 237 ms |
+| GLB の読み込み | — | 635 ms | 918 ms |
 
-計測はソフトウェアの GPU(SwiftShader)で、スキニングの頂点処理が CPU に載るため新メインの方が遅く出る。実機の GPU では描画回数(249 → 10)が支配的なので有利になる見込みだが、
-**実機では未計測**(残課題)。ゲームの距離の 1 体の三角形は Human の上限 35,000 以下(約 24,000)。接写(顔確認など)は LOD0 で約 49,000(上限はゲームの距離に対するもの)。
+計測はソフトウェアの GPU(SwiftShader)で、スキニングの頂点処理と時間の揺れが CPU に載る(同じ回の計測でもレガシーが前回 79 ms → 今回 99 ms と揺れる)。
+描画回数(257 → 10)と三角形(v3 → v4 で減)は確定値。**実機では未計測**(残課題)。
 
 ## 7. テスト
 
-- unit: 2,602 件中 2,601 pass / 0 fail(1 件は既存の skip)。追加: `character-rig`・`character-costume`・`character-glb-asset`(GLB の構造・骨・予算)
-- E2E: `tests/character-pipeline.spec.js`(4)、`character-visual-budget`(新メインの行を追加)、`face-preview`、`menu-character-layout`(設定 13 項目)ほか関連 spec PASS
+- unit: 2,627 件中 2,626 pass / 0 fail(1 件は既存の skip。main の取り込み後)。追加: `character-rig`・`character-costume`・`character-glb-asset`(GLB の構造・骨・予算)
+- E2E: `tests/character-pipeline.spec.js`(4)、`character-visual-budget`(新メインの行を追加)、`face-preview`、`menu-character-layout`(設定 13 項目)、`camera-visual-rebuild`(main) PASS(最終の GLB で character-pipeline・visual-budget 14 件を再実行して PASS)
 - CI: PR で確認(Final Report に記載)
 
-## 8. デザイン品質ゲート(Human の指示)
+## 8. デザイン品質ゲート
 
-技術品質: **合格**。デザイン再現度: **未確定** —— 髪・衣装構成・配色は設定画に一致、シルエットの誇張と目の大きさは一部不足、
-頭身は設定画の絵(頭が大きい)と 5 頭身の前提が衝突するため Human の判断(E-1)。合格が出るまで 8 職の横展開はしない。
-差分の表と並べた画像は `CHARACTER-PIPELINE-001-design-fidelity.md`。
+技術品質: **合格**。デザイン品質(依頼 §7 の 10 項目): 自己評価は全項目合格、独立 Reviewer の判定は `CHARACTER-PIPELINE-001-design-fidelity.md` §6。
+E-1(頭身)は Human の後の依頼で「5 頭身を維持」に決まった。残り 7 職の量産は、剣士がゲートに合格するまで始めない。
 
-## 9. 残課題
+## 9. コードの修正(前回の Reviewer の指摘)
 
-1. E-1(頭身)の Human 判断と、その後の G-2(パンツ・ブーツ・袖の誇張)・G-3(目の大きさ)
-2. 実機(iPhone)での計測
-3. Draco / meshopt 圧縮(pip の bpy に Draco が無い)、表情のシェイプキー
-4. 残り 7 職(`docs/CHARACTER_PIPELINE.md` §7。設定画の各職のキーワードと手順)
+- 共有の GLB の geometry / Material を `costumeShared` の印で守り、`disposePlayerPartTree` が解放しない。姿を捨てる時は `detachCostume`(Skeleton の骨テクスチャを解放)
+- 隠すレガシーのメッシュは組み立て直後の一覧(`ad.body`)だけ(後から足された効果は隠さない)
+- 複製に失敗した姿は以後レガシー(毎フレーム再試行しない)、顔確認モードの比較(試作の体型・前の版の頭)はレガシー
+- 影の代役の一覧はゲームのシーンのフレームごとに空にする
+- 焼き込み: AO の届く距離を 0.18 に、肌・目の AO の重みを 0.45 に(髪の房の下で顔が灰色になっていた)
+
+## 10. 残課題
+
+1. 実機(iPhone)での計測
+2. GUI での手作業の仕上げ(顔・布の皺のスカルプト、ウェイト、テクスチャの手描き)
+3. Draco / meshopt 圧縮(GLB の容量の余裕 2.78 / 2.8 MB)、表情のシェイプキー、布の揺れの骨
+4. 残り 7 職(`docs/CHARACTER_PIPELINE.md` §3 の衣服の作り方の基準と §7 の手順。剣士 v4 が品質基準)

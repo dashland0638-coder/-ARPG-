@@ -1,6 +1,6 @@
 # CHARACTER-PIPELINE-001 — Blender × Three.js キャラクター3D制作基盤構築・剣士プロトタイプ実証
 
-Status: REVIEWING（デザイン品質ゲート: 未確定。E-1 の Human 判断待ち）
+Status: REVIEWING（CHARACTER-CLOTHING-REBUILD-001 の剣士 v4。独立 Reviewer の判定待ち）
 
 Analysis: .ai/reports/CHARACTER-PIPELINE-001-analysis.md（branch `claude/character-pipeline-blender-threejs-19to9x` @ `7e5a5b3`）
 
@@ -70,15 +70,19 @@ build / unit 全件 / Protocol / `tests/character-pipeline.spec.js` / 関連す�
 | CP-6 | 設定の本番の項目に「衣装」を足す（12 → 13） | 依頼 Phase 4「新旧衣装を切り替えられるようにする」Phase 7「衣装切替が可能」 | 開発用 UI だけ（遊ぶ人が戻せない） |
 | CP-7 | GLB の容量の目安 2.6 → 2.8 MB（LOD2 の分） | 自分で決めた予算（Human の決定ではない）。三角形の上限を守るための LOD2 | LOD2 を持たない（上限 35,000 を超える） |
 | CP-8 | 新メインのデザインの正本を Human 提供の設定画（`art/characters/_concept/main-pattern-sheet.png`）にし、剣士を作り直す（v2）。`docs/CHARACTERS.md` の外見はレガシーの仕様として残す | Human の品質ゲート「承認済みのキャラクター設定画をデザインの基準とし…独立して再現」「既存衣装も独立した別パターンとして保持」 | v1（文章とレガシー配色から作った姿）を続ける |
+| CP-10 | 設定画 v2（`main-pattern-sheet-v2.png`）と CHARACTER-DESIGN-REFINEMENT-001 で頭（15 断面の構造の頭）・髪・衣装を作り直す（v3） | Human の依頼 REFINEMENT-001・「設定画を更新します」 | v2 を続ける |
+| CP-11 | CHARACTER-CLOTHING-REBUILD-001: 衣服を構造から新規に作る（v4）。オーバーサイズは袖・ドロップショルダー・身頃の奥行き・襟/フードで出し、身頃の幅は腕の休めの位置（x=±0.30）の内側に収める。ワイドパンツは内外の半径を分けた断面 | Human の依頼（最優先 3 点）、コード（休めの姿勢で腕が真下・x=±0.30、骨格を変えない制約） | 身頃を横に広げる（手が貫通する）/ 骨格を変える（禁止） |
+| CP-12 | 焼き込みの AO の届く距離 0.18・肌と目の AO の重み 0.45 | 撮影で顔が髪の房の AO で灰色になった（技術判断） | AO を弱めるだけ（服の陰影も消える） |
+| CP-13 | GLB の予算を守るため LOD1 の比率を 0.34 に（ゲームの距離の三角形は約 21,000） | 自分で決めた予算 2.8 MB（CP-7）、Human の上限 35,000 | 予算を上げる |
 | CP-9 | 技術品質とデザイン再現度を分けて記録し、デザイン品質の合否は確定しない（G-1 の Human 判断と G-2/G-3 の残り）。8 職の横展開は始めない | Human の品質ゲート 1・7 と「8クラスへの横展開は…基準を満たしてから」 | 合格を宣言して横展開へ進む |
 
 ## Escalation
-- **E-1（G-1 頭身と設定画の比率）**: 設定画の剣士はラベル「約 5 頭身」だが、絵は頭が大きく手足が短い。依頼の §2 は 5 頭身を変更禁止にしている。推奨 (a) 5 頭身を守る（全 8 職のモーション・判定・カメラに影響なし）/ (b) 頭だけ大きくする（頭身の再定義）。詳細 `.ai/reports/CHARACTER-PIPELINE-001-design-fidelity.md` §3
+- **E-1（G-1 頭身と設定画の比率）**: → **解決**: Human の後の依頼（REFINEMENT-001「5頭身という既存方針は維持する」、CLOTHING-REBUILD-001「キャラクターの頭身変更」はスコープ外）で (a)。元の内容: 設定画の剣士はラベル「約 5 頭身」だが、絵は頭が大きく手足が短い。依頼の §2 は 5 頭身を変更禁止にしている。推奨 (a) 5 頭身を守る（全 8 職のモーション・判定・カメラに影響なし）/ (b) 頭だけ大きくする（頭身の再定義）。詳細 `.ai/reports/CHARACTER-PIPELINE-001-design-fidelity.md` §3
 
 ## Autonomy Metrics
 （完了処理で記入）
 - Human Escalation Count: 1（E-1）
-- Human Decision Count: 0
+- Human Decision Count: 1（E-1 → (a) 5 頭身を維持。後の依頼文で決定）
 - Auto Fix Count:
 - Reviewer Round Count:
 - Test Retry Count:
@@ -93,3 +97,6 @@ build / unit 全件 / Protocol / `tests/character-pipeline.spec.js` / 関連す�
 | 2026-12-09 | Task | IMPLEMENTING → TESTING | Tester | |
 | 2026-12-09 | Task | TESTING → IMPLEMENTING | Orchestrator | Human の品質ゲートと設定画を受け、剣士を設定画で作り直す（v2） |
 | 2026-12-09 | Task | IMPLEMENTING → REVIEWING | Tester | unit 2601 pass / 関連 E2E 17 pass |
+| 2026-12-09 | Task | REVIEWING → IMPLEMENTING | Orchestrator | 設定画 v2 + CHARACTER-DESIGN-REFINEMENT-001（v3）、前回 Reviewer の指摘の修正、main の取り込み（DEC-054 → DEC-055） |
+| 2026-12-09 | Task | IMPLEMENTING → IMPLEMENTING | Orchestrator | CHARACTER-CLOTHING-REBUILD-001: 衣服を構造から作り直す（v4） |
+| 2026-12-09 | Task | IMPLEMENTING → REVIEWING | Tester | unit 2626 pass / 関連 E2E 22 + 再実行 14 pass / 予算 problems none |

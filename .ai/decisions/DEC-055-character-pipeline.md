@@ -26,6 +26,7 @@ Accepted（Human の依頼「CHARACTER-PIPELINE-001 Blender × Three.js キャ�
 10. **予算(モバイル)**: LOD0 ≤ 30,000 三角形(本体)、LOD1 ≤ 16,000、LOD2 ≤ 4,500、Material 1、メッシュ 4(LOD0・LOD1・LOD2・武器)、テクスチャ ≤ 1024²、GLB ≤ 2.8 MB(LOD2 を足した分、CP-7)。ゲームの距離の 1 体の三角形は LOD1 + 輪郭線と影の LOD2 + 武器で 35,000 以下(Human の上限)。`tests/unit/character-glb-asset.test.js` が GLB の実測を照合する。
 
 11. **デザインの正本 = 承認済みの設定画**: 新メインは `art/characters/_concept/main-pattern-sheet.png`(Human 提供)を再現する。`docs/CHARACTERS.md` の外見(キャップ・紺のパーカー等)はレガシー衣装の仕様として残す。技術品質とデザイン再現度は分けて評価し(`.ai/reports/CHARACTER-PIPELINE-001-design-fidelity.md`)、全身でデザイン品質が合格するまで 8 職への横展開は始めない(Human の品質ゲート)。
+12. **デザインの更新と衣服の作り方**: 正本は設定画 v2(`main-pattern-sheet-v2.png`)と、その後の Human の依頼 CHARACTER-DESIGN-REFINEMENT-001(顔・身体)・CHARACTER-CLOTHING-REBUILD-001(衣服を構造から作り直す「Urban Techwear × Fantasy Adventurer」、ダークオリーブ / チャコール / ダークブラウン / グレージュ / ガンメタル / 真鍮)。衣服は体と別の厚みのあるメッシュで作り、オーバーサイズの量は袖・ドロップショルダー・身頃の奥行き・襟/フードで出す(腕の休めの位置 x = ±0.30 の内側に身頃を収め、手が貫通しない)。ワイドパンツは内外の半径を分けた断面で左右の脚を重ねない。焼き込みは AO の届く距離 0.18・肌と目の AO の重み 0.45。
 
 ## Reason
 
