@@ -326,6 +326,59 @@ async function openAppraisalAtSmith(page, maxSteps = 80) {
   return isOpen();
 }
 
-export { watchErrors, openGame, exposeAudioContext, createCharacter, dismissIntroDialogue, disableCameraAutoFollow, startTestMode, centralIntrusion,
+
+/**
+ * CHARACTER-PIPELINE-001: the body the camera actually draws, for the arm-vs-body pose tests.
+ * Installs window.__visibleBody(T, root, excl, camera, skip?) in the page. It returns meshes whose
+ * geometry is in world space as rendered:
+ *  - plain meshes: visible, on a layer the game camera renders (the legacy body is moved to layer 31
+ *    while the Blender GLB costume is shown), not outline / X-ray / shadow-only shells, not in `excl`
+ *  - SkinnedMesh (the GLB costume): the current pose is baked (skinning applied, as drawn), and
+ *    triangles whose vertices are driven mainly by the arm / head bones are dropped -- the same split the
+ *    legacy tests make by excluding the arm and head pivots (sleeves and gloves move with the arm)
+ * Baked meshes are double-sided so a ray from inside counts its exit.
+ */
+const VISIBLE_BODY_SCRIPT = `
+window.__visibleBody = function (T, root, excl, camera, skip) {
+  const SKIP_BONE = /^(shoulder|elbow|hand)[LR]$|^(head|eyes)$/;
+  const out = [];
+  const dbl = window.__visibleBodyMat || (window.__visibleBodyMat = new T.MeshBasicMaterial({ side: T.DoubleSide }));
+  root.updateMatrixWorld(true);
+  root.traverse(m => {
+    if (!m.isMesh || excl.has(m) || !m.geometry) return;
+    if (m.userData.isOutline || m.userData.isXray || m.userData.shadowProxy) return;
+    if (skip && skip(m)) return;
+    for (let p = m; p; p = p.parent) if (p.visible === false) return;
+    if (camera && !m.layers.test(camera.layers)) return;
+    if (!m.isSkinnedMesh) { out.push(m); return; }
+    m.skeleton.update();
+    const g = m.geometry, pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, idx = g.index;
+    const n = pos.count, P = new Float32Array(n * 3), drop = new Uint8Array(n), v = new T.Vector3();
+    for (let i = 0; i < n; i++) {
+      m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld);
+      P[i * 3] = v.x; P[i * 3 + 1] = v.y; P[i * 3 + 2] = v.z;
+      const ws = [sw.getX(i), sw.getY(i), sw.getZ(i), sw.getW(i)], js = [si.getX(i), si.getY(i), si.getZ(i), si.getW(i)];
+      let best = 0; for (let k = 1; k < 4; k++) if (ws[k] > ws[best]) best = k;
+      const bone = m.skeleton.bones[js[best]];
+      drop[i] = bone && SKIP_BONE.test(bone.name) ? 1 : 0;
+    }
+    const keep = [], cnt = idx ? idx.count : n;
+    for (let i = 0; i < cnt; i += 3) {
+      const a = idx ? idx.getX(i) : i, b = idx ? idx.getX(i + 1) : i + 1, c = idx ? idx.getX(i + 2) : i + 2;
+      if (!(drop[a] || drop[b] || drop[c])) keep.push(a, b, c);
+    }
+    const bg = new T.BufferGeometry();
+    bg.setAttribute('position', new T.BufferAttribute(P, 3));
+    bg.setIndex(keep);
+    const bm = new T.Mesh(bg, dbl);
+    bm.userData.bakedFrom = m.name;
+    bm.updateMatrixWorld(true);
+    out.push(bm);
+  });
+  return out;
+};`;
+function installVisibleBody(page) { return page.addInitScript(VISIBLE_BODY_SCRIPT); }
+
+export { watchErrors, installVisibleBody, openGame, exposeAudioContext, createCharacter, dismissIntroDialogue, disableCameraAutoFollow, startTestMode, centralIntrusion,
   watchNotifications, noteMark, notesSince, attackDownUnlessExecutable, attackUp,
   recordArenaInfo, drainArenaInfo, arenaInfoValue, openAppraisalAtSmith };

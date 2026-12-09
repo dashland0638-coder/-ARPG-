@@ -122,35 +122,112 @@ def arc_ring(y, rx, rz, a_from, a_to, n, cz=0.0, p=2.4, rz_back=None, cx=0.0, dy
 # quad cube-sphere (sfchar.headsdf). (centre, radii) ellipsoids / (a, b, ra, rb) round cones, metres,
 # relative to the head centre, x right (mirrored), y up, z forward. Five-head stature: top +0.252,
 # chin bottom -0.252 (head height = headR * 2).
-HEAD_DESIGN = {
-    'cranium':      ((0.0, 0.030, -0.012), (0.186, 0.222, 0.204)),
-    'parietal_plane': 0.176,                                                   # flat skull sides
+HEAD_DESIGN = {   # CHARACTER-FACE-REBUILD-003: stylized human face (full cheeks, rounded chin, eyes set in sockets)
+    'cranium':      ((0.0, 0.034, -0.014), (0.184, 0.218, 0.202)),
+    'parietal_plane': 0.174,                                                   # flat skull sides
     'occipital_plane': 0.186,                                                  # back of the skull (z > -0.186)
-    'forehead':     ((0.0, 0.060, 0.066), (0.156, 0.140, 0.146)),
-    'midface':      ((0.0, -0.064, 0.060), (0.184, 0.126, 0.152)),
-    'cheekbone':    ((0.122, -0.056, 0.134), (0.060, 0.032, 0.056)),
-    'cheek':        ((0.104, -0.128, 0.088), (0.064, 0.066, 0.076)),
-    'ramus':        ((0.140, -0.060, -0.020), (0.114, -0.158, 0.010), 0.030, 0.028),
-    'mandible':     ((0.114, -0.158, 0.010), (0.030, -0.228, 0.160), 0.028, 0.026),
-    'muzzle':       ((0.0, -0.150, 0.122), (0.080, 0.056, 0.080)),
-    'chin':         ((0.0, -0.220, 0.170), (0.042, 0.031, 0.036)),
-    'brow':         ((0.0, 0.002, 0.186), (0.132, 0.012, 0.150), 0.016, 0.012),
-    'nose_bridge':  ((0.0, -0.012, 0.196), (0.0, -0.108, 0.228), 0.008, 0.011),
-    'nose_tip':     ((0.0, -0.112, 0.226), (0.016, 0.013, 0.013)),
-    'nose_wing':    ((0.017, -0.123, 0.212), (0.011, 0.009, 0.010)),
-    'upper_lip':    ((0.0, -0.166, 0.206), (0.026, 0.008, 0.008)),
-    'lower_lip':    ((0.0, -0.186, 0.203), (0.021, 0.008, 0.008)),
-    'eye_socket':   ((0.094, -0.048, 0.232), (0.056, 0.032, 0.026)),
-    'mouth_corner': ((0.034, -0.176, 0.198), (0.007, 0.007, 0.007)),
-    'under_nose':   ((0.0, -0.134, 0.214), (0.012, 0.005, 0.006)),
+    'forehead':     ((0.0, 0.058, 0.068), (0.154, 0.136, 0.144)),
+    'midface':      ((0.0, -0.068, 0.062), (0.180, 0.124, 0.152)),
+    'cheekbone':    ((0.118, -0.054, 0.136), (0.058, 0.032, 0.054)),
+    'cheek':        ((0.096, -0.120, 0.118), (0.074, 0.070, 0.082)),           # full cheek: cheekbone -> mouth -> jaw
+    'cheek_k':      0.07,
+    'ramus':        ((0.140, -0.060, -0.020), (0.122, -0.160, 0.016), 0.030, 0.030),
+    'mandible':     ((0.122, -0.160, 0.016), (0.044, -0.222, 0.150), 0.030, 0.030),
+    'muzzle':       ((0.0, -0.152, 0.124), (0.084, 0.058, 0.082)),
+    'chin':         ((0.0, -0.214, 0.160), (0.056, 0.038, 0.042)),            # rounded, some width
+    'brow':         ((0.0, 0.004, 0.184), (0.134, 0.014, 0.150), 0.016, 0.012),
+    'nose_bridge':  ((0.0, -0.016, 0.190), (0.0, -0.100, 0.224), 0.007, 0.010),
+    'nose_tip':     ((0.0, -0.108, 0.228), (0.019, 0.016, 0.016)),            # round, slightly upturned
+    'nose_wing':    ((0.019, -0.119, 0.213), (0.012, 0.010, 0.011)),
+    'nostril':      ((0.010, -0.124, 0.222), (0.005, 0.003, 0.005)),
+    'upper_lip':    ((0.0, -0.164, 0.207), (0.030, 0.010, 0.011)),
+    'cupid':        ((0.009, -0.160, 0.211), (0.010, 0.006, 0.006)),
+    'philtrum':     ((0.0, -0.146, 0.218), (0.005, 0.010, 0.004)),
+    'lower_lip':    ((0.0, -0.188, 0.203), (0.026, 0.011, 0.012)),
+    'eye_socket':   ((0.098, -0.046, 0.236), (0.064, 0.040, 0.034)),
+    'eyeball':      ((0.100, -0.048, 0.112), (0.075, 0.062, 0.092)),           # dome the painted eye wraps on, set back under the brow
+    'mouth_corner': ((0.036, -0.176, 0.198), (0.008, 0.008, 0.008)),
+    'under_nose':   ((0.0, -0.132, 0.216), (0.012, 0.005, 0.006)),
 }
+
+# CHARACTER-FACE-REBUILD-003, variant D (adopted): an ordered sculpt stack (sfchar.headsdf.stack_sdf).
+# Blocked in like a sculpt: cranium -> face mask -> cheekbone / buccal masses -> the jaw line and the
+# under-jaw are TRIMMED by planes (one clean surface from the cheekbone to a chin with width, no lumps)
+# -> chin pad, brow, nasion, nose, lips, mouth corners -> eye sockets with an eyeball dome set back.
+def _jaw_cut(x0,y0,x1,y1):
+    # half-space beyond the line (x0,y0)-(x1,y1) in the xy plane (outward = +x,-y side)
+    dx,dy=x1-x0,y1-y0; n=(-dy,dx,0.0)
+    if n[0]<0: n=(dy,-dx,0.0)
+    L=math.hypot(n[0],n[1]); n=(n[0]/L,n[1]/L,0.0)
+    return (n, n[0]*x0+n[1]*y0)
+def _under_jaw_cut(y0,z0,y1,z1):
+    # under-jaw half-space beyond the line in the yz plane (outward = -y side)
+    dy,dz=y1-y0,z1-z0; n=(0.0,-dz,dy)
+    if n[1]>0: n=(0.0,dz,-dy)
+    L=math.hypot(n[1],n[2]); n=(0.0,n[1]/L,n[2]/L)
+    return (n, n[1]*y0+n[2]*z0)
+
+HEAD_STACK = [   # name, op, primitive, args, blend k, mirrored
+
+ ('cranium','add','ellipsoid',((0,.030,-.006),(.180,.216,.188)),0,False),
+ ('parietal','cut','plane',((1,0,0),.172),.035,True),
+ ('occiput','cut','plane',((0,0,-1),.172),.05,False),
+ ('forehead','add','ellipsoid',((0,.050,.060),(.152,.140,.148)),.05,False),
+ ('face_mask','add','ellipsoid',((0,-.070,.052),(.170,.168,.160)),.06,False),
+ ('cheekbone','add','ellipsoid',((.120,-.052,.122),(.058,.034,.060)),.04,True),
+ ('cheek','add','ellipsoid',((.094,-.118,.112),(.070,.062,.082)),.07,True),
+ ('cheek_apple','add','ellipsoid',((.084,-.100,.150),(.048,.040,.054)),.05,True),   # the round cheek under the eye
+ ('muzzle','add','ellipsoid',((0,-.152,.132),(.076,.050,.088)),.05,False),
+ ('jaw_line','cut','plane',_jaw_cut(.172,-.100,.070,-.234),.055,True),
+ ('under_jaw','cut','plane',_under_jaw_cut(-.240,.152,-.196,-.040),.04,False),
+ ('chin','add','ellipsoid',((0,-.212,.170),(.060,.030,.040)),.045,False),
+ ('brow','add','cone',((0,.004,.180),(.132,.010,.140),.018,.012),.03,True),
+ ('nasion','sub','ellipsoid',((0,-.022,.222),(.022,.016,.014)),.012,False),
+ ('nose_bridge','add','cone',((0,-.040,.198),(0,-.090,.226),.005,.010),.016,False),
+ ('nose_tip','add','ellipsoid',((0,-.098,.230),(.021,.018,.019)),.012,False),
+ ('nose_wing','add','ellipsoid',((.019,-.108,.218),(.012,.010,.011)),.010,True),
+ ('nostril','sub','ellipsoid',((.010,-.114,.228),(.005,.003,.005)),.004,True),
+ ('under_nose','sub','ellipsoid',((0,-.124,.224),(.012,.005,.006)),.008,False),
+ ('upper_lip','add','ellipsoid',((0,-.155,.212),(.028,.009,.012)),.012,False),
+ ('lower_lip','add','ellipsoid',((0,-.178,.207),(.024,.010,.012)),.012,False),
+ ('mouth_corner','sub','ellipsoid',((.034,-.166,.202),(.008,.008,.008)),.008,True),
+ ('eye_socket','sub','ellipsoid',((.098,-.046,.236),(.064,.040,.034)),.022,True),
+ ('eyeball','add','ellipsoid',((.100,-.048,.116),(.068,.060,.090)),.004,True),
+]
+
+# proportion studies (rendered side by side; HEAD_VARIANT is the adopted one, SF_HEAD_VARIANT overrides)
+HEAD_VARIANTS = {
+    'A': {},                                                                    # balanced
+    'B': {   # younger: rounder, fuller cheeks, shorter lower face
+        'cheek': ((0.100, -0.116, 0.120), (0.082, 0.074, 0.086)),
+        'chin': ((0.0, -0.208, 0.158), (0.060, 0.038, 0.042)),
+        'mandible': ((0.124, -0.156, 0.016), (0.048, -0.216, 0.148), 0.030, 0.030),
+        'cranium': ((0.0, 0.034, -0.014), (0.188, 0.218, 0.206)),
+    },
+    'C': {   # more mature: leaner cheeks, longer chin, stronger jaw corner
+        'jaw_k': 0.06, 'chin_k': 0.05, 'cheek_k': 0.09,
+        'cheek': ((0.096, -0.110, 0.112), (0.068, 0.060, 0.076)),
+        'chin': ((0.0, -0.222, 0.164), (0.050, 0.034, 0.040)),
+        'mandible': ((0.120, -0.160, 0.008), (0.038, -0.228, 0.152), 0.032, 0.030),
+        'midface': ((0.0, -0.072, 0.060), (0.176, 0.128, 0.150)),
+    },
+    'D': {'ops': HEAD_STACK},   # sculpt stack with plane-trimmed jaw (adopted)
+}
+HEAD_VARIANT = 'D'
+
+
+def head_design():
+    v = os.environ.get('SF_HEAD_VARIANT') or HEAD_VARIANT
+    d = dict(HEAD_DESIGN)
+    d.update(HEAD_VARIANTS[v])
+    return d
 
 
 def build_head(k, mats):
     """Head = anatomical-volume sculpt (SDF) + clean quad retopology (sfchar.headsdf)."""
     R = k.B['headR']
     hc = (0.0, k.P['head'][1], -0.045)
-    pts, faces, f = HS.build(HEAD_DESIGN, n=16, warp=0.62)   # face density x2.6
+    pts, faces, f = HS.build(head_design(), n=16, warp=0.70)   # face density x3.3
     verts = [(hc[0] + x, hc[1] + y, hc[2] + z) for x, y, z in pts]
     head = M.mesh_object('Head', verts, faces, k.col)
     k.add(head, 'skin', W.rigid('head'), 1.8)
@@ -195,16 +272,19 @@ def build_face_parts(k, mats, head):
             for li in poly.loop_indices:
                 vi = me.loops[li].vertex_index
                 lay.data[li].uv = uv[vi]
-        M.shrinkwrap(eye, head, 0.0022, 'PROJECT')
+        M.shrinkwrap(eye, head, 0.0030, 'PROJECT')
         M.subsurf(eye, 1)
         M.apply_modifiers(eye)
         k.add(eye, 'eye', W.rigid('eyes'), 4.5)
 
         # eyebrow: a firm, slightly rising brow close to the eye (a focused, grown-up look)
-        path = [(sx * lerp(0.048, 0.162, s_), eyeY + 0.066 + 0.020 * s_ + 0.010 * math.sin(math.pi * min(1, s_ * 1.3)) - 0.016 * s_ ** 3, hc[2] + 0.3)
-                for s_ in [i / 7 for i in range(8)]]
+        path = []
+        for s_ in [i / 7 for i in range(8)]:
+            bx = sx * lerp(0.048, 0.162, s_)
+            by = eyeY + 0.066 + 0.020 * s_ + 0.010 * math.sin(math.pi * min(1, s_ * 1.3)) - 0.016 * s_ ** 3
+            bz = hc[2] + HS.surface_z(k.head_sdf, bx - hc[0], by - hc[1]) + 0.003   # seated on the sculpt
+            path.append((bx, by, bz))
         brow = M.tube('Brow' + side, path, lambda t: (0.0085 * (1 - 0.55 * t) + 0.0018, 0.0032), n=6, up=(0, 0, 1))
-        M.shrinkwrap(brow, head, 0.004, 'PROJECT')
         M.apply_modifiers(brow)
         k.add(brow, 'brow', W.rigid('head'), 1.5)
 
@@ -404,8 +484,8 @@ JACKET = [   # y, rx, rz front, rz back, z shift, superellipse p. CHARACTER-SCUL
     (1.00, 0.302, 0.232, 0.254, 0.000, 2.2),    # hem (folds, longer at the back)
     (1.10, 0.272, 0.216, 0.228, 0.000, 2.3),
     (1.22, 0.240, 0.200, 0.204, 0.000, 2.4),    # waist
-    (1.36, 0.242, 0.204, 0.204, 0.000, 2.5),
-    (1.50, 0.258, 0.212, 0.204, 0.004, 2.6),
+    (1.36, 0.230, 0.202, 0.204, 0.000, 2.5),
+    (1.50, 0.230, 0.206, 0.204, 0.004, 2.6),    # clears the forearms through the two-handed combat-stance sway
     (1.64, 0.268, 0.218, 0.202, 0.006, 2.7),    # chest
     (1.76, 0.290, 0.212, 0.196, 0.006, 2.8),    # armpit / flank (squarer)
     (1.85, 0.320, 0.196, 0.190, 0.000, 3.0),    # shoulder line runs out over the arm (drop)

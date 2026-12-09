@@ -9,7 +9,7 @@
    構え(抜刀中)の跳躍は、武器の手の握り(剣士の両手の間隔・弓師の弓の手と弓)が跳ぶ前と同じ。
    体のローカル(P.waist.parent)で測る。前が +z、体の左が −x。 */
 import { test, expect } from '@playwright/test';
-import { openGame, watchErrors } from './helpers.js';
+import { openGame, watchErrors, installVisibleBody } from './helpers.js';
 
 const CLASSES = [
   { key:'warrior', name:'剣士' },
@@ -21,8 +21,9 @@ const CLASSES = [
 async function startAndJump(page, key, { combat = false, job = false } = {}) {
   await page.route('**/__legacy-core-concatenated.js*', async route => {
     const r = await route.fetch(); const body = await r.text();
-    await route.fulfill({ response: r, body: `${body}\n;window.__game = { state, armWeaponNow, Raycaster: THREE.Raycaster, get parts(){ return playerMixerParts; }, get player(){ return player; }, get camera(){ return camera; }, get landT(){ return jumpLandT; } };` });
+    await route.fulfill({ response: r, body: `${body}\n;window.__game = { state, armWeaponNow, THREE, Raycaster: THREE.Raycaster, get parts(){ return playerMixerParts; }, get player(){ return player; }, get camera(){ return camera; }, get landT(){ return jumpLandT; } };` });
   });
+  await installVisibleBody(page);
   await openGame(page);
   await page.click('#open-testmode-btn');
   await page.click('#testmode-rules-grid [data-test-rules="legacy"]');
@@ -43,7 +44,7 @@ async function startAndJump(page, key, { combat = false, job = false } = {}) {
     const excl = new Set(); [P.armL, P.armR, P.headLookPivot, P.weapon, P.offhandWeapon].forEach(o => o && o.traverse(n => excl.add(n)));
     /* 点が体の中か: 3 方向の光線で、同じメッシュとの交差が奇数になる方向が 2 つ以上 */
     const insideBody = pt => {
-      const body = []; root.traverse(m => { if (!m.isMesh || excl.has(m) || m.userData.isOutline || m.userData.isXray || !m.geometry) return; for (let p = m; p; p = p.parent) if (p.visible === false) return; body.push(m); });
+      const body = w.__visibleBody(g.THREE, root, excl, g.camera);   // GLB の衣装は今の姿勢で焼き、腕・頭の骨の三角形を除く(helpers.js)
       const RC = g.Raycaster; let k = 0;
       for (const d of [[1,0,0],[-1,0,0],[0,0,1]]) {
         const rc = new RC(pt, new V(...d)); const cnt = {};

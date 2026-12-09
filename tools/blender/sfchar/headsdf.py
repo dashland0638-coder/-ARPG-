@@ -52,9 +52,46 @@ def mirror(p):
 
 # ---------------------------------------------------------------- the sculpt
 
+def plane(p, n, c):
+    n = np.asarray(n, float)
+    return p @ (n / np.linalg.norm(n)) - c
+
+
+PRIMS = {'ellipsoid': ellipsoid, 'cone': round_cone, 'plane': plane}
+
+
+def stack_sdf(ops):
+    """CHARACTER-FACE-REBUILD-003: an ordered sculpt stack, the way a sculpt is blocked in.
+    Each op is (name, op, prim, args, k, mirrored):
+      add   smooth union of a mass        sub   smooth carve
+      cut   smooth half-space trim (planes shape the jaw line / under-jaw in one clean surface,
+            applied after the cheek masses so the contour from cheekbone to chin has no lumps)
+    Later ops see the result of earlier ones, so plane trims sit between the masses they shape
+    (cranium, face mask, cheeks) and the features added on top (chin, nose, lips)."""
+    def f(p):
+        m = mirror(p)
+        d = None
+        for _name, op, prim, args, k, mir in ops:
+            v = PRIMS[prim](m if mir else p, *args)
+            if d is None:
+                d = v
+            elif op == 'add':
+                d = smin(d, v, k)
+            elif op in ('sub',):
+                d = smax(d, -v, k)
+            elif op == 'cut':
+                d = smax(d, v, k)
+            else:
+                raise ValueError(op)
+        return d
+    return f
+
+
 def head_sdf(design):
     """design: dict of named volumes (see warrior_main.HEAD_DESIGN). Returns f(p[N,3]) -> d[N]."""
     D = design
+    if 'ops' in D:
+        return stack_sdf(D['ops'])
 
     def f(p):
         m = mirror(p)
@@ -64,11 +101,11 @@ def head_sdf(design):
         d = smin(cr, ellipsoid(p, *D['forehead']), 0.05)
         d = smin(d, ellipsoid(p, *D['midface']), 0.06)
         d = smin(d, ellipsoid(m, *D['cheekbone']), 0.035)                     # zygomatic mass
-        d = smin(d, ellipsoid(m, *D['cheek']), 0.06)                          # buccal fill: cheekbone -> jaw
+        d = smin(d, ellipsoid(m, *D['cheek']), D.get('cheek_k', 0.06))                        # buccal fill: cheekbone -> jaw
         d = smin(d, round_cone(m, *D['ramus']), 0.035)                         # jaw: ramus up to the ear
-        d = smin(d, round_cone(m, *D['mandible']), 0.035)                      # jaw body: gonial angle -> chin
+        d = smin(d, round_cone(m, *D['mandible']), D.get('jaw_k', 0.035))                      # jaw body: gonial angle -> chin
         d = smin(d, ellipsoid(p, *D['muzzle']), 0.05)
-        d = smin(d, ellipsoid(p, *D['chin']), 0.03)
+        d = smin(d, ellipsoid(p, *D['chin']), D.get('chin_k', 0.03))
         d = smin(d, round_cone(m, *D['brow']), 0.03)
         d = smin(d, round_cone(p, *D['nose_bridge']), 0.018)
         d = smin(d, ellipsoid(p, *D['nose_tip']), 0.012)
@@ -78,6 +115,19 @@ def head_sdf(design):
         d = smax(d, -ellipsoid(m, *D['eye_socket']), 0.022)                   # eye sockets
         d = smax(d, -ellipsoid(m, *D['mouth_corner']), 0.008)
         d = smax(d, -ellipsoid(p, *D['under_nose']), 0.008)
+        # CHARACTER-FACE-REBUILD-003: eyes sit in the face -- an eyeball dome inside the socket,
+        # upper / lower lid rims around it; nostrils, cupid's bow and philtrum on the mouth
+        if 'eyeball' in D:
+            d = smin(d, ellipsoid(m, *D['eyeball']), 0.004)
+        for key in ('upper_lid_in', 'upper_lid_out', 'lower_lid'):
+            if key in D:
+                d = smin(d, round_cone(m, *D[key]), 0.010)
+        if 'nostril' in D:
+            d = smax(d, -ellipsoid(m, *D['nostril']), 0.004)
+        if 'cupid' in D:
+            d = smin(d, ellipsoid(m, *D['cupid']), 0.006)
+        if 'philtrum' in D:
+            d = smax(d, -ellipsoid(p, *D['philtrum']), 0.006)
         return d
     return f
 
@@ -205,6 +255,22 @@ def surface_x(f, y, z, x_max=0.4):
     for _ in range(40):
         m = 0.5 * (lo + hi)
         if f(np.array([[m, y, z]]))[0] < 0:
+            lo = m
+        else:
+            hi = m
+    return 0.5 * (lo + hi)
+
+
+def surface_z(f, x, y, z_max=0.40, step=0.002):
+    """the front-most head surface depth at (x, y): marches in from the front, then bisects.
+    Used to seat face parts (brows) on the sculpt without a projection that can pick the far side."""
+    z = z_max
+    while z > -z_max and f(np.array([[x, y, z]]))[0] > 0:
+        z -= step
+    lo, hi = z, z + step
+    for _ in range(30):
+        m = 0.5 * (lo + hi)
+        if f(np.array([[x, y, m]]))[0] < 0:
             lo = m
         else:
             hi = m
