@@ -32,9 +32,9 @@ PAL = {
     # CHARACTER-CLOTHING-REBUILD-001: dark olive (main) / charcoal (sub) / dark brown / greige accent /
     # dull gunmetal hardware / a little antique brass. Each material has its own value and saturation.
     'skin': 0xf6dac6, 'hair': 0x5a3b26, 'hair_tip': 0x8c5e3a, 'mouth': 0x9c5048, 'brow': 0x3a2619,
-    'olive': 0x4a4d35, 'olive_b': 0x3a3d2a, 'olive2': 0x383b2b, 'olive2_b': 0x2c2e22,
+    'olive': 0x50543a, 'olive_b': 0x40432f, 'olive2': 0x3c3f2e, 'olive2_b': 0x2f3124,
     'charcoal': 0x2d2e31, 'charcoal_b': 0x3a3b3f, 'ripstop': 0x37393b, 'ripstop_b': 0x2a2b2d,
-    'pants': 0x303134, 'pants_b': 0x3c3d41, 'pants2': 0x26272a, 'pants2_b': 0x323337,
+    'pants': 0x45474b, 'pants_b': 0x515357, 'pants2': 0x3a3b3f, 'pants2_b': 0x46474b,
     'greige': 0xa69d8b, 'greige_b': 0x8d8472,
     'brown': 0x4c3626, 'brown_b': 0x352418, 'waxed': 0x3f2e22, 'waxed_b': 0x2e2118,
     'glove': 0x262525, 'glove_b': 0x353232, 'boot': 0x3a2a1f, 'boot_b': 0x4b3829, 'rubber': 0x232220,
@@ -452,7 +452,7 @@ def build_inner(k):
     # greige under-layer: a long knit hem below the jacket, longer at the back
     ur = []
     for y, rx, rz in ((1.26, 0.208, 0.162), (1.14, 0.222, 0.172), (1.04, 0.234, 0.182), (0.98, 0.240, 0.186)):
-        ur.append(M.hring(y, rx, rz, 16, p=2.3, shape=lambda a, y=y: (0.0, -0.05 * max(0.0, -math.sin(a)) * smoothstep(1.10, 0.98, y), 0.0)))
+        ur.append(M.hring(y, rx, rz, 16, p=2.3, shape=lambda a, y=y: (0.0, -0.10 * max(0.0, -math.sin(a)) * smoothstep(1.10, 0.98, y), 0.0)))
     ul = M.loft('UnderLayer', ur, True, False, False, None, None, k.col)
     M.solidify(ul, 0.007, 1.0)
     M.apply_modifiers(ul)
@@ -579,7 +579,7 @@ def build_jacket(k):
     M.apply_modifiers(col)
     k.add(col, 'olive', W.rigid('waist'), 1.0)
     # inner lining of the collar opening shows greige at the rim
-    rim = [arc_ring(2.105 + dy, 0.180, 0.164, ZIP_A + 22, ZIP_A - 22 + 360, 17, cz=-0.030, p=2.2) for dy in (0.0, -0.016)]
+    rim = [arc_ring(2.112 + dy, 0.182, 0.166, ZIP_A + 22, ZIP_A - 22 + 360, 17, cz=-0.030, p=2.2) for dy in (0.0, -0.032)]
     lr = M.loft('CollarRim', rim, False, False, False, k.col)
     M.solidify(lr, 0.006, 1.0)
     M.apply_modifiers(lr)
@@ -595,9 +595,22 @@ def build_jacket(k):
     M.solidify(hood, 0.014, 1.0)
     M.apply_modifiers(hood)
     k.add(hood, 'olive', W.torso(0.3), 1.0)
-    hl = [arc_ring(y, rx * 0.97, rz * 0.97, 200, 340, 13, cz=-0.012, p=2.0) for y, rx, rz in ((2.06, 0.246, 0.262), (2.00, 0.270, 0.300))]
+    hl = [arc_ring(y, rx * 0.97, rz * 0.97, 200, 340, 13, cz=-0.012, p=2.0) for y, rx, rz in ((2.08, 0.226, 0.240), (2.02, 0.262, 0.290), (1.94, 0.278, 0.326))]
     lining = M.loft('HoodLining', hl, False, False, False, k.col)
     k.add(lining, 'greige', W.torso(0.3), 1.0)
+
+
+def mantle_rule(p, P):
+    """torso weights, but the part over the arm follows the shoulder down to its hem (the plain
+    torso rule only pulls the top 0.20 toward the arm, so a raised arm poked through the hem)"""
+    w = W.torso(0.0)(p, P)
+    s = 'L' if p[0] < 0 else 'R'
+    shx = abs(P['shoulder' + s][0])
+    kk = smoothstep(shx - 0.17, shx - 0.04, abs(p[0])) * 0.92
+    if kk > 0:
+        w = {b: v * (1 - kk) for b, v in w.items()}
+        w['shoulder' + s] = w.get('shoulder' + s, 0) + kk
+    return w
 
 
 def build_mantle(k):
@@ -620,7 +633,7 @@ def build_mantle(k):
     M.solidify(m, 0.012, 1.0)
     M.bevel(m, 0.003, 1)
     M.apply_modifiers(m)
-    k.add(m, 'waxed', W.torso(0.95), 1.0)
+    k.add(m, 'waxed', mantle_rule, 1.0)
     # chest strap holding the mantle (to the right side of the collar)
     sp = [(-0.20, 1.80, 0.27), (-0.05, 1.86, 0.27), (0.10, 1.90, 0.24), (0.18, 1.94, 0.18)]
     st = M.tube('MantleStrap', M.catmull(sp, 2), lambda t: (0.018, 0.005), n=6, up=(0, 0, 1))
@@ -670,6 +683,13 @@ def build_sleeves(k):
         M.subsurf(o, 1)
         M.apply_modifiers(o)
         k.add(o, 'olive', W.arm(), 1.0)
+        # dropped-shoulder seam: a raised piping ring where the sleeve meets the body, below the shoulder point
+        sy = sh[1] - 0.06
+        seam = [(x - sx * 0.004 + 0.160 * math.cos(TAU * i / 14), sy + 0.035 * math.cos(TAU * i / 14) * sx, 0.156 * math.sin(TAU * i / 14)) for i in range(15)]
+        sm = M.tube('ShoulderSeam' + side, seam, lambda t: (0.010, 0.010), n=5, up=(0, 1, 0), cap0=False, cap1=False)
+        M.shrinkwrap(sm, o, 0.006)
+        M.apply_modifiers(sm)
+        k.add(sm, 'olive2', W.arm(), 1.0)
         # greige rib cuff
         cr = [M.hring(y, r, r, 12, cx=x) for y, r in ((el[1] - 0.300, 0.082), (el[1] - 0.335, 0.078), (el[1] - 0.360, 0.074))]
         cuff = M.loft('RibCuff' + side, cr, True, False, False, None, None, k.col)
@@ -747,14 +767,14 @@ def build_pants(k):
         hx = k.P['hip' + side][0]
         kn = k.P['knee' + side][1]
         # y, outer radius, inner radius, front depth, back depth, z shift
-        prof = ((hipY + 0.02, 0.150, 0.108, 0.150, 0.152, 0.0),
-                (hipY - 0.12, 0.178, 0.104, 0.172, 0.170, 0.004),
-                (hipY - 0.30, 0.198, 0.100, 0.188, 0.182, 0.008),
-                (kn + 0.10, 0.206, 0.098, 0.198, 0.188, 0.014),
-                (kn - 0.02, 0.212, 0.098, 0.204, 0.190, 0.018),    # knee volume
-                (kn - 0.14, 0.202, 0.096, 0.192, 0.182, 0.012),
-                (0.43, 0.182, 0.094, 0.174, 0.168, 0.006),
-                (0.37, 0.168, 0.092, 0.162, 0.158, 0.004))
+        prof = ((hipY + 0.02, 0.172, 0.108, 0.160, 0.164, 0.0),
+                (hipY - 0.12, 0.200, 0.104, 0.184, 0.182, 0.004),
+                (hipY - 0.30, 0.216, 0.100, 0.198, 0.190, 0.008),     # fullest at the thigh
+                (kn + 0.10, 0.212, 0.098, 0.200, 0.188, 0.014),
+                (kn - 0.02, 0.206, 0.098, 0.200, 0.186, 0.018),       # knee room
+                (kn - 0.14, 0.192, 0.096, 0.186, 0.176, 0.012),
+                (0.43, 0.174, 0.094, 0.168, 0.162, 0.006),
+                (0.37, 0.160, 0.092, 0.156, 0.152, 0.004))
         rr = []
         for y, ro, ri, zf, zb, cz in prof:
             fold = smoothstep(kn + 0.02, kn - 0.20, y) * (1 - smoothstep(0.48, 0.39, y))
@@ -767,7 +787,7 @@ def build_pants(k):
         M.apply_modifiers(leg)
         k.add(leg, 'pants', W.leg(), 1.0)
         # turned-up hem (cuff)
-        cr = [side_ring(y, hx, sx, ro, ri, zf, zb, n=14) for y, ro, ri, zf, zb in ((0.360, 0.174, 0.098, 0.168, 0.164), (0.405, 0.178, 0.100, 0.172, 0.168))]
+        cr = [side_ring(y, hx, sx, ro, ri, zf, zb, n=14) for y, ro, ri, zf, zb in ((0.360, 0.166, 0.098, 0.162, 0.158), (0.405, 0.170, 0.100, 0.166, 0.162))]
         cuff = M.loft('PantCuff' + side, cr, True, False, False, None, None, k.col)
         M.solidify(cuff, 0.010, 1.0)
         M.bevel(cuff, 0.003, 1)
@@ -787,24 +807,24 @@ def build_pants(k):
         # bellows cargo pocket on the outer thigh (box + flap + snap)
         cy = hipY - 0.36
         a_o = 0 if sx > 0 else 180
-        pp = [arc_ring(lerp(cy - 0.10, cy + 0.08, j / 3), 0.214, 0.200, a_o - 34, a_o + 34, 6, cx=hx) for j in range(4)]
+        pp = [arc_ring(lerp(cy - 0.10, cy + 0.08, j / 3), 0.224, 0.208, a_o - 34, a_o + 34, 6, cx=hx) for j in range(4)]
         pk = M.panel('CargoPocket' + side, pp, k.col)
         M.solidify(pk, 0.022, 1.0)
         M.bevel(pk, 0.004, 1)
         M.apply_modifiers(pk)
         k.add(pk, 'pants', W.leg(False), 1.0)
-        fl = [arc_ring(cy + 0.09 + dy, 0.240, 0.226, a_o - 37, a_o + 37, 6, cx=hx) for dy in (0.0, -0.05)]
+        fl = [arc_ring(cy + 0.09 + dy, 0.250, 0.234, a_o - 37, a_o + 37, 6, cx=hx) for dy in (0.0, -0.05)]
         flap = M.panel('CargoFlap' + side, fl, k.col)
         M.solidify(flap, 0.007, 1.0)
         M.bevel(flap, 0.002, 1)
         M.apply_modifiers(flap)
         k.add(flap, 'brown', W.leg(False), 1.0)
-        sn = M.tube('CargoSnap' + side, [(hx + sx * 0.244, cy + 0.06, 0.0), (hx + sx * 0.256, cy + 0.06, 0.0)], lambda t: (0.009, 0.009), n=6, up=(0, 1, 0))
+        sn = M.tube('CargoSnap' + side, [(hx + sx * 0.254, cy + 0.06, 0.0), (hx + sx * 0.266, cy + 0.06, 0.0)], lambda t: (0.009, 0.009), n=6, up=(0, 1, 0))
         k.add(sn, 'brass', W.leg(False), 1.0)
         # hem drawcord toggle on the outer side
-        tg = M.tube('HemToggle' + side, [(hx + sx * 0.180, 0.39, 0.02), (hx + sx * 0.188, 0.33, 0.03)], lambda t: (0.004, 0.004), n=5)
+        tg = M.tube('HemToggle' + side, [(hx + sx * 0.172, 0.39, 0.02), (hx + sx * 0.180, 0.33, 0.03)], lambda t: (0.004, 0.004), n=5)
         k.add(tg, 'greige', W.leg(False), 1.0)
-        tb = M.tube('HemStopper' + side, [(hx + sx * 0.188, 0.345, 0.03), (hx + sx * 0.190, 0.318, 0.03)], lambda t: (0.010, 0.010), n=6)
+        tb = M.tube('HemStopper' + side, [(hx + sx * 0.180, 0.345, 0.03), (hx + sx * 0.182, 0.318, 0.03)], lambda t: (0.010, 0.010), n=6)
         k.add(tb, 'gunmetal', W.leg(False), 1.0)
 
 
@@ -1105,6 +1125,6 @@ META = {
     'out_blend': 'art/characters/warrior/warrior_main.blend',
     'atlas': 1024,
     'weapon_node': 'weapon_greatsword',
-    'lod1_ratio': 0.34,
+    'lod1_ratio': 0.32,
     'eye': {'iris_top': 0x1c262e, 'iris_mid': 0x3c5160, 'iris_low': 0x8fa3ad, 'rim': 0x0f1418}, 'lod2_ratio': 0.12,
 }

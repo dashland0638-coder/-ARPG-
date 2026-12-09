@@ -1,15 +1,15 @@
 {
   "file": "public/models/characters/warrior/warrior_main.glb",
-  "bytes": 2782564,
+  "bytes": 2790812,
   "meshes": [
     {
       "name": "warrior_main_body",
-      "tris": 28244,
+      "tris": 28548,
       "primitives": [
         {
           "material": 0,
-          "tris": 28244,
-          "verts": 23007,
+          "tris": 28548,
+          "verts": 23292,
           "attributes": [
             "JOINTS_0",
             "NORMAL",
@@ -34,12 +34,12 @@
     },
     {
       "name": "warrior_main_body_LOD1",
-      "tris": 9564,
+      "tris": 9098,
       "primitives": [
         {
           "material": 0,
-          "tris": 9564,
-          "verts": 10235,
+          "tris": 9098,
+          "verts": 9889,
           "attributes": [
             "JOINTS_0",
             "NORMAL",
@@ -49,7 +49,7 @@
           ],
           "min": [
             -0.49872273206710815,
-            0.00017405158723704517,
+            0.0002948615001514554,
             -0.40224000811576843
           ],
           "max": [
@@ -64,12 +64,12 @@
     },
     {
       "name": "warrior_main_body_LOD2",
-      "tris": 3346,
+      "tris": 3382,
       "primitives": [
         {
           "material": 0,
-          "tris": 3346,
-          "verts": 4641,
+          "tris": 3382,
+          "verts": 4688,
           "attributes": [
             "JOINTS_0",
             "NORMAL",
@@ -131,7 +131,7 @@
       "format": "jpeg",
       "w": 1024,
       "h": 1024,
-      "bytes": 20321
+      "bytes": 20335
     },
     {
       "name": "normal",
@@ -139,7 +139,7 @@
       "format": "jpeg",
       "w": 1024,
       "h": 1024,
-      "bytes": 101600
+      "bytes": 104022
     },
     {
       "name": "base",
@@ -147,7 +147,7 @@
       "format": "jpeg",
       "w": 1024,
       "h": 1024,
-      "bytes": 150385
+      "bytes": 155780
     },
     {
       "name": "orm",
@@ -155,7 +155,7 @@
       "format": "jpeg",
       "w": 1024,
       "h": 1024,
-      "bytes": 224898
+      "bytes": 226812
     }
   ],
   "skins": [
@@ -204,7 +204,7 @@
     "SF_Humanoid_L1",
     "weapon_greatsword"
   ],
-  "tris": 42604,
+  "tris": 42478,
   "meshNodes": [
     {
       "name": "warrior_main_body",
@@ -292,16 +292,18 @@
     "FunnelCollar": 268,
     "CollarRim": 132,
     "HoodDown": 476,
-    "HoodLining": 24,
+    "HoodLining": 48,
     "Mantle": 652,
     "MantleStrap": 84,
     "Pauldron0": 200,
     "Pauldron1": 200,
     "PauldronRivet": 24,
     "SleeveL": 780,
+    "ShoulderSeamL": 140,
     "RibCuffL": 144,
     "ElbowPanelL": 92,
     "SleeveR": 780,
+    "ShoulderSeamR": 140,
     "RibCuffR": 144,
     "ElbowPanelR": 92,
     "SleevePocket": 148,
@@ -403,8 +405,8 @@
     "SwordGrip": 320,
     "SwordPommel": 192
   },
-  "uvUsage": 0.2478700604445027,
-  "buildSeconds": 119.0,
+  "uvUsage": 0.24640403180927423,
+  "buildSeconds": 42.4,
   "blender": "5.3.1",
   "problems": []
 }

@@ -180,7 +180,8 @@
         ad.inst.root.traverse(o => { if(o.isMesh) o.userData.costumeShared = true; });
       }catch(err){
         console.warn('[costume] could not attach the main costume; staying on legacy', err);
-        ad.inst = null; ad.driver = null;
+        if(ad.inst && ad.inst.skeleton) ad.inst.skeleton.dispose();   // 途中まで作った複製の骨テクスチャ(殻も同じ Skeleton)
+        ad.inst = null; ad.driver = null; ad.outline = ad.outlineNear = ad.xray = ad.shadowProxy = null;
         ad.failed = String(err && err.message || err);
         return false;
       }
