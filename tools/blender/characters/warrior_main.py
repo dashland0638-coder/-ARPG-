@@ -124,21 +124,21 @@ def arc_ring(y, rx, rz, a_from, a_to, n, cz=0.0, p=2.4, rz_back=None, cx=0.0, dy
 #   t (y = hc + t*R), centre z shift / R, radii / R at HEAD_AZ
 HEAD_AZ = (90, 70, 50, 30, 10, -20, -55, -90)
 HEAD_SECTIONS = [   # CHARACTER-SCULPT-REFINEMENT-002: narrower cheeks / jaw / chin, deeper profile
-    (0.975, 0.00, (0.15, 0.16, 0.18, 0.20, 0.21, 0.22, 0.24, 0.25)),   # crown
-    (0.90, 0.00, (0.35, 0.37, 0.40, 0.43, 0.45, 0.48, 0.53, 0.54)),
-    (0.76, 0.00, (0.55, 0.57, 0.61, 0.63, 0.65, 0.69, 0.75, 0.77)),
-    (0.56, 0.00, (0.71, 0.73, 0.76, 0.78, 0.79, 0.83, 0.90, 0.92)),     # upper forehead
-    (0.34, 0.00, (0.80, 0.80, 0.80, 0.80, 0.81, 0.86, 0.95, 0.98)),     # forehead / widest skull at the back
-    (0.14, 0.00, (0.84, 0.82, 0.78, 0.77, 0.81, 0.87, 0.96, 1.00)),     # brow line; temples pinch at 30-50
-    (-0.04, 0.00, (0.81, 0.82, 0.80, 0.80, 0.84, 0.88, 0.95, 0.98)),    # eye line
-    (-0.20, 0.02, (0.82, 0.84, 0.85, 0.84, 0.83, 0.86, 0.90, 0.91)),    # cheekbones (50-30)
+    (0.975, 0.00, (0.15, 0.16, 0.18, 0.19, 0.20, 0.21, 0.22, 0.23)),   # crown
+    (0.90, 0.00, (0.35, 0.37, 0.39, 0.41, 0.43, 0.45, 0.49, 0.50)),
+    (0.76, 0.00, (0.55, 0.57, 0.60, 0.62, 0.63, 0.66, 0.70, 0.72)),
+    (0.56, 0.00, (0.71, 0.73, 0.75, 0.76, 0.77, 0.80, 0.85, 0.87)),     # upper forehead
+    (0.34, 0.00, (0.80, 0.80, 0.79, 0.78, 0.79, 0.83, 0.90, 0.92)),     # forehead / widest skull at the back
+    (0.14, 0.00, (0.84, 0.82, 0.78, 0.77, 0.80, 0.84, 0.91, 0.94)),     # brow line; temples pinch at 30-50
+    (-0.04, 0.00, (0.81, 0.82, 0.80, 0.80, 0.83, 0.86, 0.90, 0.92)),    # eye line
+    (-0.20, 0.02, (0.82, 0.84, 0.85, 0.84, 0.83, 0.84, 0.86, 0.86)),    # cheekbones (50-30)
     (-0.36, 0.03, (0.84, 0.80, 0.76, 0.75, 0.76, 0.79, 0.80, 0.77)),    # nose base; the cheek falls in under the cheekbone
-    (-0.50, 0.05, (0.81, 0.74, 0.67, 0.65, 0.66, 0.68, 0.66, 0.58)),    # mouth
-    (-0.64, 0.07, (0.77, 0.67, 0.58, 0.54, 0.53, 0.52, 0.45, 0.34)),    # jaw corner (-20) under the ear
-    (-0.78, 0.10, (0.75, 0.61, 0.47, 0.38, 0.33, 0.27, 0.19, 0.12)),    # jaw line to the chin
-    (-0.90, 0.13, (0.69, 0.51, 0.34, 0.24, 0.18, 0.13, 0.08, 0.04)),    # chin (rounded, not pointed)
-    (-0.955, 0.15, (0.59, 0.41, 0.25, 0.16, 0.11, 0.07, 0.04, 0.02)),
-    (-0.99, 0.17, (0.34, 0.23, 0.14, 0.09, 0.06, 0.04, 0.02, 0.01)),    # under the chin
+    (-0.50, 0.05, (0.81, 0.75, 0.70, 0.69, 0.70, 0.71, 0.66, 0.58)),    # mouth
+    (-0.64, 0.07, (0.79, 0.70, 0.64, 0.60, 0.59, 0.57, 0.47, 0.34)),    # jaw corner (-20) under the ear
+    (-0.78, 0.10, (0.79, 0.65, 0.54, 0.45, 0.40, 0.33, 0.21, 0.12)),    # jaw line to the chin
+    (-0.90, 0.13, (0.75, 0.56, 0.41, 0.30, 0.23, 0.16, 0.09, 0.04)),    # chin (rounded, not pointed)
+    (-0.955, 0.15, (0.66, 0.46, 0.30, 0.20, 0.14, 0.09, 0.05, 0.02)),
+    (-0.99, 0.17, (0.41, 0.28, 0.18, 0.11, 0.07, 0.05, 0.02, 0.01)),    # under the chin
 ]
 
 
@@ -216,10 +216,10 @@ def build_head(k, mats):
             dz += 0.008 * fr * g2(x, y, 0.0, hc[1] - 0.228, 0.034, 0.016)   # chin pad
             # cheekbone: forward and slightly outward under the outer eye
             cb = g2(ax, y, 0.118, hc[1] - 0.088, 0.040, 0.030)
-            dz += 0.008 * fr * cb
-            dx += sxn * 0.004 * cb
+            dz += 0.012 * fr * cb
+            dx += sxn * 0.006 * cb
             # cheek plane falls in under the cheekbone (separates cheekbone and cheek)
-            dz -= 0.004 * fr * g2(ax, y, 0.120, hc[1] - 0.150, 0.030, 0.024)
+            dz -= 0.009 * fr * g2(ax, y, 0.120, hc[1] - 0.150, 0.030, 0.024)
         # temples: a gentle inward plane behind the brow corners
         tz = smoothstep(hc[2] + 0.18, hc[2] + 0.02, z) * smoothstep(hc[2] - 0.12, hc[2] - 0.0, z)
         if abs(x) > 0.15:
@@ -317,7 +317,7 @@ def build_hair(k, mats):
     r = (R * 1.0, R * 1.03, R * 0.86, R * 1.02)
     # skull shell: arcs open at the forehead (the bangs cover the opening); reaches down to the nape
     rings = []
-    for e, gap in ((-56, 200), (-40, 165), (-22, 128), (-5, 100), (12, 74), (30, 52), (46, 32), (60, 16), (72, 8), (82, 4)):
+    for e, gap in ((-56, 232), (-40, 212), (-22, 184), (-5, 156), (12, 108), (30, 64), (46, 32), (60, 16), (72, 8), (82, 4)):
         a0 = 90 + gap / 2
         a1 = 90 - gap / 2 + 360
         rings.append([ell_point(hc, r, lerp(a0, a1, i / 13), e, 1.075) for i in range(14)])
@@ -368,12 +368,12 @@ def build_hair(k, mats):
     small('Tuft_4', 20, 72, 350, 34, 1.32, w=0.054, th=0.018, bulge=0.06, ease=0.9, twist=D(-24))
     # fringe: long uneven locks over the forehead, heavier on the right eye
     big('Fringe_0', 92, 72, 66, -18, 1.16, w=0.084, th=0.022, twist=D(-16), bulge=0.05, ease=1.1)
-    big('Fringe_1', 74, 68, 54, -14, 1.17, w=0.080, th=0.022, twist=D(-22), bulge=0.05, ease=1.1)
-    big('Fringe_2', 110, 70, 122, -10, 1.17, w=0.078, th=0.022, twist=D(14), bulge=0.05, ease=1.1)
-    big('Fringe_3', 128, 64, 140, -2, 1.18, w=0.074, th=0.020, twist=D(20), bulge=0.04, ease=1.1)
+    big('Fringe_1', 76, 68, 64, -8, 1.17, w=0.080, th=0.022, twist=D(-22), bulge=0.05, ease=1.1)
+    big('Fringe_2', 108, 70, 116, -6, 1.17, w=0.078, th=0.022, twist=D(14), bulge=0.05, ease=1.1)
+    big('Fringe_3', 124, 64, 128, 10, 1.18, w=0.074, th=0.020, twist=D(20), bulge=0.04, ease=1.1)
     small('Fringe_4', 80, 64, 74, -12, 1.15, w=0.042, th=0.014, twist=D(-4))
     small('Fringe_5', 100, 66, 104, 0, 1.16, w=0.040, th=0.014, twist=D(8))
-    small('Fringe_6', 58, 62, 46, 4, 1.18, w=0.044, th=0.015, twist=D(-18), bulge=0.04)
+    small('Fringe_6', 60, 62, 54, 16, 1.18, w=0.044, th=0.015, twist=D(-18), bulge=0.04)
     # sides: over the ears to the jaw, tips flicking outward
     # sideburns stay short and close in front of the ear; the side mass falls BEHIND the ear, so the
     # cheek / jaw profile and the ear read at 90 degrees (CHARACTER-SCULPT-REFINEMENT-002)
@@ -472,9 +472,9 @@ def build_inner(k):
 JACKET = [   # y, rx, rz front, rz back, z shift, superellipse p. CHARACTER-SCULPT-REFINEMENT-002:
     #  no uniform puff -- each zone has its own section: flat wide shoulder line (dropped), chest with
     #  front depth, flatter flanks, a slightly narrower waist, and a hem that falls / flares with drape
-    (1.00, 0.280, 0.222, 0.236, 0.000, 2.2),    # hem (folds, longer at the back)
-    (1.10, 0.262, 0.212, 0.220, 0.000, 2.3),
-    (1.22, 0.238, 0.200, 0.204, 0.000, 2.4),    # waist
+    (1.00, 0.302, 0.232, 0.254, 0.000, 2.2),    # hem (folds, longer at the back)
+    (1.10, 0.272, 0.216, 0.228, 0.000, 2.3),
+    (1.22, 0.240, 0.200, 0.204, 0.000, 2.4),    # waist
     (1.36, 0.242, 0.204, 0.204, 0.000, 2.5),
     (1.50, 0.258, 0.212, 0.204, 0.004, 2.6),
     (1.64, 0.268, 0.218, 0.202, 0.006, 2.7),    # chest
@@ -547,8 +547,8 @@ def build_jacket(k):
     hb = []
     for y in (1.00, 1.035):
         g = jacket_gap(y)
-        ring = arc_ring(y, 0.286, 0.228, ZIP_A + g, ZIP_A - g + 360, 21, rz_back=0.242, p=2.2)
-        hb.append([(px, py - 0.05 * max(0.0, -pz / 0.242), pz) for px, py, pz in ring])
+        ring = arc_ring(y, 0.306, 0.238, ZIP_A + g, ZIP_A - g + 360, 21, rz_back=0.260, p=2.2)
+        hb.append([(px, py - 0.05 * max(0.0, -pz / 0.260), pz) for px, py, pz in ring])
     band = M.loft('HemBand', hb, False, False, False, k.col)
     M.solidify(band, 0.020, 1.0)
     M.apply_modifiers(band)
@@ -628,11 +628,11 @@ def mantle_rule(p, P):
 
 def build_mantle(k):
     """dark brown waxed-canvas half mantle on the left shoulder + a gunmetal pauldron (two lames)"""
-    rows = ((2.03, 0.200, 0.176, 108, 296, 0.0), (1.97, 0.290, 0.212, 104, 300, 0.0), (1.89, 0.362, 0.232, 100, 304, 0.0),
-            (1.81, 0.396, 0.240, 98, 306, 0.0), (1.73, 0.408, 0.246, 96, 308, 0.0), (1.66, 0.412, 0.250, 96, 308, 0.0))
+    rows = ((2.03, 0.200, 0.176, 118, 266, 0.0), (1.97, 0.290, 0.206, 122, 262, 0.0), (1.89, 0.356, 0.222, 126, 258, 0.0),
+            (1.81, 0.386, 0.228, 130, 254, 0.0), (1.74, 0.396, 0.232, 134, 250, 0.0))
     mr = []
     for y, rx, rz, a0, a1, _ in rows:
-        f = smoothstep(1.95, 1.66, y)
+        f = smoothstep(1.95, 1.74, y)
         ring = arc_ring(y, rx, rz, a0, a1, 19, cz=-0.01, cx=-0.02, p=2.2)
         out = []
         for i, (px, py, pz) in enumerate(ring):
@@ -680,10 +680,10 @@ def build_sleeves(k):
             (sh[1] + 0.050, 0.104, 0.112, 0.040),
             (sh[1] + 0.005, 0.132, 0.128, 0.016),     # dropped shoulder cap
             (sh[1] - 0.090, 0.128, 0.116, 0.006),     # upper arm: flatter front-back
-            (sh[1] - 0.230, 0.114, 0.104, 0.0),
-            (el[1] + 0.02, 0.090, 0.088, 0.0),        # elbow narrows
+            (sh[1] - 0.230, 0.112, 0.102, 0.0),
+            (el[1] + 0.02, 0.082, 0.080, 0.0),        # elbow narrows
             (el[1] - 0.06, 0.104, 0.100, 0.0),
-            (el[1] - 0.17, 0.116, 0.108, 0.0),        # forearm: the fabric gathers before the cuff
+            (el[1] - 0.17, 0.120, 0.112, 0.0),        # forearm: the fabric gathers before the cuff
             (el[1] - 0.26, 0.098, 0.094, 0.0),
             (el[1] - 0.310, 0.076, 0.074, 0.0),       # wrist
         ]
@@ -713,7 +713,8 @@ def build_sleeves(k):
         er = []
         for j in range(4):
             y = lerp(el[1] + 0.07, el[1] - 0.09, j / 3)
-            er.append(arc_ring(y, 0.112 + 0.004 * abs(j - 1.5), 0.108 + 0.004 * abs(j - 1.5), 215, 325, 6, cx=x, p=2.0))
+            rr_ = (0.100, 0.090, 0.096, 0.110)[j]   # follows the sleeve taper through the elbow
+            er.append(arc_ring(y, rr_, rr_ - 0.002, 215, 325, 6, cx=x, p=2.0))
         ep = M.panel('ElbowPanel' + side, er, k.col)
         M.solidify(ep, 0.006, 1.0)
         M.apply_modifiers(ep)
@@ -784,8 +785,8 @@ def build_pants(k):
         prof = ((hipY + 0.02, 0.168, 0.094, 0.158, 0.166, 0.0, 0.0),
                 (hipY - 0.12, 0.196, 0.090, 0.182, 0.184, 0.004, 0.006),
                 (hipY - 0.30, 0.212, 0.088, 0.196, 0.190, 0.008, 0.012),     # fullest at the thigh
-                (kn + 0.10, 0.200, 0.086, 0.192, 0.186, 0.012, 0.016),
-                (kn - 0.02, 0.198, 0.086, 0.210, 0.164, 0.026, 0.020),       # knee room (the crease peaks over the knee)
+                (kn + 0.10, 0.192, 0.086, 0.180, 0.182, 0.010, 0.014),
+                (kn - 0.02, 0.198, 0.086, 0.216, 0.158, 0.030, 0.022),       # knee room (the crease peaks over the knee)
                 (kn - 0.14, 0.184, 0.084, 0.182, 0.170, 0.012, 0.014),
                 (0.44, 0.166, 0.082, 0.164, 0.156, 0.006, 0.010),
                 (0.38, 0.156, 0.080, 0.154, 0.148, 0.004, 0.008))
