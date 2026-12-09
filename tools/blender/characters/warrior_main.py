@@ -1,24 +1,12 @@
-"""剣士・新メイン衣装 v3 (CHARACTER-PIPELINE-001 / CHARACTER-DESIGN-REFINEMENT-001)
+"""剣士・新メイン衣装 (CHARACTER-PIPELINE-001 / CHARACTER-DESIGN-REFINEMENT-001 / CHARACTER-CLOTHING-REBUILD-001)
 
-Design source: the approved concept sheet art/characters/_concept/main-pattern-sheet-v2.png
-(「8 Classes — New Main Outfit Design」 Urban Techwear x Fantasy Gear, panel 剣士 Swordsman:
-「バランスに優れた前衛。機動性と防御性を両立したオーバーコートスタイル」). Read from the sheet:
-
-  head    mature face: structured skull / brow / cheekbones / jaw / chin, narrower grey-blue eyes,
-          firm brows; messy medium-length brown hair (layered locks over the forehead and one eye,
-          covering the ears, tousled tips, a longer nape)
-  inner   charcoal high-neck top + a dark cowl wrapped at the neck; a long charcoal tunic to
-          mid-thigh, worn under the open coat
-  outer   olive-brown oversized overcoat: dropped shoulders, wide long sleeves with deep cuffs,
-          open front, long uneven hem (mid-calf at the back), side vents; a short shoulder capelet
-          layered over it; the hood worn down on the back
-  gear    brown leather belts (steel square buckle, a second slung belt), big hip pouches, long tan
-          straps hanging from the belt, a diagonal sword strap across the chest
-  bottom  charcoal cropped balloon pants gathered with cuffs at mid-calf
-  feet    chunky lace-up boots (tan laces, toe caps, thick soles)
-  hands   charcoal fingerless-look gloves with tan wrist wraps, steel bracer (left forearm)
-  weapon  the swordsman's greatsword (legacy design; separate node `weapon_greatsword`)
-  colour  charcoal / olive gray / leather brown / tan (sheet swatches), muted brass hardware
+Design: "Urban Techwear x Fantasy Adventurer" (CHARACTER-CLOTHING-REBUILD-001, on top of the concept
+sheet art/characters/_concept/main-pattern-sheet-v2.png). The clothing was rebuilt from the garment
+structure up: an oversized hip-length shell jacket (deep body, dropped shoulders, full sleeves, two-way
+zip, funnel collar, hood down), a left half mantle with a pauldron, a fitted tech inner with a greige
+under-layer, wide cropped pants, a sword harness / hip rig, greige socks and heavy tech boots.
+Palette: dark olive / charcoal / dark brown / greige / gunmetal / antique brass. The head and hair
+(structural head sections, messy layered cut) are kept from CHARACTER-DESIGN-REFINEMENT-001.
 
 Everything is generated from the rig spec numbers (5-head body, joints = legacy pivots), so
 the same recipe re-targets to the other classes' builds.
@@ -41,21 +29,24 @@ D = math.radians
 
 # ============================================================================ palette
 PAL = {
-    'skin': 0xf6dac6, 'hair': 0x5a3b26, 'hair_tip': 0x8c5e3a,
-    'coat': 0x5d4f39, 'coat2': 0x4a3e2c, 'olive': 0x4b5048, 'olive2': 0x3c403a,
-    'inner': 0x2c2c30, 'inner2': 0x38383d, 'pants': 0x2f2f34, 'pants2': 0x3b3b41,
-    'trim': 0x26262a, 'trim2': 0x323237,
-    'leather': 0x6b4a30, 'leather2': 0x4a3220, 'tan': 0xc4a173, 'tan2': 0xa5845a,
-    'glove': 0x2a2828, 'glove2': 0x383433,
-    'boot': 0x3b2b21, 'boot2': 0x4f3b2d, 'rubber': 0x2a2725, 'webbing': 0x1f232b, 'webbing2': 0x2c313c,
+    # CHARACTER-CLOTHING-REBUILD-001: dark olive (main) / charcoal (sub) / dark brown / greige accent /
+    # dull gunmetal hardware / a little antique brass. Each material has its own value and saturation.
+    'skin': 0xf6dac6, 'hair': 0x5a3b26, 'hair_tip': 0x8c5e3a, 'mouth': 0x9c5048, 'brow': 0x3a2619,
+    'olive': 0x4a4d35, 'olive_b': 0x3a3d2a, 'olive2': 0x383b2b, 'olive2_b': 0x2c2e22,
+    'charcoal': 0x2d2e31, 'charcoal_b': 0x3a3b3f, 'ripstop': 0x37393b, 'ripstop_b': 0x2a2b2d,
+    'pants': 0x303134, 'pants_b': 0x3c3d41, 'pants2': 0x26272a, 'pants2_b': 0x323337,
+    'greige': 0xa69d8b, 'greige_b': 0x8d8472,
+    'brown': 0x4c3626, 'brown_b': 0x352418, 'waxed': 0x3f2e22, 'waxed_b': 0x2e2118,
+    'glove': 0x262525, 'glove_b': 0x353232, 'boot': 0x3a2a1f, 'boot_b': 0x4b3829, 'rubber': 0x232220,
+    'gunmetal': 0x575c62, 'gunmetal_b': 0x3d4146, 'brass': 0x8f7646, 'brass_b': 0x6b5631,
+    # greatsword (legacy design, unchanged)
     'gold': 0xb48d4c, 'gold2': 0x8c6a33, 'steel': 0xc9ced3, 'steel2': 0x9aa3ac,
-    'dsteel': 0x5b6672, 'dsteel2': 0x434c57, 'wrap': 0x6a1f1f, 'wrap2': 0x3a0f0f, 'gem': 0x2a6fd6,
-    'mouth': 0x9c5048, 'brow': 0x3a2619,
+    'wrap': 0x6a1f1f, 'wrap2': 0x3a0f0f, 'gem': 0x2a6fd6,
 }
 
 
 def materials(make, eye_img):
-    """name -> material (master procedural recipes)"""
+    """name -> material (master procedural recipes; baked into one atlas)"""
     P = PAL
     return {
         'skin': make('M_Skin', 'skin', P['skin'], 0.55, bump=0.05,
@@ -64,19 +55,22 @@ def materials(make, eye_img):
         'brow': make('M_Brow', 'plain', P['brow'], 0.6, bump=0),
         'eye': make('M_Eye', 'eye', 0xffffff, 0.35, image=eye_img, emit=0.3, bump=0),
         'mouth': make('M_Mouth', 'plain', P['mouth'], 0.5, bump=0),
-        'coat': make('M_CoatCanvas', 'twill', P['coat'], 0.86, color2=P['coat2'], bump=0.25),
-        'olive': make('M_OliveKnit', 'knit', P['olive'], 0.9, color2=P['olive2'], bump=0.35),
-        'inner': make('M_InnerTwill', 'twill', P['inner'], 0.85, color2=P['inner2'], bump=0.18),
-        'pants': make('M_PantsTwill', 'twill', P['pants'], 0.86, color2=P['pants2'], bump=0.2),
-        'trim': make('M_TrimRipstop', 'ripstop', P['trim'], 0.82, color2=P['trim2'], bump=0.25),
-        'leather': make('M_LeatherBrown', 'leather', P['leather'], 0.52, color2=P['leather2'], bump=0.4),
-        'tan': make('M_LeatherTan', 'leather', P['tan'], 0.6, color2=P['tan2'], bump=0.35),
-        'glove': make('M_LeatherGlove', 'leather', P['glove'], 0.5, color2=P['glove2'], bump=0.35),
-        'boot': make('M_BootLeather', 'leather', P['boot'], 0.5, color2=P['boot2'], bump=0.4, scale=0.8),
-        'rubber': make('M_Rubber', 'rubber', P['rubber'], 0.9, color2=0x34312e, bump=0.3),
-        'gold': make('M_Brass', 'metal', P['gold'], 0.38, metal=1.0, color2=P['gold2'], bump=0.12),
+        'olive': make('M_OliveShell', 'twill', P['olive'], 0.78, color2=P['olive_b'], bump=0.22),
+        'olive2': make('M_OliveRipstop', 'ripstop', P['olive2'], 0.82, color2=P['olive2_b'], bump=0.28),
+        'charcoal': make('M_CharcoalKnit', 'knit', P['charcoal'], 0.9, color2=P['charcoal_b'], bump=0.3),
+        'ripstop': make('M_CharcoalRipstop', 'ripstop', P['ripstop'], 0.7, color2=P['ripstop_b'], bump=0.3),
+        'pants': make('M_PantsTwill', 'twill', P['pants'], 0.86, color2=P['pants_b'], bump=0.24),
+        'pants2': make('M_PantsCuff', 'twill', P['pants2'], 0.86, color2=P['pants2_b'], bump=0.24),
+        'greige': make('M_GreigeRib', 'knit', P['greige'], 0.92, color2=P['greige_b'], bump=0.35),
+        'brown': make('M_LeatherBrown', 'leather', P['brown'], 0.5, color2=P['brown_b'], bump=0.4),
+        'waxed': make('M_WaxedCanvas', 'twill', P['waxed'], 0.55, color2=P['waxed_b'], bump=0.3, scale=1.4),
+        'glove': make('M_LeatherGlove', 'leather', P['glove'], 0.48, color2=P['glove_b'], bump=0.35),
+        'boot': make('M_BootLeather', 'leather', P['boot'], 0.48, color2=P['boot_b'], bump=0.4, scale=0.8),
+        'rubber': make('M_Rubber', 'rubber', P['rubber'], 0.9, color2=0x2e2c29, bump=0.3),
+        'gunmetal': make('M_Gunmetal', 'metal', P['gunmetal'], 0.42, metal=0.9, color2=P['gunmetal_b'], bump=0.1),
+        'brass': make('M_AntiqueBrass', 'metal', P['brass'], 0.45, metal=1.0, color2=P['brass_b'], bump=0.12),
+        'gold': make('M_SwordGold', 'metal', P['gold'], 0.38, metal=1.0, color2=P['gold2'], bump=0.12),
         'steel': make('M_Steel', 'steel', P['steel'], 0.28, metal=1.0, color2=P['steel2'], bump=0.08),
-        'dsteel': make('M_DarkSteel', 'metal', P['dsteel'], 0.4, metal=0.85, color2=P['dsteel2'], bump=0.1),
         'wrap': make('M_GripWrap', 'wrap', P['wrap'], 0.62, color2=P['wrap2'], bump=0.6),
         'gem': make('M_Gem', 'gem', P['gem'], 0.15, metal=0.1, emit=0.9, bump=0),
     }
@@ -396,152 +390,258 @@ def build_neck(k):
     k.add(o, 'skin', W.neck(), 1.0)
 
 
+# ============================================================================ clothing (CHARACTER-CLOTHING-REBUILD-001)
+#
+# Rebuilt from the garment structure up (no part of the v1-v3 coats is reused):
+#   inner     fitted charcoal tech top (knit body + ripstop chest bib + mock neck with a zip) and a
+#             longer greige under-layer whose hem shows below the outer (layering)
+#   outer     dark olive oversized shell jacket, hip length: deep body (front-back volume), dropped
+#             shoulders, very full sleeves gathered into greige rib cuffs, a two-way zip front left
+#             open at the bottom, funnel collar, big hood worn down, bellows hand-warmer pockets,
+#             hem drawcord with gunmetal stoppers, sleeve utility pocket
+#   mantle    dark brown waxed-canvas half mantle over the left shoulder (off-hand side), a
+#             gunmetal two-lame pauldron on it (light protector)
+#   bottom    charcoal wide cropped pants: full seat and thigh, volume at the knee, tapering a little
+#             to a turned-up hem above the ankle; articulated knee panel, bellows cargo pocket,
+#             hem drawcord. Inner side of each leg is flattened so the legs do not intersect
+#   gear      sword harness (left shoulder -> right hip over the jacket, gunmetal hardware, back
+#             mount ring), hip rig belt slung over the jacket hem with leather pouches and a sword frog
+#   feet      greige rib socks (the ankle shows) + heavy tech boots: low-mid cut, padded collar,
+#             charcoal fabric panel, dark brown leather, chunky lugged sole with a toe bumper
+#
+# Arms hang straight down in the rest pose at x = +-0.30, so the jacket's width is carried by the
+# sleeves and the depth of the body; the body stays inside the hands' path at hip height.
+
+def side_ring(y, cx, sx, r_out, r_in, rzf, rzb, n=12, cz=0.0, p=2.3):
+    """closed ring whose outer half (away from the centre line) is wider than the inner half.
+    sx = +1 right leg, -1 left leg."""
+    pts = []
+    for i in range(n):
+        a = TAU * i / n
+        c, s = math.cos(a), math.sin(a)
+        rx = r_out if c * sx >= 0 else r_in
+        rz = rzf if s >= 0 else rzb
+        pts.append((cx + rx * M.se(c, p), y, cz + rz * M.se(s, p)))
+    return pts
+
+
+# ---------------------------------------------------------------- inner
+
 def build_inner(k):
-    """charcoal high-neck top + long tunic (to mid-thigh, under the open coat) + a dark olive cowl"""
     rt = []
-    for y, rx, rz in ((1.30, 0.200, 0.150), (1.42, 0.190, 0.144), (1.58, 0.196, 0.146), (1.72, 0.208, 0.152), (1.84, 0.202, 0.142), (1.92, 0.15, 0.115)):
+    for y, rx, rz in ((1.30, 0.200, 0.152), (1.42, 0.192, 0.150), (1.58, 0.200, 0.156), (1.72, 0.212, 0.160),
+                      (1.84, 0.206, 0.150), (1.92, 0.152, 0.118)):
         rt.append(M.hring(y, rx, rz, 16, p=2.3, rz_back=rz * 0.95))
     tor = M.loft('InnerTorso', rt, True, True, True, None, None, k.col)
-    k.add(tor, 'inner', W.torso(0.4), 0.8)
-    # tunic skirt: closed, slightly flared, side slits for the legs (two halves)
-    for side in ('L', 'R'):
-        tr = []
-        for y, rx, rz in ((1.32, 0.204, 0.154), (1.18, 0.214, 0.162), (1.04, 0.226, 0.172), (0.92, 0.236, 0.180)):
-            a0, a1 = (92, 268) if side == 'L' else (272, 448)
-            tr.append(arc_ring(y, rx, rz, a0, a1, 13, p=2.3))
-        t = M.loft('Tunic' + side, tr, False, False, False, k.col)
-        M.solidify(t, 0.008, 1.0)
-        M.apply_modifiers(t)
-        k.add(t, 'inner', W.coat_tail(0.7), 1.0)
-    # high neck
-    rn = [M.hring(y, rx, rx * 0.92, 14, cz=-0.03) for y, rx in ((1.90, 0.120), (1.96, 0.090), (2.02, 0.082), (2.07, 0.080))]
-    hn = M.loft('HighNeck', rn, True, False, False, None, None, k.col)
-    k.add(hn, 'inner', W.rigid('waist'), 1.0)
-    # cowl: loose dark wrap that sits on the collarbones and climbs the back of the neck
-    rc = []
-    for y, rx, rz, cz in ((1.90, 0.196, 0.176, -0.026), (1.96, 0.190, 0.172, -0.029), (2.03, 0.164, 0.150, -0.036),
-                          (2.09, 0.142, 0.132, -0.044), (2.13, 0.132, 0.122, -0.050)):
-        rc.append(M.hring(y, rx, rz, 18, cz=cz))
-    cowl = M.loft('Cowl', rc, True, False, False, None, None, k.col)
-    M.subsurf(cowl, 1)
-    M.apply_modifiers(cowl)
-    k.add(cowl, 'olive', W.rigid('waist'), 1.0)
+    k.add(tor, 'charcoal', W.torso(0.4), 0.8)
+    # ripstop chest bib (a second fabric layered on the knit, with a seam step at its edge)
+    bib = M.panel('ChestBib', [[(lerp(-0.13, 0.13, i / 6), y, 0.20) for i in range(7)] for y in (1.52, 1.62, 1.72, 1.82)], k.col)
+    M.shrinkwrap(bib, tor, 0.006)
+    M.solidify(bib, 0.005, 1.0)
+    M.apply_modifiers(bib)
+    k.add(bib, 'ripstop', W.torso(0.3), 1.0)
+    # mock neck with a gunmetal zip line
+    rn = [M.hring(y, rx, rx * 0.92, 14, cz=-0.03) for y, rx in ((1.90, 0.124), (1.96, 0.094), (2.02, 0.086), (2.08, 0.086))]
+    hn = M.loft('MockNeck', rn, True, False, False, None, None, k.col)
+    k.add(hn, 'charcoal', W.rigid('waist'), 1.0)
+    zp = M.tube('InnerZip', [(0.0, 1.62, 0.168), (0.0, 1.80, 0.166), (0.0, 1.93, 0.112), (0.0, 2.07, 0.056)],
+                lambda t: (0.008, 0.003), n=4, up=(0, 0, 1), p=6.0)
+    M.shrinkwrap(zp, tor, 0.008)
+    M.apply_modifiers(zp)
+    k.add(zp, 'gunmetal', W.torso(0.2), 1.0)
+    # greige under-layer: a long knit hem below the jacket, longer at the back
+    ur = []
+    for y, rx, rz in ((1.26, 0.208, 0.162), (1.14, 0.222, 0.172), (1.04, 0.234, 0.182), (0.98, 0.240, 0.186)):
+        ur.append(M.hring(y, rx, rz, 16, p=2.3, shape=lambda a, y=y: (0.0, -0.05 * max(0.0, -math.sin(a)) * smoothstep(1.10, 0.98, y), 0.0)))
+    ul = M.loft('UnderLayer', ur, True, False, False, None, None, k.col)
+    M.solidify(ul, 0.007, 1.0)
+    M.apply_modifiers(ul)
+    k.add(ul, 'greige', W.coat_tail(0.45), 1.0)
 
 
-JACKET = [   # overcoat: roomy, hangs from dropped shoulders with its own thickness over the tunic
-    (1.22, 0.240, 0.186, 0.182, 0.000),
-    (1.30, 0.236, 0.182, 0.178, 0.000),
-    (1.42, 0.232, 0.178, 0.174, 0.000),
-    (1.56, 0.234, 0.180, 0.172, 0.004),
-    (1.68, 0.240, 0.186, 0.174, 0.006),
-    (1.78, 0.242, 0.180, 0.172, 0.004),
-    (1.86, 0.250, 0.164, 0.166, 0.000),
-    (1.92, 0.262, 0.140, 0.156, -0.008),
-    (1.965, 0.198, 0.112, 0.130, -0.015),
-    (1.995, 0.130, 0.098, 0.112, -0.022),
+# ---------------------------------------------------------------- outer
+
+JACKET = [   # y, rx, rz front, rz back, z shift — boxy, deep, drop shoulder
+    (1.06, 0.248, 0.246, 0.250, 0.000),
+    (1.10, 0.256, 0.254, 0.258, 0.000),    # blouson above the hem drawcord
+    (1.20, 0.258, 0.256, 0.258, 0.000),
+    (1.34, 0.262, 0.256, 0.256, 0.000),
+    (1.48, 0.270, 0.258, 0.252, 0.002),
+    (1.62, 0.282, 0.260, 0.248, 0.004),
+    (1.74, 0.300, 0.258, 0.242, 0.004),
+    (1.84, 0.326, 0.244, 0.232, 0.000),    # dropped shoulder: the body runs out over the arm
+    (1.91, 0.338, 0.214, 0.214, -0.006),
+    (1.96, 0.276, 0.170, 0.184, -0.012),
+    (1.995, 0.176, 0.132, 0.146, -0.020),
 ]
+ZIP_A = 96.0     # the front opening sits a little to the left of centre (asymmetric zip)
 
 
 def jacket_gap(y):
-    """front opening half-angle (deg): the coat hangs open over the tunic"""
-    return 24.0 + 10.0 * smoothstep(1.55, 1.99, y)
+    """front opening half-angle (deg): two-way zip closed at the chest, open toward the hem"""
+    return 7.0 + 15.0 * smoothstep(1.62, 1.08, y) + 6.0 * smoothstep(1.86, 1.99, y)
+
+
+def jacket_point(y, a_deg):
+    ring = None
+    for r in JACKET:
+        if r[0] <= y:
+            ring = r
+    ring = ring or JACKET[0]
+    a = D(a_deg)
+    s = math.sin(a)
+    return (ring[1] * M.se(math.cos(a), 2.3), y, (ring[2] if s >= 0 else ring[3]) * M.se(s, 2.3) + ring[4])
 
 
 def build_jacket(k):
-    """olive-brown overcoat (open, long uneven hem, side vents) + shoulder capelet + hood down"""
     rings = []
     for y, rx, rzf, rzb, cz in JACKET:
         g = jacket_gap(y)
-        rings.append(arc_ring(y, rx, rzf, 90 + g, 90 - g + 360, 13, cz=cz, rz_back=rzb, p=2.35))
-    o = M.loft('JacketBody', rings, False, False, False, k.col)
-    M.solidify(o, 0.012, 1.0)
-    M.subsurf(o, 1)
-    M.apply_modifiers(o)
-    k.add(o, 'coat', W.torso(0.5), 1.0)
-
-    # long skirt: four panels (front L/R, back L/R) split by side vents below the hips; the back is
-    # longest (mid-calf), the front panels are cut shorter and uneven (left longer than right)
-    # oversized: the skirt flares from the hips to a wide hem near the calf (the sheet's A-line overcoat)
-    SK = ((1.30, 0.238, 0.184, 0.180), (1.19, 0.258, 0.196, 0.196), (1.07, 0.282, 0.212, 0.216), (0.95, 0.306, 0.228, 0.236),
-          (0.83, 0.328, 0.242, 0.254), (0.72, 0.346, 0.254, 0.268), (0.62, 0.360, 0.262, 0.280))
-    panels = (('FrontL', 90 + 24, 182, 0.08), ('BackL', 186, 268, 0.0), ('BackR', 272, 354, 0.0), ('FrontR', 358, 360 + 90 - 24, 0.14))
-    for nm, a0, a1, lift in panels:
-        tr = []
-        for y, rx, rz, rzb in SK:
-            f = smoothstep(1.24, 0.62, y)
-            g_extra = 26.0 * f if nm.startswith('Front') else 0.0
-            aa0 = a0 + (g_extra if nm == 'FrontL' else 0.0)
-            aa1 = a1 - (g_extra if nm == 'FrontR' else 0.0)
-            # vents open below ~1.05: the panels step apart at the sides
-            v = 5.0 * smoothstep(1.06, 0.80, y)
-            if nm in ('FrontL', 'BackR'):
-                aa1 -= v if nm == 'FrontL' else 0.0
-                aa0 += v if nm == 'BackR' else 0.0
-            if nm in ('BackL', 'FrontR'):
-                aa0 += v if nm == 'BackL' else 0.0
-                aa1 -= v if nm == 'FrontR' else 0.0
-            dyf = (lambda a, y=y, lift=lift: lift * (1.10 - y) / 0.48 * max(0.0, math.sin(a)) ** 0.7) if lift else None
-            tr.append(arc_ring(y, rx, rz, aa0, aa1, 12, rz_back=rzb, p=2.3, dy=dyf))
-        t = M.loft('Coat' + nm, tr, False, False, False, k.col)
-        M.solidify(t, 0.011, 1.0)
-        M.apply_modifiers(t)
-        k.add(t, 'coat', W.coat_tail(0.55), 1.0)
-
-    # front facing: dark trim along both opening edges, collar to waist
-    for side, sx in (('L', -1), ('R', 1)):
-        pts = []
-        for i in range(10):
-            y = lerp(1.24, 1.97, i / 9)
-            ring = [r for r in JACKET if r[0] <= y][-1]
-            a = D(90 - sx * jacket_gap(y))
-            pts.append((ring[1] * M.se(math.cos(a), 2.35), y, ring[2] * M.se(math.sin(a), 2.35) + ring[4]))
-        pl = M.tube('Facing' + side, pts, lambda t: (0.022, 0.006), n=6, up=(0, 0, 1))
-        M.shrinkwrap(pl, o, 0.006)
-        M.apply_modifiers(pl)
-        k.add(pl, 'trim', W.torso(0.5), 1.0)
-
-    # standing collar, open at the front (sits over the cowl)
-    rc = []
-    for y, rx, rz in ((1.975, 0.190, 0.160), (2.03, 0.188, 0.160), (2.085, 0.196, 0.168)):
-        rc.append(arc_ring(y, rx, rz, 90 + 40, 90 - 40 + 360, 15, cz=-0.035, p=2.2))
-    col = M.loft('CoatCollar', rc, False, False, False, k.col)
-    M.solidify(col, 0.010, 1.0)
-    M.apply_modifiers(col)
-    k.add(col, 'coat', W.rigid('waist'), 1.0)
-
-    # shoulder capelet: covers the shoulders and the upper arms, open at the front, ragged hem
-    hr = []
-    rows = ((2.06, 0.210, 0.184, 132, 408), (2.00, 0.300, 0.232, 128, 412), (1.93, 0.376, 0.258, 124, 416),
-            (1.84, 0.414, 0.274, 120, 420), (1.74, 0.430, 0.286, 118, 422), (1.64, 0.438, 0.296, 116, 424))
-    for y, rx, rz, a0, a1 in rows:
-        ring = arc_ring(y, rx, rz, a0, a1, 25, cz=-0.01, p=2.3)
-        f = smoothstep(1.98, 1.64, y)
+        # soft vertical drape: shallow folds in the back and sides (not on the front panels)
+        def fold(a, y=y):
+            s = math.sin(a)
+            f = (1 - smoothstep(1.70, 1.90, y)) * (0.008 * math.sin(7 * a + 0.6) if s < 0.5 else 0.0)
+            return f
+        ring = arc_ring(y, rx, rzf, ZIP_A + g, ZIP_A - g + 360, 15, cz=cz, rz_back=rzb, p=2.3)
         out = []
         for i, (px, py, pz) in enumerate(ring):
-            a = D(lerp(a0, a1, i / 24))
-            rip = 1.0 + f * (0.035 * math.sin(8 * a) + 0.018 * math.sin(15 * a + 0.7))
-            hem = f * (0.030 * math.sin(11 * a + 0.4) + 0.05 * max(0.0, math.sin(a)))   # front cut a little higher
-            out.append((px * rip, py + hem, (pz + 0.01) * rip - 0.01))
-        hr.append(out)
-    cape = M.loft('Capelet', hr, False, False, False, k.col)
-    M.solidify(cape, 0.010, 1.0)
-    M.apply_modifiers(cape)
-    k.add(cape, 'coat', W.torso(0.95), 1.0)
+            a = D(lerp(ZIP_A + g, ZIP_A - g + 360, i / 14))
+            m = 1.0 + fold(a)
+            out.append((px * m, py, pz * m))
+        rings.append(out)
+    o = M.loft('JacketBody', rings, False, False, False, k.col)
+    M.solidify(o, 0.016, 1.0)
+    M.subsurf(o, 1)
+    M.apply_modifiers(o)
+    k.add(o, 'olive', W.torso(0.55), 1.0)
 
-    # hood worn down: a pointed hood lying on the capelet at the back
+    # zip placket + storm flap along both front edges
+    for side, sgn in (('L', 1), ('R', -1)):
+        pts = []
+        for i in range(9):
+            y = lerp(1.07, 1.98, i / 8)
+            a = ZIP_A + sgn * jacket_gap(y)
+            pts.append(jacket_point(y, a))
+        pl = M.tube('Placket' + side, pts, lambda t: (0.020, 0.007), n=6, up=(0, 0, 1))
+        M.shrinkwrap(pl, o, 0.008)
+        M.apply_modifiers(pl)
+        k.add(pl, 'olive2' if side == 'L' else 'charcoal', W.torso(0.5), 1.0)
+    zt = M.tube('ZipPull', [jacket_point(1.60, ZIP_A + 9), jacket_point(1.55, ZIP_A + 10)], lambda t: (0.010, 0.004), n=4, up=(0, 0, 1), p=6.0)
+    M.shrinkwrap(zt, o, 0.016)
+    M.apply_modifiers(zt)
+    k.add(zt, 'gunmetal', W.torso(0.2), 1.0)
+
+    # hem band (a separate, firmer fabric) + drawcord exits with gunmetal stoppers
+    hb = []
+    for y in (1.06, 1.095):
+        g = jacket_gap(y)
+        hb.append([(px * 1.012, py, pz * 1.012) for px, py, pz in arc_ring(y, 0.250, 0.248, ZIP_A + g, ZIP_A - g + 360, 21, rz_back=0.252, p=2.3)])
+    band = M.loft('HemBand', hb, False, False, False, k.col)
+    M.solidify(band, 0.020, 1.0)
+    M.apply_modifiers(band)
+    k.add(band, 'olive2', W.torso(0.3), 1.0)
+    for i, a in enumerate((ZIP_A + 30, ZIP_A - 30)):
+        p0 = jacket_point(1.075, a)
+        cord = M.tube(f'HemCord{i}', [(p0[0], 1.075, p0[2] + 0.02), (p0[0] * 1.02, 1.00, p0[2] + 0.03), (p0[0] * 1.03, 0.96, p0[2] + 0.03)],
+                      lambda t: (0.004, 0.004), n=5, up=(0, 0, 1))
+        k.add(cord, 'greige', W.coat_tail(0.5), 1.0)
+        st = M.tube(f'CordStopper{i}', [(p0[0] * 1.03, 0.975, p0[2] + 0.03), (p0[0] * 1.03, 0.945, p0[2] + 0.03)], lambda t: (0.011, 0.011), n=6, up=(0, 0, 1))
+        M.bevel(st, 0.002, 1)
+        M.apply_modifiers(st)
+        k.add(st, 'gunmetal', W.coat_tail(0.5), 1.0)
+
+    # bellows hand-warmer pockets on the front panels (box + angled flap)
+    for side, sx in (('L', -1), ('R', 1)):
+        a_c = 90 - sx * 52
+        pr = []
+        for j in range(4):
+            y = lerp(1.13, 1.33, j / 3)
+            pr.append([jacket_point(y, a_c + lerp(-17, 17, i / 4)) for i in range(5)])
+        pk = M.panel('JacketPocket' + side, pr, k.col)
+        M.shrinkwrap(pk, o, 0.012)
+        M.solidify(pk, 0.020, 1.0)
+        M.apply_modifiers(pk)
+        k.add(pk, 'olive', W.torso(0.3), 1.0)
+        fl = [[jacket_point(1.345 + dy - 0.03 * sx * (i - 2) / 2, a_c + lerp(-19, 19, i / 4)) for i in range(5)] for dy in (0.0, -0.05)]
+        flap = M.panel('PocketFlap' + side, fl, k.col)
+        M.shrinkwrap(flap, o, 0.034)
+        M.solidify(flap, 0.007, 1.0)
+        M.bevel(flap, 0.002, 1)
+        M.apply_modifiers(flap)
+        k.add(flap, 'olive2', W.torso(0.3), 1.0)
+
+    # funnel collar (stands up to the jaw, open over the zip)
+    rc = []
+    for y, rx, rz in ((1.97, 0.200, 0.176), (2.02, 0.182, 0.166), (2.075, 0.178, 0.162), (2.11, 0.184, 0.168)):
+        rc.append(arc_ring(y, rx, rz, ZIP_A + 22, ZIP_A - 22 + 360, 17, cz=-0.030, p=2.2))
+    col = M.loft('FunnelCollar', rc, False, False, False, k.col)
+    M.solidify(col, 0.014, 1.0)
+    M.apply_modifiers(col)
+    k.add(col, 'olive', W.rigid('waist'), 1.0)
+    # inner lining of the collar opening shows greige at the rim
+    rim = [arc_ring(2.105 + dy, 0.180, 0.164, ZIP_A + 22, ZIP_A - 22 + 360, 17, cz=-0.030, p=2.2) for dy in (0.0, -0.016)]
+    lr = M.loft('CollarRim', rim, False, False, False, k.col)
+    M.solidify(lr, 0.006, 1.0)
+    M.apply_modifiers(lr)
+    k.add(lr, 'greige', W.rigid('waist'), 1.0)
+
+    # big hood worn down: a deep bag lying on the upper back, gathered at the collar
     hr = []
-    for y, rx, rz in ((2.10, 0.160, 0.200), (2.05, 0.220, 0.262), (1.98, 0.250, 0.296), (1.90, 0.246, 0.310),
-                      (1.82, 0.212, 0.312), (1.74, 0.160, 0.306), (1.67, 0.090, 0.298), (1.62, 0.024, 0.290)):
-        hr.append(arc_ring(y, rx, rz, 198, 342, 15, cz=-0.01, p=2.0))
+    for y, rx, rz, cz in ((2.10, 0.190, 0.200, -0.010), (2.05, 0.250, 0.270, -0.010), (1.98, 0.280, 0.316, -0.012),
+                          (1.90, 0.276, 0.336, -0.012), (1.82, 0.244, 0.338, -0.010), (1.74, 0.190, 0.330, -0.008),
+                          (1.67, 0.110, 0.318, -0.006), (1.62, 0.030, 0.306, -0.004)):
+        hr.append(arc_ring(y, rx, rz, 196, 344, 15, cz=cz, p=2.0))
     hood = M.loft('HoodDown', hr, False, False, False, k.col)
-    M.solidify(hood, 0.012, 1.0)
+    M.solidify(hood, 0.014, 1.0)
     M.apply_modifiers(hood)
-    k.add(hood, 'coat', W.torso(0.9), 1.0)
-    # brass grommet at the hood point (the sheet's small back accent)
-    c = (0.0, 1.70, -0.312)
-    ring = [(c[0] + 0.012 * math.cos(TAU * i / 10), c[1] + 0.012 * math.sin(TAU * i / 10), c[2]) for i in range(11)]
-    gm = M.tube('HoodGrommet', ring, lambda t: (0.003, 0.003), n=6, up=(0, 0, 1))
-    k.add(gm, 'gold', W.torso(0.9), 1.0)
+    k.add(hood, 'olive', W.torso(0.3), 1.0)
+    hl = [arc_ring(y, rx * 0.97, rz * 0.97, 200, 340, 13, cz=-0.012, p=2.0) for y, rx, rz in ((2.06, 0.246, 0.262), (2.00, 0.270, 0.300))]
+    lining = M.loft('HoodLining', hl, False, False, False, k.col)
+    k.add(lining, 'greige', W.torso(0.3), 1.0)
+
+
+def build_mantle(k):
+    """dark brown waxed-canvas half mantle on the left shoulder + a gunmetal pauldron (two lames)"""
+    rows = ((2.03, 0.200, 0.180, 108, 296, 0.0), (1.97, 0.300, 0.240, 104, 300, 0.0), (1.89, 0.392, 0.282, 100, 304, 0.0),
+            (1.80, 0.440, 0.300, 98, 306, 0.0), (1.70, 0.460, 0.312, 96, 308, 0.0), (1.61, 0.466, 0.318, 96, 308, 0.0))
+    mr = []
+    for y, rx, rz, a0, a1, _ in rows:
+        f = smoothstep(1.95, 1.61, y)
+        ring = arc_ring(y, rx, rz, a0, a1, 19, cz=-0.01, cx=-0.02, p=2.2)
+        out = []
+        for i, (px, py, pz) in enumerate(ring):
+            a = D(lerp(a0, a1, i / 18))
+            outer = max(0.0, -math.cos(a))                  # 1 at the outer (left) side
+            hem = f * (0.10 * (1 - outer) - 0.03 * outer)   # diagonal cut: long over the arm, short at the chest/back
+            wave = 1.0 + f * 0.018 * math.sin(6 * a + 0.3)
+            out.append((px * wave, py + hem, pz * wave))
+        mr.append(out)
+    m = M.loft('Mantle', mr, False, False, False, k.col)
+    M.solidify(m, 0.012, 1.0)
+    M.bevel(m, 0.003, 1)
+    M.apply_modifiers(m)
+    k.add(m, 'waxed', W.torso(0.95), 1.0)
+    # chest strap holding the mantle (to the right side of the collar)
+    sp = [(-0.20, 1.80, 0.27), (-0.05, 1.86, 0.27), (0.10, 1.90, 0.24), (0.18, 1.94, 0.18)]
+    st = M.tube('MantleStrap', M.catmull(sp, 2), lambda t: (0.018, 0.005), n=6, up=(0, 0, 1))
+    M.shrinkwrap(st, k.parts['JacketBody']['obj'], 0.024)
+    M.apply_modifiers(st)
+    k.add(st, 'brown', W.torso(0.5), 1.0)
+    # pauldron: two overlapping curved lames over the shoulder cap
+    sh = k.P['shoulderL']
+    for i, (y, r, h) in enumerate(((sh[1] + 0.03, 0.190, 0.07), (sh[1] - 0.04, 0.200, 0.06))):
+        pr = []
+        for j in range(3):
+            yy = y + lerp(h / 2, -h / 2, j / 2)
+            rr = r + 0.015 * j
+            pr.append(arc_ring(yy, rr, rr * 0.9, 120, 245, 9, cx=sh[0] + 0.04, cz=-0.01, p=2.0))
+        pl = M.loft(f'Pauldron{i}', pr, False, False, False, k.col)
+        M.solidify(pl, 0.010, 1.0)
+        M.bevel(pl, 0.003, 1)
+        M.apply_modifiers(pl)
+        k.add(pl, 'gunmetal', W.rigid('shoulderL'), 1.0)
+    rv = M.tube('PauldronRivet', [(sh[0] - 0.16, sh[1] + 0.03, 0.10), (sh[0] - 0.175, sh[1] + 0.03, 0.105)], lambda t: (0.010, 0.010), n=6)
+    k.add(rv, 'brass', W.rigid('shoulderL'), 1.0)
 
 
 def build_sleeves(k):
@@ -549,33 +649,52 @@ def build_sleeves(k):
         sh = k.P['shoulder' + side]
         el = k.P['elbow' + side]
         x = sh[0]
-        prof = [  # y, rx (side-to-side), rz (front-back), inward shift — dropped shoulder, room at the
-                  # elbow for the bend, widening into a deep cuff over the glove
-            (sh[1] + 0.060, 0.034, 0.044, 0.050),
-            (sh[1] + 0.046, 0.072, 0.080, 0.030),
-            (sh[1] + 0.012, 0.108, 0.106, 0.010),
-            (sh[1] - 0.080, 0.114, 0.110, 0.0),
-            (sh[1] - 0.220, 0.110, 0.106, 0.0),
-            (el[1] + 0.02, 0.112, 0.108, 0.0),
-            (el[1] - 0.08, 0.118, 0.114, 0.0),
-            (el[1] - 0.20, 0.126, 0.120, 0.0),
-            (el[1] - 0.30, 0.134, 0.126, 0.0),
+        prof = [  # y, rx, rz, inward shift: dropped shoulder cap, full sleeve, blousing into the cuff
+            (sh[1] + 0.070, 0.050, 0.060, 0.070),
+            (sh[1] + 0.050, 0.110, 0.120, 0.040),
+            (sh[1] + 0.005, 0.146, 0.146, 0.016),
+            (sh[1] - 0.090, 0.156, 0.150, 0.004),
+            (sh[1] - 0.230, 0.154, 0.148, 0.0),
+            (el[1] + 0.02, 0.156, 0.150, 0.0),
+            (el[1] - 0.10, 0.156, 0.150, 0.0),
+            (el[1] - 0.21, 0.146, 0.140, 0.0),
+            (el[1] - 0.280, 0.120, 0.116, 0.0),
+            (el[1] - 0.310, 0.088, 0.086, 0.0),
         ]
-        rings = [M.hring(y, rx, rz, 10, cx=x - sx * dx, cz=0.0) for (y, rx, rz, dx) in prof]
+        rings = []
+        for (y, rx, rz, dx) in prof:
+            # soft folds where the sleeve blouses over the cuff
+            fz = smoothstep(el[1] - 0.18, el[1] - 0.29, y)
+            rings.append(M.hring(y, rx, rz, 10, cx=x - sx * dx, shape=lambda a, fz=fz, rx=rx: (0.0, 0.010 * fz * math.sin(5 * a), 0.0)))
         o = M.loft('Sleeve' + side, rings, True, True, False, None, None, k.col)
         M.subsurf(o, 1)
         M.apply_modifiers(o)
-        k.add(o, 'coat', W.arm(), 1.0)
-        # cuff strap (webbing) + bicep band (ripstop)
-        for nm, y, r, h, mat in (('Cuff', el[1] - 0.27, 0.140, 0.036, 'coat'), ('Band', el[1] - 0.21, 0.130, 0.010, 'tan')):
-            rr = [M.hring(y + dy, r, r, 12, cx=x) for dy in (-h, h)]
-            b = M.loft(nm + side, rr, True, False, False, None, None, k.col)
-            M.solidify(b, 0.006, 1.0)
-            M.bevel(b, 0.002, 1)
-            M.apply_modifiers(b)
-            k.add(b, mat, W.arm(cap_to_waist=0.0), 1.0)
-        snap = M.tube('CuffSnap' + side, [(x + sx * 0.0, el[1] - 0.21, 0.132), (x, el[1] - 0.21, 0.142)], lambda t: (0.012, 0.012), n=8, up=(0, 1, 0))
-        k.add(snap, 'gold', W.rigid('elbow' + side), 1.0)
+        k.add(o, 'olive', W.arm(), 1.0)
+        # greige rib cuff
+        cr = [M.hring(y, r, r, 12, cx=x) for y, r in ((el[1] - 0.300, 0.082), (el[1] - 0.335, 0.078), (el[1] - 0.360, 0.074))]
+        cuff = M.loft('RibCuff' + side, cr, True, False, False, None, None, k.col)
+        M.solidify(cuff, 0.006, 1.0)
+        M.apply_modifiers(cuff)
+        k.add(cuff, 'greige', W.arm(cap_to_waist=0.0), 1.0)
+        # elbow reinforcement panel (charcoal ripstop) on the back of the elbow
+        er = []
+        for j in range(4):
+            y = lerp(el[1] + 0.07, el[1] - 0.09, j / 3)
+            er.append(arc_ring(y, 0.162, 0.156, 215, 325, 6, cx=x, p=2.0))
+        ep = M.panel('ElbowPanel' + side, er, k.col)
+        M.solidify(ep, 0.006, 1.0)
+        M.apply_modifiers(ep)
+        k.add(ep, 'ripstop', W.arm(cap_to_waist=0.0), 1.0)
+    # utility zip pocket on the right upper sleeve (sword arm)
+    sh, x = k.P['shoulderR'], k.P['shoulderR'][0]
+    pr = [arc_ring(sh[1] - 0.12 - 0.04 * j, 0.160, 0.154, -24, 24, 5, cx=x, p=2.0) for j in range(4)]
+    pk = M.panel('SleevePocket', pr, k.col)
+    M.solidify(pk, 0.010, 1.0)
+    M.bevel(pk, 0.003, 1)
+    M.apply_modifiers(pk)
+    k.add(pk, 'olive2', W.arm(cap_to_waist=0.0), 1.0)
+    zp = M.tube('SleeveZip', [(x + 0.168, sh[1] - 0.125, 0.0), (x + 0.168, sh[1] - 0.125, 0.03)], lambda t: (0.006, 0.010), n=4, up=(1, 0, 0), p=6.0)
+    k.add(zp, 'gunmetal', W.arm(cap_to_waist=0.0), 1.0)
 
 
 def build_hands(k):
@@ -583,139 +702,147 @@ def build_hands(k):
         el = k.P['elbow' + side]
         x = el[0]
         wy = el[1] - 0.375      # wrist
-        # palm: rounded block from the wrist to the knuckles (back of hand faces outward)
         pr = []
         for y, w, d, dz in ((wy + 0.015, 0.040, 0.034, 0.0), (wy - 0.020, 0.046, 0.032, 0.004), (wy - 0.060, 0.050, 0.030, 0.010), (wy - 0.090, 0.046, 0.028, 0.016)):
             pr.append(M.hring(y, w, d, 10, cx=x, cz=dz, p=2.6))
         palm = M.loft('Palm' + side, pr, True, True, True, None, None, k.col)
         k.add(palm, 'glove', W.rigid('elbow' + side), 1.0)
-        # curled fingers: one wide C-shaped roll closing toward the palm (a grip)
         fp = [(x, wy - 0.088, 0.018), (x, wy - 0.112, 0.036), (x, wy - 0.112, 0.064), (x, wy - 0.090, 0.074), (x, wy - 0.064, 0.064)]
         fingers = M.tube('Fingers' + side, M.catmull(fp, 2), lambda t: (0.044 - 0.006 * t, 0.017 - 0.003 * t), n=10, up=(1, 0, 0), p=2.8)
         k.add(fingers, 'glove', W.rigid('elbow' + side), 1.0)
-        # thumb on the inner-front side
         tx = x - sx * 0.040
         tp = [(tx, wy - 0.025, 0.020), (tx - sx * 0.008, wy - 0.055, 0.046), (tx - sx * 0.002, wy - 0.070, 0.066)]
         thumb = M.tube('Thumb' + side, M.catmull(tp, 2), lambda t: (0.014 - 0.003 * t, 0.012), n=8, up=(0, 0, 1))
         k.add(thumb, 'glove', W.rigid('elbow' + side), 1.0)
-        # gauntlet cuff: flared leather cuff from the wrist up the forearm (into the sleeve)
-        gr = [M.hring(wy + dy, r, r * 0.95, 10, cx=x) for dy, r in ((0.10, 0.066), (0.05, 0.062), (0.0, 0.056), (-0.012, 0.050))]
-        gc = M.loft('Gauntlet' + side, gr, True, False, False, None, None, k.col)
+        # glove cuff tucked into the rib cuff, with a hook-and-loop tab
+        gr = [M.hring(wy + dy, r, r * 0.95, 10, cx=x) for dy, r in ((0.035, 0.064), (0.0, 0.056), (-0.012, 0.050))]
+        gc = M.loft('GloveCuff' + side, gr, True, False, False, None, None, k.col)
         k.add(gc, 'glove', W.rigid('elbow' + side), 1.0)
-        wr = [M.hring(wy + 0.025 + dy, 0.060, 0.057, 10, cx=x) for dy in (-0.016, 0.016)]
-        wrap = M.loft('WristWrap' + side, wr, True, False, False, None, None, k.col)
-        M.solidify(wrap, 0.005, 1.0)
-        M.apply_modifiers(wrap)
-        k.add(wrap, 'tan', W.rigid('elbow' + side), 1.0)
-        # knuckle guard plate on the back of the hand
+        tab = M.tube('GloveTab' + side, [(x + sx * 0.06, wy + 0.012, 0.02), (x + sx * 0.06, wy + 0.012, -0.03)], lambda t: (0.006, 0.016), n=4, up=(1, 0, 0), p=6.0)
+        k.add(tab, 'brown', W.rigid('elbow' + side), 1.0)
         kp = []
         for j in range(3):
             y = lerp(wy - 0.035, wy - 0.085, j / 2)
-            kp.append([(x + sx * 0.0 + lerp(-0.034, 0.034, i / 3), y, 0.0) for i in range(4)])
+            kp.append([(x + lerp(-0.034, 0.034, i / 3), y, 0.0) for i in range(4)])
         guard = M.panel('Knuckle' + side, kp, k.col)
-        M.transform(guard, lambda p, sx=sx, x=x: (p[0], p[1], -0.030 - 0.01 * ((p[0] - x) / 0.034) ** 2))
+        M.transform(guard, lambda p, x=x: (p[0], p[1], -0.030 - 0.01 * ((p[0] - x) / 0.034) ** 2))
         M.solidify(guard, 0.006, 1.0)
         M.bevel(guard, 0.002, 1)
         M.apply_modifiers(guard)
-        k.add(guard, 'dsteel', W.rigid('elbow' + side), 1.0)
+        k.add(guard, 'gunmetal', W.rigid('elbow' + side), 1.0)
 
 
-def build_bracer(k):
-    side, sx = 'L', -1
-    el = k.P['elbowL']
-    x = el[0]
-    rows = []
-    for j in range(5):
-        y = lerp(el[1] - 0.26, el[1] - 0.06, j / 4)
-        r = lerp(0.086, 0.094, j / 4)
-        rows.append(arc_ring(y, r, r, 120, 360 + 60, 9, cx=x, p=2.0))   # covers the outer/back of the forearm
-    o = M.loft('Bracer', rows, False, False, False, k.col)
-    M.solidify(o, 0.009, 1.0)
-    M.bevel(o, 0.003, 1)
-    M.apply_modifiers(o)
-    k.add(o, 'steel', W.rigid('elbowL'), 1.0)
-    for i, y in enumerate((el[1] - 0.22, el[1] - 0.10)):
-        rr = [M.hring(y + dy, 0.088, 0.088, 14, cx=x) for dy in (-0.011, 0.011)]
-        s = M.loft(f'BracerStrap{i}', rr, True, False, False, None, None, k.col)
-        M.solidify(s, 0.005, 1.0)
-        M.apply_modifiers(s)
-        k.add(s, 'leather', W.rigid('elbowL'), 1.0)
-
+# ---------------------------------------------------------------- bottom
 
 def build_pants(k):
     hipY = k.P['hipL'][1]
     rings = []
-    for y, rx, rz in ((1.36, 0.200, 0.150), (1.28, 0.212, 0.156), (1.20, 0.218, 0.160), (1.12, 0.206, 0.150)):
-        rings.append(M.hring(y, rx, rz, 18, p=2.3))
-    pel = M.loft('PantsSeat', rings, True, False, True, None, (0, 1.05, 0), k.col)
+    for y, rx, rz in ((1.36, 0.214, 0.166), (1.26, 0.236, 0.182), (1.16, 0.248, 0.192), (1.07, 0.240, 0.186)):
+        rings.append(M.hring(y, rx, rz, 16, p=2.3))
+    pel = M.loft('PantsSeat', rings, True, False, True, None, (0, 1.00, 0), k.col)
     M.subsurf(pel, 1)
     M.apply_modifiers(pel)
     k.add(pel, 'pants', W.leg(), 1.0)
     for side, sx in (('L', -1), ('R', 1)):
         hx = k.P['hip' + side][0]
         kn = k.P['knee' + side][1]
-        # cropped balloon pants: the seat and thigh follow the body, the leg balloons from the thigh to
-        # below the knee (front knee room, calf room behind), then gathers into a cuff at mid-calf
-        prof = ((hipY + 0.02, 0.132, 0.138, 0.006, 0.004), (hipY - 0.12, 0.150, 0.146, 0.0, 0.012), (hipY - 0.30, 0.166, 0.158, 0.004, 0.022),
-                (kn + 0.08, 0.202, 0.186, 0.010, 0.036), (kn - 0.05, 0.218, 0.198, 0.014, 0.042), (kn - 0.14, 0.208, 0.190, 0.006, 0.034),
-                (0.475, 0.176, 0.166, -0.004, 0.020), (0.45, 0.120, 0.116, -0.004, 0.006), (0.435, 0.096, 0.094, 0.0, 0.0))
-        rr = [M.hring(y, rx, rz, 11, cx=hx + sx * dx, cz=cz) for y, rx, rz, cz, dx in prof]
-        leg = M.loft('PantsLeg' + side, rr, True, False, True, None, None, k.col)
+        # y, outer radius, inner radius, front depth, back depth, z shift
+        prof = ((hipY + 0.02, 0.150, 0.108, 0.150, 0.152, 0.0),
+                (hipY - 0.12, 0.178, 0.104, 0.172, 0.170, 0.004),
+                (hipY - 0.30, 0.198, 0.100, 0.188, 0.182, 0.008),
+                (kn + 0.10, 0.206, 0.098, 0.198, 0.188, 0.014),
+                (kn - 0.02, 0.212, 0.098, 0.204, 0.190, 0.018),    # knee volume
+                (kn - 0.14, 0.202, 0.096, 0.192, 0.182, 0.012),
+                (0.37, 0.180, 0.094, 0.172, 0.166, 0.006),
+                (0.31, 0.166, 0.092, 0.160, 0.156, 0.004))
+        rr = []
+        for y, ro, ri, zf, zb, cz in prof:
+            fold = smoothstep(kn + 0.02, kn - 0.20, y) * (1 - smoothstep(0.42, 0.33, y))
+            ring = side_ring(y, hx, sx, ro, ri, zf, zb, n=14, cz=cz)
+            # break folds where the fabric stacks below the knee
+            ring = [(px, py + 0.010 * fold * math.sin(4 * TAU * i / 14 + sx), pz) for i, (px, py, pz) in enumerate(ring)]
+            rr.append(ring)
+        leg = M.loft('PantsLeg' + side, rr, True, False, False, None, None, k.col)
         M.subsurf(leg, 1)
         M.apply_modifiers(leg)
         k.add(leg, 'pants', W.leg(), 1.0)
-        # cargo pocket on the outer thigh (box + flap)
-        cy = hipY - 0.34        # side cargo pocket on the outer thigh
-        pp = []
+        # turned-up hem (cuff)
+        cr = [side_ring(y, hx, sx, ro, ri, zf, zb, n=14) for y, ro, ri, zf, zb in ((0.300, 0.172, 0.098, 0.166, 0.162), (0.345, 0.176, 0.100, 0.170, 0.166))]
+        cuff = M.loft('PantCuff' + side, cr, True, False, False, None, None, k.col)
+        M.solidify(cuff, 0.010, 1.0)
+        M.bevel(cuff, 0.003, 1)
+        M.apply_modifiers(cuff)
+        k.add(cuff, 'pants2', W.leg(False), 1.0)
+        # articulated knee panel (darker ripstop) on the front of the knee
+        kr = []
         for j in range(4):
-            y = lerp(cy - 0.09, cy + 0.09, j / 3)
-            pp.append(arc_ring(y, 0.174, 0.166, -40 if sx > 0 else 180 - 40, 40 if sx > 0 else 180 + 40, 6, cx=hx + sx * 0.024))
+            y = lerp(kn + 0.10, kn - 0.10, j / 3)
+            ro = lerp(0.206, 0.204, j / 3)
+            kr.append([p for p in side_ring(y, hx, sx, ro + 0.006, 0.104, 0.212, 0.19, n=24)[3:10]])
+        kp = M.panel('KneePanel' + side, kr, k.col)
+        M.solidify(kp, 0.006, 1.0)
+        M.bevel(kp, 0.002, 1)
+        M.apply_modifiers(kp)
+        k.add(kp, 'ripstop', W.leg(False), 1.0)
+        # bellows cargo pocket on the outer thigh (box + flap + snap)
+        cy = hipY - 0.36
+        a_o = 0 if sx > 0 else 180
+        pp = [arc_ring(lerp(cy - 0.10, cy + 0.08, j / 3), 0.214, 0.200, a_o - 34, a_o + 34, 6, cx=hx) for j in range(4)]
         pk = M.panel('CargoPocket' + side, pp, k.col)
-        M.solidify(pk, 0.016, 1.0)
-        M.bevel(pk, 0.003, 1)
+        M.solidify(pk, 0.022, 1.0)
+        M.bevel(pk, 0.004, 1)
         M.apply_modifiers(pk)
         k.add(pk, 'pants', W.leg(False), 1.0)
-        fl = [arc_ring(cy + 0.095 + dy, 0.186, 0.176, -42 if sx > 0 else 138, 42 if sx > 0 else 222, 6, cx=hx + sx * 0.024) for dy in (0.0, -0.04)]
-        flap = M.panel('PocketFlap' + side, fl, k.col)
-        M.solidify(flap, 0.006, 1.0)
+        fl = [arc_ring(cy + 0.09 + dy, 0.240, 0.226, a_o - 37, a_o + 37, 6, cx=hx) for dy in (0.0, -0.05)]
+        flap = M.panel('CargoFlap' + side, fl, k.col)
+        M.solidify(flap, 0.007, 1.0)
         M.bevel(flap, 0.002, 1)
         M.apply_modifiers(flap)
-        k.add(flap, 'leather', W.leg(False), 1.0)
+        k.add(flap, 'brown', W.leg(False), 1.0)
+        sn = M.tube('CargoSnap' + side, [(hx + sx * 0.244, cy + 0.06, 0.0), (hx + sx * 0.256, cy + 0.06, 0.0)], lambda t: (0.009, 0.009), n=6, up=(0, 1, 0))
+        k.add(sn, 'brass', W.leg(False), 1.0)
+        # hem drawcord toggle on the outer side
+        tg = M.tube('HemToggle' + side, [(hx + sx * 0.178, 0.33, 0.02), (hx + sx * 0.186, 0.27, 0.03)], lambda t: (0.004, 0.004), n=5)
+        k.add(tg, 'greige', W.leg(False), 1.0)
+        tb = M.tube('HemStopper' + side, [(hx + sx * 0.186, 0.285, 0.03), (hx + sx * 0.188, 0.258, 0.03)], lambda t: (0.010, 0.010), n=6)
+        k.add(tb, 'gunmetal', W.leg(False), 1.0)
 
+
+# ---------------------------------------------------------------- gear
 
 def build_belt_gear(k):
-    """structural belts over the tunic: main belt (steel square buckle), a second belt slung lower,
-    big pouches on the left hip, a pouch at the back right, long tan straps hanging down the front"""
-    y = k.P['waist'][1] - 0.01
-    rr = [M.hring(y + dy, 0.214, 0.164, 24, p=2.35) for dy in (-0.030, 0.030)]
+    """inner trouser belt (shows through the open zip) + a hip rig belt slung over the jacket hem
+    with leather pouches and a sword frog on the left hip"""
+    y = k.P['waist'][1] - 0.02
+    rr = [M.hring(y + dy, 0.214, 0.170, 18, p=2.35) for dy in (-0.022, 0.022)]
     belt = M.loft('Belt', rr, True, False, False, None, None, k.col)
-    M.solidify(belt, 0.012, 1.0)
+    M.solidify(belt, 0.010, 1.0)
     M.bevel(belt, 0.003, 1)
     M.apply_modifiers(belt)
-    k.add(belt, 'leather', W.rigid('root'), 1.0)
-    bz = 0.168
-    fr = [M.hring(y + dy, 0.048, 0.012, 4, cz=bz, p=8.0, a0=D(45)) for dy in (-0.042, 0.042)]
+    k.add(belt, 'brown', W.rigid('root'), 1.0)
+    fr = [M.hring(y + dy, 0.036, 0.010, 4, cz=0.178, p=8.0, a0=D(45)) for dy in (-0.030, 0.030)]
     buckle = M.loft('BeltBuckle', fr, True, True, True, None, None, k.col)
     M.solidify(buckle, 0.006, 1.0)
-    M.bevel(buckle, 0.004, 2, D(30))
+    M.bevel(buckle, 0.003, 2, D(30))
     M.apply_modifiers(buckle)
-    k.add(buckle, 'steel', W.rigid('root'), 1.0)
-    # second belt, slung low and tilted (higher on the right hip)
+    k.add(buckle, 'gunmetal', W.rigid('root'), 1.0)
+    # hip rig: wide webbing belt over the jacket hem, lower on the left
+    hy = 1.10
     rr = []
-    for dy in (-0.022, 0.022):
-        ring = M.hring(0.0, 0.232, 0.180, 24, p=2.35)
-        rr.append([(px, y - 0.12 + dy + 0.06 * (px / 0.232), pz) for px, _, pz in ring])
-    belt2 = M.loft('SlungBelt', rr, True, False, False, None, None, k.col)
-    M.solidify(belt2, 0.010, 1.0)
-    M.bevel(belt2, 0.003, 1)
-    M.apply_modifiers(belt2)
-    k.add(belt2, 'leather', W.rigid('root'), 1.0)
-    b2 = M.tube('SlungBuckle', [(-0.10, y - 0.175, 0.188), (-0.10, y - 0.175, 0.206)], lambda t: (0.022, 0.020), n=4, up=(0, 1, 0), p=6.0)
-    M.bevel(b2, 0.003, 1)
-    M.apply_modifiers(b2)
-    k.add(b2, 'gold', W.rigid('root'), 1.0)
+    for dy in (-0.026, 0.026):
+        ring = M.hring(0.0, 0.276, 0.272, 20, p=2.3)
+        rr.append([(px, hy + dy + 0.035 * (px / 0.276), pz) for px, _, pz in ring])
+    rig = M.loft('HipRig', rr, True, False, False, None, None, k.col)
+    M.solidify(rig, 0.010, 1.0)
+    M.bevel(rig, 0.003, 1)
+    M.apply_modifiers(rig)
+    k.add(rig, 'brown', W.rigid('root'), 1.0)
+    cb = M.tube('RigBuckle', [(0.07, hy + 0.007, 0.272), (0.07, hy + 0.007, 0.292)], lambda t: (0.030, 0.026), n=4, up=(0, 1, 0), p=6.0)
+    M.bevel(cb, 0.003, 1)
+    M.apply_modifiers(cb)
+    k.add(cb, 'gunmetal', W.rigid('root'), 1.0)
 
-    def pouch(name, cx, cy, cz, w, h, d, yaw, mat='leather'):
+    def pouch(name, cx, cy, cz, w, h, d, yaw, mat='brown'):
         c, s_ = math.cos(yaw), math.sin(yaw)
         rings = []
         for j in range(4):
@@ -732,140 +859,149 @@ def build_belt_gear(k):
         fo = M.loft(name + 'Flap', fl, True, True, False, None, None, k.col)
         M.solidify(fo, 0.004, 1.0)
         M.apply_modifiers(fo)
-        k.add(fo, mat, W.rigid('root'), 1.0)
+        k.add(fo, 'brown' if mat != 'brown' else 'charcoal', W.rigid('root'), 1.0)
         snap = M.tube(name + 'Snap', [(cx + d * 1.1 * s_, fy - 0.03, cz + d * 1.1 * c), (cx + d * 1.25 * s_, fy - 0.03, cz + d * 1.25 * c)], lambda t: (0.008, 0.008), n=8)
-        k.add(snap, 'gold', W.rigid('root'), 1.0)
+        k.add(snap, 'brass', W.rigid('root'), 1.0)
 
-    pouch('PouchL0', -0.165, y - 0.10, 0.150, 0.050, 0.100, 0.034, D(38))
-    pouch('PouchL1', -0.225, y - 0.115, 0.060, 0.044, 0.090, 0.032, D(70))
-    pouch('PouchBack', 0.09, y - 0.08, -0.196, 0.056, 0.080, 0.030, D(180 - 15))
-    # long tan straps hanging from the belt (they swing with the coat skirt)
-    for i, (x, ln) in enumerate(((-0.06, 0.52), (0.07, 0.44), (0.14, 0.36))):
-        z0 = 0.178 - 0.25 * abs(x)
-        path = [(x, y - 0.02, z0 + 0.012), (x + 0.004, y - 0.20, z0 + 0.016), (x + 0.008, y - ln, z0 + 0.012)]
-        st = M.tube(f'HangStrap{i}', M.catmull(path, 3), lambda t: (0.017, 0.0045), n=6, up=(0, 0, 1))
-        k.add(st, 'tan', W.coat_tail(0.7), 1.0)
-        tip = M.tube(f'HangTip{i}', [(x + 0.008, y - ln + 0.03, z0 + 0.014), (x + 0.008, y - ln + 0.005, z0 + 0.014)], lambda t: (0.019, 0.006), n=4, up=(0, 0, 1), p=6.0)
-        k.add(tip, 'gold', W.coat_tail(0.7), 1.0)
+    pouch('PouchR0', 0.19, hy - 0.07, 0.212, 0.050, 0.096, 0.034, D(-40))
+    pouch('PouchR1', 0.276, hy - 0.07, 0.03, 0.044, 0.088, 0.032, D(-85), mat='greige')
+    pouch('PouchBack', -0.08, hy - 0.06, -0.290, 0.060, 0.080, 0.032, D(180 + 12))
+    # sword frog on the left hip: leather loop + gunmetal ring
+    fx, fz = -0.27, 0.06
+    frog = M.tube('SwordFrog', [(fx, hy - 0.02, fz), (fx - 0.01, hy - 0.10, fz + 0.01), (fx - 0.012, hy - 0.16, fz + 0.012)], lambda t: (0.024, 0.006), n=6, up=(1, 0, 0))
+    k.add(frog, 'brown', W.coat_tail(0.4), 1.0)
+    ring = [(fx - 0.014, hy - 0.18 + 0.026 * math.sin(TAU * i / 12), fz + 0.012 + 0.026 * math.cos(TAU * i / 12)) for i in range(13)]
+    rg = M.tube('FrogRing', ring, lambda t: (0.005, 0.005), n=6, up=(1, 0, 0))
+    k.add(rg, 'gunmetal', W.coat_tail(0.4), 1.0)
 
 
 def build_harness(k):
-    """diagonal sword-harness strap: right shoulder -> left hip, around the back"""
-    jb = k.parts['InnerTorso']['obj']
+    """sword harness over the jacket: left shoulder -> right hip and round the back, a sternum
+    buckle and the back mount ring"""
+    jb = k.parts['JacketBody']['obj']
     pts = []
-    tilt = D(38)
-    cy = 1.62
-    for i in range(29):
-        a = TAU * i / 28
-        # ellipse around the torso in a tilted plane (rotated about the Z axis)
-        x0, z0 = 0.24 * math.cos(a), 0.18 * math.sin(a)
+    tilt = D(-40)
+    cy = 1.58
+    for i in range(27):
+        a = TAU * i / 26
+        x0, z0 = 0.30 * math.cos(a), 0.27 * math.sin(a)
         y = cy + x0 * math.tan(tilt)
         pts.append((x0, y, z0))
-    strap = M.tube('Harness', pts, lambda t: (0.0045, 0.019), n=6, up=(0, 1, 0), cap0=False, cap1=False, p=3.0)
-    M.shrinkwrap(strap, jb, 0.008)
+    strap = M.tube('Harness', pts, lambda t: (0.006, 0.026), n=6, up=(0, 1, 0), cap0=False, cap1=False, p=3.0)
+    M.shrinkwrap(strap, jb, 0.020)
     M.apply_modifiers(strap)
-    k.add(strap, 'tan', W.torso(0.35), 1.0)
-    # chest buckle + back sword-mount ring
-    b = M.tube('HarnessBuckle', [(0.10, 1.70, 0.18), (0.10, 1.70, 0.205)], lambda t: (0.026, 0.020), n=4, up=(0, 1, 0), p=6.0)
-    M.shrinkwrap(b, jb, 0.016)
+    k.add(strap, 'brown', W.torso(0.35), 1.0)
+    b = M.tube('HarnessBuckle', [(-0.06, 1.63, 0.25), (-0.06, 1.63, 0.29)], lambda t: (0.034, 0.026), n=4, up=(0, 1, 0), p=6.0)
+    M.shrinkwrap(b, jb, 0.030)
     M.bevel(b, 0.003, 1)
     M.apply_modifiers(b)
-    k.add(b, 'gold', W.torso(0.2), 1.0)
-    ring = [(0.03 * math.cos(TAU * i / 12) - 0.02, 1.66 + 0.03 * math.sin(TAU * i / 12), -0.185) for i in range(13)]
-    rg = M.tube('HarnessRing', ring, lambda t: (0.006, 0.006), n=6, up=(0, 0, 1))
-    k.add(rg, 'gold', W.torso(0.0), 1.0)
+    k.add(b, 'gunmetal', W.torso(0.2), 1.0)
+    ring = [(0.04 * math.cos(TAU * i / 12) + 0.02, 1.60 + 0.04 * math.sin(TAU * i / 12), -0.262) for i in range(13)]
+    rg = M.tube('HarnessRing', ring, lambda t: (0.007, 0.007), n=6, up=(0, 0, 1))
+    k.add(rg, 'gunmetal', W.torso(0.0), 1.0)
+    # back mount plate (leather) under the ring
+    mp = [[(lerp(-0.05, 0.09, i / 3), y, -0.25) for i in range(4)] for y in (1.54, 1.60, 1.66)]
+    plate = M.panel('MountPlate', mp, k.col)
+    M.shrinkwrap(plate, jb, 0.022)
+    M.solidify(plate, 0.008, 1.0)
+    M.bevel(plate, 0.002, 1)
+    M.apply_modifiers(plate)
+    k.add(plate, 'brown', W.torso(0.0), 1.0)
 
 
 def build_legs_gear(k):
-    """pant cuffs gathered at mid-calf + the lower leg (dark sock) between the cuff and the boot"""
+    """greige rib socks: the ankle shows between the cropped hem and the boot"""
     for side, sx in (('L', -1), ('R', 1)):
         hx = k.P['hip' + side][0]
-        cr = [M.hring(0.425 + dy, 0.100, 0.098, 14, cx=hx) for dy in (-0.020, 0.020)]
-        cuff = M.loft('PantCuff' + side, cr, True, False, False, None, None, k.col)
-        M.solidify(cuff, 0.008, 1.0)
-        M.subsurf(cuff, 1)
-        M.apply_modifiers(cuff)
-        k.add(cuff, 'pants', W.leg(False), 1.0)
-        sr = [M.hring(y, r, r, 12, cx=hx, cz=cz) for y, r, cz in ((0.44, 0.088, 0.0), (0.39, 0.084, -0.004), (0.33, 0.076, -0.002))]
+        sr = [M.hring(y, r, r, 12, cx=hx, cz=cz) for y, r, cz in ((0.36, 0.080, 0.0), (0.30, 0.074, -0.004), (0.24, 0.072, -0.004), (0.20, 0.074, -0.002))]
         sock = M.loft('Sock' + side, sr, True, False, False, None, None, k.col)
-        k.add(sock, 'inner', W.leg(False), 1.0)
+        k.add(sock, 'greige', W.shin_to_foot((0.10, 0.20)), 1.0)
 
 
 def build_boots(k):
     for side, sx in (('L', -1), ('R', 1)):
         hx = k.P['ankle' + side][0]
-        # shaft (ankle up into the gaiter)
-        # chunky trekking boot: tall padded shaft with a folded cuff
-        # chunky lace-up boot: padded collar, roomy shaft over the ankle
-        sr = [M.hring(y, r, r * 1.06, 14, cx=hx, cz=-0.01) for y, r in ((0.36, 0.106), (0.345, 0.112), (0.32, 0.108), (0.24, 0.104), (0.15, 0.100), (0.10, 0.096))]
+        # low-mid cut shaft with a padded collar
+        sr = [M.hring(y, r, r * 1.08, 14, cx=hx, cz=-0.012) for y, r in ((0.255, 0.094), (0.245, 0.104), (0.22, 0.106), (0.16, 0.104), (0.11, 0.102), (0.08, 0.100))]
         shaft = M.loft('BootShaft' + side, sr, True, False, False, None, None, k.col)
         M.subsurf(shaft, 1)
         M.apply_modifiers(shaft)
         k.add(shaft, 'boot', W.shin_to_foot(), 1.0)
-        # foot: sections along +Z (heel -> toe) in the XY plane
+        collar = [M.hring(y, r, r * 1.08, 14, cx=hx, cz=-0.012) for y, r in ((0.262, 0.098), (0.240, 0.110))]
+        pc = M.loft('BootCollar' + side, collar, True, False, False, None, None, k.col)
+        M.solidify(pc, 0.010, 1.0)
+        M.apply_modifiers(pc)
+        k.add(pc, 'charcoal', W.shin_to_foot(), 1.0)
+        # foot: chunky, high toe box
         secs = []
-        for z, w, top, bot in ((-0.115, 0.050, 0.10, 0.03), (-0.085, 0.082, 0.17, 0.025), (-0.02, 0.090, 0.17, 0.025),
-                               (0.06, 0.092, 0.145, 0.025), (0.14, 0.090, 0.110, 0.025), (0.20, 0.080, 0.092, 0.026), (0.245, 0.054, 0.072, 0.03)):
+        for z, w, top, bot in ((-0.120, 0.054, 0.11, 0.05), (-0.090, 0.090, 0.18, 0.045), (-0.02, 0.098, 0.18, 0.045),
+                               (0.06, 0.102, 0.160, 0.045), (0.14, 0.100, 0.128, 0.045), (0.20, 0.090, 0.112, 0.046), (0.252, 0.062, 0.090, 0.05)):
             ring = []
             for i in range(14):
                 a = TAU * i / 14
                 c, s = math.cos(a), math.sin(a)
-                cy = (top + bot) / 2
+                cyy = (top + bot) / 2
                 hh = (top - bot) / 2
-                ring.append((hx + w * M.se(c, 2.6), cy + hh * M.se(s, 2.4), z))
+                ring.append((hx + w * M.se(c, 2.6), cyy + hh * M.se(s, 2.4), z))
             secs.append(ring)
         foot = M.loft('BootFoot' + side, secs, True, True, True, None, None, k.col)
         k.add(foot, 'boot', W.shin_to_foot(), 1.0)
-        # rubber sole (slightly larger outline, thick)
-        so = []
-        for y in (0.0, 0.040):
-            ring = []
-            for i in range(16):
-                a = TAU * i / 16
-                c, s = math.cos(a), math.sin(a)
-                zc = 0.06
-                ring.append((hx + 0.098 * M.se(c, 2.4), y, zc + (0.198 if s > 0 else 0.188) * M.se(s, 2.2)))
-            so.append(ring)
-        sole = M.loft('BootSole' + side, so, True, True, True, None, None, k.col)
-        M.bevel(sole, 0.004, 1)
-        M.apply_modifiers(sole)
-        k.add(sole, 'rubber', W.rigid('ankle' + side), 1.0)
-        # light gray rubber toe cap
+        # charcoal fabric side panel (tech boot)
+        side_panel = M.panel('BootPanel' + side, [[(hx + sx * 0.104, y, z) for z in (-0.07, -0.01, 0.05)] for y in (0.07, 0.12, 0.165)], k.col)
+        M.shrinkwrap(side_panel, foot, 0.004)
+        M.solidify(side_panel, 0.004, 1.0)
+        M.apply_modifiers(side_panel)
+        k.add(side_panel, 'charcoal', W.rigid('ankle' + side), 1.0)
+        # chunky lugged sole: midsole + outsole with a heel step
+        for nm, y0, y1, grow, mat in (('BootMidsole', 0.022, 0.050, 1.0, 'greige'), ('BootSole', 0.0, 0.024, 1.03, 'rubber')):
+            so = []
+            for y in (y0, y1):
+                ring = []
+                for i in range(18):
+                    a = TAU * i / 18
+                    c, s = math.cos(a), math.sin(a)
+                    ring.append((hx + 0.106 * grow * M.se(c, 2.4), y, 0.065 + (0.204 if s > 0 else 0.196) * grow * M.se(s, 2.2)))
+                so.append(ring)
+            sole = M.loft(nm + side, so, True, True, True, None, None, k.col)
+            M.bevel(sole, 0.004, 1)
+            M.apply_modifiers(sole)
+            k.add(sole, mat, W.rigid('ankle' + side), 1.0)
+        # lugs under the forefoot and heel
+        for j, z in enumerate((-0.10, -0.05, 0.10, 0.16, 0.21)):
+            lug = M.tube(f'Lug{j}' + side, [(hx - 0.07, 0.006, z), (hx + 0.07, 0.006, z)], lambda t: (0.006, 0.014), n=4, up=(0, 1, 0), p=6.0)
+            k.add(lug, 'rubber', W.rigid('ankle' + side), 1.0)
+        # rubber toe bumper
         tc = []
-        for z, w, top in ((0.15, 0.094, 0.105), (0.20, 0.084, 0.090), (0.24, 0.062, 0.076), (0.257, 0.034, 0.062)):
-            tc.append(arc_ring(z, w + 0.003, top - 0.035, 0, 180, 9, p=2.4))
-        tc = [[(hx + px, 0.03 + pz, zz) for px, zz, pz in ring] for ring in tc]
+        for z, w, top in ((0.16, 0.104, 0.110), (0.21, 0.094, 0.098), (0.245, 0.072, 0.086), (0.266, 0.040, 0.072)):
+            tc.append(arc_ring(z, w + 0.004, top - 0.045, 0, 180, 9, p=2.4))
+        tc = [[(hx + px, 0.045 + pz, zz) for px, zz, pz in ring] for ring in tc]
         toe = M.loft('BootToe' + side, tc, False, False, False, k.col)
         M.solidify(toe, 0.006, 1.0)
         M.apply_modifiers(toe)
-        k.add(toe, 'leather', W.rigid('ankle' + side), 1.0)
-        # laces: tan zig-zag up the front of the shaft and the instep
+        k.add(toe, 'rubber', W.rigid('ankle' + side), 1.0)
+        # greige laces through gunmetal hooks up the front
         lp = []
-        for q in range(9):
-            yy = lerp(0.12, 0.33, q / 8)
-            zz = 0.080 + 0.026 * (1 - smoothstep(0.12, 0.22, yy)) + 0.020 * smoothstep(0.20, 0.33, yy) * 0
-            lp.append((hx + (0.030 if q % 2 else -0.030), yy, (0.104 if yy > 0.2 else 0.11) + (0.03 if yy < 0.17 else 0.0)))
+        for q in range(8):
+            yy = lerp(0.12, 0.25, q / 7)
+            lp.append((hx + (0.028 if q % 2 else -0.028), yy, 0.115 if yy < 0.17 else 0.104))
         laces = M.tube('Laces' + side, lp, lambda t: (0.0045, 0.0045), n=5, up=(0, 0, 1))
         M.shrinkwrap(laces, shaft, 0.004)
         M.apply_modifiers(laces)
-        k.add(laces, 'tan', W.shin_to_foot(), 1.0)
-        # instep straps with gold buckles
-        for i, z in enumerate((0.02, 0.09)):
-            st = []
-            for dz in (-0.012, 0.012):
-                ring = []
-                for j in range(10):
-                    a = math.pi * j / 9
-                    ring.append((hx + 0.098 * math.cos(a), 0.035 + (0.150 - 0.025 * i) * math.sin(a) ** 0.8, z + dz))
-                st.append(ring)
-            s = M.loft(f'BootStrap{i}' + side, st, False, False, False, k.col)
-            M.solidify(s, 0.006, 1.0)
-            M.apply_modifiers(s)
-            k.add(s, 'leather', W.rigid('ankle' + side), 1.0)
-            bk = M.tube(f'BootBuckle{i}' + side, [(hx + sx * 0.100, 0.100 - 0.012 * i, z), (hx + sx * 0.112, 0.100 - 0.012 * i, z)], lambda t: (0.014, 0.010), n=4, up=(0, 1, 0), p=6.0)
-            M.bevel(bk, 0.002, 1)
-            M.apply_modifiers(bk)
-            k.add(bk, 'gold', W.rigid('ankle' + side), 1.0)
+        k.add(laces, 'greige', W.shin_to_foot(), 1.0)
+        for q, yy in enumerate((0.19, 0.235)):
+            for sgn in (-1, 1):
+                hk = M.tube(f'Hook{q}{"ab"[sgn > 0]}' + side, [(hx + sgn * 0.040, yy, 0.098), (hx + sgn * 0.040, yy, 0.112)], lambda t: (0.006, 0.006), n=5)
+                k.add(hk, 'gunmetal', W.shin_to_foot(), 1.0)
+        # ankle strap with a gunmetal buckle
+        st = [[(hx + 0.108 * math.cos(math.pi * j / 9), 0.20 + dz, 0.0 + 0.116 * math.sin(math.pi * j / 9)) for j in range(10)] for dz in (-0.013, 0.013)]
+        s = M.loft('BootStrap' + side, st, False, False, False, k.col)
+        M.solidify(s, 0.006, 1.0)
+        M.apply_modifiers(s)
+        k.add(s, 'brown', W.shin_to_foot(), 1.0)
+        bk = M.tube('BootBuckle' + side, [(hx + sx * 0.108, 0.20, 0.0), (hx + sx * 0.120, 0.20, 0.0)], lambda t: (0.016, 0.012), n=4, up=(0, 1, 0), p=6.0)
+        M.bevel(bk, 0.002, 1)
+        M.apply_modifiers(bk)
+        k.add(bk, 'gunmetal', W.shin_to_foot(), 1.0)
 
 
 def build_accessories(k):
@@ -873,7 +1009,7 @@ def build_accessories(k):
     hc = k.hc
     pts = [(-0.252 + 0.012 * math.cos(TAU * i / 10), hc[1] - 0.095 + 0.012 * math.sin(TAU * i / 10), hc[2] - 0.004) for i in range(11)]
     e = M.tube('Earring', pts, lambda t: (0.0028, 0.0028), n=6, up=(1, 0, 0))
-    k.add(e, 'gold', W.rigid('head'), 1.0)
+    k.add(e, 'brass', W.rigid('head'), 1.0)
 
 
 # ============================================================================ weapon
@@ -948,9 +1084,9 @@ def build(spec, make, eye_img, col):
     build_neck(k)
     build_inner(k)
     build_jacket(k)
+    build_mantle(k)
     build_sleeves(k)
     build_hands(k)
-    build_bracer(k)
     build_pants(k)
     build_belt_gear(k)
     build_harness(k)
@@ -964,11 +1100,11 @@ def build(spec, make, eye_img, col):
 META = {
     'id': 'warrior_main',
     'classKey': 'warrior',
-    'title': 'Overcoat Swordsman',
+    'title': 'Techwear Swordsman',
     'out_glb': 'public/models/characters/warrior/warrior_main.glb',
     'out_blend': 'art/characters/warrior/warrior_main.blend',
     'atlas': 1024,
     'weapon_node': 'weapon_greatsword',
-    'lod1_ratio': 0.40,
+    'lod1_ratio': 0.35,
     'eye': {'iris_top': 0x1c262e, 'iris_mid': 0x3c5160, 'iris_low': 0x8fa3ad, 'rim': 0x0f1418}, 'lod2_ratio': 0.12,
 }
