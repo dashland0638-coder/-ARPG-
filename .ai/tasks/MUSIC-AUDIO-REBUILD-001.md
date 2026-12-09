@@ -78,5 +78,5 @@ DEC-053 の 1〜11 を参照（Task を越えて効くため DEC に記録）。
 | Human Decision Count | 0 |
 | Auto Fix Count | 2（Review Fix Loop: Round 1・Round 2） |
 | Reviewer Round Count | 3 |
-| Test Retry Count | 1（`music-sample-engine.spec.js:174`。書き出しと並行の負荷でタイミングが 0.013 秒超過、単独の再実行で PASS。本変更は v5 アプリに触れていない） |
+| Test Retry Count | 2（`bgm-regression.spec.js:200`: 修正の途中・並行実行の負荷で 3 分のタイムアウト、最終コードの単独の再実行で PASS。`music-sample-engine.spec.js:174`。書き出しと並行の負荷でタイミングが 0.013 秒超過、単独の再実行で PASS。本変更は v5 アプリに触れていない） |
 | PR Created | 下記 |
