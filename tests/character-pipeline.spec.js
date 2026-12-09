@@ -116,7 +116,8 @@ test.describe('CHARACTER-PIPELINE-001 剣士の新メイン衣装(Blender GLB)',
     const r = await expectBonesOnPivots(page, '待機');
     expect(r.asset.status).toBe('ready');
     expect(r.stats.materials).toBe(1);
-    expect(r.stats.meshes).toBe(3);
+    expect(r.stats.meshes, '本体 / LOD1 / LOD2 / 大剣').toBe(4);
+    expect(r.lod, 'ゲームのカメラの距離は LOD1(三角形の上限 35,000 の内)').toBe(1);
     expect(r.stats.tris).toBeLessThanOrEqual(30000);
     expect(r.hidden, 'レガシーの体は消さずに隠す').toBeGreaterThan(50);
     expect(r.sword, '大剣は GLB の形').toBe(true);
