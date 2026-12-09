@@ -97,3 +97,42 @@ Location: `12-progression-ui.js` `triggerPlayerDown` (around line 1262).
 - **`returnToTown` / `buildWorld` during the epilogue:** `buildWorld` resets `musicState`, and `playBgm` calls `resetMusicCue()`. No stale state.
 - **Narrowed expectation** (`music-state.test.js:44-54`): legitimate. The old assertion "never count during an event" encoded the bug. The new one keeps the intent (no cut while enemies are near during an event). B-6 adds coverage for a living boss, phase variants and no entry during events. Thresholds (4 s / 2.5 s / 0.35 / 0.05 / 18 m) are unchanged.
 - **MUSIC-AUDIO-004..007 and v5:** untouched.
+
+---
+
+# Round 2
+
+- Scope: `5f76114..HEAD`. The fixes are in `e37f3cb`; `6bae18c` only adds `console.log(summary)` to the E2E.
+- Verdict: **PASS**
+
+## Checks run
+
+- `node --test tests/unit/music-state.test.js tests/unit/music-cue-playback.test.js` → 27/27 pass
+- `npm run build` → OK
+- I did not run Playwright. I relied on the Orchestrator's report: `tests/boss-defeat-bgm.spec.js` passes in 58 s on the fixed code, and on the pre-fix code the readout stayed at `cue:boss/p2` through the epilogue.
+
+## Round 1 findings
+
+1. **F1 (resolved).** `updateMusicCue(dt)` is now called in the cutscene branch (`14-hud-boot.js:1534-1536`). The playable, cutscene and dialogue branches are exclusive, so there is still exactly one music update per frame. On the death frame, the playable branch's `updateCombatMusic` runs once, and the cutscene branch takes over from the next frame. The duskvillage epilogue, ghostship release and mansion reunion now count calm and return to explore after 4 s.
+2. **F2 (resolved).** `bossAlive` counts any non-dead boss, including dormant or far ones (`13-update-loop.js:2533-2539`). During events it suppresses calm (`music-state.js:47`).
+   - A boss phase cutscene or dialogue more than 18 m from the boss keeps the boss BGM, so the boss track no longer restarts from the top after the event.
+   - The dusk prelude with the boss dormant holds.
+   - A defeated boss (`dead = true`) is excluded at once, so the end-of-fight path works.
+   - Behaviour outside events is unchanged: walking away from a far boss still returns to explore, as in PR #169 (covered by the second half of B-6).
+   - Each scenario world spawns exactly one `buildBoss` (`07-ai-combat.js:417-548`), so a defeat always clears `bossAlive` in those worlds.
+3. **F3 (resolved).** The structural test B-2 now checks the cutscene branch and pins the `onBossDefeated → playDuskEpilogue → playCutscene` path, so a regression of F1 would fail it. The new B-6 covers the `bossAlive` hold and release. Together with the E2E, which actually kills the dusk boss, the real defeat path is covered.
+4. **F4 (resolved).** The Task's analysis table and plan, and the DEC-053 addendum, now describe the cutscene branch and the result screen in the playable branch correctly.
+5. **F5 (accepted as a residual).** On the game-over screen with the boss alive, the boss BGM keeps playing until `buildWorld`/`playBgm` resets it. This is the same as PR #169 and is not stale.
+
+## New observations (nit, non-blocking)
+
+- **N1.** In a boss world, if the player fights normal enemies (battle cue) and then any event starts while the boss is still undefeated somewhere, the battle BGM is held through the whole event. It counts calm only after the event ends. This matches PR #169's "hold during events" behaviour, so it is not a regression.
+- **N2.** The combat test arena can spawn several `buildBoss` dummies (`07-ai-combat.js:725,733`). There, `bossAlive` can stay true after one is defeated. This only matters during an event in the arena; outside events the behaviour is unchanged. Arena only, so no action needed.
+
+## Requirement check (Round 2)
+
+- Every combat-end path that goes through an event (cutscene or dialogue) now runs the common BGM end.
+- Kept unchanged: 4 s calm, 2.5 s fade, resume from the clock position, at most 2 voices, no duplicate fades or stale revival.
+- No changes to `src/audio/*`, the thresholds or MUSIC-AUDIO-004..007 / v5.
+- The narrowed test expectation remains legitimate.
+- Tavern and training ground: unaffected (NO_COMBAT_MUSIC). Normal exploration and normal battle: unaffected (outside-event logic unchanged).
