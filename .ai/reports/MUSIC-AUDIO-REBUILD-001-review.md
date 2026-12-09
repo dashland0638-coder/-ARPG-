@@ -102,3 +102,28 @@
 ### Risks
 - Round 1 と同じ: iPhone 実機のメモリと CPU は未測定（MUSIC-AUDIO-005 の残課題）
 - N-1 は宵待ちの村（登録曲のある探索の場所）と遅い読み込みが重なったときだけ起きる。修正は 1〜2 行
+
+## Round 3/3
+
+### Review Target
+| 項目 | 値 |
+| --- | --- |
+| Reviewed SHA | `dac2cbc` |
+| Diff range | `db092da..dac2cbc`（Round 2 の N-1 / N-2 の修正） |
+| Independence | 別 Agent・別コンテキスト（読み取り専用） |
+
+### Result
+**PASS**
+
+### 確認
+| # | 結果 | 根拠 |
+| --- | --- | --- |
+| N-1 | 解消 | `returnToWorld` の `.then` は、`bgmCurrent.url === w.url`（`playBgm` の完了処理が先に場所の曲を始めていた）なら何もしない。Round 2 の再現（fetch を 60 ms 遅らせ、戦闘 → 探索 → 読み込み完了）を再実行すると、減衰中でない場所の曲は 1 本、`bgmDebugInfo().total` = 2（場所の曲 + 下がっていく戦闘の曲）。戦闘中に読めてから戻るケース（D2）は 1 本で、位置も正しい。このガードは、`returnToWorld` が全音源を消して `bgmCurrent = null` にした後、場所の曲を始められるのが `startBufferBgm` だけであるため、誤って飛ばすことはない。回帰テストあり |
+| N-2 | 解消 | `stopProceduralFading` は `fade(0, 0.08)` の後、0.1 秒後に `stop()` する。エンジンの `stop()` は二重に呼ばれても安全（どの停止も try で包まれていて、`stopped` は既に true）。タイトルの無音（0.08 秒）は保たれる |
+
+- `npm run build` 成功。`node --test` music-cue-playback / weapon-sfx / tavern-bgm / music-state: 35/35 pass（Implementer の報告では unit 全体が 2576 pass / 0 fail）
+- 新しい問題は無い。R-1〜R-8 と N-1 / N-2 はすべて解消
+
+### 推奨事項（Required ではない）
+- `tests/studio.spec.js`（E2E）と、BGM を通るほかの E2E は、PR の前に Orchestrator / Tester が実行する（Reviewer の環境では未実行）
+- iPhone 実機のメモリ（ピーク約 68 MB の見積もり）と CPU の測定は MUSIC-AUDIO-005 の残課題のまま
