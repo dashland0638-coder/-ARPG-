@@ -126,3 +126,13 @@ build / unit 全件 / Protocol / `tests/character-pipeline.spec.js` / 関連す�
 - 組み込みの経路：`warrior_main_head.blend` があれば、ビルドはプロシージャルな頭の代わりにそれを使う。契約（名前・eyeuv・Transform の適用）と予算を確認する。往復の確認で同じ GLB（三角形数・容量）になった
 - このセッションには人間の 3D アーティストがいない。指示どおり、顔の数値調整を再開せず、ここで止めて選択肢を示す（Human Decision 4）
 - variant F は最終の見た目ではない。PR #171 は Draft のまま。merge しない
+
+## CP-17 Human Decision 4 = C（顔のモデリングを保留）
+
+- プロシージャルな顔の調整をすべて止めた。variant F は仮の顔で、最終の顔として承認されていない
+- 体・衣装・髪・装備・武器・モーションはそのまま（`frozen-parts.json` でビルドが確認する）
+- ハンドオフの Blender シーン・指示書・参考画像をそのまま残した
+- 残っている顔の問題（Reviewer Round 3 の 4 項目）と、次の工程の要件・レビュー基準・CI の使い方を `docs/CHARACTER_FACE_NEXT_PHASE.md` にまとめた
+- 再開の条件：モデリングの方法と、人間の 3D アーティストまたはライセンスの正しいベースメッシュが決まっていること
+- PR #171 は Draft のまま。merge しない。この記録だけのコミットでは CI を使わない（`[skip ci]`）
+

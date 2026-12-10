@@ -2,6 +2,8 @@
 
 Human Decision 3 = B（CHARACTER-FACE-REBUILD-003 の後）：顔は人間の 3D アーティストが Blender で作り直す。プロシージャルな数値調整で顔を作る作業は終了した。
 
+> **保留中（Human Decision 4 = C）**：アーティストか素材が決まるまで、顔の作業は再開しない。variant F は仮の顔。残っている問題と次の工程の要件は [`CHARACTER_FACE_NEXT_PHASE.md`](CHARACTER_FACE_NEXT_PHASE.md)。
+
 ## 1. 凍結したもの（変更しない）
 
 - 体・衣装・プロポーション（5 頭身）・髪・装備・武器・骨格・モーション

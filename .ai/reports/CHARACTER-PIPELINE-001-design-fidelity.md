@@ -265,3 +265,10 @@ Round 3 の内訳
   4. 鼻の下（人中）が長く、人形のように見える
 
 3 Round を使い切ったため、§9.1 / §17.3 に従って Human に判断を求める（Human Decision 3）。
+
+### Human Decision 3・4
+
+- Human Decision 3 = B：顔を人間の 3D アーティストに渡す。体・衣装・髪・装備を凍結し、ハンドオフの Blender シーンと指示書（`docs/CHARACTER_HEAD_HANDOFF.md`）を用意した
+- Human Decision 4 = C：アーティストがいないため、顔のモデリングを保留する。variant F は仮の顔
+- 残っている問題と次の工程の要件：`docs/CHARACTER_FACE_NEXT_PHASE.md`
+
