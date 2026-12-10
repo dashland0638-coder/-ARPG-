@@ -116,3 +116,13 @@ build / unit 全件 / Protocol / `tests/character-pipeline.spec.js` / 関連す�
 - E2E で見つかったジャケットと右前腕のめり込みを修正。腕の判定は、今の姿勢で焼いた見えている面で行う（`installVisibleBody`）
 - 独立 Reviewer：§9 に記録
 - 独立 Reviewer：Round 1 FAIL（D）、Round 2 FAIL（E）、Round 3 FAIL（F。8 項目中 4 PASS）。3 Round を使い切ったため Escalation（Human Decision 3）
+
+## CP-16 Human Decision 3 = B（顔を人間の 3D アーティストに渡す）
+
+- 体・衣装・プロポーション・髪・装備を凍結した（`art/characters/warrior/frozen-parts.json`、commit 680698c 時点）。顔以外のパーツが変わるとビルドが失敗する
+- 頭部・顔を独立した作業に分けた
+  - ハンドオフファイル：`art/characters/warrior/head/warrior_main_head_handoff.blend`（`tools/blender/export_head_handoff.py`）
+  - 契約：`docs/CHARACTER_HEAD_HANDOFF.md`
+- 組み込みの経路：`warrior_main_head.blend` があれば、ビルドはプロシージャルな頭の代わりにそれを使う。契約（名前・eyeuv・Transform の適用）と予算を確認する。往復の確認で同じ GLB（三角形数・容量）になった
+- このセッションには人間の 3D アーティストがいない。指示どおり、顔の数値調整を再開せず、ここで止めて選択肢を示す（Human Decision 4）
+- variant F は最終の見た目ではない。PR #171 は Draft のまま。merge しない

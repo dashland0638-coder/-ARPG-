@@ -406,7 +406,8 @@
     "SwordPommel": 192
   },
   "uvUsage": 0.24719840566645296,
-  "buildSeconds": 96.0,
+  "buildSeconds": 32.9,
   "blender": "5.3.1",
-  "problems": []
+  "problems": [],
+  "headSource": "procedural:F"
 }

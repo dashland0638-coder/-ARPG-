@@ -1190,13 +1190,90 @@ def build_greatsword(col):
     return parts
 
 
+# ============================================================================ artist head (Human Decision 3 = B)
+# The face is modelled by a human 3D artist in Blender. When the artist's file exists, it replaces the
+# procedural head (build_head + build_face_parts); everything else -- hair, body, clothing, equipment,
+# rig -- is frozen and built exactly as before. Contract: docs/CHARACTER_HEAD_HANDOFF.md.
+ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
+ARTIST_HEAD = 'art/characters/warrior/head/warrior_main_head.blend'
+# object name -> (material role, rigid bone, texel boost, required)
+FACE_PARTS = {
+    'Head':   ('skin', 'head', 1.8, True),
+    'EyeL':   ('eye', 'eyes', 4.5, True),
+    'EyeR':   ('eye', 'eyes', 4.5, True),
+    'BrowL':  ('brow', 'head', 1.5, True),
+    'BrowR':  ('brow', 'head', 1.5, True),
+    'Mouth':  ('mouth', 'head', 2.5, True),
+    'EarL':   ('skin', 'head', 1.2, False),
+    'EarR':   ('skin', 'head', 1.2, False),
+}
+
+
+def artist_head_path():
+    if os.environ.get('SF_HEAD_SOURCE') == 'procedural':
+        return None
+    path = os.environ.get('SF_ARTIST_HEAD') or os.path.join(ROOT, ARTIST_HEAD)
+    return path if os.path.exists(path) else None
+
+
+def check_artist_head(objs):
+    """contract problems of an artist head file (names, eye UVs, applied transforms). [] = ok"""
+    problems = []
+    for name, (_m, _b, _w, req) in FACE_PARTS.items():
+        ob = objs.get(name)
+        if ob is None:
+            if req:
+                problems.append(f'missing object {name}')
+            continue
+        if ob.type != 'MESH':
+            problems.append(f'{name} is not a mesh')
+            continue
+        mw = ob.matrix_world
+        if any(abs(mw[i][j] - (1.0 if i == j else 0.0)) > 1e-4 for i in range(4) for j in range(4)):
+            problems.append(f'{name}: transforms not applied (Ctrl+A > All Transforms)')
+        if name.startswith('Eye') and 'eyeuv' not in ob.data.uv_layers:
+            problems.append(f'{name}: no "eyeuv" UV layer (the painted eye texture is mapped through it)')
+        if ob.modifiers:
+            problems.append(f'{name}: unapplied modifiers {[m.type for m in ob.modifiers]}')
+    return problems
+
+
+def build_artist_head(k, path):
+    """append the artist's head parts (Blender coordinates, already in place) into the kit."""
+    import bpy
+    names = list(FACE_PARTS)
+    with bpy.data.libraries.load(path, link=False) as (src, dst):
+        dst.objects = [n for n in names if n in src.objects]
+    objs = {}
+    for ob in dst.objects:
+        if ob is None:
+            continue
+        k.col.objects.link(ob)
+        objs[ob.name.split('.')[0]] = ob
+    problems = check_artist_head(objs)
+    if problems:
+        raise RuntimeError('artist head ' + path + ': ' + '; '.join(problems))
+    for name, ob in objs.items():
+        mat, bone, boost, _req = FACE_PARTS[name]
+        ob.name = name
+        k.add(ob, mat, W.rigid(bone), boost)
+    k.hc, k.R = (0.0, k.P['head'][1], -0.045), k.B['headR']   # hair / neck are placed from these, unchanged
+    k.head_source = 'artist:' + os.path.relpath(path, ROOT)
+    return objs['Head']
+
+
 # ============================================================================ entry
 
 def build(spec, make, eye_img, col):
     mats = materials(make, eye_img)
     k = Kit(spec, col)
-    head = build_head(k, mats)
-    build_face_parts(k, mats, head)
+    artist = artist_head_path()
+    if artist:
+        build_artist_head(k, artist)
+    else:                                       # procedural blockout (variant F), until the artist's head lands
+        head = build_head(k, mats)
+        build_face_parts(k, mats, head)
+        k.head_source = 'procedural:' + (os.environ.get('SF_HEAD_VARIANT') or HEAD_VARIANT)
     if os.environ.get('SF_HEAD_ONLY'):        # design review: the bare head (no hair / costume)
         build_neck(k)
         return k, mats, build_greatsword(col)
@@ -1223,6 +1300,7 @@ META = {
     'title': 'Techwear Swordsman',
     'out_glb': 'public/models/characters/warrior/warrior_main.glb',
     'out_blend': 'art/characters/warrior/warrior_main.blend',
+    'frozen': 'art/characters/warrior/frozen-parts.json',   # body / clothing / hair / equipment, approved (HD3 = B)
     'atlas': 1024,
     'weapon_node': 'weapon_greatsword',
     'lod1_ratio': 0.32,

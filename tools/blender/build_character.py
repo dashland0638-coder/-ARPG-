@@ -194,6 +194,21 @@ def main():
     # keep in step with MAIN_COSTUMES.<class>.budget (src/core/character-costume.js; the unit test checks the GLB against it)
     budget = {'tris': 30000, 'lod1Tris': 16000, 'lod2Tris': 4500, 'materials': 1, 'meshes': 4, 'textureMax': 1024, 'bytes': 2_800_000}
     rep['problems'] = INS.validate(rep, budget, joints, (meta['weapon_node'],))
+    rep['headSource'] = getattr(kit, 'head_source', None)
+    # frozen parts (Human Decision 3 = B): everything but the face must build exactly as approved
+    frozen_path = os.path.join(ROOT, meta['frozen']) if meta.get('frozen') else None
+    if frozen_path and os.path.exists(frozen_path) and not os.environ.get('SF_HEAD_ONLY'):
+        with open(frozen_path, encoding='utf-8') as f:
+            frozen = json.load(f)['parts']
+        face = set(getattr(char, 'FACE_PARTS', {}))
+        for name, tris in frozen.items():
+            if name in face:
+                continue
+            if part_tris.get(name) != tris:
+                rep['problems'].append(f'frozen part {name} changed: {part_tris.get(name)} tris (approved {tris})')
+        extra = sorted(n for n in part_tris if n not in frozen and n not in face)
+        if extra:
+            rep['problems'].append(f'parts not in the frozen set: {extra[:8]}')
     rep_path = os.path.splitext(blend_path)[0] + '.report.json'
     with open(rep_path, 'w', encoding='utf-8') as f:
         json.dump(rep, f, indent=2, ensure_ascii=False)
