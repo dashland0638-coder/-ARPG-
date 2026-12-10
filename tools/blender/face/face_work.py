@@ -37,7 +37,10 @@ HEAD_DIR = os.path.join(ROOT, 'art', 'characters', 'warrior', 'head')
 ORIGINAL = os.path.join(HEAD_DIR, 'warrior_main_head_handoff.blend')
 ORIGINALS = os.path.join(HEAD_DIR, 'originals.json')
 INTEGRATION_PATH = os.path.join(HEAD_DIR, 'warrior_main_head.blend')     # the build picks this up: never written here
-WORK = os.path.abspath(os.environ.get('FACE_WORK_ROOT') or os.path.join(HEAD_DIR, 'work'))
+DEFAULT_WORK = os.path.join(HEAD_DIR, 'work')
+WORK = os.path.realpath(os.environ.get('FACE_WORK_ROOT') or DEFAULT_WORK)
+if (WORK.startswith(os.path.realpath(ROOT) + os.sep) and WORK != os.path.realpath(DEFAULT_WORK)) or WORK == os.path.realpath(ROOT):
+    sys.exit('[face] FACE_WORK_ROOT inside the repository must be art/characters/warrior/head/work (use a folder outside the repository for tests)')
 
 # the integration contract (tools/blender/characters/warrior_main.py FACE_PARTS) -- kept in step by check()
 FACE_PARTS = ('Head', 'EyeL', 'EyeR', 'BrowL', 'BrowR', 'Mouth', 'EarL', 'EarR')
@@ -80,11 +83,15 @@ def git_head():
 
 def guard_write(path):
     """refuse every write outside the work area (and never the original / the integration path / public/)"""
-    p = os.path.abspath(path)
+    p = os.path.realpath(path)
+    root = os.path.realpath(ROOT)
     for banned in (ORIGINAL, INTEGRATION_PATH, ORIGINALS):
-        if p == os.path.abspath(banned):
+        if p == os.path.realpath(banned):
             sys.exit(f'[face] refused: {rel(p)} is protected')
-    inside_repo = p.startswith(ROOT + os.sep)
+    for banned_dir in ('public', 'src'):
+        if p.startswith(os.path.join(root, banned_dir) + os.sep):
+            sys.exit(f'[face] refused: {rel(p)} is the game')
+    inside_repo = p.startswith(root + os.sep)
     if inside_repo and not p.startswith(WORK + os.sep):
         sys.exit(f'[face] refused: {rel(p)} is outside {rel(WORK)} (writes inside the repository go to the work area only)')
     return p
@@ -154,6 +161,14 @@ def write_json(path, data):
 def cmd_register_original(args):
     if os.path.exists(ORIGINALS) and not args.force:
         sys.exit(f'[face] {rel(ORIGINALS)} exists; the original is already registered (it is never re-registered silently)')
+    previous = []
+    if os.path.exists(ORIGINALS):
+        if not args.reason:
+            sys.exit('[face] --force needs --reason "<why the original changed>" (recorded in originals.json)')
+        with open(ORIGINALS) as f:
+            old = json.load(f)
+        previous = old.get('history', []) + [{'files': old['files'], 'registeredAt': old.get('registeredAt'),
+                                              'replacedBecause': args.reason}]
     data = {
         'note': 'Protected originals of the face pipeline (CHARACTER-FACE-PIPELINE-001). face_work.py never writes '
                 'these files; tests/unit/character-face-pipeline.test.js checks the checksums.',
@@ -161,6 +176,7 @@ def cmd_register_original(args):
         'files': [{'path': rel(ORIGINAL), 'sha256': sha256(ORIGINAL), 'bytes': os.path.getsize(ORIGINAL),
                    'role': 'hand-off scene: HEAD_EDIT = variant F blockout (placeholder, not approved), '
                            'REFERENCE_FROZEN = shipping hair / neck, GUIDES'}],
+        'history': previous,
     }
     with open(ORIGINALS, 'w') as f:            # the one write of this file, outside guard_write on purpose
         json.dump(data, f, indent=2, ensure_ascii=False)
@@ -192,8 +208,10 @@ def cmd_list(args):
 def cmd_new(args):
     slug = re.sub(r'[^a-z0-9]+', '-', args.name.lower()).strip('-') or 'work'
     if args.source:
-        src, _ = resolve(args.source)
-        parent = os.path.basename(os.path.dirname(src)) if src != ORIGINAL else rel(ORIGINAL)
+        src, vdir_src = resolve(args.source)
+        if src != ORIGINAL and (vdir_src is None or os.path.dirname(vdir_src) != WORK):
+            sys.exit('[face] --from takes a work version (vNNN) or "original"')
+        parent = os.path.basename(vdir_src) if src != ORIGINAL else rel(ORIGINAL)
     else:
         src, parent = ORIGINAL, rel(ORIGINAL)
     if src == ORIGINAL and not verify_original(quiet=True):
@@ -377,14 +395,18 @@ def landmarks(objs):
     }
 
 
-def _bvh(obs):
+def _bvh(obs, keep=None):
+    """BVH of the meshes in world space; keep(world_verts_of_polygon) filters polygons"""
     from mathutils.bvhtree import BVHTree
     verts, polys = [], []
     for ob in obs:
         mw = ob.matrix_world
         base = len(verts)
         verts += [mw @ v.co for v in ob.data.vertices]
-        polys += [[base + i for i in p.vertices] for p in ob.data.polygons]
+        for p in ob.data.polygons:
+            idx = [base + i for i in p.vertices]
+            if keep is None or keep([verts[i] for i in idx]):
+                polys.append(idx)
     return BVHTree.FromPolygons(verts, polys)
 
 
@@ -496,16 +518,21 @@ def measure(objs):
             if _ray(hb, o, (sx, 0, 0)) is None:
                 vis.append(v)
         zr = sorted({round(v.z, 3) for v in ev})
-        outline = silhouette(hb, 90 * sx, zr)
-        # side view u: r90 right vector = (0, 1, 0) -> y = cy + u; l90 right = (0, -1, 0) -> y = cy - u. front outline = min y
-        prof = {z: ((FRAME_CENTRE[1] + lo) if sx > 0 else (FRAME_CENTRE[1] - hi)) if lo is not None else None
-                for z, (lo, hi) in zip(zr, outline)}
-        gaps = []
-        for v in vis:
-            fr = prof.get(round(v.z, 3))
-            if fr is not None:
-                gaps.append(v.y - fr)
+        # the full outline at eye height is the nose bridge; the outline of the head outside the eye's inner edge
+        # (orbit, cheek, temple) is the one the eye white must stay behind
+        inner = min(abs(v.x) for v in ev)
+        side_bvh = _bvh([head], keep=lambda pv: all(sx * q.x >= inner for q in pv))   # this side only
+        def gaps_to(bvh):
+            outline = silhouette(bvh, 90 * sx, zr)
+            # side view u: r90 right vector = (0, 1, 0) -> y = cy + u; l90 right = (0, -1, 0) -> y = cy - u. front = min y
+            prof = {z: ((FRAME_CENTRE[1] + lo) if sx > 0 else (FRAME_CENTRE[1] - hi)) if lo is not None else None
+                    for z, (lo, hi) in zip(zr, outline)}
+            return [v.y - prof[round(v.z, 3)] for v in vis if prof.get(round(v.z, 3)) is not None]
+        gaps = gaps_to(hb)
+        side_gaps = gaps_to(side_bvh)
         eye90[name] = {'visible_fraction': round(len(vis) / len(ev), 3),
+                       'min_gap_to_orbit_cheek_outline_mm': mm(min(side_gaps)) if side_gaps else None,
+                       'beyond_orbit_cheek_outline': bool(side_gaps and min(side_gaps) < 0),
                        'min_gap_to_outline_mm': mm(min(gaps)) if gaps else None,
                        'beyond_outline': bool(gaps and min(gaps) < 0)}
     # symmetry
@@ -535,12 +562,15 @@ def measure(objs):
         for v in test:
             d = v - c
             dist = d.length
-            hit = hbv.ray_cast(c, d.normalized())
-            if hit[0] is None:
+            n = d.normalized()
+            hit = hbv.ray_cast(c + n * 1.0, -n)              # from outside inwards: the outermost hair surface
+            if hit[0] is None or hit[3] >= 1.0:              # nothing on this side of the centre
                 uncovered += 1
-            elif hit[3] < dist - 0.001:
-                protrude += 1
-                worst = max(worst, dist - hit[3])
+            else:
+                outer = 1.0 - hit[3]
+                if dist > outer + 0.001:
+                    protrude += 1
+                    worst = max(worst, dist - outer)
         hair_info = {'head_vertices_tested': len(test), 'through_hair': protrude, 'no_hair_on_ray': uncovered,
                      'worst_through_mm': mm(worst)}
     tri = lambda ob: sum(len(p.vertices) - 2 for p in ob.data.polygons)
@@ -553,13 +583,15 @@ def measure(objs):
         'landmarks_mm': {k: mm(L[k]) for k in ('eye_z', 'brow_z', 'mouth_z', 'top_z', 'bottom_z')} |
                         {'nose_tip_z': mm(nose_z), 'subnasale_z': mm(sub_z), 'chin_point_z': mm(pog_z), 'menton_z': mm(menton_z)},
         'size_mm': {'head_height': mm(L['top_z'] - L['bottom_z']), 'face_height_brow_to_menton': mm(brow_z - menton_z) if menton_z else None,
-                    'skull_depth': mm(max(b for b in back if b is not None) - min(f for f in front if f is not None)),
+                    'head_depth_incl_nose': mm(max(b for b in back if b is not None) - min(f for f in front if f is not None)),
+                    'skull_depth_above_brows': mm(max(b for z, b in zip(zs, back) if b is not None and z >= brow_z)
+                                                  - min(f for z, f in zip(zs, front) if f is not None and z >= brow_z)),
                     'width_max': mm(max(w for w in width if w is not None)), 'width_at_cheekbone': mm(cheek_w),
                     'cheekbone_z': mm(cheek_z), 'width_at_eyes': mm(width_at(eye_z)), 'width_at_mouth': mm(width_at(mouth_z)),
                     'width_at_chin': mm(width_at(pog_z)) if pog_z else None},
-        'profile_mm': {'nose_tip_forward_of_centre': mm(cy - nose_y) if nose_y else None,
-                       'chin_forward_of_centre': mm(cy - pog_y) if pog_y else None,
-                       'mouth_forward_of_centre': mm(cy - at(front, mouth_z)) if at(front, mouth_z) else None,
+        'profile_mm': {'nose_tip_forward_of_centre': mm(cy - nose_y) if nose_y is not None else None,
+                       'chin_forward_of_centre': mm(cy - pog_y) if pog_y is not None else None,
+                       'mouth_forward_of_centre': mm(cy - at(front, mouth_z)) if at(front, mouth_z) is not None else None,
                        'forehead_slope_deg': round(math.degrees(math.atan(fslope)), 1) if fslope is not None else None,
                        'crown_behind_centre': mm(crown.y - cy), 'occiput_z_above_eyes': mm(occ_z - eye_z) if occ_z else None,
                        'upper_skull_centroid_behind_centre': mm(sum(v.y for v in upper) / len(upper) - cy) if upper else None},
@@ -743,6 +775,8 @@ def cmd_compare(args):
     pb, vb = resolve(args.b)
     la = os.path.basename(va or pa)
     lb = os.path.basename(vb or pb)
+    if not (args.out or vb or va):
+        sys.exit('[face] --out is required when neither target is a work version')
     out = args.out or os.path.join(vb or va, f'compare-{la.split("-")[0]}-vs-{lb.split("-")[0]}')
     out = guard_write(out)
     views = args.views.split(',')
@@ -774,8 +808,8 @@ def cmd_compare(args):
             else:
                 yield prefix + k, v
     fa, fb = dict(flat(ma)), dict(flat(mb))
-    for k in fa:
-        a, b = fa[k], fb.get(k)
+    for k in list(fa) + [k for k in fb if k not in fa]:
+        a, b = fa.get(k), fb.get(k)
         dlt = round(b - a, 3) if isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool) else ''
         lines.append(f'| {k} | {a} | {b} | {dlt} |')
     with open(os.path.join(out, 'compare.md'), 'w') as f:
@@ -889,7 +923,8 @@ def cmd_export(args):
 def main(argv):
     ap = argparse.ArgumentParser(prog='face_work.py', description=__doc__.split('\n')[0])
     sp = ap.add_subparsers(dest='cmd', required=True)
-    p = sp.add_parser('register-original'); p.add_argument('--force', action='store_true'); p.set_defaults(fn=cmd_register_original)
+    p = sp.add_parser('register-original'); p.add_argument('--force', action='store_true'); p.add_argument('--reason')
+    p.set_defaults(fn=cmd_register_original)
     sp.add_parser('verify').set_defaults(fn=cmd_verify)
     sp.add_parser('list').set_defaults(fn=cmd_list)
     p = sp.add_parser('new'); p.add_argument('name'); p.add_argument('--from', dest='source'); p.add_argument('--note'); p.set_defaults(fn=cmd_new)

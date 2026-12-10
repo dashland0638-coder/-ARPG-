@@ -53,6 +53,21 @@
 テスト：
 
 - unit 2,630 件中 2,629 pass、0 fail（1 件は既存の skip）。新しく `character-face-pipeline` を追加した（3 件）
+
+独立 Reviewer Round 1：FAIL（10 件）。すべて直した。
+
+| # | 指摘 | 対応 |
+|---|---|---|
+| 1 | `manifest.json` がルートの `.gitignore` で除外され、git に入らない | `work/.gitignore` に `!*/manifest.json` を追加した |
+| 2 | `FACE_WORK_ROOT` をリポジトリにすると書き込みの制限が外れる | リポジトリの中は `work/` だけを許す。`public/`・`src/` を明示して拒否し、実体のパスで比べる |
+| 3 | `skull_depth` が鼻を含む | `head_depth_incl_nose` に改名し、`skull_depth_above_brows` を追加した |
+| 4 | `register-original --force` で黙って記録し直せる | `--reason` を必須にし、前の記録を `history` に残す |
+| 5 | 座標を真偽で判定している | `is not None` に変えた |
+| 6 | 両方とも版でないと `compare` が落ちる | `--out` を求めて止まる |
+| 7 | 比較の表が B だけの項目を落とす | 両方の項目を並べる |
+| 8 | 課題 3 の輪郭が目の高さでは鼻筋になる | 目頭より外側の面だけの輪郭との距離を追加した（v001：9 mm 前に出る。課題 3 を捉える） |
+| 9 | 髪の検査が髪の内側の面で数えて多く出る | 外から内へ光線を投げ、一番外の面と比べる |
+| 10 | `new --from` に作業版以外の `.blend` を渡せる | 作業版か原本だけを受け付ける |
 - Build OK
 - ゲームのコード（`src/`・`public/`）は変えていない
 

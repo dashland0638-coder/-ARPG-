@@ -13,7 +13,8 @@
   "size_mm": {
     "head_height": 478.8,
     "face_height_brow_to_menton": 269.6,
-    "skull_depth": 439.0,
+    "head_depth_incl_nose": 439.0,
+    "skull_depth_above_brows": 411.8,
     "width_max": 351.0,
     "width_at_cheekbone": 351.0,
     "cheekbone_z": 2235.2,
@@ -53,11 +54,15 @@
     "3_eye_vs_outline_at_90": {
       "r90": {
         "visible_fraction": 0.995,
+        "min_gap_to_orbit_cheek_outline_mm": -9.0,
+        "beyond_orbit_cheek_outline": true,
         "min_gap_to_outline_mm": 1.5,
         "beyond_outline": false
       },
       "l90": {
         "visible_fraction": 0.99,
+        "min_gap_to_orbit_cheek_outline_mm": -8.9,
+        "beyond_orbit_cheek_outline": true,
         "min_gap_to_outline_mm": 1.6,
         "beyond_outline": false
       }

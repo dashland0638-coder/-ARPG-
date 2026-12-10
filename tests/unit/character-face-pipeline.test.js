@@ -23,6 +23,9 @@ test('顔の原本(ハンドオフの .blend)は記録したチェックサム�
     assert.ok(fs.existsSync(p), `${f.path} がある`);
     assert.equal(sha256(p), f.sha256, `${f.path} が変わっていない(face_work.py は原本に書かない)`);
   }
+  for (const h of originals.history ?? []) {
+    assert.ok(h.replacedBecause, '原本の記録し直しには理由がある(register-original --force --reason)');
+  }
 });
 
 test('作業版は manifest を持ち、親は原本か既存の作業版', () => {
