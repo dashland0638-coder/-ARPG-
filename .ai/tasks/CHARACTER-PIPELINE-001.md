@@ -136,3 +136,13 @@ build / unit 全件 / Protocol / `tests/character-pipeline.spec.js` / 関連す�
 - 再開の条件：モデリングの方法と、人間の 3D アーティストまたはライセンスの正しいベースメッシュが決まっていること
 - PR #171 は Draft のまま。merge しない。この記録だけのコミットでは CI を使わない（`[skip ci]`）
 
+## CP-18 CHARACTER-FACE-PIPELINE-001（顔の内製パイプライン）
+
+- 顔の形は変えていない。variant F は仮の顔のまま。ゲームへの組み込みはしていない
+- 環境：Blender 本体は無い。`bpy 5.3.1`（Python モジュール）で、読み込み・保存・Cycles の画像・計測・GLB / FBX の書き出しができる
+- `tools/blender/face/face_work.py`：verify / list / new / info / render / compare / check / package / export
+- 原本の保護：`art/characters/warrior/head/originals.json` のチェックサム、書き込み先の制限、`tests/unit/character-face-pipeline.test.js`
+- 作業版：`art/characters/warrior/head/work/v001-baseline`（原本の複製。整理したシーン：パーツのコレクション、髪・首の切り替え、確認用のカメラと照明、部位の頂点グループ）
+- 組み込みの経路：一時的な作業ツリーで、v001 の package の出力からビルドし、出荷中の GLB と同じ結果になった（リポジトリは不変）
+- 文書：`docs/CHARACTER_FACE_PIPELINE.md`、`docs/CHARACTER_FACE_MODELING_SPEC.md`。報告：`.ai/reports/CHARACTER-FACE-PIPELINE-001.md`
+

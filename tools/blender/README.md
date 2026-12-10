@@ -40,6 +40,7 @@ node tools/character-pipeline/perf-costume.mjs
 | ファイル | 役割 |
 | --- | --- |
 | `build_character.py` | パイプラインの本体(下の 10 段) |
+| `face/face_work.py` | 顔の内製パイプライン：原本の保護・作業版・計測・角度ごとの画像・比較・組み込みの約束の確認（[`docs/CHARACTER_FACE_PIPELINE.md`](../../docs/CHARACTER_FACE_PIPELINE.md)） |
 | `render_turnaround.py` | 確認用の Cycles の画像(ゲームと同じアトラスの Material で描く) |
 | `characters/<id>.py` | キャラクターごとの造形(`META`、`materials()`、`build()`)。剣士 = `warrior_main.py` |
 | `sfchar/coords.py` | three(+Y 上、+Z 前)⇄ Blender(+Z 上、−Y 前)の変換 |
