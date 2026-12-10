@@ -23,3 +23,8 @@ shard-times/
 merged.json
 e2e-durations.json
 !scripts/ci/e2e-durations.json
+
+# Blender の制作(CHARACTER-PIPELINE-001): 自動の控え・Python のキャッシュ
+*.blend1
+*.blend2
+__pycache__/

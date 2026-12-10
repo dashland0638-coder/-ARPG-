@@ -360,6 +360,16 @@ import {
 } from '../core/combat-hud-visibility.js';
 import { ndcToScreen, placeAnchoredPrompt } from '../core/combat-prompt-layout.js';
 import { simDeltaSeconds, simTimeScale } from '../core/sim-time.js';
+/* Blender 製キャラクター(CHARACTER-PIPELINE-001)。衣装の登録・選び方と、GLB をレガシーのリグへ載せる仕組み */
+import {
+  COSTUME_MAIN, COSTUME_LEGACY, MAIN_COSTUMES, defaultCostume, hasMainCostume, sanitizeCostumes,
+  selectedCostume, activeCostume, toggledCostumes, costumeLabel,
+} from '../core/character-costume.js';
+import { RIG_BONES } from '../core/character-rig.js';
+import {
+  loadCostumeAsset, costumeAssetState, instantiateCostume, setCostumeLod, pickCostumeLod, createPivotDriver,
+  makeSkinnedOutline, makeSkinnedXray, makeSkinnedShadowProxy, registerShadowProxy, clearShadowProxies, withShadowProxies, skinnedOutlineMaterial, costumeStats,
+} from '../render/character-glb.js';
 
 `;
 

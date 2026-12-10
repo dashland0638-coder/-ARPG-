@@ -184,6 +184,9 @@ import * as THREE from 'three';
     levelGrowth:{vit:0, str:0, mag:0, mnd:0, agi:0, foc:0},
     // #9/Phase B 上位ジョブ: null="未転身"、転身後は'battleKnight'等の上位職キー
     job:null,
+    /* CHARACTER-PIPELINE-001: 職ごとの衣装の選択 { warrior:'main'|'legacy', ... }。キーが無い職は既定
+       (core/character-costume.js defaultCostume)。見た目だけで、判定・数値には使わない */
+    costumes:{},
     debugMode:false,
     /* Debug Motion Preview の Visual Freeze(05-rendering-rig.js)。
        デバッグモード中にだけ立てられ、見た目のリグだけを固定する。

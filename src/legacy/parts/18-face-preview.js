@@ -94,6 +94,8 @@
       group = buildPlayer(cd, facePreviewGender(entry.classKey));
       player = group;
       if(entry.job) applyJobPromotionVisual();
+      // 比較(試作の体型・前の版の頭)はレガシーの体の違いを見るもの。新メイン衣装で覆わない
+      if((row || devHeadCompare) && group.userData.costume) group.userData.costume.forceLegacy = true;
       parts = playerMixerParts;
     } finally {
       playerMixerParts = saved.parts;
@@ -421,6 +423,7 @@
     resizeFacePreview(fp);
     const loop = ()=>{
       if(facePreview !== fp) return;
+      syncCostumes(fp.scene, fp.camera, fp.renderer);   // 新メイン衣装の骨(20-character-costume.js)
       fp.renderer.render(fp.scene, fp.camera);
       fp.raf = requestAnimationFrame(loop);
     };

@@ -8,7 +8,7 @@
    ・上位職(戦騎士・バーサーカー): 構え・攻撃のクリップは P3R の前のまま(時間も同じ)
    時間はゲームの時間(updatePlayer に渡る dt の和)。テストのためにその和だけを足す。 */
 import { test, expect } from '@playwright/test';
-import { openGame, watchErrors } from './helpers.js';
+import { openGame, watchErrors, installVisibleBody } from './helpers.js';
 
 // P3R の前の腕・武器(上位職が保つ値。05-rendering-rig.js の STANCE_UPPER_ARMS と同じ)
 const LEGACY = {
@@ -24,8 +24,9 @@ async function boot(page, key, upper) {
     const a = '      updatePlayer(dt);\n';
     if (!body.includes(a)) throw new Error('updatePlayer の呼び出しが見つからない');
     body = body.replace(a, a + '      window.__simT = (window.__simT || 0) + dt;\n');
-    await route.fulfill({ response: r, body: `${body}\n;window.__game = { state, THREE, armWeaponNow, STANCE, STANCE_UPPER, CLIPS, CLIPS_UPPER, activeStance, applyPendingJobPromotion, swapPlayerWeaponVisual, get parts(){ return playerMixerParts; }, get player(){ return player; } };` });
+    await route.fulfill({ response: r, body: `${body}\n;window.__game = { state, THREE, armWeaponNow, STANCE, STANCE_UPPER, CLIPS, CLIPS_UPPER, activeStance, applyPendingJobPromotion, swapPlayerWeaponVisual, get parts(){ return playerMixerParts; }, get player(){ return player; }, get camera(){ return camera; } };` });
   });
+  await installVisibleBody(page);
   await openGame(page);
   await page.click('#open-testmode-btn');
   await page.click('#testmode-rules-grid [data-test-rules="legacy"]');
@@ -42,9 +43,8 @@ async function boot(page, key, upper) {
     w.__body = () => {
       const root = P.waist.parent; g.player.updateMatrixWorld(true);
       const excl = new Set(); [P.armL, P.armR, P.headLookPivot, P.weapon, P.offhandWeapon].forEach(o => o && o.traverse(x => excl.add(x)));
-      const body = [];
-      root.traverse(x => { if (!x.isMesh || excl.has(x) || x.userData.isOutline || x.userData.isXray || !x.geometry || isGear(x)) return; for (let p = x; p; p = p.parent) if (p.visible === false) return; body.push(x); });
-      return body;
+      // 見えている体(GLB の衣装は今の姿勢で焼き、腕・頭の骨の三角形を除く。helpers.js の installVisibleBody)
+      return w.__visibleBody(T, root, excl, g.camera, isGear);
     };
     const ray = new T.Raycaster();
     w.__inside = (pt, body) => { let k = 0; for (const dir of [new T.Vector3(1,0,0), new T.Vector3(-1,0,0), new T.Vector3(0,0,1)]) { ray.set(pt, dir); const by = {}; ray.intersectObjects(body, false).forEach(h => by[h.object.id] = (by[h.object.id] || 0) + 1); if (Object.values(by).some(v => v % 2 === 1)) k++; } return k >= 2; };

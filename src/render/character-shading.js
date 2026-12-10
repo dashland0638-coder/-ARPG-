@@ -36,6 +36,10 @@ export const CHARACTER_SHADING = {
   // 光沢の帯は帽子の下から見える後頭部(法線が水平〜斜め上)にも掛かる範囲にする
   hair:    { hueKeep: 0.20, lift: 0.016, sss: [0, 0, 0],          sheen: [0.12, 0.12, 0.14], sheenPow: 2.2, envTint: 0,
              band: [0.075, 0.070, 0.068], bandLo: -0.30, bandHi: 0.70 },
+  // Blender の焼き込み(1 枚のアトラス: 肌・布・革・金属が 1 つの Material、CHARACTER-PIPELINE-001)。
+  // 素材の差は焼いた色・粗さ・金属度のテクスチャが持つので、ここは布寄りの弱い共通の値だけ。
+  // 金属の映り込みの強さは Material の envMapIntensity で抑える(envTint は金属専用の役割のまま)
+  atlas:   { hueKeep: 0.22, lift: 0.016, sss: [0.05, 0.015, 0.008], sheen: [0.06, 0.065, 0.07], sheenPow: 2.6, envTint: 0 },
 };
 
 const FRAG_HEAD = [

@@ -118,6 +118,10 @@ const BUDGET = [
   {key:'archer',  job:'hawkEye',      name:'鷹の目',       body:88, total:325, tris:35000, mats:27},
   {key:'rogue',   job:null,           name:'盗賊',         body:80, total:293, tris:35000, mats:24},
   {key:'rogue',   job:'berserker',    name:'バーサーカー', body:85, total:313, tris:35000, mats:26},
+  /* CHARACTER-PIPELINE-001(DEC-055): 剣士の新メイン衣装(Blender の GLB)。上の剣士の行はレガシー衣装へ切り替えて
+     T-0 の記録値のまま測る。新メインはゲームのカメラの距離で LOD1(本体)+ LOD2(輪郭線・壁越しの影・影の代役)+ 剣で、
+     描画 7 回・三角形の上限 35,000(E-2 = A)の内。本体 = GLB の本体 + 剣、Material = アトラス + 足元の輪 */
+  {key:'warrior', job:null, costume:'main', name:'剣士(新メイン衣装)', body:3, total:8, tris:35000, mats:2},
 ];
 const WANDERER = {
   mesh: {body:82, total:322, tris:15508, mats:16},
@@ -150,6 +154,11 @@ test.describe('描画の量の予算(4基礎職・上位4職)', () => {
         return !!(wrap && wrap.querySelector('canvas'));
       }, { timeout: 20_000 });
       await page.waitForTimeout(700);
+      // 衣装(CHARACTER-PIPELINE-001): 行に costume が無ければレガシー衣装(T-0 の記録値はレガシーの姿の値)
+      expect(await page.evaluate(() => window.__costume.ready())).toBe('ready');
+      await page.evaluate(id => window.__costume.set(id), j.costume || 'legacy');
+      await page.waitForTimeout(300);
+      if (j.costume === 'main' && !j.job) expect((await page.evaluate(() => window.__costume.info())).active).toBe('main');
       const m = await readMesh(page);
       expect(m, `${j.name}: MESH 行が読める`).not.toBeNull();
       if (process.env.CVB_PRINT) console.log('CVB_MESH ' + j.name + ' ' + JSON.stringify(m));
