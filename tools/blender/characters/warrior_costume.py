@@ -157,7 +157,7 @@ def build_hood(k):
 
 
 def build_sleeves(k):
-    """wide short over-sleeves of the mantle: dropped shoulder, bell-shaped, ending below the elbow (the inner
+    """wide short over-sleeves of the mantle: dropped shoulder, bell-shaped, ending at mid forearm (the inner
     sleeve and the glove's arm board show below)"""
     for side, sx in (('L', -1), ('R', 1)):
         sh = k.P['shoulder' + side]
@@ -166,7 +166,7 @@ def build_sleeves(k):
         rr = []
         for y, rx, rz, dx in ((sh[1] + 0.030, 0.116, 0.120, 0.034), (sh[1] - 0.030, 0.132, 0.134, 0.012),
                               (sh[1] - 0.160, 0.130, 0.134, 0.010), (el[1] + 0.060, 0.142, 0.144, 0.006),
-                              (el[1] - 0.060, 0.166, 0.166, 0.0), (el[1] - 0.120, 0.176, 0.176, 0.0)):
+                              (el[1] - 0.080, 0.170, 0.170, 0.0), (el[1] - 0.180, 0.184, 0.184, 0.0)):
             rr.append(ring(y, rx, rz, rz, 12, p=2.2, cx=x - sx * dx))
         shell(k, 'MantleSleeve' + side, rr, 'waxed', W.arm(), 0.012, closed=True)
 
