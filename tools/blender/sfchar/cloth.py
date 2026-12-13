@@ -100,7 +100,8 @@ def layer_penetrations(inner, outer, margin=0.0, sample=1, bins=36):
     layer's vertical axis (garments are open tubes with either winding, so inside / outside is taken from the axis).
     Where the outer layer does not cover the inner one, it cannot be poked through: a vertex above or below the outer
     layer's extent at its angle around the axis (`bins` sectors; an uneven hem has its own height per sector) and a
-    closest point on a hem / opening rim (normal mostly vertical) are counted as `uncovered`, not as penetrations.
+    closest point on a hem / opening rim (normal within ~25 deg of vertical) are counted as `uncovered`, not as
+    penetrations. Report the uncovered count with every G3 result so a Reviewer can look at those vertices.
     Returns (count, checked, worst_m, uncovered)."""
     import bpy
     from mathutils.bvhtree import BVHTree
@@ -136,7 +137,7 @@ def layer_penetrations(inner, outer, margin=0.0, sample=1, bins=36):
         loc, nrm, _idx, dist = bvh.find_nearest(p)
         if loc is None:
             continue
-        if abs(nrm.z) > 0.7:
+        if abs(nrm.z) > 0.9:          # a hem / opening rim strip (not a sloped cape shoulder or hood top)
             uncovered += 1
             continue
         if (loc.x - ax) * nrm.x + (loc.y - ay) * nrm.y < 0:
