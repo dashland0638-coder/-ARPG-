@@ -28,3 +28,6 @@ e2e-durations.json
 *.blend1
 *.blend2
 __pycache__/
+
+# CHARACTER-GLB-IMPORT-TEST-001: trial GLBs are rebuilt by tools/blender/external/build_trial.py (not adopted assets)
+art/characters/warrior/external/trials/
