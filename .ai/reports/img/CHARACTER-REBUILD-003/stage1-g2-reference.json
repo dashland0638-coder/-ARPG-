@@ -1,69 +1,253 @@
 {
- "sheet": {
-  "file": "art/characters/_concept/swordsman-sheet-3.png",
-  "soles_px": [
-   465,
-   467,
-   465,
-   465
-  ],
-  "views": {
-   "front": {
-    "sole_px": 465,
-    "chin_px": 152,
-    "top_px": 85,
-    "px_per_m": 153.81,
-    "top_of_hair_m": 2.471,
-    "head_units_with_hair": 5.67
+ "sheets": {
+  "sheet3": {
+   "file": "swordsman-sheet-3.png",
+   "views": {
+    "front": {
+     "sole_px": 465,
+     "sole_detected": true,
+     "chin_px": 152,
+     "top_px": 85,
+     "px_per_m": 153.81,
+     "top_of_hair_m": 2.471,
+     "head_units_with_hair": 5.67
+    },
+    "q30": {
+     "sole_px": 467,
+     "sole_detected": true,
+     "chin_px": 152,
+     "top_px": 83,
+     "px_per_m": 154.79,
+     "top_of_hair_m": 2.481,
+     "head_units_with_hair": 5.57
+    },
+    "side": {
+     "sole_px": 465,
+     "sole_detected": true,
+     "chin_px": 150,
+     "top_px": 84,
+     "px_per_m": 154.79,
+     "top_of_hair_m": 2.461,
+     "head_units_with_hair": 5.77
+    },
+    "back": {
+     "sole_px": 465,
+     "sole_detected": true,
+     "chin_px": 151.33333333333334,
+     "top_px": 82,
+     "px_per_m": 154.14,
+     "top_of_hair_m": 2.485,
+     "head_units_with_hair": null
+    }
    },
-   "q30": {
-    "sole_px": 467,
-    "chin_px": 152,
-    "top_px": 83,
-    "px_per_m": 154.79,
-    "top_of_hair_m": 2.481,
-    "head_units_with_hair": 5.57
+   "widths_front": {
+    "shoulder": 0.564,
+    "chest": 0.786,
+    "waist": 0.957,
+    "hip": 0.964,
+    "hem": 0.762,
+    "thigh": 0.818,
+    "knee": 0.917,
+    "calf": 0.519,
+    "ankle": 0.662
    },
-   "side": {
-    "sole_px": 465,
-    "chin_px": 150,
-    "top_px": 84,
-    "px_per_m": 154.79,
-    "top_of_hair_m": 2.461,
-    "head_units_with_hair": 5.77
+   "depths_side": {
+    "shoulder": 0.447,
+    "chest": 0.395,
+    "waist": 0.486,
+    "hip": 0.534,
+    "hem": 0.545,
+    "thigh": 0.585,
+    "knee": 0.623,
+    "calf": 0.189,
+    "ankle": 0.336
    },
-   "back": {
-    "sole_px": 465,
-    "chin_px": 151.33333333333334,
-    "top_px": 82,
-    "px_per_m": 154.14,
-    "top_of_hair_m": 2.485,
-    "head_units_with_hair": null
+   "ratio_over_v4_front": {
+    "shoulder": 0.65,
+    "chest": 0.94,
+    "waist": 1.18,
+    "hip": 1.28,
+    "hem": 1.18,
+    "thigh": 1.09,
+    "knee": 1.53,
+    "calf": 0.86,
+    "ankle": 1.54
+   },
+   "ratio_over_v4_side": {
+    "shoulder": 0.77,
+    "chest": 0.68,
+    "waist": 1.14,
+    "hip": 1.09,
+    "hem": 1.01,
+    "thigh": 1.31,
+    "knee": 1.67,
+    "calf": 0.57,
+    "ankle": 1.01
+   }
+  },
+  "sheet1": {
+   "file": "swordsman-sheet-1.png",
+   "views": {
+    "front": {
+     "sole_px": 505,
+     "sole_detected": true,
+     "chin_px": 146,
+     "top_px": 82,
+     "px_per_m": 176.41,
+     "top_of_hair_m": 2.398,
+     "head_units_with_hair": 6.61
+    },
+    "q30": {
+     "sole_px": 505,
+     "sole_detected": true,
+     "chin_px": 146,
+     "top_px": 82,
+     "px_per_m": 176.41,
+     "top_of_hair_m": 2.398,
+     "head_units_with_hair": 6.61
+    },
+    "side": {
+     "sole_px": 504,
+     "sole_detected": true,
+     "chin_px": 149,
+     "top_px": 83,
+     "px_per_m": 174.45,
+     "top_of_hair_m": 2.413,
+     "head_units_with_hair": 6.38
+    },
+    "back": {
+     "sole_px": 502,
+     "sole_detected": true,
+     "chin_px": 147.0,
+     "top_px": 81,
+     "px_per_m": 174.45,
+     "top_of_hair_m": 2.413,
+     "head_units_with_hair": null
+    }
+   },
+   "widths_front": {
+    "shoulder": 0.492,
+    "chest": 0.719,
+    "waist": 0.874,
+    "hip": 0.918,
+    "hem": 0.744,
+    "thigh": 0.796,
+    "knee": 0.869,
+    "calf": 0.525,
+    "ankle": 0.664
+   },
+   "depths_side": {
+    "shoulder": 0.421,
+    "chest": 0.394,
+    "waist": 0.49,
+    "hip": 0.531,
+    "hem": 0.56,
+    "thigh": 0.606,
+    "knee": 0.601,
+    "calf": 0.228,
+    "ankle": 0.419
+   },
+   "ratio_over_v4_front": {
+    "shoulder": 0.57,
+    "chest": 0.86,
+    "waist": 1.08,
+    "hip": 1.22,
+    "hem": 1.15,
+    "thigh": 1.06,
+    "knee": 1.45,
+    "calf": 0.87,
+    "ankle": 1.54
+   },
+   "ratio_over_v4_side": {
+    "shoulder": 0.73,
+    "chest": 0.68,
+    "waist": 1.14,
+    "hip": 1.09,
+    "hem": 1.04,
+    "thigh": 1.36,
+    "knee": 1.62,
+    "calf": 0.68,
+    "ankle": 1.26
+   }
+  },
+  "sheet2": {
+   "file": "swordsman-sheet-2.png",
+   "views": {
+    "front": {
+     "sole_px": 567,
+     "sole_detected": true,
+     "chin_px": 148,
+     "top_px": 69,
+     "px_per_m": 205.9,
+     "top_of_hair_m": 2.419,
+     "head_units_with_hair": 6.3
+    },
+    "side": {
+     "sole_px": 566,
+     "sole_detected": true,
+     "chin_px": 152,
+     "top_px": 71,
+     "px_per_m": 203.44,
+     "top_of_hair_m": 2.433,
+     "head_units_with_hair": 6.11
+    },
+    "back": {
+     "sole_px": 566,
+     "sole_detected": true,
+     "chin_px": 150.0,
+     "top_px": 69,
+     "px_per_m": 204.42,
+     "top_of_hair_m": 2.431,
+     "head_units_with_hair": null
+    }
+   },
+   "widths_front": {
+    "shoulder": 0.531,
+    "chest": 0.737,
+    "waist": 0.889,
+    "hip": 0.895,
+    "hem": 0.796,
+    "thigh": 0.824,
+    "knee": 0.815,
+    "calf": 0.594,
+    "ankle": 0.668
+   },
+   "depths_side": {
+    "shoulder": 0.403,
+    "chest": 0.37,
+    "waist": 0.445,
+    "hip": 0.448,
+    "hem": 0.484,
+    "thigh": 0.451,
+    "knee": 0.315,
+    "calf": 0.249,
+    "ankle": 0.363
+   },
+   "ratio_over_v4_front": {
+    "shoulder": 0.61,
+    "chest": 0.88,
+    "waist": 1.09,
+    "hip": 1.19,
+    "hem": 1.23,
+    "thigh": 1.1,
+    "knee": 1.36,
+    "calf": 0.99,
+    "ankle": 1.55
+   },
+   "ratio_over_v4_side": {
+    "shoulder": 0.69,
+    "chest": 0.64,
+    "waist": 1.04,
+    "hip": 0.92,
+    "hem": 0.9,
+    "thigh": 1.01,
+    "knee": 0.85,
+    "calf": 0.75,
+    "ankle": 1.09
    }
   }
  },
- "sheet_widths_front": {
-  "shoulder": 0.564,
-  "chest": 0.786,
-  "waist": 0.957,
-  "hip": 0.964,
-  "hem": 0.762,
-  "thigh": 0.818,
-  "knee": 0.917,
-  "calf": 0.519,
-  "ankle": 0.662
- },
- "sheet_depths_side": {
-  "shoulder": 0.447,
-  "chest": 0.395,
-  "waist": 0.486,
-  "hip": 0.534,
-  "hem": 0.545,
-  "thigh": 0.585,
-  "knee": 0.623,
-  "calf": 0.189,
-  "ankle": 0.336
- },
+ "note": "sheet widths are the whole drawn silhouette (arms, hands, pouches and the sword included); v4 widths are the body mesh without the weapon",
  "v4_widths_front": {
   "shoulder": 0.869,
   "chest": 0.834,
@@ -94,49 +278,30 @@
   "crotch": 0.966,
   "neck": 2.27
  },
- "wm4_xy_scale": 0.725,
+ "wm4_xy_scale": {
+  "legs": 1.123,
+  "body": 0.725
+ },
  "wm4_widths_front": {
   "shoulder": 0.451,
   "chest": 0.753,
   "waist": 0.841,
-  "hip": 0.669,
-  "hem": 0.752,
-  "thigh": 0.773,
-  "knee": 0.438,
-  "calf": 0.449,
-  "ankle": 0.507
+  "hip": 0.795,
+  "hem": 1.165,
+  "thigh": 1.198,
+  "knee": 0.678,
+  "calf": 0.695,
+  "ankle": 0.786
  },
  "wm4_depths_side": {
   "shoulder": 0.35,
   "chest": 0.416,
   "waist": 0.482,
-  "hip": 0.529,
-  "hem": 0.577,
-  "thigh": 0.492,
-  "knee": 0.173,
-  "calf": 0.152,
-  "ankle": 0.305
- },
- "ratio_sheet_over_v4_front": {
-  "shoulder": 0.65,
-  "chest": 0.94,
-  "waist": 1.18,
-  "hip": 1.28,
-  "hem": 1.18,
-  "thigh": 1.09,
-  "knee": 1.53,
-  "calf": 0.86,
-  "ankle": 1.54
- },
- "ratio_sheet_over_v4_side": {
-  "shoulder": 0.77,
-  "chest": 0.68,
-  "waist": 1.14,
-  "hip": 1.09,
-  "hem": 1.01,
-  "thigh": 1.31,
-  "knee": 1.67,
-  "calf": 0.57,
-  "ankle": 1.01
+  "hip": 0.624,
+  "hem": 0.875,
+  "thigh": 0.763,
+  "knee": 0.268,
+  "calf": 0.236,
+  "ankle": 0.472
  }
 }

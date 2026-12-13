@@ -85,11 +85,11 @@
   },
   "errors": [],
   "outline": {
-   "silhouette_px": 9412,
-   "interior_px": 3587,
-   "outline_on_rim_px": 2030,
-   "outline_inside_px": 51,
-   "outline_inside_pct_of_interior": 1.4
+   "silhouette_px": 9413,
+   "interior_px": 3676,
+   "outline_on_rim_px": 3612,
+   "outline_inside_px": 78,
+   "outline_inside_pct_of_interior": 2.1
   }
  }
 }

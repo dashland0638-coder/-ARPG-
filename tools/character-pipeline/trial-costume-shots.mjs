@@ -91,6 +91,12 @@ for (const [name, a] of [['front', Math.PI], ['q45', Math.PI * 0.75], ['side', M
 await page.evaluate(() => window.__tr.resetView());
 await page.waitForTimeout(400);
 await shot('idle');
+// performance at idle, before any motion: attacks, dodges and hits leave effects (dust, damage numbers) that add
+// draw calls for a while, so the sample is taken on the plain idle frame
+const cdp = await page.context().newCDPSession(page);
+await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+const perf = { playerTris: await page.evaluate(() => window.__tr.playerTris()), frame: await page.evaluate(() => window.__tr.frame(30)) };
+await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
 await page.keyboard.down('a');
 await page.waitForTimeout(380);
 await shot('walk');
@@ -114,12 +120,6 @@ await page.waitForTimeout(120);
 await shot('hit');
 await page.waitForTimeout(900);
 
-const cdp = await page.context().newCDPSession(page);
-await page.evaluate(() => window.__tr.resetView());
-await page.waitForTimeout(400);
-await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-const perf = { playerTris: await page.evaluate(() => window.__tr.playerTris()), frame: await page.evaluate(() => window.__tr.frame(30)) };
-await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
 
 const res = { label: LABEL, glb: GLB, status, active: info.active, failed: info.failed, perf, shots, errors };
 fs.writeFileSync(path.join(OUT, `${LABEL}.json`), JSON.stringify(res, null, 1));

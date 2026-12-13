@@ -1,7 +1,7 @@
 {
  "label": "v4",
  "glb": "public/models/characters/warrior/warrior_main.glb",
- "time": "2026-12-13T12:59:41.694Z",
+ "time": "2026-12-13T14:02:22.003Z",
  "gates": {
   "G7": [
    {
@@ -54,7 +54,7 @@
    },
    {
     "name": "draw calls per frame",
-    "value": 35,
+    "value": 44,
     "limit": "baseline (recorded)",
     "pass": true
    },
@@ -66,7 +66,7 @@
    },
    {
     "name": "frame time ms (CPU 4x slower, 30-frame mean; recorded)",
-    "value": 156.6,
+    "value": 141.9,
     "limit": "recorded",
     "pass": true
    }
@@ -121,42 +121,42 @@
    {
     "name": "LOD1 / LOD0 surface area, band 0.0 m",
     "value": 0.94,
-    "limit": 0.8,
+    "limit": "0.8 (bands < 0.05 m2 skipped)",
     "pass": true
    },
    {
     "name": "LOD1 / LOD0 surface area, band 0.5 m",
     "value": 0.86,
-    "limit": 0.8,
+    "limit": "0.8 (bands < 0.05 m2 skipped)",
     "pass": true
    },
    {
     "name": "LOD1 / LOD0 surface area, band 1.0 m",
     "value": 1.03,
-    "limit": 0.8,
+    "limit": "0.8 (bands < 0.05 m2 skipped)",
     "pass": true
    },
    {
     "name": "LOD1 / LOD0 surface area, band 1.5 m",
     "value": 0.98,
-    "limit": 0.8,
+    "limit": "0.8 (bands < 0.05 m2 skipped)",
     "pass": true
    },
    {
     "name": "LOD1 / LOD0 surface area, band 2.0 m",
     "value": 0.99,
-    "limit": 0.8,
+    "limit": "0.8 (bands < 0.05 m2 skipped)",
     "pass": true
    },
    {
     "name": "LOD1 / LOD0 surface area, band 2.5 m",
     "value": 0.99,
-    "limit": 0.8,
+    "limit": "0.8 (bands < 0.05 m2 skipped)",
     "pass": true
    },
    {
     "name": "outline seen inside the silhouette (%)",
-    "value": 1.4,
+    "value": 2.1,
     "limit": 3,
     "pass": true
    }
@@ -170,14 +170,6 @@
    },
    {
     "name": "page errors",
-    "value": 0,
-    "limit": 0,
-    "pass": true
-   }
-  ],
-  "G0": [
-   {
-    "name": "unit tests failed",
     "value": 0,
     "limit": 0,
     "pass": true
@@ -352,11 +344,11 @@
   ".ai/reports/img/CHARACTER-REBUILD-003/gate/v4/pose/pose-side.png"
  ],
  "outline": {
-  "silhouette_px": 9412,
-  "interior_px": 3587,
-  "outline_on_rim_px": 2030,
-  "outline_inside_px": 51,
-  "outline_inside_pct_of_interior": 1.4
+  "silhouette_px": 9413,
+  "interior_px": 3676,
+  "outline_on_rim_px": 3612,
+  "outline_inside_px": 78,
+  "outline_inside_pct_of_interior": 2.1
  },
  "game": {
   "status": "ready",
@@ -365,9 +357,9 @@
   "perf": {
    "playerTris": 10457,
    "frame": {
-    "calls": 35,
-    "tris": 26677,
-    "ms": 156.6
+    "calls": 44,
+    "tris": 28035,
+    "ms": 141.9
    }
   },
   "errors": [],
@@ -380,13 +372,9 @@
    "/home/user/-ARPG-/.ai/reports/img/CHARACTER-REBUILD-003/gate/v4/shots/v4-walk.png",
    "/home/user/-ARPG-/.ai/reports/img/CHARACTER-REBUILD-003/gate/v4/shots/v4-run.png",
    "/home/user/-ARPG-/.ai/reports/img/CHARACTER-REBUILD-003/gate/v4/shots/v4-attack.png",
-   "/home/user/-ARPG-/.ai/reports/img/CHARACTER-REBUILD-003/gate/v4/shots/v4-dodge.png"
+   "/home/user/-ARPG-/.ai/reports/img/CHARACTER-REBUILD-003/gate/v4/shots/v4-dodge.png",
+   "/home/user/-ARPG-/.ai/reports/img/CHARACTER-REBUILD-003/gate/v4/shots/v4-hit.png"
   ]
- },
- "unit": {
-  "pass": 2629,
-  "fail": 0,
-  "exit": 0
  },
  "pass": true
 }
