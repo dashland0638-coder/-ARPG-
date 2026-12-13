@@ -65,7 +65,8 @@
    "pant_cuff_top": 385,
    "pant_cuff_bottom": 398,
    "boot_top": 410,
-   "sole": 465
+   "sole": 465,
+   "hair_mass_top": 91.5
   },
   "side": {
    "hair_top": 84,
@@ -98,7 +99,13 @@
  },
  "corrections": [
   "Reviewer round 1 (CHARACTER-REBUILD-004 steps 1-3): re-read at 4x with a 5 px grid: front fingertip 300->306, back hood_point 200->189, back midcoat_back_hem 350->364 (350 is the stud row), back mantle_side_tail 365->379, side midcoat_back_hem 355->360, side mantle_back_hem 368->374",
-  "Reviewer round 2: side fingertip 300->305 (the fist's lower edge 304-305)"
+  "Reviewer round 2: side fingertip 300->305 (the fist's lower edge 304-305)",
+  {
+   "view": "front",
+   "key": "hair_mass_top",
+   "row": 91.5,
+   "note": "CHARACTER-REBUILD-004-C review: hair_top 84 is the top of the thin ahoge loop (84-90, dark gap inside); the hair mass starts at 91-92. The ruler steps 1-5 (60.5 px) equal hair_mass_top -> chin"
+  }
  ],
  "mannequin_v2": {
   "note": "CHARACTER-REBUILD-004-C re-read (DEC-058): the grey body-type figures at 7x zoom with a 5 px grid. shoulder_tick / crotch / knee / ankle_tick on the side and back figures are the sheet's own tick marks on their rulers (the front figure's red lines mark shoulder_tick and crotch). shoulder_joint, elbow, wrist, fingertip are read off the front / back figures (the joint narrowing). ankle_tick is the shoe top, not the ankle joint. +-1 px = +-0.9 % of the height. Rows are full-resolution sheet pixels, y down.",
@@ -133,6 +140,49 @@
     "knee": 952.4,
     "ankle_tick": 972.4,
     "sole": 985.3
+   }
+  },
+  "front_widths_px": {
+   "note": "runs brighter than 110 (grey body on the dark ground) per row, front mannequin; +-1 px. shoulder = outer edges of the upper arms at the shoulder; the others are the body / one leg",
+   "rows": {
+    "shoulder_outer": {
+     "row": 903,
+     "px": 26
+    },
+    "waist": {
+     "row": 922,
+     "px": 18
+    },
+    "hip": {
+     "row": 930,
+     "px": 22
+    },
+    "thigh_one": {
+     "row": 942,
+     "px": 10
+    },
+    "knee_one": {
+     "row": 952,
+     "px": 7
+    },
+    "calf_one": {
+     "row": 958,
+     "px": 8
+    },
+    "ankle_one": {
+     "row": 970,
+     "px": 5
+    },
+    "leg_centres_at_crotch": {
+     "row": 936,
+     "px": 14,
+     "note": "centre to centre of the two thigh runs (1232-1242, 1246-1256)"
+    },
+    "leg_centres_at_ankle": {
+     "row": 970,
+     "px": 21,
+     "note": "centre to centre of the two ankle runs (1232-1236, 1253-1257): the legs stand angled outward"
+    }
    }
   }
  }

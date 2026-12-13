@@ -24,8 +24,16 @@ after every gate G1-G8 passes.
 - Steps 1-3: Independent Reviewer Round 1 FAIL, Round 2 PASS; nits fixed in 94f3698.
 
 ## Agent Decisions
-- Stance: keep the rig's ankles at +-0.11 m; compare with the stance difference read as leg-outline offsets
-  (instruction §8, rig stanceW 0.11). Was Human question 3 in the first report; lowered after Reviewer round 1.
+- Stance (revised by DEC-058): the earlier "keep the ankles at +-0.11 m" rested on instruction §8 and is withdrawn.
+  The hip joints follow the sheet's leg centres (+-0.17 m at the crotch); the feet set apart (+-0.25 m) is matched in
+  the idle pose (004-C K1 / K4).
+- Frame B for the sheet body: sole 0, the dressed figure's hair MASS top (row 91.5, under the ahoge loop) = the work
+  model's hair top 2.64. Keeps the size on screen, camera and level scale (004-C §1).
+- The mannequin gives only the body below the chin (fractions of its chin -> sole span, and widths at the same scale);
+  the dressed figure gives the head. Joints carry +-0.045 m (the fingertip cross-check), not only the +-0.024 reading.
+- The ankle pivot stays at 0.08 (the joint is hidden in the boot; foot IK and ground contact use it).
+- Sequencing: BUILD.warrior changes only in the change that ships the new GLB (004-C K8); before that the sheet row is
+  used through a dev switch, and costume attach refuses a GLB whose rest pose does not match the body (K0).
 - Side-view overlay anchored on the boot shaft (20-30 cm), not the boots' midpoint (Reviewer round 1).
 
 ## Escalation
