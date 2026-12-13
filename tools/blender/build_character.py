@@ -80,8 +80,10 @@ def out_paths(meta, ship):
         return meta['out_blend'], meta['out_glb']
     work = meta.get('work_dir') or os.path.join(os.path.dirname(meta['out_blend']), 'rebuild')
     blend, glb = os.path.join(work, meta['id'] + '.blend'), os.path.join(work, meta['id'] + '.glb')
-    for p in (blend, glb):
-        if os.path.normpath(p).split(os.sep)[0] == 'public':
+    pub = os.path.realpath(os.path.join(ROOT, 'public'))
+    for p in (blend, glb):                        # relative, absolute or through a symlink: never under public/
+        real = os.path.realpath(os.path.join(ROOT, p))
+        if os.path.commonpath([real, pub]) == pub:
             raise SystemExit(f'work output must not be under public/: {p}')
     return blend, glb
 

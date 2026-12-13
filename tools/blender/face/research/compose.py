@@ -92,7 +92,14 @@ def main():
     rows = [(LABEL[m], [(v, R(m, 'wire', v)) for v in ('front', 'r45', 'r90')]) for m in methods if R(m, 'wire', 'front')]
     if rows:
         jpg(grid(rows, 260), '04-topology.jpg')
-    # 5. sheet references used
+    # 5. face close-ups (front / 45 / 90), sheet-3 45-degree head for reference
+    box = {'front': (110, 150, 370, 410), 'r45': (70, 150, 330, 410), 'r90': (20, 150, 280, 410)}
+    s45 = Image.open(C.SHEET3).convert('RGB').crop((1040, 515, 1155, 650))
+    rows = [('sheet3', [('front', ref_f.crop(box['front'])), ('45 (sheet3)', s45), ('side', ref_s.crop(box['r90']))])]
+    rows += [(LABEL[m], [(v, R(m, 'nohair', v).crop(box[v])) for v in C.VIEWS3]) for m in ('B', 'A', 'C2')
+             if R(m, 'nohair', 'front')]
+    jpg(grid(rows, 280), '05-face-closeup.jpg')
+    # 6. sheet references used
     sh = Image.open(C.SHEET3).convert('RGB').crop((905, 500, 1410, 680))
     jpg(sh.resize((sh.width * 2, sh.height * 2), Image.LANCZOS), '00-sheet3-head-standard.jpg')
 

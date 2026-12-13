@@ -4,7 +4,7 @@
 
    撮るもの(844×390、iPhone 相当の横画面):
      向き … 正面・斜め 45°・側面・背面(待機中に向きだけ変える。カメラはゲームのまま)
-     動き … 待機・歩行・走行・通常攻撃・回避(テストモードと同じキー)
+     動き … 待機・歩行・走行・通常攻撃・回避・被弾(テストモードと同じキー。被弾はゲームの被弾処理 applyIncomingDamageMul を呼ぶ)
    測るもの: 主人公の三角形・1 フレームの描画回数と三角形・描画時間(CPU 4 倍遅く、30 フレームの平均)
 
    使い方(開発サーバーを先に起動): node tools/character-pipeline/trial-costume-shots.mjs --label A --glb art/.../trial_A.glb --out DIR
@@ -50,6 +50,7 @@ await page.route('**/__legacy-core-concatenated.js*', async route => {
     R.info.autoReset = true;
     return { calls, tris, ms: +((performance.now() - t0) / n).toFixed(1) };
   },
+  hurt(){ applyIncomingDamageMul(1); return state.playerHitReactT; },
   playerTris(){
     let t = 0;
     player.traverse(o => { if(!o.isMesh) return; let v = true; for(let a = o; a; a = a.parent) if(!a.visible) v = false;
@@ -101,9 +102,16 @@ await page.keyboard.press('j');
 await page.waitForTimeout(180);
 await shot('attack');
 await page.waitForTimeout(900);
+// dodge back the way the run came (the run heads toward a wall, which hid the dodge frame), shot mid-roll
+await page.keyboard.down('d');
 await page.keyboard.press('Shift');
-await page.waitForTimeout(150);
+await page.waitForTimeout(110);
 await shot('dodge');
+await page.keyboard.up('d');
+await page.waitForTimeout(900);
+await page.evaluate(() => window.__tr.hurt());
+await page.waitForTimeout(120);
+await shot('hit');
 await page.waitForTimeout(900);
 
 const cdp = await page.context().newCDPSession(page);

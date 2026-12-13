@@ -1,16 +1,21 @@
 """CHARACTER-REBUILD-003 stage 1: the reference scene for the swordsman costume rebuild.
 
 Builds a work .blend (never exported) with
-  - the 4 turnaround views of swordsman-sheet-3 as image planes, scaled and placed so the sheet's soles sit on the ground
-    and the sheet's chin sits on the game chin (2.035): the costume lives between the chin and the soles, so this is
-    the alignment the costume is judged on. The sheet head is drawn smaller than the 5-head game head (about 5.6 heads
-    with the hair); the game keeps its 5-head head (Human Decision), so the head is NOT matched to the sheet.
+  - the full-body turnarounds of swordsman-sheet-3 (front / 30 deg / side / back), sheet-1 (front / 30 deg / side /
+    back) and sheet-2 (front / side / back) as image planes. Sheet 4 has head views only (no body turnaround).
+    Each view is scaled and placed so the sheet's soles sit on the ground and the sheet's chin sits on the game chin
+    (2.035): the costume lives between the chin and the soles, so this is the alignment the costume is judged on. The
+    sheets' printed height scales are not evenly spaced and are not used. The sheet head is drawn smaller than the
+    5-head game head (about 5.6-6.6 heads with the hair, depending on the sheet); the game keeps its 5-head head (Human Decision), so the head
+    is NOT matched to the sheet.
   - the shipping model (v4) for comparison, and white_mesh_4 remapped piecewise in height (ground / crotch / neck) onto
-    the game body as a display-only shape reference (hidden from export, never shipped).
+    the game body as a display-only shape reference (hidden from export, never shipped). Its x/y take the height
+    scale of each segment (legs / body), so the pants and the coat keep their own aspect.
 and writes the stage-1 gate images and numbers:
-  - <img>/stage1-g1-sheet-vs-v4-<view>.jpg : the sheet view and the v4 render at the same scale, joint-height guides
-  - <img>/stage1-g1-wm4-remap.jpg          : the remapped wm4 next to the sheet front
-  - <img>/stage1-g2-reference.json         : widths per height band of the sheet silhouette, v4 and remapped wm4
+  - <img>/stage1-g1-<sheet>-vs-v4-<view>.jpg : the sheet view and the v4 render at the same scale, ground and
+                                                joint-height guides
+  - <img>/stage1-g1-wm4-remap-<view>.jpg     : the remapped wm4 next to the sheet-3 front / side
+  - <img>/stage1-g2-reference.json           : widths per height band of each sheet's silhouette, v4 and wm4
 
   PY tools/blender/rebuild/reference_scene.py [--img DIR] [--blend PATH] </dev/null
 """
@@ -27,7 +32,7 @@ sys.path.insert(0, os.path.join(HERE, '..', 'external'))
 import glb_import_test as G   # noqa: E402
 
 ROOT = G.ROOT
-SHEET = os.path.join(ROOT, 'art', 'characters', '_concept', 'swordsman-sheet-3.png')
+CONCEPT = os.path.join(ROOT, 'art', 'characters', '_concept')
 WM4 = os.path.join(ROOT, 'art', 'characters', 'warrior', 'external', 'originals', 'white_mesh_4.glb')
 WORK = os.path.join(ROOT, 'art', 'characters', 'warrior', 'rebuild')
 IMG = os.path.join(ROOT, '.ai', 'reports', 'img', 'CHARACTER-REBUILD-003')
@@ -35,32 +40,51 @@ CHIN_Z = 2.035                     # game chin (build_trial.GAME_HEAD)
 # joint heights of SF_Humanoid_L1 (three y == Blender z), drawn as guides
 JOINTS = {'ankle': 0.08, 'knee': 0.582, 'hip': 1.157, 'waist': 1.327, 'elbow': 1.508, 'shoulder': 1.926,
           'chin': CHIN_Z, 'head top': G.GAME_HEIGHT}
-# sheet-3 turnaround, full-resolution px. x range of each figure, the background gaps either side, and the camera yaw
-# that matches the drawing (yaw 90 = camera on +X: the face points to screen left, as drawn). chin: read off the
-# 2x zoom of the heads; the back view has no visible chin, it takes the mean of the others.
-VIEWS = {
-    'front': {'x': (75, 250), 'gaps': (66, 252), 'yaw': 0, 'chin': 152},
-    'q30':   {'x': (252, 415), 'gaps': (252, 417), 'yaw': 30, 'chin': 152},
-    'side':  {'x': (417, 556), 'gaps': (417, 557), 'yaw': 90, 'chin': 150},
-    'back':  {'x': (557, 728), 'gaps': (557, 730), 'yaw': 180, 'chin': None},
+# full-body turnarounds of the swordsman sheets (sheet 4 has head views only, no body turnaround). Full-resolution px:
+# x = columns of the figure, gaps = background columns either side (the row background is interpolated between them),
+# yaw = camera that matches the drawing (yaw 90 = camera on +X: the face points to screen left, as drawn),
+# chin = row of the chin read off a 2x zoom of the heads (None for the back view: the mean of the others),
+# rows = scan range, exclude = boxes (x0, y0, x1, y1) of sheet text that touches a figure's columns.
+SHEETS = {
+    'sheet3': {'file': 'swordsman-sheet-3.png', 'rows': (80, 480), 'exclude': [], 'views': {
+        'front': {'x': (75, 250), 'gaps': (66, 252), 'yaw': 0, 'chin': 152},
+        'q30':   {'x': (252, 415), 'gaps': (252, 417), 'yaw': 30, 'chin': 152},
+        'side':  {'x': (417, 556), 'gaps': (417, 557), 'yaw': 90, 'chin': 150},
+        'back':  {'x': (557, 728), 'gaps': (557, 730), 'yaw': 180, 'chin': None}}},
+    'sheet1': {'file': 'swordsman-sheet-1.png', 'rows': (77, 530), 'exclude': [(0, 0, 100, 125)], 'views': {
+        'front': {'x': (62, 250), 'gaps': (58, 252), 'yaw': 0, 'chin': 146},
+        'q30':   {'x': (252, 437), 'gaps': (252, 439), 'yaw': 30, 'chin': 146},
+        'side':  {'x': (439, 581), 'gaps': (439, 583), 'yaw': 90, 'chin': 149},
+        'back':  {'x': (583, 770), 'gaps': (583, 772), 'yaw': 180, 'chin': None}}},
+    'sheet2': {'file': 'swordsman-sheet-2.png', 'rows': (69, 590), 'exclude': [(0, 0, 510, 110), (0, 470, 508, 600)],
+               'views': {
+        'front': {'x': (482, 700), 'gaps': (480, 702), 'yaw': 0, 'chin': 148},
+        'side':  {'x': (702, 845), 'gaps': (702, 847), 'yaw': 90, 'chin': 152},
+        'back':  {'x': (847, 1062), 'gaps': (847, 1064), 'yaw': 180, 'chin': None}}},
 }
 BANDS = {'shoulder': (1.85, 1.95), 'chest': (1.6, 1.7), 'waist': (1.3, 1.4), 'hip': (1.1, 1.2), 'hem': (0.9, 1.0),
          'thigh': (0.8, 0.9), 'knee': (0.55, 0.62), 'calf': (0.3, 0.4), 'ankle': (0.1, 0.18)}
 
 
-def sheet_masks():
+def sheet_masks(cfg):
     """per view: figure mask (column runs per row) by colour distance from the row's background, sole row, top row"""
     from PIL import Image
-    im = Image.open(SHEET).convert('RGB')
+    im = Image.open(os.path.join(CONCEPT, cfg['file'])).convert('RGB')
     px = im.load()
+    y_lo, y_hi = cfg['rows']
     out = {}
-    for name, v in VIEWS.items():
+
+    def excluded(x, y):
+        return any(a <= x < c and b <= y < d for a, b, c, d in cfg['exclude'])
+    for name, v in cfg['views'].items():
         (x0, x1), (g0, g1) = v['x'], v['gaps']
         rows = {}
-        for y in range(80, 480):
+        for y in range(y_lo, y_hi):
             a, b = px[g0, y], px[g1, y]
             on = []
             for x in range(x0, x1):
+                if excluded(x, y):
+                    continue
                 t = (x - g0) / max(1, g1 - g0)
                 bg = [a[i] * (1 - t) + b[i] * t for i in range(3)]
                 d = math.sqrt(sum((px[x, y][i] - bg[i]) ** 2 for i in range(3)))
@@ -71,20 +95,19 @@ def sheet_masks():
         ys = sorted(rows)
         # sole: the last row with >= 8 dark boot-sole pixels (the lit floor under the feet is not part of the figure);
         # top: the first row with >= 4 brown hair pixels (R - B > 12)
-        dark = [y for y in ys if sum(1 for x in range(x0, x1) if sum(px[x, y]) / 3 < 45) >= 8]
-        sole = dark[-1] if dark and dark[-1] > 440 else None
-        top = next(y for y in ys if sum(1 for x in range(x0, x1) if px[x, y][0] - px[x, y][2] > 12) >= 4)
+        dark = [y for y in ys if sum(1 for x in range(x0, x1) if not excluded(x, y) and sum(px[x, y]) / 3 < 45) >= 8]
+        sole = dark[-1] if dark and dark[-1] > y_lo + 0.8 * (y_hi - y_lo) else None
+        top = next(y for y in ys if sum(1 for x in range(x0, x1) if not excluded(x, y) and px[x, y][0] - px[x, y][2] > 12) >= 4)
         out[name] = {'rows': rows, 'sole': sole, 'top': top}
-    chins = [v['chin'] for v in VIEWS.values() if v['chin']]
+    chins = [v['chin'] for v in cfg['views'].values() if v['chin']]
     known = [out[n]['sole'] for n in out if out[n]['sole']]
-    for n in out:                          # the back view's soles are lit (not dark): the mean of the others
+    for n in out:                          # a view whose soles are lit (not dark) takes the mean of the others
+        out[n]['sole_detected'] = out[n]['sole'] is not None
         out[n]['sole'] = out[n]['sole'] or round(sum(known) / len(known))
-    soles = [out[n]['sole'] for n in out]
-    for name, v in VIEWS.items():
+    for name, v in cfg['views'].items():
         chin = v['chin'] or sum(chins) / len(chins)
         out[name]['chin'] = chin
         out[name]['px_per_m'] = (out[name]['sole'] - chin) / CHIN_Z
-    out['_soles'] = soles
     return out, im
 
 
@@ -181,13 +204,13 @@ def render_view(sc, cam, yaw, px_per_m, path, height=3.0, width=1.6):
     bpy.ops.render.render(write_still=True)
 
 
-def image_plane(name, img_path, crop_px, px_per_m, sole_px, yaw, offset):
+def image_plane(name, sheet_file, crop_px, px_per_m, sole_px, yaw, offset):
     """the sheet crop as a textured plane standing on the ground, facing the camera of that view, pushed back by
     offset (m) along the view so it sits behind the model"""
     from PIL import Image
     x0, y0, x1, y1 = crop_px
     tmp = os.path.join(WORK, f'ref_{name}.png')
-    Image.open(SHEET).convert('RGB').crop(crop_px).save(tmp)
+    Image.open(os.path.join(CONCEPT, sheet_file)).convert('RGB').crop(crop_px).save(tmp)
     img = bpy.data.images.load(tmp)
     w, h = (x1 - x0) / px_per_m, (y1 - y0) / px_per_m
     z_bottom = (sole_px - y1) / px_per_m
@@ -213,12 +236,12 @@ def image_plane(name, img_path, crop_px, px_per_m, sole_px, yaw, offset):
     return ob
 
 
-def compose(sheet_im, m, view, render_png, out_jpg, label):
+def compose(sheet_name, sheet_im, cfg, m, view, render_png, out_jpg, label):
     from PIL import Image, ImageDraw
     s = 2.0                                              # sheet upscale for the comparison
     ppm = m['px_per_m'] * s
-    x0, x1 = VIEWS[view]['gaps']
-    top_px = max(80, m["top"] - 12)
+    x0, x1 = cfg['views'][view]['gaps']
+    top_px = max(cfg['rows'][0], m['top'] - 12)
     crop = sheet_im.crop((x0, int(top_px), x1, m['sole'] + 6))
     crop = crop.resize((int(crop.width * s), int(crop.height * s)))
     rend = Image.open(render_png).convert('RGBA')
@@ -230,13 +253,19 @@ def compose(sheet_im, m, view, render_png, out_jpg, label):
     rx = crop.width + 140
     can.paste(rend, (rx, int(ground - rend.height)), rend)
     d = ImageDraw.Draw(can)
-    for name, z in JOINTS.items():
+    for name, z in dict(JOINTS, ground=0.0).items():
         y = ground - z * ppm
-        d.line((0, y, W, y), fill=(230, 80, 60) if name in ('chin', 'head top') else (90, 160, 230), width=1)
+        col = (230, 80, 60) if name in ('chin', 'head top') else (240, 200, 60) if name == 'ground' else (90, 160, 230)
+        d.line((0, y, W, y), fill=col, width=1)
         d.text((crop.width + 8, y - 12), f'{name} {z:.2f}', fill=(220, 220, 220))
-    d.text((6, H + 8), f'sheet-3 {view} (sole/chin aligned)', fill=(240, 240, 240))
+    sd = '' if m['sole_detected'] else ', soles = mean of the other views'
+    d.text((6, H + 8), f'{sheet_name} {view} (sole/chin aligned{sd})', fill=(240, 240, 240))
     d.text((rx, H + 8), label, fill=(240, 240, 240))
     can.save(out_jpg, quality=82)
+
+
+def ratios(a, b):
+    return {k: (round(a[k] / b[k], 2) if a.get(k) and b.get(k) else None) for k in BANDS}
 
 
 def main(argv):
@@ -246,17 +275,20 @@ def main(argv):
         os.makedirs(G.guard(p), exist_ok=True)
     G.guard(blend)
     G.reset()
-    masks, sheet_im = sheet_masks()
-    soles = masks.pop('_soles')
-    res = {'sheet': {'file': os.path.relpath(SHEET, ROOT), 'soles_px': soles,
-                     'views': {n: {'sole_px': m['sole'], 'chin_px': m['chin'], 'top_px': m['top'],
-                                   'px_per_m': round(m['px_per_m'], 2),
-                                   'top_of_hair_m': round((m['sole'] - m['top']) / m['px_per_m'], 3),
-                                   'head_units_with_hair': round((m['sole'] - m['top']) / (m['chin'] - m['top'] + 1e-9), 2)
-                                   if n != 'back' else None}
-                               for n, m in masks.items()}}}
-    res['sheet_widths_front'] = sheet_widths(masks['front'])
-    res['sheet_depths_side'] = sheet_widths(masks['side'])
+    res = {'sheets': {}, 'note': 'sheet widths are the whole drawn silhouette (arms, hands, pouches and the sword '
+                                 'included); v4 widths are the body mesh without the weapon'}
+    masks = {}
+    for sname, cfg in SHEETS.items():
+        ms, im = sheet_masks(cfg)
+        masks[sname] = (ms, im)
+        res['sheets'][sname] = {
+            'file': cfg['file'],
+            'views': {n: {'sole_px': m['sole'], 'sole_detected': m['sole_detected'], 'chin_px': m['chin'],
+                          'top_px': m['top'], 'px_per_m': round(m['px_per_m'], 2),
+                          'top_of_hair_m': round((m['sole'] - m['top']) / m['px_per_m'], 3),
+                          'head_units_with_hair': round((m['sole'] - m['top']) / (m['chin'] - m['top']), 2)
+                          if n != 'back' else None} for n, m in ms.items()},
+            'widths_front': sheet_widths(ms['front']), 'depths_side': sheet_widths(ms['side'])}
     # shipping v4
     root, meshes = G.import_glb(G.GAME_GLB, 'v4')
     lod0 = [o for o in meshes if not o.name.endswith(('_LOD1', '_LOD2'))]
@@ -267,18 +299,24 @@ def main(argv):
     body = next(o for o in lod0 if not o.name.startswith('weapon'))
     res['v4_widths_front'] = mesh_widths([body], 'x')
     res['v4_depths_side'] = mesh_widths([body], 'y')
+    for sname, r in res['sheets'].items():
+        r['ratio_over_v4_front'] = ratios(r['widths_front'], res['v4_widths_front'])
+        r['ratio_over_v4_side'] = ratios(r['depths_side'], res['v4_depths_side'])
     v4_crotch = crotch_z(body, 0.7)
     v4_neck = neck_z(body, 1.9, 2.35)
     res['v4_anchors'] = {'crotch': round(v4_crotch, 3), 'neck': round(v4_neck, 3)}
     sc, cam = setup_render((400, 800))
     tmp = os.path.join(WORK, 'tmp_render.png')
-    for view, v in VIEWS.items():
-        m = masks[view]
-        render_view(sc, cam, v['yaw'], m['px_per_m'] * 2.0, tmp, height=G.GAME_HEIGHT * 1.12,
-                    width=(v['gaps'][1] - v['gaps'][0]) / m['px_per_m'])
-        compose(sheet_im, m, view, tmp, os.path.join(img_dir, f'stage1-g1-sheet-vs-v4-{view}.jpg'), 'v4 (shipping, game rig)')
-        image_plane(f'REF_sheet3_{view}', SHEET, (v['gaps'][0], 70, v['gaps'][1], m['sole'] + 4), m['px_per_m'],
-                    m['sole'], v['yaw'], 0.9)
+    for sname, cfg in SHEETS.items():
+        ms, im = masks[sname]
+        for view, v in cfg['views'].items():
+            m = ms[view]
+            render_view(sc, cam, v['yaw'], m['px_per_m'] * 2.0, tmp, height=G.GAME_HEIGHT * 1.12,
+                        width=(v['gaps'][1] - v['gaps'][0]) / m['px_per_m'])
+            compose(sname, im, cfg, m, view, tmp, os.path.join(img_dir, f'stage1-g1-{sname}-vs-v4-{view}.jpg'),
+                    'v4 (shipping, game rig)')
+            image_plane(f'REF_{sname}_{view}', cfg['file'], (v['gaps'][0], cfg['rows'][0], v['gaps'][1], m['sole'] + 4),
+                        m['px_per_m'], m['sole'], v['yaw'], 0.9)
     root.hide_render = True
     for o in meshes:
         o.hide_render = True
@@ -304,44 +342,38 @@ def main(argv):
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z > w_neck + 0.02], context='VERTS')
     bm.to_mesh(wm.data)
     bm.free()
-    remap_heights(wm, [0.0, w_crotch, w_neck + 0.02], [0.0, v4_crotch, v4_neck + 0.02])
-    # x/y take the height scale of the upper body (crotch -> neck), so the torso keeps its own aspect
-    k = (v4_neck - v4_crotch) / (w_neck - w_crotch)
+    # x/y take the height scale of each segment (legs: ground -> crotch, body: crotch -> neck), blended over
+    # +-0.1 m around the crotch, so each part keeps its own aspect (the volume of the pants and of the coat)
+    k_leg = v4_crotch / w_crotch
+    k_body = (v4_neck - v4_crotch) / (w_neck - w_crotch)
     for vtx in wm.data.vertices:
+        t = min(1.0, max(0.0, (vtx.co.z - (w_crotch - 0.1)) / 0.2))
+        k = k_leg * (1 - t) + k_body * t
         vtx.co.x *= k
         vtx.co.y *= k
     wm.data.update()
-    res['wm4_xy_scale'] = round(k, 3)
+    remap_heights(wm, [0.0, w_crotch, w_neck + 0.02], [0.0, v4_crotch, v4_neck + 0.02])
+    res['wm4_xy_scale'] = {'legs': round(k_leg, 3), 'body': round(k_body, 3)}
     res['wm4_widths_front'] = mesh_widths([wm], 'x')
     res['wm4_depths_side'] = mesh_widths([wm], 'y')
     wm.name = 'REF_wm4_remapped'
     mat = G.clay('wm4_clay', (0.55, 0.62, 0.7, 1))
     wm.data.materials.clear()
     wm.data.materials.append(mat)
-    m = masks['front']
-    render_view(sc, cam, 0, m['px_per_m'] * 2.0, tmp, height=G.GAME_HEIGHT * 1.12, width=1.6)
-    compose(sheet_im, m, 'front', tmp, os.path.join(img_dir, 'stage1-g1-wm4-remap-front.jpg'),
-            'white_mesh_4 remapped (display only)')
-    m = masks['side']
-    render_view(sc, cam, 90, m['px_per_m'] * 2.0, tmp, height=G.GAME_HEIGHT * 1.12, width=1.6)
-    compose(sheet_im, m, 'side', tmp, os.path.join(img_dir, 'stage1-g1-wm4-remap-side.jpg'),
-            'white_mesh_4 remapped (display only)')
+    ms, im = masks['sheet3']
+    for view, yaw in (('front', 0), ('side', 90)):
+        m = ms[view]
+        render_view(sc, cam, yaw, m['px_per_m'] * 2.0, tmp, height=G.GAME_HEIGHT * 1.12, width=1.6)
+        compose('sheet3', im, SHEETS['sheet3'], m, view, tmp, os.path.join(img_dir, f'stage1-g1-wm4-remap-{view}.jpg'),
+                'white_mesh_4 remapped (display only)')
     wm.hide_render = True
     root.hide_render = False
     os.remove(tmp)
-    # ratios against the sheet (sheet / v4): > 1 means the sheet is wider there
-    res['ratio_sheet_over_v4_front'] = {b: (round(res['sheet_widths_front'][b] / res['v4_widths_front'][b], 2)
-                                            if res['sheet_widths_front'][b] and res['v4_widths_front'][b] else None)
-                                        for b in BANDS}
-    res['ratio_sheet_over_v4_side'] = {b: (round(res['sheet_depths_side'][b] / res['v4_depths_side'][b], 2)
-                                           if res['sheet_depths_side'][b] and res['v4_depths_side'][b] else None)
-                                       for b in BANDS}
     with open(os.path.join(img_dir, 'stage1-g2-reference.json'), 'w') as f:
         json.dump(res, f, indent=1, ensure_ascii=False)
     bpy.ops.wm.save_as_mainfile(filepath=blend)
-    print('[reference]', json.dumps({k: res[k] for k in ('v4_anchors', 'wm4_anchors_before', 'wm4_xy_scale',
-                                                          'ratio_sheet_over_v4_front', 'ratio_sheet_over_v4_side')}),
-          flush=True)
+    print('[reference]', json.dumps({'v4_anchors': res['v4_anchors'], 'wm4': res['wm4_xy_scale'],
+                                     'views': {s: r['views'] for s, r in res['sheets'].items()}}), flush=True)
 
 
 if __name__ == '__main__':

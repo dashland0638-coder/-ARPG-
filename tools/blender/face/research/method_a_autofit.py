@@ -224,6 +224,8 @@ def main():
     C.render_open_scene(C.out('A', 'nohair'), hair=False)
     fw.open_blend(path)
     C.render_open_scene(C.out('A', 'hair'), hair=True)
+    fw.open_blend(path)
+    C.render_wire(C.out('A', 'wire'), ('Head',))
 
 
 if __name__ == '__main__':

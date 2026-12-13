@@ -65,41 +65,79 @@ def drape(rings, y_top, gravity=0.06, back=0.4):
     return out
 
 
+def _orient_outward(ob):
+    """turn the faces of an open lofted tube so their normals point away from its vertical axis (Blender z is up).
+    The loft's winding depends on the ring order (top -> bottom or bottom -> top); this makes it independent of it."""
+    me = ob.data
+    xs = [v.co.x for v in me.vertices]
+    ys = [v.co.y for v in me.vertices]
+    ax, ay = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+    score = 0.0
+    for f in me.polygons:
+        c = f.center
+        score += (c.x - ax) * f.normal.x + (c.y - ay) * f.normal.y
+    if score < 0:
+        for f in me.polygons:
+            f.flip()
+        me.update()
+
+
 def garment(name, rings, thickness=0.012, col=None, closed=True, cap0=False, cap1=False, levels=0):
     """loft the rings into a cloth shell with a visible edge thickness (solidify with a rim, pushed inward so the
-    outer surface stays where it was designed). levels > 0 adds a subdivision level before the thickness."""
+    outer surface stays where it was designed). The faces are turned outward first, so the rings may be given in
+    either order. levels > 0 adds a subdivision level before the thickness."""
     ob = M.loft(name, rings, closed, cap0, cap1, None, None, col)
+    _orient_outward(ob)
     if levels:
         M.subsurf(ob, levels)
     M.solidify(ob, thickness, offset=-1.0, rim=True)
     return ob
 
 
-def layer_penetrations(inner, outer, margin=0.0, sample=1):
+def layer_penetrations(inner, outer, margin=0.0, sample=1, bins=36):
     """G3: count vertices of `inner` that lie outside `outer` (beyond margin m): an inner layer poking through the
     layer worn over it. Uses the closest point on the outer mesh; its normal is turned to point away from the outer
     layer's vertical axis (garments are open tubes with either winding, so inside / outside is taken from the axis).
-    Returns (count, checked, worst_m)."""
+    Where the outer layer does not cover the inner one, it cannot be poked through: a vertex above or below the outer
+    layer's extent at its angle around the axis (`bins` sectors; an uneven hem has its own height per sector) and a
+    closest point on a hem / opening rim (normal mostly vertical) are counted as `uncovered`, not as penetrations.
+    Returns (count, checked, worst_m, uncovered)."""
     import bpy
     from mathutils.bvhtree import BVHTree
     dg = bpy.context.evaluated_depsgraph_get()
     oe = outer.evaluated_get(dg)
     bvh = BVHTree.FromObject(oe, dg)
     inv_o = oe.matrix_world.inverted()
-    xs = [v.co.x for v in oe.data.vertices]
-    ys = [v.co.y for v in oe.data.vertices]
+    om = oe.to_mesh()
+    xs = [v.co.x for v in om.vertices]
+    ys = [v.co.y for v in om.vertices]
     ax, ay = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2      # Blender: z is up, the axis is vertical
+
+    def sector(p):
+        return int((math.atan2(p.y - ay, p.x - ax) + math.pi) / TAU * bins) % bins
+    lo, hi = [math.inf] * bins, [-math.inf] * bins
+    for v in om.vertices:
+        b = sector(v.co)
+        lo[b], hi[b] = min(lo[b], v.co.z), max(hi[b], v.co.z)
+    oe.to_mesh_clear()
     ie = inner.evaluated_get(dg)
     me = ie.to_mesh()
-    count = checked = 0
+    count = checked = uncovered = 0
     worst = 0.0
     for i, v in enumerate(me.vertices):
         if i % sample:
             continue
         checked += 1
         p = inv_o @ (ie.matrix_world @ v.co)
+        b = sector(p)
+        if not (lo[b] <= p.z <= hi[b]):
+            uncovered += 1
+            continue
         loc, nrm, _idx, dist = bvh.find_nearest(p)
         if loc is None:
+            continue
+        if abs(nrm.z) > 0.7:
+            uncovered += 1
             continue
         if (loc.x - ax) * nrm.x + (loc.y - ay) * nrm.y < 0:
             nrm = -nrm
@@ -108,4 +146,4 @@ def layer_penetrations(inner, outer, margin=0.0, sample=1):
             count += 1
             worst = max(worst, d)
     ie.to_mesh_clear()
-    return count, checked, round(worst, 4)
+    return count, checked, round(worst, 4), uncovered

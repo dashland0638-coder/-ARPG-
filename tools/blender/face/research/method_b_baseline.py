@@ -23,6 +23,8 @@ def main():
     C.render_open_scene(C.out('B', 'nohair'), hair=False)
     objs = fw.open_blend(fw.ORIGINAL)
     C.render_open_scene(C.out('B', 'hair'), hair=True)
+    fw.open_blend(fw.ORIGINAL)
+    C.render_wire(C.out('B', 'wire'), ('Head',))
     print('[B] done', err['summary'])
 
 

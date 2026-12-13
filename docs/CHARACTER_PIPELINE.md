@@ -3,6 +3,11 @@
 CHARACTER-PIPELINE-001(DEC-055)で導入。キャラクターの正式な制作資産は **Blender で造形した GLB**。
 コードで形を組むレガシーの姿(`buildPlayer()`)は消さず、**リグ(骨格・モーション)の正本** と **レガシー衣装** として残る。
 
+> **剣士の衣装の再構築中(CHARACTER-REBUILD-003、段階 1〜6。計画 `.ai/reports/CHARACTER-REBUILD-002-plan.md`、DEC-056 / DEC-057)**
+> - `build_character.py` の既定の出力は作業用の場所(`META['work_dir']`、剣士は `art/characters/warrior/rebuild/`、git の対象外)。出荷の GLB(`public/models/...`)と マスターの .blend を書くのは `--ship` を付けた時だけ。作業用の出力先が `public/` の下(相対・絶対・シンボリックリンク経由のいずれも)なら止まる。
+> - この間、出荷の GLB(現行の v4、ダークオリーブの衣装)は、ビルドのコード(新しい衣装を作っている途中)と一致しない。v4 を作り直す時は、コミット `e549eb7` の `tools/blender/` で `--ship` を付けてビルドする。
+> - `--ship` を使うのは段階 7(品質ゲートの合格後)だけ。品質ゲートは `tools/character-pipeline/costume-gate.mjs`(`SF_BLENDER_PY` に bpy の入った Python)と `tools/blender/rebuild/`。
+
 ## 1. 全体の流れ
 
 ```
@@ -124,7 +129,7 @@ CHARACTER-DESIGN-REFINEMENT-001 のもの(構造の断面の頭・層のある�
 手順(1 職あたり):
 1. `node tools/character-pipeline/export-rig-spec.mjs <series>`(体格が変わっていなければ不要)
 2. `tools/blender/characters/<id>.py` を作る(`warrior_main.py` を雛形に、`META`・`PAL`・`materials()`・`build()`。部品の関数 —— 髪の房・ロフト・ベルト・ブーツ —— は共通)
-3. `python tools/blender/build_character.py <id> --render <dir>` → 正面/側面/背面で確認
+3. `python tools/blender/build_character.py <id> --render <dir>` → 正面/側面/背面で確認(出力は `META['work_dir']`。ゲートに合格してから `--ship` で `public/` へ)
 4. `src/core/character-costume.js` の `MAIN_COSTUMES.<series>` を `status:'ready'` + `url` + `weaponKey` + `budget` に(上位職は今は系列の行。上位職の衣装を足す時は `activeCostume` の job 判定を「job の行があれば job の行」に広げる)
 5. `tests/unit/character-glb-asset.test.js` を職ごとに回す形へ(MAIN_COSTUMES の ready の行を全部)
 6. E2E: `tests/character-pipeline.spec.js` の剣士の検査を職ごとに(骨 = ピボット・モーション・切り替え)

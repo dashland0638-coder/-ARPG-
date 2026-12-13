@@ -119,3 +119,59 @@ def save_json(path, data):
 
 def strip_profile(m):
     return {k: v for k, v in m.items() if not k.startswith('_') and k not in ('parts',)}
+
+
+def clay_material():
+    import bpy
+    clay = bpy.data.materials.get('FACE_CHECK_clay') or bpy.data.materials.new('FACE_CHECK_clay')
+    clay.use_nodes = True
+    bsdf = clay.node_tree.nodes['Principled BSDF']
+    bsdf.inputs['Base Color'].default_value = (0.62, 0.6, 0.58, 1)
+    bsdf.inputs['Roughness'].default_value = 0.55
+    return clay
+
+
+def wire_material():
+    """dark material for the true polygon edges (a Wireframe-modifier copy; Cycles' Wireframe node would show
+    the render triangulation instead of the quads)"""
+    import bpy
+    m = bpy.data.materials.get('RESEARCH_wire') or bpy.data.materials.new('RESEARCH_wire')
+    m.use_nodes = True
+    bsdf = m.node_tree.nodes['Principled BSDF']
+    bsdf.inputs['Base Color'].default_value = (0.02, 0.04, 0.12, 1)
+    bsdf.inputs['Roughness'].default_value = 0.9
+    return m
+
+
+def render_wire(out_dir, names, views=VIEWS3, res=RES):
+    """render only the named meshes in clay with their real edges drawn (hair hidden)"""
+    import bpy
+    os.makedirs(fw.guard_write(out_dir), exist_ok=True)
+    sc = fw.setup_render(8, res, 'clay', False)
+    clay, wm = clay_material(), wire_material()
+    for ob in list(bpy.data.objects):
+        if ob.type == 'MESH':
+            ob.hide_render = ob.name not in names
+            if ob.name in names:
+                ob.data.materials.clear()
+                ob.data.materials.append(clay)
+                w = ob.copy()
+                w.data = ob.data.copy()
+                w.name = ob.name + '_wire'
+                for c in ob.users_collection:
+                    c.objects.link(w)
+                w.data.materials.clear()
+                w.data.materials.append(wm)
+                mod = w.modifiers.new('wire', 'WIREFRAME')
+                mod.thickness = 0.0012
+                mod.use_relative_offset = False
+                mod.offset = 1.0
+                w.hide_render = False
+    files = {}
+    for name in views:
+        sc.camera = bpy.data.objects['CAM_' + name]
+        f = os.path.join(out_dir, name + '.png')
+        sc.render.filepath = fw.guard_write(f)
+        bpy.ops.render.render(write_still=True)
+        files[name] = f
+    return files

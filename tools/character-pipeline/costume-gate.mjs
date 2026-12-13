@@ -7,7 +7,7 @@
      G4 メッシュ品質 surface_audit.py(LOD0・LOD1)
      G5 内側への透け surface_audit.py の高さ別の表面積(LOD1 ≥ LOD0 の 80%)+ trial-surface-diag.mjs と
                     trial-diag-sheet.py(体の内側に透ける輪郭線の割合)
-     G6 モーション   pose_check.py(姿勢の画像)+ trial-costume-shots.mjs(ゲーム内の 4 方向と 待機・歩行・走行・攻撃・回避)
+     G6 モーション   pose_check.py(姿勢の画像)+ trial-costume-shots.mjs(ゲーム内の 4 方向と 待機・歩行・走行・攻撃・回避・被弾)
      G7 性能        GLB の実測(三角形・Material・テクスチャ・容量を character-costume.js の予算と比べる)+
                     trial-costume-shots.mjs の計測(844×390・DPR 2・CPU 4 倍遅く。主人公の三角形・描画回数・描画時間)
      G0 回帰        --unit の時だけ npm run test:unit
@@ -17,7 +17,9 @@
    使い方:
      node tools/character-pipeline/costume-gate.mjs --glb art/characters/warrior/rebuild/warrior_main.glb \
           --label rebuild --out DIR [--baseline DIR/baseline.json] [--no-game] [--unit]
-     --glb を省くと出荷中の GLB(基準を取る時)。開発サーバーが動いていなければ vite を起動して、終わったら止める。
+     --glb を省くと出荷中の GLB(基準を取る時)。開発サーバーが動いていなければ vite を起動して、終わったら止める
+     (中断・例外の時も止める)。SF_BLENDER_PY に bpy の入った Python を指定する。
+   終了コード: 閾値の外れ・道具の失敗が 1 つでもあれば 1。
    書くもの: DIR/<label>-gate.json(各ゲートの値・閾値・合否)、DIR/<label>-gate.md(表)、各道具の出力(DIR/<label>/...) */
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -32,7 +34,8 @@ const GLB = arg('--glb', null);
 const LABEL = arg('--label', GLB ? 'candidate' : 'v4');
 const OUT = path.resolve(arg('--out', path.join(ROOT, '.ai/reports/img/CHARACTER-REBUILD-003/gate')));
 const BASELINE = arg('--baseline', null);
-const PY = process.env.SF_BLENDER_PY || '/tmp/claude-0/s/346954730857/scratchpad/blender-venv/bin/python';
+const PY = process.env.SF_BLENDER_PY;      // the Python that has bpy (the Blender module), e.g. a venv with `pip install bpy`
+if (!PY) { console.error('set SF_BLENDER_PY to a Python with bpy (docs/CHARACTER_PIPELINE.md)'); process.exit(2); }
 const PORT = 5173;
 const DIR = path.join(OUT, LABEL);
 fs.mkdirSync(DIR, { recursive: true });
@@ -77,6 +80,7 @@ function readGlb(p) {
     tris[n.name] = json.meshes[n.mesh].primitives.reduce((s, q) => s + json.accessors[q.indices].count / 3, 0);
   }
   const images = (json.images || []).map(im => {
+    if (im.bufferView === undefined) throw new Error(`image ${im.uri || '?'} is not embedded (the game GLB embeds its atlas)`);
     const v = json.bufferViews[im.bufferView];
     const bin = buf.slice(20 + len + 8 + (v.byteOffset || 0), 20 + len + 8 + (v.byteOffset || 0) + v.byteLength);
     // PNG IHDR: width/height at 16/20; JPEG: read the SOF0/SOF2 marker
@@ -90,7 +94,13 @@ function readGlb(p) {
   });
   return { bytes: buf.length, tris, materials: (json.materials || []).length, meshes: Object.keys(tris).length, images };
 }
-const glb = readGlb(glbPath);
+let glb;
+try {
+  glb = readGlb(glbPath);
+} catch (e) {
+  console.error(`cannot read ${glbPath}: ${e.message}`);
+  process.exit(1);
+}
 results.glb_stats = glb;
 const body = glb.tris.warrior_main_body, l1 = glb.tris.warrior_main_body_LOD1, l2 = glb.tris.warrior_main_body_LOD2;
 const wpn = glb.tris[entry.weaponNode];
@@ -132,7 +142,8 @@ try {
   for (const [z, area0] of Object.entries(a0.area_by_z_m2)) {
     const area1 = a1.area_by_z_m2[z] || 0;
     const share = +(area1 / area0).toFixed(2);
-    check('G5', `LOD1 / LOD0 surface area, band ${z} m`, share, area0 < 0.05 || share >= T.lod1AreaShare, T.lod1AreaShare);
+    // a band with almost no surface (< 0.05 m2, e.g. above the hair) has no shape to lose: it passes
+    check('G5', `LOD1 / LOD0 surface area, band ${z} m`, share, area0 < 0.05 || share >= T.lod1AreaShare, `${T.lod1AreaShare} (bands < 0.05 m2 skipped)`);
   }
 } catch (e) { results.failures.push(`G4/G5 surface_audit: ${e.message}`); }
 
@@ -145,9 +156,14 @@ try {
 async function serverUp() { try { const r = await fetch(`http://localhost:${PORT}/`); return r.ok; } catch { return false; } }
 if (!has('--no-game')) {
   let vite = null;
+  const stopVite = () => { if (vite) { try { process.kill(-vite.pid); } catch { /* already gone */ } vite = null; } };
+  process.on('SIGINT', () => { stopVite(); process.exit(130); });
+  process.on('SIGTERM', () => { stopVite(); process.exit(143); });
+  process.on('uncaughtException', e => { stopVite(); console.error(e); process.exit(1); });
   if (!(await serverUp())) {
     vite = spawn('npx', ['vite', '--port', String(PORT), '--strictPort'], { cwd: ROOT, stdio: 'ignore', detached: true });
     for (let i = 0; i < 60 && !(await serverUp()); i++) await new Promise(r => setTimeout(r, 1000));
+    if (!(await serverUp())) results.failures.push(`game: the dev server did not start on port ${PORT}`);
   }
   const glbArgs = GLB ? ['--glb', glbPath] : [];
   try {
@@ -176,7 +192,7 @@ if (!has('--no-game')) {
     }
     check('G7', 'frame time ms (CPU 4x slower, 30-frame mean; recorded)', s.perf.frame.ms, true, 'recorded');
   } catch (e) { results.failures.push(`G6/G7 in-game shots: ${e.message}`); }
-  if (vite) { try { process.kill(-vite.pid); } catch { /* already gone */ } }
+  stopVite();
 }
 
 if (has('--unit')) {
@@ -201,7 +217,7 @@ if ims:
         c.paste(i, (x, 0)); x += i.width
     c.save(out, quality=80)
 `;
-const order = ['front', 'q45', 'side', 'back', 'idle', 'walk', 'run', 'attack', 'dodge'];
+const order = ['front', 'q45', 'side', 'back', 'idle', 'walk', 'run', 'attack', 'dodge', 'hit'];
 try {
   run('python3', ['-c', SHEET_PY, path.join(OUT, `${LABEL}-shots.jpg`), ...order.map(o => path.join(DIR, 'shots', `${LABEL}-${o}-close.png`))]);
   run('python3', ['-c', SHEET_PY, path.join(OUT, `${LABEL}-pose.jpg`), ...['pose-front.png', 'pose-side.png'].map(f => path.join(DIR, 'pose', f))]);
@@ -215,3 +231,4 @@ const md = [`# costume gate: ${LABEL}`, '', `GLB: \`${results.glb}\` (${results.
   '', results.failures.length ? `Failures:\n${results.failures.map(f => `- ${f}`).join('\n')}` : 'No threshold failures (images still need review: G1, G3, G6 poses).', ''];
 fs.writeFileSync(path.join(OUT, `${LABEL}-gate.md`), md.join('\n'));
 console.log(JSON.stringify({ label: LABEL, pass: results.pass, failures: results.failures }));
+process.exitCode = results.pass ? 0 : 1;
