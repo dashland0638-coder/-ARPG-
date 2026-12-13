@@ -33,11 +33,12 @@ TOTAL = 2.64                      # the work model's hair top (frame B)
 # The current game body, copied from makeBodyStandardRow('warrior') + bodyMetrics (src/core/body-proportion.js) and
 # rigRestPositions (src/core/character-rig.js) = tools/blender/specs/rig_warrior.json. Not checked by a test: re-copy
 # if BUILD.warrior changes. hair_top is the work-model GLB's hair top (the BUILD row's own hair sphere top is 2.5595).
-# Widths (leg_centres_*: the distance between the legs' centres = 2 stanceW in the rest pose); shoulder_outer = 2 (chest + shoulderOut + upper); hip = 2 hipR; thigh / calf = 2 x radius; waist = 2 chest.
+# Widths: hip = the pelvis mesh, 2 hipR x 1.10 (PELVIS_SECTION_RATIOS.hip.widthMul); the game has no waist width
+# to compare like for like (chest is the chest). (leg_centres_*: the distance between the legs' centres = 2 stanceW in the rest pose); shoulder_outer = 2 (chest + shoulderOut + upper); thigh / calf = 2 x radius; waist = 2 chest.
 GAME = {'hair_top': 2.64, 'stature_skull_top': 2.54, 'headR': 0.254, 'chin': 2.032, 'shoulder_joint': 1.9255,
         'elbow': 1.5078, 'wrist': 1.1222, 'hand_bone': 1.1022, 'hip_joint': 1.1572, 'crotch': 1.0923,
         'knee': 0.5823, 'ankle_pivot': 0.08, 'belt_waist_pivot': 1.3272,
-        'w_shoulder_outer': 0.7428, 'w_waist': 0.48, 'w_hip': 0.416, 'w_thigh_one': 0.2052, 'w_calf_one': 0.159,
+        'w_shoulder_outer': 0.7428, 'w_hip': 0.4576, 'w_thigh_one': 0.2052, 'w_calf_one': 0.159,
         'w_leg_centres_at_crotch': 0.22, 'w_leg_centres_at_ankle': 0.22}   # 2 x stanceW (straight legs)
 JOINT_ABOVE_CROTCH = 0.065 * TOTAL / 2.54   # the game's construction (BODY_PROTO_SPECS jointAboveCrotch, per 2.54)
 

@@ -73,8 +73,7 @@
   "ankle_pivot": 0.08,
   "belt_waist_pivot": 1.3272,
   "w_shoulder_outer": 0.7428,
-  "w_waist": 0.48,
-  "w_hip": 0.416,
+  "w_hip": 0.4576,
   "w_thigh_one": 0.2052,
   "w_calf_one": 0.159,
   "w_leg_centres_at_crotch": 0.22,
@@ -252,14 +251,14 @@
    {
     "part": "waist",
     "sheet_m": 0.434,
-    "game_m": 0.48,
-    "ratio": 0.9
+    "game_m": null,
+    "ratio": null
    },
    {
     "part": "hip",
     "sheet_m": 0.53,
-    "game_m": 0.416,
-    "ratio": 1.27
+    "game_m": 0.4576,
+    "ratio": 1.16
    },
    {
     "part": "thigh_one",
@@ -471,14 +470,14 @@
    {
     "part": "waist",
     "sheet_m": 0.414,
-    "game_m": 0.48,
-    "ratio": 0.86
+    "game_m": null,
+    "ratio": null
    },
    {
     "part": "hip",
     "sheet_m": 0.506,
-    "game_m": 0.416,
-    "ratio": 1.22
+    "game_m": 0.4576,
+    "ratio": 1.11
    },
    {
     "part": "thigh_one",
