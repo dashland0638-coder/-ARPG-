@@ -99,5 +99,41 @@
  "corrections": [
   "Reviewer round 1 (CHARACTER-REBUILD-004 steps 1-3): re-read at 4x with a 5 px grid: front fingertip 300->306, back hood_point 200->189, back midcoat_back_hem 350->364 (350 is the stud row), back mantle_side_tail 365->379, side midcoat_back_hem 355->360, side mantle_back_hem 368->374",
   "Reviewer round 2: side fingertip 300->305 (the fist's lower edge 304-305)"
- ]
+ ],
+ "mannequin_v2": {
+  "note": "CHARACTER-REBUILD-004-C re-read (DEC-058): the grey body-type figures at 7x zoom with a 5 px grid. shoulder_tick / crotch / knee / ankle_tick on the side and back figures are the sheet's own tick marks on their rulers (the front figure's red lines mark shoulder_tick and crotch). shoulder_joint, elbow, wrist, fingertip are read off the front / back figures (the joint narrowing). ankle_tick is the shoe top, not the ankle joint. +-1 px = +-0.9 % of the height. Rows are full-resolution sheet pixels, y down.",
+  "views": {
+   "front": {
+    "top": 874.3,
+    "chin": 893.4,
+    "shoulder_tick": 897.7,
+    "shoulder_joint": 902.0,
+    "elbow": 920.3,
+    "wrist": 931.0,
+    "fingertip": 940.3,
+    "crotch": 934.5,
+    "knee": 952.4,
+    "ankle_tick": 974.6,
+    "sole": 984.6
+   },
+   "side": {
+    "top": 874.6,
+    "chin": 893.1,
+    "shoulder_tick": 897.4,
+    "crotch": 934.6,
+    "knee": 952.4,
+    "ankle_tick": 973.1,
+    "sole": 985.3
+   },
+   "back": {
+    "top": 874.9,
+    "elbow": 920.0,
+    "wrist": 931.0,
+    "crotch": 934.6,
+    "knee": 952.4,
+    "ankle_tick": 972.4,
+    "sole": 985.3
+   }
+  }
+ }
 }

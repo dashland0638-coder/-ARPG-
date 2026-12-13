@@ -1,10 +1,12 @@
 # CHARACTER-REBUILD-004 / DESIGN-FAITHFUL-3D-001
 
-Status: WAITING_APPROVAL for E-1 (head ratio / head size), E-2 (leg ratio), E-3 (face start). Steps 1-3 done;
-004-A (external GLB analysis) and 004-B (design source of truth) done. The stance is an Agent Decision (below).
+Status: WAITING_APPROVAL for E-10 (head size: drawn vs printed 5.0). E-1 / E-2 / E-3 answered by DEC-058 (the sheet
+is the only source; head and legs as drawn, skeleton may change; face stays on hold). Steps 1-3, 004-A, 004-B done;
+004-C (body re-measure, skeleton / motion plan) done: `.ai/reports/CHARACTER-REBUILD-004-C-body-skeleton-plan.md`.
 
 Goal: the swordsman of `swordsman-sheet-3.png` ("全身三面図(基準モデル)") as a 3D model of the same body, face,
-hair and costume, on the existing skeleton, motions, weapon, LOD and Three.js loading. The shipping GLB changes only
+hair and costume. DEC-058: the skeleton's rest positions follow the sheet; the bone set, the pivot-driven motions,
+weapon, LOD and Three.js loading stay as technical constraints. The shipping GLB changes only
 after every gate G1-G8 passes.
 
 ## Done
@@ -27,44 +29,23 @@ after every gate G1-G8 passes.
 - Side-view overlay anchored on the boot shaft (20-30 cm), not the boots' midpoint (Reviewer round 1).
 
 ## Escalation
+E-1 / E-2 / E-3 (head ratio, leg ratio, face start): answered by DEC-058 (`.ai/decisions/DEC-058-sheet-is-body-source.md`),
+replacing the earlier "E-1: A, E-2: A". The texts stay in `.ai/reports/CHARACTER-REBUILD-004-step1-3.md`.
 
-### Escalation E-1: 頭身と頭の大きさの正本(印刷の 5.0・DEC-040 か、描かれた 5.6 か)
-- Trigger: E-2(§17.3: 既存の Human Decision と、新しい指示・資料が食い違う)
-- Facts:
-  - 設定画 3 の表は「頭身 5.0」。設定画 2 は「スケール: 既存プロジェクトの5頭身基準」「全高 約150cm ※ゲーム内スケールに合わせて調整」。
-  - 描かれた全身図は、髪の頂 → 足の裏 ÷ 髪の頂 → 顎 で 5.60(側面 5.77)、素体図 5.84。ゲームは同じ測り方で 4.37(DEC-040 の 5.0 は `makeBodyStandardRow` の定義)。
-  - 設定画の頭はゲームの頭の 73 %(A)/ 78 %(B)の高さ。
-  - DEC-040「採用頭身: 5.0」、DEC-056「維持するもの: 5 頭身」。指示 §2 は「頭を小さくする」「5 頭身のスタイライズを変更する」を禁止し、同時に「設定画の頭身・位置関係を変えない」「重ね合わせで一致」を求める。
-- Why Agent cannot decide: 描かれた絵に合わせると頭が小さくなり、DEC-040 と §2 の禁止に当たる。印刷の 5.0 とゲームの頭に合わせると、頭の輪郭が設定画に重ならない。どちらの資料も決定を上書きできない。
+### Escalation E-10: 頭の大きさを、描かれた絵に合わせるか、印刷の「5.0」に合わせるか
+- Trigger: E-2(§17.3: 正本の中で 2 つの指定が食い違い、DEC-058 の 2 つの条件がそれぞれ別の答えを指す)
+- Facts: 描かれた衣装の図は 5.60 頭身(髪の頂 → 足の裏 ÷ 髪の頂 → 顎)、印刷は「頭身: 5.0」。ゲームの数え方では drawn 6.51 / label 5.79 / 今 5.00。頭の大きさは drawn で今の 77.5 %、label で 86.8 %(`img/CHARACTER-REBUILD-004/sheet-body.md`)
+- Why Agent cannot decide: drawn は「絵の頭の大きさを採る」に合うが印刷の 5.0 より頭が小さい。label は印刷に合うが絵の頭と合わない。どちらも設定画の中の指定
 - Options:
-  - A(推奨): 頭身の正本は印刷の 5.0 と DEC-040。頭はゲームの大きさのまま。体・衣装は骨格に対する位置で設定画に合わせ、重ね合わせの判定は顎より下で行う。 — 影響: 頭は設定画の絵より大きく見える(+0.16 m)。骨格・モーション・8 職の比率は変わらない。戻しやすい
-  - B: 描かれた絵に合わせ、骨格はそのまま頭だけ 73 % に縮める(全高 2.48)。 — 影響: DEC-040 を剣士について置き換える新しい決定が要る。8 職の頭の大きさが揃わなくなる。顔の作業の基準の大きさも変わる
-- Recommendation: A。理由: 設定画自身が 5.0 と「既存の5頭身基準」を印刷していて、既存の決定と指示の禁止の両方に合う。描かれた 5.6 は絵の誇張として扱える。
-- Minimal answer: 「E-1: A」/「E-1: B」
+  - A(推奨): 描かれた絵のとおり(頭 77.5 %、5.6 頭身)。印刷の「5.0」は「5 頭身級」の分類と読む。 — 影響: 頭まで絵に一致。頭は 22.5 % 小さくなる
+  - B: 印刷の 5.0(頭 = 全高の 1/5、86.8 %)。顎から下は絵の比率のまま 2.7 % 縮める。 — 影響: 頭の輪郭は絵より 12 % 大きい
+- Recommendation: A(DEC-058「同一の体型に見えること」に最も近く、絵の外へ縮めていない)
+- Minimal answer: 「E-10: A」/「E-10: B」
 
-### Escalation E-2: 脚の比率(描かれた素体図か、今の骨格か)
-- Trigger: E-2(同上)
-- Facts: 素体図は膝が全高の 31.5 %、股の下の点が 48.6 %。ゲームは膝 22 %、股下 43 %(DEC-040)。設定画に印刷された比率表(脚 2.08 頭 / 5 頭 = 41.6 %)はゲームに近い。A で合わせても膝は +0.19 m、股関節は約 +0.10 m 違う。
-- Why Agent cannot decide: 指示 §2 は「脚を長くする」「位置関係を変える」を禁止し、§8 は骨格・モーションの維持を求める。素体図に合わせると骨格の関節が動き、合わせないと素体図の位置関係と違う。設定画の中でも図と表が食い違う。
-- Options:
-  - A(推奨): 骨格のまま(DEC-040 の 43 %、印刷の表と一致)。衣装の目印(パンツの裾・ブーツの口・裾)は骨格の膝・足首に対する位置で設定画に合わせる。 — 影響: モーション・当たり判定・8 職は変わらない。脚の長さは素体図より短い
-  - B: 素体図に合わせて膝・股関節を上げる。 — 影響: 骨格の変更で、既存のモーションと 8 職の共通骨格(DEC-040)に影響。§8 と衝突
-- Recommendation: A。理由: 印刷の比率表と既存の決定が一致し、§8 を守れる。
-- Minimal answer: 「E-2: A」/「E-2: B」
-
-### Escalation E-3: 顔の造形を始めてよいか
-- Trigger: E-9(DEC-057 の 7: 顔の本格実装は Human の別途承認。Human Decision 4 = C「顔の造形は保留」も有効。今回の指示 §3 は顔の立体化を求める)
-- Facts: 顔の方式の調査(REBUILD-003 作業 B)は推奨案まで出ていて、E-9 は未回答。今回、顔は仮のモデル(Variant F)のまま分けてある。
-- Why Agent cannot decide: 保留を解くのは Human の決定。
-- Options:
-  - A(推奨): 衣装・髪を先に進め、顔は E-9 の回答(方式の選択)を待って始める。 — 影響: 顔は当面仮のまま、未完成と明記
-  - B: 今回の指示を顔の開始の承認とみなし、E-9 の推奨方式で始める。 — 影響: 顔と衣装を並行
-- Recommendation: A。理由: 方式の選択(E-9)が未回答で、頭の大きさ(E-1)も顔の基準を決める。
-- Minimal answer: 「E-3: A」/「E-3: B」
-
-## Next (after the decisions)
-- Gates G1-G8 with thresholds on the overlay numbers.
-- Body / head base on the chosen alignment, then hair, then costume layers 1-7 to the sheet's landmark heights.
+## Next (after E-10)
+- K1-K3 (one code task, CI): the sheet body row, BUILD.warrior and rig_warrior.json, the legacy body follows.
+- K4-K7: motion checks on the new skeleton, the warrior's stride, head pivots, gameplay invariant test.
+- Gates G1-G8 with thresholds on the overlay numbers; then costume stages from 2 on the new skeleton, hair (stage 4).
 
 ## Supersedes
 - CHARACTER-REBUILD-003 work item A after stage 3 Round 2 fixes (`52f7a3f`); its Round 3 review was not run.
