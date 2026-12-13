@@ -1,0 +1,160 @@
+{
+ "character": "warrior_main",
+ "pairs": [
+  {
+   "inner": "MidCoat",
+   "outer": "MantleCoat",
+   "penetrations": 0,
+   "checked": 434,
+   "worst_mm": 0.0,
+   "uncovered": 58,
+   "allowed": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "inner": "MantleCoat",
+   "outer": "CapeLower",
+   "penetrations": 0,
+   "checked": 2058,
+   "worst_mm": 0.0,
+   "uncovered": 1549,
+   "allowed": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "inner": "CapeLower",
+   "outer": "CapeUpper",
+   "penetrations": 0,
+   "checked": 686,
+   "worst_mm": 0.0,
+   "uncovered": 334,
+   "allowed": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "inner": "SleeveL",
+   "outer": "MantleSleeveL",
+   "penetrations": 0,
+   "checked": 401,
+   "worst_mm": 0.0,
+   "uncovered": 170,
+   "allowed": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "inner": "SleeveR",
+   "outer": "MantleSleeveR",
+   "penetrations": 0,
+   "checked": 401,
+   "worst_mm": 0.0,
+   "uncovered": 172,
+   "allowed": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "inner": "MantleSleeveL",
+   "outer": "CapeLower",
+   "penetrations": 0,
+   "checked": 528,
+   "worst_mm": 0.0,
+   "uncovered": 382,
+   "allowed": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "inner": "MantleSleeveR",
+   "outer": "CapeLower",
+   "penetrations": 0,
+   "checked": 528,
+   "worst_mm": 0.0,
+   "uncovered": 393,
+   "allowed": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "inner": "InnerTorso",
+   "outer": "MidCoat",
+   "penetrations": 0,
+   "checked": 98,
+   "worst_mm": 0.0,
+   "uncovered": 15,
+   "allowed": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "inner": "PantsLegL",
+   "outer": "MantleCoat",
+   "penetrations": 0,
+   "checked": 480,
+   "worst_mm": 0.0,
+   "uncovered": 351,
+   "allowed": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "inner": "PantsLegR",
+   "outer": "MantleCoat",
+   "penetrations": 0,
+   "checked": 480,
+   "worst_mm": 0.0,
+   "uncovered": 351,
+   "allowed": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "inner": "BootShaftL",
+   "outer": "PantCuffL",
+   "penetrations": 0,
+   "checked": 288,
+   "worst_mm": 0.0,
+   "uncovered": 273,
+   "allowed": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "inner": "BootShaftR",
+   "outer": "PantCuffR",
+   "penetrations": 0,
+   "checked": 288,
+   "worst_mm": 0.0,
+   "uncovered": 273,
+   "allowed": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "inner": "HoodCollar",
+   "outer": "CapeUpper",
+   "penetrations": 0,
+   "checked": 490,
+   "worst_mm": 0.0,
+   "uncovered": 354,
+   "allowed": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "inner": "MidCoat",
+   "outer": "CapeLower",
+   "penetrations": 0,
+   "checked": 434,
+   "worst_mm": 0.0,
+   "uncovered": 364,
+   "allowed": 0,
+   "pass": true,
+   "deepest": []
+  }
+ ],
+ "pass": true
+}
