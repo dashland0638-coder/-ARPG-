@@ -290,10 +290,20 @@ def overlay(sheet_name, sheet_im, cfg, m, view, render_png, out_jpg, label):
         xs = m['rows'].get(y)
         return (min(xs), max(xs)) if xs else None
 
+    side = cfg['views'][view]['yaw'] == 90
+
     def centre(row_fn):
-        ext = [row_fn(z / 100.0) for z in range(1, 7)]
+        # front / back / q30: the midpoint of the outer boot edges 1-6 cm above the sole. Side: the midpoint of the
+        # boot shaft 20-30 cm up (a vertical tube in both): the foot's length (toe) differs between drawing and model
+        # and the drawn heel runs into the floor shadow, so neither the foot's midpoint nor the heel holds the figure
+        # in place (Reviewer REBUILD-004 steps 1-3, round 1)
+        zs = range(20, 31) if side else range(1, 7)
+        ext = [row_fn(z / 100.0) for z in zs]
         ext = [e for e in ext if e]
-        return (min(e[0] for e in ext) + max(e[1] for e in ext)) / 2 if ext else None
+        if not ext:
+            return None
+        return (sum(e[0] for e in ext) + sum(e[1] for e in ext)) / (2 * len(ext)) if side else \
+            (min(e[0] for e in ext) + max(e[1] for e in ext)) / 2
     cs, cr = centre(s_row), centre(r_row)
     if cs is None or cr is None:
         return None
@@ -333,8 +343,9 @@ def overlay(sheet_name, sheet_im, cfg, m, view, render_png, out_jpg, label):
         if b:
             d.text((2, y - 6), f"{band} {b['diff_left']:+.2f}", fill=(255, 230, 120))
             d.text((can.width - pad + 4, y - 6), f"{b['diff_right']:+.2f}", fill=(255, 230, 120))
-    d.text((6, crop.height + 10), f'{sheet_name} {view}: sheet, cyan = {label} outline (sole/chin aligned, centred on '
-                                  f'the boots); numbers = model minus sheet edge (m, + = model further right)',
+    d.text((6, crop.height + 10), f'{sheet_name} {view}: sheet, cyan = {label} outline (sole/chin aligned, '
+                                  f'{"boot shafts" if side else "boots centre"} aligned); numbers = model minus sheet edge '
+                                  f'(m, + = model further right)',
            fill=(240, 240, 240))
     can.save(out_jpg, quality=86)
     return bands
@@ -373,6 +384,18 @@ def compare_candidate(glb, tag, img_dir):
             compose(sname, im, cfg, m, view, tmp, os.path.join(img_dir, f'{tag}-g1-{sname}-{view}.jpg'), tag)
             res.setdefault('overlay', {}).setdefault(sname, {})[view] = overlay(
                 sname, im, cfg, m, view, tmp, os.path.join(img_dir, f'{tag}-overlay-{sname}-{view}.jpg'), tag)
+            res.setdefault('overlay_meta', {}).setdefault(sname, {})[view] = {
+                'sheet_sole_row': m['sole'], 'sheet_chin_row': m['chin'], 'sheet_px_per_m': round(m['px_per_m'], 2),
+                'horizontal_anchor': 'boot shaft centre (20-30 cm)' if v['yaw'] == 90 else 'boots centre (1-6 cm)'}
+        # the overlay numbers with what they were measured against (one file per sheet)
+        with open(os.path.join(img_dir, f'{tag}-overlay-{sname}.json'), 'w') as f:
+            json.dump({'model': os.path.relpath(glb, ROOT), 'sheet': cfg['file'],
+                       'alignment': f'sole 0 and chin {CHIN_Z} on the sheet\'s sole and chin rows (A)',
+                       'bands_m': BANDS, 'views': res['overlay_meta'][sname],
+                       'note': 'sheet extents are the figure mask: the sword and the hands count where they stick out; '
+                               'model extents are the body mesh outline (weapon hidden). diff = model - sheet, '
+                               '+ = model further screen-right (side view: screen left = the front)',
+                       'overlay': res['overlay'][sname]}, f, indent=1, ensure_ascii=False)
     os.remove(tmp)
     with open(os.path.join(img_dir, f'{tag}-g2.json'), 'w') as f:
         json.dump(res, f, indent=1, ensure_ascii=False)
@@ -386,6 +409,10 @@ def main(argv):
     # <tag>-g1-<sheet>-<view>.jpg and <tag>-g2.json, no wm4 and no work .blend
     cand = argv[argv.index('--glb') + 1] if '--glb' in argv else None
     tag = argv[argv.index('--tag') + 1] if '--tag' in argv else 'candidate'
+    if '--sheet' in argv:                  # only this sheet (e.g. sheet3, the REBUILD-004 source of truth)
+        global SHEETS
+        name = argv[argv.index('--sheet') + 1]
+        SHEETS = {name: SHEETS[name]}
     if cand:
         return compare_candidate(os.path.abspath(cand), tag, img_dir)
     blend = argv[argv.index('--blend') + 1] if '--blend' in argv else os.path.join(WORK, 'reference.blend')

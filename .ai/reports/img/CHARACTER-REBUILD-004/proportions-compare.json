@@ -127,14 +127,14 @@
    "key": "coat_depth",
    "label": "外套の奥行き(同じ範囲、側面)",
    "kind": "w",
-   "sheet_m": 0.658,
-   "sheet_head": 1.4,
+   "sheet_m": 0.679,
+   "sheet_head": 1.44,
    "wm4_m": 0.77,
    "wm4_head": 2.03,
    "game_m": 0.576,
    "game_head": 0.95,
-   "wm4_vs_sheet_head": 0.63,
-   "game_vs_sheet_head": -0.45
+   "wm4_vs_sheet_head": 0.59,
+   "game_vs_sheet_head": -0.49
   },
   {
    "key": "coat_length_front",
@@ -218,13 +218,13 @@
    "key": "fingertip",
    "label": "指先の高さ",
    "kind": "h",
-   "sheet_m": 1.143,
-   "sheet_head": 2.43,
+   "sheet_m": 1.102,
+   "sheet_head": 2.34,
    "wm4_m": 1.27,
    "wm4_head": 3.35,
    "game_m": null,
    "game_head": null,
-   "wm4_vs_sheet_head": 0.92,
+   "wm4_vs_sheet_head": 1.01,
    "game_vs_sheet_head": null
   }
  ],

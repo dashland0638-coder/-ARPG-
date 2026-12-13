@@ -4,26 +4,99 @@
  "read_by": "rows read by eye off 2.4x-4x zooms with a 5 px grid (CHARACTER-REBUILD-004 step 2); tolerance +-3 px (+-2 cm at 154 px/m). Rows are full-resolution sheet pixels, y down.",
  "hidden": "legs_seen_apart is where the mid coat ends and the two pant legs show apart, not the crotch (hidden by the coat; the mannequin gives the crotch). Joints under the clothes (shoulder, elbow, hip, knee, ankle) are not drawn and are not read; the table gives the garment and body features that are visible",
  "printed_spec": {
-  "body": {"head_units": 5.0, "total_height": 1.0, "shoulder_width": 0.36, "torso_length_heads": 1.56,
-           "leg_length_heads": 2.08, "hand_length_heads": 0.76},
-  "head": {"head_height": 1.0, "face_width": 0.82, "eye_width": 0.26, "eye_gap": 0.10, "nose_height": 0.22,
-           "mouth_height": 0.16, "jaw_height": 0.24},
-  "3d_guide": {"tris": [23000, 32000], "textures": "2K base / 1K small", "materials": [4, 6],
-               "bones": "existing rig compatible (60-72 assumed)", "format": "GLB (glTF 2.0)",
-               "name": "char_swordsman_v2.glb"}
+  "body": {
+   "head_units": 5.0,
+   "total_height": 1.0,
+   "shoulder_width": 0.36,
+   "torso_length_heads": 1.56,
+   "leg_length_heads": 2.08,
+   "hand_length_heads": 0.76
+  },
+  "head": {
+   "head_height": 1.0,
+   "face_width": 0.82,
+   "eye_width": 0.26,
+   "eye_gap": 0.1,
+   "nose_height": 0.22,
+   "mouth_height": 0.16,
+   "jaw_height": 0.24
+  },
+  "3d_guide": {
+   "tris": [
+    23000,
+    32000
+   ],
+   "textures": "2K base / 1K small",
+   "materials": [
+    4,
+    6
+   ],
+   "bones": "existing rig compatible (60-72 assumed)",
+   "format": "GLB (glTF 2.0)",
+   "name": "char_swordsman_v2.glb"
+  }
  },
- "mannequin": {"note": "the grey body-type figures at the bottom right (y 870-990); very small, +-1 px = +-1 %",
-               "head_top": 874, "chin": 893, "shoulder": 899, "wrist": 934, "crotch": 931, "knee": 950, "sole": 985},
+ "mannequin": {
+  "note": "the grey body-type figures at the bottom right (y 870-990); very small, +-1 px = +-1 %",
+  "head_top": 874,
+  "chin": 893,
+  "shoulder": 899,
+  "wrist": 934,
+  "crotch": 931,
+  "knee": 950,
+  "sole": 985
+ },
  "views": {
-  "front": {"hair_top": 84, "chin": 152, "hood_collar_top": 148, "cape_shoulder_top": 172, "harness_ring": 200,
-            "belt_upper": 236, "belt_lower": 249, "cape_hem_over_arm": 255, "glove_cuff_top": 265, "fingertip": 300,
-            "midcoat_front_hem": 350, "legs_seen_apart": 352, "pants_widest": 372, "mantle_front_tip": 378,
-            "pant_cuff_top": 385, "pant_cuff_bottom": 398, "boot_top": 410, "sole": 465},
-  "side": {"hair_top": 84, "chin": 150, "cape_hem_over_arm": 255, "belt_upper": 236, "glove_cuff_top": 265,
-           "fingertip": 300, "midcoat_back_hem": 355, "mantle_back_hem": 368, "pant_cuff_top": 385,
-           "pant_cuff_bottom": 398, "boot_top": 410, "sole": 465},
-  "back": {"hair_top": 82, "hood_point": 200, "cape_hem_over_arm": 248, "belt_back": 250, "back_pouch_top": 255,
-           "back_pouch_bottom": 295, "midcoat_back_hem": 350, "mantle_side_tail": 365, "pant_cuff_top": 387,
-           "pant_cuff_bottom": 398, "boot_top": 410, "sole": 465}
- }
+  "front": {
+   "hair_top": 84,
+   "chin": 152,
+   "hood_collar_top": 148,
+   "cape_shoulder_top": 172,
+   "harness_ring": 200,
+   "belt_upper": 236,
+   "belt_lower": 249,
+   "cape_hem_over_arm": 255,
+   "glove_cuff_top": 265,
+   "fingertip": 306,
+   "midcoat_front_hem": 350,
+   "legs_seen_apart": 352,
+   "pants_widest": 372,
+   "mantle_front_tip": 378,
+   "pant_cuff_top": 385,
+   "pant_cuff_bottom": 398,
+   "boot_top": 410,
+   "sole": 465
+  },
+  "side": {
+   "hair_top": 84,
+   "chin": 150,
+   "cape_hem_over_arm": 255,
+   "belt_upper": 236,
+   "glove_cuff_top": 265,
+   "fingertip": 300,
+   "midcoat_back_hem": 360,
+   "mantle_back_hem": 374,
+   "pant_cuff_top": 385,
+   "pant_cuff_bottom": 398,
+   "boot_top": 410,
+   "sole": 465
+  },
+  "back": {
+   "hair_top": 82,
+   "hood_point": 189,
+   "cape_hem_over_arm": 248,
+   "belt_back": 250,
+   "back_pouch_top": 255,
+   "back_pouch_bottom": 295,
+   "midcoat_back_hem": 364,
+   "mantle_side_tail": 379,
+   "pant_cuff_top": 387,
+   "pant_cuff_bottom": 398,
+   "boot_top": 410,
+   "sole": 465
+  }
+ },
+ "corrections": [
+  "Reviewer round 1 (CHARACTER-REBUILD-004 steps 1-3): re-read at 4x with a 5 px grid: front fingertip 300->306, back hood_point 200->189, back midcoat_back_hem 350->364 (350 is the stud row), back mantle_side_tail 365->379, side midcoat_back_hem 355->360, side mantle_back_hem 368->374"
+ ]
 }

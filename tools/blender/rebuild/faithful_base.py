@@ -94,6 +94,12 @@ def main(argv):
         cs = (min(min(e) for e in ext) + max(max(e) for e in ext)) / 2
         ob = R.image_plane(f'REF_{view}', cfg['file'], (x0, cfg['rows'][0], x1, sole + 4), ppm, sole, yaw, PLANE_OFFSET)
         ob.hide_render = False
+        # back-face culling (viewport): a plane seen from behind (REF_back between CAM_front and the model, and so on)
+        # does not show its mirrored picture in front of the model
+        for mat in ob.data.materials:
+            mat.use_backface_culling = True
+        # side view: centred on the boots' midpoint like the other views; that point is not the ankle (the toe
+        # makes it sit in front of the ankle)
         for c in ob.users_collection:
             c.objects.unlink(ob)
         refs.objects.link(ob)

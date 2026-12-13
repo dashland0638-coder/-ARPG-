@@ -30,8 +30,10 @@ JOINTS = {'ankle': 0.08, 'knee': 0.5823, 'hip': 1.1572, 'waist': 1.3272, 'hand':
 # show apart below the mid coat hem; pant balloon fullest 0.56; mantle hem 0.70, front tips -0.16, back -0.08, sides
 # +0.07; pant cuff 0.385-0.44; boot shaft top 0.40; hood point 1.585; back pouch 1.20-1.31). The fingertip is not
 # tabled (v4 hands) and is left out.
+# cape_hem_over_arm: the model's mantle sleeve hem (elbow - 0.18). Its two short capes end at 1.70, but the sheet's
+# hood mantle is one sleeveless poncho cape whose hem over the arm is that same line (Reviewer REBUILD-004 1-3, round 1)
 MODEL = {'hair_top': GAME_HEIGHT, 'chin': GAME_CHIN, 'hood_collar_top': 2.08, 'cape_shoulder_top': 2.025,
-         'harness_ring': 1.64, 'belt_upper': 1.33, 'belt_lower': 1.16, 'cape_hem_over_arm': 1.70,
+         'harness_ring': 1.64, 'belt_upper': 1.33, 'belt_lower': 1.16, 'cape_hem_over_arm': 1.33,
          'glove_cuff_top': 1.163, 'midcoat_front_hem': 0.70, 'legs_seen_apart': 0.70,
          'pants_widest': 0.56, 'mantle_front_tip': 0.54, 'pant_cuff_top': 0.44, 'pant_cuff_bottom': 0.385,
          'boot_top': 0.40, 'sole': 0.0, 'midcoat_back_hem': 0.74, 'mantle_back_hem': 0.62, 'hood_point': 1.585,

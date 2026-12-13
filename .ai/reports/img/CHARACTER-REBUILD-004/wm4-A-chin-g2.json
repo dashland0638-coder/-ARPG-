@@ -274,111 +274,111 @@
    "side": {
     "shoulder": {
      "sheet": [
-      -0.206,
-      0.242
+      -0.222,
+      0.226
      ],
      "model": [
-      -0.078,
-      0.3
+      -0.162,
+      0.216
      ],
-     "diff_left": 0.128,
-     "diff_right": 0.058
+     "diff_left": 0.06,
+     "diff_right": -0.01
     },
     "chest": {
      "sheet": [
-      -0.236,
-      0.161
+      -0.252,
+      0.145
      ],
      "model": [
-      -0.141,
-      0.3
+      -0.225,
+      0.216
      ],
-     "diff_left": 0.095,
-     "diff_right": 0.139
+     "diff_left": 0.027,
+     "diff_right": 0.071
     },
     "waist": {
      "sheet": [
-      -0.287,
-      0.198
+      -0.304,
+      0.182
      ],
      "model": [
-      -0.173,
-      0.333
+      -0.257,
+      0.249
      ],
-     "diff_left": 0.114,
-     "diff_right": 0.135
+     "diff_left": 0.047,
+     "diff_right": 0.067
     },
     "hip": {
      "sheet": [
-      -0.289,
-      0.245
+      -0.305,
+      0.229
      ],
      "model": [
-      -0.226,
-      0.363
+      -0.31,
+      0.279
      ],
-     "diff_left": 0.063,
-     "diff_right": 0.118
+     "diff_left": -0.005,
+     "diff_right": 0.05
     },
     "hem": {
      "sheet": [
-      -0.281,
-      0.262
+      -0.297,
+      0.245
      ],
      "model": [
-      -0.22,
-      0.41
+      -0.304,
+      0.326
      ],
-     "diff_left": 0.061,
-     "diff_right": 0.148
+     "diff_left": -0.007,
+     "diff_right": 0.081
     },
     "thigh": {
      "sheet": [
-      -0.289,
-      0.297
+      -0.305,
+      0.28
      ],
      "model": [
-      -0.238,
-      0.435
+      -0.323,
+      0.351
      ],
-     "diff_left": 0.051,
-     "diff_right": 0.138
+     "diff_left": -0.018,
+     "diff_right": 0.071
     },
     "knee": {
      "sheet": [
-      -0.223,
-      0.399
+      -0.239,
+      0.382
      ],
      "model": [
-      -0.089,
-      0.43
+      -0.173,
+      0.345
      ],
-     "diff_left": 0.134,
-     "diff_right": 0.031
+     "diff_left": 0.066,
+     "diff_right": -0.037
     },
     "calf": {
      "sheet": [
-      -0.079,
-      0.113
+      -0.096,
+      0.097
      ],
      "model": [
-      0.016,
-      0.164
+      -0.069,
+      0.08
      ],
-     "diff_left": 0.095,
-     "diff_right": 0.051
+     "diff_left": 0.027,
+     "diff_right": -0.017
     },
     "ankle": {
      "sheet": [
-      -0.192,
-      0.136
+      -0.208,
+      0.12
      ],
      "model": [
-      -0.081,
-      0.186
+      -0.166,
+      0.102
      ],
-     "diff_left": 0.111,
-     "diff_right": 0.05
+     "diff_left": 0.042,
+     "diff_right": -0.018
     }
    },
    "back": {
@@ -490,6 +490,34 @@
      "diff_left": 0.0,
      "diff_right": -0.03
     }
+   }
+  }
+ },
+ "overlay_meta": {
+  "sheet3": {
+   "front": {
+    "sheet_sole_row": 465,
+    "sheet_chin_row": 152,
+    "sheet_px_per_m": 153.81,
+    "horizontal_anchor": "boots centre (1-6 cm)"
+   },
+   "q30": {
+    "sheet_sole_row": 467,
+    "sheet_chin_row": 152,
+    "sheet_px_per_m": 154.79,
+    "horizontal_anchor": "boots centre (1-6 cm)"
+   },
+   "side": {
+    "sheet_sole_row": 465,
+    "sheet_chin_row": 150,
+    "sheet_px_per_m": 154.79,
+    "horizontal_anchor": "boot shaft centre (20-30 cm)"
+   },
+   "back": {
+    "sheet_sole_row": 465,
+    "sheet_chin_row": 151.33333333333334,
+    "sheet_px_per_m": 154.14,
+    "horizontal_anchor": "boots centre (1-6 cm)"
    }
   }
  }

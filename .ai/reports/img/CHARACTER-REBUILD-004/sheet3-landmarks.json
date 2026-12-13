@@ -92,7 +92,7 @@
      "A_chin_m": 1.365,
      "B_total_m": 1.455,
      "heads_from_top": 2.51,
-     "model_m": 1.7
+     "model_m": 1.33
     },
     "glove_cuff_top": {
      "px": 265,
@@ -102,10 +102,10 @@
      "model_m": 1.163
     },
     "fingertip": {
-     "px": 300,
-     "A_chin_m": 1.073,
-     "B_total_m": 1.143,
-     "heads_from_top": 3.18,
+     "px": 306,
+     "A_chin_m": 1.034,
+     "B_total_m": 1.102,
+     "heads_from_top": 3.26,
      "model_m": null
     },
     "midcoat_front_hem": {
@@ -189,7 +189,7 @@
      "A_chin_m": 1.357,
      "B_total_m": 1.455,
      "heads_from_top": 2.59,
-     "model_m": 1.7
+     "model_m": 1.33
     },
     "belt_upper": {
      "px": 236,
@@ -213,17 +213,17 @@
      "model_m": null
     },
     "midcoat_back_hem": {
-     "px": 355,
-     "A_chin_m": 0.711,
-     "B_total_m": 0.762,
-     "heads_from_top": 4.11,
+     "px": 360,
+     "A_chin_m": 0.678,
+     "B_total_m": 0.727,
+     "heads_from_top": 4.18,
      "model_m": 0.74
     },
     "mantle_back_hem": {
-     "px": 368,
-     "A_chin_m": 0.627,
-     "B_total_m": 0.672,
-     "heads_from_top": 4.3,
+     "px": 374,
+     "A_chin_m": 0.588,
+     "B_total_m": 0.63,
+     "heads_from_top": 4.39,
      "model_m": 0.62
     },
     "pant_cuff_top": {
@@ -268,10 +268,10 @@
      "model_m": 2.6396
     },
     "hood_point": {
-     "px": 200,
-     "A_chin_m": 1.717,
-     "B_total_m": 1.826,
-     "heads_from_top": 1.71,
+     "px": 189,
+     "A_chin_m": 1.789,
+     "B_total_m": 1.902,
+     "heads_from_top": 1.55,
      "model_m": 1.585
     },
     "cape_hem_over_arm": {
@@ -279,7 +279,7 @@
      "A_chin_m": 1.406,
      "B_total_m": 1.496,
      "heads_from_top": 2.41,
-     "model_m": 1.7
+     "model_m": 1.33
     },
     "belt_back": {
      "px": 250,
@@ -303,17 +303,17 @@
      "model_m": 1.2
     },
     "midcoat_back_hem": {
-     "px": 350,
-     "A_chin_m": 0.745,
-     "B_total_m": 0.793,
-     "heads_from_top": 3.88,
+     "px": 364,
+     "A_chin_m": 0.655,
+     "B_total_m": 0.696,
+     "heads_from_top": 4.09,
      "model_m": 0.74
     },
     "mantle_side_tail": {
-     "px": 365,
-     "A_chin_m": 0.648,
-     "B_total_m": 0.689,
-     "heads_from_top": 4.1,
+     "px": 379,
+     "A_chin_m": 0.557,
+     "B_total_m": 0.593,
+     "heads_from_top": 4.3,
      "model_m": 0.77
     },
     "pant_cuff_top": {
