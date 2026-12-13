@@ -31,3 +31,6 @@ __pycache__/
 
 # CHARACTER-GLB-IMPORT-TEST-001: trial GLBs are rebuilt by tools/blender/external/build_trial.py (not adopted assets)
 art/characters/warrior/external/trials/
+
+# CHARACTER-REBUILD-002: work output of build_character.py (ships only with --ship)
+art/characters/*/rebuild/

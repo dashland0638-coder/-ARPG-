@@ -1300,7 +1300,8 @@ META = {
     'title': 'Techwear Swordsman',
     'out_glb': 'public/models/characters/warrior/warrior_main.glb',
     'out_blend': 'art/characters/warrior/warrior_main.blend',
-    'frozen': 'art/characters/warrior/frozen-parts.json',   # body / clothing / hair / equipment, approved (HD3 = B)
+    # 'frozen': lifted for the rebuild (DEC-056/057); regenerated at rebuild stage 7 (.ai/reports/CHARACTER-REBUILD-002-plan.md)
+    'work_dir': 'art/characters/warrior/rebuild',
     'atlas': 1024,
     'weapon_node': 'weapon_greatsword',
     'lod1_ratio': 0.32,

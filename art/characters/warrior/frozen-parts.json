@@ -1,6 +1,6 @@
 {
  "frozenAt": "680698c",
- "note": "Human Decision 3 = B: body, clothing, proportions, hair and equipment are approved and frozen. Only the face parts (FACE_PARTS in tools/blender/characters/warrior_main.py) may change. The build reports a problem if any other part changes.",
+ "note": "LIFTED (DEC-056 / DEC-057, CHARACTER-REBUILD-002/003): the costume, hair and equipment are being rebuilt and the build no longer checks this list. It is regenerated from the new costume at rebuild stage 7. Kept as the record of the approved v4 parts. Original note: Human Decision 3 = B: body, clothing, proportions, hair and equipment are approved and frozen. Only the face parts (FACE_PARTS in tools/blender/characters/warrior_main.py) may change. The build reports a problem if any other part changes.",
  "parts": {
   "HairCap": 936,
   "HairCrown": 168,

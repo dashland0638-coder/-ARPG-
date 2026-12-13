@@ -1,0 +1,142 @@
+{
+ "sheet": {
+  "file": "art/characters/_concept/swordsman-sheet-3.png",
+  "soles_px": [
+   465,
+   467,
+   465,
+   465
+  ],
+  "views": {
+   "front": {
+    "sole_px": 465,
+    "chin_px": 152,
+    "top_px": 85,
+    "px_per_m": 153.81,
+    "top_of_hair_m": 2.471,
+    "head_units_with_hair": 5.67
+   },
+   "q30": {
+    "sole_px": 467,
+    "chin_px": 152,
+    "top_px": 83,
+    "px_per_m": 154.79,
+    "top_of_hair_m": 2.481,
+    "head_units_with_hair": 5.57
+   },
+   "side": {
+    "sole_px": 465,
+    "chin_px": 150,
+    "top_px": 84,
+    "px_per_m": 154.79,
+    "top_of_hair_m": 2.461,
+    "head_units_with_hair": 5.77
+   },
+   "back": {
+    "sole_px": 465,
+    "chin_px": 151.33333333333334,
+    "top_px": 82,
+    "px_per_m": 154.14,
+    "top_of_hair_m": 2.485,
+    "head_units_with_hair": null
+   }
+  }
+ },
+ "sheet_widths_front": {
+  "shoulder": 0.564,
+  "chest": 0.786,
+  "waist": 0.957,
+  "hip": 0.964,
+  "hem": 0.762,
+  "thigh": 0.818,
+  "knee": 0.917,
+  "calf": 0.519,
+  "ankle": 0.662
+ },
+ "sheet_depths_side": {
+  "shoulder": 0.447,
+  "chest": 0.395,
+  "waist": 0.486,
+  "hip": 0.534,
+  "hem": 0.545,
+  "thigh": 0.585,
+  "knee": 0.623,
+  "calf": 0.189,
+  "ankle": 0.336
+ },
+ "v4_widths_front": {
+  "shoulder": 0.869,
+  "chest": 0.834,
+  "waist": 0.813,
+  "hip": 0.754,
+  "hem": 0.648,
+  "thigh": 0.752,
+  "knee": 0.598,
+  "calf": 0.601,
+  "ankle": 0.431
+ },
+ "v4_depths_side": {
+  "shoulder": 0.58,
+  "chest": 0.58,
+  "waist": 0.428,
+  "hip": 0.488,
+  "hem": 0.538,
+  "thigh": 0.445,
+  "knee": 0.372,
+  "calf": 0.333,
+  "ankle": 0.332
+ },
+ "v4_anchors": {
+  "crotch": 1.085,
+  "neck": 2.03
+ },
+ "wm4_anchors_before": {
+  "crotch": 0.966,
+  "neck": 2.27
+ },
+ "wm4_xy_scale": 0.725,
+ "wm4_widths_front": {
+  "shoulder": 0.451,
+  "chest": 0.753,
+  "waist": 0.841,
+  "hip": 0.669,
+  "hem": 0.752,
+  "thigh": 0.773,
+  "knee": 0.438,
+  "calf": 0.449,
+  "ankle": 0.507
+ },
+ "wm4_depths_side": {
+  "shoulder": 0.35,
+  "chest": 0.416,
+  "waist": 0.482,
+  "hip": 0.529,
+  "hem": 0.577,
+  "thigh": 0.492,
+  "knee": 0.173,
+  "calf": 0.152,
+  "ankle": 0.305
+ },
+ "ratio_sheet_over_v4_front": {
+  "shoulder": 0.65,
+  "chest": 0.94,
+  "waist": 1.18,
+  "hip": 1.28,
+  "hem": 1.18,
+  "thigh": 1.09,
+  "knee": 1.53,
+  "calf": 0.86,
+  "ankle": 1.54
+ },
+ "ratio_sheet_over_v4_side": {
+  "shoulder": 0.77,
+  "chest": 0.68,
+  "waist": 1.14,
+  "hip": 1.09,
+  "hem": 1.01,
+  "thigh": 1.31,
+  "knee": 1.67,
+  "calf": 0.57,
+  "ankle": 1.01
+ }
+}

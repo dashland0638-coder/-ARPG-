@@ -1,6 +1,11 @@
 """Build a character: Blender master (.blend) + game asset (.glb) + build report.
 
-  python tools/blender/build_character.py warrior_main [--no-bake] [--render OUT_DIR]
+  python tools/blender/build_character.py warrior_main [--no-bake] [--render OUT_DIR] [--ship]
+
+Output (CHARACTER-REBUILD-002 §1.1: a rebuild in progress never ships by accident):
+  default   the work folder META['work_dir'] (git-ignored): <id>.blend, <id>.glb, <id>.report.json
+  --ship    the shipped master and game asset: META['out_blend'] and META['out_glb'] (public/). Use only when the
+            costume has passed its quality gates (.ai/reports/CHARACTER-REBUILD-002-plan.md §4).
 
 Runs with the `bpy` module (pip install bpy==5.3.1, Python 3.13) or inside Blender:
   blender -b -P tools/blender/build_character.py -- warrior_main
@@ -13,9 +18,9 @@ Stages
   5  bake          Cycles: colour / roughness / metallic / normal / AO / emission -> 1024 atlas
   6  LODs          decimated copies of the body (LOD1 in game, LOD2 for the x-ray shell; same skeleton, same atlas)
   7  bind          SF-Humanoid-L1 armature (bones on the legacy pivots)
-  8  save master   art/characters/<class>/<id>.blend (procedural materials kept, bakes packed)
-  9  export        public/models/characters/<class>/<id>.glb (one atlas material)
-  10 validate      sfchar.inspect -> art/characters/<class>/<id>.report.json
+  8  save master   <out>/<id>.blend (procedural materials kept, bakes packed)
+  9  export        <out>/<id>.glb (one atlas material)
+  10 validate      sfchar.inspect -> <out>/<id>.report.json
 """
 import importlib
 import json
@@ -50,12 +55,14 @@ def args():
         argv = argv[argv.index('--') + 1:]
     else:
         argv = argv[1:]
-    opts = {'id': None, 'bake': True, 'render': None}
+    opts = {'id': None, 'bake': True, 'render': None, 'ship': False}
     i = 0
     while i < len(argv):
         a = argv[i]
         if a == '--no-bake':
             opts['bake'] = False
+        elif a == '--ship':
+            opts['ship'] = True
         elif a == '--render':
             opts['render'] = argv[i + 1]
             i += 1
@@ -63,8 +70,20 @@ def args():
             opts['id'] = a
         i += 1
     if not opts['id']:
-        raise SystemExit('usage: build_character.py <character id> [--no-bake] [--render DIR]')
+        raise SystemExit('usage: build_character.py <character id> [--no-bake] [--render DIR] [--ship]')
     return opts
+
+
+def out_paths(meta, ship):
+    """(blend, glb) relative to ROOT. Without --ship both go to the work folder; public/ is never written."""
+    if ship:
+        return meta['out_blend'], meta['out_glb']
+    work = meta.get('work_dir') or os.path.join(os.path.dirname(meta['out_blend']), 'rebuild')
+    blend, glb = os.path.join(work, meta['id'] + '.blend'), os.path.join(work, meta['id'] + '.glb')
+    for p in (blend, glb):
+        if os.path.normpath(p).split(os.sep)[0] == 'public':
+            raise SystemExit(f'work output must not be under public/: {p}')
+    return blend, glb
 
 
 def main():
@@ -150,7 +169,9 @@ def main():
         ob['sf_rig'] = spec['rig']
     arm['sf_costume'] = meta['id']
 
-    blend_path = os.path.join(ROOT, meta['out_blend'])
+    rel_blend, rel_glb = out_paths(meta, o['ship'])
+    log('output:', 'SHIP' if o['ship'] else 'work', rel_blend, rel_glb)
+    blend_path = os.path.join(ROOT, rel_blend)
     os.makedirs(os.path.dirname(blend_path), exist_ok=True)
     if tex:
         atlas = BK.atlas_material('SF_Atlas_' + meta['id'], tex)
@@ -160,7 +181,7 @@ def main():
 
 
     # ---- export (single atlas material on the exported meshes)
-    glb_path = os.path.join(ROOT, meta['out_glb'])
+    glb_path = os.path.join(ROOT, rel_glb)
     os.makedirs(os.path.dirname(glb_path), exist_ok=True)
     if tex:
         for ob in (body, *lods, weapon):
