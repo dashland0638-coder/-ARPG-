@@ -1,0 +1,35 @@
+{
+ "_doc": "Hand-read 2D landmarks of art/characters/_concept/swordsman-sheet-3.png, panel '頭部の造形基準' (bald head, front and side). Pixel coordinates of the 1536x1024 sheet. Read on 7x zoomed crops with a 10 px grid; silhouette rows cross-checked with a luminance threshold (>75 against the ~60 background). Ear band (front y 588-616) hides the face outline: those widths are estimated (marked). Accuracy about +-1.5 px (= +-6 mm on the game head). The reference is a GPT image, not an orthographic drawing: treat as a target, not as measurement truth.",
+ "front": {
+  "panel_box": [915, 515, 1030, 650],
+  "top_y": 521.0, "menton_y": 640.7, "centre_x": 971.5,
+  "half_width": [[525, 18.5], [530, 27.5], [535, 33.0], [540, 37.5], [545, 40.5], [550, 43.0], [555, 45.0],
+                 [560, 46.5], [565, 47.0], [570, 47.5], [575, 47.5], [580, 46.5], [585, 45.5],
+                 [595, 42.0], [605, 38.0], [615, 33.0],
+                 [620, 29.5], [625, 26.5], [630, 20.5], [635, 14.5]],
+  "_half_width_estimated_rows": [595, 605, 615],
+  "eye_centre_y": 593.6, "eye_centre_dx": 19.6, "eye_width": 23.5, "eye_height": 12.2,
+  "nose_bottom_y": 615.0, "mouth_y": 623.1, "mouth_half_width": 9.75,
+  "ear_top_y": 588.6, "ear_bottom_y": 615.7
+ },
+ "side": {
+  "panel_box": [1155, 515, 1280, 650],
+  "top_y": 520.7, "menton_y": 638.6, "ear_centre_x": 1230.0,
+  "front_profile": [[525, 1196], [530, 1187], [535, 1181], [540, 1176], [545, 1173], [550, 1170], [555, 1169],
+                    [560, 1168], [565, 1167], [570, 1167], [575, 1167], [580, 1168], [585, 1170], [590, 1172],
+                    [595, 1171], [600, 1168], [605, 1164], [610, 1165], [615, 1170], [620, 1171], [625, 1173],
+                    [630, 1177], [635, 1178]],
+  "back_profile": [[525, 1239], [530, 1247], [535, 1253], [540, 1257], [545, 1261], [550, 1264], [555, 1266],
+                   [560, 1267], [565, 1268], [570, 1268], [575, 1268], [580, 1268], [585, 1267], [590, 1265],
+                   [595, 1263], [600, 1258]],
+  "_rows_are": "[y, x]; front_profile is the forward-most silhouette (face looks left = -Y), back_profile the rear",
+  "nose_tip": [606.4, 1163.0], "subnasale": [613.6, 1169.3], "upper_lip": [622.1, 1172.9],
+  "chin_point": [635.0, 1176.4], "nasion": [589.0, 1171.5], "brow_ridge": [580.0, 1168.0],
+  "_points_are": "[y, x]",
+  "ear_box": [1220.7, 584.0, 1239.3, 614.0]
+ },
+ "align": {
+  "_doc": "vertical: each panel's top..menton is mapped onto the current Head's top..menton (5-head contract unchanged). Side depth: the sheet ear centre is put on the current ear centre (EarL/EarR bbox centre y). Front: panel centre line on x = 0.",
+  "ear_centre_y_m": 0.081
+ }
+}
