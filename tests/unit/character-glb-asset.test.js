@@ -139,7 +139,8 @@ test('本体の大きさ: 足元 y≈0、背丈 ≈ 2.54(5 頭身、レガシー
 test('版の固定: MAIN_COSTUMES.warrior.version は出荷 GLB の sha256 の先頭、ノードの sf_costume は衣装 id と一致する', async () => {
   const { createHash } = await import('node:crypto');
   const sha = createHash('sha256').update(buf).digest('hex');
-  assert.ok(entry.version && sha.startsWith(entry.version),
+  assert.equal(entry.version && entry.version.length, 12, 'version は sha256 の先頭 12 桁');
+  assert.ok(sha.startsWith(entry.version),
     `GLB が更新されたのに version が古い: version=${entry.version} sha256=${sha.slice(0, 12)}`);
   const ids = new Set((g.json.nodes || []).map(n => n.extras && n.extras.sf_costume).filter(Boolean));
   assert.deepEqual([...ids], [entry.id], 'GLB に別の衣装 id が混ざっていない');

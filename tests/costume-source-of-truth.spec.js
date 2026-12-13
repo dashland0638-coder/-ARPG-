@@ -8,6 +8,7 @@
  * ・キャッシュ無効でも同じ印
  * ・GLB の読み込みに失敗したら黙ってレガシーにしない: console.error で失敗した URL を出し、開発時は画面上部に赤い帯を出す
  */
+import { createHash } from 'node:crypto';
 import { test, expect } from '@playwright/test';
 import { watchErrors, openGame, dismissIntroDialogue } from './helpers.js';
 import { MAIN_COSTUMES, COSTUME_MAIN, costumeMarker, costumeAssetPath } from '../src/core/character-costume.js';
@@ -30,6 +31,12 @@ async function continueAsWarrior(page, { dev }) {
   await page.addInitScript(save => localStorage.setItem('soulforge_save_v1', JSON.stringify(save)), SEED);
   const glbRequests = [];
   page.on('request', r => { if (r.url().includes('/warrior_main.glb')) glbRequests.push(r.url()); });
+  // 実際に届いた GLB のバイトの sha256(コードの定数ではなく、配信されたファイルが承認された版か)
+  glbRequests.hashes = [];
+  page.on('response', async r => {
+    if (!r.url().includes('/warrior_main.glb') || r.status() !== 200) return;
+    try { glbRequests.hashes.push(createHash('sha256').update(await r.body()).digest('hex')); } catch { /* aborted */ }
+  });
   await openGame(page, { dev });
   await page.click('#cc-continue-btn');
   await expect(page.locator('#hud')).toHaveClass(/active/);
@@ -47,11 +54,15 @@ test.describe('CHARACTER-REBUILD-004-B 表示される衣装 = 承認された�
       await page.waitForFunction(m => document.documentElement.dataset.costume === m, MARK, { timeout: 20_000 });
       expect(reqs.length, 'GLB を読んだ').toBeGreaterThan(0);
       for (const u of reqs) expect(u, '版の無い URL で読んでいない').toContain(costumeAssetPath(DEF));
+      await expect.poll(() => reqs.hashes.length).toBeGreaterThan(0);
+      for (const h of reqs.hashes) expect(h.slice(0, 12), '配信された GLB の sha256 = 承認された版').toBe(DEF.version);
       expect(await page.locator('#costume-error').count()).toBe(0);
       expect(errors).toEqual([]);
     });
   }
 
+  // 各テストは空のキャッシュの文脈で始まるので、これは「キャッシュを無効にしても印と配信の版が同じ」ことの確認。
+  // GLB の更新が反映されることは、単体テスト(version = 出荷 GLB の sha256)と URL の ?v= が保証する
   test('キャッシュ無効で読み直しても同じ印(古い GLB がキャッシュから出ない)', async ({ page }) => {
     test.setTimeout(120_000);
     const errors = watchErrors(page);
@@ -64,6 +75,8 @@ test.describe('CHARACTER-REBUILD-004-B 表示される衣装 = 承認された�
     await page.waitForFunction(m => document.documentElement.dataset.costume === m, MARK, { timeout: 20_000 });
     expect(reqs.length).toBeGreaterThan(0);
     expect(fromCache, 'キャッシュ無効なので 304 は無い').toEqual([]);
+    await expect.poll(() => reqs.hashes.length).toBeGreaterThan(0);
+    for (const h of reqs.hashes) expect(h.slice(0, 12)).toBe(DEF.version);
     expect(errors).toEqual([]);
   });
 
@@ -89,5 +102,24 @@ test.describe('CHARACTER-REBUILD-004-B 表示される衣装 = 承認された�
     await page.waitForTimeout(1500);
     expect(await page.locator('#costume-error').count()).toBe(0);
     expect(errors.some(e => e.includes('[costume]') && e.includes('warrior_main.glb')), errors.join('\n')).toBe(true);
+  });
+
+  test('取り付けの失敗も黙らない: 記録・console.error・開発時の赤い帯', async ({ page }) => {
+    test.setTimeout(90_000);
+    const errors = watchErrors(page);
+    const NEEDLE = 'ad.driver = createPivotDriver(ad.inst, pivots, ad.group);';
+    await page.route('**/__legacy-core-concatenated.js*', async route => {
+      const res = await route.fetch();
+      const body = await res.text();
+      if (!body.includes(NEEDLE)) throw new Error('attach code not found');
+      await route.fulfill({ response: res, body: body.replace(NEEDLE, "throw new Error('forced attach failure');") });
+    });
+    await continueAsWarrior(page, { dev: true });
+    await expect(page.locator('#costume-error')).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('#costume-error')).toContainText('costume attach failed');
+    expect(await marker(page)).toBe('legacy');
+    const problems = await page.evaluate(() => window.__costume.problems());
+    expect(problems.some(p => p.error.includes('forced attach failure')), JSON.stringify(problems)).toBe(true);
+    expect(errors.some(e => e.includes('[costume]') && e.includes('could not attach')), errors.join('\n')).toBe(true);
   });
 });

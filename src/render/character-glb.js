@@ -34,10 +34,12 @@ function nowMs(){
    開発用 UI の帯と E2E が読む */
 const _problems = [];
 export function costumeAssetProblems(){ return _problems.slice(); }
-function report(url, error){
+/* log=false: 呼び出し側が自分で console.error を出す時(取り付けの失敗は例外の stack ごと出す) */
+export function recordCostumeProblem(url, error, { log = true } = {}){
   _problems.push({ url, error, at: Math.round(nowMs()) });
-  console.error('[costume] ' + url + ': ' + error + ' (showing the legacy body instead)');
+  if(log) console.error('[costume] ' + url + ': ' + error + ' (showing the legacy body instead)');
 }
+const report = recordCostumeProblem;
 
 /* 1 回だけ読む。2 回目以降は同じ Promise を返す。expectId: GLB の節の extras.sf_costume がこの値でなければ失敗
    (別の衣装・古い書き出しを取り違えない) */

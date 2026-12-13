@@ -47,7 +47,7 @@ LOD: 同じ GLB の中の LOD0/1/2(別ファイル無し)。テスト・開発�
 |---|---|---|
 | GLB 読み込み中(起動直後) | レガシー | 同じ(先読みで通常は開始前に終わる)。印は `legacy` |
 | GLB の読み込み失敗 / 検査失敗 | `console.warn` だけ(黙っていた) | `console.error('[costume] <url>: <理由> (showing the legacy body instead)')`、問題の記録 `costumeAssetProblems()`、`?dev=1` は赤い帯 `#costume-error` |
-| 取り付け失敗 | `console.warn` | `console.error` + 赤い帯 |
+| 取り付け失敗 | `console.warn` | `console.error`(例外ごと)+ 問題の記録 `recordCostumeProblem` + 赤い帯 |
 | 別の衣装 id の GLB(置き間違い) | 検査なし(表示された) | 読み込みで検査し失敗扱い |
 | HTTP キャッシュの古い GLB | URL に版が無く、出得た | `?v=<sha256 先頭>`。GLB を更新すると URL が変わる |
 | ユーザーがレガシーを選択 | レガシー | 同じ(段階 7 で見直す、§3) |
@@ -61,12 +61,15 @@ LOD: 同じ GLB の中の LOD0/1/2(別ファイル無し)。テスト・開発�
 
 - `MAIN_COSTUMES.warrior.version = 'bf5e2df89d6a'`(出荷 GLB の sha256 の先頭)、`design = 'v4-olive-jacket'`。
 - 単体: `tests/unit/character-glb-asset.test.js` が「version = 出荷 GLB の sha256 の先頭」「GLB のノードの `sf_costume` = 衣装 id」を確かめる。GLB を更新して version を直し忘れると落ちる。`tests/unit/character-costume.test.js` が `costumeAssetPath` / `costumeMarker`。
-- E2E `tests/costume-source-of-truth.spec.js`(5 件):
-  1. 通常プレイ: 版つき URL の GLB を読み、`<html data-costume>` = `main:warrior_main:v4-olive-jacket:bf5e2df89d6a`
-  2. テストモード(`?dev=1`): 同じ印
-  3. キャッシュ無効(CDP `Network.setCacheDisabled`)でも同じ印、304 無し
+- 単体 `tests/unit/character-glb-validate.test.js`: 別の衣装 id・id の無い GLB を検査が拒む、問題の記録。
+- `build_character.py --ship` は書き出した GLB の sha256 と、`MAIN_COSTUMES` に入れる version を表示する。
+- E2E `tests/costume-source-of-truth.spec.js`(6 件):
+  1. 通常プレイ: 版つき URL の GLB を読み、**配信されたバイトの sha256 の先頭 = version**、`<html data-costume>` = `main:warrior_main:v4-olive-jacket:bf5e2df89d6a`
+  2. テストモード(`?dev=1`): 同じ
+  3. キャッシュ無効(CDP `Network.setCacheDisabled`)でも同じ印・同じハッシュ、304 無し。各テストは空のキャッシュで始まるため、これは 1 の再確認に近い。「GLB の更新が反映される」ことを保証するのは単体のハッシュ一致と URL の `?v=`
   4. GLB を失敗させると、`?dev=1` で赤い帯(URL と理由)、印は `legacy`、`console.error` に `[costume]` と URL
   5. 通常プレイで失敗させると、帯は出ず、印と `console.error`
+  6. 取り付けを失敗させると(連結コードの差し替え)、赤い帯・印 `legacy`・問題の記録・`console.error`
 
 ## 6. 結果
 
@@ -74,8 +77,10 @@ LOD: 同じ GLB の中の LOD0/1/2(別ファイル無し)。テスト・開発�
 |---|---|
 | 単体テスト | 2631 / 2631 |
 | build | OK |
-| E2E(新規 5 件) | 5 / 5 |
+| E2E(新規 6 件) | 6 / 6 |
 | E2E(関係する既存: character-pipeline / character-visual-budget / menu-character-layout / face-preview) | 22 / 22 |
+
+Reviewer(Round 1 PASS、should-fix 3・nit 4)の指摘はすべて反映した: 配信バイトのハッシュ検査、id 不一致の単体テスト、取り付け失敗の記録、version 12 桁の検査、キャッシュ無効テストの意味の明記、印の 1 フレーム遅れの解消、`--ship` の version 表示。
 
 途中で見つけた不具合: 印の変数を `let` で宣言していたため、連結順で `syncCostumes` が先に走り TDZ の例外になった(新しい E2E が検出)。`var` にして直した。
 

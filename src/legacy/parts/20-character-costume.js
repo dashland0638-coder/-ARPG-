@@ -76,7 +76,6 @@
      cam: そのシーンを描くカメラ(画面に映る大きさで LOD を選ぶ) */
   function syncCostumes(root, cam, rend){
     if(!root) return;
-    if(root === scene) markCostume();
     if(root === scene) clearShadowProxies();   // 影の描画が無いフレームでも、捨てた姿の代役を持ち続けない
     withShadowProxies(rend || (root === scene ? renderer : null));   // 影の代役(LOD2)を影の描画の間だけ見せる
     const ch = root.children;
@@ -84,6 +83,7 @@
       const ad = ch[i].userData && ch[i].userData.costume;
       if(ad) syncCostume(ad, root, cam);
     }
+    if(root === scene) markCostume();   // このフレームで決めた衣装を印にする(1 フレーム遅れない)
   }
 
   /* 画面の高さに対する姿の高さ(足元 → 頭の上)。カメラが無ければ 0(= ゲームの距離の LOD) */
@@ -189,6 +189,7 @@
         if(ad.inst && ad.inst.skeleton) ad.inst.skeleton.dispose();   // 途中まで作った複製の骨テクスチャ(殻も同じ Skeleton)
         ad.inst = null; ad.driver = null; ad.outline = ad.outlineNear = ad.xray = ad.shadowProxy = null;
         ad.failed = String(err && err.message || err);
+        recordCostumeProblem(ad.url, 'attach failed: ' + ad.failed, { log: false });   // 問題の記録(帯・E2E が読む)
         return false;
       }
     }

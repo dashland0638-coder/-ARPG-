@@ -213,6 +213,13 @@ def main():
     rep['buildSeconds'] = round(time.time() - t0, 1)
     rep['blender'] = bpy.app.version_string
     rep['file'] = os.path.relpath(glb_path, ROOT)
+    import hashlib
+    with open(glb_path, 'rb') as fh:
+        rep['sha256'] = hashlib.sha256(fh.read()).hexdigest()
+    if o['ship']:
+        # CHARACTER-REBUILD-004-B: the game loads <url>?v=<version>; tests/unit/character-glb-asset.test.js fails until
+        # MAIN_COSTUMES.<class>.version in src/core/character-costume.js is this prefix
+        log('shipped: set MAIN_COSTUMES version to', repr(rep['sha256'][:12]), '(src/core/character-costume.js)')
     joints = [b['name'] for b in spec['bones']]
     # keep in step with MAIN_COSTUMES.<class>.budget (src/core/character-costume.js; the unit test checks the GLB against it)
     budget = {'tris': 30000, 'lod1Tris': 16000, 'lod2Tris': 4500, 'materials': 1, 'meshes': 4, 'textureMax': 1024, 'bytes': 2_800_000}
