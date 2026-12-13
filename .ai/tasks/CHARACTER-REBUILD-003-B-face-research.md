@@ -1,6 +1,6 @@
 # CHARACTER-REBUILD-003-B — 顔の造形方式の調査(作業 B)
 
-Status: DONE(調査と推奨まで。顔の実装は Human Decision 待ち: 報告の E-1)
+Status: DONE(調査と推奨まで。顔の実装は Human Decision 待ち: 報告の Escalation E-9)
 
 ## Approval
 - [x] Approved — Human Decision DEC-057(調査のみ。顔の実装は別途 Human Decision)
@@ -18,7 +18,8 @@ A の進行を妨げない(別のファイル・別の出力先で行う)。
 ## Status
 - 2026-12-13 調査を完了した。報告: `.ai/reports/CHARACTER-REBUILD-003-B-face-methods.md`、画像: `.ai/reports/img/CHARACTER-REBUILD-003-B/`
 - 試作のスクリプト: `tools/blender/face/research/`(A: `method_a_autofit.py`、B: `method_b_baseline.py`、C: `method_c_wm5.py`、画像: `compose.py`、設定画の目印: `sheet3_landmarks.json`)。出力は `art/characters/warrior/head/work/research/`(git 管理外)
-- 評価の合計(35 点満点): A 26 / B 23 / C 14
+- 評価の合計(35 点満点): A 25 / B 23 / C 14(Reviewer Round 1 の指摘で A の髪との接続を 4 → 3)
 - 推奨: 方式 A。ただし元の `Head` を顔のループ付きの四角形メッシュに作り直してから合わせる(A だけでは目・鼻・口の細部と問題 3・4 が残る)
 - 変えていないもの: 出荷の GLB、`warrior_main.py`、`sfchar/headsdf.py`、ハンドオフの原本(`face_work.py verify` の対象)
-- 次: Escalation E-1(報告 7 章)への Human の回答。独立 Reviewer の判定は未実施
+- 独立 Reviewer: Round 1 FAIL(Escalation の形式: Trigger を E-9 に、実装の詳細を選ばせる選択肢を外す)→ 修正、Round 2 待ち
+- 次: Escalation E-9(報告 7 章)への Human の回答
