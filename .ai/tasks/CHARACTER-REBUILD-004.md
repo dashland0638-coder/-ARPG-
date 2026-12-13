@@ -3,6 +3,7 @@
 Status: WAITING_APPROVAL for E-10 (head size: drawn vs printed 5.0). E-1 / E-2 / E-3 answered by DEC-058 (the sheet
 is the only source; head and legs as drawn, skeleton may change; face stays on hold). Steps 1-3, 004-A, 004-B done;
 004-C (body re-measure, skeleton / motion plan) done: `.ai/reports/CHARACTER-REBUILD-004-C-body-skeleton-plan.md`.
+Independent Reviewer: 004-C Round 1 FAIL (1 blocker, 7 should-fix), Round 2 PASS (0ead541); nits fixed in 9a74283.
 
 Goal: the swordsman of `swordsman-sheet-3.png` ("全身三面図(基準モデル)") as a 3D model of the same body, face,
 hair and costume. DEC-058: the skeleton's rest positions follow the sheet; the bone set, the pivot-driven motions,
