@@ -1,0 +1,65 @@
+{
+ "align": "B",
+ "views": {
+  "front": {
+   "px_per_m": 144.34,
+   "boot_centre_px": 163.5,
+   "landmarks_m": {
+    "hair_top": 2.64,
+    "chin": 2.168,
+    "hood_collar_top": 2.196,
+    "cape_shoulder_top": 2.03,
+    "harness_ring": 1.836,
+    "belt_upper": 1.587,
+    "belt_lower": 1.496,
+    "cape_hem_over_arm": 1.455,
+    "glove_cuff_top": 1.386,
+    "fingertip": 1.143,
+    "midcoat_front_hem": 0.797,
+    "legs_seen_apart": 0.783,
+    "pants_widest": 0.644,
+    "mantle_front_tip": 0.603,
+    "pant_cuff_top": 0.554,
+    "pant_cuff_bottom": 0.464,
+    "boot_top": 0.381,
+    "sole": 0.0
+   }
+  },
+  "side": {
+   "px_per_m": 144.34,
+   "boot_centre_px": 482.0,
+   "landmarks_m": {
+    "hair_top": 2.64,
+    "chin": 2.182,
+    "cape_hem_over_arm": 1.455,
+    "belt_upper": 1.587,
+    "glove_cuff_top": 1.386,
+    "fingertip": 1.143,
+    "midcoat_back_hem": 0.762,
+    "mantle_back_hem": 0.672,
+    "pant_cuff_top": 0.554,
+    "pant_cuff_bottom": 0.464,
+    "boot_top": 0.381,
+    "sole": 0.0
+   }
+  },
+  "back": {
+   "px_per_m": 145.1,
+   "boot_centre_px": 639.0,
+   "landmarks_m": {
+    "hair_top": 2.64,
+    "hood_point": 1.826,
+    "cape_hem_over_arm": 1.496,
+    "belt_back": 1.482,
+    "back_pouch_top": 1.447,
+    "back_pouch_bottom": 1.172,
+    "midcoat_back_hem": 0.793,
+    "mantle_side_tail": 0.689,
+    "pant_cuff_top": 0.538,
+    "pant_cuff_bottom": 0.462,
+    "boot_top": 0.379,
+    "sole": 0.0
+   }
+  }
+ }
+}

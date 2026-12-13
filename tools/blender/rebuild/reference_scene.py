@@ -264,6 +264,82 @@ def compose(sheet_name, sheet_im, cfg, m, view, render_png, out_jpg, label):
     can.save(out_jpg, quality=82)
 
 
+def overlay(sheet_name, sheet_im, cfg, m, view, render_png, out_jpg, label):
+    """the model's outline drawn over the sheet figure at the same scale (sole and chin aligned as in compose),
+    centred on the boots (the midpoint of the outer boot edges in the 6 cm above the sole, in both images).
+    Returns per band the sheet's and the model's left / right extents (m, from that centre) and their differences.
+    Front / back: +x = screen right. Side: +x = screen right (the drawing's front is screen left)."""
+    from PIL import Image, ImageDraw
+    s = 2.0
+    ppm = m['px_per_m'] * s
+    rend = Image.open(render_png).convert('RGBA')
+    a = rend.split()[3]
+    ap = a.load()
+    rw, rh = rend.size
+    ground_r = rh                                  # the render stands on its bottom edge (compose pastes it so)
+
+    def r_row(z):
+        y = int(round(ground_r - z * ppm))
+        if not 0 <= y < rh:
+            return None
+        xs = [x for x in range(rw) if ap[x, y] > 128]
+        return (min(xs), max(xs)) if xs else None
+
+    def s_row(z):
+        y = int(round(m['sole'] - z * m['px_per_m']))
+        xs = m['rows'].get(y)
+        return (min(xs), max(xs)) if xs else None
+
+    def centre(row_fn):
+        ext = [row_fn(z / 100.0) for z in range(1, 7)]
+        ext = [e for e in ext if e]
+        return (min(e[0] for e in ext) + max(e[1] for e in ext)) / 2 if ext else None
+    cs, cr = centre(s_row), centre(r_row)
+    if cs is None or cr is None:
+        return None
+    x0, x1 = cfg['views'][view]['gaps']
+    top_px = max(cfg['rows'][0], m['top'] - 12)
+    crop = sheet_im.crop((x0, int(top_px), x1, m['sole'] + 6)).convert('RGB')
+    crop = crop.resize((int(crop.width * s), int(crop.height * s)))
+    pad = 120
+    can = Image.new('RGB', (crop.width + 2 * pad, crop.height + 60), (34, 34, 38))
+    can.paste(crop, (pad, 0))
+    d = ImageDraw.Draw(can)
+    gy = (m['sole'] - int(top_px)) * s              # ground row on the canvas
+    cx = pad + (cs - x0) * s                        # the boots' centre on the canvas
+    # the model's outline: alpha edge pixels moved so its boot centre meets the sheet's
+    for y in range(1, rh - 1):
+        for x in range(1, rw - 1):
+            if ap[x, y] > 128 and min(ap[x - 1, y], ap[x + 1, y], ap[x, y - 1], ap[x, y + 1]) <= 128:
+                X, Y = cx + (x - cr), gy - (ground_r - y)
+                d.point((X, Y), fill=(0, 255, 255))
+    bands = {}
+    for band, (z0, z1) in BANDS.items():
+        sl, sr, ml, mr = [], [], [], []
+        for k in range(5):
+            z = z0 + (z1 - z0) * (k + 0.5) / 5
+            e, f = s_row(z), r_row(z)
+            if e:
+                sl.append((e[0] - cs) / m['px_per_m']); sr.append((e[1] - cs) / m['px_per_m'])
+            if f:
+                ml.append((f[0] - cr) / ppm); mr.append((f[1] - cr) / ppm)
+        if sl and ml:
+            mean = lambda v: round(sum(v) / len(v), 3)
+            bands[band] = {'sheet': (mean(sl), mean(sr)), 'model': (mean(ml), mean(mr)),
+                           'diff_left': round(mean(ml) - mean(sl), 3), 'diff_right': round(mean(mr) - mean(sr), 3)}
+    for band, (z0, z1) in BANDS.items():
+        y = gy - (z0 + z1) / 2 * ppm
+        b = bands.get(band)
+        if b:
+            d.text((2, y - 6), f"{band} {b['diff_left']:+.2f}", fill=(255, 230, 120))
+            d.text((can.width - pad + 4, y - 6), f"{b['diff_right']:+.2f}", fill=(255, 230, 120))
+    d.text((6, crop.height + 10), f'{sheet_name} {view}: sheet, cyan = {label} outline (sole/chin aligned, centred on '
+                                  f'the boots); numbers = model minus sheet edge (m, + = model further right)',
+           fill=(240, 240, 240))
+    can.save(out_jpg, quality=86)
+    return bands
+
+
 def ratios(a, b):
     return {k: (round(a[k] / b[k], 2) if a.get(k) and b.get(k) else None) for k in BANDS}
 
@@ -295,6 +371,8 @@ def compare_candidate(glb, tag, img_dir):
             render_view(sc, cam, v['yaw'], m['px_per_m'] * 2.0, tmp, height=G.GAME_HEIGHT * 1.12,
                         width=(v['gaps'][1] - v['gaps'][0]) / m['px_per_m'])
             compose(sname, im, cfg, m, view, tmp, os.path.join(img_dir, f'{tag}-g1-{sname}-{view}.jpg'), tag)
+            res.setdefault('overlay', {}).setdefault(sname, {})[view] = overlay(
+                sname, im, cfg, m, view, tmp, os.path.join(img_dir, f'{tag}-overlay-{sname}-{view}.jpg'), tag)
     os.remove(tmp)
     with open(os.path.join(img_dir, f'{tag}-g2.json'), 'w') as f:
         json.dump(res, f, indent=1, ensure_ascii=False)
