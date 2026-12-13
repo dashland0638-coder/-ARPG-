@@ -1,24 +1,24 @@
 {
  "warrior_main.glb": {
   "file": "art/characters/warrior/rebuild/warrior_main.glb",
-  "bytes": 2515060,
+  "bytes": 2529836,
   "meshes": {
    "warrior_main_body": {
-    "tris": 28360,
-    "verts": 21118,
-    "area_m2": 22.533,
+    "tris": 28448,
+    "verts": 21235,
+    "area_m2": 22.614,
     "non_manifold_edges": 0,
-    "boundary_edges": 12470,
+    "boundary_edges": 12584,
     "duplicate_faces": 0,
-    "coincident_verts": 6399,
-    "self_intersect_pairs": 24916,
-    "slivers": 909,
-    "sliver_pct": 3.21,
+    "coincident_verts": 6468,
+    "self_intersect_pairs": 24536,
+    "slivers": 925,
+    "sliver_pct": 3.25,
     "dihedral_median_deg": 3.5,
     "dihedral_p90_deg": 15.5,
-    "folds_gt60": 100,
-    "folds_per_m2": 4.4,
-    "inward_pct": 23.57,
+    "folds_gt60": 98,
+    "folds_per_m2": 4.3,
+    "inward_pct": 23.87,
     "flat_shaded_polys": 0,
     "loop_normals_against_face": 30,
     "hard_edge_verts": 0,
@@ -30,7 +30,7 @@
      0.005,
      0.995,
      0.005,
-     0.995
+     0.993
     ],
     "vertex_colors": [],
     "materials": [
@@ -39,8 +39,8 @@
     "area_by_z_m2": {
      "0.0": 1.363,
      "0.5": 1.876,
-     "1.0": 4.785,
-     "1.5": 6.028,
+     "1.0": 4.809,
+     "1.5": 6.085,
      "2.0": 5.685,
      "2.5": 2.796
     },
@@ -52,23 +52,23 @@
     "det": 1.0
    },
    "warrior_main_body_LOD1": {
-    "tris": 9069,
-    "verts": 8795,
-    "area_m2": 22.394,
+    "tris": 9097,
+    "verts": 8839,
+    "area_m2": 22.466,
     "non_manifold_edges": 0,
-    "boundary_edges": 7187,
+    "boundary_edges": 7229,
     "duplicate_faces": 0,
-    "coincident_verts": 3827,
-    "self_intersect_pairs": 15414,
-    "slivers": 481,
-    "sliver_pct": 5.3,
-    "dihedral_median_deg": 8.4,
-    "dihedral_p90_deg": 24.8,
-    "folds_gt60": 114,
-    "folds_per_m2": 5.1,
-    "inward_pct": 23.4,
+    "coincident_verts": 3846,
+    "self_intersect_pairs": 14864,
+    "slivers": 475,
+    "sliver_pct": 5.22,
+    "dihedral_median_deg": 8.5,
+    "dihedral_p90_deg": 25.0,
+    "folds_gt60": 116,
+    "folds_per_m2": 5.2,
+    "inward_pct": 23.37,
     "flat_shaded_polys": 0,
-    "loop_normals_against_face": 356,
+    "loop_normals_against_face": 403,
     "hard_edge_verts": 0,
     "uv_layers": [
      "UVMap"
@@ -76,9 +76,9 @@
     "uv_zero_area_faces": 34,
     "uv_spread": [
      0.005,
-     0.994,
+     0.995,
      0.005,
-     0.994
+     0.992
     ],
     "vertex_colors": [],
     "materials": [
@@ -86,10 +86,10 @@
     ],
     "area_by_z_m2": {
      "0.0": 1.295,
-     "0.5": 1.774,
-     "1.0": 4.868,
-     "1.5": 6.087,
-     "2.0": 5.609,
+     "0.5": 1.785,
+     "1.0": 4.892,
+     "1.5": 6.106,
+     "2.0": 5.627,
      "2.5": 2.761
     },
     "scale": [
@@ -100,23 +100,23 @@
     "det": 1.0
    },
    "warrior_main_body_LOD2": {
-    "tris": 3397,
-    "verts": 4271,
-    "area_m2": 22.071,
+    "tris": 3407,
+    "verts": 4296,
+    "area_m2": 22.13,
     "non_manifold_edges": 0,
-    "boundary_edges": 3973,
+    "boundary_edges": 4003,
     "duplicate_faces": 0,
-    "coincident_verts": 2293,
-    "self_intersect_pairs": 10818,
-    "slivers": 266,
-    "sliver_pct": 7.83,
-    "dihedral_median_deg": 15.7,
-    "dihedral_p90_deg": 44.4,
-    "folds_gt60": 180,
-    "folds_per_m2": 8.2,
-    "inward_pct": 25.23,
+    "coincident_verts": 2305,
+    "self_intersect_pairs": 10252,
+    "slivers": 241,
+    "sliver_pct": 7.07,
+    "dihedral_median_deg": 15.9,
+    "dihedral_p90_deg": 46.0,
+    "folds_gt60": 194,
+    "folds_per_m2": 8.8,
+    "inward_pct": 25.48,
     "flat_shaded_polys": 2,
-    "loop_normals_against_face": 682,
+    "loop_normals_against_face": 697,
     "hard_edge_verts": 0,
     "uv_layers": [
      "UVMap"
@@ -126,7 +126,7 @@
      0.005,
      0.994,
      0.005,
-     0.994
+     0.992
     ],
     "vertex_colors": [],
     "materials": [
@@ -134,10 +134,10 @@
     ],
     "area_by_z_m2": {
      "0.0": 1.289,
-     "0.5": 1.608,
-     "1.0": 5.277,
-     "1.5": 5.792,
-     "2.0": 5.474,
+     "0.5": 1.855,
+     "1.0": 5.089,
+     "1.5": 5.767,
+     "2.0": 5.501,
      "2.5": 2.63
     },
     "scale": [
@@ -171,10 +171,10 @@
     ],
     "uv_zero_area_faces": 0,
     "uv_spread": [
-     0.04,
-     0.983,
+     0.202,
+     0.991,
      0.005,
-     0.993
+     0.992
     ],
     "vertex_colors": [],
     "materials": [
@@ -196,14 +196,14 @@
    }
   },
   "outline_far_LOD2_over_LOD1": {
-   "shell_verts": 4271,
-   "shell_outside_pct": 76.96,
+   "shell_verts": 4296,
+   "shell_outside_pct": 76.72,
    "shell_outside_beyond_push_pct": 0.0,
    "outside_p90_mm": 19.3
   },
   "outline_near_LOD1_over_LOD0": {
-   "shell_verts": 8795,
-   "shell_outside_pct": 78.28,
+   "shell_verts": 8839,
+   "shell_outside_pct": 78.44,
    "shell_outside_beyond_push_pct": 0.0,
    "outside_p90_mm": 16.2
   }

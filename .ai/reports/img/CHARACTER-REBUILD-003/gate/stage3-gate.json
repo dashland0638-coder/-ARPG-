@@ -1,24 +1,24 @@
 {
  "label": "stage3",
  "glb": "art/characters/warrior/rebuild/warrior_main.glb",
- "time": "2026-12-13T14:55:42.904Z",
+ "time": "2026-12-13T15:14:46.901Z",
  "gates": {
   "G7": [
    {
     "name": "LOD0 tris (body + weapon)",
-    "value": 29666,
+    "value": 29754,
     "limit": 30000,
     "pass": true
    },
    {
     "name": "LOD1 tris",
-    "value": 9069,
+    "value": 9097,
     "limit": 16000,
     "pass": true
    },
    {
     "name": "LOD2 tris",
-    "value": 3397,
+    "value": 3407,
     "limit": 4500,
     "pass": true
    },
@@ -42,13 +42,13 @@
    },
    {
     "name": "GLB bytes",
-    "value": 2515060,
+    "value": 2529836,
     "limit": 2800000,
     "pass": true
    },
    {
     "name": "in-game tris of one character (LOD1 + 2 x LOD2 + 3 x weapon)",
-    "value": 19781,
+    "value": 19829,
     "limit": 35000,
     "pass": true
    },
@@ -60,13 +60,13 @@
    },
    {
     "name": "player triangles at game distance",
-    "value": 10415,
+    "value": 10443,
     "limit": 12548,
     "pass": true
    },
    {
     "name": "frame time ms (CPU 4x slower, 30-frame mean; recorded)",
-    "value": 159.6,
+    "value": 142.3,
     "limit": "recorded",
     "pass": true
    }
@@ -82,13 +82,13 @@
   "G4": [
    {
     "name": "LOD1 dihedral median (deg)",
-    "value": 8.4,
+    "value": 8.5,
     "limit": 10,
     "pass": true
    },
    {
     "name": "LOD1 folds > 60 deg per m2",
-    "value": 5.1,
+    "value": 5.2,
     "limit": 30,
     "pass": true
    },
@@ -112,7 +112,7 @@
    },
    {
     "name": "LOD1 loop normals against the face",
-    "value": 356,
+    "value": 403,
     "limit": 955,
     "pass": true
    }
@@ -138,7 +138,7 @@
    },
    {
     "name": "LOD1 / LOD0 surface area, band 1.5 m",
-    "value": 1.01,
+    "value": 1,
     "limit": "0.8 (bands < 0.05 m2 skipped)",
     "pass": true
    },
@@ -156,7 +156,7 @@
    },
    {
     "name": "outline seen inside the silhouette (%)",
-    "value": 0.6,
+    "value": 0.8,
     "limit": 3,
     "pass": true
    }
@@ -186,11 +186,11 @@
  },
  "failures": [],
  "glb_stats": {
-  "bytes": 2515060,
+  "bytes": 2529836,
   "tris": {
-   "warrior_main_body": 28360,
-   "warrior_main_body_LOD1": 9069,
-   "warrior_main_body_LOD2": 3397,
+   "warrior_main_body": 28448,
+   "warrior_main_body_LOD1": 9097,
+   "warrior_main_body_LOD2": 3407,
    "weapon_greatsword": 1306
   },
   "materials": 1,
@@ -227,8 +227,8 @@
    "d": 0.623
   },
   "hip(1.1-1.2)": {
-   "w": 0.744,
-   "d": 0.536
+   "w": 0.76,
+   "d": 0.579
   },
   "thigh(0.8-0.9)": {
    "w": 0.818,
@@ -239,8 +239,8 @@
    "d": 0.536
   },
   "ankle(0.1-0.18)": {
-   "w": 0.507,
-   "d": 0.441
+   "w": 0.46,
+   "d": 0.429
   },
   "head(2.3-2.4)": {
    "w": 0.684,
@@ -249,21 +249,21 @@
  },
  "audit": {
   "lod0": {
-   "tris": 28360,
-   "verts": 21118,
-   "area_m2": 22.533,
+   "tris": 28448,
+   "verts": 21235,
+   "area_m2": 22.614,
    "non_manifold_edges": 0,
-   "boundary_edges": 12470,
+   "boundary_edges": 12584,
    "duplicate_faces": 0,
-   "coincident_verts": 6399,
-   "self_intersect_pairs": 24916,
-   "slivers": 909,
-   "sliver_pct": 3.21,
+   "coincident_verts": 6468,
+   "self_intersect_pairs": 24536,
+   "slivers": 925,
+   "sliver_pct": 3.25,
    "dihedral_median_deg": 3.5,
    "dihedral_p90_deg": 15.5,
-   "folds_gt60": 100,
-   "folds_per_m2": 4.4,
-   "inward_pct": 23.57,
+   "folds_gt60": 98,
+   "folds_per_m2": 4.3,
+   "inward_pct": 23.87,
    "flat_shaded_polys": 0,
    "loop_normals_against_face": 30,
    "hard_edge_verts": 0,
@@ -275,7 +275,7 @@
     0.005,
     0.995,
     0.005,
-    0.995
+    0.993
    ],
    "vertex_colors": [],
    "materials": [
@@ -284,8 +284,8 @@
    "area_by_z_m2": {
     "0.0": 1.363,
     "0.5": 1.876,
-    "1.0": 4.785,
-    "1.5": 6.028,
+    "1.0": 4.809,
+    "1.5": 6.085,
     "2.0": 5.685,
     "2.5": 2.796
    },
@@ -297,23 +297,23 @@
    "det": 1
   },
   "lod1": {
-   "tris": 9069,
-   "verts": 8795,
-   "area_m2": 22.394,
+   "tris": 9097,
+   "verts": 8839,
+   "area_m2": 22.466,
    "non_manifold_edges": 0,
-   "boundary_edges": 7187,
+   "boundary_edges": 7229,
    "duplicate_faces": 0,
-   "coincident_verts": 3827,
-   "self_intersect_pairs": 15414,
-   "slivers": 481,
-   "sliver_pct": 5.3,
-   "dihedral_median_deg": 8.4,
-   "dihedral_p90_deg": 24.8,
-   "folds_gt60": 114,
-   "folds_per_m2": 5.1,
-   "inward_pct": 23.4,
+   "coincident_verts": 3846,
+   "self_intersect_pairs": 14864,
+   "slivers": 475,
+   "sliver_pct": 5.22,
+   "dihedral_median_deg": 8.5,
+   "dihedral_p90_deg": 25,
+   "folds_gt60": 116,
+   "folds_per_m2": 5.2,
+   "inward_pct": 23.37,
    "flat_shaded_polys": 0,
-   "loop_normals_against_face": 356,
+   "loop_normals_against_face": 403,
    "hard_edge_verts": 0,
    "uv_layers": [
     "UVMap"
@@ -321,9 +321,9 @@
    "uv_zero_area_faces": 34,
    "uv_spread": [
     0.005,
-    0.994,
+    0.995,
     0.005,
-    0.994
+    0.992
    ],
    "vertex_colors": [],
    "materials": [
@@ -331,10 +331,10 @@
    ],
    "area_by_z_m2": {
     "0.0": 1.295,
-    "0.5": 1.774,
-    "1.0": 4.868,
-    "1.5": 6.087,
-    "2.0": 5.609,
+    "0.5": 1.785,
+    "1.0": 4.892,
+    "1.5": 6.106,
+    "2.0": 5.627,
     "2.5": 2.761
    },
    "scale": [
@@ -352,22 +352,22 @@
   ".ai/reports/img/CHARACTER-REBUILD-003/gate/stage3/pose/pose-side.png"
  ],
  "outline": {
-  "silhouette_px": 10243,
-  "interior_px": 4774,
-  "outline_on_rim_px": 1430,
-  "outline_inside_px": 27,
-  "outline_inside_pct_of_interior": 0.6
+  "silhouette_px": 10271,
+  "interior_px": 4461,
+  "outline_on_rim_px": 1417,
+  "outline_inside_px": 37,
+  "outline_inside_pct_of_interior": 0.8
  },
  "game": {
   "status": "ready",
   "active": "main",
   "failed": null,
   "perf": {
-   "playerTris": 10415,
+   "playerTris": 10443,
    "frame": {
     "calls": 44,
-    "tris": 28038,
-    "ms": 159.6
+    "tris": 28096,
+    "ms": 142.3
    }
   },
   "errors": [],

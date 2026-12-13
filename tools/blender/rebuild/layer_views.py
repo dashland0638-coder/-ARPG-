@@ -34,17 +34,19 @@ from sfchar import textures as TX  # noqa: E402
 LAYERS = [
     (1, 'hood mantle', (150, 96, 60), ('MantleCoat', 'Cape', 'Hood', 'MantleSleeve')),
     (2, 'mid coat', (70, 74, 84), ('MidCoat',)),
-    (3, 'inner', (226, 214, 180), ('InnerShirt', 'InnerNeck', 'InnerSleeve')),
-    (4, 'belts / gear', (200, 150, 40), ('WaistBelt', 'WaistBuckle', 'SwordBelt', 'SwordFrog', 'FrogRing', 'Harness',
-                                         'Pouch')),
+    (3, 'inner', (70, 200, 200), ('InnerShirt', 'InnerNeck', 'InnerSleeve')),
+    (4, 'belts / gear', (230, 170, 30), ('WaistBelt', 'WaistBuckle', 'SwordBelt', 'SwordFrog', 'FrogRing', 'Harness',
+                                         'Pouch', 'BackPouch')),
     (5, 'pants', (96, 120, 150), ('Pants', 'PantCuff')),
     (6, 'gloves / arm boards', (120, 60, 120), ('Palm', 'Fingers', 'Thumb', 'GloveCuff', 'GloveTab', 'Knuckle',
                                                 'ArmBoard', 'ArmStrap')),
     (7, 'boots', (60, 40, 30), ('Boot',)),
 ]
-OTHER = (210, 190, 175)        # head, hair, neck (not costume layers)
+OTHER = (150, 150, 150)        # head, hair, neck (not costume layers): grey, unlike any layer colour
 PEEL = [('all layers', set()), ('without 1', {1}), ('without 1 2', {1, 2}), ('base 3 5 6 7', {1, 2, 4})]
-SECTIONS = (1.80, 1.62, 1.33, 1.12, 0.85)    # heights (m)
+SECTIONS = (2.00, 1.80, 1.62, 1.33, 1.12, 0.85, 0.35)    # heights (m): collar, chest, harness ring, belt, hips,
+# coat hem, boot cuff
+DRAW_ORDER = (0, 3, 5, 6, 7, 2, 1, 4)        # sections: inside first, the outer layers and the belt over them
 
 
 def layer_of(name):
@@ -69,8 +71,15 @@ def main(argv):
     for ob, _ in weapon:
         bpy.data.objects.remove(ob)
     parts = {n: d['obj'] for n, d in kit.parts.items()}
-    mats = {n: G.clay('L%d' % n, tuple(c / 255 for c in rgb) + (1,)) for n, _, rgb, _ in LAYERS}
-    mats[0] = G.clay('L0', tuple(c / 255 for c in OTHER) + (1,))
+    def flat(name, rgb):
+        # the layer colour also as a weak emission, so the lighting does not wash the colours together
+        m = G.clay(name, tuple(c / 255 for c in rgb) + (1,))
+        b = m.node_tree.nodes['Principled BSDF']
+        b.inputs['Emission Color'].default_value = tuple(c / 255 for c in rgb) + (1,)
+        b.inputs['Emission Strength'].default_value = 0.45
+        return m
+    mats = {n: flat('L%d' % n, rgb) for n, _, rgb, _ in LAYERS}
+    mats[0] = flat('L0', OTHER)
     for name, ob in parts.items():
         ob.data.materials.clear()
         ob.data.materials.append(mats[layer_of(name)])
@@ -82,7 +91,7 @@ def main(argv):
     for i, (label, hide) in enumerate(PEEL):
         for name, ob in parts.items():
             ob.hide_render = layer_of(name) in hide
-        for yaw in (0, 45):
+        for yaw in (0, 45, 180):
             G.aim(cam, yaw, (0, 0, 1.32), 10.0, 2.9)
             sc.render.filepath = tmp
             bpy.ops.render.render(write_still=True)
@@ -108,8 +117,8 @@ def main(argv):
         dr = ImageDraw.Draw(im)
         dr.line((S / 2, 0, S / 2, S), fill=(50, 50, 56))
         dr.line((0, S / 2, S, S / 2), fill=(50, 50, 56))
-        # inner layers first, outer layers drawn over them; head / hair last
-        for name, ob in sorted(parts.items(), key=lambda kv: (layer_of(kv[0]) == 0, -layer_of(kv[0]))):
+        # inner layers first, outer layers drawn over them (DRAW_ORDER)
+        for name, ob in sorted(parts.items(), key=lambda kv: DRAW_ORDER.index(layer_of(kv[0]))):
             rgb = OTHER if layer_of(name) == 0 else LAYERS[layer_of(name) - 1][2]
             mw = ob.matrix_world
             me = ob.data

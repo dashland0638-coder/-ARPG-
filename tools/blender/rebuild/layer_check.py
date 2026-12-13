@@ -58,21 +58,17 @@ PAIRS = {
         ('PantsSeat', 'MidCoat', 0.0, 0),
         ('Neck', 'HoodCollar', 0.0, 0),
         ('Head', 'HoodCollar', 0.0, 0),
-        # stage 3 gear worn on the mid coat, under the mantle and the cape
-        ('WaistBelt', 'MantleCoat', 0.0, 0),
-        ('WaistBuckle', 'MantleCoat', 0.0, 0),
+        # stage 3 gear worn on the mid coat, under the mantle and the cape (the waist belt is over the mantle). The
+        # pouches, the frog and the harness ring sit in the mantle's open front (nothing of the mantle over them):
+        # they are checked against the mid coat / inner shirt under them in BESIDE (a test against the mantle covers
+        # nothing there; the turnaround and layer images show them clear of its front edges)
         ('SwordBelt', 'MantleCoat', 0.0, 0),
-        ('SwordFrog', 'MantleCoat', 0.0, 0),
-        ('FrogRing', 'MantleCoat', 0.0, 0),
         ('HarnessL', 'MantleCoat', 0.0, 0),
         ('HarnessR', 'MantleCoat', 0.0, 0),
         ('HarnessL', 'CapeLower', 0.0, 0),
         ('HarnessR', 'CapeLower', 0.0, 0),
-        ('HarnessRing', 'MantleCoat', 0.0, 0),
-        ('PouchL', 'MantleCoat', 0.0, 0),
-        ('PouchR', 'MantleCoat', 0.0, 0),
-        ('PouchLFlap', 'MantleCoat', 0.0, 0),
-        ('PouchRFlap', 'MantleCoat', 0.0, 0),
+        ('GloveCuffL', 'ArmBoardL', 0.0, 0),
+        ('GloveCuffR', 'ArmBoardR', 0.0, 0),
     ],
 }
 
@@ -87,12 +83,20 @@ BESIDE = {
         ('InnerSleeveR', 'MantleCoat', 1.58, True),
     ] + [(p + s, c, None, True) for s in 'LR' for p in ('Palm', 'Fingers', 'Thumb', 'GloveCuff', 'ArmBoard', 'ArmStrap')
          for c in ('MantleCoat', 'MidCoat')]
-      + [(p, 'MidCoat', None, False) for p in ('WaistBelt', 'WaistBuckle', 'SwordBelt', 'SwordFrog', 'FrogRing',
-                                                 'HarnessL', 'HarnessR', 'HarnessRing', 'PouchL', 'PouchR',
+      + [(p, 'MantleCoat', None, False) for p in ('WaistBelt', 'BackPouch', 'BackPouchFlap')]
+      + [('InnerNeck', 'Neck', None, False), ('InnerNeck', 'Head', None, False)]
+      + [('ArmStrap' + s, 'ArmBoard' + s, None, False) for s in 'LR']
+      + [('BackPouchFlap', 'BackPouch', None, False)]
+      + [(p, 'InnerShirt', None, False) for p in ('WaistBelt', 'WaistBuckle', 'HarnessL', 'HarnessR', 'HarnessRing')]
+      + [(p, 'MidCoat', None, False) for p in ('SwordBelt', 'SwordFrog', 'FrogRing',
+                                                 'HarnessL', 'HarnessR', 'PouchL', 'PouchR',
                                                  'PouchLFlap', 'PouchRFlap')]
       + [('WaistBuckle', 'WaistBelt', None, False), ('PouchLFlap', 'PouchL', None, False),
          ('PouchRFlap', 'PouchR', None, False)]
-      + [(p + s, 'BootShaft' + s, None, False) for s in 'LR' for p in ('BootCuff', 'BootStrap0', 'BootStrap1')]
+      + [(p + s, 'BootShaft' + s, None, False) for s in 'LR' for p in ('BootCuff', 'BootStrap0', 'BootStrap1',
+                                                                       'BootBuckle0', 'BootBuckle1')]
+      + [('BootStrap1' + s, 'BootFoot' + s, None, False) for s in 'LR']
+      + [('BootBuckle%d%s' % (i, s), 'BootStrap%d%s' % (i, s), None, False) for s in 'LR' for i in (0, 1)]
       + [('ArmBoard' + s, 'InnerSleeve' + s, None, False) for s in 'LR'],
 }
 
@@ -111,6 +115,13 @@ EXPECTED = [
     'moves them out and forward (IDLE), checked in BESIDE. Swinging arms (walk, run, attack) are stage 5',
     'the sleeves meet the coat at the armhole and the armpit (above 1.58 m; the shoulder joint is 1.93 m): the sleeve '
     'is sewn into it, and the upper arm lies against the side of the chest',
+    'the waist belt crosses the mantle\'s open front at the mantle\'s table radius, over the mid coat and its '
+    'buckle (it closes the opening like a belt over an open coat): tested as WaistBelt / WaistBuckle on InnerShirt '
+    'and WaistBuckle on WaistBelt',
+    'the glove cuff ends under the arm board\'s wrist ring (GloveCuff in ArmBoard), the arm strap lies on the board '
+    '(ArmStrap on ArmBoard)',
+    'deferred to stage 4: InnerNeck against the hair. The stage-4 hair is rebuilt from the sheets (DEC-056); a pair '
+    'against the v4 hair would test a mesh that is about to be replaced',
 ]
 
 
@@ -151,11 +162,13 @@ def check_beside(parts, res, part, layer, zmax, idle):
                                                   zmax=zmax)
     pts.sort(key=lambda t: -t[3])
     ok = n == 0
-    res.append({'part': part, 'layer': layer, 'pose': 'game idle arms' if idle else 'rest', 'sunk': n,
+    tested = unc < checked
+    res.append({'part': part, 'layer': layer, 'pose': 'game idle arms' if idle else 'rest', 'sunk': n, 'tested': tested,
                 'checked': checked, 'worst_mm': round(worst * 1000, 1), 'uncovered': unc, 'pass': ok,
                 'deepest': [(x, z, -y, d) for x, y, z, d in pts[:6]]})
     print(f'[G3] {part:>14} on {layer:<14} sunk {n:5d}/{checked:<5d} worst {worst * 1000:6.1f} mm '
-          f'({"idle arms" if idle else "rest"}) {"PASS" if ok else "FAIL"}', flush=True)
+          f'({"idle arms" if idle else "rest"}) {"PASS" if ok else "FAIL"}'
+          f'{"" if tested else " (not tested: nothing covered)"}', flush=True)
     if pts:
         print('       deepest (x, y, z three-style, depth):', res[-1]['deepest'][:3], flush=True)
     return 0 if ok else 1
@@ -183,13 +196,15 @@ def main(argv):
         pts.sort(key=lambda t: -t[3])
         ok = n <= allow
         bad += not ok
-        res.append({'inner': inner, 'outer': outer, 'penetrations': n, 'checked': checked,
+        tested = unc < checked
+        res.append({'inner': inner, 'outer': outer, 'penetrations': n, 'checked': checked, 'tested': tested,
                     'worst_mm': round(worst * 1000, 1), 'uncovered': unc, 'covered': st['covered'],
                     'allowed': allow, 'pass': ok,
                     # three-style (x, y up, z forward) for the deepest few
                     'deepest': [(x, z, -y, d) for x, y, z, d in pts[:6]]})
         print(f'[G3] {inner:>14} in {outer:<14} {n:5d}/{checked:<5d} worst {worst * 1000:6.1f} mm '
-              f'uncovered {unc:5d} covered {st["covered"]:4d} {"PASS" if ok else "FAIL"}', flush=True)
+              f'uncovered {unc:5d} covered {st["covered"]:4d} {"PASS" if ok else "FAIL"}'
+              f'{"" if tested else " (not tested: nothing covered)"}', flush=True)
         if pts:
             print('       deepest (x, y, z three-style, depth):', res[-1]['deepest'][:3], flush=True)
     beside = BESIDE.get(cid, [])
@@ -203,8 +218,12 @@ def main(argv):
             bad += check_beside(parts, res, part, layer, zmax, idle)
     if out:
         with open(out, 'w') as f:
-            json.dump({'character': cid, 'pairs': res, 'expected_contacts': EXPECTED, 'idle_pose': IDLE,
+            json.dump({'character': cid, 'pairs': res, 'tested_pairs': sum(1 for r in res if r.get('tested')),
+                       'not_tested': [r.get('inner', r.get('part')) + ' / ' + r.get('outer', r.get('layer', ''))
+                                      for r in res if not r.get('missing') and not r.get('tested')], 'expected_contacts': EXPECTED, 'idle_pose': IDLE,
                        'pass': bad == 0}, f, indent=1)
+    nt = sum(1 for r in res if not r.get('missing') and not r.get('tested'))
+    print(f'[G3] pairs {len(res)}, tested {len(res) - nt}, not tested {nt}', flush=True)
     print('[G3]', 'PASS' if bad == 0 else f'FAIL ({bad} pairs)', flush=True)
     return 1 if bad else 0
 

@@ -79,7 +79,7 @@ MANTLE = [
     (1.820, 0.330, 0.228, 0.248, 36.0),     # the lapels fall open: the harness and the inner layers show
     (1.700, 0.292, 0.232, 0.250, 38.0),     # under the arm: the body narrows, the sleeves carry the width
     (1.520, 0.262, 0.228, 0.246, 38.0),
-    (1.340, 0.262, 0.226, 0.248, 40.0),     # waist: room for the belt on the mid coat under it
+    (1.340, 0.260, 0.216, 0.236, 40.0),     # waist: the belt goes round the mantle and cinches it (sheets 1-3)
     (1.160, 0.312, 0.236, 0.262, 48.0),
     (0.980, 0.366, 0.248, 0.284, 56.0),
     (0.820, 0.414, 0.262, 0.304, 64.0),
@@ -375,6 +375,36 @@ def on_coat(y, a, off):
     return (r * math.cos(D(a)), y, r * math.sin(D(a)))
 
 
+def outer_r(obj, y, a, fallback):
+    """radius of the outside of a built shell at height y, angle a (degrees, 90 = front): a ray from outside in,
+    first hit. Builder coordinates (y up, z forward) map to Blender (x, -z, y)."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    import bpy
+    key = '_bvh_' + obj.name
+    bvh = _BVH.get(key)
+    if bvh is None:
+        dg = bpy.context.evaluated_depsgraph_get()
+        bvh = _BVH[key] = BVHTree.FromObject(obj, dg)
+    r = D(a)
+    d = Vector((math.cos(r), -math.sin(r), 0.0))
+    hit = bvh.ray_cast(Vector((0.0, 0.0, y)) + d * 1.5, -d, 1.5)
+    if hit[0] is None:
+        return fallback
+    return Vector((hit[0].x, hit[0].y, 0.0)).length
+
+
+_BVH = {}
+
+
+def on_mantle(k, y, a, off):
+    """a point `off` metres out from the built mantle's outside; across its open front the belt runs on at the
+    mantle's table radius (it closes the opening the way a belt over an open coat does)"""
+    ob = k.parts['MantleCoat']['obj']
+    r = outer_r(ob, y, a, _rows_r(MANTLE, y, a)) + off
+    return (r * math.cos(D(a)), y, r * math.sin(D(a)))
+
+
 def band(name, path_fn, n, width, thick, closed=False, col=None):
     """a flat strap along path_fn(t) -> (x, y, z) lying on the body: width along the body, thickness out from the
     vertical axis"""
@@ -406,15 +436,16 @@ def frame_loop(name, c, w, h, r, nrm_a, col):
     return M.tube(name, pts, lambda t: (r, r), n=5, cap0=False, cap1=False, col=col)
 
 
-BELT_Y = 1.330            # waist belt (on the mid coat, under the open mantle)
+BELT_Y = 1.330            # waist belt: round the outside of the mantle, cinching it (sheets 1-3, the back view)
 SWORD_BELT = (1.215, 1.105)   # slung belt: high on the right hip, low on the left (the frog side)
 FROG_A = 134.0            # the frog hangs at the front left, inside the mantle's opening (sheets: hilt front left)
 
 
 def build_belts(k):
-    ob = band('WaistBelt', lambda t: on_coat(BELT_Y, 90.0 + 360.0 * t, 0.008), 28, 0.058, 0.008, closed=True, col=k.col)
+    ob = band('WaistBelt', lambda t: on_mantle(k, BELT_Y, 90.0 + 360.0 * t, 0.006), 28, 0.058, 0.008, closed=True,
+              col=k.col)
     k.add(ob, 'brown', W.torso(0.2), 1.0)
-    bk = frame_loop('WaistBuckle', on_coat(BELT_Y, 90.0, 0.014), 0.070, 0.064, 0.0065, 90.0, k.col)
+    bk = frame_loop('WaistBuckle', on_mantle(k, BELT_Y, 90.0, 0.014), 0.070, 0.064, 0.0065, 90.0, k.col)
     k.add(bk, 'brass', W.torso(0.2), 1.0)
 
     def sword_path(t):
@@ -451,9 +482,10 @@ def build_harness(k):
     k.add(ob, 'brass', W.torso(0.3), 1.0)
 
 
-def pouch(k, name, a, y, w, h, d):
-    """a leather pouch hanging on the sword belt at angle a: rounded box with a flap"""
-    c = on_coat(y, a, d / 2 + 0.010)
+def pouch(k, name, a, y, w, h, d, surf=None):
+    """a leather pouch hanging on a belt at angle a: rounded box with a flap. surf(y, a, off) gives the surface it
+    hangs on (default the mid coat)"""
+    c = (surf or on_coat)(y, a, d / 2 + 0.010)
     r = D(a)
     out = (math.cos(r), 0.0, math.sin(r))
     side = (-math.sin(r), 0.0, math.cos(r))
@@ -475,6 +507,8 @@ def pouch(k, name, a, y, w, h, d):
 def build_pouches(k):
     pouch(k, 'PouchR', 52.0, 1.150, 0.090, 0.100, 0.050)
     pouch(k, 'PouchL', 128.0, 1.090, 0.075, 0.085, 0.045)
+    # the big pouch on the back, on the waist belt over the mantle (sheets 1-3 back view)
+    pouch(k, 'BackPouch', 270.0, BELT_Y - 0.075, 0.130, 0.110, 0.055, surf=lambda y, a, o: on_mantle(k, y, a, o))
 
 
 # ---------------------------------------------------------------- 6 arm boards (the gloves are the stage-1 hands)
@@ -483,12 +517,12 @@ def build_arm_boards(k):
     for side, sx in (('L', -1), ('R', 1)):
         el, x = k.P['elbow' + side], k.P['elbow' + side][0]
         rr = [M.hring(y, rx, rz, 12, cx=x) for y, rx, rz in
-              ((el[1] - 0.225, 0.074, 0.070), (el[1] - 0.270, 0.068, 0.064), (el[1] - 0.345, 0.062, 0.058))]
+              ((el[1] - 0.225, 0.074, 0.070), (el[1] - 0.270, 0.068, 0.064), (el[1] - 0.345, 0.070, 0.066))]   # wide at the wrist: over the glove cuff
         ob = M.loft('ArmBoard' + side, rr, True, False, False, None, None, k.col)
         M.solidify(ob, 0.006, 1.0)
         M.apply_modifiers(ob)
         k.add(ob, 'brown', W.arm(cap_to_waist=0.0), 1.0)
-        st = [M.hring(y, 0.072, 0.068, 12, cx=x) for y in (el[1] - 0.300, el[1] - 0.318)]
+        st = [M.hring(y, 0.080, 0.076, 12, cx=x) for y in (el[1] - 0.300, el[1] - 0.318)]
         ob = M.loft('ArmStrap' + side, st, True, False, False, None, None, k.col)       # thin: one surface
         k.add(ob, 'boot', W.arm(cap_to_waist=0.0), 1.0)
 
@@ -502,7 +536,7 @@ def build_boot_details(k):
         cr = [ring(y, rx, rz, rz * 1.05, 16, p=2.4, cx=hx, cz=-0.010) for y, rx, rz in
               ((0.372, 0.132, 0.138), (0.340, 0.140, 0.146), (0.310, 0.136, 0.142))]
         shell(k, 'BootCuff' + side, cr, 'boot', W.shin_to_foot(), 0.008, closed=True, levels=0)
-        for i, y in enumerate((0.255, 0.150)):
+        for i, y in enumerate((0.255, 0.200)):      # the lower strap clear of the instep (stage 3 R1)
             sr = [ring(y + dy, 0.133, 0.139, 0.146, 16, p=2.4, cx=hx, cz=-0.010) for dy in (0.014, -0.014)]
             ob = M.loft('BootStrap%d%s' % (i, side), sr, True, False, False, None, None, k.col)   # thin: one surface
             k.add(ob, 'brown', W.shin_to_foot(), 1.0)
