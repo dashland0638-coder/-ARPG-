@@ -80,8 +80,9 @@ ARM_PARTS = ('Sleeve', 'MantleSleeve', 'Palm', 'Fingers', 'Thumb', 'GloveCuff', 
 
 # intended contacts that the pairs above do not test, with the reason (plan G3: "意図した重なりは除外リストに書く")
 EXPECTED = [
-    'rest pose only: the hands (x 0.25-0.35 m) lie against the hips (v4 PantsSeat 0.27 m at y 1.12) because the rig '
-    'hangs the arms straight down; in the game the idle pose moves them out and forward (IDLE), checked in BESIDE',
+    'rest pose only: the hands (x 0.25-0.35 m) lie against the hips (v4 PantsSeat 0.27 m at y 1.12) and overlap the '
+    'sides of the coat and the mid coat, because the rig hangs the arms straight down; in the game the idle pose '
+    'moves them out and forward (IDLE), checked in BESIDE. Swinging arms (walk, run, attack) are stage 5',
     'the sleeves meet the coat at the armhole and the armpit (above 1.58 m; the shoulder joint is 1.93 m): the sleeve '
     'is sewn into it, and the upper arm lies against the side of the chest',
 ]

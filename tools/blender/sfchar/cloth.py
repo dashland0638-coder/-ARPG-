@@ -122,7 +122,8 @@ def layer_penetrations(inner, outer, margin=0.0, sample=1, bins=36, where=None, 
     the result).
     inside=True turns the test round for a part worn BESIDE or ON the outer layer (a hand, a sleeve, the hood lying
     on the cape): it counts vertices of `inner` that are inside the outer layer's surface by more than `margin`
-    (sunk into it). zmax (Blender z = height, m) ignores vertices above it (a sleeve's armhole). Report the uncovered count with every G3 result so a Reviewer can look at those vertices.
+    (sunk into it). zmax (Blender z = height, m) ignores vertices above it (a sleeve's armhole).
+    Report the uncovered count with every G3 result so a Reviewer can look at those vertices.
     Returns (count, checked, worst_m, uncovered). `where`: a list that receives the penetrating points (Blender
     world coordinates, metres) with their depth, for locating a failure."""
     import bpy
