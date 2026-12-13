@@ -2,6 +2,8 @@
   - an inner layer inside an outer layer reports 0 penetrations;
   - the same inner layer inflated past the outer one reports them;
   - an inner layer longer than the outer one (hanging out below its hem, no real penetration) reports 0;
+  - an inner layer inside the outer layer's cloth thickness (under its outer face) reports 0, one just outside the
+    outer face (4 mm) reports them (stage 2);
   - rings given bottom -> top give the same outward shell as top -> bottom.
   PY tools/blender/rebuild/cloth_selftest.py </dev/null"""
 import os
@@ -34,7 +36,13 @@ ok = C.layer_penetrations(inner, outer)
 ng = C.layer_penetrations(bad, outer)
 lg = C.layer_penetrations(longer, outer)
 rv = C.layer_penetrations(inner, rev)
-print('[cloth-selftest] inside:', ok, 'inflated:', ng, 'longer:', lg, 'reversed outer:', rv)
+wall = build('inner_in_wall', (0.054, 0.044, 0.074), 0.05)        # 6 mm under the outer face (wall 12 mm)
+thru = build('inner_through', (0.064, 0.054, 0.084), 0.05)        # 4 mm outside the outer face
+wl = C.layer_penetrations(wall, outer)
+th = C.layer_penetrations(thru, outer)
+print('[cloth-selftest] inside:', ok, 'inflated:', ng, 'longer:', lg, 'reversed outer:', rv, 'in wall:', wl, 'through:', th)
+assert wl[0] == 0, wl
+assert th[0] > 0, th
 assert ok[0] == 0, ok
 assert ng[0] > 0, ng
 assert lg[0] == 0 and lg[3] > 0, lg

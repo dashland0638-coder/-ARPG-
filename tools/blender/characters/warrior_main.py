@@ -755,7 +755,8 @@ def build_mantle(k):
     k.add(rv, 'brass', W.rigid('shoulderL'), 1.0)
 
 
-def build_sleeves(k):
+def build_sleeves(k, details=True):
+    """details=False (rebuild stage 2): no shoulder seam, sleeve pocket or zip; the mantle sleeve covers the shoulder"""
     for side, sx in (('L', -1), ('R', 1)):
         sh = k.P['shoulder' + side]
         el = k.P['elbow' + side]
@@ -772,6 +773,9 @@ def build_sleeves(k):
             (el[1] - 0.26, 0.098, 0.094, 0.0),
             (el[1] - 0.310, 0.076, 0.074, 0.0),       # wrist
         ]
+        if not details:
+            # rebuild stage 2: a slimmer inner sleeve under the mantle sleeve (stage 3 replaces it with the base layer)
+            prof = [(y, rx * (0.80 if y > el[1] else 0.9), rz * (0.84 if y > el[1] else 0.92), dx) for y, rx, rz, dx in prof]
         rings = []
         for (y, rx, rz, dx) in prof:
             # soft folds where the sleeve blouses over the cuff
@@ -784,10 +788,13 @@ def build_sleeves(k):
         # dropped-shoulder seam: a raised piping ring where the sleeve meets the body, below the shoulder point
         sy = sh[1] - 0.06
         seam = [(x - sx * 0.010 + 0.136 * math.cos(TAU * i / 14), sy + 0.035 * math.cos(TAU * i / 14) * sx, 0.126 * math.sin(TAU * i / 14)) for i in range(15)]
-        sm = M.tube('ShoulderSeam' + side, seam, lambda t: (0.010, 0.010), n=5, up=(0, 1, 0), cap0=False, cap1=False)
-        M.shrinkwrap(sm, o, 0.006)
-        M.apply_modifiers(sm)
-        k.add(sm, 'olive2', W.arm(), 1.0)
+        if not details:
+            seam = None
+        sm = None if seam is None else M.tube('ShoulderSeam' + side, seam, lambda t: (0.010, 0.010), n=5, up=(0, 1, 0), cap0=False, cap1=False)
+        if sm is not None:
+            M.shrinkwrap(sm, o, 0.006)
+            M.apply_modifiers(sm)
+            k.add(sm, 'olive2', W.arm(), 1.0)
         # greige rib cuff
         cr = [M.hring(y, r, r, 12, cx=x) for y, r in ((el[1] - 0.300, 0.076), (el[1] - 0.335, 0.071), (el[1] - 0.360, 0.067))]
         cuff = M.loft('RibCuff' + side, cr, True, False, False, None, None, k.col)
@@ -804,6 +811,8 @@ def build_sleeves(k):
         M.solidify(ep, 0.006, 1.0)
         M.apply_modifiers(ep)
         k.add(ep, 'ripstop', W.arm(cap_to_waist=0.0), 1.0)
+    if not details:
+        return
     # utility zip pocket on the right upper sleeve (sword arm)
     sh, x = k.P['shoulderR'], k.P['shoulderR'][0]
     pr = [arc_ring(sh[1] - 0.12 - 0.04 * j, 0.134 - 0.004 * j, 0.122 - 0.004 * j, -24, 24, 5, cx=x, p=2.0) for j in range(4)]
@@ -1279,17 +1288,13 @@ def build(spec, make, eye_img, col):
         return k, mats, build_greatsword(col)
     build_hair(k, mats)
     build_neck(k)
+    # CHARACTER-REBUILD-003 (DEC-056/057): the new main costume from the setting sheets (warrior_costume.py).
+    # Stage 2 = silhouette: the v4 inner torso, arms and hands stay underneath until stage 3 replaces them.
     build_inner(k)
-    build_jacket(k)
-    build_mantle(k)
-    build_sleeves(k)
+    build_sleeves(k, details=False)
     build_hands(k)
-    build_pants(k)
-    build_belt_gear(k)
-    build_harness(k)
-    build_legs_gear(k)
-    build_boots(k)
-    build_accessories(k)
+    import warrior_costume
+    warrior_costume.build_costume(k)
     weapon = build_greatsword(col)
     return k, mats, weapon
 

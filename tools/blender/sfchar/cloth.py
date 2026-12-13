@@ -94,15 +94,31 @@ def garment(name, rings, thickness=0.012, col=None, closed=True, cap0=False, cap
     return ob
 
 
-def layer_penetrations(inner, outer, margin=0.0, sample=1, bins=36):
+def _covered(bvh, p, nrm, ax, ay, reach=0.6):
+    from mathutils import Vector
+    out = Vector((p.x - ax, p.y - ay, 0.0))
+    for dvec in (nrm, out):
+        if dvec.length < 1e-9:
+            continue
+        dvec = dvec.normalized()
+        loc, _n, _i, _d = bvh.ray_cast(p + dvec * 1e-4, dvec, reach)
+        if loc is not None:
+            return True
+    return False
+
+
+def layer_penetrations(inner, outer, margin=0.0, sample=1, bins=36, where=None):
     """G3: count vertices of `inner` that lie outside `outer` (beyond margin m): an inner layer poking through the
     layer worn over it. Uses the closest point on the outer mesh; its normal is turned to point away from the outer
     layer's vertical axis (garments are open tubes with either winding, so inside / outside is taken from the axis).
     Where the outer layer does not cover the inner one, it cannot be poked through: a vertex above or below the outer
     layer's extent at its angle around the axis (`bins` sectors; an uneven hem has its own height per sector) and a
     closest point on a hem / opening rim (normal within ~25 deg of vertical) are counted as `uncovered`, not as
-    penetrations. Report the uncovered count with every G3 result so a Reviewer can look at those vertices.
-    Returns (count, checked, worst_m, uncovered)."""
+    penetrations. A vertex outside its nearest face but with the outer layer still further out (a ray along that
+    normal, or straight out from the axis, hits it) is inside the outer cloth's thickness or under a sloped part of
+    it, and is not counted. Report the uncovered count with every G3 result so a Reviewer can look at those vertices.
+    Returns (count, checked, worst_m, uncovered). `where`: a list that receives the penetrating points (Blender
+    world coordinates, metres) with their depth, for locating a failure."""
     import bpy
     from mathutils.bvhtree import BVHTree
     dg = bpy.context.evaluated_depsgraph_get()
@@ -143,8 +159,15 @@ def layer_penetrations(inner, outer, margin=0.0, sample=1, bins=36):
         if (loc.x - ax) * nrm.x + (loc.y - ay) * nrm.y < 0:
             nrm = -nrm
         d = (p - loc).dot(nrm)
+        if d > margin and _covered(bvh, p, nrm, ax, ay):
+            # outside the nearest face, yet the outer layer lies further out (along the normal or straight out from
+            # the axis): the point is inside the outer cloth's thickness or under a sloped part of it, not through it
+            continue
         if d > margin:
             count += 1
             worst = max(worst, d)
+            if where is not None:
+                w = ie.matrix_world @ v.co
+                where.append((round(w.x, 3), round(w.y, 3), round(w.z, 3), round(d, 4)))
     ie.to_mesh_clear()
     return count, checked, round(worst, 4), uncovered

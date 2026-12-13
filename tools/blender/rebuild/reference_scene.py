@@ -268,8 +268,46 @@ def ratios(a, b):
     return {k: (round(a[k] / b[k], 2) if a.get(k) and b.get(k) else None) for k in BANDS}
 
 
+def compare_candidate(glb, tag, img_dir):
+    os.makedirs(G.guard(img_dir), exist_ok=True)
+    G.reset()
+    root, meshes = G.import_glb(glb, 'cand')
+    for o in meshes:
+        if o.name.endswith(('_LOD1', '_LOD2')):
+            o.hide_render = True
+            o.hide_set(True)
+    body = next(o for o in meshes if not o.name.endswith(('_LOD1', '_LOD2')) and not o.name.startswith('weapon'))
+    res = {'glb': os.path.relpath(glb, ROOT), 'widths_front': mesh_widths([body], 'x'),
+           'depths_side': mesh_widths([body], 'y'), 'sheets': {},
+           'note': 'sheet widths include arms, hands, pouches and the sword; candidate widths are the body mesh'}
+    sc, cam = setup_render((400, 800))
+    tmp = os.path.join(WORK, 'tmp_render_cand.png')
+    os.makedirs(WORK, exist_ok=True)
+    for sname, cfg in SHEETS.items():
+        ms, im = sheet_masks(cfg)
+        wf, ds = sheet_widths(ms['front']), sheet_widths(ms['side'])
+        res['sheets'][sname] = {'ratio_over_candidate_front': ratios(wf, res['widths_front']),
+                                'ratio_over_candidate_side': ratios(ds, res['depths_side'])}
+        for view, v in cfg['views'].items():
+            m = ms[view]
+            render_view(sc, cam, v['yaw'], m['px_per_m'] * 2.0, tmp, height=G.GAME_HEIGHT * 1.12,
+                        width=(v['gaps'][1] - v['gaps'][0]) / m['px_per_m'])
+            compose(sname, im, cfg, m, view, tmp, os.path.join(img_dir, f'{tag}-g1-{sname}-{view}.jpg'), tag)
+    os.remove(tmp)
+    with open(os.path.join(img_dir, f'{tag}-g2.json'), 'w') as f:
+        json.dump(res, f, indent=1, ensure_ascii=False)
+    print('[candidate]', json.dumps({'front': res['widths_front'], 'side': res['depths_side'],
+                                     'sheet3': res['sheets']['sheet3']}), flush=True)
+
+
 def main(argv):
     img_dir = argv[argv.index('--img') + 1] if '--img' in argv else IMG
+    # --glb PATH --tag NAME: compare a candidate (e.g. the rebuild work output) instead of the shipping v4: writes
+    # <tag>-g1-<sheet>-<view>.jpg and <tag>-g2.json, no wm4 and no work .blend
+    cand = argv[argv.index('--glb') + 1] if '--glb' in argv else None
+    tag = argv[argv.index('--tag') + 1] if '--tag' in argv else 'candidate'
+    if cand:
+        return compare_candidate(os.path.abspath(cand), tag, img_dir)
     blend = argv[argv.index('--blend') + 1] if '--blend' in argv else os.path.join(WORK, 'reference.blend')
     for p in (img_dir, os.path.dirname(blend)):
         os.makedirs(G.guard(p), exist_ok=True)
