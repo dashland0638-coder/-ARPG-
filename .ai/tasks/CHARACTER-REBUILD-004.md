@@ -50,7 +50,7 @@ after every gate G1-G8 passes.
 - Minimal answer: 「E-2: A」/「E-2: B」
 
 ### Escalation E-3: 顔の造形を始めてよいか
-- Trigger: E-2(Human Decision 4 = C「顔の造形は保留」と CHARACTER-REBUILD-003 の決定 7「顔の本格実装は別途承認」が有効。今回の指示 §3 は顔の立体化を求める)
+- Trigger: E-9(DEC-057 の 7: 顔の本格実装は Human の別途承認。Human Decision 4 = C「顔の造形は保留」も有効。今回の指示 §3 は顔の立体化を求める)
 - Facts: 顔の方式の調査(REBUILD-003 作業 B)は推奨案まで出ていて、E-9 は未回答。今回、顔は仮のモデル(Variant F)のまま分けてある。
 - Why Agent cannot decide: 保留を解くのは Human の決定。
 - Options:

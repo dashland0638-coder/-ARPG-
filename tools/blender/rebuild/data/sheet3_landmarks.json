@@ -73,7 +73,7 @@
    "cape_hem_over_arm": 255,
    "belt_upper": 236,
    "glove_cuff_top": 265,
-   "fingertip": 300,
+   "fingertip": 305,
    "midcoat_back_hem": 360,
    "mantle_back_hem": 374,
    "pant_cuff_top": 385,
@@ -97,6 +97,7 @@
   }
  },
  "corrections": [
-  "Reviewer round 1 (CHARACTER-REBUILD-004 steps 1-3): re-read at 4x with a 5 px grid: front fingertip 300->306, back hood_point 200->189, back midcoat_back_hem 350->364 (350 is the stud row), back mantle_side_tail 365->379, side midcoat_back_hem 355->360, side mantle_back_hem 368->374"
+  "Reviewer round 1 (CHARACTER-REBUILD-004 steps 1-3): re-read at 4x with a 5 px grid: front fingertip 300->306, back hood_point 200->189, back midcoat_back_hem 350->364 (350 is the stud row), back mantle_side_tail 365->379, side midcoat_back_hem 355->360, side mantle_back_hem 368->374",
+  "Reviewer round 2: side fingertip 300->305 (the fist's lower edge 304-305)"
  ]
 }
