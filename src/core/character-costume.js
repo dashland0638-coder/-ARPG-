@@ -25,6 +25,10 @@ export const MAIN_COSTUMES = Object.freeze({
   warrior: Object.freeze({
     id: 'warrior_main', status: 'ready', label: '剣士・新メイン(リメイク)',
     url: 'models/characters/warrior/warrior_main.glb',
+    // DESIGN-SOURCE-OF-TRUTH-001(CHARACTER-REBUILD-004-B): 出荷中の GLB の版。version = GLB の sha256 の先頭 12 桁
+    // (tests/unit/character-glb-asset.test.js が実物と照合する: GLB を替えて版を替え忘れると失敗する)。
+    // 実行時の URL に ?v=<version> を付け、ブラウザの古い控えを使わない。design = 見た目の世代(新デザインで替える)
+    version: 'bf5e2df89d6a', design: 'v4-olive-jacket',
     weaponKey: 'greatsword', weaponNode: 'weapon_greatsword',
     budget: Object.freeze({ tris: 30000, lod1Tris: 16000, lod2Tris: 4500, materials: 1, meshes: 4, textureMax: 1024, bytes: 2_800_000 }),
   }),
@@ -38,6 +42,18 @@ export const MAIN_COSTUMES = Object.freeze({
 export function defaultCostume(classKey){
   const m = MAIN_COSTUMES[classKey];
   return m && m.status === 'ready' ? COSTUME_MAIN : COSTUME_LEGACY;
+}
+
+/* 実行時に読む URL(public/ からの相対 + 版の印)。版の無い資産は url のまま */
+export function costumeAssetPath(def){
+  if(!def || !def.url) return null;
+  return def.version ? `${def.url}?v=${def.version}` : def.url;
+}
+
+/* 表示中の衣装を DOM に書く値(通常プレイ・テストモードの両方で同じ書式。E2E が両方で読んで比べる) */
+export function costumeMarker(mode, def){
+  if(mode !== COSTUME_MAIN || !def) return COSTUME_LEGACY;
+  return `${COSTUME_MAIN}:${def.id}:${def.design || '-'}:${def.version || '-'}`;
 }
 
 export function hasMainCostume(classKey){

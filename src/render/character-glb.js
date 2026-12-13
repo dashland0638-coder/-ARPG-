@@ -30,20 +30,31 @@ function nowMs(){
   return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
 }
 
-/* 1 回だけ読む。2 回目以降は同じ Promise を返す */
-export function loadCostumeAsset(url){
+/* 読み込みの失敗・取り違えの記録(黙って旧い姿へ戻さない: DESIGN-SOURCE-OF-TRUTH-001)。
+   開発用 UI の帯と E2E が読む */
+const _problems = [];
+export function costumeAssetProblems(){ return _problems.slice(); }
+function report(url, error){
+  _problems.push({ url, error, at: Math.round(nowMs()) });
+  console.error('[costume] ' + url + ': ' + error + ' (showing the legacy body instead)');
+}
+
+/* 1 回だけ読む。2 回目以降は同じ Promise を返す。expectId: GLB の節の extras.sf_costume がこの値でなければ失敗
+   (別の衣装・古い書き出しを取り違えない) */
+export function loadCostumeAsset(url, { expectId = null } = {}){
   let e = _cache.get(url);
   if(e) return e.promise;
-  e = { status: 'loading', gltf: null, error: null, ms: 0, promise: null, url };
+  e = { status: 'loading', gltf: null, error: null, ms: 0, promise: null, url, costumeId: null };
   const t0 = nowMs();
   e.promise = new Promise((resolve) => {
     new GLTFLoader().load(url, (gltf) => {
       e.ms = nowMs() - t0;
-      const problems = validateCostumeGltf(gltf);
+      const problems = validateCostumeGltf(gltf, expectId);
+      e.costumeId = costumeIdOf(gltf);
       if(problems.length){
         e.status = 'error';
         e.error = 'invalid costume asset: ' + problems.join('; ');
-        console.warn('[costume]', url, e.error);
+        report(url, e.error);
         resolve(e);
         return;
       }
@@ -54,8 +65,8 @@ export function loadCostumeAsset(url){
     }, undefined, (err) => {
       e.ms = nowMs() - t0;
       e.status = 'error';
-      e.error = String(err && err.message || err);
-      console.warn('[costume] failed to load', url, e.error);
+      e.error = 'failed to load: ' + String(err && err.message || err);
+      report(url, e.error);
       resolve(e);
     });
   });
@@ -67,9 +78,20 @@ export function costumeAssetState(url){
   return _cache.get(url) || null;
 }
 
-/* GLB が SF-Humanoid-L1 の骨を全部持っているか(読み込み時の検査) */
-export function validateCostumeGltf(gltf){
+/* GLB の衣装の名前(Blender の書き出しが節の extras.sf_costume に入れる。three では userData) */
+export function costumeIdOf(gltf){
+  let id = null;
+  gltf.scene.traverse(o => { if(!id && o.userData && o.userData.sf_costume) id = o.userData.sf_costume; });
+  return id;
+}
+
+/* GLB が SF-Humanoid-L1 の骨を全部持っているか、期待した衣装か(読み込み時の検査) */
+export function validateCostumeGltf(gltf, expectId = null){
   const bad = [];
+  if(expectId){
+    const id = costumeIdOf(gltf);
+    if(id !== expectId) bad.push(`costume id ${id || 'none'} (expected ${expectId})`);
+  }
   let skinned = null;
   gltf.scene.traverse(o => { if(o.isSkinnedMesh && !skinned) skinned = o; });
   if(!skinned){ bad.push('no skinned mesh'); return bad; }

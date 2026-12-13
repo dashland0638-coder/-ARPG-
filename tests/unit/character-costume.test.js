@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import {
   COSTUME_MAIN, COSTUME_LEGACY, COSTUME_CLASS_KEYS, MAIN_COSTUMES, defaultCostume, hasMainCostume,
   sanitizeCostumes, selectedCostume, activeCostume, toggledCostumes, costumeLabel,
+  costumeAssetPath, costumeMarker,
 } from '../../src/core/character-costume.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -70,4 +71,14 @@ test('予算: 新メインの行はモバイルの上限を持つ(GLB の実測�
   const b = MAIN_COSTUMES.warrior.budget;
   assert.ok(b.tris <= 30000 && b.lod1Tris <= 16000 && b.materials === 1 && b.textureMax <= 1024 && b.bytes <= 2_800_000);
   assert.equal(MAIN_COSTUMES.warrior.weaponKey, 'greatsword', '剣士の既定の武器(weaponDefFor の主武器)');
+});
+
+test('costumeAssetPath / costumeMarker: 版つき URL と、表示中の衣装を示す印', () => {
+  const def = MAIN_COSTUMES.warrior;
+  assert.equal(costumeAssetPath(def), `${def.url}?v=${def.version}`);
+  assert.equal(costumeAssetPath({ url: '/a.glb' }), '/a.glb');
+  assert.equal(costumeAssetPath(null), null);
+  assert.equal(costumeMarker(COSTUME_MAIN, def), `main:${def.id}:${def.design}:${def.version}`);
+  assert.equal(costumeMarker(COSTUME_LEGACY, def), COSTUME_LEGACY);
+  assert.equal(costumeMarker(COSTUME_MAIN, null), COSTUME_LEGACY);
 });

@@ -24,10 +24,15 @@
     return base + '/' + String(rel).replace(/^\//, '');
   }
 
+  /* 新メインの GLB を読む(版の印つきの URL、衣装の名前を確かめる)。DESIGN-SOURCE-OF-TRUTH-001 */
+  function loadMainCostume(def){
+    return loadCostumeAsset(costumeAssetUrl(costumeAssetPath(def)), { expectId: def.id });
+  }
+
   /* 起動時に先読み(新メインのある職だけ。読み終わる前はレガシーで表示される) */
   function preloadMainCostumes(){
     Object.keys(MAIN_COSTUMES).forEach(k => {
-      if(hasMainCostume(k)) loadCostumeAsset(costumeAssetUrl(MAIN_COSTUMES[k].url));
+      if(hasMainCostume(k)) loadMainCostume(MAIN_COSTUMES[k]);
     });
   }
 
@@ -40,7 +45,7 @@
     const ad = {
       group, P, classKey, def, charKey: classDef.charKey || null,
       job: state.job || null,          // 組み立てた時の上位職(顔確認モード・支援の姿)。主人公は state.job を毎回読む
-      url: costumeAssetUrl(def.url),
+      url: costumeAssetUrl(costumeAssetPath(def)),
       mode: COSTUME_LEGACY,
       inst: null, driver: null, outline: null, outlineNear: null, xray: null, shadowProxy: null,
       hidden: [],                       // [{o, mask}] 隠したレガシーのメッシュと元の層
@@ -51,7 +56,7 @@
     };
     group.userData.costume = ad;
     group.traverse(o => { if(o.isMesh && !costumeKeepSubtree(ad, o)) ad.body.push(o); });
-    loadCostumeAsset(ad.url);
+    loadMainCostume(def);
     return ad;
   }
 
@@ -71,6 +76,7 @@
      cam: そのシーンを描くカメラ(画面に映る大きさで LOD を選ぶ) */
   function syncCostumes(root, cam, rend){
     if(!root) return;
+    if(root === scene) markCostume();
     if(root === scene) clearShadowProxies();   // 影の描画が無いフレームでも、捨てた姿の代役を持ち続けない
     withShadowProxies(rend || (root === scene ? renderer : null));   // 影の代役(LOD2)を影の描画の間だけ見せる
     const ch = root.children;
@@ -179,7 +185,7 @@
         // 共有の geometry / Material(読み込みの控え)を、レガシーの片付け(disposePlayerPartTree)が解放しない印
         ad.inst.root.traverse(o => { if(o.isMesh) o.userData.costumeShared = true; });
       }catch(err){
-        console.warn('[costume] could not attach the main costume; staying on legacy', err);
+        console.error('[costume] could not attach the main costume ' + ad.url + '; showing the legacy body instead', err);
         if(ad.inst && ad.inst.skeleton) ad.inst.skeleton.dispose();   // 途中まで作った複製の骨テクスチャ(殻も同じ Skeleton)
         ad.inst = null; ad.driver = null; ad.outline = ad.outlineNear = ad.xray = ad.shadowProxy = null;
         ad.failed = String(err && err.message || err);
@@ -293,7 +299,39 @@
       toggle: toggleCurrentCostume,
       set(id){ const ck = state.classDef && state.classDef.key; if(!ck) return false;
                state.costumes = sanitizeCostumes(Object.assign({}, state.costumes, { [ck]: id })); return true; },
-      ready(){ const p = MAIN_COSTUMES.warrior; return loadCostumeAsset(costumeAssetUrl(p.url)).then(e => e.status); },
+      ready(){ return loadMainCostume(MAIN_COSTUMES.warrior).then(e => e.status); },
+      problems: costumeAssetProblems,
     };
+  }
+
+  /* 表示中の衣装の印: <html data-costume="main:<id>:<design>:<version>" | "legacy">。通常プレイとテストモードの両方で
+     書く(E2E が両方で読み、同じ版が出ていることを確かめる)。開発用 UI(?dev=1)では、新メインを選んでいるのに
+     読み込み・取り付けに失敗してレガシーを出している時、画面の上に帯で知らせる(黙って旧い姿へ戻さない) */
+  var _costumeMarkPrev = null, _costumeBanner = null;   // var: syncCostumes がこの行より先に走る(連結順)ので TDZ を避ける
+  function markCostume(){
+    const ad = player && player.userData && player.userData.costume;
+    const mark = ad ? costumeMarker(ad.mode, ad.def) : COSTUME_LEGACY;
+    if(mark !== _costumeMarkPrev){
+      document.documentElement.dataset.costume = mark;
+      _costumeMarkPrev = mark;
+    }
+    if(!DEV_UI) return;
+    let msg = '';
+    if(ad && ad.mode !== COSTUME_MAIN && selectedCostume(state.costumes, ad.classKey) === COSTUME_MAIN){
+      const st = costumeAssetState(ad.url);
+      if(ad.failed) msg = 'costume attach failed: ' + ad.url + ' — ' + ad.failed;
+      else if(st && st.status === 'error') msg = 'costume load failed: ' + ad.url + ' — ' + st.error;
+    }
+    if(msg && !_costumeBanner){
+      _costumeBanner = document.createElement('div');
+      _costumeBanner.id = 'costume-error';
+      _costumeBanner.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;padding:6px 10px;'
+        + 'background:#a01818;color:#fff;font:12px/1.4 monospace;pointer-events:none;white-space:pre-wrap';
+      document.body.appendChild(_costumeBanner);
+    }
+    if(_costumeBanner){
+      _costumeBanner.textContent = msg ? '[DEV] ' + msg + ' (legacy body shown)' : '';
+      _costumeBanner.style.display = msg ? 'block' : 'none';
+    }
   }
   preloadMainCostumes();

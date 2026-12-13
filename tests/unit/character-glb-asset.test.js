@@ -135,3 +135,12 @@ test('本体の大きさ: 足元 y≈0、背丈 ≈ 2.54(5 頭身、レガシー
   assert.ok(pos.max[2] > -pos.min[2] - 0.15, '前(+Z)の方が出ている = 顔・つま先が +Z');
   assert.ok(Math.abs(pos.max[0] + pos.min[0]) < 0.05, '左右対称の範囲');
 });
+
+test('版の固定: MAIN_COSTUMES.warrior.version は出荷 GLB の sha256 の先頭、ノードの sf_costume は衣装 id と一致する', async () => {
+  const { createHash } = await import('node:crypto');
+  const sha = createHash('sha256').update(buf).digest('hex');
+  assert.ok(entry.version && sha.startsWith(entry.version),
+    `GLB が更新されたのに version が古い: version=${entry.version} sha256=${sha.slice(0, 12)}`);
+  const ids = new Set((g.json.nodes || []).map(n => n.extras && n.extras.sf_costume).filter(Boolean));
+  assert.deepEqual([...ids], [entry.id], 'GLB に別の衣装 id が混ざっていない');
+});

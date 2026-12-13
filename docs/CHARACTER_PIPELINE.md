@@ -93,6 +93,11 @@ CHARACTER-DESIGN-REFINEMENT-001 のもの(構造の断面の頭・層のある�
 - **質感**: アトラスの Material に `characterEnvMap()`(映り込み、強さ 0.75)と `character-shading.js` の役割 `atlas`。
 - **使う所**: 主人公、支援の姿(`buildGuestFigure`)、顔確認モード。影の旅人・上位職の転身中はレガシー。
 - **設定**: メニュー「設定」→「衣装」(新メイン / レガシー)。セーブの `costumes`(純追加)。
+- **版の固定と旧い姿の検出**(CHARACTER-REBUILD-004-B、`.ai/reports/CHARACTER-REBUILD-004-B-dependency.md`):
+  - `MAIN_COSTUMES.<職>.version` = 出荷 GLB の sha256 の先頭 12 桁、`design` = 承認されたデザインの名前。GLB は `?v=<version>` つきで読む(HTTP キャッシュが古い GLB を返さない)。GLB を更新したら version も更新する(`tests/unit/character-glb-asset.test.js` が不一致を落とす)。
+  - 読み込み時に GLB のノードの `sf_costume` が衣装 id と一致するかを検査する(別の衣装の GLB を置き間違えても表示しない)。
+  - 表示中の衣装は `<html data-costume="main:<id>:<design>:<version>" | "legacy">`(通常プレイ・テストモードの両方)。
+  - 失敗は黙らない: `console.error('[costume] <url>: <理由> ...')`、`?dev=1` では画面上部の赤い帯 `#costume-error`。E2E は `tests/costume-source-of-truth.spec.js`。
 
 ## 5. 性能(剣士、844×390、CPU 4 倍遅く)
 
