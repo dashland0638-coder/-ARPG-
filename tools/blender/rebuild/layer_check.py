@@ -39,15 +39,18 @@ PAIRS = {
         ('MidCoat', 'MantleCoat', 0.0, 0),
         ('MantleCoat', 'CapeLower', 0.0, 0),
         ('CapeLower', 'CapeUpper', 0.0, 0),
-        ('Sleeve' + 'L', 'MantleSleeveL', 0.0, 0),
-        ('Sleeve' + 'R', 'MantleSleeveR', 0.0, 0),
+        ('InnerSleeveL', 'MantleSleeveL', 0.0, 0),
+        ('InnerSleeveR', 'MantleSleeveR', 0.0, 0),
         ('MantleSleeveL', 'CapeLower', 0.0, 0),
         ('MantleSleeveR', 'CapeLower', 0.0, 0),
-        ('InnerTorso', 'MidCoat', 0.0, 0),
+        ('InnerShirt', 'MidCoat', 0.0, 0),
+        ('InnerNeck', 'HoodCollar', 0.0, 0),
         ('PantsLegL', 'MantleCoat', 0.0, 0),
         ('PantsLegR', 'MantleCoat', 0.0, 0),
         ('BootShaftL', 'PantCuffL', 0.0, 0),
         ('BootShaftR', 'PantCuffR', 0.0, 0),
+        ('BootShaftL', 'BootCuffL', 0.0, 0),
+        ('BootShaftR', 'BootCuffR', 0.0, 0),
         ('HoodCollar', 'CapeUpper', 0.0, 0),
         ('MidCoat', 'CapeLower', 0.0, 0),
         ('PantsLegL', 'MidCoat', 0.0, 0),
@@ -55,6 +58,21 @@ PAIRS = {
         ('PantsSeat', 'MidCoat', 0.0, 0),
         ('Neck', 'HoodCollar', 0.0, 0),
         ('Head', 'HoodCollar', 0.0, 0),
+        # stage 3 gear worn on the mid coat, under the mantle and the cape
+        ('WaistBelt', 'MantleCoat', 0.0, 0),
+        ('WaistBuckle', 'MantleCoat', 0.0, 0),
+        ('SwordBelt', 'MantleCoat', 0.0, 0),
+        ('SwordFrog', 'MantleCoat', 0.0, 0),
+        ('FrogRing', 'MantleCoat', 0.0, 0),
+        ('HarnessL', 'MantleCoat', 0.0, 0),
+        ('HarnessR', 'MantleCoat', 0.0, 0),
+        ('HarnessL', 'CapeLower', 0.0, 0),
+        ('HarnessR', 'CapeLower', 0.0, 0),
+        ('HarnessRing', 'MantleCoat', 0.0, 0),
+        ('PouchL', 'MantleCoat', 0.0, 0),
+        ('PouchR', 'MantleCoat', 0.0, 0),
+        ('PouchLFlap', 'MantleCoat', 0.0, 0),
+        ('PouchRFlap', 'MantleCoat', 0.0, 0),
     ],
 }
 
@@ -65,10 +83,17 @@ BESIDE = {
         ('HoodBag', 'CapeLower', None, False),
         ('MantleSleeveL', 'MantleCoat', 1.58, True),     # below the armpit
         ('MantleSleeveR', 'MantleCoat', 1.58, True),
-        ('SleeveL', 'MantleCoat', 1.58, True),
-        ('SleeveR', 'MantleCoat', 1.58, True),
-    ] + [(p + s, c, None, True) for s in 'LR' for p in ('Palm', 'Fingers', 'Thumb', 'GloveCuff', 'RibCuff')
-         for c in ('MantleCoat', 'MidCoat')],
+        ('InnerSleeveL', 'MantleCoat', 1.58, True),
+        ('InnerSleeveR', 'MantleCoat', 1.58, True),
+    ] + [(p + s, c, None, True) for s in 'LR' for p in ('Palm', 'Fingers', 'Thumb', 'GloveCuff', 'ArmBoard', 'ArmStrap')
+         for c in ('MantleCoat', 'MidCoat')]
+      + [(p, 'MidCoat', None, False) for p in ('WaistBelt', 'WaistBuckle', 'SwordBelt', 'SwordFrog', 'FrogRing',
+                                                 'HarnessL', 'HarnessR', 'HarnessRing', 'PouchL', 'PouchR',
+                                                 'PouchLFlap', 'PouchRFlap')]
+      + [('WaistBuckle', 'WaistBelt', None, False), ('PouchLFlap', 'PouchL', None, False),
+         ('PouchRFlap', 'PouchR', None, False)]
+      + [(p + s, 'BootShaft' + s, None, False) for s in 'LR' for p in ('BootCuff', 'BootStrap0', 'BootStrap1')]
+      + [('ArmBoard' + s, 'InnerSleeve' + s, None, False) for s in 'LR'],
 }
 
 # the game's idle pose (player frame, three-style metres; idle-hand-probe.mjs, 20 samples over 2 s, rounded mean)
@@ -76,7 +101,8 @@ IDLE = {
     'L': {'shoulder': (-0.305, 1.920, -0.004), 'elbow': (-0.362, 1.506, -0.008), 'hand': (-0.374, 1.116, 0.100)},
     'R': {'shoulder': (0.295, 1.930, 0.026), 'elbow': (0.368, 1.520, 0.021), 'hand': (0.385, 1.127, 0.123)},
 }
-ARM_PARTS = ('Sleeve', 'MantleSleeve', 'Palm', 'Fingers', 'Thumb', 'GloveCuff', 'GloveTab', 'RibCuff', 'ElbowPanel')
+ARM_PARTS = ('InnerSleeve', 'MantleSleeve', 'Palm', 'Fingers', 'Thumb', 'GloveCuff', 'GloveTab', 'Knuckle',
+             'ArmBoard', 'ArmStrap')
 
 # intended contacts that the pairs above do not test, with the reason (plan G3: "意図した重なりは除外リストに書く")
 EXPECTED = [
@@ -115,6 +141,26 @@ def pose_arms_idle(parts, P):
                 me.update()
 
 
+def check_beside(parts, res, part, layer, zmax, idle):
+    """one BESIDE pair; returns 1 when it fails"""
+    if part not in parts or layer not in parts:
+        res.append({'part': part, 'layer': layer, 'missing': True})
+        return 1
+    pts = []
+    n, checked, worst, unc = C.layer_penetrations(parts[part], parts[layer], 0.003, where=pts, inside=True,
+                                                  zmax=zmax)
+    pts.sort(key=lambda t: -t[3])
+    ok = n == 0
+    res.append({'part': part, 'layer': layer, 'pose': 'game idle arms' if idle else 'rest', 'sunk': n,
+                'checked': checked, 'worst_mm': round(worst * 1000, 1), 'uncovered': unc, 'pass': ok,
+                'deepest': [(x, z, -y, d) for x, y, z, d in pts[:6]]})
+    print(f'[G3] {part:>14} on {layer:<14} sunk {n:5d}/{checked:<5d} worst {worst * 1000:6.1f} mm '
+          f'({"idle arms" if idle else "rest"}) {"PASS" if ok else "FAIL"}', flush=True)
+    if pts:
+        print('       deepest (x, y, z three-style, depth):', res[-1]['deepest'][:3], flush=True)
+    return 0 if ok else 1
+
+
 def main(argv):
     cid = next((a for a in argv if not a.startswith('-')), 'warrior_main')
     out = argv[argv.index('--out') + 1] if '--out' in argv else None
@@ -146,25 +192,15 @@ def main(argv):
               f'uncovered {unc:5d} covered {st["covered"]:4d} {"PASS" if ok else "FAIL"}', flush=True)
         if pts:
             print('       deepest (x, y, z three-style, depth):', res[-1]['deepest'][:3], flush=True)
-    pose_arms_idle(parts, kit.P)
-    for part, layer, zmax, idle in BESIDE.get(cid, []):
-        if part not in parts or layer not in parts:
-            res.append({'part': part, 'layer': layer, 'missing': True})
-            bad += 1
-            continue
-        pts = []
-        n, checked, worst, unc = C.layer_penetrations(parts[part], parts[layer], 0.003, where=pts, inside=True,
-                                                      zmax=zmax)
-        pts.sort(key=lambda t: -t[3])
-        ok = n == 0
-        bad += not ok
-        res.append({'part': part, 'layer': layer, 'pose': 'game idle arms' if idle else 'rest', 'sunk': n,
-                    'checked': checked, 'worst_mm': round(worst * 1000, 1), 'uncovered': unc, 'pass': ok,
-                    'deepest': [(x, z, -y, d) for x, y, z, d in pts[:6]]})
-        print(f'[G3] {part:>14} on {layer:<14} sunk {n:5d}/{checked:<5d} worst {worst * 1000:6.1f} mm '
-              f'({"idle arms" if idle else "rest"}) {"PASS" if ok else "FAIL"}', flush=True)
-        if pts:
-            print('       deepest (x, y, z three-style, depth):', res[-1]['deepest'][:3], flush=True)
+    beside = BESIDE.get(cid, [])
+    # rest-pose pairs first, then the arms go to the game's idle pose for the rest
+    for posed in (False, True):
+        if posed:
+            pose_arms_idle(parts, kit.P)
+        for part, layer, zmax, idle in beside:
+            if idle != posed:
+                continue
+            bad += check_beside(parts, res, part, layer, zmax, idle)
     if out:
         with open(out, 'w') as f:
             json.dump({'character': cid, 'pairs': res, 'expected_contacts': EXPECTED, 'idle_pose': IDLE,

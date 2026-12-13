@@ -1289,9 +1289,7 @@ def build(spec, make, eye_img, col):
     build_hair(k, mats)
     build_neck(k)
     # CHARACTER-REBUILD-003 (DEC-056/057): the new main costume from the setting sheets (warrior_costume.py).
-    # Stage 2 = silhouette: the v4 inner torso, arms and hands stay underneath until stage 3 replaces them.
-    build_inner(k)
-    build_sleeves(k, details=False)
+    # Stage 3: the v4 inner torso and sleeves are replaced; the v4 hands stay as the fingerless gloves.
     build_hands(k)
     import warrior_costume
     warrior_costume.build_costume(k)

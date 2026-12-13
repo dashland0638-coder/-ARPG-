@@ -3,14 +3,16 @@
   1 hood mantle   brown hooded over-coat: open front, double cape over the shoulders, wide short sleeves, a big
                   hood lying on the back, uneven hem (front tips to the knee, back longer)
   2 mid coat      charcoal long coat under it, longer at the front tails, side slits
-  3 inner         (stage 3) cream shirt, dark high neck
-  4 belts / gear  (stage 3)
+  3 inner         cream shirt with a dark high neck, slim sleeves to the wrist
+  4 belts / gear  waist belt with a brass buckle, a slung sword belt with a frog on the left hip, a crossed chest
+                  harness with a ring at the sternum, pouches on the hips
   5 pants         cropped balloon pants: full at the thigh and knee, gathered into a cuff above the boot
-  6 gloves        (stage 3)
-  7 boots         chunky boots above the ankle
+  6 gloves        fingerless leather gloves (the stage-1 hands) and leather arm boards on the forearms
+  7 boots         chunky boots above the ankle: turned-down cuff, two buckled straps
 
-Stage 2 (silhouette): the outer shapes of 1, 2, 5 and 7 as coarse cloth shells over the current body (the stage-1
-inner torso, arms and hands stay underneath until stage 3).
+Stage 2 (silhouette): the outer shapes of 1, 2, 5 and 7 as coarse cloth shells.
+Stage 3 (structure and layers): 3, 4 and 6, boot details; the stage-1 inner torso and sleeves are replaced (the
+stage-1 hands stay as the gloves).
 
 Builder coordinates (three-style): y up, z forward (+z = the face), x = the figure's side. Ring angles: 90 deg =
 front, 270 = back, 0 = +x. Units: metres, rig SF_Humanoid_L1 (5-head, height 2.64).
@@ -72,14 +74,14 @@ def coat_rule(follow=0.6, shoulder_pull=0.5):
 # shoulder line drops over the arm, the body is straight and roomy (not inflated), the skirt flares below the belt.
 MANTLE = [
     (2.010, 0.170, 0.135, 0.150, 34.0),
-    (1.960, 0.270, 0.170, 0.190, 30.0),
-    (1.900, 0.350, 0.205, 0.225, 26.0),     # dropped shoulder over the arm
-    (1.820, 0.330, 0.228, 0.248, 24.0),
-    (1.700, 0.292, 0.232, 0.250, 24.0),     # under the arm: the body narrows, the sleeves carry the width
-    (1.520, 0.266, 0.228, 0.246, 26.0),
-    (1.340, 0.246, 0.214, 0.236, 32.0),     # belted waist (the belt sits on it at stage 3)
-    (1.160, 0.312, 0.230, 0.258, 44.0),
-    (0.980, 0.366, 0.246, 0.282, 56.0),
+    (1.960, 0.270, 0.170, 0.190, 32.0),
+    (1.900, 0.350, 0.205, 0.225, 34.0),     # dropped shoulder over the arm
+    (1.820, 0.330, 0.228, 0.248, 36.0),     # the lapels fall open: the harness and the inner layers show
+    (1.700, 0.292, 0.232, 0.250, 38.0),     # under the arm: the body narrows, the sleeves carry the width
+    (1.520, 0.262, 0.228, 0.246, 38.0),
+    (1.340, 0.262, 0.226, 0.248, 40.0),     # waist: room for the belt on the mid coat under it
+    (1.160, 0.312, 0.236, 0.262, 48.0),
+    (0.980, 0.366, 0.248, 0.284, 56.0),
     (0.820, 0.414, 0.262, 0.304, 64.0),
     (0.700, 0.446, 0.272, 0.318, 68.0),     # hem ring: A-line flare, open front (the drop shapes the uneven edge)
 ]
@@ -101,7 +103,9 @@ def build_mantle(k):
     rings = []
     last = len(MANTLE) - 1
     for i, (y, rx, rzf, rzb, gap) in enumerate(MANTLE):
-        drop = mantle_hem_drop if i == last else (lambda a, i=i: 0.35 * mantle_hem_drop(a) if i == last - 1 else 0.0)
+        # the uneven hem on the last ring, a third of it on the ring above so the tips hang from higher up
+        scale = 1.0 if i == last else 0.35 if i == last - 1 else 0.0
+        drop = (lambda a, f=scale: f * mantle_hem_drop(a)) if scale else None
         rings.append(arc(y, rx, rzf, rzb, gap, 25, p=2.5, drop=drop))
     shell(k, 'MantleCoat', rings, 'waxed', coat_rule(0.65), 0.014)
 
@@ -111,10 +115,12 @@ def build_mantle(k):
 # it reads as draped cloth rather than a stacked armour plate.
 CAPE_TIERS = [
     # name, rows (y, rx, rz front, rz back, gap), hem (front rise, back drop, wave)
-    ('CapeLower', [(2.000, 0.222, 0.168, 0.184, 30.0), (1.950, 0.424, 0.250, 0.268, 24.0),
-                   (1.840, 0.446, 0.306, 0.306, 22.0), (1.700, 0.458, 0.338, 0.320, 22.0)], (0.11, 0.03, 0.018)),
-    ('CapeUpper', [(2.025, 0.218, 0.172, 0.188, 32.0), (1.975, 0.414, 0.262, 0.278, 26.0),
-                   (1.880, 0.472, 0.326, 0.328, 24.0), (1.800, 0.488, 0.350, 0.340, 24.0)], (0.09, 0.02, 0.012)),
+    # stage 3: the second row lower and narrower, so each tier falls from the collar over the shoulder in a slope
+    # instead of a flat shelf under the chin
+    ('CapeLower', [(2.000, 0.218, 0.168, 0.184, 30.0), (1.930, 0.372, 0.238, 0.258, 24.0),
+                   (1.840, 0.448, 0.306, 0.306, 22.0), (1.700, 0.460, 0.338, 0.320, 22.0)], (0.11, 0.03, 0.018)),
+    ('CapeUpper', [(2.025, 0.218, 0.172, 0.188, 32.0), (1.955, 0.368, 0.252, 0.270, 26.0),
+                   (1.880, 0.468, 0.326, 0.328, 24.0), (1.800, 0.488, 0.350, 0.340, 24.0)], (0.09, 0.02, 0.012)),
 ]
 
 
@@ -154,7 +160,8 @@ def build_hood(k):
     # cape's centre-back depth: collar, upper tier, lower tier, then the coat)
     for y, rx, rzf, rzb, back in ((2.060, 0.170, 0.030, 0.050, 0.190), (1.980, 0.232, 0.045, 0.080, 0.285),
                                   (1.880, 0.238, 0.050, 0.085, 0.340), (1.780, 0.192, 0.045, 0.075, 0.352),
-                                  (1.700, 0.112, 0.035, 0.055, 0.335), (1.630, 0.030, 0.020, 0.024, 0.285)):
+                                  (1.710, 0.120, 0.035, 0.055, 0.335), (1.640, 0.056, 0.026, 0.036, 0.300),
+                                  (1.585, 0.010, 0.012, 0.014, 0.272)):     # the hood's point
         bag.append(ring(y, rx, rzf, rzb, 16, p=2.4, cz=-(back + rzf + 0.008)))
     ob = M.loft('HoodBag', bag, True, True, True, None, None, k.col)
     M.subsurf(ob, 1)
@@ -183,7 +190,7 @@ def build_sleeves(k):
         rr = []
         # y, outer half-width, inner half-width, depth, inward shift. The bell opens to the outside, front and back;
         # the inner side stays close to the arm so it hangs beside the coat, not into it
-        for y, ro, ri, rz, dx in ((sh[1] + 0.030, 0.116, 0.116, 0.120, 0.034), (sh[1] - 0.030, 0.132, 0.120, 0.134, 0.012),
+        for y, ro, ri, rz, dx in ((sh[1] - 0.005, 0.104, 0.104, 0.110, 0.046), (sh[1] - 0.040, 0.128, 0.116, 0.132, 0.012),
                                   (sh[1] - 0.160, 0.130, 0.096, 0.134, 0.0), (el[1] + 0.060, 0.142, 0.082, 0.144, 0.0),
                                   (el[1] - 0.080, 0.170, 0.100, 0.168, 0.0), (el[1] - 0.180, 0.184, 0.102, 0.180, 0.0)):
             rr.append(sleeve_ring(y, x - sx * dx, sx, ro, ri, rz, 12))
@@ -312,8 +319,201 @@ def build_boots(k):
         k.add(sole, 'rubber', W.rigid('ankle' + side), 1.0)
 
 
+# ---------------------------------------------------------------- 3 inner
+
+INNER = [   # y, rx, rz front, rz back: the body under the clothes (cream shirt), then the dark high neck
+    (1.300, 0.196, 0.150, 0.144), (1.440, 0.190, 0.148, 0.142), (1.600, 0.200, 0.156, 0.150),
+    (1.740, 0.210, 0.158, 0.152), (1.850, 0.202, 0.148, 0.142), (1.925, 0.150, 0.116, 0.112),
+]
+NECK = [(1.925, 0.118, 0.104, 0.110), (1.975, 0.096, 0.090, 0.098), (2.030, 0.088, 0.084, 0.092),
+        (2.070, 0.090, 0.086, 0.094)]
+
+
+def build_inner(k):
+    rr = [ring(y, rx, rzf, rzb, 16, p=2.3) for y, rx, rzf, rzb in INNER]
+    ob = M.loft('InnerShirt', rr, True, True, False, None, None, k.col)
+    k.add(ob, 'greige', W.torso(0.4), 0.8)
+    nr = [ring(y, rx, rzf, rzb, 14, p=2.2, cz=-0.03) for y, rx, rzf, rzb in NECK]
+    ob = M.loft('InnerNeck', nr, True, False, False, None, None, k.col)
+    k.add(ob, 'charcoal', W.neck(), 1.0)
+    # slim sleeves to the wrist (under the mantle's bell sleeves and the arm boards)
+    for side, sx in (('L', -1), ('R', 1)):
+        sh, el, x = k.P['shoulder' + side], k.P['elbow' + side], k.P['shoulder' + side][0]
+        prof = ((sh[1] + 0.040, 0.060, 0.070, 0.050), (sh[1] - 0.010, 0.080, 0.090, 0.020),
+                (sh[1] - 0.150, 0.084, 0.084, 0.0), (el[1] + 0.040, 0.066, 0.066, 0.0),
+                (el[1] - 0.080, 0.070, 0.068, 0.0), (el[1] - 0.230, 0.058, 0.056, 0.0),
+                (el[1] - 0.330, 0.050, 0.048, 0.0))
+        rr = [M.hring(y, rx, rz, 10, cx=x - sx * dx) for y, rx, rz, dx in prof]
+        ob = M.loft('InnerSleeve' + side, rr, True, True, False, None, None, k.col)
+        k.add(ob, 'greige', W.arm(), 1.0)
+
+
+# ---------------------------------------------------------------- 4 belts, harness, pouches
+
+def _rows_r(rows, y, a):
+    """radius of a garment table (y, rx, rz front, rz back[, ...]) at height y, angle a (degrees, 90 = front)"""
+    rows = sorted(rows, key=lambda r: r[0])
+    if y <= rows[0][0]:
+        lo = hi = rows[0]
+    elif y >= rows[-1][0]:
+        lo = hi = rows[-1]
+    else:
+        hi = next(r for r in rows if r[0] >= y)
+        lo = [r for r in rows if r[0] <= y][-1]
+    t = 0.0 if hi[0] == lo[0] else (y - lo[0]) / (hi[0] - lo[0])
+    rx, rzf, rzb = (lerp(lo[j], hi[j], t) for j in (1, 2, 3))
+    r = D(a)
+    c, s = abs(math.cos(r)), abs(math.sin(r))
+    rz = rzf if math.sin(r) >= 0 else rzb
+    p = 2.5
+    return 1.0 / ((c / rx) ** p + (s / rz) ** p) ** (1.0 / p)
+
+
+def on_coat(y, a, off):
+    """a point `off` metres out from the mid coat at height y, angle a"""
+    r = _rows_r(MIDCOAT, y, a) + off
+    return (r * math.cos(D(a)), y, r * math.sin(D(a)))
+
+
+def band(name, path_fn, n, width, thick, closed=False, col=None):
+    """a flat strap along path_fn(t) -> (x, y, z) lying on the body: width along the body, thickness out from the
+    vertical axis"""
+    from mathutils import Vector
+    pts = [Vector(path_fn(i / (n if closed else n - 1))) for i in range(n)]
+    rings = []
+    m = len(pts)
+    for i, pnt in enumerate(pts):
+        tan = (pts[(i + 1) % m] - pts[i - 1]) if closed or 0 < i < m - 1 else (pts[min(i + 1, m - 1)] - pts[max(i - 1, 0)])
+        out = Vector((pnt.x, 0.0, pnt.z)).normalized()
+        side = out.cross(tan.normalized()).normalized()
+        w, h = side * (width / 2), out * thick
+        rings.append([tuple(pnt - w), tuple(pnt + w), tuple(pnt + w + h), tuple(pnt - w + h)])
+    if closed:
+        rings.append(rings[0])
+    ob = M.loft(name, rings, True, not closed, not closed, None, None, col)
+    M.weld(ob)
+    M.apply_modifiers(ob)
+    return ob
+
+
+def frame_loop(name, c, w, h, r, nrm_a, col):
+    """a rectangular metal frame (a buckle) centred at c, facing out at angle nrm_a"""
+    a = D(nrm_a)
+    tx, tz = -math.sin(a), math.cos(a)            # along the body, horizontal
+    pts = []
+    for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1)):
+        pts.append((c[0] + tx * u * w / 2, c[1] + v * h / 2, c[2] + tz * u * w / 2))
+    return M.tube(name, pts, lambda t: (r, r), n=5, cap0=False, cap1=False, col=col)
+
+
+BELT_Y = 1.330            # waist belt (on the mid coat, under the open mantle)
+SWORD_BELT = (1.215, 1.105)   # slung belt: high on the right hip, low on the left (the frog side)
+FROG_A = 134.0            # the frog hangs at the front left, inside the mantle's opening (sheets: hilt front left)
+
+
+def build_belts(k):
+    ob = band('WaistBelt', lambda t: on_coat(BELT_Y, 90.0 + 360.0 * t, 0.008), 28, 0.058, 0.008, closed=True, col=k.col)
+    k.add(ob, 'brown', W.torso(0.2), 1.0)
+    bk = frame_loop('WaistBuckle', on_coat(BELT_Y, 90.0, 0.014), 0.070, 0.064, 0.0065, 90.0, k.col)
+    k.add(bk, 'brass', W.torso(0.2), 1.0)
+
+    def sword_path(t):
+        a = 90.0 + 360.0 * t
+        y = lerp(SWORD_BELT[0], SWORD_BELT[1], 0.5 - 0.5 * math.cos(D(a)))    # +x (right) high, -x (left) low
+        return on_coat(y, a, 0.006)
+    ob = band('SwordBelt', sword_path, 28, 0.040, 0.007, closed=True, col=k.col)
+    k.add(ob, 'brown', W.coat_tail(0.5), 1.0)
+    # the frog on the left hip: a leather loop hanging from the sword belt (the greatsword is carried in the hand;
+    # the frog keeps the sheets' sword-carry detail)
+    fx, fy, fz = on_coat(SWORD_BELT[1] - 0.05, FROG_A, 0.018)
+    fr = band('SwordFrog', lambda t: (fx, SWORD_BELT[1] + 0.01 - 0.12 * t, fz), 4, 0.050, 0.010, col=k.col)
+    k.add(fr, 'brown', W.coat_tail(0.6), 1.0)
+    rg = frame_loop('FrogRing', on_coat(SWORD_BELT[1] - 0.11, FROG_A, 0.032), 0.040, 0.030, 0.005, FROG_A, k.col)
+    k.add(rg, 'brass', W.coat_tail(0.6), 1.0)
+
+
+def build_harness(k):
+    """two straps crossed on the chest, meeting at a ring on the sternum; their ends go under the cape at the
+    shoulders and under the waist belt"""
+    ring_y = 1.640
+    for name, a0 in (('HarnessR', 56.0), ('HarnessL', 124.0)):
+        a1 = 180.0 - a0 + (12.0 if a0 < 90 else -12.0)
+
+        def path(t, a0=a0, a1=a1):
+            y = lerp(1.900, BELT_Y + 0.02, t)
+            a = lerp(a0, a1, t)
+            return on_coat(y, a, 0.006 + 0.004 * math.exp(-((y - ring_y) / 0.05) ** 2))
+        ob = band(name, path, 9, 0.032, 0.006, col=k.col)
+        k.add(ob, 'brown', W.torso(0.35), 1.0)
+    rc = on_coat(ring_y, 90.0, 0.018)
+    pts = [(rc[0] + 0.026 * math.cos(TAU * i / 10), rc[1] + 0.026 * math.sin(TAU * i / 10), rc[2]) for i in range(11)]
+    ob = M.tube('HarnessRing', pts, lambda t: (0.006, 0.006), n=5, cap0=False, cap1=False, col=k.col)
+    k.add(ob, 'brass', W.torso(0.3), 1.0)
+
+
+def pouch(k, name, a, y, w, h, d):
+    """a leather pouch hanging on the sword belt at angle a: rounded box with a flap"""
+    c = on_coat(y, a, d / 2 + 0.010)
+    r = D(a)
+    out = (math.cos(r), 0.0, math.sin(r))
+    side = (-math.sin(r), 0.0, math.cos(r))
+    rows = []
+    for v in (-0.5, -0.15, 0.5):
+        ww = w * (0.9 if v < 0 else 1.0)
+        dd = d * (0.85 if v < 0 else 1.0)
+        rows.append([(c[0] + side[0] * u * ww / 2 + out[0] * q * dd / 2, c[1] + v * h, c[2] + side[2] * u * ww / 2 + out[2] * q * dd / 2)
+                     for u, q in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+    ob = M.loft(name, rows, True, True, True, None, None, k.col)
+    M.bevel(ob, 0.006, 1)
+    M.apply_modifiers(ob)
+    k.add(ob, 'brown', W.coat_tail(0.5), 1.0)
+    fl = band(name + 'Flap', lambda t: (c[0] + out[0] * (d / 2 + 0.004), c[1] + h * (0.52 - 0.45 * t),
+                                        c[2] + out[2] * (d / 2 + 0.004)), 3, w * 1.04, 0.006, col=k.col)
+    k.add(fl, 'boot', W.coat_tail(0.5), 1.0)
+
+
+def build_pouches(k):
+    pouch(k, 'PouchR', 52.0, 1.150, 0.090, 0.100, 0.050)
+    pouch(k, 'PouchL', 128.0, 1.090, 0.075, 0.085, 0.045)
+
+
+# ---------------------------------------------------------------- 6 arm boards (the gloves are the stage-1 hands)
+
+def build_arm_boards(k):
+    for side, sx in (('L', -1), ('R', 1)):
+        el, x = k.P['elbow' + side], k.P['elbow' + side][0]
+        rr = [M.hring(y, rx, rz, 12, cx=x) for y, rx, rz in
+              ((el[1] - 0.225, 0.074, 0.070), (el[1] - 0.270, 0.068, 0.064), (el[1] - 0.345, 0.062, 0.058))]
+        ob = M.loft('ArmBoard' + side, rr, True, False, False, None, None, k.col)
+        M.solidify(ob, 0.006, 1.0)
+        M.apply_modifiers(ob)
+        k.add(ob, 'brown', W.arm(cap_to_waist=0.0), 1.0)
+        st = [M.hring(y, 0.072, 0.068, 12, cx=x) for y in (el[1] - 0.300, el[1] - 0.318)]
+        ob = M.loft('ArmStrap' + side, st, True, False, False, None, None, k.col)       # thin: one surface
+        k.add(ob, 'boot', W.arm(cap_to_waist=0.0), 1.0)
+
+
+# ---------------------------------------------------------------- 7 boot details
+
+def build_boot_details(k):
+    for side, sx in (('L', -1), ('R', 1)):
+        hx = k.P['ankle' + side][0]
+        # turned-down cuff: a short flared band below the boot mouth (the pant cuff blouses over the mouth above it)
+        cr = [ring(y, rx, rz, rz * 1.05, 16, p=2.4, cx=hx, cz=-0.010) for y, rx, rz in
+              ((0.372, 0.132, 0.138), (0.340, 0.140, 0.146), (0.310, 0.136, 0.142))]
+        shell(k, 'BootCuff' + side, cr, 'boot', W.shin_to_foot(), 0.008, closed=True, levels=0)
+        for i, y in enumerate((0.255, 0.150)):
+            sr = [ring(y + dy, 0.133, 0.139, 0.146, 16, p=2.4, cx=hx, cz=-0.010) for dy in (0.014, -0.014)]
+            ob = M.loft('BootStrap%d%s' % (i, side), sr, True, False, False, None, None, k.col)   # thin: one surface
+            k.add(ob, 'brown', W.shin_to_foot(), 1.0)
+            bk = frame_loop('BootBuckle%d%s' % (i, side), (hx + sx * 0.140, y, 0.02), 0.030, 0.030, 0.004,
+                            0.0 if sx > 0 else 180.0, k.col)
+            k.add(bk, 'brass', W.shin_to_foot(), 1.0)
+
+
 def build_costume(k):
-    """stage 2: the silhouette layers"""
+    """stage 2: the silhouette layers; stage 3: inner, gear, arm boards, boot details"""
+    build_inner(k)
     build_midcoat(k)
     build_mantle(k)
     build_sleeves(k)
@@ -321,3 +521,8 @@ def build_costume(k):
     build_hood(k)
     build_pants(k)
     build_boots(k)
+    build_belts(k)
+    build_harness(k)
+    build_pouches(k)
+    build_arm_boards(k)
+    build_boot_details(k)
