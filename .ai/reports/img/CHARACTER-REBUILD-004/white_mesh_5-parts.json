@@ -1,0 +1,45 @@
+{
+ "glb": "art/characters/warrior/external/originals/white_mesh_5.glb",
+ "fitted_height_m": 2.6396,
+ "faces": 40000,
+ "bust": {
+  "islands": 1,
+  "island_faces_top10": [
+   40000
+  ],
+  "head_island_faces": 40000,
+  "method": "rays from the front / sides at the midline (the visible surface)",
+  "chin_z": 0.3,
+  "nose_tip_z": 0.79,
+  "bangs_bottom_z": 1.02,
+  "hair_mass_top_z": 2.22,
+  "top_z": 2.64,
+  "note": "one connected surface: the hair shells are joined to the skull and the neck; the top above hair_mass_top is thin ahoge loops",
+  "head_height_chin_to_hair_mass_m": 1.92,
+  "head_units": {
+   "nose_above_chin": 0.255,
+   "bangs_bottom_above_chin": 0.375,
+   "width_at_nose (cheeks, hair locks excluded below the bangs)": 0.519,
+   "widest_with_hair": 1.173
+  }
+ },
+ "faces_per_part": {
+  "head": 40000
+ },
+ "part_extents_m": {
+  "head": {
+   "x": [
+    -1.268,
+    1.268
+   ],
+   "y": [
+    -1.31,
+    1.31
+   ],
+   "z": [
+    0.0,
+    2.64
+   ]
+  }
+ }
+}
