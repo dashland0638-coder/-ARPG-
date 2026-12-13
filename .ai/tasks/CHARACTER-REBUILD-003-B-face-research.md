@@ -21,5 +21,6 @@ A の進行を妨げない(別のファイル・別の出力先で行う)。
 - 評価の合計(35 点満点): A 25 / B 23 / C 14(Reviewer Round 1 の指摘で A の髪との接続を 4 → 3)
 - 推奨: 方式 A。ただし元の `Head` を顔のループ付きの四角形メッシュに作り直してから合わせる(A だけでは目・鼻・口の細部と問題 3・4 が残る)
 - 変えていないもの: 出荷の GLB、`warrior_main.py`、`sfchar/headsdf.py`、ハンドオフの原本(`face_work.py verify` の対象)
-- 独立 Reviewer: Round 1 FAIL(Escalation の形式: Trigger を E-9 に、実装の詳細を選ばせる選択肢を外す)→ 修正、Round 2 待ち
+- 独立 Reviewer: Round 1 FAIL(Escalation の形式: Trigger を E-9 に、実装の詳細を選ばせる選択肢を外す)→ 修正 → Round 2 **PASS**
+- Autonomy Metrics: Reviewer Round Count 2、Human への質問 0(調査中)、Escalation 1(E-9、最終報告で提示)
 - 次: Escalation E-9(報告 7 章)への Human の回答
