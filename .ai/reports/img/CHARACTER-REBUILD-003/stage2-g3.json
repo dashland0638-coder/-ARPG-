@@ -8,6 +8,7 @@
    "checked": 434,
    "worst_mm": 0.0,
    "uncovered": 58,
+   "covered": 0,
    "allowed": 0,
    "pass": true,
    "deepest": []
@@ -19,6 +20,7 @@
    "checked": 2058,
    "worst_mm": 0.0,
    "uncovered": 1549,
+   "covered": 1,
    "allowed": 0,
    "pass": true,
    "deepest": []
@@ -30,6 +32,7 @@
    "checked": 686,
    "worst_mm": 0.0,
    "uncovered": 334,
+   "covered": 0,
    "allowed": 0,
    "pass": true,
    "deepest": []
@@ -40,7 +43,8 @@
    "penetrations": 0,
    "checked": 401,
    "worst_mm": 0.0,
-   "uncovered": 170,
+   "uncovered": 219,
+   "covered": 0,
    "allowed": 0,
    "pass": true,
    "deepest": []
@@ -51,7 +55,8 @@
    "penetrations": 0,
    "checked": 401,
    "worst_mm": 0.0,
-   "uncovered": 172,
+   "uncovered": 218,
+   "covered": 0,
    "allowed": 0,
    "pass": true,
    "deepest": []
@@ -62,7 +67,8 @@
    "penetrations": 0,
    "checked": 528,
    "worst_mm": 0.0,
-   "uncovered": 382,
+   "uncovered": 378,
+   "covered": 3,
    "allowed": 0,
    "pass": true,
    "deepest": []
@@ -73,7 +79,8 @@
    "penetrations": 0,
    "checked": 528,
    "worst_mm": 0.0,
-   "uncovered": 393,
+   "uncovered": 389,
+   "covered": 3,
    "allowed": 0,
    "pass": true,
    "deepest": []
@@ -85,6 +92,7 @@
    "checked": 98,
    "worst_mm": 0.0,
    "uncovered": 15,
+   "covered": 0,
    "allowed": 0,
    "pass": true,
    "deepest": []
@@ -96,6 +104,7 @@
    "checked": 480,
    "worst_mm": 0.0,
    "uncovered": 351,
+   "covered": 0,
    "allowed": 0,
    "pass": true,
    "deepest": []
@@ -107,6 +116,7 @@
    "checked": 480,
    "worst_mm": 0.0,
    "uncovered": 351,
+   "covered": 0,
    "allowed": 0,
    "pass": true,
    "deepest": []
@@ -118,6 +128,7 @@
    "checked": 288,
    "worst_mm": 0.0,
    "uncovered": 273,
+   "covered": 4,
    "allowed": 0,
    "pass": true,
    "deepest": []
@@ -129,6 +140,7 @@
    "checked": 288,
    "worst_mm": 0.0,
    "uncovered": 273,
+   "covered": 5,
    "allowed": 0,
    "pass": true,
    "deepest": []
@@ -139,7 +151,8 @@
    "penetrations": 0,
    "checked": 490,
    "worst_mm": 0.0,
-   "uncovered": 354,
+   "uncovered": 342,
+   "covered": 0,
    "allowed": 0,
    "pass": true,
    "deepest": []
@@ -151,10 +164,397 @@
    "checked": 434,
    "worst_mm": 0.0,
    "uncovered": 364,
+   "covered": 0,
    "allowed": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "inner": "PantsLegL",
+   "outer": "MidCoat",
+   "penetrations": 0,
+   "checked": 480,
+   "worst_mm": 0.0,
+   "uncovered": 380,
+   "covered": 0,
+   "allowed": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "inner": "PantsLegR",
+   "outer": "MidCoat",
+   "penetrations": 0,
+   "checked": 480,
+   "worst_mm": 0.0,
+   "uncovered": 380,
+   "covered": 0,
+   "allowed": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "inner": "PantsSeat",
+   "outer": "MidCoat",
+   "penetrations": 0,
+   "checked": 321,
+   "worst_mm": 0.0,
+   "uncovered": 41,
+   "covered": 9,
+   "allowed": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "inner": "Neck",
+   "outer": "HoodCollar",
+   "penetrations": 0,
+   "checked": 50,
+   "worst_mm": 0.0,
+   "uncovered": 19,
+   "covered": 0,
+   "allowed": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "inner": "Head",
+   "outer": "HoodCollar",
+   "penetrations": 0,
+   "checked": 1538,
+   "worst_mm": 0.0,
+   "uncovered": 1505,
+   "covered": 0,
+   "allowed": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "part": "HoodBag",
+   "layer": "CapeUpper",
+   "pose": "rest",
+   "sunk": 0,
+   "checked": 418,
+   "worst_mm": 0.0,
+   "uncovered": 260,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "part": "HoodBag",
+   "layer": "CapeLower",
+   "pose": "rest",
+   "sunk": 0,
+   "checked": 418,
+   "worst_mm": 0.0,
+   "uncovered": 205,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "part": "MantleSleeveL",
+   "layer": "MantleCoat",
+   "pose": "game idle arms",
+   "sunk": 0,
+   "checked": 220,
+   "worst_mm": 0.0,
+   "uncovered": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "part": "MantleSleeveR",
+   "layer": "MantleCoat",
+   "pose": "game idle arms",
+   "sunk": 0,
+   "checked": 208,
+   "worst_mm": 0.0,
+   "uncovered": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "part": "SleeveL",
+   "layer": "MantleCoat",
+   "pose": "game idle arms",
+   "sunk": 0,
+   "checked": 180,
+   "worst_mm": 0.0,
+   "uncovered": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "part": "SleeveR",
+   "layer": "MantleCoat",
+   "pose": "game idle arms",
+   "sunk": 0,
+   "checked": 180,
+   "worst_mm": 0.0,
+   "uncovered": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "part": "PalmL",
+   "layer": "MantleCoat",
+   "pose": "game idle arms",
+   "sunk": 0,
+   "checked": 42,
+   "worst_mm": 0.0,
+   "uncovered": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "part": "PalmL",
+   "layer": "MidCoat",
+   "pose": "game idle arms",
+   "sunk": 0,
+   "checked": 42,
+   "worst_mm": 0.0,
+   "uncovered": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "part": "FingersL",
+   "layer": "MantleCoat",
+   "pose": "game idle arms",
+   "sunk": 0,
+   "checked": 92,
+   "worst_mm": 0.0,
+   "uncovered": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "part": "FingersL",
+   "layer": "MidCoat",
+   "pose": "game idle arms",
+   "sunk": 0,
+   "checked": 92,
+   "worst_mm": 0.0,
+   "uncovered": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "part": "ThumbL",
+   "layer": "MantleCoat",
+   "pose": "game idle arms",
+   "sunk": 0,
+   "checked": 42,
+   "worst_mm": 0.0,
+   "uncovered": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "part": "ThumbL",
+   "layer": "MidCoat",
+   "pose": "game idle arms",
+   "sunk": 0,
+   "checked": 42,
+   "worst_mm": 0.0,
+   "uncovered": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "part": "GloveCuffL",
+   "layer": "MantleCoat",
+   "pose": "game idle arms",
+   "sunk": 0,
+   "checked": 30,
+   "worst_mm": 0.0,
+   "uncovered": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "part": "GloveCuffL",
+   "layer": "MidCoat",
+   "pose": "game idle arms",
+   "sunk": 0,
+   "checked": 30,
+   "worst_mm": 0.0,
+   "uncovered": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "part": "RibCuffL",
+   "layer": "MantleCoat",
+   "pose": "game idle arms",
+   "sunk": 0,
+   "checked": 72,
+   "worst_mm": 0.0,
+   "uncovered": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "part": "RibCuffL",
+   "layer": "MidCoat",
+   "pose": "game idle arms",
+   "sunk": 0,
+   "checked": 72,
+   "worst_mm": 0.0,
+   "uncovered": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "part": "PalmR",
+   "layer": "MantleCoat",
+   "pose": "game idle arms",
+   "sunk": 0,
+   "checked": 42,
+   "worst_mm": 0.0,
+   "uncovered": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "part": "PalmR",
+   "layer": "MidCoat",
+   "pose": "game idle arms",
+   "sunk": 0,
+   "checked": 42,
+   "worst_mm": 0.0,
+   "uncovered": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "part": "FingersR",
+   "layer": "MantleCoat",
+   "pose": "game idle arms",
+   "sunk": 0,
+   "checked": 92,
+   "worst_mm": 0.0,
+   "uncovered": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "part": "FingersR",
+   "layer": "MidCoat",
+   "pose": "game idle arms",
+   "sunk": 0,
+   "checked": 92,
+   "worst_mm": 0.0,
+   "uncovered": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "part": "ThumbR",
+   "layer": "MantleCoat",
+   "pose": "game idle arms",
+   "sunk": 0,
+   "checked": 42,
+   "worst_mm": 0.0,
+   "uncovered": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "part": "ThumbR",
+   "layer": "MidCoat",
+   "pose": "game idle arms",
+   "sunk": 0,
+   "checked": 42,
+   "worst_mm": 0.0,
+   "uncovered": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "part": "GloveCuffR",
+   "layer": "MantleCoat",
+   "pose": "game idle arms",
+   "sunk": 0,
+   "checked": 30,
+   "worst_mm": 0.0,
+   "uncovered": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "part": "GloveCuffR",
+   "layer": "MidCoat",
+   "pose": "game idle arms",
+   "sunk": 0,
+   "checked": 30,
+   "worst_mm": 0.0,
+   "uncovered": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "part": "RibCuffR",
+   "layer": "MantleCoat",
+   "pose": "game idle arms",
+   "sunk": 0,
+   "checked": 72,
+   "worst_mm": 0.0,
+   "uncovered": 0,
+   "pass": true,
+   "deepest": []
+  },
+  {
+   "part": "RibCuffR",
+   "layer": "MidCoat",
+   "pose": "game idle arms",
+   "sunk": 0,
+   "checked": 72,
+   "worst_mm": 0.0,
+   "uncovered": 0,
    "pass": true,
    "deepest": []
   }
  ],
+ "expected_contacts": [
+  "rest pose only: the hands (x 0.25-0.35 m) lie against the hips (v4 PantsSeat 0.27 m at y 1.12) because the rig hangs the arms straight down; in the game the idle pose moves them out and forward (IDLE), checked in BESIDE",
+  "the sleeves meet the coat at the armhole and the armpit (above 1.58 m; the shoulder joint is 1.93 m): the sleeve is sewn into it, and the upper arm lies against the side of the chest"
+ ],
+ "idle_pose": {
+  "L": {
+   "shoulder": [
+    -0.305,
+    1.92,
+    -0.004
+   ],
+   "elbow": [
+    -0.362,
+    1.506,
+    -0.008
+   ],
+   "hand": [
+    -0.374,
+    1.116,
+    0.1
+   ]
+  },
+  "R": {
+   "shoulder": [
+    0.295,
+    1.93,
+    0.026
+   ],
+   "elbow": [
+    0.368,
+    1.52,
+    0.021
+   ],
+   "hand": [
+    0.385,
+    1.127,
+    0.123
+   ]
+  }
+ },
  "pass": true
 }

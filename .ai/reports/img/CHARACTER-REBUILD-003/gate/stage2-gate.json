@@ -1,7 +1,7 @@
 {
  "label": "stage2",
  "glb": "art/characters/warrior/rebuild/warrior_main.glb",
- "time": "2026-12-13T14:30:36.076Z",
+ "time": "2026-12-13T14:44:38.855Z",
  "gates": {
   "G7": [
    {
@@ -42,7 +42,7 @@
    },
    {
     "name": "GLB bytes",
-    "value": 2421568,
+    "value": 2421364,
     "limit": 2800000,
     "pass": true
    },
@@ -66,7 +66,7 @@
    },
    {
     "name": "frame time ms (CPU 4x slower, 30-frame mean; recorded)",
-    "value": 143.9,
+    "value": 139.2,
     "limit": "recorded",
     "pass": true
    }
@@ -82,13 +82,13 @@
   "G4": [
    {
     "name": "LOD1 dihedral median (deg)",
-    "value": 7.9,
+    "value": 8.2,
     "limit": 10,
     "pass": true
    },
    {
     "name": "LOD1 folds > 60 deg per m2",
-    "value": 4.2,
+    "value": 4.3,
     "limit": 30,
     "pass": true
    },
@@ -126,7 +126,7 @@
    },
    {
     "name": "LOD1 / LOD0 surface area, band 0.5 m",
-    "value": 0.94,
+    "value": 0.95,
     "limit": "0.8 (bands < 0.05 m2 skipped)",
     "pass": true
    },
@@ -156,7 +156,7 @@
    },
    {
     "name": "outline seen inside the silhouette (%)",
-    "value": 0.9,
+    "value": 0.7,
     "limit": 3,
     "pass": true
    }
@@ -186,7 +186,7 @@
  },
  "failures": [],
  "glb_stats": {
-  "bytes": 2421568,
+  "bytes": 2421364,
   "tris": {
    "warrior_main_body": 28428,
    "warrior_main_body_LOD1": 9091,
@@ -220,11 +220,11 @@
   "head_ratio_neck": 4.4,
   "shoulder(1.85-1.95)": {
    "w": 0.951,
-   "d": 0.697
+   "d": 0.784
   },
   "chest(1.6-1.7)": {
-   "w": 0.846,
-   "d": 0.566
+   "w": 0.862,
+   "d": 0.599
   },
   "hip(1.1-1.2)": {
    "w": 0.754,
@@ -250,20 +250,20 @@
  "audit": {
   "lod0": {
    "tris": 28428,
-   "verts": 20388,
-   "area_m2": 23.465,
+   "verts": 20391,
+   "area_m2": 23.207,
    "non_manifold_edges": 0,
-   "boundary_edges": 11262,
+   "boundary_edges": 11268,
    "duplicate_faces": 0,
-   "coincident_verts": 5754,
-   "self_intersect_pairs": 25610,
-   "slivers": 765,
-   "sliver_pct": 2.69,
-   "dihedral_median_deg": 3.5,
-   "dihedral_p90_deg": 15.9,
-   "folds_gt60": 98,
-   "folds_per_m2": 4.2,
-   "inward_pct": 26.44,
+   "coincident_verts": 5757,
+   "self_intersect_pairs": 24810,
+   "slivers": 829,
+   "sliver_pct": 2.92,
+   "dihedral_median_deg": 3.6,
+   "dihedral_p90_deg": 16,
+   "folds_gt60": 105,
+   "folds_per_m2": 4.5,
+   "inward_pct": 25.21,
    "flat_shaded_polys": 0,
    "loop_normals_against_face": 55,
    "hard_edge_verts": 0,
@@ -273,7 +273,7 @@
    "uv_zero_area_faces": 36,
    "uv_spread": [
     0.005,
-    0.994,
+    0.995,
     0.005,
     0.994
    ],
@@ -284,9 +284,9 @@
    "area_by_z_m2": {
     "0.0": 1.306,
     "0.5": 1.575,
-    "1.0": 5.443,
-    "1.5": 6.2,
-    "2.0": 6.145,
+    "1.0": 5.464,
+    "1.5": 5.976,
+    "2.0": 6.09,
     "2.5": 2.796
    },
    "scale": [
@@ -298,20 +298,20 @@
   },
   "lod1": {
    "tris": 9091,
-   "verts": 8295,
-   "area_m2": 23.353,
+   "verts": 8273,
+   "area_m2": 23.099,
    "non_manifold_edges": 0,
-   "boundary_edges": 6467,
+   "boundary_edges": 6423,
    "duplicate_faces": 0,
-   "coincident_verts": 3418,
-   "self_intersect_pairs": 15464,
-   "slivers": 468,
-   "sliver_pct": 5.15,
-   "dihedral_median_deg": 7.9,
-   "dihedral_p90_deg": 22,
+   "coincident_verts": 3396,
+   "self_intersect_pairs": 15144,
+   "slivers": 510,
+   "sliver_pct": 5.61,
+   "dihedral_median_deg": 8.2,
+   "dihedral_p90_deg": 22.7,
    "folds_gt60": 99,
-   "folds_per_m2": 4.2,
-   "inward_pct": 28.11,
+   "folds_per_m2": 4.3,
+   "inward_pct": 25.69,
    "flat_shaded_polys": 0,
    "loop_normals_against_face": 267,
    "hard_edge_verts": 0,
@@ -321,7 +321,7 @@
    "uv_zero_area_faces": 34,
    "uv_spread": [
     0.005,
-    0.994,
+    0.995,
     0.005,
     0.994
    ],
@@ -331,10 +331,10 @@
    ],
    "area_by_z_m2": {
     "0.0": 1.241,
-    "0.5": 1.488,
-    "1.0": 5.596,
-    "1.5": 6.03,
-    "2.0": 6.244,
+    "0.5": 1.498,
+    "1.0": 5.622,
+    "1.5": 5.784,
+    "2.0": 6.2,
     "2.5": 2.754
    },
    "scale": [
@@ -352,11 +352,11 @@
   ".ai/reports/img/CHARACTER-REBUILD-003/gate/stage2/pose/pose-side.png"
  ],
  "outline": {
-  "silhouette_px": 10360,
-  "interior_px": 5868,
-  "outline_on_rim_px": 1488,
-  "outline_inside_px": 51,
-  "outline_inside_pct_of_interior": 0.9
+  "silhouette_px": 10292,
+  "interior_px": 5353,
+  "outline_on_rim_px": 2471,
+  "outline_inside_px": 37,
+  "outline_inside_pct_of_interior": 0.7
  },
  "game": {
   "status": "ready",
@@ -367,7 +367,7 @@
    "frame": {
     "calls": 44,
     "tris": 28093,
-    "ms": 143.9
+    "ms": 139.2
    }
   },
   "errors": [],
