@@ -15,8 +15,11 @@ after every gate G1-G8 passes.
 - Report: `.ai/reports/CHARACTER-REBUILD-004-step1-3.md`, images `.ai/reports/img/CHARACTER-REBUILD-004/`.
 
 - 004-A: `.ai/reports/CHARACTER-REBUILD-004-A-glb-analysis.md` (part analysis of white_mesh_4 / 5, sheet / wm4 / game
-  comparison, measured-volume ring tables).
+  comparison, measured-volume ring tables). Independent Reviewer: Round 1 FAIL (12 findings), Round 2 PASS
+  (71fbcf5); its 4 nits fixed in a35b492.
 - 004-B: `.ai/reports/CHARACTER-REBUILD-004-B-dependency.md` (version-pinned costume GLB, no silent fallback).
+  Independent Reviewer PASS; should-fixes applied in 8c7d9f1.
+- Steps 1-3: Independent Reviewer Round 1 FAIL, Round 2 PASS; nits fixed in 94f3698.
 
 ## Agent Decisions
 - Stance: keep the rig's ankles at +-0.11 m; compare with the stance difference read as leg-outline offsets
