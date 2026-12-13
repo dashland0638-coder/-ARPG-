@@ -7,7 +7,8 @@ Audits every mesh of each GLB (shipping model as the baseline):
   surface      dihedral-angle noise (fraction of edges folded > 60 deg), fold density per m^2
   attributes   UV layers, zero-area UV faces, UV texel spread, vertex colours, materials
   transforms   object matrix (scale, determinant)
-  area_by_z    surface area per 0.5 m height band (0, 0.5, ... 2.5): shows where a LOD lost its surface
+  area_by_z    surface area per 0.5 m height band, keyed by the band centre (0 = -0.25..0.25 m, 0.5 = 0.25..0.75 m, ...),
+               by face centre: shows where a LOD lost its surface
   outline      the game draws a dark inverted-hull outline from a lighter LOD (skinnedOutline, width 0.015,
                pushed 0.06 m along the view ray). Offline estimate only: share of shell points outside the
                shown LOD, and of those, beyond 0.03 m (half the push). It does not model the view direction, so the
