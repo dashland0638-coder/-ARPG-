@@ -4,6 +4,9 @@
   - an inner layer longer than the outer one (hanging out below its hem, no real penetration) reports 0;
   - an inner layer inside the outer layer's cloth thickness (under its outer face) reports 0, one just outside the
     outer face (4 mm) reports them (stage 2);
+  - an open-front outer layer (a coat): an inner layer seen through the opening reports 0 penetrations and counts
+    those vertices as uncovered; the same inner layer pushed out 10 mm past the outer face next to the opening's
+    edges reports them (stage 2 Round 1);
   - rings given bottom -> top give the same outward shell as top -> bottom.
   PY tools/blender/rebuild/cloth_selftest.py </dev/null"""
 import os
@@ -43,12 +46,43 @@ th = C.layer_penetrations(thru, outer)
 print('[cloth-selftest] inside:', ok, 'inflated:', ng, 'longer:', lg, 'reversed outer:', rv, 'in wall:', wl, 'through:', th)
 assert wl[0] == 0, wl
 assert th[0] > 0, th
+
+
+def ellipse_pts(y, rx, rz, a0, a1, n, push=None):
+    out = []
+    for i in range(n):
+        a = math.radians(a0 + (a1 - a0) * i / (n - 1 if a1 - a0 < 360 else n))
+        k = push(math.degrees(a) % 360) if push else 0.0
+        out.append(((rx + k) * math.cos(a), y, (rz + k) * math.sin(a)))
+    return out
+
+
+import math   # noqa: E402
+GAP = 40.0                                       # the opening: 90 +- 40 deg (three-style: +z = front)
+coat = C.garment('outer_open', [ellipse_pts(y, 0.26, 0.21, 90 + GAP, 450 - GAP, 29) for y in (1.9, 1.6, 1.3, 1.0)],
+                 0.012, closed=False)
+M.apply_modifiers(coat)
+
+
+def tube(name, push=None):
+    ob = M.loft(name, [ellipse_pts(y, 0.22, 0.17, 0, 360, 32, push) for y in (1.85, 1.6, 1.3, 1.05)], True, False, False)
+    M.apply_modifiers(ob)
+    return ob
+
+
+st_open = {}
+op = C.layer_penetrations(tube('inner_under_open'), coat, stats=st_open)
+edge = C.layer_penetrations(
+    tube('inner_pushed_at_edge', lambda a: 0.050 if min(abs(a - (90 + GAP + 12)), abs(a - (90 - GAP - 12) % 360)) < 8 else 0.0),
+    coat)
+print('[cloth-selftest] open front: under', op, st_open, 'pushed out at the edges', edge)
+assert op[0] == 0 and op[3] > 0, op
+assert edge[0] > 0, edge
 assert ok[0] == 0, ok
 assert ng[0] > 0, ng
 assert lg[0] == 0 and lg[3] > 0, lg
 assert rv[0] == 0, rv
 # the thickness goes inward whatever the ring order: the outer surface stays at the designed radius
-import math
 r_out = [max(math.hypot(v.co.x, v.co.y) for v in o.data.vertices if abs(v.co.z - 1.7) < 0.01) for o in (outer, rev)]
 print('[cloth-selftest] outer radius at 1.7 (top->bottom, bottom->top):', [round(r, 4) for r in r_out])
 assert abs(r_out[0] - r_out[1]) < 1e-3, r_out

@@ -94,7 +94,9 @@ def garment(name, rings, thickness=0.012, col=None, closed=True, cap0=False, cap
     return ob
 
 
-def _covered(bvh, p, nrm, ax, ay, reach=0.6):
+def _covered(bvh, p, nrm, ax, ay, reach=0.06):
+    """the outer layer lies just further out from p (within `reach`, a few cloth thicknesses): along the normal or
+    straight out from the axis"""
     from mathutils import Vector
     out = Vector((p.x - ax, p.y - ay, 0.0))
     for dvec in (nrm, out):
@@ -107,7 +109,7 @@ def _covered(bvh, p, nrm, ax, ay, reach=0.6):
     return False
 
 
-def layer_penetrations(inner, outer, margin=0.0, sample=1, bins=36, where=None):
+def layer_penetrations(inner, outer, margin=0.0, sample=1, bins=36, where=None, stats=None, inside=False, zmax=None):
     """G3: count vertices of `inner` that lie outside `outer` (beyond margin m): an inner layer poking through the
     layer worn over it. Uses the closest point on the outer mesh; its normal is turned to point away from the outer
     layer's vertical axis (garments are open tubes with either winding, so inside / outside is taken from the axis).
@@ -116,7 +118,11 @@ def layer_penetrations(inner, outer, margin=0.0, sample=1, bins=36, where=None):
     closest point on a hem / opening rim (normal within ~25 deg of vertical) are counted as `uncovered`, not as
     penetrations. A vertex outside its nearest face but with the outer layer still further out (a ray along that
     normal, or straight out from the axis, hits it) is inside the outer cloth's thickness or under a sloped part of
-    it, and is not counted. Report the uncovered count with every G3 result so a Reviewer can look at those vertices.
+    it, and is not counted (rays reach 0.06 m; the number of such vertices goes to stats['covered'], report it with
+    the result).
+    inside=True turns the test round for a part worn BESIDE or ON the outer layer (a hand, a sleeve, the hood lying
+    on the cape): it counts vertices of `inner` that are inside the outer layer's surface by more than `margin`
+    (sunk into it). zmax (Blender z = height, m) ignores vertices above it (a sleeve's armhole). Report the uncovered count with every G3 result so a Reviewer can look at those vertices.
     Returns (count, checked, worst_m, uncovered). `where`: a list that receives the penetrating points (Blender
     world coordinates, metres) with their depth, for locating a failure."""
     import bpy
@@ -139,13 +145,17 @@ def layer_penetrations(inner, outer, margin=0.0, sample=1, bins=36, where=None):
     oe.to_mesh_clear()
     ie = inner.evaluated_get(dg)
     me = ie.to_mesh()
-    count = checked = uncovered = 0
+    from mathutils import Vector
+    count = checked = uncovered = covered = 0
     worst = 0.0
     for i, v in enumerate(me.vertices):
         if i % sample:
             continue
         checked += 1
         p = inv_o @ (ie.matrix_world @ v.co)
+        if zmax is not None and p.z > zmax:
+            checked -= 1
+            continue
         b = sector(p)
         if not (lo[b] <= p.z <= hi[b]):
             uncovered += 1
@@ -156,10 +166,20 @@ def layer_penetrations(inner, outer, margin=0.0, sample=1, bins=36, where=None):
         if abs(nrm.z) > 0.9:          # a hem / opening rim strip (not a sloped cape shoulder or hood top)
             uncovered += 1
             continue
+        rad = Vector((loc.x - ax, loc.y - ay, 0.0))
+        if rad.length > 1e-9:
+            rad.normalize()
+            if abs(nrm.dot(rad)) < 0.5:
+                # the end face of an opening (a front edge): its normal runs round the axis, so its side cannot tell
+                # inside from outside; measure straight out from the axis instead
+                nrm = rad
         if (loc.x - ax) * nrm.x + (loc.y - ay) * nrm.y < 0:
             nrm = -nrm
         d = (p - loc).dot(nrm)
-        if d > margin and _covered(bvh, p, nrm, ax, ay):
+        if inside:
+            d = -d                    # depth under the outer surface
+        elif d > margin and _covered(bvh, p, nrm, ax, ay):
+            covered += 1
             # outside the nearest face, yet the outer layer lies further out (along the normal or straight out from
             # the axis): the point is inside the outer cloth's thickness or under a sloped part of it, not through it
             continue
@@ -170,4 +190,6 @@ def layer_penetrations(inner, outer, margin=0.0, sample=1, bins=36, where=None):
                 w = ie.matrix_world @ v.co
                 where.append((round(w.x, 3), round(w.y, 3), round(w.z, 3), round(d, 4)))
     ie.to_mesh_clear()
+    if stats is not None:
+        stats['covered'] = covered
     return count, checked, round(worst, 4), uncovered

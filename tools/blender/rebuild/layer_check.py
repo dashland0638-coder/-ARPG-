@@ -2,10 +2,17 @@
 
   python tools/blender/rebuild/layer_check.py [warrior_main] [--out FILE.json]
 
-Builds the character's parts (no bake, no export) and runs sfchar.cloth.layer_penetrations for each (inner, outer)
-pair in PAIRS: a vertex of the inner layer outside the outer layer counts as a penetration; where the outer layer
-does not cover the inner one (above / below it at that angle, or at an opening rim) it counts as `uncovered`.
-Exit 1 when any pair has a penetration over its allowance.
+Builds the character's parts (no bake, no export) and runs sfchar.cloth.layer_penetrations for each pair:
+  PAIRS   (inner, outer): a vertex of the inner layer outside the outer layer counts as a penetration; where the
+          outer layer does not cover the inner one (above / below it at that angle, or at an opening rim) it counts
+          as `uncovered`; `covered` = vertices outside their nearest face with the outer layer still just further
+          out (inside the cloth's thickness).
+  BESIDE  (part, layer): a part worn beside or on a layer (hands, sleeves, the hood lying on the cape) must not sink
+          into it: vertices more than 3 mm under the layer's surface count.
+Arms: the rig's rest pose hangs the arms straight down (hand x = +-0.30 m), against the hips; the game never shows it.
+Hand and sleeve pairs are checked with the arms moved rigidly to the game's idle pose (IDLE, measured in the game
+with tools/character-pipeline/idle-hand-probe.mjs), and the rest-pose contact is listed in EXPECTED.
+Exit 1 when any pair is over its allowance.
 """
 import importlib
 import json
@@ -43,8 +50,68 @@ PAIRS = {
         ('BootShaftR', 'PantCuffR', 0.0, 0),
         ('HoodCollar', 'CapeUpper', 0.0, 0),
         ('MidCoat', 'CapeLower', 0.0, 0),
+        ('PantsLegL', 'MidCoat', 0.0, 0),
+        ('PantsLegR', 'MidCoat', 0.0, 0),
+        ('PantsSeat', 'MidCoat', 0.0, 0),
+        ('Neck', 'HoodCollar', 0.0, 0),
+        ('Head', 'HoodCollar', 0.0, 0),
     ],
 }
+
+# (part, layer, zmax Blender height or None, idle arms?)
+BESIDE = {
+    'warrior_main': [
+        ('HoodBag', 'CapeUpper', None, False),
+        ('HoodBag', 'CapeLower', None, False),
+        ('MantleSleeveL', 'MantleCoat', 1.58, True),     # below the armpit
+        ('MantleSleeveR', 'MantleCoat', 1.58, True),
+        ('SleeveL', 'MantleCoat', 1.58, True),
+        ('SleeveR', 'MantleCoat', 1.58, True),
+    ] + [(p + s, c, None, True) for s in 'LR' for p in ('Palm', 'Fingers', 'Thumb', 'GloveCuff', 'RibCuff')
+         for c in ('MantleCoat', 'MidCoat')],
+}
+
+# the game's idle pose (player frame, three-style metres; idle-hand-probe.mjs, 20 samples over 2 s, rounded mean)
+IDLE = {
+    'L': {'shoulder': (-0.305, 1.920, -0.004), 'elbow': (-0.362, 1.506, -0.008), 'hand': (-0.374, 1.116, 0.100)},
+    'R': {'shoulder': (0.295, 1.930, 0.026), 'elbow': (0.368, 1.520, 0.021), 'hand': (0.385, 1.127, 0.123)},
+}
+ARM_PARTS = ('Sleeve', 'MantleSleeve', 'Palm', 'Fingers', 'Thumb', 'GloveCuff', 'GloveTab', 'RibCuff', 'ElbowPanel')
+
+# intended contacts that the pairs above do not test, with the reason (plan G3: "意図した重なりは除外リストに書く")
+EXPECTED = [
+    'rest pose only: the hands (x 0.25-0.35 m) lie against the hips (v4 PantsSeat 0.27 m at y 1.12) because the rig '
+    'hangs the arms straight down; in the game the idle pose moves them out and forward (IDLE), checked in BESIDE',
+    'the sleeves meet the coat at the armhole and the armpit (above 1.58 m; the shoulder joint is 1.93 m): the sleeve '
+    'is sewn into it, and the upper arm lies against the side of the chest',
+]
+
+
+def _b(p):          # three-style -> Blender
+    return (p[0], -p[2], p[1])
+
+
+def pose_arms_idle(parts, P):
+    """move the arm parts rigidly: the upper arm about the shoulder to the idle elbow, the forearm (below the rest
+    elbow) about the elbow to the idle hand"""
+    from mathutils import Matrix, Vector
+
+    def seg(a0, b0, a1, b1):
+        d0, d1 = Vector(b0) - Vector(a0), Vector(b1) - Vector(a1)
+        R = d0.rotation_difference(d1).to_matrix().to_4x4()
+        return Matrix.Translation(Vector(a1)) @ R @ Matrix.Translation(-Vector(a0))
+    for side in 'LR':
+        sh0, el0, ha0 = (_b(P[j + side]) for j in ('shoulder', 'elbow', 'hand'))
+        sh1, el1, ha1 = (_b(IDLE[side][j]) for j in ('shoulder', 'elbow', 'hand'))
+        up = seg(sh0, el0, sh1, el1)
+        fore = seg(el1, (up @ Vector(ha0))[:], el1, ha1) @ up
+        for name, ob in parts.items():
+            if name.endswith(side) and name[:-1] in ARM_PARTS:
+                me = ob.data
+                for v in me.vertices:
+                    w = ob.matrix_world @ v.co
+                    v.co = ob.matrix_world.inverted() @ ((up if w.z > el0[2] else fore) @ w)
+                me.update()
 
 
 def main(argv):
@@ -64,22 +131,43 @@ def main(argv):
             res.append({'inner': inner, 'outer': outer, 'missing': True})
             bad += 1
             continue
-        pts = []
-        n, checked, worst, unc = C.layer_penetrations(parts[inner], parts[outer], margin, where=pts)
+        pts, st = [], {}
+        n, checked, worst, unc = C.layer_penetrations(parts[inner], parts[outer], margin, where=pts, stats=st)
         pts.sort(key=lambda t: -t[3])
         ok = n <= allow
         bad += not ok
         res.append({'inner': inner, 'outer': outer, 'penetrations': n, 'checked': checked,
-                    'worst_mm': round(worst * 1000, 1), 'uncovered': unc, 'allowed': allow, 'pass': ok,
+                    'worst_mm': round(worst * 1000, 1), 'uncovered': unc, 'covered': st['covered'],
+                    'allowed': allow, 'pass': ok,
                     # three-style (x, y up, z forward) for the deepest few
                     'deepest': [(x, z, -y, d) for x, y, z, d in pts[:6]]})
         print(f'[G3] {inner:>14} in {outer:<14} {n:5d}/{checked:<5d} worst {worst * 1000:6.1f} mm '
-              f'uncovered {unc:5d} {"PASS" if ok else "FAIL"}', flush=True)
+              f'uncovered {unc:5d} covered {st["covered"]:4d} {"PASS" if ok else "FAIL"}', flush=True)
+        if pts:
+            print('       deepest (x, y, z three-style, depth):', res[-1]['deepest'][:3], flush=True)
+    pose_arms_idle(parts, kit.P)
+    for part, layer, zmax, idle in BESIDE.get(cid, []):
+        if part not in parts or layer not in parts:
+            res.append({'part': part, 'layer': layer, 'missing': True})
+            bad += 1
+            continue
+        pts = []
+        n, checked, worst, unc = C.layer_penetrations(parts[part], parts[layer], 0.003, where=pts, inside=True,
+                                                      zmax=zmax)
+        pts.sort(key=lambda t: -t[3])
+        ok = n == 0
+        bad += not ok
+        res.append({'part': part, 'layer': layer, 'pose': 'game idle arms' if idle else 'rest', 'sunk': n,
+                    'checked': checked, 'worst_mm': round(worst * 1000, 1), 'uncovered': unc, 'pass': ok,
+                    'deepest': [(x, z, -y, d) for x, y, z, d in pts[:6]]})
+        print(f'[G3] {part:>14} on {layer:<14} sunk {n:5d}/{checked:<5d} worst {worst * 1000:6.1f} mm '
+              f'({"idle arms" if idle else "rest"}) {"PASS" if ok else "FAIL"}', flush=True)
         if pts:
             print('       deepest (x, y, z three-style, depth):', res[-1]['deepest'][:3], flush=True)
     if out:
         with open(out, 'w') as f:
-            json.dump({'character': cid, 'pairs': res, 'pass': bad == 0}, f, indent=1)
+            json.dump({'character': cid, 'pairs': res, 'expected_contacts': EXPECTED, 'idle_pose': IDLE,
+                       'pass': bad == 0}, f, indent=1)
     print('[G3]', 'PASS' if bad == 0 else f'FAIL ({bad} pairs)', flush=True)
     return 1 if bad else 0
 

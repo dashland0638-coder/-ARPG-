@@ -76,8 +76,8 @@ MANTLE = [
     (1.900, 0.350, 0.205, 0.225, 26.0),     # dropped shoulder over the arm
     (1.820, 0.330, 0.228, 0.248, 24.0),
     (1.700, 0.292, 0.232, 0.250, 24.0),     # under the arm: the body narrows, the sleeves carry the width
-    (1.520, 0.282, 0.228, 0.246, 26.0),
-    (1.340, 0.268, 0.214, 0.236, 32.0),     # belted waist (the belt sits on it at stage 3)
+    (1.520, 0.266, 0.228, 0.246, 26.0),
+    (1.340, 0.246, 0.214, 0.236, 32.0),     # belted waist (the belt sits on it at stage 3)
     (1.160, 0.312, 0.230, 0.258, 44.0),
     (0.980, 0.366, 0.246, 0.282, 56.0),
     (0.820, 0.414, 0.262, 0.304, 64.0),
@@ -139,21 +139,38 @@ def build_cape(k):
 def build_hood(k):
     """the hood down on the back: a deep fold of cloth from the collar to the shoulder blades, with its rim lying
     round the neck in front (the high collar of the sheets)"""
-    collar = [ring(y, rx, rzf, rzb, 18, p=2.2, cz=-0.01) for y, rx, rzf, rzb in
-              ((1.930, 0.190, 0.165, 0.180), (1.990, 0.180, 0.152, 0.172), (2.050, 0.172, 0.140, 0.168),
-               (2.080, 0.176, 0.140, 0.172))]
+    # the upper rows dip at the front, under the chin (2.035): high at the sides and back, open under the face
+    collar = []
+    for y, rx, rzf, rzb, dip in ((1.930, 0.184, 0.160, 0.175, 0.0), (1.990, 0.180, 0.152, 0.172, 0.0),
+                                 (2.050, 0.172, 0.140, 0.168, 0.045), (2.080, 0.176, 0.140, 0.172, 0.075)):
+        collar.append([(px, py - dip * max(0.0, (pz + 0.01) / rzf) ** 2, pz)
+                       for px, py, pz in ring(y, rx, rzf, rzb, 18, p=2.2, cz=-0.01)])
     shell(k, 'HoodCollar', collar, 'brown', W.neck(), 0.016, closed=False)
     # the hood bag behind the neck: centred behind the upper back, wider at its middle, flattened against the back
     bag = []
     # shield-shaped: wide at the top where it folds over the cape, tapering to the hood's point between the shoulder
     # blades; flattened against the back (thin front-back), not a ball
-    for y, rx, rzf, rzb in ((2.060, 0.170, 0.040, 0.060), (1.980, 0.232, 0.060, 0.090), (1.880, 0.238, 0.062, 0.094),
-                            (1.780, 0.192, 0.056, 0.082), (1.700, 0.112, 0.044, 0.060), (1.630, 0.030, 0.020, 0.024)):
-        bag.append(ring(y, rx, rzf, rzb, 16, p=2.4, cz=-0.312 + 0.03 * smoothstep(1.63, 2.06, y)))
+    # lying ON the back of the cape: each row's front sits just behind the cape's back at that height (`back`, the
+    # cape's centre-back depth: collar, upper tier, lower tier, then the coat)
+    for y, rx, rzf, rzb, back in ((2.060, 0.170, 0.030, 0.050, 0.190), (1.980, 0.232, 0.045, 0.080, 0.285),
+                                  (1.880, 0.238, 0.050, 0.085, 0.340), (1.780, 0.192, 0.045, 0.075, 0.352),
+                                  (1.700, 0.112, 0.035, 0.055, 0.335), (1.630, 0.030, 0.020, 0.024, 0.285)):
+        bag.append(ring(y, rx, rzf, rzb, 16, p=2.4, cz=-(back + rzf + 0.008)))
     ob = M.loft('HoodBag', bag, True, True, True, None, None, k.col)
     M.subsurf(ob, 1)
     M.apply_modifiers(ob)
     k.add(ob, 'brown', W.rigid('waist'), 1.0)
+
+
+def sleeve_ring(y, cx, sx, r_out, r_in, rz, n, p=2.2):
+    """arm section: the half away from the body (sx side) r_out wide, the half toward it r_in"""
+    pts = []
+    for i in range(n):
+        a = TAU * i / n
+        c, s = math.cos(a), math.sin(a)
+        r = r_out if c * sx >= 0 else r_in
+        pts.append((cx + r * M.se(c, p), y, rz * M.se(s, p)))
+    return pts
 
 
 def build_sleeves(k):
@@ -164,10 +181,12 @@ def build_sleeves(k):
         el = k.P['elbow' + side]
         x = sh[0]
         rr = []
-        for y, rx, rz, dx in ((sh[1] + 0.030, 0.116, 0.120, 0.034), (sh[1] - 0.030, 0.132, 0.134, 0.012),
-                              (sh[1] - 0.160, 0.130, 0.134, 0.010), (el[1] + 0.060, 0.142, 0.144, 0.006),
-                              (el[1] - 0.080, 0.170, 0.170, 0.0), (el[1] - 0.180, 0.184, 0.184, 0.0)):
-            rr.append(ring(y, rx, rz, rz, 12, p=2.2, cx=x - sx * dx))
+        # y, outer half-width, inner half-width, depth, inward shift. The bell opens to the outside, front and back;
+        # the inner side stays close to the arm so it hangs beside the coat, not into it
+        for y, ro, ri, rz, dx in ((sh[1] + 0.030, 0.116, 0.116, 0.120, 0.034), (sh[1] - 0.030, 0.132, 0.120, 0.134, 0.012),
+                                  (sh[1] - 0.160, 0.130, 0.096, 0.134, 0.0), (el[1] + 0.060, 0.142, 0.082, 0.144, 0.0),
+                                  (el[1] - 0.080, 0.170, 0.100, 0.168, 0.0), (el[1] - 0.180, 0.184, 0.102, 0.180, 0.0)):
+            rr.append(sleeve_ring(y, x - sx * dx, sx, ro, ri, rz, 12))
         shell(k, 'MantleSleeve' + side, rr, 'waxed', W.arm(), 0.012, closed=True)
 
 
@@ -180,7 +199,7 @@ MIDCOAT = [   # y, rx, rz front, rz back, front gap (deg)
     (1.340, 0.240, 0.190, 0.210, 14.0),
     (1.160, 0.280, 0.206, 0.236, 20.0),
     (0.980, 0.330, 0.224, 0.258, 26.0),
-    (0.800, 0.370, 0.236, 0.274, 30.0),
+    (0.800, 0.386, 0.252, 0.280, 30.0),
 ]
 
 

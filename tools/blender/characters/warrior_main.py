@@ -775,7 +775,7 @@ def build_sleeves(k, details=True):
         ]
         if not details:
             # rebuild stage 2: a slimmer inner sleeve under the mantle sleeve (stage 3 replaces it with the base layer)
-            prof = [(y, rx * (0.80 if y > el[1] else 0.9), rz * (0.84 if y > el[1] else 0.92), dx) for y, rx, rz, dx in prof]
+            prof = [(y, rx * (0.70 if y > el[1] else 0.8), rz * (0.80 if y > el[1] else 0.86), dx) for y, rx, rz, dx in prof]
         rings = []
         for (y, rx, rz, dx) in prof:
             # soft folds where the sleeve blouses over the cuff
