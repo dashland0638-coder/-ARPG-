@@ -12,6 +12,8 @@
   "neck_width": 0.171,
   "chin_estimate": 2.26,
   "chin_uncertainty_m": 0.03,
+  "collar_top": 2.24,
+  "collar_width_drop": 0.16,
   "head_width": 0.461,
   "head_depth": 0.454
  },

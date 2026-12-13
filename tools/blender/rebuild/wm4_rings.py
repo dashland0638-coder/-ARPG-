@@ -115,14 +115,16 @@ def main():
         z = chin - 0.03 - t * (chin - 0.03 - legs)
         r = radii(0.0, axis_y, z, lambda a: 1.2)
         row = {'t': round(t, 3), 'wm4_z': round(z, 3), 'sheet_z': round(to_sheet(z), 3), **summary(r), 'radii': r}
-        if arm_low <= z <= lm['arm_free_up_to'] + 0.1:
+        if arm_low - 0.01 <= z <= lm['arm_free_up_to'] + 0.1:   # one slice below: fingertips / sleeve hem
             row['note'] = 'side angles on the arms / hands'
         coat.append(row)
     res = {'source': parts['glb'], 'angles': f'{N_ANG} from +x (the figure\'s left), 90 deg = front',
            'map_wm4_to_sheet_B': {'src': src, 'dst': [round(v, 3) for v in dst]},
            'axis_y_front_is_minus': {'coat': round(axis_y, 3), 'neck_centre': round(neck_y, 3),
                                       'legs_centre_mean': round(legs_y, 3)},
-           'coat': coat, 'left_leg': leg}
+           'coat': coat, 'left_leg': leg,
+           'note_foot_rows': 'rows below about 0.15 m cross the foot (toe box / heel), not a round section: the radii '
+                             'there are not boot-sole widths (see white_mesh_4-parts.json leg_widths)'}
     with open(os.path.join(IMG, 'wm4-rings.json'), 'w') as f:
         json.dump(res, f, indent=1)
     for r in coat:

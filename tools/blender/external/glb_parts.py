@@ -184,6 +184,15 @@ def analyse_body(bm):
         chin = next((p['z'] for p in head if p['central'][0]['y0'] <= front + 0.15 * (back_ - front)), None)
         lm['chin_estimate'] = chin
         lm['chin_uncertainty_m'] = 0.03
+        # the collar top: the largest drop of the central width going up, within 10 cm below to 5 cm above the neck
+        # (the collar ends and the neck / face starts). Recorded because the chin sits inside the collar
+        cw = [(p['z'], p['central'][0]['x1'] - p['central'][0]['x0']) for p in prof
+              if neck - 0.1 <= p['z'] <= neck + 0.05 and p['central']]
+        drops = [(cw[k][1] - cw[k + 1][1], cw[k][0]) for k in range(len(cw) - 1)]
+        if drops:
+            d, zc = max(drops)
+            lm['collar_top'] = zc
+            lm['collar_width_drop'] = d
         lm['head_width'] = max(p['central'][0]['x1'] - p['central'][0]['x0'] for p in head)
         lm['head_depth'] = back_ - front
     # the outer silhouette per height (all top-level loops: coat, arms, sword included)
@@ -321,7 +330,7 @@ def analyse_bust(bm):
         info['front_profile'] = [(round(z, 3), round(y, 4)) for z, y in front if y is not None]
         info['head_units'] = {'nose_above_chin': (nose - chin) / hh if nose else None,
                               'bangs_bottom_above_chin': (bangs - chin) / hh if bangs else None,
-                              'width_at_nose (cheeks, hair locks excluded below the bangs)': wn / hh if wn else None,
+                              'width_at_nose_mid_depth (side rays at y = 0: the head width at the ears, hair included)': wn / hh if wn else None,
                               'widest_with_hair': wmax / hh}
         for kk, vv in list(info['head_units'].items()):
             info['head_units'][kk] = round(vv, 3) if vv is not None else None

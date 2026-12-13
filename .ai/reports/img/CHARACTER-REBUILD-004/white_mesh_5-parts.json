@@ -1049,7 +1049,7 @@
   "head_units": {
    "nose_above_chin": 0.255,
    "bangs_bottom_above_chin": 0.375,
-   "width_at_nose (cheeks, hair locks excluded below the bangs)": 0.519,
+   "width_at_nose_mid_depth (side rays at y = 0: the head width at the ears, hair included)": 0.519,
    "widest_with_hair": 1.173
   }
  },

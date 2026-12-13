@@ -330,7 +330,8 @@
     0.373,
     0.336,
     0.353
-   ]
+   ],
+   "note": "side angles on the arms / hands"
   },
   {
    "t": 0.75,
@@ -902,5 +903,6 @@
     0.154
    ]
   }
- ]
+ ],
+ "note_foot_rows": "rows below about 0.15 m cross the foot (toe box / heel), not a round section: the radii there are not boot-sole widths (see white_mesh_4-parts.json leg_widths)"
 }
