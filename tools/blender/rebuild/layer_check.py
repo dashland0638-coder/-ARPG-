@@ -96,6 +96,9 @@ BESIDE = {
       + [(p + s, 'BootShaft' + s, None, False) for s in 'LR' for p in ('BootCuff', 'BootStrap0', 'BootStrap1',
                                                                        'BootBuckle0', 'BootBuckle1')]
       + [('BootStrap1' + s, 'BootFoot' + s, None, False) for s in 'LR']
+      # the two legs: each part of one leg must not sink into the same part of the other
+      + [(p + 'L', p + 'R', None, False) for p in ('BootShaft', 'BootCuff', 'BootStrap0', 'BootStrap1', 'BootFoot',
+                                                    'BootSole', 'PantCuff', 'PantsLeg')]
       + [('BootBuckle%d%s' % (i, s), 'BootStrap%d%s' % (i, s), None, False) for s in 'LR' for i in (0, 1)]
       + [('ArmBoard' + s, 'InnerSleeve' + s, None, False) for s in 'LR'],
 }
@@ -164,6 +167,7 @@ def check_beside(parts, res, part, layer, zmax, idle):
     ok = n == 0
     tested = unc < checked
     res.append({'part': part, 'layer': layer, 'pose': 'game idle arms' if idle else 'rest', 'sunk': n, 'tested': tested,
+                'measured_share': round((checked - unc) / checked, 3) if checked else 0.0,
                 'checked': checked, 'worst_mm': round(worst * 1000, 1), 'uncovered': unc, 'pass': ok,
                 'deepest': [(x, z, -y, d) for x, y, z, d in pts[:6]]})
     print(f'[G3] {part:>14} on {layer:<14} sunk {n:5d}/{checked:<5d} worst {worst * 1000:6.1f} mm '
@@ -198,6 +202,7 @@ def main(argv):
         bad += not ok
         tested = unc < checked
         res.append({'inner': inner, 'outer': outer, 'penetrations': n, 'checked': checked, 'tested': tested,
+                    'measured_share': round((checked - unc) / checked, 3) if checked else 0.0,
                     'worst_mm': round(worst * 1000, 1), 'uncovered': unc, 'covered': st['covered'],
                     'allowed': allow, 'pass': ok,
                     # three-style (x, y up, z forward) for the deepest few
@@ -219,11 +224,17 @@ def main(argv):
     if out:
         with open(out, 'w') as f:
             json.dump({'character': cid, 'pairs': res, 'tested_pairs': sum(1 for r in res if r.get('tested')),
+                       'low_share': {r.get('inner', r.get('part')) + ' / ' + r.get('outer', r.get('layer', '')):
+                                     r['measured_share'] for r in res if r.get('tested') and r['measured_share'] < 0.5},
                        'not_tested': [r.get('inner', r.get('part')) + ' / ' + r.get('outer', r.get('layer', ''))
                                       for r in res if not r.get('missing') and not r.get('tested')], 'expected_contacts': EXPECTED, 'idle_pose': IDLE,
                        'pass': bad == 0}, f, indent=1)
     nt = sum(1 for r in res if not r.get('missing') and not r.get('tested'))
     print(f'[G3] pairs {len(res)}, tested {len(res) - nt}, not tested {nt}', flush=True)
+    for r in res:
+        if r.get('tested') and r['measured_share'] < 0.5:
+            print(f"[G3] low share measured: {r.get('inner', r.get('part'))} / {r.get('outer', r.get('layer'))} "
+                  f"{r['measured_share']:.2f}", flush=True)
     print('[G3]', 'PASS' if bad == 0 else f'FAIL ({bad} pairs)', flush=True)
     return 1 if bad else 0
 

@@ -273,7 +273,9 @@ def compare_candidate(glb, tag, img_dir):
     G.reset()
     root, meshes = G.import_glb(glb, 'cand')
     for o in meshes:
-        if o.name.endswith(('_LOD1', '_LOD2')):
+        # LOD1/2, and the weapon: the GLB keeps it at the origin (the game puts it in the hand socket), where it
+        # shows between the feet
+        if o.name.endswith(('_LOD1', '_LOD2')) or o.name.startswith('weapon'):
             o.hide_render = True
             o.hide_set(True)
     body = next(o for o in meshes if not o.name.endswith(('_LOD1', '_LOD2')) and not o.name.startswith('weapon'))

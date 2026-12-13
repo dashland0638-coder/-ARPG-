@@ -7,7 +7,10 @@
   - an open-front outer layer (a coat): an inner layer seen through the opening reports 0 penetrations and counts
     those vertices as uncovered; the same inner layer pushed out 10 mm past the outer face next to the opening's
     edges reports them (stage 2 Round 1);
-  - rings given bottom -> top give the same outward shell as top -> bottom.
+  - rings given bottom -> top give the same outward shell as top -> bottom;
+  - a coarse outer layer (10 vertices round, fewer than the 36 sectors) still covers the inner points between its
+    vertices: an inner tube inside it is measured (uncovered under 10 %) with 0 penetrations, and one pushed 10 mm
+    through it reports them (stage 3 Round 2).
   PY tools/blender/rebuild/cloth_selftest.py </dev/null"""
 import os
 import sys
@@ -86,4 +89,18 @@ assert rv[0] == 0, rv
 r_out = [max(math.hypot(v.co.x, v.co.y) for v in o.data.vertices if abs(v.co.z - 1.7) < 0.01) for o in (outer, rev)]
 print('[cloth-selftest] outer radius at 1.7 (top->bottom, bottom->top):', [round(r, 4) for r in r_out])
 assert abs(r_out[0] - r_out[1]) < 1e-3, r_out
+
+
+def gon(name, r, n, ys=(1.30, 1.20, 1.10, 1.00)):
+    ob = M.loft(name, [ellipse_pts(y, r, r, 0, 360, n) for y in ys], True, False, False)
+    M.apply_modifiers(ob)
+    return ob
+
+
+coarse = gon('outer_10gon', 0.100, 10)
+c_in = C.layer_penetrations(gon('inner_in_10gon', 0.075, 32, (1.28, 1.15, 1.02)), coarse)
+c_out = C.layer_penetrations(gon('inner_through_10gon', 0.110, 32, (1.28, 1.15, 1.02)), coarse)
+print('[cloth-selftest] coarse 10-gon outer: inside', c_in, 'through', c_out)
+assert c_in[0] == 0 and c_in[3] < 0.1 * c_in[1], c_in
+assert c_out[0] > 0.9 * c_out[1], c_out
 print('[cloth-selftest] PASS')

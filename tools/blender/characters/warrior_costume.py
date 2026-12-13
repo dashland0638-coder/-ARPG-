@@ -42,12 +42,15 @@ def arc(y, rx, rzf, rzb, gap, n, p=2.4, cx=0.0, cz=0.0, drop=None):
     return pts
 
 
-def ring(y, rx, rzf, rzb, n, p=2.4, cx=0.0, cz=0.0):
+def ring(y, rx, rzf, rzb, n, p=2.4, cx=0.0, cz=0.0, ri=None):
+    """closed section ring. ri: x radius of the half toward the centre line (x = 0), for a leg part centred at cx:
+    keeps the left and right boots / cuffs apart between the legs"""
     pts = []
     for i in range(n):
         r = TAU * i / n
         c, s = math.cos(r), math.sin(r)
-        pts.append((cx + rx * M.se(c, p), y, cz + (rzf if s >= 0 else rzb) * M.se(s, p)))
+        x = rx if ri is None or c * cx >= 0 else ri
+        pts.append((cx + x * M.se(c, p), y, cz + (rzf if s >= 0 else rzb) * M.se(s, p)))
     return pts
 
 
@@ -278,7 +281,8 @@ def build_pants(k):
         M.apply_modifiers(ob)
         k.add(ob, 'pants', W.leg(), 1.0)
         # ribbed cuff gathering the leg above the boot
-        cr = [ring(y, r, r * 0.97, r * 1.12, 16, p=2.2, cx=hx, cz=-0.008) for y, r in ((0.440, 0.126), (0.410, 0.132), (0.385, 0.130))]
+        cr = [ring(y, r, r * 0.97, r * 1.12, 16, p=2.2, cx=hx, cz=-0.008, ri=0.104) for y, r in
+              ((0.440, 0.126), (0.410, 0.132), (0.385, 0.130))]     # inner half narrow: the cuffs clear each other
         shell(k, 'PantCuff' + side, cr, 'pants2', W.leg(False), 0.010, closed=True, levels=0)
 
 
@@ -287,7 +291,7 @@ def build_pants(k):
 def build_boots(k):
     for side, sx in (('L', -1), ('R', 1)):
         hx = k.P['ankle' + side][0]
-        sr = [ring(y, rx, rz, rz * 1.05, 16, p=2.4, cx=hx, cz=-0.010) for y, rx, rz in
+        sr = [ring(y, rx, rz, rz * 1.05, 16, p=2.4, cx=hx, cz=-0.010, ri=0.090) for y, rx, rz in     # inner half narrow
               ((0.400, 0.120, 0.126), (0.370, 0.128, 0.134), (0.260, 0.126, 0.132), (0.160, 0.122, 0.130),
                (0.090, 0.120, 0.128))]
         ob = M.loft('BootShaft' + side, sr, True, False, False, None, None, k.col)
@@ -302,7 +306,8 @@ def build_boots(k):
             for i in range(16):
                 a = TAU * i / 16
                 c, s = math.cos(a), math.sin(a)
-                rg.append((hx + w * M.se(c, 2.6), (top + bot) / 2 + (top - bot) / 2 * M.se(s, 2.4), z))
+                ww = w if c * hx >= 0 else min(w, 0.096)      # the inner side clear of the other foot
+                rg.append((hx + ww * M.se(c, 2.6), (top + bot) / 2 + (top - bot) / 2 * M.se(s, 2.4), z))
             secs.append(rg)
         foot = M.loft('BootFoot' + side, secs, True, True, True, None, None, k.col)
         k.add(foot, 'boot', W.shin_to_foot(), 1.0)
@@ -313,7 +318,8 @@ def build_boots(k):
             for i in range(20):
                 a = TAU * i / 20
                 c, s = math.cos(a), math.sin(a)
-                rg.append((hx + 0.124 * g * M.se(c, 2.8), y, 0.072 + 0.222 * g * M.se(s, 2.6)))
+                gx = 0.124 if c * hx >= 0 else 0.100            # the inner edge clear of the other sole
+                rg.append((hx + gx * g * M.se(c, 2.8), y, 0.072 + 0.222 * g * M.se(s, 2.6)))
             so.append(rg)
         sole = M.loft('BootSole' + side, so, True, True, True, None, None, k.col)
         k.add(sole, 'rubber', W.rigid('ankle' + side), 1.0)
@@ -533,11 +539,11 @@ def build_boot_details(k):
     for side, sx in (('L', -1), ('R', 1)):
         hx = k.P['ankle' + side][0]
         # turned-down cuff: a short flared band below the boot mouth (the pant cuff blouses over the mouth above it)
-        cr = [ring(y, rx, rz, rz * 1.05, 16, p=2.4, cx=hx, cz=-0.010) for y, rx, rz in
+        cr = [ring(y, rx, rz, rz * 1.05, 16, p=2.4, cx=hx, cz=-0.010, ri=0.100) for y, rx, rz in
               ((0.372, 0.132, 0.138), (0.340, 0.140, 0.146), (0.310, 0.136, 0.142))]
         shell(k, 'BootCuff' + side, cr, 'boot', W.shin_to_foot(), 0.008, closed=True, levels=0)
         for i, y in enumerate((0.255, 0.200)):      # the lower strap clear of the instep (stage 3 R1)
-            sr = [ring(y + dy, 0.133, 0.139, 0.146, 16, p=2.4, cx=hx, cz=-0.010) for dy in (0.014, -0.014)]
+            sr = [ring(y + dy, 0.133, 0.139, 0.146, 16, p=2.4, cx=hx, cz=-0.010, ri=0.096) for dy in (0.014, -0.014)]
             ob = M.loft('BootStrap%d%s' % (i, side), sr, True, False, False, None, None, k.col)   # thin: one surface
             k.add(ob, 'brown', W.shin_to_foot(), 1.0)
             bk = frame_loop('BootBuckle%d%s' % (i, side), (hx + sx * 0.140, y, 0.02), 0.030, 0.030, 0.004,
@@ -547,6 +553,7 @@ def build_boot_details(k):
 
 def build_costume(k):
     """stage 2: the silhouette layers; stage 3: inner, gear, arm boards, boot details"""
+    _BVH.clear()
     build_inner(k)
     build_midcoat(k)
     build_mantle(k)

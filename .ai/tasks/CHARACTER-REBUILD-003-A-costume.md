@@ -1,6 +1,6 @@
 # CHARACTER-REBUILD-003-A — 剣士の新衣装 再構築(作業 A)
 
-Status: IN PROGRESS(段階 3: Round 1 の指摘を修正、Reviewer Round 2 待ち)
+Status: IN PROGRESS(段階 3: Round 2 の指摘を修正、Reviewer Round 3 待ち)
 
 ## Approval
 - [x] Approved — Human Decision DEC-057(CHARACTER-REBUILD-002 の計画を承認)

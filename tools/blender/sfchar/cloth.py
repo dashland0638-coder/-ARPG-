@@ -140,9 +140,19 @@ def layer_penetrations(inner, outer, margin=0.0, sample=1, bins=36, where=None, 
     def sector(p):
         return int((math.atan2(p.y - ay, p.x - ax) + math.pi) / TAU * bins) % bins
     lo, hi = [math.inf] * bins, [-math.inf] * bins
-    for v in om.vertices:
-        b = sector(v.co)
-        lo[b], hi[b] = min(lo[b], v.co.z), max(hi[b], v.co.z)
+    # the height range per sector from points along every edge, not only the vertices: a coarse outer part (a
+    # 10-sided sleeve, a 4-cornered pouch) has fewer vertices round than there are sectors, and a sector without a
+    # vertex would leave every inner point there "uncovered"
+    step = TAU / bins
+    for e in om.edges:
+        p0, p1 = om.vertices[e.vertices[0]].co, om.vertices[e.vertices[1]].co
+        a0, a1 = math.atan2(p0.y - ay, p0.x - ax), math.atan2(p1.y - ay, p1.x - ax)
+        da = abs((a1 - a0 + math.pi) % TAU - math.pi)
+        n = 1 + int(2 * da / step)
+        for j in range(n + 1):
+            q = p0.lerp(p1, j / n)
+            b = sector(q)
+            lo[b], hi[b] = min(lo[b], q.z), max(hi[b], q.z)
     oe.to_mesh_clear()
     ie = inner.evaluated_get(dg)
     me = ie.to_mesh()
