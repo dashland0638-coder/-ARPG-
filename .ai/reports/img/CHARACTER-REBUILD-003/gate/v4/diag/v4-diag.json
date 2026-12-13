@@ -1,0 +1,94 @@
+{
+ "label": "v4",
+ "glb": null,
+ "status": "ready",
+ "info": {
+  "active": "main",
+  "failed": null
+ },
+ "modes": [
+  "base",
+  "nooutline",
+  "nosheen",
+  "plain",
+  "flat",
+  "normal"
+ ],
+ "diag": {
+  "base": {
+   "meshes": 4,
+   "shells": 2,
+   "shown": [
+    "warrior_main_body_LOD1"
+   ],
+   "outlineMaterialVisible": true,
+   "shellsVisible": [
+    "costume-outline"
+   ]
+  },
+  "nooutline": {
+   "meshes": 4,
+   "shells": 2,
+   "shown": [
+    "warrior_main_body_LOD1"
+   ],
+   "outlineMaterialVisible": false,
+   "shellsVisible": [
+    "costume-outline"
+   ]
+  },
+  "nosheen": {
+   "meshes": 4,
+   "shells": 2,
+   "shown": [
+    "warrior_main_body_LOD1"
+   ],
+   "outlineMaterialVisible": true,
+   "shellsVisible": [
+    "costume-outline"
+   ]
+  },
+  "plain": {
+   "meshes": 4,
+   "shells": 2,
+   "shown": [
+    "warrior_main_body_LOD1"
+   ],
+   "outlineMaterialVisible": false,
+   "shellsVisible": [
+    "costume-outline"
+   ]
+  },
+  "flat": {
+   "meshes": 4,
+   "shells": 2,
+   "shown": [
+    "warrior_main_body_LOD1"
+   ],
+   "outlineMaterialVisible": true,
+   "shellsVisible": [
+    "costume-outline"
+   ]
+  },
+  "normal": {
+   "meshes": 4,
+   "shells": 2,
+   "shown": [
+    "warrior_main_body_LOD1"
+   ],
+   "outlineMaterialVisible": true,
+   "shellsVisible": [
+    "costume-outline"
+   ]
+  }
+ },
+ "files": [
+  "/home/user/-ARPG-/.ai/reports/img/CHARACTER-REBUILD-003/gate/v4/diag/v4-diag-base.png",
+  "/home/user/-ARPG-/.ai/reports/img/CHARACTER-REBUILD-003/gate/v4/diag/v4-diag-nooutline.png",
+  "/home/user/-ARPG-/.ai/reports/img/CHARACTER-REBUILD-003/gate/v4/diag/v4-diag-nosheen.png",
+  "/home/user/-ARPG-/.ai/reports/img/CHARACTER-REBUILD-003/gate/v4/diag/v4-diag-plain.png",
+  "/home/user/-ARPG-/.ai/reports/img/CHARACTER-REBUILD-003/gate/v4/diag/v4-diag-flat.png",
+  "/home/user/-ARPG-/.ai/reports/img/CHARACTER-REBUILD-003/gate/v4/diag/v4-diag-normal.png"
+ ],
+ "errors": []
+}

@@ -186,6 +186,27 @@ if (has('--unit')) {
   results.unit = { pass: p ? +p[1] : null, fail: m ? +m[1] : null, exit: r.status };
 }
 
+// small contact sheets for the report (the raw PNGs stay out of git: .gitignore)
+const SHEET_PY = `
+import sys, os, glob
+from PIL import Image
+out, files = sys.argv[1], sys.argv[2:]
+ims = [Image.open(f).convert('RGB') for f in files if os.path.exists(f)]
+if ims:
+    h = 360
+    ims = [i.resize((max(1, i.width * h // i.height), h)) for i in ims]
+    c = Image.new('RGB', (sum(i.width for i in ims), h), (30, 30, 34))
+    x = 0
+    for i in ims:
+        c.paste(i, (x, 0)); x += i.width
+    c.save(out, quality=80)
+`;
+const order = ['front', 'q45', 'side', 'back', 'idle', 'walk', 'run', 'attack', 'dodge'];
+try {
+  run('python3', ['-c', SHEET_PY, path.join(OUT, `${LABEL}-shots.jpg`), ...order.map(o => path.join(DIR, 'shots', `${LABEL}-${o}-close.png`))]);
+  run('python3', ['-c', SHEET_PY, path.join(OUT, `${LABEL}-pose.jpg`), ...['pose-front.png', 'pose-side.png'].map(f => path.join(DIR, 'pose', f))]);
+} catch (e) { results.failures.push(`contact sheets: ${e.message}`); }
+
 results.pass = results.failures.length === 0;
 fs.writeFileSync(path.join(OUT, `${LABEL}-gate.json`), JSON.stringify(results, null, 1));
 const md = [`# costume gate: ${LABEL}`, '', `GLB: \`${results.glb}\` (${results.time})`, '',

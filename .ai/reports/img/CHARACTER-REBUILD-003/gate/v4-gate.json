@@ -1,0 +1,392 @@
+{
+ "label": "v4",
+ "glb": "public/models/characters/warrior/warrior_main.glb",
+ "time": "2026-12-13T12:59:41.694Z",
+ "gates": {
+  "G7": [
+   {
+    "name": "LOD0 tris (body + weapon)",
+    "value": 29898,
+    "limit": 30000,
+    "pass": true
+   },
+   {
+    "name": "LOD1 tris",
+    "value": 9111,
+    "limit": 16000,
+    "pass": true
+   },
+   {
+    "name": "LOD2 tris",
+    "value": 3382,
+    "limit": 4500,
+    "pass": true
+   },
+   {
+    "name": "materials",
+    "value": 1,
+    "limit": 1,
+    "pass": true
+   },
+   {
+    "name": "meshes",
+    "value": 4,
+    "limit": 4,
+    "pass": true
+   },
+   {
+    "name": "texture max side",
+    "value": 1024,
+    "limit": 1024,
+    "pass": true
+   },
+   {
+    "name": "GLB bytes",
+    "value": 2790584,
+    "limit": 2800000,
+    "pass": true
+   },
+   {
+    "name": "in-game tris of one character (LOD1 + 2 x LOD2 + 3 x weapon)",
+    "value": 19793,
+    "limit": 35000,
+    "pass": true
+   },
+   {
+    "name": "draw calls per frame",
+    "value": 35,
+    "limit": "baseline (recorded)",
+    "pass": true
+   },
+   {
+    "name": "player triangles at game distance",
+    "value": 10457,
+    "limit": "baseline (recorded)",
+    "pass": true
+   },
+   {
+    "name": "frame time ms (CPU 4x slower, 30-frame mean; recorded)",
+    "value": 156.6,
+    "limit": "recorded",
+    "pass": true
+   }
+  ],
+  "G2": [
+   {
+    "name": "head ratio (neck-up measure)",
+    "value": 4.26,
+    "limit": "4.11..4.41",
+    "pass": true
+   }
+  ],
+  "G4": [
+   {
+    "name": "LOD1 dihedral median (deg)",
+    "value": 9.9,
+    "limit": 10,
+    "pass": true
+   },
+   {
+    "name": "LOD1 folds > 60 deg per m2",
+    "value": 12.6,
+    "limit": 30,
+    "pass": true
+   },
+   {
+    "name": "LOD0 non-manifold edges",
+    "value": 0,
+    "limit": 0,
+    "pass": true
+   },
+   {
+    "name": "LOD1 non-manifold edges",
+    "value": 0,
+    "limit": 0,
+    "pass": true
+   },
+   {
+    "name": "LOD0 loop normals against the face",
+    "value": 551,
+    "limit": "baseline (recorded)",
+    "pass": true
+   },
+   {
+    "name": "LOD1 loop normals against the face",
+    "value": 955,
+    "limit": "baseline (recorded)",
+    "pass": true
+   }
+  ],
+  "G5": [
+   {
+    "name": "LOD1 / LOD0 surface area, band 0.0 m",
+    "value": 0.94,
+    "limit": 0.8,
+    "pass": true
+   },
+   {
+    "name": "LOD1 / LOD0 surface area, band 0.5 m",
+    "value": 0.86,
+    "limit": 0.8,
+    "pass": true
+   },
+   {
+    "name": "LOD1 / LOD0 surface area, band 1.0 m",
+    "value": 1.03,
+    "limit": 0.8,
+    "pass": true
+   },
+   {
+    "name": "LOD1 / LOD0 surface area, band 1.5 m",
+    "value": 0.98,
+    "limit": 0.8,
+    "pass": true
+   },
+   {
+    "name": "LOD1 / LOD0 surface area, band 2.0 m",
+    "value": 0.99,
+    "limit": 0.8,
+    "pass": true
+   },
+   {
+    "name": "LOD1 / LOD0 surface area, band 2.5 m",
+    "value": 0.99,
+    "limit": 0.8,
+    "pass": true
+   },
+   {
+    "name": "outline seen inside the silhouette (%)",
+    "value": 1.4,
+    "limit": 3,
+    "pass": true
+   }
+  ],
+  "G6": [
+   {
+    "name": "costume active in game",
+    "value": "main",
+    "limit": "GLB costume shown",
+    "pass": true
+   },
+   {
+    "name": "page errors",
+    "value": 0,
+    "limit": 0,
+    "pass": true
+   }
+  ],
+  "G0": [
+   {
+    "name": "unit tests failed",
+    "value": 0,
+    "limit": 0,
+    "pass": true
+   }
+  ]
+ },
+ "failures": [],
+ "glb_stats": {
+  "bytes": 2790584,
+  "tris": {
+   "warrior_main_body": 28592,
+   "warrior_main_body_LOD1": 9111,
+   "warrior_main_body_LOD2": 3382,
+   "weapon_greatsword": 1306
+  },
+  "materials": 1,
+  "meshes": 4,
+  "images": [
+   [
+    1024,
+    1024
+   ],
+   [
+    1024,
+    1024
+   ],
+   [
+    1024,
+    1024
+   ],
+   [
+    1024,
+    1024
+   ]
+  ]
+ },
+ "proportions": {
+  "height": 2.64,
+  "neck_z": 2.02,
+  "head_ratio_neck": 4.26,
+  "shoulder(1.85-1.95)": {
+   "w": 0.869,
+   "d": 0.58
+  },
+  "chest(1.6-1.7)": {
+   "w": 0.834,
+   "d": 0.58
+  },
+  "hip(1.1-1.2)": {
+   "w": 0.754,
+   "d": 0.488
+  },
+  "thigh(0.8-0.9)": {
+   "w": 0.752,
+   "d": 0.445
+  },
+  "knee(0.55-0.62)": {
+   "w": 0.598,
+   "d": 0.372
+  },
+  "ankle(0.1-0.18)": {
+   "w": 0.431,
+   "d": 0.332
+  },
+  "head(2.3-2.4)": {
+   "w": 0.684,
+   "d": 0.611
+  }
+ },
+ "audit": {
+  "lod0": {
+   "tris": 28592,
+   "verts": 23198,
+   "area_m2": 17.799,
+   "non_manifold_edges": 0,
+   "boundary_edges": 15464,
+   "duplicate_faces": 0,
+   "coincident_verts": 8301,
+   "self_intersect_pairs": 35222,
+   "slivers": 3325,
+   "sliver_pct": 11.63,
+   "dihedral_median_deg": 4.2,
+   "dihedral_p90_deg": 23,
+   "folds_gt60": 231,
+   "folds_per_m2": 13,
+   "inward_pct": 31.04,
+   "flat_shaded_polys": 0,
+   "loop_normals_against_face": 551,
+   "hard_edge_verts": 0,
+   "uv_layers": [
+    "UVMap"
+   ],
+   "uv_zero_area_faces": 36,
+   "uv_spread": [
+    0.006,
+    0.994,
+    0.006,
+    0.994
+   ],
+   "vertex_colors": [],
+   "materials": [
+    "SF_Atlas_warrior_main"
+   ],
+   "area_by_z_m2": {
+    "0.0": 1.639,
+    "0.5": 1.555,
+    "1.0": 4.158,
+    "1.5": 3.514,
+    "2.0": 4.137,
+    "2.5": 2.796
+   },
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "det": 1
+  },
+  "lod1": {
+   "tris": 9111,
+   "verts": 9862,
+   "area_m2": 17.49,
+   "non_manifold_edges": 0,
+   "boundary_edges": 8663,
+   "duplicate_faces": 0,
+   "coincident_verts": 4773,
+   "self_intersect_pairs": 19906,
+   "slivers": 669,
+   "sliver_pct": 7.34,
+   "dihedral_median_deg": 9.9,
+   "dihedral_p90_deg": 28.7,
+   "folds_gt60": 220,
+   "folds_per_m2": 12.6,
+   "inward_pct": 31.76,
+   "flat_shaded_polys": 4,
+   "loop_normals_against_face": 955,
+   "hard_edge_verts": 0,
+   "uv_layers": [
+    "UVMap"
+   ],
+   "uv_zero_area_faces": 34,
+   "uv_spread": [
+    0.006,
+    0.994,
+    0.006,
+    0.994
+   ],
+   "vertex_colors": [],
+   "materials": [
+    "SF_Atlas_warrior_main"
+   ],
+   "area_by_z_m2": {
+    "0.0": 1.54,
+    "0.5": 1.342,
+    "1.0": 4.278,
+    "1.5": 3.46,
+    "2.0": 4.105,
+    "2.5": 2.765
+   },
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "det": 1
+  }
+ },
+ "pose_images": [
+  ".ai/reports/img/CHARACTER-REBUILD-003/gate/v4/pose/_pose-game-front.png",
+  ".ai/reports/img/CHARACTER-REBUILD-003/gate/v4/pose/_pose-game-side.png",
+  ".ai/reports/img/CHARACTER-REBUILD-003/gate/v4/pose/pose-front.png",
+  ".ai/reports/img/CHARACTER-REBUILD-003/gate/v4/pose/pose-side.png"
+ ],
+ "outline": {
+  "silhouette_px": 9412,
+  "interior_px": 3587,
+  "outline_on_rim_px": 2030,
+  "outline_inside_px": 51,
+  "outline_inside_pct_of_interior": 1.4
+ },
+ "game": {
+  "status": "ready",
+  "active": "main",
+  "failed": null,
+  "perf": {
+   "playerTris": 10457,
+   "frame": {
+    "calls": 35,
+    "tris": 26677,
+    "ms": 156.6
+   }
+  },
+  "errors": [],
+  "shots": [
+   "/home/user/-ARPG-/.ai/reports/img/CHARACTER-REBUILD-003/gate/v4/shots/v4-front.png",
+   "/home/user/-ARPG-/.ai/reports/img/CHARACTER-REBUILD-003/gate/v4/shots/v4-q45.png",
+   "/home/user/-ARPG-/.ai/reports/img/CHARACTER-REBUILD-003/gate/v4/shots/v4-side.png",
+   "/home/user/-ARPG-/.ai/reports/img/CHARACTER-REBUILD-003/gate/v4/shots/v4-back.png",
+   "/home/user/-ARPG-/.ai/reports/img/CHARACTER-REBUILD-003/gate/v4/shots/v4-idle.png",
+   "/home/user/-ARPG-/.ai/reports/img/CHARACTER-REBUILD-003/gate/v4/shots/v4-walk.png",
+   "/home/user/-ARPG-/.ai/reports/img/CHARACTER-REBUILD-003/gate/v4/shots/v4-run.png",
+   "/home/user/-ARPG-/.ai/reports/img/CHARACTER-REBUILD-003/gate/v4/shots/v4-attack.png",
+   "/home/user/-ARPG-/.ai/reports/img/CHARACTER-REBUILD-003/gate/v4/shots/v4-dodge.png"
+  ]
+ },
+ "unit": {
+  "pass": 2629,
+  "fail": 0,
+  "exit": 0
+ },
+ "pass": true
+}

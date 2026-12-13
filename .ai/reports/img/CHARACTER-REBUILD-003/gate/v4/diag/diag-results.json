@@ -1,0 +1,95 @@
+{
+ "v4": {
+  "label": "v4",
+  "glb": null,
+  "status": "ready",
+  "info": {
+   "active": "main",
+   "failed": null
+  },
+  "modes": [
+   "base",
+   "nooutline",
+   "nosheen",
+   "plain",
+   "flat",
+   "normal"
+  ],
+  "diag": {
+   "base": {
+    "meshes": 4,
+    "shells": 2,
+    "shown": [
+     "warrior_main_body_LOD1"
+    ],
+    "outlineMaterialVisible": true,
+    "shellsVisible": [
+     "costume-outline"
+    ]
+   },
+   "nooutline": {
+    "meshes": 4,
+    "shells": 2,
+    "shown": [
+     "warrior_main_body_LOD1"
+    ],
+    "outlineMaterialVisible": false,
+    "shellsVisible": [
+     "costume-outline"
+    ]
+   },
+   "nosheen": {
+    "meshes": 4,
+    "shells": 2,
+    "shown": [
+     "warrior_main_body_LOD1"
+    ],
+    "outlineMaterialVisible": true,
+    "shellsVisible": [
+     "costume-outline"
+    ]
+   },
+   "plain": {
+    "meshes": 4,
+    "shells": 2,
+    "shown": [
+     "warrior_main_body_LOD1"
+    ],
+    "outlineMaterialVisible": false,
+    "shellsVisible": [
+     "costume-outline"
+    ]
+   },
+   "flat": {
+    "meshes": 4,
+    "shells": 2,
+    "shown": [
+     "warrior_main_body_LOD1"
+    ],
+    "outlineMaterialVisible": true,
+    "shellsVisible": [
+     "costume-outline"
+    ]
+   },
+   "normal": {
+    "meshes": 4,
+    "shells": 2,
+    "shown": [
+     "warrior_main_body_LOD1"
+    ],
+    "outlineMaterialVisible": true,
+    "shellsVisible": [
+     "costume-outline"
+    ]
+   }
+  },
+  "errors": [],
+  "outline": {
+   "silhouette_px": 9412,
+   "interior_px": 3587,
+   "outline_on_rim_px": 2030,
+   "outline_inside_px": 51,
+   "outline_inside_pct_of_interior": 1.4
+  }
+ }
+}
