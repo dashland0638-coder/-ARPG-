@@ -122,4 +122,25 @@ test.describe('CHARACTER-REBUILD-004-B 表示される衣装 = 承認された�
     expect(problems.some(p => p.error.includes('forced attach failure')), JSON.stringify(problems)).toBe(true);
     expect(errors.some(e => e.includes('[costume]') && e.includes('could not attach')), errors.join('\n')).toBe(true);
   });
+
+  test('K0: GLB の骨格と体の行が合わないと付けない(裂けた姿を出さない): 記録・console.error・開発時の帯', async ({ page }) => {
+    test.setTimeout(90_000);
+    const errors = watchErrors(page);
+    // 体の行だけ脚を 0.1 m 長くした場合(GLB は古いまま)を、照合に渡す行で再現する
+    const NEEDLE = 'rigRestMismatch(ad.driver.restPos, ad.P.build)';
+    await page.route('**/__legacy-core-concatenated.js*', async route => {
+      const res = await route.fetch();
+      const body = await res.text();
+      if (!body.includes(NEEDLE)) throw new Error('rest check not found');
+      await route.fulfill({ response: res, body: body.replace(NEEDLE,
+        'rigRestMismatch(ad.driver.restPos, Object.assign({}, ad.P.build, { thighLen: ad.P.build.thighLen - 0.1, calfLen: ad.P.build.calfLen + 0.1 }))') });
+    });
+    await continueAsWarrior(page, { dev: true });
+    await expect(page.locator('#costume-error')).toBeVisible({ timeout: 20_000 });
+    expect(await marker(page)).toBe('legacy');
+    const problems = await page.evaluate(() => window.__costume.problems());
+    expect(problems.some(p => p.error.includes('rest pose does not match the body') && p.error.includes('kneeL')),
+      JSON.stringify(problems)).toBe(true);
+    expect(errors.some(e => e.includes('[costume]') && e.includes('could not attach')), errors.join('\n')).toBe(true);
+  });
 });

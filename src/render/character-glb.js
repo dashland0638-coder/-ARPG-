@@ -183,9 +183,12 @@ export function createPivotDriver(inst, pivots, rootObj){
   const rootInv = new THREE.Matrix4();
   const tmp = new THREE.Matrix4(), parentInv = new THREE.Matrix4();
   const I = new THREE.Matrix4();
+  const restPos = {};
+  for(const b of order){ const p = new THREE.Vector3().setFromMatrixPosition(rest[b.name]); restPos[b.name] = [p.x, p.y, p.z]; }
   return {
     order: order.map(b => b.name),
     rest,
+    restPos,   // 骨の休めの位置(root 基準): 体の行との照合(core/character-rig.js rigRestMismatch)
     sync(){
       rootObj.updateMatrixWorld(true);
       rootInv.copy(rootObj.matrixWorld).invert();

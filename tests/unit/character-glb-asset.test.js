@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MAIN_COSTUMES } from '../../src/core/character-costume.js';
-import { RIG_BONE_NAMES, rigRestPositions } from '../../src/core/character-rig.js';
+import { RIG_BONE_NAMES, rigRestPositions, rigRestMismatch } from '../../src/core/character-rig.js';
 import { makeBodyStandardRow } from '../../src/core/body-proportion.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -115,6 +115,21 @@ test('骨: SF-Humanoid-L1 の 16 本、休めの位置が共通骨格の式(剣�
     if (n.name === entry.weaponNode) assert.equal(n.skin, undefined);
     else assert.equal(n.skin, 0, n.name);
   }
+});
+
+test('K0: 出荷中の GLB の休めの位置はゲームの剣士の体の行と合う。体の行だけ変わると取り付けを拒む(rigRestMismatch)', () => {
+  const skin = g.json.skins[0];
+  const names = skin.joints.map(j => g.json.nodes[j].name);
+  const ibm = accessorFloats(g, skin.inverseBindMatrices);
+  const rest = {};
+  names.forEach((n, i) => { rest[n] = invTranslation(ibm[i]); });
+  const B = makeBodyStandardRow('warrior');
+  assert.deepEqual(rigRestMismatch(rest, B), [], 'ゲームの剣士の体の行(BUILD.warrior = 5.0 の共通基準)で付く');
+  // 脚の長さだけ変えた行(設定画の体のような変更): 膝・足首より上の骨がずれ、付けない
+  const longer = Object.assign({}, B, { thighLen: B.thighLen - 0.10, calfLen: B.calfLen + 0.10 });
+  const bad = rigRestMismatch(rest, longer).map(m => m.bone);
+  assert.ok(bad.includes('kneeL') && bad.includes('kneeR'), bad.join(','));
+  assert.ok(!bad.includes('hipL') && !bad.includes('ankleL'), '股関節と足首のピボットは同じ位置');
 });
 
 test('武器: 握りが原点、刃が +Y、幅は X(レガシーの大剣と同じ向き・同じくらいの長さ)', () => {

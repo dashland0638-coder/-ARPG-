@@ -365,7 +365,7 @@ import {
   COSTUME_MAIN, COSTUME_LEGACY, MAIN_COSTUMES, defaultCostume, hasMainCostume, sanitizeCostumes,
   selectedCostume, activeCostume, toggledCostumes, costumeLabel, costumeAssetPath, costumeMarker,
 } from '../core/character-costume.js';
-import { RIG_BONES } from '../core/character-rig.js';
+import { RIG_BONES, rigRestMismatch } from '../core/character-rig.js';
 import {
   loadCostumeAsset, costumeAssetState, instantiateCostume, setCostumeLod, pickCostumeLod, createPivotDriver,
   makeSkinnedOutline, makeSkinnedXray, makeSkinnedShadowProxy, registerShadowProxy, clearShadowProxies, withShadowProxies, skinnedOutlineMaterial, costumeStats,

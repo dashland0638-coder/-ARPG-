@@ -108,6 +108,23 @@ export function rigSpecFor(classKey){
   };
 }
 
+/* CHARACTER-REBUILD-004-C K0: GLB の骨の休めの位置と、その体の行(BUILD)から出るピボットの休めの位置のずれ。
+   ゲームは骨を毎フレームピボットへ置く(render/character-glb.js createPivotDriver)ので、ここがずれた GLB を付けると
+   メッシュがずれの分だけ裂ける(体の行だけ変わって GLB が古い時など)。rest = { 骨の名前: [x, y, z] }(root 基準)。
+   tol(m)を超える骨の一覧を返す(空 = 付けてよい)。rest に無い骨(GLB に無いソケットなど)は比べない */
+export function rigRestMismatch(rest, B, tol = 0.01){
+  const want = rigRestPositions(B);
+  const bad = [];
+  for(const b of RIG_BONES){
+    const got = rest && rest[b.name];
+    if(!got) continue;
+    const w = want[b.name];
+    const d = Math.hypot(got[0] - w[0], got[1] - w[1], got[2] - w[2]);
+    if(d > tol) bad.push({ bone: b.name, got: got.map(v => Math.round(v * 1e4) / 1e4), want: w, d: Math.round(d * 1e4) / 1e4 });
+  }
+  return bad;
+}
+
 /* GLB の skin の joints 名の検査(unit テスト・ゲームの読み込みで使う)。足りない骨・余分な骨を返す */
 export function checkRigJoints(jointNames){
   const have = new Set(jointNames);

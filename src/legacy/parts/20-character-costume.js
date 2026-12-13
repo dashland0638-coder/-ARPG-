@@ -163,6 +163,12 @@
         const missing = RIG_BONES.filter(b => b.legacy && !pivots[b.name]).map(b => b.name);
         if(missing.length) throw new Error('legacy pivots missing: ' + missing.join(','));
         ad.driver = createPivotDriver(ad.inst, pivots, ad.group);
+        // K0(CHARACTER-REBUILD-004-C): GLB の骨格がこの体の行と合わなければ付けない(裂けた姿を黙って出さない)
+        if(ad.P.build){
+          const bad = rigRestMismatch(ad.driver.restPos, ad.P.build);
+          if(bad.length) throw new Error('rest pose does not match the body: ' +
+            bad.map(m => m.bone + ' ' + m.d.toFixed(3) + 'm').join(', '));
+        }
         // 殻は軽い形(輪郭だけなので細部は要らない)。壁越しの影 = LOD2。輪郭線:
         //   ゲームの距離 = LOD2 の殻、近景(本体 LOD0)= LOD1 の殻(髪の房の輪郭を残す)。syncCostume で LOD と一緒に切り替える
         // 殻を視線の奥へ下げる量はレガシーの 2 倍: 間引いた LOD の殻が袖と胴の隙間から楔の形で見えた(顔確認モードの撮影)
