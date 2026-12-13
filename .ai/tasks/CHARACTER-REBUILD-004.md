@@ -1,6 +1,6 @@
 # CHARACTER-REBUILD-004 / DESIGN-FAITHFUL-3D-001
 
-Status: WAITING_APPROVAL for E-10 (head size: drawn vs printed 5.0). E-1 / E-2 / E-3 answered by DEC-058 (the sheet
+Status: IN_PROGRESS (K1). E-10 answered by DEC-059 (A: the head and body as drawn, height 2.64). K0 done (a8f8beb). E-1 / E-2 / E-3 answered by DEC-058 (the sheet
 is the only source; head and legs as drawn, skeleton may change; face stays on hold). Steps 1-3, 004-A, 004-B done;
 004-C (body re-measure, skeleton / motion plan) done: `.ai/reports/CHARACTER-REBUILD-004-C-body-skeleton-plan.md`.
 Independent Reviewer: 004-C Round 1 FAIL (1 blocker, 7 should-fix), Round 2 PASS (0ead541); nits fixed in 9a74283.
@@ -35,25 +35,19 @@ after every gate G1-G8 passes.
 - The ankle pivot stays at 0.08 (the joint is hidden in the boot; foot IK and ground contact use it).
 - Sequencing: BUILD.warrior changes only in the change that ships the new GLB (004-C K8); before that the sheet row is
   used through a dev switch, and costume attach refuses a GLB whose rest pose does not match the body (K0).
+- DEC-059 conditions 4 / 5: 頭頂 = the hair MASS top (2.640, the height and the top of the head count); the ahoge loop
+  (2.693) is counted in neither, recorded separately; 頭蓋 = the skull top estimated from the eye line with the bald
+  reference's eye fraction 0.390 (2.630 +-0.021); 顎 = 2.212. Head count 6.17 (ahoge counted in 5.60, DEC-040 style
+  6.30). The K1 row: stature = skull top, headR = (skull - chin) / 2, hairR = head top - head centre.
 - Side-view overlay anchored on the boot shaft (20-30 cm), not the boots' midpoint (Reviewer round 1).
 
 ## Escalation
 E-1 / E-2 / E-3 (head ratio, leg ratio, face start): answered by DEC-058 (`.ai/decisions/DEC-058-sheet-is-body-source.md`),
 replacing the earlier "E-1: A, E-2: A". The texts stay in `.ai/reports/CHARACTER-REBUILD-004-step1-3.md`.
 
-### Escalation E-10: 頭の大きさを、描かれた絵に合わせるか、印刷の「5.0」に合わせるか
-(E-10 はこの Task の Escalation の通し番号。§17.3 のトリガーの番号ではない。本文は 004-C の報告 §2)
-- Trigger: E-5(§17.3: 仕様の中で 2 つの指定が食い違う。設定画の絵と印刷の数値、DEC-058 の 2 つの条件がそれぞれ別の答えを指す)
-- Facts: 描かれた衣装の図は、髪の塊で数えて 6.17 頭身(アホ毛を含めて 5.60)、印刷は「頭身: 5.0」。頭の大きさは drawn で今の 70.3 %、label で 86.8 %(`img/CHARACTER-REBUILD-004/sheet-body.md`)
-- Why Agent cannot decide: drawn は「絵の頭の大きさを採る」に合うが印刷の 5.0 より頭が小さい。label は印刷に合うが絵の頭より 23 % 大きい。どちらも設定画の中の指定
-- Options:
-  - A(推奨): 描かれた絵のとおり(頭 70.3 %)。印刷の「5.0」は「5 頭身級」の分類と読む。 — 影響: 頭まで絵に一致。頭は 30 % 小さくなる
-  - B: 印刷の 5.0(頭 = 全高の 1/5、86.8 %)。顎から下は絵の比率のまま縮める。 — 影響: 頭の輪郭は絵より 23 % 大きい
-- Recommendation: A(DEC-058「同一の体型に見えること」に最も近く、絵の外へ縮めていない)
-- Minimal answer: 「E-10: A」/「E-10: B」
+E-10 (head size): answered by DEC-059 (A). The question text stays in the 004-C report history (git).
 
-## Next (after E-10)
-- K0 (can start now): costume attach refuses a GLB whose rest pose does not match the body.
+## Next
 - K1-K3 (code, CI): the sheet body row behind a dev switch, rig_warrior_sheet.json; BUILD.warrior unchanged until K8.
 - K4-K7: motion checks on the new skeleton, the warrior's stride, head pivots, gameplay invariant test.
 - Gates G1-G8 with thresholds on the overlay numbers; then costume stages from 2 on the new skeleton, hair (stage 4).

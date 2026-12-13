@@ -15,12 +15,14 @@ Frame (Agent decision, Task file `## Agent Decisions`): sole 0, the dressed figu
 work model's hair top; it has no ahoge). The sheet's thin ahoge loop (hair_top) sits above it. The overall size on
 screen, the camera and the level scale stay as they are; everything inside follows the sheet.
 
-Head-count variants (the sheet's printed "5.0" and its drawing disagree, Escalation E-10):
-  drawn  the head as drawn: hair mass top -> chin (= the ruler's step, 60.5 px)
-  label  the printed 5.0: hair mass top -> chin = 1 / 5.0 of the height; the body below the chin keeps the drawn
-         fractions, compressed into the remaining span
-The game's own count (skull top / skull height, DEC-040) is an ESTIMATE: it assumes the head is the current head
-(work-model hair top 2.64 -> chin 2.032, legacy headR 0.254) scaled about the chin, i.e. the same hair thickness ratio.
+The head is as drawn (DEC-059, E-10 = A). Definitions (DEC-059 conditions 4 and 5, Task file Agent Decisions):
+  頭頂 (head top)   the hair MASS top. The thin ahoge loop above it is not part of the height (2.64) nor of the head
+  頭蓋 (skull top)  under the hair, estimated from the eye line: on the bald reference heads (頭部の造形基準) the eye
+                   line sits at eye_frac of the skull height above the chin
+  顎 (chin)
+  頭身              height (sole -> 頭頂) / head (頭頂 -> 顎) = the sheet ruler's unit. Also given: with the ahoge
+                   counted in (ahoge top -> sole / ahoge top -> chin), and the game's DEC-040 count (頭蓋 / 頭蓋 -> 顎)
+row_inputs: the values the game's body row (K1, makeSwordsmanSheetRow) is built from, in metres (frame B).
 
   python3 tools/blender/rebuild/sheet_body.py   -> .ai/reports/img/CHARACTER-REBUILD-004/sheet-body.{json,md}, -front.jpg"""
 import json
@@ -99,6 +101,50 @@ def body(front, mf, m, variant):
             'joint_band_m': max(read_tol, abs(check))}
 
 
+def head_and_row(front, man, ref, mf, b):
+    """skull top (estimate), the head counts, and the body row inputs (drawn variant)"""
+    ppm = (front['sole'] - front['hair_mass_top']) / TOTAL
+
+    def z(row):
+        return (front['sole'] - row) / ppm
+    bf = ref['bald_front']
+    eye_frac = (bf['chin'] - bf['eye_line']) / (bf['chin'] - bf['skull_top'])
+    skull_row = front['chin'] - (front['chin'] - front['eye_line']) / eye_frac
+    J = b['joints']
+    skull, chin, top = z(skull_row), J['chin'], TOTAL
+    skull_tol = 0.02 / eye_frac * (z(front['eye_line']) - chin) / eye_frac
+    heads = {'by_head_top (定義)': top / (top - chin),
+             'ahoge_counted_in': J['ahoge_top'] / (J['ahoge_top'] - chin),
+             'game_DEC-040 (skull)': skull / (skull - chin)}
+    mpp = chin / mf['_span_px']
+    W = {k: v['px'] * mpp for k, v in man['front_widths_px']['rows'].items()}
+    V = man['views']['front']
+    sole_m = sum(man['views'][v]['sole'] for v in man['views']) / len(man['views'])
+    chin_m = sum(man['views'][v]['chin'] for v in man['views'] if 'chin' in man['views'][v]) / 2
+
+    def mz(row):
+        return (sole_m - row) / (sole_m - chin_m) * chin
+    headR = (skull - chin) / 2
+    headY = skull - headR
+    rows = {
+        'stature_skull_top': skull, 'headR': headR, 'hairR': top - headY, 'headY': headY, 'chin': chin,
+        'collar': J['shoulder_tick'], 'waist_pivot_hipY': mz(V['waist_narrow']),
+        'shoulder_joint': J['shoulder_joint'], 'elbow': J['elbow'], 'wrist': J['wrist'],
+        'hip_joint': J['hip_joint'], 'crotch': J['crotch'], 'knee': J['knee'],
+        'chest_half': W['chest'] / 2, 'shoulder_joint_x': W['arm_centres_at_shoulder'] / 2,
+        'upper_r': W['upper_arm_one'] / 2, 'forearm_r': W['forearm_one'] / 2, 'neck_r': W['neck'] / 2,
+        'pelvis_half_visible': max(W['hip'], W['crotch_row_outer']) / 2,
+        'thigh_r': W['thigh_one'] / 2, 'calf_r': W['calf_one'] / 2, 'stanceW': W['leg_centres_at_crotch'] / 2,
+    }
+    return {'definitions': {'頭頂': 'hair mass top (row %.1f) = %.3f m' % (front['hair_mass_top'], top),
+                            'アホ毛の頂': 'row %.1f = %.3f m (above the height; not counted)' % (front['hair_top'], J['ahoge_top']),
+                            '頭蓋の頂(推定)': 'row %.1f = %.3f m +-%.3f (eye_frac %.3f from the bald reference)' % (
+                                skull_row, skull, skull_tol, eye_frac),
+                            '顎': 'row %.1f = %.3f m' % (front['chin'], chin)},
+            'eye_frac': eye_frac, 'skull_top': skull, 'skull_tol_m': skull_tol, 'heads': heads,
+            'row_inputs': {k: round(v, 4) for k, v in rows.items()}}
+
+
 def diff_table(b):
     J, W = b['joints'], b['widths']
     rows = [('chin', 'chin', '顎'), ('shoulder_joint', 'shoulder_joint', '肩の関節'),
@@ -159,17 +205,21 @@ def main():
     mf = mannequin_fracs(man)
     res = {'frame': 'B: sole 0, hair MASS top 2.64 m (the work model has no ahoge; the sheet\'s ahoge sits above)',
            'mannequin_fractions_of_chin_span': mf, 'game_current': GAME}
-    for v in ('drawn', 'label'):
+    ref = json.load(open(os.path.join(HERE, 'data', 'sheet3_landmarks.json')))['head_reference']
+    for v in ('drawn',):        # DEC-059: E-10 = A (the label variant is in git history, 004-C round 2)
         b = body(front, mf, man, v)
         b['diff'], b['segments'], b['width_table'] = diff_table(b)
+        b.update(head_and_row(front, man, ref, mf, b))
         res[v] = b
     os.makedirs(IMG, exist_ok=True)
     with open(os.path.join(IMG, 'sheet-body.json'), 'w') as f:
         json.dump(res, f, indent=1, ensure_ascii=False)
     md = ['# 設定画 3 の体 → ゲームの枠(B: 足の裏 0、髪の塊の上端 2.64 m)と、今の骨格との差', '',
           f"素体図だけの頭身(髪なし): {mf['_heads_bald']}", '']
-    for v in ('drawn', 'label'):
+    for v in ('drawn',):
         b = res[v]
+        md += ['## 定義(DEC-059 の条件 4・5)', ''] + [f'- {k}: {t}' for k, t in b['definitions'].items()] + [
+            '', '頭身: ' + '、'.join(f'{k} {h:.2f}' for k, h in b['heads'].items()), '']
         mc = b['mapping_check_m']
         md += [f"## {v}: 頭(髪の塊の上端→顎) {b['head_hair_mass_to_chin']:.3f} m、今の {b['head_scale_vs_game']*100:.1f} %。"
                f"頭身: 髪の塊で数えて {b['heads_hair_mass']:.2f}、アホ毛も頭に含めて {b['heads_ahoge_incl']:.2f}、"
@@ -183,6 +233,8 @@ def main():
         md += ['', '幅(素体図の正面、±1 px、細い所ほど相対の誤差が大きい):', '',
                '| 部位 | 設定画 m | 今のゲーム m | 比 |', '|---|---|---|---|']
         md += [f"| {w['part']} | {w['sheet_m']} | {w['game_m']} | {w['ratio']} |" for w in b['width_table']]
+        md += ['', '体の行(K1)の入力(m):', '', '| 値 | m |', '|---|---|']
+        md += [f'| {k} | {v} |' for k, v in b['row_inputs'].items()]
         md.append('')
     with open(os.path.join(IMG, 'sheet-body.md'), 'w') as f:
         f.write('\n'.join(md) + '\n')

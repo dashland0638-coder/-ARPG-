@@ -2,6 +2,15 @@
 
 素体図だけの頭身(髪なし): {'front': 5.77, 'side': 5.98, 'mean': 5.88}
 
+## 定義(DEC-059 の条件 4・5)
+
+- 頭頂: hair mass top (row 91.5) = 2.640 m
+- アホ毛の頂: row 84.0 = 2.693 m (above the height; not counted)
+- 頭蓋の頂(推定): row 93.0 = 2.630 m +-0.021 (eye_frac 0.390 from the bald reference)
+- 顎: row 152.0 = 2.212 m
+
+頭身: by_head_top (定義) 6.17、ahoge_counted_in 5.60、game_DEC-040 (skull) 6.30
+
 ## drawn: 頭(髪の塊の上端→顎) 0.428 m、今の 70.3 %。頭身: 髪の塊で数えて 6.17、アホ毛も頭に含めて 5.60、ゲームの数え方(推定)7.19
 
 関節の幅: 読み ±0.024 m、写し方の検査(指先: 素体図 1.079 / 衣装の図 1.124、差 -0.045)→ 関節は ±0.045 m
@@ -43,46 +52,37 @@
 | ankle_one | 0.12 | None | None |
 | leg_centres_at_crotch | 0.337 | 0.22 | 1.53 |
 | leg_centres_at_ankle | 0.506 | 0.22 | 2.3 |
+| neck | 0.12 | None | None |
+| chest | 0.386 | None | None |
+| arm_centres_at_shoulder | 0.542 | None | None |
+| upper_arm_one | 0.108 | None | None |
+| forearm_one | 0.108 | None | None |
+| crotch_row_outer | 0.602 | None | None |
 
-## label: 頭(髪の塊の上端→顎) 0.528 m、今の 86.8 %。頭身: 髪の塊で数えて 5.00、アホ毛も頭に含めて 4.64、ゲームの数え方(推定)5.79
+体の行(K1)の入力(m):
 
-関節の幅: 読み ±0.023 m、写し方の検査(指先: 素体図 1.030 / 衣装の図 1.073、差 -0.043)→ 関節は ±0.043 m
-
-| 目印 | 設定画 m | 今のゲーム m | 差 m |
-|---|---|---|---|
-| 顎 | 2.112 | 2.032 | 0.08 |
-| 肩の関節 | 1.911 | 1.9255 | -0.015 |
-| 肘 | 1.493 | 1.5078 | -0.015 |
-| 手首 | 1.244 | 1.1222 | 0.121 |
-| 指先 | 1.03 | None | None |
-| 股関節(股下 + 0.068、ゲームの作り方) | 1.229 | 1.1572 | 0.072 |
-| 股下 | 1.162 | 1.0923 | 0.069 |
-| 膝 | 0.751 | 0.5823 | 0.169 |
-| 足首の目盛り(靴の口。関節ではない) | 0.269 | None | None |
-
-| 区間 | 設定画 | 今のゲーム | 比 |
-|---|---|---|---|
-| head (hair mass top -> chin) | 0.528 | 0.608 | 0.868 |
-| neck + upper chest (chin -> shoulder joint) | 0.201 | 0.107 | 1.89 |
-| torso (chin -> crotch) | 0.95 | 0.94 | 1.011 |
-| thigh (hip joint -> knee) | 0.478 | 0.575 | 0.831 |
-| shin (knee -> ankle pivot 0.08, kept) | 0.671 | 0.502 | 1.337 |
-| upper arm (shoulder -> elbow) | 0.417 | 0.418 | 1.0 |
-| forearm (elbow -> wrist) | 0.25 | 0.386 | 0.647 |
-| crotch / height | 0.44 | 0.414 | 1.063 |
-| knee / height | 0.285 | 0.221 | 1.29 |
-
-幅(素体図の正面、±1 px、細い所ほど相対の誤差が大きい):
-
-| 部位 | 設定画 m | 今のゲーム m | 比 |
-|---|---|---|---|
-| shoulder_outer | 0.598 | 0.7428 | 0.81 |
-| waist | 0.414 | None | None |
-| hip | 0.506 | 0.4576 | 1.11 |
-| thigh_one | 0.23 | 0.2052 | 1.12 |
-| knee_one | 0.161 | None | None |
-| calf_one | 0.184 | 0.159 | 1.16 |
-| ankle_one | 0.115 | None | None |
-| leg_centres_at_crotch | 0.322 | 0.22 | 1.46 |
-| leg_centres_at_ankle | 0.483 | 0.22 | 2.2 |
+| 値 | m |
+|---|---|
+| stature_skull_top | 2.6296 |
+| headR | 0.2086 |
+| hairR | 0.219 |
+| headY | 2.421 |
+| chin | 2.2124 |
+| collar | 2.1088 |
+| waist_pivot_hipY | 1.6642 |
+| shoulder_joint | 2.0015 |
+| elbow | 1.5642 |
+| wrist | 1.3028 |
+| hip_joint | 1.2844 |
+| crotch | 1.2168 |
+| knee | 0.7871 |
+| chest_half | 0.1928 |
+| shoulder_joint_x | 0.2711 |
+| upper_r | 0.0542 |
+| forearm_r | 0.0542 |
+| neck_r | 0.0602 |
+| pelvis_half_visible | 0.3012 |
+| thigh_r | 0.1205 |
+| calf_r | 0.0964 |
+| stanceW | 0.1687 |
 

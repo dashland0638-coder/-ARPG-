@@ -66,7 +66,8 @@
    "pant_cuff_bottom": 398,
    "boot_top": 410,
    "sole": 465,
-   "hair_mass_top": 91.5
+   "hair_mass_top": 91.5,
+   "eye_line": 129.0
   },
   "side": {
    "hair_top": 84,
@@ -121,7 +122,8 @@
     "crotch": 934.5,
     "knee": 952.4,
     "ankle_tick": 974.6,
-    "sole": 984.6
+    "sole": 984.6,
+    "waist_narrow": 916.0
    },
    "side": {
     "top": 874.6,
@@ -182,8 +184,51 @@
      "row": 970,
      "px": 21,
      "note": "centre to centre of the two ankle runs (1232-1236, 1253-1257): the legs stand angled outward"
+    },
+    "neck": {
+     "row": 894,
+     "px": 5
+    },
+    "chest": {
+     "row": 910,
+     "px": 16
+    },
+    "arm_centres_at_shoulder": {
+     "row": 908,
+     "px": 22.5,
+     "note": "centre to centre of the two upper-arm runs (1231-1234, 1253-1257)"
+    },
+    "upper_arm_one": {
+     "row": 910,
+     "px": 4.5
+    },
+    "forearm_one": {
+     "row": 926,
+     "px": 4.5
+    },
+    "crotch_row_outer": {
+     "row": 936,
+     "px": 25,
+     "note": "outer edges of both thighs at the crotch (1232-1256): wider than the hip row"
     }
    }
+  }
+ },
+ "head_reference": {
+  "note": "CHARACTER-REBUILD-004-C (DEC-059 condition 5): the bald heads of 頭部の造形基準 (front, x 905-1045). The eye line sits at eye_frac of the skull height above the chin; with the dressed figure's eye line and chin this gives the skull top under the hair (an estimate: +-0.02 in eye_frac = +-3 px)",
+  "bald_front": {
+   "skull_top": 521.0,
+   "brow": 583.0,
+   "eye_line": 594.0,
+   "nose_tip": 613.0,
+   "mouth": 623.6,
+   "chin": 640.6
+  },
+  "hair_panel_front": {
+   "ahoge_top": 525.8,
+   "hair_mass_top": 536.5,
+   "eye_line": 587.8,
+   "chin": 624.2
   }
  }
 }
