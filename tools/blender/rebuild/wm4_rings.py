@@ -7,13 +7,17 @@ drawing by eye. The sheet still decides the design (colours, parts, what is on t
 cannot show (depth, the back, the side).
 
 Rays from outside toward the axis give the outermost surface per angle (24 angles, 0 deg = +x = the figure's left,
-90 deg = front). The coat axis is x = 0; each leg's axis is its section centre. Heights are given three ways:
+90 deg = front). The coat axis is the body axis: x = 0, y = axis_y = the mean of the neck section's centre and the
+legs' centres (not the bounding-box centre, which the mantle's back drape pulls backward). Each leg's axis is its own
+section centre (two re-centring passes, then the radii are measured again on the final centre); the leg measured is
+the one on +x = the figure's left (left_leg). Heights are given three ways:
   wm4_z    wm4 fitted to 2.64 (sole 0)
   sheet_z  the sheet's frame B (hair top 2.64), through the piecewise-linear map of the landmarks both show:
            sole, legs seen apart, hands' lowest point / fingertip, chin, hair top
   t        position inside the span: coat rows 0 = chin .. 1 = legs seen apart; leg rows 0 = legs apart .. 1 = sole,
            so the rig frame (once the head size is decided) maps them without re-measuring
-Rows at the hands' heights have the side angles on the hands (flagged).
+Rows from the arm part's lowest point (part_extents_m.arm.z[0]) up to the arms' top have the side angles on the
+arms / hands (flagged).
 
   PY tools/blender/rebuild/wm4_rings.py </dev/null  -> .ai/reports/img/CHARACTER-REBUILD-004/wm4-rings.json"""
 import json
@@ -30,6 +34,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, '..', 'external'))
 import glb_import_test as G           # noqa: E402
+import glb_parts as GP                # noqa: E402
 
 IMG = os.path.join(G.ROOT, '.ai', 'reports', 'img', 'CHARACTER-REBUILD-004')
 N_ANG = 24
@@ -56,6 +61,7 @@ def main():
     dg = bpy.context.evaluated_depsgraph_get()
     bm.from_object(meshes[0].evaluated_get(dg), dg)
     bm.transform(meshes[0].matrix_world)
+    bm.edges.ensure_lookup_table()
     tree = BVHTree.FromBMesh(bm)
 
     def radii(cx, cy, z, start):
@@ -75,15 +81,6 @@ def main():
         side = [x for x in (r[0], r[2 * q]) if x is not None]
         return {'rx': round(max(side), 3) if side else None, 'rzf': r[q], 'rzb': r[3 * q]}
     chin, legs = lm['chin_estimate'], lm['legs_separate_up_to']
-    coat = []
-    for i in range(13):
-        t = i / 12
-        z = chin - 0.03 - t * (chin - 0.03 - legs)
-        r = radii(0.0, 0.0, z, lambda a: 1.2)
-        row = {'t': round(t, 3), 'wm4_z': round(z, 3), 'sheet_z': round(to_sheet(z), 3), **summary(r), 'radii': r}
-        if lm['hand_low'] <= z <= lm['arm_free_up_to'] + 0.1:
-            row['note'] = 'side angles on the hands'
-        coat.append(row)
     leg = []
     for row in parts['leg_widths'][::3]:
         z = row['z']
@@ -93,18 +90,39 @@ def main():
         # start each ray outside this leg but not past the gap's midline (x = 0), so it never meets the other leg.
         # Two passes: the second is centred on the section the first one measured
         cy = 0.0
+        q = N_ANG // 4
+
+        def start(a, cx_):
+            return min(0.5, 0.98 * cx_ / -math.cos(a)) if math.cos(a) < 0 else 0.5
         for _ in range(2):
-            r = radii(cx, cy, z, lambda a, cx=cx: min(0.5, 0.98 * cx / -math.cos(a)) if math.cos(a) < 0 else 0.5)
-            q = N_ANG // 4
+            r = radii(cx, cy, z, lambda a, cx_=cx: start(a, cx_))
             if None in (r[0], r[2 * q], r[q], r[3 * q]):
                 break
             cx, cy = cx + (r[0] - r[2 * q]) / 2, cy + (r[3 * q] - r[q]) / 2
+        r = radii(cx, cy, z, lambda a, cx_=cx: start(a, cx_))     # the radii on the final centre
         leg.append({'t': round(1 - z / legs, 3), 'wm4_z': z, 'sheet_z': round(to_sheet(z), 3), 'leg_cx': round(cx, 3),
                     'leg_cy_front_is_minus': round(cy, 3),
                     **summary(r), 'radii': r})
+    # the body axis (y): the neck section's centre and the legs' centres
+    neck_loops = [l for l in GP.section(bm, lm['neck'], list(bm.edges)) if l['x0'] < 0 < l['x1']]
+    neck_y = (lambda l: (l['y0'] + l['y1']) / 2)(max(neck_loops, key=lambda l: l['n']))
+    legs_y = sum(r['leg_cy_front_is_minus'] for r in leg) / len(leg)
+    axis_y = (neck_y + legs_y) / 2
+    arm_low = parts['part_extents_m']['arm']['z'][0]
+    coat = []
+    for i in range(13):
+        t = i / 12
+        z = chin - 0.03 - t * (chin - 0.03 - legs)
+        r = radii(0.0, axis_y, z, lambda a: 1.2)
+        row = {'t': round(t, 3), 'wm4_z': round(z, 3), 'sheet_z': round(to_sheet(z), 3), **summary(r), 'radii': r}
+        if arm_low <= z <= lm['arm_free_up_to'] + 0.1:
+            row['note'] = 'side angles on the arms / hands'
+        coat.append(row)
     res = {'source': parts['glb'], 'angles': f'{N_ANG} from +x (the figure\'s left), 90 deg = front',
            'map_wm4_to_sheet_B': {'src': src, 'dst': [round(v, 3) for v in dst]},
-           'coat': coat, 'right_leg': leg}
+           'axis_y_front_is_minus': {'coat': round(axis_y, 3), 'neck_centre': round(neck_y, 3),
+                                      'legs_centre_mean': round(legs_y, 3)},
+           'coat': coat, 'left_leg': leg}
     with open(os.path.join(IMG, 'wm4-rings.json'), 'w') as f:
         json.dump(res, f, indent=1)
     for r in coat:

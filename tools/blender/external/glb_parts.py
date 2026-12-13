@@ -1,23 +1,28 @@
 """CHARACTER-REBUILD-004-A: find the body parts of an external (single-mesh, unrigged) GLB from its real geometry.
 
 The GLB is read-only (art/characters/warrior/external/originals). It is fitted to the game height (2.64, sole on the
-ground, centred) and cut into horizontal sections every SLICE m. Each section is traced into closed contours (face /
-plane intersections joined through the shared edges), and the parts come from how the contours split and nest:
-  (rules: see analyse_body)
-  - coat: a contour that encloses both leg contours (a skirt hanging round the legs);
-  - arms: contours beside the torso contour, between the armpit and the hands (the armpit = the highest such);
-  - neck: the narrowest torso section between the armpit and the top; head = above the neck;
-  - boots / pants: the leg contours below / above the boot top (the largest drop in leg width going up, in the
-    lower 30 % of the height; reported as an estimate);
-  - other: small contours beside the coat / legs below the hands (the sword, hanging gear).
-Faces cut by a section take the part of their contour; the others take it from their neighbours (flood fill).
-What the geometry cannot tell apart is reported as such, not guessed: on a single closed surface the hair and the
-face / skull are one surface, and the torso under a coat is not modelled at all.
+ground, centred) and cut into horizontal sections every SLICE m (the first 4 mm above the sole). Each section is
+traced into closed contours (face / plane intersections joined through the shared edges). The landmarks follow a
+chain of sections from a place where the part is unambiguous (analyse_body):
+  - legs: from the soles up, a left and a right top-level contour beside x = 0 (|centre| < 0.3, >= 20 edges);
+    legs_separate_up_to is the last section where both exist (the crotch itself is hidden under the coat);
+  - hands: the largest rise of the outer width over 4 cm, searched between 40 % and 70 % of the height;
+  - arms: from the hands up, a contour on each side outside ARM_X that does not span x = 0;
+  - neck: the narrowest central contour between 80 % and 95 % of the height; head = above it;
+  - chin_estimate: the first head section whose front comes within 15 % of the head depth of the frontmost point.
+    On a hooded / high-collared figure this is usually the section right above the neck, so it is an estimate
+    (stored with chin_uncertainty_m), not a measured jaw line.
+Faces cut by a contour are labelled: head_and_hair (above the neck), neck, lower_leg (the leg contours, the toe /
+heel loops below 0.2 m and small strap loops beside a leg), arm, hanging_front / hanging_back (small contours beside
+the legs, |x| > 0.38, split by their depth: the sword in front, the mantle tail behind), outer_wear (everything
+else: coat / mantle / gear, the outermost surface). The other faces take the part of a neighbour (flood fill).
+What the geometry cannot tell apart is reported as not_determinable, not guessed: on a single closed surface the hair
+and the face / skull are one surface, and the torso under a coat is not modelled at all.
 
-For a head-only GLB (a bust, --bust): the loose parts (islands) are listed; the island holding the front of the face
-is the head, the others hair shells.
+For a head-only GLB (a bust, --bust): the loose parts (islands) are listed, and the midline profile is read with rays
+from the front (chin / nose / bangs / hair-mass lines, see analyse_bust); the image marks those lines and the profile.
 
-Writes <out>/<name>-parts.json and <out>/<name>-parts-<view>.jpg (front / side / back, faces coloured by part).
+Writes <out>/<name>-parts.json and <out>/<name>-parts.jpg (front / side / back, faces coloured by part).
   PY tools/blender/external/glb_parts.py PATH [--bust] [--out DIR] </dev/null"""
 import json
 import math
@@ -36,7 +41,7 @@ import glb_import_test as G   # noqa: E402
 SLICE = 0.01
 COLOURS = {'head_and_hair': (0.95, 0.72, 0.45), 'head': (0.95, 0.72, 0.45), 'hair': (0.45, 0.25, 0.12),
            'neck': (0.9, 0.3, 0.3), 'arm': (0.95, 0.85, 0.2), 'outer_wear': (0.35, 0.5, 0.75),
-           'lower_leg': (0.3, 0.7, 0.4), 'other': (0.75, 0.25, 0.75), 'unknown': (0.55, 0.55, 0.55)}
+           'lower_leg': (0.3, 0.7, 0.4), 'hanging_front': (0.75, 0.25, 0.75), 'hanging_back': (0.95, 0.5, 0.2), 'unknown': (0.55, 0.55, 0.55)}
 
 
 def load(path):
@@ -170,7 +175,7 @@ def analyse_body(bm):
     neck = prof[i_neck]['z'] if i_neck is not None else None
     head = [p for p in prof if neck and p['z'] > neck and p['central']]
     lm = {'sole': z0, 'top': z1, 'legs_separate_up_to': legs_top, 'hand_low': hand_low, 'arm_free_up_to': arm_top,
-          'neck': neck}
+          'neck': neck, 'neck_width': neck_w}
     if head:
         # chin: the lowest head section whose front (Blender -y) reaches within 15 % of the head depth of the
         # frontmost point (the jaw line comes forward to the face)
@@ -178,6 +183,7 @@ def analyse_body(bm):
         back_ = max(p['central'][0]['y1'] for p in head)
         chin = next((p['z'] for p in head if p['central'][0]['y0'] <= front + 0.15 * (back_ - front)), None)
         lm['chin_estimate'] = chin
+        lm['chin_uncertainty_m'] = 0.03
         lm['head_width'] = max(p['central'][0]['x1'] - p['central'][0]['x0'] for p in head)
         lm['head_depth'] = back_ - front
     # the outer silhouette per height (all top-level loops: coat, arms, sword included)
@@ -213,7 +219,8 @@ def analyse_body(bm):
             elif l in L or l in R:
                 part = 'arm'
             elif legs_top and z <= legs_top and (l['x0'] > 0.38 or l['x1'] < -0.38) and l['n'] < 40:
-                part = 'other'          # the sword tip / hanging gear beside the legs
+                # small loops hanging beside the legs: the sword tip in front, the mantle tail behind
+                part = 'hanging_front' if (l['y0'] + l['y1']) / 2 < 0 else 'hanging_back'
             else:
                 part = 'outer_wear'     # coat / mantle / gear: the outermost surface; no torso is modelled under it
             for e in l['edges']:
@@ -311,6 +318,7 @@ def analyse_bust(bm):
         hh = mass_top - chin
         wn = width_at(nose) if nose else None
         info['head_height_chin_to_hair_mass_m'] = hh
+        info['front_profile'] = [(round(z, 3), round(y, 4)) for z, y in front if y is not None]
         info['head_units'] = {'nose_above_chin': (nose - chin) / hh if nose else None,
                               'bangs_bottom_above_chin': (bangs - chin) / hh if bangs else None,
                               'width_at_nose (cheeks, hair locks excluded below the bangs)': wn / hh if wn else None,
@@ -323,7 +331,8 @@ def analyse_bust(bm):
     return info, label
 
 
-def render_parts(ob, bm, label, out, name):
+def render_parts(ob, bm, label, out, name, marks=None, profile=None):
+    """marks: {name: z} lines drawn across the front / side tiles; profile: [(z, y)] drawn on the side tile"""
     me = bpy.data.meshes.new(name + '_parts')
     bm.to_mesh(me)
     mats = {}
@@ -344,7 +353,7 @@ def render_parts(ob, bm, label, out, name):
             o.hide_render = True
     po = bpy.data.objects.new(name + '_parts', me)
     bpy.context.scene.collection.objects.link(po)
-    sc, cam = G.setup_scene(12, (420, 760))
+    sc, cam = G.setup_scene(12, (760, 760) if marks else (420, 760))   # a bust is as wide as it is tall
     from PIL import Image, ImageDraw
     tiles = []
     tmp = os.path.join(G.ROOT, 'art', 'characters', 'warrior', 'rebuild', '_parts_tmp.png')
@@ -356,7 +365,24 @@ def render_parts(ob, bm, label, out, name):
         sc.render.filepath = tmp
         bpy.ops.render.render(write_still=True)
         im = Image.open(tmp).convert('RGB')
-        ImageDraw.Draw(im).text((6, 6), f'{name} {view}', fill=(255, 255, 255))
+        dr = ImageDraw.Draw(im)
+        dr.text((6, 6), f'{name} {view}', fill=(255, 255, 255))
+        W, Hp = im.size
+        ppm = Hp / (h * 1.08)                     # ortho spans the larger side: the height (or both, square)
+        zc = min(zs) + h / 2
+
+        def py(z):
+            return Hp / 2 - (z - zc) * ppm
+        if marks and view in ('front', 'side'):
+            for k, (mk, z) in enumerate(marks.items()):
+                if z is None:
+                    continue
+                col = [(255, 80, 80), (80, 220, 255), (255, 230, 60), (120, 255, 120)][k % 4]
+                dr.line((0, py(z), W, py(z)), fill=col, width=2)
+                dr.text((6, py(z) - 14), f'{mk} {z:.2f}', fill=col)
+        if profile and view == 'side':           # yaw 90: the camera looks along -x, +y (back) is to the right
+            pts = [(W / 2 + y * ppm, py(z)) for z, y in profile]
+            dr.line(pts, fill=(255, 255, 255), width=2)
         tiles.append(im)
     w, hh = tiles[0].size
     sheet = Image.new('RGB', (w * 3, hh + 40), (30, 31, 36))
@@ -406,7 +432,13 @@ def main(argv):
     # per part: x (left-right), y (Blender: -y = front), z (up) ranges, m
     res['part_extents_m'] = {k: {'x': [round(e[0], 3), round(e[1], 3)], 'y': [round(e[2], 3), round(e[3], 3)],
                                  'z': [round(e[4], 3), round(e[5], 3)]} for k, e in ext.items()}
-    render_parts(ob, bm, label, out, name)
+    marks = profile = None
+    if '--bust' in argv:
+        b = res['bust']
+        marks = {'chin': b.get('chin_z'), 'nose': b.get('nose_tip_z'), 'bangs': b.get('bangs_bottom_z'),
+                 'hair mass top': b.get('hair_mass_top_z')}
+        profile = b.get('front_profile')
+    render_parts(ob, bm, label, out, name, marks, profile)
     with open(os.path.join(out, f'{name}-parts.json'), 'w') as f:
         json.dump(res, f, indent=1)
     print('[parts]', json.dumps({k: v for k, v in res.items() if k != 'widths'}), flush=True)

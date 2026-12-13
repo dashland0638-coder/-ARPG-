@@ -9,7 +9,9 @@
   "hand_low": 1.27,
   "arm_free_up_to": 1.53,
   "neck": 2.25,
+  "neck_width": 0.171,
   "chin_estimate": 2.26,
+  "chin_uncertainty_m": 0.03,
   "head_width": 0.461,
   "head_depth": 0.454
  },
@@ -1315,7 +1317,8 @@
  ],
  "faces_per_part": {
   "lower_leg": 4410,
-  "other": 256,
+  "hanging_front": 149,
+  "hanging_back": 107,
   "outer_wear": 30756,
   "arm": 1460,
   "neck": 190,
@@ -1336,18 +1339,32 @@
     0.827
    ]
   },
-  "other": {
+  "hanging_front": {
    "x": [
-    -0.471,
+    0.419,
     0.578
    ],
    "y": [
     -0.23,
-    0.36
+    -0.15
    ],
    "z": [
     0.554,
     0.822
+   ]
+  },
+  "hanging_back": {
+   "x": [
+    -0.471,
+    -0.353
+   ],
+   "y": [
+    0.191,
+    0.36
+   ],
+   "z": [
+    0.613,
+    0.767
    ]
   },
   "outer_wear": {

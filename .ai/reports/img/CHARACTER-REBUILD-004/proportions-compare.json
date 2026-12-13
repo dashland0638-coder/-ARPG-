@@ -60,16 +60,16 @@
   },
   {
    "key": "shoulder_width",
-   "label": "肩幅(顎から 0.6 頭までの外形の最大幅)",
+   "label": "肩幅(B の同じ高さ帯 1.80–2.00 m の外形の最大幅)",
    "kind": "w",
-   "sheet_m": 0.714,
-   "sheet_head": 1.51,
-   "wm4_m": 0.615,
-   "wm4_head": 1.62,
-   "game_m": 0.866,
-   "game_head": 1.43,
-   "wm4_vs_sheet_head": 0.11,
-   "game_vs_sheet_head": -0.08
+   "sheet_m": 0.79,
+   "sheet_head": 1.68,
+   "wm4_m": 0.889,
+   "wm4_head": 2.34,
+   "game_m": 0.869,
+   "game_head": 1.44,
+   "wm4_vs_sheet_head": 0.66,
+   "game_vs_sheet_head": -0.24
   },
   {
    "key": "torso_length",
@@ -155,11 +155,11 @@
    "kind": "len",
    "sheet_m": 1.566,
    "sheet_head": 3.32,
-   "wm4_m": 1.706,
-   "wm4_head": 4.49,
+   "wm4_m": 1.647,
+   "wm4_head": 4.34,
    "game_m": 1.495,
    "game_head": 2.47,
-   "wm4_vs_sheet_head": 1.17,
+   "wm4_vs_sheet_head": 1.02,
    "game_vs_sheet_head": -0.85
   },
   {

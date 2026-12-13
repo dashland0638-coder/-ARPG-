@@ -135,7 +135,6 @@ def sheet_subject():
     f, s = out['front'], out['side']
     chin = f['h']['chin']
     head = TOTAL - chin
-    sh = f['wmax'](f['rows']['chin'], f['rows']['chin'] + 0.6 * head * f['ppm'])
     coat = f['wmax'](f['rows']['chin'] + 0.6 * head * f['ppm'], f['rows']['legs_seen_apart'])
     pants_w = f['legs_w'](f['rows']['pants_widest'])
     boot_mid = (f['rows']['boot_top'] + f['rows']['sole']) / 2
@@ -146,7 +145,7 @@ def sheet_subject():
         # range are dropped
         'head_width': head_rows_width(out['front'], head),
         'head_depth': head_rows_width(out['side'], head),
-        'shoulder_width': sh[0],
+        'shoulder_width': f['wmax'](f['rows']['sole'] - SH_BAND[1] * f['ppm'], f['rows']['sole'] - SH_BAND[0] * f['ppm'])[0],
         'coat_width': coat[0], 'coat_depth': s['wmax'](s['rows']['chin'] + 0.6 * head * s['ppm'],
                                                        s['rows']['midcoat_back_hem'])[0],
         'belt_upper': f['h']['belt_upper'],
@@ -184,13 +183,15 @@ def wm4_subject():
         'head_m': head, 'chin': chin,
         'head_width': max_width(vs, chin + 0.1 * head, TOTAL - 0.25 * head, 'x')[0],
         'head_depth': max_width(vs, chin + 0.1 * head, TOTAL - 0.25 * head, 'y')[0],
-        'shoulder_width': max_width(vs, chin - 0.6 * head, chin, 'x')[0],
+        'shoulder_width': max_width(vs, SH_BAND[0], SH_BAND[1], 'x')[0],
         'coat_width': max_width(vs, lm['legs_separate_up_to'], chin - 0.6 * head, 'x')[0],
         'coat_depth': max_width(vs, lm['legs_separate_up_to'], chin - 0.6 * head, 'y')[0],
         'belt_upper': None,
         'legs_seen_apart': lm['legs_separate_up_to'],
         'coat_front_hem': lm['legs_separate_up_to'],
-        'coat_lowest_hem': min(ext['other']['z'][0], ext['outer_wear']['z'][0]),
+        # the lowest hem: the mantle's tail hanging at the back (hanging_back), not the sword tip in front
+        'coat_lowest_hem': min(ext['hanging_back']['z'][0], ext['outer_wear']['z'][0]),
+        'hanging_extents': {k: ext[k] for k in ('hanging_front', 'hanging_back') if k in ext},
         'pants_widest_z': pw['z'], 'pants_width_both_legs': 2 * pw['w'] + pw['gap'],
         'pant_cuff_bottom': None,
         'boot_top': None, 'boot_top_estimate': boot_est,
@@ -212,7 +213,7 @@ def game_subject():
         'head_m': head, 'chin': chin,
         'head_width': max_width(vs, chin + 0.1 * head, MODEL['hair_top'] - 0.25 * head, 'x')[0],
         'head_depth': max_width(vs, chin + 0.1 * head, MODEL['hair_top'] - 0.25 * head, 'y')[0],
-        'shoulder_width': max_width(vs, chin - 0.6 * head, chin, 'x')[0],
+        'shoulder_width': max_width(vs, SH_BAND[0], SH_BAND[1], 'x')[0],
         'coat_width': max_width(vs, MODEL['legs_seen_apart'], chin - 0.6 * head, 'x')[0],
         'coat_depth': max_width(vs, MODEL['legs_seen_apart'], chin - 0.6 * head, 'y')[0],
         'belt_upper': MODEL['belt_upper'],
@@ -226,12 +227,15 @@ def game_subject():
     }
 
 
+SH_BAND = (1.80, 2.00)   # the shoulder band, the same B metres for all three (finding: like-for-like)
+
+
 ROWS = [  # (key, label, kind): kind 'h' = height above the sole, 'w' = width / depth, 'len' = derived length
     ('heads', '頭身(全高 / 頭)', 'ratio'),
     ('head_m', '頭の高さ(髪の頂 → 顎)', 'w'),
     ('head_width', '頭の幅(髪込み、頂から 0.25 頭下 〜 顎から 0.1 頭上)', 'w'),
     ('head_depth', '頭の奥行き(髪込み、同じ範囲)', 'w'),
-    ('shoulder_width', '肩幅(顎から 0.6 頭までの外形の最大幅)', 'w'),
+    ('shoulder_width', '肩幅(B の同じ高さ帯 1.80–2.00 m の外形の最大幅)', 'w'),
     ('torso_length', '胴の長さ(顎 → 脚が分かれて見える所)', 'len'),
     ('belt_upper', '腰の位置(上のベルト)', 'h'),
     ('legs_seen_apart', '脚の長さ(脚が分かれて見える所 → 足の裏)', 'h'),
