@@ -186,6 +186,9 @@ def budget(ob):
     # largest faces on such an edge, drop the rest (a non-manifold edge fails the mesh gate)
     # coincident vertices (the glTF exporter would merge them into such an edge) are welded first
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=2e-5)
+    # and the decimation's leftover quads are triangulated here (a quad whose diagonal is also another face's
+    # edge became a 4-face edge when the exporter triangulated it)
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
     extra = set()
     for e in bm.edges:
         if len(e.link_faces) > 2:
