@@ -24,7 +24,8 @@ after every gate G1-G8 passes.
   Independent Reviewer PASS; should-fixes applied in 8c7d9f1.
 - Steps 1-3: Independent Reviewer Round 1 FAIL, Round 2 PASS; nits fixed in 94f3698.
 - K0 (a8f8beb), K1 (fb1bfb6), K2 (b4a44e7), K3-K7 and the Round 1 fixes: plan §6. Independent Reviewer K0-K2
-  Round 1 FAIL (5 should-fix: skull estimate, records, forearm, stale count, Task file; 5 nits).
+  Round 1 FAIL (5 should-fix: skull estimate, records, forearm, stale count, Task file; 5 nits), Round 2 FAIL (K4 lacked
+  the battle knight, back stow, foot slide, head turn; 4 nits) -> added in the K4 test-mode E2E.
 
 ## Agent Decisions
 - Stance (revised by DEC-058): the earlier "keep the ankles at +-0.11 m" rested on instruction §8 and is withdrawn.
@@ -40,7 +41,7 @@ after every gate G1-G8 passes.
 - DEC-059 conditions 4 / 5: 頭頂 = the hair MASS top (2.640, the height and the top of the head count); the ahoge loop
   (2.693) is counted in neither, recorded separately; 頭蓋 = the skull top estimated from the eye line with the bald
   reference's eye fraction 0.390 (2.630), moved down 0.028 because the same fraction puts the hair panel's skull above
-  its hair top -> 2.602 +-0.033; 顎 = 2.212. Head count 6.17 (ahoge counted in 5.60, DEC-040 style 6.68). The K1 row: stature = skull top, headR = (skull - chin) / 2, hairR = head top - head centre.
+  its hair top -> 2.602 (upper bound, +0 / -0.033); 顎 = 2.212. Head count 6.17 (ahoge counted in 5.60, DEC-040 style 6.68). The K1 row: stature = skull top, headR = (skull - chin) / 2, hairR = head top - head centre.
 - K1 row construction (plan §2 table): hipY = the drawn belt centre 1.573 (the mannequin's narrowest waist is 9 cm
   higher; the torso bends 9 cm below the anatomical waist); pelvis spans belt -> crotch; height = collar - hipY and
   shoulderFrac = (shoulder joint - hipY) / height; hipR from the thighs' outer width at the crotch row (the hip row

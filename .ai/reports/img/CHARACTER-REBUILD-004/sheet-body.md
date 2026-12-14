@@ -6,7 +6,7 @@
 
 - 頭頂: hair mass top (row 91.5) = 2.640 m
 - アホ毛の頂: row 84.0 = 2.693 m (above the height; not counted)
-- 頭蓋の頂(推定): 2.602 m +-0.033: eye line / eye_frac 0.390 (bald reference) gives 2.630 (row 93.0); on the hair panel the same fraction overshoots its hair top by 0.065 of the head, so moved down 0.028 m (thinnest hair both drawings allow)
+- 頭蓋の頂(推定): 2.602 m (upper bound; +0 / -0.033): eye line / eye_frac 0.390 (bald reference) gives 2.630 (row 93.0); on the hair panel the same fraction overshoots its hair top by 0.065 of the head, so moved down 0.028 m (thinnest hair both drawings allow)
 - 顎: row 152.0 = 2.212 m
 
 頭身: by_head_top (定義) 6.17、ahoge_counted_in 5.60、game_DEC-040 (skull) 6.68

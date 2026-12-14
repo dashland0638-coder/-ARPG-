@@ -148,7 +148,7 @@ def head_and_row(front, man, ref, mf, b):
     }
     return {'definitions': {'頭頂': 'hair mass top (row %.1f) = %.3f m' % (front['hair_mass_top'], top),
                             'アホ毛の頂': 'row %.1f = %.3f m (above the height; not counted)' % (front['hair_top'], J['ahoge_top']),
-                            '頭蓋の頂(推定)': '%.3f m +-%.3f: eye line / eye_frac %.3f (bald reference) gives %.3f (row %.1f); '
+                            '頭蓋の頂(推定)': '%.3f m (upper bound; +0 / -%.3f): eye line / eye_frac %.3f (bald reference) gives %.3f (row %.1f); '
                                            'on the hair panel the same fraction overshoots its hair top by %.3f of the '
                                            'head, so moved down %.3f m (thinnest hair both drawings allow)' % (
                                 skull, skull_tol, eye_frac, skull_raw, skull_row, overshoot, skull_raw - skull),
