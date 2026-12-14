@@ -1,5 +1,9 @@
 {
  "bands_m": {
+  "top": [
+   2.6,
+   2.635
+  ],
   "crown": [
    2.55,
    2.6
@@ -34,6 +38,18 @@
     "front": {
      "anchor": "boots centre",
      "bands": {
+      "top": {
+       "sheet": [
+        -0.166,
+        0.093
+       ],
+       "model": [
+        -0.223,
+        0.181
+       ],
+       "diff_left": -0.057,
+       "diff_right": 0.088
+      },
       "crown": {
        "sheet": [
         -0.22,
@@ -111,6 +127,18 @@
     "side": {
      "anchor": "boot shafts",
      "bands": {
+      "top": {
+       "sheet": [
+        -0.219,
+        0.075
+       ],
+       "model": [
+        -0.139,
+        0.214
+       ],
+       "diff_left": 0.08,
+       "diff_right": 0.139
+      },
       "crown": {
        "sheet": [
         -0.265,
@@ -188,6 +216,18 @@
     "back": {
      "anchor": "boots centre",
      "bands": {
+      "top": {
+       "sheet": [
+        -0.162,
+        0.124
+       ],
+       "model": [
+        -0.181,
+        0.223
+       ],
+       "diff_left": -0.019,
+       "diff_right": 0.099
+      },
       "crown": {
        "sheet": [
         -0.176,
@@ -271,17 +311,29 @@
     "front": {
      "anchor": "boots centre",
      "bands": {
+      "top": {
+       "sheet": [
+        -0.166,
+        0.093
+       ],
+       "model": [
+        -0.232,
+        0.178
+       ],
+       "diff_left": -0.066,
+       "diff_right": 0.085
+      },
       "crown": {
        "sheet": [
         -0.22,
         0.163
        ],
        "model": [
-        -0.215,
-        0.227
+        -0.22,
+        0.234
        ],
-       "diff_left": 0.005,
-       "diff_right": 0.064
+       "diff_left": 0.0,
+       "diff_right": 0.071
       },
       "brow": {
        "sheet": [
@@ -289,11 +341,11 @@
         0.187
        ],
        "model": [
-        -0.253,
-        0.251
+        -0.257,
+        0.259
        ],
-       "diff_left": -0.013,
-       "diff_right": 0.064
+       "diff_left": -0.017,
+       "diff_right": 0.072
       },
       "eye": {
        "sheet": [
@@ -301,11 +353,11 @@
         0.192
        ],
        "model": [
-        -0.256,
-        0.251
+        -0.264,
+        0.254
        ],
-       "diff_left": 0.003,
-       "diff_right": 0.059
+       "diff_left": -0.005,
+       "diff_right": 0.062
       },
       "nose": {
        "sheet": [
@@ -313,11 +365,11 @@
         0.152
        ],
        "model": [
-        -0.2,
-        0.182
+        -0.212,
+        0.196
        ],
-       "diff_left": 0.023,
-       "diff_right": 0.03
+       "diff_left": 0.011,
+       "diff_right": 0.044
       },
       "mouth": {
        "sheet": [
@@ -325,11 +377,11 @@
         0.086
        ],
        "model": [
-        -0.147,
-        0.142
+        -0.16,
+        0.157
        ],
-       "diff_left": 0.009,
-       "diff_right": 0.056
+       "diff_left": -0.004,
+       "diff_right": 0.071
       },
       "chin": {
        "sheet": [
@@ -337,28 +389,40 @@
         0.225
        ],
        "model": [
-        -0.064,
-        0.078
+        -0.164,
+        0.167
        ],
-       "diff_left": 0.123,
-       "diff_right": -0.147
+       "diff_left": 0.023,
+       "diff_right": -0.058
       }
      }
     },
     "side": {
      "anchor": "boot shafts",
      "bands": {
+      "top": {
+       "sheet": [
+        -0.219,
+        0.075
+       ],
+       "model": [
+        -0.271,
+        0.143
+       ],
+       "diff_left": -0.052,
+       "diff_right": 0.068
+      },
       "crown": {
        "sheet": [
         -0.265,
         0.152
        ],
        "model": [
-        -0.289,
-        0.174
+        -0.293,
+        0.19
        ],
-       "diff_left": -0.024,
-       "diff_right": 0.022
+       "diff_left": -0.028,
+       "diff_right": 0.038
       },
       "brow": {
        "sheet": [
@@ -366,11 +430,11 @@
         0.23
        ],
        "model": [
-        -0.306,
-        0.225
+        -0.31,
+        0.246
        ],
-       "diff_left": 0.01,
-       "diff_right": -0.005
+       "diff_left": 0.006,
+       "diff_right": 0.016
       },
       "eye": {
        "sheet": [
@@ -378,11 +442,11 @@
         0.225
        ],
        "model": [
-        -0.287,
-        0.238
+        -0.294,
+        0.242
        ],
-       "diff_left": 0.009,
-       "diff_right": 0.013
+       "diff_left": 0.002,
+       "diff_right": 0.017
       },
       "nose": {
        "sheet": [
@@ -391,10 +455,10 @@
        ],
        "model": [
         -0.249,
-        0.152
+        0.16
        ],
        "diff_left": 0.002,
-       "diff_right": -0.021
+       "diff_right": -0.013
       },
       "mouth": {
        "sheet": [
@@ -403,10 +467,10 @@
        ],
        "model": [
         -0.227,
-        0.116
+        0.128
        ],
        "diff_left": -0.004,
-       "diff_right": 0.019
+       "diff_right": 0.031
       },
       "chin": {
        "sheet": [
@@ -414,28 +478,40 @@
         0.141
        ],
        "model": [
-        -0.166,
-        0.039
+        -0.174,
+        0.182
        ],
-       "diff_left": 0.028,
-       "diff_right": -0.102
+       "diff_left": 0.02,
+       "diff_right": 0.041
       }
      }
     },
     "back": {
      "anchor": "boots centre",
      "bands": {
+      "top": {
+       "sheet": [
+        -0.162,
+        0.124
+       ],
+       "model": [
+        -0.178,
+        0.231
+       ],
+       "diff_left": -0.016,
+       "diff_right": 0.107
+      },
       "crown": {
        "sheet": [
         -0.176,
         0.182
        ],
        "model": [
-        -0.227,
-        0.215
+        -0.234,
+        0.22
        ],
-       "diff_left": -0.051,
-       "diff_right": 0.033
+       "diff_left": -0.058,
+       "diff_right": 0.038
       },
       "brow": {
        "sheet": [
@@ -443,11 +519,11 @@
         0.21
        ],
        "model": [
-        -0.252,
-        0.252
+        -0.259,
+        0.258
        ],
-       "diff_left": -0.028,
-       "diff_right": 0.042
+       "diff_left": -0.035,
+       "diff_right": 0.048
       },
       "eye": {
        "sheet": [
@@ -455,11 +531,11 @@
         0.23
        ],
        "model": [
-        -0.25,
-        0.261
+        -0.254,
+        0.265
        ],
-       "diff_left": -0.017,
-       "diff_right": 0.031
+       "diff_left": -0.021,
+       "diff_right": 0.035
       },
       "nose": {
        "sheet": [
@@ -467,11 +543,11 @@
         0.174
        ],
        "model": [
-        -0.183,
-        0.205
+        -0.196,
+        0.217
        ],
-       "diff_left": 0.01,
-       "diff_right": 0.031
+       "diff_left": -0.003,
+       "diff_right": 0.043
       },
       "mouth": {
        "sheet": [
@@ -479,11 +555,11 @@
         0.116
        ],
        "model": [
-        -0.142,
-        0.147
+        -0.158,
+        0.162
        ],
-       "diff_left": -0.015,
-       "diff_right": 0.031
+       "diff_left": -0.031,
+       "diff_right": 0.046
       },
       "chin": {
        "sheet": [
@@ -491,11 +567,11 @@
         0.231
        ],
        "model": [
-        -0.079,
-        0.063
+        -0.167,
+        0.164
        ],
-       "diff_left": 0.123,
-       "diff_right": -0.168
+       "diff_left": 0.035,
+       "diff_right": -0.067
       }
      }
     }
@@ -508,6 +584,18 @@
     "front": {
      "anchor": "boots centre",
      "bands": {
+      "top": {
+       "sheet": [
+        -0.166,
+        0.093
+       ],
+       "model": [
+        -0.09,
+        0.05
+       ],
+       "diff_left": 0.076,
+       "diff_right": -0.043
+      },
       "crown": {
        "sheet": [
         -0.22,
@@ -585,6 +673,18 @@
     "side": {
      "anchor": "boot shafts",
      "bands": {
+      "top": {
+       "sheet": [
+        -0.219,
+        0.075
+       ],
+       "model": [
+        -0.071,
+        0.026
+       ],
+       "diff_left": 0.148,
+       "diff_right": -0.049
+      },
       "crown": {
        "sheet": [
         -0.265,
@@ -662,6 +762,18 @@
     "back": {
      "anchor": "boots centre",
      "bands": {
+      "top": {
+       "sheet": [
+        -0.162,
+        0.124
+       ],
+       "model": [
+        -0.048,
+        0.091
+       ],
+       "diff_left": 0.114,
+       "diff_right": -0.033
+      },
       "crown": {
        "sheet": [
         -0.176,
@@ -745,6 +857,18 @@
     "front": {
      "anchor": "boots centre",
      "bands": {
+      "top": {
+       "sheet": [
+        -0.166,
+        0.093
+       ],
+       "model": [
+        -0.113,
+        0.058
+       ],
+       "diff_left": 0.053,
+       "diff_right": -0.035
+      },
       "crown": {
        "sheet": [
         -0.22,
@@ -822,6 +946,18 @@
     "side": {
      "anchor": "boot shafts",
      "bands": {
+      "top": {
+       "sheet": [
+        -0.219,
+        0.075
+       ],
+       "model": [
+        -0.109,
+        0.005
+       ],
+       "diff_left": 0.11,
+       "diff_right": -0.07
+      },
       "crown": {
        "sheet": [
         -0.265,
@@ -899,6 +1035,18 @@
     "back": {
      "anchor": "boots centre",
      "bands": {
+      "top": {
+       "sheet": [
+        -0.162,
+        0.124
+       ],
+       "model": [
+        -0.056,
+        0.114
+       ],
+       "diff_left": 0.106,
+       "diff_right": -0.01
+      },
       "crown": {
        "sheet": [
         -0.176,
@@ -975,6 +1123,279 @@
     }
    }
   },
+  "wm4skull": {
+   "kind": "wm4skull",
+   "source": "wm4skull",
+   "views": {
+    "front": {
+     "anchor": "nose band centre",
+     "bands": {
+      "top": {
+       "sheet": [
+        -0.131,
+        0.128
+       ],
+       "model": [
+        -0.113,
+        0.058
+       ],
+       "diff_left": 0.018,
+       "diff_right": -0.07
+      },
+      "crown": {
+       "sheet": [
+        -0.184,
+        0.199
+       ],
+       "model": [
+        -0.164,
+        0.092
+       ],
+       "diff_left": 0.02,
+       "diff_right": -0.107
+      },
+      "brow": {
+       "sheet": [
+        -0.204,
+        0.223
+       ],
+       "model": [
+        -0.219,
+        0.215
+       ],
+       "diff_left": -0.015,
+       "diff_right": -0.008
+      },
+      "eye": {
+       "sheet": [
+        -0.224,
+        0.227
+       ],
+       "model": [
+        -0.269,
+        0.253
+       ],
+       "diff_left": -0.045,
+       "diff_right": 0.026
+      },
+      "nose": {
+       "sheet": [
+        -0.187,
+        0.187
+       ],
+       "model": [
+        -0.311,
+        0.303
+       ],
+       "diff_left": -0.124,
+       "diff_right": 0.116
+      },
+      "mouth": {
+       "sheet": [
+        -0.121,
+        0.121
+       ],
+       "model": [
+        -0.256,
+        0.281
+       ],
+       "diff_left": -0.135,
+       "diff_right": 0.16
+      },
+      "chin": {
+       "sheet": [
+        -0.152,
+        0.261
+       ],
+       "model": [
+        -0.266,
+        0.249
+       ],
+       "diff_left": -0.114,
+       "diff_right": -0.012
+      }
+     }
+    },
+    "side": {
+     "anchor": "nose band front",
+     "bands": {
+      "top": {
+       "sheet": [
+        0.032,
+        0.326
+       ],
+       "model": [
+        0.217,
+        0.33
+       ],
+       "diff_left": 0.185,
+       "diff_right": 0.004
+      },
+      "crown": {
+       "sheet": [
+        -0.014,
+        0.403
+       ],
+       "model": [
+        0.118,
+        0.402
+       ],
+       "diff_left": 0.132,
+       "diff_right": -0.001
+      },
+      "brow": {
+       "sheet": [
+        -0.065,
+        0.482
+       ],
+       "model": [
+        0.005,
+        0.529
+       ],
+       "diff_left": 0.07,
+       "diff_right": 0.047
+      },
+      "eye": {
+       "sheet": [
+        -0.045,
+        0.476
+       ],
+       "model": [
+        -0.018,
+        0.558
+       ],
+       "diff_left": 0.027,
+       "diff_right": 0.082
+      },
+      "nose": {
+       "sheet": [
+        -0.0,
+        0.424
+       ],
+       "model": [
+        -0.0,
+        0.562
+       ],
+       "diff_left": 0.0,
+       "diff_right": 0.138
+      },
+      "mouth": {
+       "sheet": [
+        0.028,
+        0.348
+       ],
+       "model": [
+        0.024,
+        0.573
+       ],
+       "diff_left": -0.004,
+       "diff_right": 0.225
+      },
+      "chin": {
+       "sheet": [
+        0.058,
+        0.392
+       ],
+       "model": [
+        0.125,
+        0.592
+       ],
+       "diff_left": 0.067,
+       "diff_right": 0.2
+      }
+     }
+    },
+    "back": {
+     "anchor": "nose band centre",
+     "bands": {
+      "top": {
+       "sheet": [
+        -0.154,
+        0.133
+       ],
+       "model": [
+        -0.057,
+        0.112
+       ],
+       "diff_left": 0.097,
+       "diff_right": -0.021
+      },
+      "crown": {
+       "sheet": [
+        -0.168,
+        0.19
+       ],
+       "model": [
+        -0.091,
+        0.164
+       ],
+       "diff_left": 0.077,
+       "diff_right": -0.026
+      },
+      "brow": {
+       "sheet": [
+        -0.216,
+        0.219
+       ],
+       "model": [
+        -0.214,
+        0.218
+       ],
+       "diff_left": 0.002,
+       "diff_right": -0.001
+      },
+      "eye": {
+       "sheet": [
+        -0.224,
+        0.238
+       ],
+       "model": [
+        -0.254,
+        0.269
+       ],
+       "diff_left": -0.03,
+       "diff_right": 0.031
+      },
+      "nose": {
+       "sheet": [
+        -0.185,
+        0.182
+       ],
+       "model": [
+        -0.303,
+        0.312
+       ],
+       "diff_left": -0.118,
+       "diff_right": 0.13
+      },
+      "mouth": {
+       "sheet": [
+        -0.118,
+        0.124
+       ],
+       "model": [
+        -0.28,
+        0.255
+       ],
+       "diff_left": -0.162,
+       "diff_right": 0.131
+      },
+      "chin": {
+       "sheet": [
+        -0.193,
+        0.24
+       ],
+       "model": [
+        -0.249,
+        0.268
+       ],
+       "diff_left": -0.056,
+       "diff_right": 0.028
+      }
+     }
+    }
+   }
+  },
   "wm5": {
    "kind": "wm5",
    "source": "wm5",
@@ -982,6 +1403,18 @@
     "front": {
      "anchor": "nose band centre",
      "bands": {
+      "top": {
+       "sheet": [
+        -0.131,
+        0.128
+       ],
+       "model": [
+        -0.218,
+        0.198
+       ],
+       "diff_left": -0.087,
+       "diff_right": 0.07
+      },
       "crown": {
        "sheet": [
         -0.184,
@@ -1059,6 +1492,18 @@
     "side": {
      "anchor": "nose band front",
      "bands": {
+      "top": {
+       "sheet": [
+        0.032,
+        0.326
+       ],
+       "model": [
+        -0.02,
+        0.396
+       ],
+       "diff_left": -0.052,
+       "diff_right": 0.07
+      },
       "crown": {
        "sheet": [
         -0.014,
@@ -1136,6 +1581,18 @@
     "back": {
      "anchor": "nose band centre",
      "bands": {
+      "top": {
+       "sheet": [
+        -0.154,
+        0.133
+       ],
+       "model": [
+        -0.197,
+        0.217
+       ],
+       "diff_left": -0.043,
+       "diff_right": 0.084
+      },
       "crown": {
        "sheet": [
         -0.168,

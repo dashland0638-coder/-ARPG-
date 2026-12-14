@@ -87,6 +87,131 @@ def build(spec, make, eye_img, col):
     return k, mats, WM.build_greatsword(col)
 
 
+# ---- neck: the sheet's dark inner stand collar and the hood rising behind the neck (CHARACTER-REBUILD-004-E2 / Stage 3)
+#
+# Sheet 3 (front / q30 / side / back, the neck crops): a charcoal stand collar wraps the neck from inside the coat's
+# opening up to just under the jaw, a little higher at the back, where it meets the nape hair; the brown hood lies
+# bunched around the shoulders and rises behind the neck to about mouth height, thick behind (side view: its back is
+# 0.14 m behind the boot shafts at the chin band). After the head was placed forward, wm4's hood rim lay at 2.19 behind
+# the neck and the skin of the neck showed between the hair and the hood (E2 report §5).
+COLLAR = {'bottom': 2.02, 'front_top': 2.185, 'back_top': 2.255, 'gap': 0.020, 'flare': 0.012, 'thick': 0.010,
+          'rows': 7, 'segs': 28}
+HOOD_LIFT = {'z': (1.92, 2.19), 'x': (0.10, 0.27), 'up': 0.050, 'back': -0.015}
+
+
+def _neck_section(neck, z, band=0.012):
+    """centre (x, y) and half widths of the neck at height z (world)"""
+    pts = [neck.matrix_world @ v.co for v in neck.data.vertices]
+    ring = [p for p in pts if abs(p.z - z) < band]
+    while len(ring) < 6:
+        band *= 1.6
+        ring = [p for p in pts if abs(p.z - z) < band]
+    x0, x1 = min(p.x for p in ring), max(p.x for p in ring)
+    y0, y1 = min(p.y for p in ring), max(p.y for p in ring)
+    return (x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2, (y1 - y0) / 2
+
+
+def build_inner_collar(kit, log):
+    import bmesh
+    import math
+    from sfchar import weights as W
+    neck = kit.parts['Neck']['obj']
+    c = COLLAR
+    bm = bmesh.new()
+    rows = []
+    for r in range(c['rows']):
+        t = r / (c['rows'] - 1)
+        row = []
+        for i in range(c['segs']):
+            a = 2 * math.pi * i / c['segs']                  # 0 = front (-y)
+            top = c['front_top'] + (c['back_top'] - c['front_top']) * (1 - math.cos(a)) / 2
+            z = c['bottom'] + (top - c['bottom']) * t
+            cx, cy, rx, ry = _neck_section(neck, min(z, 2.17))
+            g = c['gap'] + c['flare'] * t * t
+            row.append(bm.verts.new((cx + (rx + g) * math.sin(a), cy - (ry + g) * math.cos(a), z)))
+        rows.append(row)
+    for r in range(len(rows) - 1):
+        for i in range(c['segs']):
+            j = (i + 1) % c['segs']
+            bm.faces.new((rows[r][i], rows[r][j], rows[r + 1][j], rows[r + 1][i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new('InnerCollar')
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new('InnerCollar', me)
+    kit.col.objects.link(ob)
+    m = ob.modifiers.new('Solidify', 'SOLIDIFY')
+    m.thickness, m.offset, m.use_rim = c['thick'], 1.0, True
+    bpy.context.view_layer.objects.active = ob
+    bpy.ops.object.select_all(action='DESELECT')
+    ob.select_set(True)
+    bpy.ops.object.modifier_apply(modifier=m.name)
+    bpy.ops.object.shade_smooth()
+    kit.parts['InnerCollar'] = {'obj': ob, 'mat': 'charcoal', 'rule': W.neck(), 'boost': 1.0}
+    # the sheet's collar closes with a leather tab across the front and a small brass buckle on the wearer's left
+    tab = _collar_band(kit, neck, 'CollarTab', (-0.95, 0.95), (2.105, 2.135), c['gap'] + c['thick'] + 0.002, 0.005)
+    kit.parts['CollarTab'] = {'obj': tab, 'mat': 'brown', 'rule': W.neck(), 'boost': 1.0}
+    buckle = _collar_band(kit, neck, 'CollarBuckle', (0.42, 0.72), (2.099, 2.141), c['gap'] + c['thick'] + 0.007, 0.006)
+    kit.parts['CollarBuckle'] = {'obj': buckle, 'mat': 'brass', 'rule': W.neck(), 'boost': 1.0}
+    log(f'  inner collar: {len(me.polygons)} faces, top {c["front_top"]} (front) .. {c["back_top"]} (back), '
+        f'front tab + buckle')
+
+
+def _collar_band(kit, neck, name, arc, zr, off, thick, segs=10):
+    """a band lying on the collar: angles arc (radians, 0 = front), heights zr, off = distance out from the neck"""
+    import bmesh
+    import math
+    bm = bmesh.new()
+    rows = []
+    for z in zr:
+        cx, cy, rx, ry = _neck_section(neck, min(z, 2.17))
+        rows.append([bm.verts.new((cx + (rx + off) * math.sin(a), cy - (ry + off) * math.cos(a), z))
+                     for a in (arc[0] + (arc[1] - arc[0]) * i / segs for i in range(segs + 1))])
+    for i in range(segs):
+        bm.faces.new((rows[0][i], rows[0][i + 1], rows[1][i + 1], rows[1][i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new(name, me)
+    kit.col.objects.link(ob)
+    m = ob.modifiers.new('Solidify', 'SOLIDIFY')
+    m.thickness, m.offset, m.use_rim = thick, 1.0, True
+    bpy.context.view_layer.objects.active = ob
+    bpy.ops.object.select_all(action='DESELECT')
+    ob.select_set(True)
+    bpy.ops.object.modifier_apply(modifier=m.name)
+    return ob
+
+
+def lift_hood(kit, log):
+    """wm4's hood behind the neck raised to the sheet's height and thickness: behind the neck's centre, inside
+    HOOD_LIFT x, rising from z0 to the rim; the lift is largest at the rim and fades to the sides"""
+    m = kit.parts['WM4_Mantle']['obj']
+    neck = kit.parts['Neck']['obj']
+    _cx, cy, _rx, _ry = _neck_section(neck, 2.10)
+    h = HOOD_LIFT
+    (z0, z1), (x0, x1) = h['z'], h['x']
+    mw, inv = m.matrix_world, m.matrix_world.inverted()
+    n = 0
+    for v in m.data.vertices:
+        p = mw @ v.co
+        if p.y <= cy or p.z <= z0:
+            continue
+        fx = max(0.0, min(1.0, (x1 - abs(p.x)) / (x1 - x0)))
+        fz = max(0.0, min(1.0, (p.z - z0) / (z1 - z0)))
+        fb = max(0.0, min(1.0, (p.y - cy) / 0.06))
+        f = fx * fx * (3 - 2 * fx) * fz * fz * fb
+        if f <= 0:
+            continue
+        p.z += h['up'] * f
+        p.y += h['back'] * f
+        v.co = inv @ p
+        n += 1
+    m.data.update()
+    log(f'  hood: {n} vertices behind the neck raised (up to +{h["up"]} m, back +{h["back"]} m)')
+
+
 def post_remap(kit, spec, log):
     for o in _pending.pop('parts'):
         for c in list(o.users_collection):
@@ -95,6 +220,8 @@ def post_remap(kit, spec, log):
         kit.parts[o.name] = {'obj': o, 'mat': o['sf_mat'], 'rule': None, 'boost': 1.0}
     log('  wm4 costume regions (faces):', _pending.pop('counts'))
     place_head(kit, log)
+    lift_hood(kit, log)
+    build_inner_collar(kit, log)
     if HAIR == 'wm5':
         # trial: white_mesh_5's hair replaces the procedural locks (rebuild/wm5_hair.py)
         import wm5_hair
@@ -105,4 +232,6 @@ def post_remap(kit, spec, log):
         for c in list(hair.users_collection):
             c.objects.unlink(hair)
         kit.col.objects.link(hair)
-        kit.parts[hair.name] = {'obj': hair, 'mat': 'hair', 'rule': W.rigid('head'), 'boost': 1.0}
+        # the remeshed locks are a noisy surface: the default smart projection makes nearly every face its own UV
+        # island and the GLB splits their vertices (hair alone 530 KB; one angle-based unwrap 206 KB, same mesh)
+        kit.parts[hair.name] = {'obj': hair, 'mat': 'hair', 'rule': W.rigid('head'), 'boost': 1.0, 'uv_method': 'angle'}

@@ -14,12 +14,10 @@ the shaggy hair: the layered locks, the crown and the ahoge, which sheet 3 draws
                    the eyes, head-survey.json). The first prototype aligned the bangs on our forehead and then pressed
                    the back hair in (pull_back, x0.25 at the nape) because our head sat 0.10 m too far back; the head
                    is now placed from the sheet (warrior_wm4.place_head) and the back is no longer pressed.
-  4 budget         the open locks thickened (SHELL) and voxel-remeshed into closed lock volumes, light smoothing,
-                   decimated to HAIR_TRIS
-  5 back locks     behind the ears wm5's locks are many small shells sticking out, which the remesh turns into a
-                   scale pattern (the first prototype). There they are combed down: laid along the surface in layers
-                   that flow down with free tips (back_locks). The bangs, the sides in front of the ears and the
-                   crown keep wm5's own locks.
+  4 nape           only the nape locks, longer than the sheet's, are swung in towards the skull (nape())
+  5 budget         the open locks thickened (SHELL) and voxel-remeshed (VOXEL) into closed lock volumes, one light
+                   smoothing pass, decimated to HAIR_TRIS. The locks stay apart; the back is still many small locks
+                   (the sheet draws fewer, larger ones: Stage 4)
 """
 import math
 import os
@@ -27,7 +25,6 @@ import sys
 
 import bpy
 import bmesh  # noqa: E402
-from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..'))
@@ -38,13 +35,11 @@ SRC = os.path.join(G.ROOT, 'art', 'characters', 'warrior', 'external', 'original
 WM5 = {'chin': 0.30, 'nose': 0.79, 'bangs': 1.02, 'top': 2.22}
 SHEET = {'chin': 2.2124, 'top': 2.64}
 FACE_HALF_W = 0.42          # wm5 frame: the face is narrower than the hair (hair at the nose 0.52 of the head)
-HAIR_TRIS = int(os.environ.get('SF_WM5_HAIR_TRIS', '8500'))
-SHELL = float(os.environ.get('SF_WM5_SHELL', '0.016'))     # m, thickness given to the open locks
-VOXEL = float(os.environ.get('SF_WM5_VOXEL', '0.008'))
-# back locks (step 5), chosen from a sweep of 13 settings (report §11): smoothing alone leaves either the scales or a
-# smooth helmet; cut ridges read as a melon; combing the existing locks down keeps wm5's locks and lays them in layers
-COMB_BASE, COMB_OUT, COMB_DOWN = 30, 0.5, 1.3
-BACK_BLEND = (-0.04, 0.16)     # m behind the hair's centre: the back weight rises from 0 to 1 over this range
+# chosen from a sweep of 16 settings (E2 report §7): a finer voxel and almost no smoothing keep wm5's locks apart;
+# coarser voxels, smoothing or combing the back locks down (E2 Round 1) merge them into a smooth helmet
+HAIR_TRIS = int(os.environ.get('SF_WM5_HAIR_TRIS', '9500'))
+SHELL = float(os.environ.get('SF_WM5_SHELL', '0.012'))     # m, thickness given to the open locks
+VOXEL = float(os.environ.get('SF_WM5_VOXEL', '0.005'))
 
 
 def log(*a):
@@ -152,54 +147,21 @@ def budget(ob):
     _mod(ob, 'SOLIDIFY', thickness=SHELL, offset=0.0, use_rim=True)
     _mod(ob, 'REMESH', mode='VOXEL', voxel_size=VOXEL, adaptivity=0.0)
     n_vox = len(ob.data.polygons)
-    _mod(ob, 'SMOOTH', factor=0.5, iterations=8)
+    _mod(ob, 'SMOOTH', factor=0.3, iterations=1)          # takes the voxel stair-steps off, not the locks
     _mod(ob, 'DECIMATE', decimate_type='COLLAPSE', ratio=min(1.0, HAIR_TRIS / (2 * n_vox)))
+    # the collapse can leave a few edges shared by more than two faces (G4 non-manifold): they are removed
     bpy.ops.object.select_all(action='DESELECT')
     ob.select_set(True)
+    bpy.context.view_layer.objects.active = ob
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_mode(type='VERT')
+    bpy.ops.mesh.select_all(action='DESELECT')
+    bpy.ops.mesh.select_non_manifold(extend=False, use_wire=True, use_boundary=False, use_multi_face=True,
+                                     use_non_contiguous=True, use_verts=True)
+    bpy.ops.mesh.delete(type='VERT')
+    bpy.ops.object.mode_set(mode='OBJECT')
     bpy.ops.object.shade_smooth()
     log(f'budget: {n} source faces -> voxel {n_vox} quads -> {len(ob.data.polygons)} tris')
-
-
-def back_locks(ob):
-    """step 5, combing: behind the ears wm5's small locks stick straight out of the mass (after the remesh: a scale
-    pattern). Each vertex is split into the smooth mass under it (a heavily smoothed copy, COMB_BASE iterations) and
-    its lock relief; the relief that points out is laid down along the surface, downward (COMB_DOWN of its length)
-    and kept partly standing (COMB_OUT), so the locks lie in layers that flow down with their tips free, as the sheet's
-    back. Blended in behind the ears (BACK_BLEND); the bangs, the sides and the crown keep wm5's locks as they are."""
-    me = ob.data
-    dup = ob.copy()
-    dup.data = me.copy()
-    bpy.context.scene.collection.objects.link(dup)
-    _mod(dup, 'SMOOTH', factor=1.0, iterations=COMB_BASE)
-    dup.data.update()
-    base = [v.co.copy() for v in dup.data.vertices]
-    nrm = [v.normal.copy() for v in dup.data.vertices]
-    mesh = dup.data
-    bpy.data.objects.remove(dup, do_unlink=True)
-    bpy.data.meshes.remove(mesh)
-    ys = [v.co.y for v in me.vertices]
-    yc = (min(ys) + max(ys)) / 2
-    down = Vector((0.0, 0.0, -1.0))
-    n_moved = 0
-    for v in me.vertices:
-        t = max(0.0, min(1.0, (v.co.y - yc - BACK_BLEND[0]) / (BACK_BLEND[1] - BACK_BLEND[0])))
-        w = t * t * (3 - 2 * t)
-        if w <= 0:
-            continue
-        b, n = base[v.index], nrm[v.index]
-        d = v.co - b
-        dn = d.dot(n)
-        td = down - n * down.dot(n)
-        if td.length < 1e-6:
-            continue
-        td.normalize()
-        out = max(0.0, dn)
-        new = b + n * (min(dn, 0.0) + out * COMB_OUT) + td * (out * COMB_DOWN) + (d - n * dn) * 0.5
-        v.co = v.co.lerp(new, w)
-        n_moved += 1
-    me.update()
-    _mod(ob, 'CORRECTIVE_SMOOTH', factor=0.5, iterations=2, smooth_type='SIMPLE', use_only_smooth=True)
-    log(f'back locks: {n_moved} vertices combed down behind the ears')
 
 
 AHOGE_TOP = 2.693      # sheet-body.json: the ahoge's top (the hair mass top is 2.64)
@@ -239,6 +201,5 @@ def prepare(head):
     fit_to_head(ob, head)
     nape(ob, head)
     budget(ob)
-    back_locks(ob)
     settle(ob)
     return ob

@@ -139,7 +139,9 @@ def main():
         ob.data.materials.append(mats[d['mat']])
         if d['rule'] is not None:           # None: the part brings its own weights (vertex groups named as bones)
             W.assign(ob, d['rule'], P)
-        BK.unwrap_part(ob, d['boost'])
+        # uv_method 'angle': one angle-based unwrap without smart-projection islands (noisy remeshed surfaces, whose
+        # islands would split nearly every vertex in the GLB)
+        BK.unwrap_part(ob, d['boost'], method=d.get('uv_method', 'smart'))
         part_tris[name] = M.triangles(ob)
     for ob, mk in weapon_parts:
         ob.data.materials.clear()

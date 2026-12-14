@@ -2,24 +2,24 @@
  "label": "head",
  "body": "sheet",
  "glb": "art/characters/warrior/rebuild/warrior_wm4_sheet.glb",
- "time": "2026-12-14T09:35:22.246Z",
+ "time": "2026-12-14T10:04:08.419Z",
  "gates": {
   "G7": [
    {
     "name": "LOD0 tris (body + weapon)",
-    "value": 27319,
+    "value": 29251,
     "limit": 30000,
     "pass": true
    },
    {
     "name": "LOD1 tris",
-    "value": 11704,
+    "value": 12561,
     "limit": 16000,
     "pass": true
    },
    {
     "name": "LOD2 tris",
-    "value": 3115,
+    "value": 3327,
     "limit": 4500,
     "pass": true
    },
@@ -43,13 +43,13 @@
    },
    {
     "name": "GLB bytes",
-    "value": 2977896,
+    "value": 2750552,
     "limit": 2800000,
-    "pass": false
+    "pass": true
    },
    {
     "name": "in-game tris of one character (LOD1 + 2 x LOD2 + 3 x weapon)",
-    "value": 21852,
+    "value": 23133,
     "limit": 35000,
     "pass": true
    }
@@ -57,7 +57,7 @@
   "G2": [
    {
     "name": "hair-mass top (m)",
-    "value": 2.645,
+    "value": 2.64,
     "limit": "2.64 +-0.02",
     "pass": true
    },
@@ -71,21 +71,21 @@
   "G4": [
    {
     "name": "LOD1 dihedral median (deg)",
-    "value": 15.1,
+    "value": 25.9,
     "limit": 10,
     "pass": false
    },
    {
     "name": "LOD1 folds > 60 deg per m2",
-    "value": 25.2,
+    "value": 222.3,
     "limit": 30,
-    "pass": true
+    "pass": false
    },
    {
     "name": "LOD0 non-manifold edges",
-    "value": 0,
+    "value": 3,
     "limit": 0,
-    "pass": true
+    "pass": false
    },
    {
     "name": "LOD1 non-manifold edges",
@@ -95,13 +95,13 @@
    },
    {
     "name": "LOD0 loop normals against the face",
-    "value": 637,
+    "value": 1492,
     "limit": "baseline (recorded)",
     "pass": true
    },
    {
     "name": "LOD1 loop normals against the face",
-    "value": 667,
+    "value": 1593,
     "limit": "baseline (recorded)",
     "pass": true
    }
@@ -109,7 +109,7 @@
   "G5": [
    {
     "name": "LOD1 / LOD0 surface area, band 0.0 m",
-    "value": 1,
+    "value": 0.99,
     "limit": "0.8 (bands < 0.05 m2 skipped)",
     "pass": true
    },
@@ -121,7 +121,7 @@
    },
    {
     "name": "LOD1 / LOD0 surface area, band 1.0 m",
-    "value": 1.01,
+    "value": 1,
     "limit": "0.8 (bands < 0.05 m2 skipped)",
     "pass": true
    },
@@ -139,22 +139,23 @@
    },
    {
     "name": "LOD1 / LOD0 surface area, band 2.5 m",
-    "value": 1,
+    "value": 0.97,
     "limit": "0.8 (bands < 0.05 m2 skipped)",
     "pass": true
    }
   ]
  },
  "failures": [
-  "G7 GLB bytes: 2977896 (limit 2800000)",
-  "G4 LOD1 dihedral median (deg): 15.1 (limit 10)"
+  "G4 LOD1 dihedral median (deg): 25.9 (limit 10)",
+  "G4 LOD1 folds > 60 deg per m2: 222.3 (limit 30)",
+  "G4 LOD0 non-manifold edges: 3 (limit 0)"
  ],
  "glb_stats": {
-  "bytes": 2977896,
+  "bytes": 2750552,
   "tris": {
-   "warrior_wm4_sheet_body": 26013,
-   "warrior_wm4_sheet_body_LOD1": 11704,
-   "warrior_wm4_sheet_body_LOD2": 3115,
+   "warrior_wm4_sheet_body": 27945,
+   "warrior_wm4_sheet_body_LOD1": 12561,
+   "warrior_wm4_sheet_body_LOD2": 3327,
    "weapon_greatsword": 1306
   },
   "materials": 1,
@@ -180,10 +181,10 @@
  },
  "proportions": {
   "height": 2.693,
-  "hair_mass_top": 2.645,
+  "hair_mass_top": 2.64,
   "ahoge_top": 2.693,
-  "neck_z": 2.2,
-  "head_ratio_neck": 5.46,
+  "neck_z": 2.24,
+  "head_ratio_neck": 5.94,
   "shoulder(1.85-1.95)": {
    "w": 0.684,
    "d": 0.416
@@ -209,34 +210,34 @@
    "d": 0.412
   },
   "head(2.3-2.4)": {
-   "w": 0.543,
-   "d": 0.535
+   "w": 0.557,
+   "d": 0.537
   }
  },
  "audit": {
   "lod0": {
-   "tris": 26013,
-   "verts": 23973,
-   "area_m2": 12.474,
-   "non_manifold_edges": 0,
-   "boundary_edges": 18313,
+   "tris": 27945,
+   "verts": 22014,
+   "area_m2": 13.577,
+   "non_manifold_edges": 3,
+   "boundary_edges": 13491,
    "duplicate_faces": 0,
-   "coincident_verts": 11047,
-   "self_intersect_pairs": 8028,
-   "slivers": 842,
-   "sliver_pct": 3.24,
-   "dihedral_median_deg": 8.9,
-   "dihedral_p90_deg": 29.3,
-   "folds_gt60": 290,
-   "folds_per_m2": 23.2,
-   "inward_pct": 10.93,
-   "flat_shaded_polys": 1,
-   "loop_normals_against_face": 637,
+   "coincident_verts": 8208,
+   "self_intersect_pairs": 8648,
+   "slivers": 933,
+   "sliver_pct": 3.34,
+   "dihedral_median_deg": 14.5,
+   "dihedral_p90_deg": 65.1,
+   "folds_gt60": 4114,
+   "folds_per_m2": 303,
+   "inward_pct": 11.46,
+   "flat_shaded_polys": 182,
+   "loop_normals_against_face": 1492,
    "hard_edge_verts": 0,
    "uv_layers": [
     "UVMap"
    ],
-   "uv_zero_area_faces": 38,
+   "uv_zero_area_faces": 5258,
    "uv_spread": [
     0.005,
     0.995,
@@ -252,8 +253,8 @@
     "0.5": 0.834,
     "1.0": 4.345,
     "1.5": 3.236,
-    "2.0": 1.841,
-    "2.5": 1.668
+    "2.0": 2.172,
+    "2.5": 2.44
    },
    "scale": [
     1,
@@ -263,28 +264,28 @@
    "det": 1
   },
   "lod1": {
-   "tris": 11704,
-   "verts": 13263,
-   "area_m2": 12.453,
+   "tris": 12561,
+   "verts": 11246,
+   "area_m2": 13.46,
    "non_manifold_edges": 0,
-   "boundary_edges": 12106,
+   "boundary_edges": 8225,
    "duplicate_faces": 0,
-   "coincident_verts": 7478,
-   "self_intersect_pairs": 5166,
-   "slivers": 583,
-   "sliver_pct": 4.98,
-   "dihedral_median_deg": 15.1,
-   "dihedral_p90_deg": 39.9,
-   "folds_gt60": 314,
-   "folds_per_m2": 25.2,
-   "inward_pct": 9.74,
-   "flat_shaded_polys": 1,
-   "loop_normals_against_face": 667,
+   "coincident_verts": 5088,
+   "self_intersect_pairs": 5228,
+   "slivers": 542,
+   "sliver_pct": 4.31,
+   "dihedral_median_deg": 25.9,
+   "dihedral_p90_deg": 85.2,
+   "folds_gt60": 2992,
+   "folds_per_m2": 222.3,
+   "inward_pct": 9.31,
+   "flat_shaded_polys": 38,
+   "loop_normals_against_face": 1593,
    "hard_edge_verts": 0,
    "uv_layers": [
     "UVMap"
    ],
-   "uv_zero_area_faces": 38,
+   "uv_zero_area_faces": 2752,
    "uv_spread": [
     0.005,
     0.995,
@@ -296,12 +297,12 @@
     "SF_Atlas_warrior_wm4_sheet"
    ],
    "area_by_z_m2": {
-    "0.0": 0.549,
-    "0.5": 0.823,
-    "1.0": 4.376,
-    "1.5": 3.226,
-    "2.0": 1.811,
-    "2.5": 1.668
+    "0.0": 0.547,
+    "0.5": 0.825,
+    "1.0": 4.347,
+    "1.5": 3.25,
+    "2.0": 2.127,
+    "2.5": 2.364
    },
    "scale": [
     1,
@@ -312,10 +313,10 @@
   }
  },
  "pose_images": [
-  "../../../tmp/claude-0/s/346954730857/scratchpad/gate_head/head/pose/_pose-warrior_wm4_sheet-front.png",
-  "../../../tmp/claude-0/s/346954730857/scratchpad/gate_head/head/pose/_pose-warrior_wm4_sheet-side.png",
-  "../../../tmp/claude-0/s/346954730857/scratchpad/gate_head/head/pose/pose-front.png",
-  "../../../tmp/claude-0/s/346954730857/scratchpad/gate_head/head/pose/pose-side.png"
+  "../../../tmp/claude-0/s/346954730857/scratchpad/gate_e2r1/head/pose/_pose-warrior_wm4_sheet-front.png",
+  "../../../tmp/claude-0/s/346954730857/scratchpad/gate_e2r1/head/pose/_pose-warrior_wm4_sheet-side.png",
+  "../../../tmp/claude-0/s/346954730857/scratchpad/gate_e2r1/head/pose/pose-front.png",
+  "../../../tmp/claude-0/s/346954730857/scratchpad/gate_e2r1/head/pose/pose-side.png"
  ],
  "pass": false
 }

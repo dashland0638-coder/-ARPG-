@@ -15,8 +15,15 @@ Subjects (each --subject KIND:ARG:TAG, several allowed):
   wm4::TAG         white_mesh_4 as delivered (fitted: sole 0, top 2.64), boots anchor. Its head is wm4's own.
   wm4head::TAG     white_mesh_4's head region (above its collar 2.24) scaled about its chin so chin -> top spans the
                    sheet head (2.212 -> 2.64), the body as delivered: the skull shape at the sheet's head size
+  wm4skull::TAG    the same scaled wm4 head on its own (the body and wm4's hood below its chin removed), anchored on
+                   the sheet by the nose band like wm5: the head's shape, independent of where wm4 puts it
   wm5::TAG         white_mesh_5 (bust) scaled chin -> hair-mass top onto 2.212 -> 2.64; a bust has no boots, so it is
-                   anchored on the sheet by the nose band (side: the face front; front / back: the brow centre)
+                   anchored on the sheet by the nose band (side: the face front; front / back: the nose band centre)
+
+The bands compare silhouette extents only: lock relief inside the outline (e.g. locks merged into a smooth helmet)
+does not show in the numbers, so every view is also judged by eye on the images (E2 Round 1). The side nose band is
+also the target the build places the head by (warrior_wm4.SHEET_NOSE_FRONT), so there it checks the placement, not
+an independent quantity.
 
 Writes <img>/head-<tag>-<view>.jpg (sheet head | model head | outline over the sheet, 4x) and <img>/head-survey.json.
 With --turn NAME.jpg [--full]: a grid of head close-ups (or full figures) at 0/45/90/135/180/270 deg, a row per subject.
@@ -38,7 +45,7 @@ import glb_import_test as G     # noqa: E402
 import reference_scene as RS    # noqa: E402
 
 SHEET_CHIN, SHEET_TOP = 2.2124, 2.64
-HEAD_BANDS = {'crown': (2.55, 2.60), 'brow': (2.45, 2.49), 'eye': (2.38, 2.42), 'nose': (2.31, 2.34),
+HEAD_BANDS = {'top': (2.60, 2.635), 'crown': (2.55, 2.60), 'brow': (2.45, 2.49), 'eye': (2.38, 2.42), 'nose': (2.31, 2.34),
               'mouth': (2.25, 2.28), 'chin': (2.20, 2.225)}
 VIEWS = ('front', 'side', 'back')
 WM4_COLLAR = 2.24
@@ -89,7 +96,7 @@ def load_subject(kind, arg):
     ob.data.materials.clear()
     ob.data.materials.append(clay)
     me = ob.data
-    if kind == 'wm4head':
+    if kind in ('wm4head', 'wm4skull'):
         hv = [v for v in me.vertices if v.co.z > WM4_COLLAR]
         top = max(v.co.z for v in hv)
         chin = _chin_z(ob)
@@ -109,6 +116,14 @@ def load_subject(kind, arg):
         bm.to_mesh(me)
         bm.free()
         log(f'wm4head: chin {chin:.3f} top {top:.3f} -> x{k:.3f} about the collar centre')
+        if kind == 'wm4skull':
+            bm = bmesh.new()
+            bm.from_mesh(me)
+            bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < SHEET_CHIN - 0.005], context='VERTS')
+            bm.to_mesh(me)
+            bm.free()
+            me.update()
+            return ('band', 'nose')
     if kind == 'wm5':
         k = (SHEET_TOP - SHEET_CHIN) / (WM5_TOP - WM5_CHIN)
         for v in me.vertices:
@@ -241,8 +256,29 @@ def head_overlay(sname, im, cfg, m, view, render_png, anchor, out_jpg, label):
 TURN_YAWS = (0, 45, 90, 135, 180, 270)
 
 
-def turnaround(subs, img, name, centre=2.42, size=0.78, full=False):
-    """head close-ups (or the full figure) of each built subject at TURN_YAWS, one row per subject"""
+def pose_head(yaw, pitch):
+    """turn the head bone of the loaded GLB by yaw (about the vertical) and pitch (nod, + = down) in degrees,
+    about the bone's own head (the pivot the game turns it about)"""
+    import math
+    from mathutils import Matrix
+    arm = next((o for o in bpy.data.objects if o.type == 'ARMATURE'), None)
+    if arm is None:
+        return
+    pb = arm.pose.bones.get('head')
+    if pb is None:
+        return
+    pb.matrix_basis = Matrix.Identity(4)
+    bpy.context.view_layer.update()
+    hw = arm.matrix_world @ pb.head
+    R = Matrix.Rotation(math.radians(yaw), 4, 'Z') @ Matrix.Rotation(math.radians(pitch), 4, 'X')
+    Mw = Matrix.Translation(hw) @ R @ Matrix.Translation(-hw)
+    pb.matrix = arm.matrix_world.inverted() @ Mw @ arm.matrix_world @ pb.matrix
+    bpy.context.view_layer.update()
+
+
+def turnaround(subs, img, name, centre=2.42, size=0.78, full=False, poses=None):
+    """head close-ups (or the full figure) of each built subject at TURN_YAWS, one row per subject; with poses
+    ([(tag, yaw, pitch)]) one row per head pose of the first subject instead"""
     from PIL import Image, ImageDraw
     sc, cam = RS.setup_render((420, 420))
     sc.render.resolution_x = sc.render.resolution_y = 420
@@ -250,8 +286,12 @@ def turnaround(subs, img, name, centre=2.42, size=0.78, full=False):
         sc.render.resolution_x, sc.render.resolution_y = 300, 720
     tmp = os.path.join(RS.WORK, 'tmp_head_turn.png')
     rows = []
-    for kind, arg, tag in subs:
+    jobs = [(k, a, t, None) for k, a, t in subs] if not poses else \
+        [(subs[0][0], subs[0][1], f'{t} ({y:+g}, {p:+g})', (y, p)) for t, y, p in poses]
+    for kind, arg, tag, pose in jobs:
         load_subject(kind, arg)
+        if pose:
+            pose_head(*pose)
         tiles = []
         for yaw in TURN_YAWS:
             if full:
@@ -282,7 +322,11 @@ def main(argv):
     subs = [argv[i + 1].split(':', 2) for i, a in enumerate(argv) if a == '--subject']
     G.reset()
     if '--turn' in argv:          # --turn NAME.jpg [--full]: the turnaround grid instead of the sheet overlays
-        return turnaround(subs, img, argv[argv.index('--turn') + 1], full='--full' in argv)
+        poses = None
+        if '--poses' in argv:     # --poses "look-left:40:0;nod:0:25": rows of head-bone poses of the first subject
+            poses = [(a, float(b), float(c)) for a, b, c in
+                     (x.split(':') for x in argv[argv.index('--poses') + 1].split(';'))]
+        return turnaround(subs, img, argv[argv.index('--turn') + 1], full='--full' in argv, poses=poses)
     RS.use_sheet_frame()
     cfg = RS.SHEETS['sheet3']
     RS.SHEETS = {'sheet3': cfg}
