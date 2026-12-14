@@ -122,6 +122,10 @@ def main():
         kit, mats, weapon_parts = char.build(src, MT.make, eye, col)
         remap = BR.BodyRemap(src, spec)
         remap.apply(kit, log=log)
+        if hasattr(char, 'post_remap'):     # parts made directly on the sheet body (warrior_wm4.py: mesh reuse)
+            char.post_remap(kit, spec, log)
+    elif getattr(char, 'SHEET_BODY_ONLY', False):
+        raise SystemExit(f"{o['id']}: build with --body sheet")
     else:
         kit, mats, weapon_parts = char.build(spec, MT.make, eye, col)
     log(f'  {len(kit.parts)} body parts, {len(weapon_parts)} weapon parts ({time.time() - t0:.1f}s)')
@@ -133,7 +137,8 @@ def main():
         ob = d['obj']
         ob.data.materials.clear()
         ob.data.materials.append(mats[d['mat']])
-        W.assign(ob, d['rule'], P)
+        if d['rule'] is not None:           # None: the part brings its own weights (vertex groups named as bones)
+            W.assign(ob, d['rule'], P)
         BK.unwrap_part(ob, d['boost'])
         part_tris[name] = M.triangles(ob)
     for ob, mk in weapon_parts:

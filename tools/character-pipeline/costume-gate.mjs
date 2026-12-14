@@ -17,6 +17,7 @@
    使い方:
      node tools/character-pipeline/costume-gate.mjs --glb art/characters/warrior/rebuild/warrior_main.glb \
           --label rebuild --out DIR [--baseline DIR/baseline.json] [--no-game] [--unit]
+     --id ID: ビルドの id(既定 warrior_main。warrior_wm4 = white_mesh_4 の再利用の試作)。
      --body sheet: 設定画の体の候補(build_character.py --body sheet の出力。部品名 warrior_main_sheet_*)。
      G2 の頭身は首から上の測り方を使わず(設定画ではフードの襟が首を隠し、最も細い所が顎になる)、頭頂 2.64 m を見る。
      頭の大きさは G1 の重ね合わせ(髪の頂・顎)で見る。ゲーム内(G5 の輪郭・G6/G7 の撮影)は --no-game と合わせる
@@ -37,8 +38,10 @@ const SHIP = 'public/models/characters/warrior/warrior_main.glb';
 const BODY = arg('--body', null);
 if (BODY && BODY !== 'sheet') { console.error('--body: only "sheet"'); process.exit(2); }
 if (BODY && !has('--no-game')) { console.error('--body sheet needs --no-game (the sheet body wears no costume in the game before K8)'); process.exit(2); }
-const MESH = BODY ? `warrior_main_${BODY}_body` : 'warrior_main_body';
+const ID = arg('--id', 'warrior_main');   // the build id (warrior_wm4: the white_mesh_4 reuse prototype)
+const MESH = BODY ? `${ID}_${BODY}_body` : `${ID}_body`;
 const SHEET_HAIR_TOP = 2.64;     // sheet-body.json frame B: the hair-mass top
+const SHEET_AHOGE_TOP = 2.693;   // sheet-body.json: the ahoge's top
 const GLB = arg('--glb', null);
 const LABEL = arg('--label', GLB ? 'candidate' : 'v4');
 const OUT = path.resolve(arg('--out', path.join(ROOT, '.ai/reports/img/CHARACTER-REBUILD-003/gate')));
@@ -129,7 +132,11 @@ try {
   const prop = lastJson(blend('measure_proportions.py', [glbPath]));
   const p = Object.values(prop)[0];
   results.proportions = p;
-  if (BODY) check('G2', 'hair-mass top (m)', p.height, Math.abs(p.height - SHEET_HAIR_TOP) <= 0.02, `${SHEET_HAIR_TOP} +-0.02`);
+  // the model's top is the hair-mass top (2.64) when the hair has no ahoge, the ahoge's top (2.693) when it has one
+  // (the white_mesh_5 hair, CHARACTER-REBUILD-004-E); both from sheet-body.json
+  if (BODY) check('G2', 'top of the model (m): hair-mass top or ahoge top', p.height,
+    Math.abs(p.height - SHEET_HAIR_TOP) <= 0.02 || Math.abs(p.height - SHEET_AHOGE_TOP) <= 0.02,
+    `${SHEET_HAIR_TOP} or ${SHEET_AHOGE_TOP} +-0.02`);
   else check('G2', 'head ratio (neck-up measure)', p.head_ratio_neck, p.head_ratio_neck >= T.headRatio[0] && p.head_ratio_neck <= T.headRatio[1], `${T.headRatio[0].toFixed(2)}..${T.headRatio[1].toFixed(2)}`);
 } catch (e) { results.failures.push(`G2 measure_proportions: ${e.message}`); }
 

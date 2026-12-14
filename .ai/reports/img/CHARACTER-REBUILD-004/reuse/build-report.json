@@ -1,0 +1,261 @@
+{
+  "file": "art/characters/warrior/rebuild/warrior_wm4_sheet.glb",
+  "bytes": 2961192,
+  "meshes": [
+    {
+      "name": "warrior_wm4_sheet_body",
+      "tris": 21481,
+      "primitives": [
+        {
+          "material": 0,
+          "tris": 21481,
+          "verts": 22978,
+          "attributes": [
+            "JOINTS_0",
+            "NORMAL",
+            "POSITION",
+            "TEXCOORD_0",
+            "WEIGHTS_0"
+          ],
+          "min": [
+            -0.5232252478599548,
+            0.0007779451552778482,
+            -0.4295731782913208
+          ],
+          "max": [
+            0.5495763421058655,
+            2.693000078201294,
+            0.3361136019229889
+          ],
+          "targets": 0
+        }
+      ],
+      "targetNames": []
+    },
+    {
+      "name": "warrior_wm4_sheet_body_LOD1",
+      "tris": 9645,
+      "primitives": [
+        {
+          "material": 0,
+          "tris": 9645,
+          "verts": 13382,
+          "attributes": [
+            "JOINTS_0",
+            "NORMAL",
+            "POSITION",
+            "TEXCOORD_0",
+            "WEIGHTS_0"
+          ],
+          "min": [
+            -0.5218520164489746,
+            0.0025403553154319525,
+            -0.4240678548812866
+          ],
+          "max": [
+            0.5499249696731567,
+            2.693000078201294,
+            0.3348045349121094
+          ],
+          "targets": 0
+        }
+      ],
+      "targetNames": []
+    },
+    {
+      "name": "warrior_wm4_sheet_body_LOD2",
+      "tris": 2540,
+      "primitives": [
+        {
+          "material": 0,
+          "tris": 2540,
+          "verts": 4606,
+          "attributes": [
+            "JOINTS_0",
+            "NORMAL",
+            "POSITION",
+            "TEXCOORD_0",
+            "WEIGHTS_0"
+          ],
+          "min": [
+            -0.5293495655059814,
+            0.0033807912841439247,
+            -0.4199364483356476
+          ],
+          "max": [
+            0.5583733320236206,
+            2.691230297088623,
+            0.3413694500923157
+          ],
+          "targets": 0
+        }
+      ],
+      "targetNames": []
+    },
+    {
+      "name": "weapon_greatsword",
+      "tris": 1306,
+      "primitives": [
+        {
+          "material": 0,
+          "tris": 1306,
+          "verts": 1488,
+          "attributes": [
+            "NORMAL",
+            "POSITION",
+            "TEXCOORD_0"
+          ],
+          "min": [
+            -0.2741421163082123,
+            -0.2980000078678131,
+            -0.05000000074505806
+          ],
+          "max": [
+            0.2741421163082123,
+            1.5777990818023682,
+            0.05000000074505806
+          ],
+          "targets": 0
+        }
+      ],
+      "targetNames": []
+    }
+  ],
+  "materials": [
+    "SF_Atlas_warrior_wm4_sheet"
+  ],
+  "textures": [
+    {
+      "name": "emit",
+      "mime": "image/jpeg",
+      "format": "jpeg",
+      "w": 1024,
+      "h": 1024,
+      "bytes": 19600
+    },
+    {
+      "name": "normal",
+      "mime": "image/jpeg",
+      "format": "jpeg",
+      "w": 1024,
+      "h": 1024,
+      "bytes": 150034
+    },
+    {
+      "name": "base",
+      "mime": "image/jpeg",
+      "format": "jpeg",
+      "w": 1024,
+      "h": 1024,
+      "bytes": 163836
+    },
+    {
+      "name": "orm",
+      "mime": "image/jpeg",
+      "format": "jpeg",
+      "w": 1024,
+      "h": 1024,
+      "bytes": 230763
+    }
+  ],
+  "skins": [
+    {
+      "name": "SF_Humanoid_L1",
+      "joints": [
+        "root",
+        "hipL",
+        "kneeL",
+        "ankleL",
+        "hipR",
+        "kneeR",
+        "ankleR",
+        "waist",
+        "head",
+        "eyes",
+        "shoulderL",
+        "elbowL",
+        "handL",
+        "shoulderR",
+        "elbowR",
+        "handR"
+      ]
+    }
+  ],
+  "nodes": [
+    "ankleL",
+    "kneeL",
+    "hipL",
+    "ankleR",
+    "kneeR",
+    "hipR",
+    "eyes",
+    "head",
+    "handL",
+    "elbowL",
+    "shoulderL",
+    "handR",
+    "elbowR",
+    "shoulderR",
+    "waist",
+    "root",
+    "warrior_wm4_sheet_body",
+    "warrior_wm4_sheet_body_LOD1",
+    "warrior_wm4_sheet_body_LOD2",
+    "SF_Humanoid_L1",
+    "weapon_greatsword"
+  ],
+  "tris": 34972,
+  "meshNodes": [
+    {
+      "name": "warrior_wm4_sheet_body",
+      "mesh": "warrior_wm4_sheet_body",
+      "skinned": true
+    },
+    {
+      "name": "warrior_wm4_sheet_body_LOD1",
+      "mesh": "warrior_wm4_sheet_body_LOD1",
+      "skinned": true
+    },
+    {
+      "name": "warrior_wm4_sheet_body_LOD2",
+      "mesh": "warrior_wm4_sheet_body_LOD2",
+      "skinned": true
+    },
+    {
+      "name": "weapon_greatsword",
+      "mesh": "weapon_greatsword",
+      "skinned": false
+    }
+  ],
+  "parts": {
+    "Head": 3072,
+    "EyeL": 360,
+    "BrowL": 96,
+    "EarL": 176,
+    "EyeR": 360,
+    "BrowR": 96,
+    "EarR": 176,
+    "Mouth": 84,
+    "Neck": 96,
+    "WM4_Glove": 352,
+    "WM4_Boot": 838,
+    "WM4_Pants": 905,
+    "WM4_Mantle": 10905,
+    "WM5_Hair": 4000,
+    "SwordBlade": 306,
+    "SwordGuard": 368,
+    "SwordGemF": 16,
+    "SwordGemB": 16,
+    "SwordCollar": 88,
+    "SwordGrip": 320,
+    "SwordPommel": 192
+  },
+  "uvUsage": 0.13461381864597666,
+  "buildSeconds": 97.9,
+  "blender": "5.3.1",
+  "sha256": "31867f5c01ee0197d779079be4a062e6a19e0ed3e31a64d831aa568220ca67b7",
+  "problems": [
+    "file 2961192 B > budget 2800000 B"
+  ],
+  "headSource": "procedural:F"
+}

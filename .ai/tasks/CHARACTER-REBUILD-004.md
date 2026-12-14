@@ -1,6 +1,6 @@
 # CHARACTER-REBUILD-004 / DESIGN-FAITHFUL-3D-001
 
-Status: IN_PROGRESS (K0-K7 done; costume stage 2 on the sheet body done, in review: `.ai/reports/CHARACTER-REBUILD-004-D-stage2.md`). E-10 answered by DEC-059 (A: the head and body as drawn, height 2.64). E-1 / E-2 / E-3 answered by DEC-058 (the sheet
+Status: IN_PROGRESS (K0-K7 done; costume stage 2 on the sheet body done: `.ai/reports/CHARACTER-REBUILD-004-D-stage2.md`, its review was stopped when DEC-060 changed the method; 004-E mesh reuse survey + prototype done, in review: `.ai/reports/CHARACTER-REBUILD-004-E-mesh-reuse.md`). E-10 answered by DEC-059 (A: the head and body as drawn, height 2.64). E-1 / E-2 / E-3 answered by DEC-058 (the sheet
 is the only source; head and legs as drawn, skeleton may change; face stays on hold). Steps 1-3, 004-A, 004-B done;
 004-C (body re-measure, skeleton / motion plan) done: `.ai/reports/CHARACTER-REBUILD-004-C-body-skeleton-plan.md`.
 Independent Reviewer: 004-C Round 1 FAIL (1 blocker, 7 should-fix), Round 2 PASS (0ead541); nits fixed in 9a74283.
@@ -69,6 +69,22 @@ after every gate G1-G8 passes.
 - Stage 2: the current-body build of the costume is no longer kept fitting (the pants are sized to the sheet's leg
   centres); only `--body sheet` is a target.
 
+- 004-E (DEC-060): white_mesh_4's surface is the costume (voxel remesh 7 mm, smoothed, head cut at 2.245, 13,000 tris),
+  carried onto the sheet skeleton by an armature at wm4's estimated joints (`WM4_JOINTS`, bone heat) posed onto the
+  sheet bones; the same heat weights skin it in game (bone names match). Rule weights are not used for it: on one
+  connected surface they break at the region borders.
+- 004-E: the back half of wm4's coat is drawn 0.70x towards the axis from the hem to the chest (side overlay +0.07-0.11
+  m back), the torso above the belt is shortened so wm4's collar top 2.24 lands on the sheet's 2.19, and the hand bones
+  deform only during the retarget (hand length kept), their weight folded into the forearm after.
+- 004-E: no body surface is made under wm4's coat (hollow, closed at the front); the wm4 hip sword (sheet's one-handed
+  sword) is cut in stage 3 to keep DEC-057 (greatsword only). G3 (layer pairs) does not apply to one surface; stage 3
+  rebuilds its pairs when the inner layers come back.
+- 004-E: white_mesh_5's hair (face, neck, base cut) is thickened 8 mm, voxel-remeshed 6 mm into closed lock volumes and
+  decimated to ~4,000 tris (shards at 31,000 faces without it); its mass top is put on 2.64 and the ahoge on the sheet's
+  2.693. `costume-gate.mjs` G2 accepts the model top at the hair-mass top or the ahoge top (both from sheet-body.json).
+- 004-E: LOD1 of warrior_wm4 is 0.45 (the folds facet at 0.32); G4 LOD1 still fails (17.6 deg) and the GLB is 5.8 %
+  over: proposed fixes are stage 5 / 6 items (report §8), not loosened gates.
+
 ## Escalation
 E-1 / E-2 / E-3 (head ratio, leg ratio, face start): answered by DEC-058 (`.ai/decisions/DEC-058-sheet-is-body-source.md`),
 replacing the earlier "E-1: A, E-2: A". The texts stay in `.ai/reports/CHARACTER-REBUILD-004-step1-3.md`.
@@ -76,7 +92,8 @@ replacing the earlier "E-1: A, E-2: A". The texts stay in `.ai/reports/CHARACTER
 E-10 (head size): answered by DEC-059 (A). The question text stays in the 004-C report history (git).
 
 ## Next
-- Independent Reviewer of costume stage 2; then stage 3 (inner, gear, gloves, the outer sleeve's bell, boot details).
+- 004-E: independent Reviewer of the mesh-reuse prototype; then stage 3 on the wm4 surface (report §8): layers by
+  surface selection, low collar + hanging hood, fingerless gloves + arm boards, boot straps, cut the hip sword.
 - Stage 5 (motion item from stage 2): the game's idle / walk on the sheet body hang the arms about 8 deg out, which
   puts the hands on the coat at the hips; add an arm offset for the sheet body (dev, like the K5 stride) so the idle
   matches the drawn 13 deg, and check it in the game. Also per-part LOD budgets (G5 band 0.5-1.0 m: 0.77) and the
@@ -85,3 +102,5 @@ E-10 (head size): answered by DEC-059 (A). The question text stays in the 004-C 
 
 ## Supersedes
 - CHARACTER-REBUILD-003 work item A after stage 3 Round 2 fixes (`52f7a3f`); its Round 3 review was not run.
+- Costume stage 2's procedural ring build (warrior_main / warrior_costume `--body sheet`) is superseded as the
+  rebuild path by 004-E (DEC-060); the tools stay (the head, hair and neck are still built by warrior_main).
