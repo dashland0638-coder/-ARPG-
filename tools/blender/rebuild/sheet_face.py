@@ -355,9 +355,12 @@ class Face:
             w *= min(1.0, max(0.0, (hw + 0.3 - x) / 2.0))
             # green: the nostrils' dark (the sheet's nose shows two soft nostril shadows from the front)
             g = math.exp(-((x - 4.4) / 1.7) ** 2 - ((row - 243.4) / 1.0) ** 2)
+            # blue: the soft shade along the lip parting (the sheet's parting is a soft crease, not a hard line)
+            prow_x = PARTING['row'] + (PARTING['corner_row'] - PARTING['row']) * u * u
+            b = math.exp(-((row - prow_x) / 1.3) ** 2) * min(1.0, max(0.0, (hw + 1.0 - x) / 3.0))
             if -v.co.y < self.zn - 0.06:
-                w = g = 0.0
-            attr.data[i].color = (w, g, 0.0, 1.0)
+                w = g = b = 0.0
+            attr.data[i].color = (w, g, b, 1.0)
 
     def eye_centre(self, side):
         sx = 1 if side == 'R' else -1
@@ -485,8 +488,8 @@ class Face:
             me = head.data
             bvh = BVHTree.FromPolygons([v.co[:] for v in me.vertices], [list(pl.vertices) for pl in me.polygons])
         path = []
-        for i in range(15):
-            t = i / 14
+        for i in range(25):
+            t = i / 24
             x = (2 * t - 1) * 13.0                               # stops inside the lip mask's corner (14 px)
             u = min(1.0, abs(x) / PARTING['half_w'])
             row = PARTING['row'] + (PARTING['corner_row'] - PARTING['row']) * u * u
@@ -496,11 +499,11 @@ class Face:
                 hit = bvh.ray_cast((x * S, -(self.zn + 0.05), y), (0.0, 1.0, 0.0))
                 if hit[0] is not None:
                     z = -hit[0].y
-            path.append((x * S, y, z - 0.0001))                 # sunk into the groove, not standing on it
+            path.append((x * S, y, z + 0.00012))                # just on the mesh in the groove (thin: it does not stand proud)
         # the dark line in the parting groove (the lips themselves are the face surface, tinted by 'sf_lip')
         # (depth, width), tapering to nothing at both ends (no blunt bar ends)
-        return M.tube('Mouth', path, lambda t: (S * (0.06 + 0.16 * math.sin(math.pi * t) ** 0.6),
-                                                S * (0.06 + 0.34 * math.sin(math.pi * t) ** 0.8)), n=6, up=(0, 0, 1))
+        return M.tube('Mouth', path, lambda t: (S * (0.03 + 0.07 * math.sin(math.pi * t) ** 0.6),
+                                                S * (0.05 + 0.28 * math.sin(math.pi * t) ** 0.8)), n=6, up=(0, 0, 1))
 
 
 def eyeball_texture(size=256, iris=(0x1f120c, 0x4f2f1b, 0xa5763f), rim=0x140b07, sclera=0xf7f1ec,
@@ -588,7 +591,7 @@ def dump_head(kit, path, log):
     log(f'  head parts saved for review: {path} ({len(objs)} objects)')
 
 
-def set_lips(mat, colour=0xc98274, amount=0.55, dark=0x7a4a3e, nostril=0.75):
+def set_lips(mat, colour=0xc98274, amount=0.55, dark=0x7a4a3e, nostril=0.75, parting=0.55):
     """mix the lip colour into the skin material's base colour by the Head's 'sf_lip' vertex colour (other skin
     parts have no such attribute: they read 0)"""
     nt = mat.node_tree
@@ -614,7 +617,15 @@ def set_lips(mat, colour=0xc98274, amount=0.55, dark=0x7a4a3e, nostril=0.75):
     nt.links.new(attr.outputs['Color'], sep.inputs[0])
     fac2 = nt.nodes.new('ShaderNodeMath')
     fac2.operation = 'MULTIPLY'
-    nt.links.new(sep.outputs[1], fac2.inputs[0])
+    mx = nt.nodes.new('ShaderNodeMath')
+    mx.operation = 'MAXIMUM'
+    nt.links.new(sep.outputs[1], mx.inputs[0])
+    sc = nt.nodes.new('ShaderNodeMath')
+    sc.operation = 'MULTIPLY'
+    nt.links.new(sep.outputs[2], sc.inputs[0])
+    sc.inputs[1].default_value = parting / nostril
+    nt.links.new(sc.outputs[0], mx.inputs[1])
+    nt.links.new(mx.outputs[0], fac2.inputs[0])
     fac2.inputs[1].default_value = nostril
     mix2 = nt.nodes.new('ShaderNodeMix')
     mix2.data_type = 'RGBA'

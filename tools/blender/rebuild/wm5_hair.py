@@ -182,6 +182,14 @@ def budget(ob):
         if len(comp) < FRAG_VERTS:
             drop += comp
     bmesh.ops.delete(bm, geom=drop, context='VERTS')
+    # the decimation can leave an edge shared by more than two faces (a fold pinched onto itself): keep the two
+    # largest faces on such an edge, drop the rest (a non-manifold edge fails the mesh gate)
+    extra = set()
+    for e in bm.edges:
+        if len(e.link_faces) > 2:
+            extra.update(sorted(e.link_faces, key=lambda f: f.calc_area())[:-2])
+    bmesh.ops.delete(bm, geom=list(extra), context='FACES')
+    log(f'budget: {len(extra)} faces off non-manifold edges dropped')
     bm.to_mesh(ob.data)
     bm.free()
     bpy.ops.object.shade_smooth()
