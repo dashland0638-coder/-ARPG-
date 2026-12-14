@@ -490,7 +490,7 @@ class Face:
         path = []
         for i in range(21):
             t = i / 20
-            x = (2 * t - 1) * 13.0                               # stops inside the lip mask's corner (14 px)
+            x = (2 * t - 1) * 11.5                               # ends inside the lip corners (the corner rays jump)
             u = min(1.0, abs(x) / PARTING['half_w'])
             row = PARTING['row'] + (PARTING['corner_row'] - PARTING['row']) * u * u
             y = CHIN + (ROW_CHIN - row) * S
@@ -599,9 +599,12 @@ def set_lips(mat, colour=0xc98274, amount=0.55, dark=0x7a4a3e, nostril=0.75, par
     sock = bsdf.inputs['Base Color']
     attr = nt.nodes.new('ShaderNodeVertexColor')
     attr.layer_name = 'sf_lip'
+    # the mask's channels separately (a colour linked into a float input is read as its luminance)
+    sep = nt.nodes.new('ShaderNodeSeparateColor')
+    nt.links.new(attr.outputs['Color'], sep.inputs[0])
     fac = nt.nodes.new('ShaderNodeMath')
     fac.operation = 'MULTIPLY'
-    nt.links.new(attr.outputs['Color'], fac.inputs[0])
+    nt.links.new(sep.outputs[0], fac.inputs[0])
     fac.inputs[1].default_value = amount
     mix = nt.nodes.new('ShaderNodeMix')
     mix.data_type = 'RGBA'
@@ -613,8 +616,6 @@ def set_lips(mat, colour=0xc98274, amount=0.55, dark=0x7a4a3e, nostril=0.75, par
     c = [((colour >> s_) & 255) / 255.0 for s_ in (16, 8, 0)]
     mix.inputs[7].default_value = tuple(((v + 0.055) / 1.055) ** 2.4 if v > 0.04045 else v / 12.92 for v in c) + (1.0,)
     # the nostrils' dark (green channel)
-    sep = nt.nodes.new('ShaderNodeSeparateColor')
-    nt.links.new(attr.outputs['Color'], sep.inputs[0])
     fac2 = nt.nodes.new('ShaderNodeMath')
     fac2.operation = 'MULTIPLY'
     mx = nt.nodes.new('ShaderNodeMath')
