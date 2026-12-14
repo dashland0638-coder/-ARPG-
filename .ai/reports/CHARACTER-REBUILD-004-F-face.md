@@ -25,7 +25,7 @@ white_mesh_5's face and variant F are not used (004-F). Head position and the wm
 | Nose, lips, chin | separate shapes | **the face surface itself**: a centre-line side profile spread sideways (smooth ridge, width per row), plus local reliefs: nose wings, the crease round them, nostrils, cheek, lower cheek, mouth corners, and the lip parting groove |
 | Mesh | | cube-sphere grid (n 12) projected on the surface and relaxed; one subdivision over the face front (rows 205-281, to 34 px out: nose, mouth, jaw), a second over the nose and mouth (rows 236-263) |
 | Eyes | | exact almond cut (Boolean) in the face; the eye surface follows the face just under the skin; lids, lashes, brows separate |
-| Lips | a pasted strip | lip volumes in the surface, tinted by a vertex mask ('sf_lip', used by the bake and not exported), a thin dark parting line ray-cast onto the mesh in the groove |
+| Lips | a pasted strip | lip volumes in the surface, tinted by a vertex mask ('sf_lip', used by the bake and not exported: red = lip colour, green = nostril shade, blue = soft parting shade), plus a hair-thin dark parting line on the mesh in the groove, tapered at both ends |
 | Ears | | cupped plates |
 
 ## 3. F2 (nose, mouth, cheeks, chin)
@@ -42,20 +42,34 @@ Round 1 (FAIL) found: the mouth still a pasted line; the lips squashed; no nose 
 cheeks; the eye a little wide; the model's eye corners read from constants, not the render; a wrong hair count in the
 report. All addressed below.
 
+### Round 3 (after Reviewer round 2 FAIL: mouth a dark bar; nose base a wide flat shelf)
+
+- Mouth: the bar (0.57 px deep, 0.8 mm proud of the mesh) is now a hair-thin line (0.10 px deep, 0.12 mm on the mesh),
+  tapered at both ends and stopped at 13 px (inside the lip tint's corner); the parting reads mainly through a soft
+  darker shade in the groove (the mask's blue channel). At 60 deg one tiny fleck remains past the right corner.
+- Nose: the tip ridge is narrower (half width 8.0 / 9.0 px at rows 238 / 242, was 9.5 / 11), the wings sit closer
+  in (x 7.2, was 8.6) with a deeper crease, the nostrils are deeper and get a soft dark shade (green channel), so two
+  nostril shadows show from the front as in the sheet.
+- Eyes: the lash's outer wing is half as long (1.0 px past the corner, was 2.0).
+- Hair: the decimation left one quad whose diagonal was another face's edge; the exporter's triangulation made it a
+  4-face edge (gate LOD0 non-manifold 1). The hair is now triangulated and coincident vertices welded before the
+  non-manifold cleanup (4 faces dropped); the gate is back to 0.
+
 ### Side profile and E-line (`face-eline.jpg`; + = behind the nose-tip / chin line)
 
 | | nose tip -> chin | upper lip | lower lip | fold under the lip |
 |---|---|---|---|---|
 | sheet colour | 21.7 back over 37 rows | +1.0 | +1.1 | +4.2 |
 | F2 | 13.5 / 27 (the "chin" was the lower lip: the lips stood out past the chin) | -0.2 | -0.7 | +1.3 |
-| F3 | 22.2 / 37 | +0.3 | +0.3 | +2.4 |
+| F3 round 2 | 22.2 / 37 | +0.3 | +0.3 | +2.4 |
+| F3 round 3 | 22.0 / 37 | +0.2 | +0.2 | +2.4 |
 
 Model minus colour view, rows 226-277 (px, - = model forward): -2.5, -1.7, -1.0, -0.2, 0.0, +1.0, -0.2, -0.2, -0.2,
 +0.2, (256: -6.0), -0.2, -0.7, -0.8, 0.0, +0.3, +1.3, +1.8. Row 256 is the colour view's dark lip parting, which the
 silhouette reads as background. Rows 196-223 of the colour view are under hair.
 
 Lip rows: the colour view's lips are front at rows 252 (upper) and 260 (lower), parting 256, the lower lip 5.0 px behind
-the upper. The model's profile has the parting at 255 and the lower lip 3.2 px behind the upper; its upper-lip and
+the upper. The model's profile has the parting at 255 and the lower lip 3.7 px behind the upper (round 2: 3.2); its upper-lip and
 philtrum fronts are level (the metric picks row 246), and the lower lip's front is not separable from the parting row
 at this mesh density (edges ~1.5 px there). The lips do read as two volumes in front and 3/4 views (`face-detail.jpg`).
 
@@ -65,10 +79,13 @@ at this mesh density (edges ~1.5 px there). The lips do read as two volumes in f
 |---|---|---|---|---|
 | sheet colour front | 30.1 | 29.5 | 59.6 | 1.02 |
 | F2 | 16.0 | 36.8 | 52.8 | 0.43 |
-| F3 | 30.0 | 28.6 | 58.6 | 1.05 |
+| F3 (rounds 2 and 3) | 30.0 | 28.6 | 58.6 | 1.05 |
 
-Left / right eye on the render: 15.2-43.7 / 14.8-43.5 px. Shape, tilt, lids and iris unchanged; the cut runs 13 to
-46.3 px (the lids cover ~2.5 px at each end).
+Left / right eye on the render: 15.2-43.7 / 14.8-43.5 px. Tilt, lids and iris are kept, but the eye is **narrower**:
+F2's visible eye was 36.8 px wide, now 28.6 (-22%), the inner corner moved out from 8 to 15 px while the outer corner
+stayed at about 44. That is the sheet's eye width (29.5), but it is not "moved, same size": the width change is
+part of the F3 spacing fix. The cut runs 13 to 46.3 px (the lids cover ~2.5 px at each end); measured with the lash
+line included the eye is about 3 px wider (gap/width ~0.95).
 
 ### Front (jaw and chin)
 
@@ -81,17 +98,18 @@ not the chin.
 
 | Check | Value | Limit |
 |---|---|---|
-| LOD0 triangles (body + weapon) | 29,086 | 30,000 |
-| LOD1 / LOD2 | 12,498 / 3,323 | 16,000 / 4,500 |
-| GLB | 2,792,820 B | 2,800,000 B |
+| LOD0 triangles (body + weapon) | 29,144 | 30,000 |
+| LOD1 / LOD2 | 12,525 / 3,331 | 16,000 / 4,500 |
+| GLB | 2,797,192 B | 2,800,000 B |
 | Materials / meshes | 1 / 4 | 1 / 4 |
-| Hair-mass top / ahoge top | 2.640 / 2.693 m | +-0.02 |
+| Hair-mass top / ahoge top | 2.64 / 2.693 m (round 2's build read 2.645: the hair's fit follows the face's nose tip and its decimation varies a little) | +-0.02 |
 | LOD0 / LOD1 non-manifold edges | 0 / 0 | 0 |
 | Unit tests | 2,639 pass, 0 fail | |
 
 - Triangle budget: head grid 16 -> 12 (the skull is under the hair) with the two face refinements; hair decimation
-  target 9,500 (the code default before F; 8,500 in E2's build) -> 7,000 (6,886 after the stray fragments). The lock
-  volumes are the same remesh; only the decimation target changed.
+  target 9,500 (the code default before F) -> 8,000 (F2) -> 7,000 (F3 round 2; 6,942 tris after the cleanup). The
+  lock volumes are the same remesh (same voxel count, 143,514 quads); only the decimation target changed; head
+  position unchanged (the hair follows the head's nose tip, as before).
 - Hair UV: the hair is one closed piece; its angle-based unwrap came out at a 60-unit spread at some decimation targets
   (GLB 4.6 MB, the whole atlas starved). It now uses a spherical projection (one island, seam at the back;
   `sfchar/bake.py` method 'sphere'). A wide-angle smart projection was tried: 3.7 MB (too many split vertices).
@@ -113,8 +131,12 @@ not the chin.
 
 ## 7. Open
 
-- The fold under the lower lip is shallower than the colour view's (+2.4 vs +4.2 px), and the lower lip sits 3.2 px
-  behind the upper against 5.0: near the mesh's resolution there.
+- The fold under the lower lip is shallower than the colour view's (+2.4 vs +4.2 px), and the lower lip sits 3.7 px
+  behind the upper against 5.0: near the mesh's resolution there. Under the chin the profile turns at a corner where
+  the sheet curves.
+- One tiny fleck of the parting line shows past the right mouth corner at 60 deg.
+- The hair's spherical UV has its pole at the crown; the renders show no stretching, but there is no top-down
+  texture close-up yet.
 - The lip tint follows the mesh's vertices: its edge is soft and slightly uneven in close-up.
 - The ears are a little low and inset against the wire.
 - Hair: skin shows through gaps in the side hair at cheek level at 45-90 deg R (already in F2; E2 / Stage 4), and
