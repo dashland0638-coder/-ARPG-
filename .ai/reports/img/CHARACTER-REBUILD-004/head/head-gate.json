@@ -1,0 +1,321 @@
+{
+ "label": "head",
+ "body": "sheet",
+ "glb": "art/characters/warrior/rebuild/warrior_wm4_sheet.glb",
+ "time": "2026-12-14T09:35:22.246Z",
+ "gates": {
+  "G7": [
+   {
+    "name": "LOD0 tris (body + weapon)",
+    "value": 27319,
+    "limit": 30000,
+    "pass": true
+   },
+   {
+    "name": "LOD1 tris",
+    "value": 11704,
+    "limit": 16000,
+    "pass": true
+   },
+   {
+    "name": "LOD2 tris",
+    "value": 3115,
+    "limit": 4500,
+    "pass": true
+   },
+   {
+    "name": "materials",
+    "value": 1,
+    "limit": 1,
+    "pass": true
+   },
+   {
+    "name": "meshes",
+    "value": 4,
+    "limit": 4,
+    "pass": true
+   },
+   {
+    "name": "texture max side",
+    "value": 1024,
+    "limit": 1024,
+    "pass": true
+   },
+   {
+    "name": "GLB bytes",
+    "value": 2977896,
+    "limit": 2800000,
+    "pass": false
+   },
+   {
+    "name": "in-game tris of one character (LOD1 + 2 x LOD2 + 3 x weapon)",
+    "value": 21852,
+    "limit": 35000,
+    "pass": true
+   }
+  ],
+  "G2": [
+   {
+    "name": "hair-mass top (m)",
+    "value": 2.645,
+    "limit": "2.64 +-0.02",
+    "pass": true
+   },
+   {
+    "name": "ahoge top (m)",
+    "value": 2.693,
+    "limit": "2.693 +-0.02",
+    "pass": true
+   }
+  ],
+  "G4": [
+   {
+    "name": "LOD1 dihedral median (deg)",
+    "value": 15.1,
+    "limit": 10,
+    "pass": false
+   },
+   {
+    "name": "LOD1 folds > 60 deg per m2",
+    "value": 25.2,
+    "limit": 30,
+    "pass": true
+   },
+   {
+    "name": "LOD0 non-manifold edges",
+    "value": 0,
+    "limit": 0,
+    "pass": true
+   },
+   {
+    "name": "LOD1 non-manifold edges",
+    "value": 0,
+    "limit": 0,
+    "pass": true
+   },
+   {
+    "name": "LOD0 loop normals against the face",
+    "value": 637,
+    "limit": "baseline (recorded)",
+    "pass": true
+   },
+   {
+    "name": "LOD1 loop normals against the face",
+    "value": 667,
+    "limit": "baseline (recorded)",
+    "pass": true
+   }
+  ],
+  "G5": [
+   {
+    "name": "LOD1 / LOD0 surface area, band 0.0 m",
+    "value": 1,
+    "limit": "0.8 (bands < 0.05 m2 skipped)",
+    "pass": true
+   },
+   {
+    "name": "LOD1 / LOD0 surface area, band 0.5 m",
+    "value": 0.99,
+    "limit": "0.8 (bands < 0.05 m2 skipped)",
+    "pass": true
+   },
+   {
+    "name": "LOD1 / LOD0 surface area, band 1.0 m",
+    "value": 1.01,
+    "limit": "0.8 (bands < 0.05 m2 skipped)",
+    "pass": true
+   },
+   {
+    "name": "LOD1 / LOD0 surface area, band 1.5 m",
+    "value": 1,
+    "limit": "0.8 (bands < 0.05 m2 skipped)",
+    "pass": true
+   },
+   {
+    "name": "LOD1 / LOD0 surface area, band 2.0 m",
+    "value": 0.98,
+    "limit": "0.8 (bands < 0.05 m2 skipped)",
+    "pass": true
+   },
+   {
+    "name": "LOD1 / LOD0 surface area, band 2.5 m",
+    "value": 1,
+    "limit": "0.8 (bands < 0.05 m2 skipped)",
+    "pass": true
+   }
+  ]
+ },
+ "failures": [
+  "G7 GLB bytes: 2977896 (limit 2800000)",
+  "G4 LOD1 dihedral median (deg): 15.1 (limit 10)"
+ ],
+ "glb_stats": {
+  "bytes": 2977896,
+  "tris": {
+   "warrior_wm4_sheet_body": 26013,
+   "warrior_wm4_sheet_body_LOD1": 11704,
+   "warrior_wm4_sheet_body_LOD2": 3115,
+   "weapon_greatsword": 1306
+  },
+  "materials": 1,
+  "meshes": 4,
+  "images": [
+   [
+    1024,
+    1024
+   ],
+   [
+    1024,
+    1024
+   ],
+   [
+    1024,
+    1024
+   ],
+   [
+    1024,
+    1024
+   ]
+  ]
+ },
+ "proportions": {
+  "height": 2.693,
+  "hair_mass_top": 2.645,
+  "ahoge_top": 2.693,
+  "neck_z": 2.2,
+  "head_ratio_neck": 5.46,
+  "shoulder(1.85-1.95)": {
+   "w": 0.684,
+   "d": 0.416
+  },
+  "chest(1.6-1.7)": {
+   "w": 0.691,
+   "d": 0.511
+  },
+  "hip(1.1-1.2)": {
+   "w": 0.817,
+   "d": 0.613
+  },
+  "thigh(0.8-0.9)": {
+   "w": 0.987,
+   "d": 0.599
+  },
+  "knee(0.55-0.62)": {
+   "w": 0.941,
+   "d": 0.452
+  },
+  "ankle(0.1-0.18)": {
+   "w": 0.591,
+   "d": 0.412
+  },
+  "head(2.3-2.4)": {
+   "w": 0.543,
+   "d": 0.535
+  }
+ },
+ "audit": {
+  "lod0": {
+   "tris": 26013,
+   "verts": 23973,
+   "area_m2": 12.474,
+   "non_manifold_edges": 0,
+   "boundary_edges": 18313,
+   "duplicate_faces": 0,
+   "coincident_verts": 11047,
+   "self_intersect_pairs": 8028,
+   "slivers": 842,
+   "sliver_pct": 3.24,
+   "dihedral_median_deg": 8.9,
+   "dihedral_p90_deg": 29.3,
+   "folds_gt60": 290,
+   "folds_per_m2": 23.2,
+   "inward_pct": 10.93,
+   "flat_shaded_polys": 1,
+   "loop_normals_against_face": 637,
+   "hard_edge_verts": 0,
+   "uv_layers": [
+    "UVMap"
+   ],
+   "uv_zero_area_faces": 38,
+   "uv_spread": [
+    0.005,
+    0.995,
+    0.005,
+    0.983
+   ],
+   "vertex_colors": [],
+   "materials": [
+    "SF_Atlas_warrior_wm4_sheet"
+   ],
+   "area_by_z_m2": {
+    "0.0": 0.55,
+    "0.5": 0.834,
+    "1.0": 4.345,
+    "1.5": 3.236,
+    "2.0": 1.841,
+    "2.5": 1.668
+   },
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "det": 1
+  },
+  "lod1": {
+   "tris": 11704,
+   "verts": 13263,
+   "area_m2": 12.453,
+   "non_manifold_edges": 0,
+   "boundary_edges": 12106,
+   "duplicate_faces": 0,
+   "coincident_verts": 7478,
+   "self_intersect_pairs": 5166,
+   "slivers": 583,
+   "sliver_pct": 4.98,
+   "dihedral_median_deg": 15.1,
+   "dihedral_p90_deg": 39.9,
+   "folds_gt60": 314,
+   "folds_per_m2": 25.2,
+   "inward_pct": 9.74,
+   "flat_shaded_polys": 1,
+   "loop_normals_against_face": 667,
+   "hard_edge_verts": 0,
+   "uv_layers": [
+    "UVMap"
+   ],
+   "uv_zero_area_faces": 38,
+   "uv_spread": [
+    0.005,
+    0.995,
+    0.005,
+    0.983
+   ],
+   "vertex_colors": [],
+   "materials": [
+    "SF_Atlas_warrior_wm4_sheet"
+   ],
+   "area_by_z_m2": {
+    "0.0": 0.549,
+    "0.5": 0.823,
+    "1.0": 4.376,
+    "1.5": 3.226,
+    "2.0": 1.811,
+    "2.5": 1.668
+   },
+   "scale": [
+    1,
+    1,
+    1
+   ],
+   "det": 1
+  }
+ },
+ "pose_images": [
+  "../../../tmp/claude-0/s/346954730857/scratchpad/gate_head/head/pose/_pose-warrior_wm4_sheet-front.png",
+  "../../../tmp/claude-0/s/346954730857/scratchpad/gate_head/head/pose/_pose-warrior_wm4_sheet-side.png",
+  "../../../tmp/claude-0/s/346954730857/scratchpad/gate_head/head/pose/pose-front.png",
+  "../../../tmp/claude-0/s/346954730857/scratchpad/gate_head/head/pose/pose-side.png"
+ ],
+ "pass": false
+}

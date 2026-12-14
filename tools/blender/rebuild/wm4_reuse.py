@@ -190,6 +190,7 @@ def retarget(ob, sheet):
     bpy.ops.object.parent_set(type='ARMATURE_AUTO')
     nw = sum(1 for v in ob.data.vertices if not v.groups)
     log(f'heat weights: {len(ob.vertex_groups)} groups, {nw} vertices without a weight')
+    _collar_off_arms(ob)
     # pose: bone by bone from the root down, each onto the sheet bone (rotate + stretch along the bone)
     order, todo = [], [b for b in src.data.bones if b.parent is None]
     while todo:
@@ -229,6 +230,38 @@ def retarget(ob, sheet):
         ob.vertex_groups.remove(h)
     for a in (src, dst):
         bpy.data.objects.remove(a, do_unlink=True)
+
+
+# the hood and collar around the neck (inside the shoulders, above COLLAR_ZONE z): bone heat gives them some of the
+# shoulder / upper-arm weight, and when the arms swing down from wm4's 24 deg onto the sheet's hanging arms the part of
+# the collar inside the shoulder pivot swings UP, over the jaw (the first prototype: the collar at mouth height beside
+# and behind the head, head-survey). There the arm weights go to the waist. The hood's rim lying on the shoulders
+# (x 0.21-0.25, z 2.21 in wm4) took 0.55 shoulder weight and rose 0.06: above HOOD_Z every arm weight goes too.
+COLLAR_ZONE = {'z': (2.00, 2.10), 'x': (0.22, 0.15)}
+HOOD_Z = (2.12, 2.18)
+
+
+def _collar_off_arms(ob):
+    gi = {g.name: g.index for g in ob.vertex_groups}
+    waist = ob.vertex_groups['waist']
+    arm = {gi[n] for n in gi if n.startswith(('shoulder', 'elbow', 'hand'))}
+    (z0, z1), (x0, x1) = COLLAR_ZONE['z'], COLLAR_ZONE['x']
+    moves = []
+    for v in ob.data.vertices:
+        fz = max(0.0, min(1.0, (v.co.z - z0) / (z1 - z0)))
+        fx = max(0.0, min(1.0, (x0 - abs(v.co.x)) / (x0 - x1)))
+        fh = max(0.0, min(1.0, (v.co.z - HOOD_Z[0]) / (HOOD_Z[1] - HOOD_Z[0])))
+        f = max(fz * fz * (3 - 2 * fz) * fx * fx * (3 - 2 * fx), fh * fh * (3 - 2 * fh))
+        if f <= 0:
+            continue
+        for g in v.groups:
+            if g.group in arm and g.weight > 0:
+                moves.append((v.index, g.group, g.weight * f))
+    for i, g, w in moves:
+        grp = ob.vertex_groups[g]
+        grp.add([i], max(0.0, grp.weight(i) - w), 'REPLACE')
+        waist.add([i], w, 'ADD')
+    log(f'collar: arm weight moved to the waist on {len({m[0] for m in moves})} vertices')
 
 
 REGION_MAT = {'glove': 'glove', 'boot': 'boot', 'pants': 'pants', 'mantle': 'waxed'}

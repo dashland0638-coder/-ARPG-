@@ -3,8 +3,9 @@ sheet body (DEC-058/059). Build: build_character.py warrior_wm4 --body sheet (wo
 
   costume   white_mesh_4 cleaned, retargeted onto the sheet skeleton and split by region
             (tools/blender/rebuild/wm4_reuse.py); its weights come from that retarget
-  head      the procedural head, face parts, hair and neck of warrior_main (variant F: a placeholder; the face
-            stays on hold, DEC-057/059), carried onto the sheet body like every built part
+  head      the procedural head, face parts and neck of warrior_main (variant F: a placeholder; the face stays on
+            hold, DEC-057/059), carried onto the sheet body like every built part, then placed forward onto the
+            sheet's side view (place_head); the hair is white_mesh_5's (rebuild/wm5_hair.py)
   weapon    the greatsword (DEC-057)
 """
 import os
@@ -28,6 +29,46 @@ META = dict(WM.META, id='warrior_wm4', title='Swordsman (white_mesh_4 reuse prot
 META.pop('frozen', None)
 
 _pending = {}
+
+# sheet 3 side view (head-survey.json, sheet frame of sheet-body.json): the front of the nose band (2.31-2.34) is
+# 0.251 m in front of the boot shafts' centre (the full-body overlay's side anchor, 0.20-0.30 m up). The head built
+# on the game body sits 0.10-0.14 m behind that (the first 004-E prototype); the head, its face parts and the top of
+# the neck move forward together. The head bone (its pivot) stays: the motions are unchanged.
+SHEET_NOSE_FRONT = 0.251
+HEAD_PARTS = ('Head', 'EyeL', 'EyeR', 'BrowL', 'BrowR', 'EarL', 'EarR', 'Mouth')
+NECK_LEAN = (2.00, 2.20)       # the neck follows the head from 0 at its base to fully at the jaw
+
+
+def place_head(kit, log):
+    import wm5_hair
+    boot = kit.parts['WM4_Boot']['obj']
+    rows = {}
+    for v in boot.data.vertices:
+        p = boot.matrix_world @ v.co
+        if 0.20 <= p.z <= 0.30:
+            r = int(p.z * 100)
+            lo, hi = rows.get(r, (9.0, -9.0))
+            rows[r] = (min(lo, p.y), max(hi, p.y))
+    shaft = sum(lo + hi for lo, hi in rows.values()) / (2 * len(rows))
+    _cx, nose_y, _nz = wm5_hair.nose_tip(kit.parts['Head']['obj'])
+    dy = (shaft - SHEET_NOSE_FRONT) - nose_y           # Blender -y = front
+    def move(ob, f):
+        mw = ob.matrix_world
+        inv = mw.inverted()
+        for v in ob.data.vertices:
+            p = mw @ v.co
+            p.y += dy * f(p)
+            v.co = inv @ p
+        ob.data.update()
+    for name in HEAD_PARTS:
+        move(kit.parts[name]['obj'], lambda p: 1.0)
+
+    def lean(p):
+        t = max(0.0, min(1.0, (p.z - NECK_LEAN[0]) / (NECK_LEAN[1] - NECK_LEAN[0])))
+        return t * t * (3 - 2 * t)
+    move(kit.parts['Neck']['obj'], lean)
+    log(f'  head placed from sheet 3 side: nose {nose_y:+.3f} -> {shaft - SHEET_NOSE_FRONT:+.3f} '
+        f'(boot shafts {shaft:+.3f}), moved {dy:+.3f} m')
 
 
 def build(spec, make, eye_img, col):
@@ -53,6 +94,7 @@ def post_remap(kit, spec, log):
         kit.col.objects.link(o)
         kit.parts[o.name] = {'obj': o, 'mat': o['sf_mat'], 'rule': None, 'boost': 1.0}
     log('  wm4 costume regions (faces):', _pending.pop('counts'))
+    place_head(kit, log)
     if HAIR == 'wm5':
         # trial: white_mesh_5's hair replaces the procedural locks (rebuild/wm5_hair.py)
         import wm5_hair

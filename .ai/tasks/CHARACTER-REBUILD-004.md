@@ -107,3 +107,15 @@ E-10 (head size): answered by DEC-059 (A). The question text stays in the 004-C 
 - CHARACTER-REBUILD-003 work item A after stage 3 Round 2 fixes (`52f7a3f`); its Round 3 review was not run.
 - Costume stage 2's procedural ring build (warrior_main / warrior_costume `--body sheet`) is superseded as the
   rebuild path by 004-E (DEC-060); the tools stay (the head, hair and neck are still built by warrior_main).
+
+## 004-E2 head / hair re-evaluation (Human: 004-E 追加修正)
+
+- Report: `.ai/reports/CHARACTER-REBUILD-004-E2-head.md`; tool `tools/blender/rebuild/head_survey.py`.
+- Agent decisions:
+  - The head is placed from sheet 3's side view (nose front 0.251 m before the boot shafts): head, face parts and the
+    top of the neck move together; the head bone is unchanged (motions unchanged).
+  - wm5 hair is aligned on wm5's own nose; `pull_back` removed; only the nape is swung in (below 2.42).
+  - wm4's head is not reused: at the sheet's head size its skull outline does not match (report §2).
+  - Back hair: combed down (13 trials); hair 8,500 tris.
+  - Collar / hood rim: arm weights moved to the waist above the shoulders (they rose 0.06 when the arms came down).
+- Next: Stage 3 (costume layers) on this head position; first item: low inner collar + hood back (the neck shows).
