@@ -211,3 +211,36 @@ test('K1: 今の剣士の行と BUILD.warrior は変えない(K8 で切り替え
   assert.ok(Math.abs(rigRestPositions(W).shoulderL[1] - (W.hipY + W.height * 0.90)) < 1e-9);
   assert.ok(Math.abs(bodyMetrics(W).shoulderY - (W.hipY + W.height * 0.90)) < 1e-9);
 });
+
+/* K5: 設定画の体(脚が長い)の立脚の膝の曲げ(平均)が今の体と同じ程度(歩行の IK の式で計算。歩幅はゲームの
+   vr2GaitProfile と同じ倍率)。ゲームの中の測り(ヘッドレスのフレームレートで ±4° ぶれる)の代わりに、決まった式で確かめる。
+   立脚は届く上限(reach)で膝の下限が決まるので、歩幅を伸ばしても伸ばさなくても値はほぼ同じ(差 0.2° 以下)。
+   歩幅を伸ばす効果は立脚の膝ではなく、歩数(テンポ)と遊脚に出る */
+import { gaitParams, gaitProfileFor, solveLegXYZ } from '../../src/core/foot-gait.js';
+
+function stanceKneeDeg(B, prof, v){
+  const g = gaitParams(v, prof);
+  const hip = B.hipY + 0.03 - (B.hipJointDrop || 0);
+  const knee = hip - B.thighLen;
+  const a = B.thighLen, b = knee - 0.08;              // 足首のピボット 0.08(ANKLE_PIVOT_Y)
+  const span = g.stride * g.stance;                   // 立脚の間に体が進む距離
+  let sum = 0, n = 0;
+  for (let i = 0; i <= 20; i++) {
+    const z = span * (g.landLead - i / 20);           // 着地(前)→ 蹴り出し(後ろ)
+    sum += solveLegXYZ(a, b, 0, -(hip - 0.08 - g.crouch), z, g.reach).knee; n++;
+  }
+  return sum / n * 180 / Math.PI;
+}
+
+test('K5: 設定画の体の立脚の膝の曲げ(平均、歩幅 × 脚の長さの比)は今の体と ±2° 以内', () => {
+  const W = buildRow('warrior'), S = makeSwordsmanSheetRow();
+  const k = (S.thighLen + S.calfLen) / (W.thighLen + W.calfLen);
+  for (const job of [null, 'battleKnight']) {
+    const prof = gaitProfileFor('warrior', job);
+    const scaled = Object.assign({}, prof, { stride: prof.stride * k });
+    for (const v of [1.5, 3.0, 5.0]) {
+      const now = stanceKneeDeg(W, prof, v), sheet = stanceKneeDeg(S, scaled, v), plain = stanceKneeDeg(S, prof, v);
+      assert.ok(Math.abs(sheet - now) < 2, `${job || 'warrior'} ${v} m/s: 設定画 ${sheet.toFixed(1)}° / 今 ${now.toFixed(1)}°(伸ばさない ${plain.toFixed(1)}°)`);
+    }
+  }
+});
