@@ -28,6 +28,35 @@ def _mode(obj, mode):
         bpy.ops.object.mode_set(mode=mode)
 
 
+def _sphere_uv(obj):
+    """Spherical projection about the object's bounding-box centre: one island for a roughly round closed piece
+    (the hair), its wrap seam at the back (+y), the poles at the top / bottom. Faces across the seam get u + 1 on their
+    low side, so only the seam's vertices split."""
+    me = obj.data
+    xs = [v.co for v in me.vertices]
+    c = [(min(p[i] for p in xs) + max(p[i] for p in xs)) / 2 for i in range(3)]
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    uvl = bm.loops.layers.uv[ATLAS_UV]
+    for f in bm.faces:
+        uvs = []
+        for lp in f.loops:
+            d = lp.vert.co - __import__('mathutils').Vector(c)
+            r = max(d.length, 1e-9)
+            u = math.atan2(d.x, -d.y) / (2 * math.pi) + 0.5
+            v = math.asin(max(-1.0, min(1.0, d.z / r))) / math.pi + 0.5
+            uvs.append([u, v])
+        us = [q[0] for q in uvs]
+        if max(us) - min(us) > 0.5:
+            for q in uvs:
+                if q[0] < 0.5:
+                    q[0] += 1.0
+        for lp, q in zip(f.loops, uvs):
+            lp[uvl].uv = q
+    bm.to_mesh(me)
+    bm.free()
+
+
 def unwrap_part(obj, boost=1.0, angle=66.0, method='smart'):
     """Unwrap into the 'atlas' UV layer and scale islands to world area x boost^2."""
     me = obj.data
@@ -38,9 +67,13 @@ def unwrap_part(obj, boost=1.0, angle=66.0, method='smart'):
     bpy.ops.mesh.select_all(action='SELECT')
     if method == 'smart':
         bpy.ops.uv.smart_project(angle_limit=math.radians(angle), island_margin=0.02, area_weight=0.0, scale_to_bounds=False)
+    elif method == 'sphere':
+        pass
     else:
         bpy.ops.uv.unwrap(method='ANGLE_BASED', margin=0.02)
     bpy.ops.object.mode_set(mode='OBJECT')
+    if method == 'sphere':
+        _sphere_uv(obj)
     # texel density normalisation
     bm = bmesh.new()
     bm.from_mesh(me)

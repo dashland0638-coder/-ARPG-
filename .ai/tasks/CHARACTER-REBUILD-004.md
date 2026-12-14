@@ -129,13 +129,19 @@ E-10 (head size): answered by DEC-059 (A). The question text stays in the 004-C 
     the printed ratios disagree with the drawing and are not used. wm5's face and variant F are not used.
   - F2: nose, lips and chin are no longer separate shapes blended onto the face; they are the face surface itself
     (a traced centre-line side profile spread sideways), with local reliefs for the nose wings and cheeks.
-  - The nose / mouth / chin area gets one mesh subdivision (the base grid was too coarse for the nose); the base
-    head grid went from 16 to 14 to stay in budget.
-  - Hair: 8,000 tris (was 8,800) for the file budget; stray detached fragments (< 12 vertices) are dropped (one hung
+  - The face front (rows 205-281) gets one mesh subdivision and the nose / mouth (rows 236-263) a second; the base
+    head grid went 16 -> 12 to stay in budget (the skull is under the hair).
+  - Hair: decimation target 7,000 tris (code default was 9,500 before F) for the triangle and file budgets; stray detached fragments (< 12 vertices) are dropped (one hung
     in front of the nose). The locks are otherwise unchanged; the head position is unchanged.
   - Review renders set Cycles' shadow-terminator offsets (a render artifact on coarse smooth meshes); the geometry
     is unchanged.
   - F3: the nose bridge and the profile below the nose follow the colour side view (the wire trace had the mouth
     3-9 px too far forward; the colour view is the design). The eyes' inner corners move out to the colour front's
-    spacing (14-46 px); shape, tilt, lids and iris kept; gap/width 0.88 against the sheet's 1.02.
-  - face_review.py adds face-eline.jpg and face-eyes.jpg (F3 measures).
+    spacing; shape, tilt, lids and iris kept.
+  - F3 round 2 (after Reviewer round 1 FAIL): lips are volumes in the surface with a parting groove, a vertex-mask
+    tint ('sf_lip', used by the bake, removed before export) and a thin dark line ray-cast onto the mesh; nose wings,
+    alar crease and nostrils as reliefs; chin and jaw widths from the wire front (U, not V) plus a lower-cheek
+    relief; eye x 29.75 / w 33.5 so the rendered eye measures 15-44 px (gap/width 1.05 vs the sheet's 1.02).
+  - face_review.py adds face-eline.jpg and face-eyes.jpg; eye corners are measured on the render, not constants.
+  - The hair's UV uses a spherical projection (sfchar/bake.py 'sphere'): its angle-based unwrap spread to 60 units
+    at some decimation targets and the GLB went to 4.6 MB.

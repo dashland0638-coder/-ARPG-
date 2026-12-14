@@ -111,9 +111,10 @@ def load(path, tag):
     img = bpy.data.images.new('T_eye_' + tag, 256, 256, alpha=True)
     img.pixels.foreach_set(np.ascontiguousarray(SF.eyeball_texture(256)[::-1]).ravel())
     mats = {'skin': material('skin', srgb(0xf0cdb6), 0.55), 'hair': material('hair', srgb(0x5a3b26), 0.5),
-            'brow': material('brow', srgb(0x3a2619)), 'mouth': material('mouth', srgb(0xb4645a)),
+            'brow': material('brow', srgb(0x3a2619)), 'mouth': material('mouth', srgb(0x5a2e28)),
             'eye': material('eye', None, 0.3, img), 'charcoal': material('charcoal', srgb(0x2d2e31), 0.9),
             'brown': material('brown', srgb(0x4c3626), 0.6), 'brass': material('brass', srgb(0x8f7646), 0.4)}
+    SF.set_lips(mats['skin'])                  # the Head's 'sf_lip' tint, as in the build's skin material
     objs = {}
     for o in dst.objects:
         col.objects.link(o)
@@ -297,11 +298,18 @@ def _eline(prof):
         line = tip[0] + (chin[0] - tip[0]) * (r - tip[1]) / (chin[1] - tip[1])
         return prof[r] - line
     ul = min((r for r in prof if 246 <= r <= 254), key=lambda r: behind(r))
-    ll = min((r for r in prof if 255 <= r <= 263), key=lambda r: behind(r))
+    ll = min((r for r in prof if 256 <= r <= 263), key=lambda r: behind(r))
+    # where the lips are (rows of their front-most points; the parting between them is the most set-back row)
+    ul_row = min((r for r in prof if 246 <= r <= 254), key=lambda r: (prof[r], r))
+    ll_row = min((r for r in prof if 256 <= r <= 263), key=lambda r: (prof[r], -r))
+    gap = [r for r in prof if ul_row < r < ll_row]
+    part_row = max(gap, key=lambda r: prof[r]) if gap else None
     ment = max((r for r in prof if 259 <= r <= 270), key=lambda r: behind(r))
     return {'tip': [round(tip[0], 1), tip[1]], 'chin': [round(chin[0], 1), chin[1]],
             'upper_lip': [ul, round(behind(ul), 1)], 'lower_lip': [ll, round(behind(ll), 1)],
             'mentolabial': [ment, round(behind(ment), 1)],
+            'lip_rows': {'upper_front': ul_row, 'parting': part_row, 'lower_front': ll_row,
+                         'lower_lip_behind_upper_px': round(prof[ll_row] - prof[ul_row], 1)},
             'tip_to_chin_px': [round(chin[0] - tip[0], 1), chin[1] - tip[1]]}
 
 
@@ -370,9 +378,20 @@ def eye_spacing(co, objs, zn, out, report):
         return COL_FRONT_MID + (col - 1164.5) / K_COL, COL_EYE_ROW + (row - 212.5) / K_COL
     (c0, r0), (c1, r1) = w2c(box[0], box[1]), w2c(box[2], box[3])
     col_img = sheet.crop((int(round(c0)), int(round(r0)), int(round(c1)), int(round(r1)))).resize(res, Image.LANCZOS)
-    ax, _up = SF.Face(zn).eye_axes()
-    inner = SF.EYE['x'] - SF.EYE['w'] / 2
-    outer = inner + SF.EYE['w'] * ax[0]
+    # the model's corners from the render: the eyes' visible pixels (head + eyes minus head alone)
+    keep = [o for n_, o in objs.items() if n_ in ('Head', 'EyeL', 'EyeR')]
+    show(objs, hair=False, only=keep)
+    a1 = np.asarray(flat(shoot(co, os.path.join(out, '_e_eyes.png'), tgt, 0,
+                               max(box[2] - box[0], box[3] - box[1]) * SF.S, res))).astype(int)
+    show(objs, hair=False, only=[objs['Head']])
+    a0 = np.asarray(flat(shoot(co, os.path.join(out, '_e_head.png'), tgt, 0,
+                               max(box[2] - box[0], box[3] - box[1]) * SF.S, res))).astype(int)
+    vis = np.abs(a1 - a0).sum(axis=2) > 40
+    cols = np.where(vis.any(axis=0))[0] / k + box[0] - 1164.5            # wire px from the centre line
+    sides = [np.abs(cols[cols < 0]), cols[cols > 0]]
+    inner = float(np.mean([c.min() for c in sides if len(c)]))
+    outer = float(np.mean([c.max() for c in sides if len(c)]))
+    report['eyes_model_by_side'] = [[round(float(c.min()), 1), round(float(c.max()), 1)] for c in sides if len(c)]
     sheet_in, sheet_out = COL_EYE_INNER * K_COL, COL_EYE_OUTER * K_COL
     vals = {'sheet colour': (sheet_in, sheet_out), 'model': (inner, outer)}
     tiles = []

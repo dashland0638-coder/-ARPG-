@@ -235,6 +235,7 @@ def post_remap(kit, spec, log):
         import sheet_face
         fc = sheet_face.replace(kit, log)
         n = sheet_face.set_blush(_pending['mats']['skin'], fc)
+        sheet_face.set_lips(_pending['mats']['skin'])
         log(f'  blush moved onto the sheet face cheeks ({n} spots)')
     lift_hood(kit, log)
     build_inner_collar(kit, log)
@@ -250,7 +251,12 @@ def post_remap(kit, spec, log):
         kit.col.objects.link(hair)
         # the remeshed locks are a noisy surface: the default smart projection makes nearly every face its own UV
         # island and the GLB splits their vertices (hair alone 530 KB; one angle-based unwrap 206 KB, same mesh)
-        kit.parts[hair.name] = {'obj': hair, 'mat': 'hair', 'rule': W.rigid('head'), 'boost': 1.0, 'uv_method': 'angle'}
+        # F3: a spherical projection (one island, seam at the back). The angle-based unwrap of the hair, one closed
+        # seamless piece, came out at a 60-unit spread at some decimation targets and starved the whole atlas (GLB
+        # 4.6 MB); a wide-angle smart projection split too many vertices (3.7 MB)
+        kit.parts[hair.name] = {'obj': hair, 'mat': 'hair', 'rule': W.rigid('head'), 'boost': 1.0,
+                                'uv_method': os.environ.get('SF_WM5_HAIR_UV', 'sphere'),
+                                'uv_angle': float(os.environ.get('SF_WM5_HAIR_UV_ANGLE', '85'))}
     dump = os.environ.get('SF_WM4_HEAD_DUMP') or (fc is not None and os.path.join(
         WM.ROOT, 'art/characters/warrior/rebuild/warrior_wm4_sheet_head.blend'))
     if dump:

@@ -46,38 +46,52 @@ COL_NOSE = 1251.0                                       # side view: nose tip co
 # ---- wire measurements (px). Front outline half-width below the cranium (inside the ears), side profile of the
 # face plane (the front without nose and lips), the colour views' narrower jaw blended in (lower rows).
 FACE_W = [(150, 47.3), (160, 52.7), (170, 56.0), (180, 57.7), (192, 58.0), (204, 57.0), (214, 56.5), (224, 55.0),
-          (234, 51.0), (240, 47.5), (244, 45.0), (250, 41.5), (256, 37.5), (260, 33.5), (264, 28.5), (268, 24.0),
-          (272, 20.0), (275, 16.0), (277.5, 12.0), (279.3, 7.5), (280.3, 3.5), (280.8, 0.5)]
+          (234, 51.0), (240, 47.5), (244, 45.0), (250, 41.5), (256, 38.2), (260, 35.2), (264, 31.2), (268, 26.5),
+          (271, 23.5), (274, 20.5), (276, 17.5), (277.5, 14.0), (279, 9.5), (280.3, 4.5), (280.8, 0.5)]
+# F3 round 2: rows 256-280 follow the wire front's half widths (fuller lower cheek, a broad U chin: the wire is still
+# 23 px wide at row 272), where the first table had tapered straight to a V
 FACE_F = [(150, 1269.5), (160, 1263.5), (170, 1259.7), (180, 1257.8), (192, 1257.0), (200, 1257.5), (206, 1260.0), (212, 1264.0),
           (220, 1265.5), (228, 1266.0), (242, 1265.5), (250, 1265.0), (258, 1267.0), (264, 1270.0), (268, 1272.0),
           (272, 1273.5), (275, 1278.0), (278, 1287.0), (280.3, 1300.0)]
 # section exponent by row: fuller (squarer) through the cheeks, rounder at the brow and the chin
-FACE_P = [(192, 2.3), (214, 2.45), (228, 2.8), (246, 2.75), (258, 2.4), (268, 2.1), (281, 2.0)]
+FACE_P = [(192, 2.3), (214, 2.45), (228, 2.8), (246, 2.8), (258, 2.6), (268, 2.35), (281, 2.2)]
 EAR_PLANE = 1336.0                     # side col of the sections' centre (the ear plane: widest)
 LOFT_BACK = 34.0                       # px behind the ear plane (inside the cranium)
 CRANIUM = ((0.0, 186.0, 1323.0), (59.5, 63.0, 67.0))     # (x, row, col), half axes (x, up, depth) px
 
-# features (px): x from the centre line, row, side col. F3: the eye runs from 14 to 46 px off the centre line
-# (the sheet's colour front: inner corners 15, outer 44.5; it was 8 to 45, the eyes too close together)
-EYE = {'x': 30.0, 'row': 212.5, 'w': 32.0, 'h': 18.5, 'tilt': 5.5, 'r': 24.0, 'sink': 1.2}
+# features (px): x from the centre line, row, side col. F3: the eye cut runs from 13 to 46.3 px off the centre line
+# (the visible eye, measured on the render, from 15 to 44: the sheet's colour front has inner corners at 15 and
+# outer at 44.5; F2's eye reached 8 px, too close together)
+EYE = {'x': 29.75, 'row': 212.5, 'w': 33.5, 'h': 18.5, 'tilt': 5.5, 'r': 24.0, 'sink': 1.2}
 # the centre-line side profile (row -> col): brow, glabella, nose root, bridge, tip, columella / subnasale, philtrum,
 # upper lip, parting, lower lip, mentolabial fold, chin pad. F2 traced it off the wire side view; F3 takes the nose
 # bridge and everything below the nose from the colour side view (scaled into wire px about the eye row and nose
 # tip): there the lips sit about 1 px behind the nose-tip / chin line and the fold under the lip 4 px, where the
 # wire trace had put the mouth 3-9 px further forward
 MID_F = [(196, 1258.6), (201, 1259.4), (207, 1260.4), (213, 1260.4), (218, 1258.9), (224, 1257.0), (230, 1254.6),
-         (234, 1252.2), (236.5, 1251.0), (239, 1251.6), (241, 1253.8), (242.5, 1257.6), (244.5, 1259.8),
-         (248, 1260.8), (251.5, 1261.6), (254.5, 1263.3), (256.8, 1265.6), (258.8, 1265.7), (261, 1266.9),
-         (263.5, 1269.0), (266.5, 1271.2), (270, 1272.0), (273, 1272.6), (275.5, 1274.8), (277.5, 1279.0)]
+         (234, 1252.2), (236.5, 1251.0), (239, 1251.6), (241, 1253.8), (242.5, 1257.6), (244.5, 1260.4),
+         (246.5, 1261.4), (249, 1261.9), (251.5, 1261.1), (253.2, 1261.3), (254.8, 1263.0), (255.8, 1266.6),
+         (257.0, 1266.2), (259.0, 1265.6), (260.6, 1265.9), (262.2, 1267.4), (263.4, 1270.2), (265, 1271.6),
+         (267, 1272.4), (270, 1272.7), (274, 1273.0), (276, 1274.6), (277.5, 1278.0)]
+# F3 round 2, rows 244-278 per the colour side view row by row: philtrum a little behind the upper lip (front at
+# row 252), the parting at 256, the lower lip (front at 260) ~4-5 px behind the upper lip, then one receding curve
+# to the chin (no chin pad standing forward of it)
 # half width (px) of the centre-line relief: the glabella, the narrow bridge, the tip and wings, the philtrum, the
 # lips (the corners recede), the chin pad
 MID_HW = [(194, 0.0), (201, 10.0), (212, 7.0), (225, 6.0), (233, 7.5), (238, 9.5), (242, 11.0), (246, 8.0),
           (252, 15.0), (256, 16.0), (260, 14.0), (265, 16.5), (270, 16.0), (274, 13.0), (277.5, 0.0)]
 # local relief (px toward the viewer): centre (x, row), sigma (x, row), height. Wings: the alae beside the tip.
 # Cheeks: the forward fullness under the eye (zygomatic -> cheek), kept above the mouth (no low jowl).
-RELIEF = {'wing': ((8.2, 241.3), (2.7, 2.5), 2.8),
+RELIEF = {'wing': ((8.6, 241.0), (2.6, 2.4), 3.4),
+          'alar_crease': ((12.2, 240.5), (1.2, 3.0), -1.0),       # the crease round the wing
+          'nostril': ((4.4, 243.2), (1.7, 1.1), -1.8),            # the nostrils under the tip
           'cheek': ((29.0, 229.0), (10.5, 8.0), 3.0),
-          'lipcorner': ((15.5, 256.0), (2.2, 2.2), -1.0)}
+          'lower_cheek': ((25.0, 252.0), (9.0, 7.0), 1.4),        # the round lower cheek beside the mouth
+          'lipcorner': ((15.0, 256.6), (2.0, 2.0), -1.5)}
+# the lip parting: a shallow groove across the mouth (px deep), its row at the centre / the corners, half width
+PARTING = {'row': 256.2, 'corner_row': 256.8, 'depth': 1.1, 'sigma': 0.8, 'half_w': 14.5}
+# the lips' tint region (rows) for the skin material's lip colour
+LIP_ROWS = (251.2, 262.4)
 # the mouth parting (row) and half width, and the nose tip (for the nose-tip lookup and blush)
 LIPS = {'parting': 255.6, 'half_w': 14.0}
 NOSE = {'tip_row': 236.5}
@@ -158,6 +172,9 @@ class Face:
         col = base + np.where(inside, (np.minimum(mid, base + 4.0) - base) * g, 0.0)
         for (cx, cr), (sx, sr), h in RELIEF.values():
             col = col - h * np.exp(-((ax - cx) / sx) ** 2 - ((rows - cr) / sr) ** 2)
+        u = np.clip(ax / PARTING['half_w'], 0.0, 1.0)
+        prow = PARTING['row'] + (PARTING['corner_row'] - PARTING['row']) * u * u
+        col = col + PARTING['depth'] * np.exp(-((rows - prow) / PARTING['sigma']) ** 2) * (1.0 - u ** 4)
         return col
 
     def sdf(self):
@@ -222,7 +239,7 @@ class Face:
         faces += [tuple(range(m)), tuple(range(2 * m - 1, m - 1, -1))]
         return M.mesh_object('EyeCut' + side, verts, faces, col)
 
-    def head(self, col, n=14, warp=0.82):          # n even: a vertex column on the centre line (the nose ridge)
+    def head(self, col, n=12, warp=0.82):          # n even: a vertex column on the centre line (the nose ridge)
         import bpy
         self.f0 = self.f = self.sdf()
         self.eye_c = []
@@ -243,6 +260,9 @@ class Face:
         head = M.mesh_object('Head', [tuple(p) for p in pts], faces, col)
         if not os.environ.get('SF_FACE_NOREFINE'):
             self.refine(head)
+            # a second level over the nose and mouth (wings, nostrils, lips and the parting need ~1.5 px edges)
+            self.refine(head, region=(236.0, 263.0, 15.5))
+        self.lip_tint(head)
         # the eye openings: exact almond cuts (Boolean), the rims rounded (the lid edges)
         if os.environ.get('SF_FACE_NOCUT'):
             return head
@@ -264,7 +284,7 @@ class Face:
             poly.use_smooth = True
         return head
 
-    def refine(self, head, region=(209.0, 266.0, 17.0), newton=4):
+    def refine(self, head, region=(205.0, 281.0, 34.0), newton=4):
         """One subdivision of the quads over the nose, mouth and chin (the base grid is ~1.5 cm there: too coarse
         for a 4 cm nose), the new vertices projected onto the surface. Quads stay quads inside; the border is
         bridged by subdivide's corner fill."""
@@ -316,6 +336,26 @@ class Face:
         bm.to_mesh(head.data)
         bm.free()
         self.refined = len(sel)
+
+    def lip_tint(self, head):
+        """vertex colour 'sf_lip' (red channel 0..1): the lips' area for the skin material's lip colour, soft at
+        the edges (fading at the corners and into the chin)"""
+        me = head.data
+        attr = me.color_attributes.get('sf_lip') or me.color_attributes.new('sf_lip', 'FLOAT_COLOR', 'POINT')
+        r0, r1 = LIP_ROWS
+        hw, prow = PARTING['half_w'], PARTING['corner_row']
+        for i, v in enumerate(me.vertices):
+            x, row = abs(v.co.x) / S, self.row(v.co.z)
+            u = min(1.0, x / hw)
+            # the outline narrows into the corners: the upper lip's edge comes down, the lower lip's up (and the
+            # lower lip is the narrower), both meeting at the corner on the parting row
+            top = r0 + (prow - r0) * u ** 2.2
+            bot = r1 - (r1 - prow) * min(1.0, x / (hw * 0.86)) ** 1.8
+            w = min(1.0, max(0.0, (row - top) / 0.9)) * min(1.0, max(0.0, (bot - row) / 1.4))
+            w *= min(1.0, max(0.0, (hw + 0.3 - x) / 2.0))
+            if -v.co.y < self.zn - 0.06:
+                w = 0.0
+            attr.data[i].color = (w, w, w, 1.0)
 
     def eye_centre(self, side):
         sx = 1 if side == 'R' else -1
@@ -434,16 +474,30 @@ class Face:
         M.apply_modifiers(ob)
         return ob
 
-    def mouth(self, col):
+    def mouth(self, col, head=None):
+        """the parting line; with the built Head given it sits on that mesh (ray cast), whose flat triangles bridge
+        the narrow groove a little in front of the exact surface"""
+        bvh = None
+        if head is not None:
+            from mathutils.bvhtree import BVHTree
+            me = head.data
+            bvh = BVHTree.FromPolygons([v.co[:] for v in me.vertices], [list(pl.vertices) for pl in me.polygons])
         path = []
-        for i in range(7):
-            t = i / 6
+        for i in range(15):
+            t = i / 14
             x = (2 * t - 1) * LIPS['half_w']
-            row = LIPS['parting'] + 0.9 * (2 * t - 1) ** 2
+            u = min(1.0, abs(x) / PARTING['half_w'])
+            row = PARTING['row'] + (PARTING['corner_row'] - PARTING['row']) * u * u
             y = CHIN + (ROW_CHIN - row) * S
-            path.append((x * S, y, self.surface_z(x * S, y) + 0.0006))
-        return M.tube('Mouth', path, lambda t: (S * (0.15 + 0.35 * math.sin(math.pi * t)), S * (0.15 + 0.60 * math.sin(math.pi * t))),
-                      n=6, up=(0, 0, 1))
+            z = self.surface_z(x * S, y)
+            if bvh is not None:
+                hit = bvh.ray_cast((x * S, -(self.zn + 0.05), y), (0.0, 1.0, 0.0))
+                if hit[0] is not None:
+                    z = -hit[0].y
+            path.append((x * S, y, z + 0.0008))
+        # the dark line in the parting groove (the lips themselves are the face surface, tinted by 'sf_lip')
+        return M.tube('Mouth', path, lambda t: (S * (0.10 + 0.18 * math.sin(math.pi * t)),
+                                                S * (0.15 + 0.42 * math.sin(math.pi * t) ** 0.7)), n=6, up=(0, 0, 1))
 
 
 def eyeball_texture(size=256, iris=(0x1f120c, 0x4f2f1b, 0xa5763f), rim=0x140b07, sclera=0xf7f1ec,
@@ -509,7 +563,7 @@ def replace(kit, log):
         kit.add(lo, 'brow', W.rigid('eyes'), 1.0)
         kit.add(fc.brow(side, col), 'brow', W.rigid('head'), 1.5)
         kit.add(fc.ear(side, col), 'skin', W.rigid('head'), 1.2)
-    kit.add(fc.mouth(col), 'mouth', W.rigid('head'), 2.5)
+    kit.add(fc.mouth(col, head), 'mouth', W.rigid('head'), 2.5)
     kit.head_source = 'sheet4'
     log(f'  sheet face: Head {len(head.data.polygons)} quads, nose tip z(three) {fc.zn:+.3f}, '
         f'{S * 1000:.3f} mm/px')
@@ -529,6 +583,31 @@ def dump_head(kit, path, log):
         kit.parts[n]['obj']['sf_mat'] = kit.parts[n]['mat']
     bpy.data.libraries.write(path, objs, fake_user=True, compress=True)
     log(f'  head parts saved for review: {path} ({len(objs)} objects)')
+
+
+def set_lips(mat, colour=0xc98274, amount=0.55):
+    """mix the lip colour into the skin material's base colour by the Head's 'sf_lip' vertex colour (other skin
+    parts have no such attribute: they read 0)"""
+    nt = mat.node_tree
+    bsdf = next(n for n in nt.nodes if n.bl_idname == 'ShaderNodeBsdfPrincipled')
+    sock = bsdf.inputs['Base Color']
+    attr = nt.nodes.new('ShaderNodeVertexColor')
+    attr.layer_name = 'sf_lip'
+    fac = nt.nodes.new('ShaderNodeMath')
+    fac.operation = 'MULTIPLY'
+    nt.links.new(attr.outputs['Color'], fac.inputs[0])
+    fac.inputs[1].default_value = amount
+    mix = nt.nodes.new('ShaderNodeMix')
+    mix.data_type = 'RGBA'
+    nt.links.new(fac.outputs[0], mix.inputs['Factor'])
+    if sock.links:
+        nt.links.new(sock.links[0].from_socket, mix.inputs[6])
+    else:
+        mix.inputs[6].default_value = tuple(sock.default_value)
+    c = [((colour >> s_) & 255) / 255.0 for s_ in (16, 8, 0)]
+    mix.inputs[7].default_value = tuple(((v + 0.055) / 1.055) ** 2.4 if v > 0.04045 else v / 12.92 for v in c) + (1.0,)
+    nt.links.new(mix.outputs[2], sock)
+    return True
 
 
 def set_blush(mat, fc):

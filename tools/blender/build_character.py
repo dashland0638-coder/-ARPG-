@@ -141,7 +141,7 @@ def main():
             W.assign(ob, d['rule'], P)
         # uv_method 'angle': one angle-based unwrap without smart-projection islands (noisy remeshed surfaces, whose
         # islands would split nearly every vertex in the GLB)
-        BK.unwrap_part(ob, d['boost'], method=d.get('uv_method', 'smart'))
+        BK.unwrap_part(ob, d['boost'], angle=d.get('uv_angle', 66.0), method=d.get('uv_method', 'smart'))
         part_tris[name] = M.triangles(ob)
         if os.environ.get('SF_UV_DEBUG'):
             uv = ob.data.uv_layers[BK.ATLAS_UV].data
@@ -175,6 +175,10 @@ def main():
         for im in tex.values():
             im.pack()
         log(f'  baked ({time.time() - t0:.1f}s)')
+    # bake-only attributes (e.g. the face's 'sf_lip' tint mask) are not shipped
+    for ob in (body, weapon):
+        for ca in [c.name for c in ob.data.color_attributes if c.name.startswith('sf_')]:
+            ob.data.color_attributes.remove(ob.data.color_attributes[ca])
 
     # ---- LODs (before binding, so the decimate doesn't bake the armature)
     #   LOD1: the in-game body at gameplay camera distance (+ its outline shell)

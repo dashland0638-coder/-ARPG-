@@ -37,7 +37,7 @@ SHEET = {'chin': 2.2124, 'top': 2.64}
 FACE_HALF_W = 0.42          # wm5 frame: the face is narrower than the hair (hair at the nose 0.52 of the head)
 # chosen from a sweep of 16 settings (E2 report §7): a finer voxel and almost no smoothing keep wm5's locks apart;
 # coarser voxels, smoothing or combing the back locks down (E2 Round 1) merge them into a smooth helmet
-HAIR_TRIS = int(os.environ.get('SF_WM5_HAIR_TRIS', '8000'))
+HAIR_TRIS = int(os.environ.get('SF_WM5_HAIR_TRIS', '7000'))
 SHELL = float(os.environ.get('SF_WM5_SHELL', '0.012'))     # m, thickness given to the open locks
 VOXEL = float(os.environ.get('SF_WM5_VOXEL', '0.005'))
 
