@@ -1,6 +1,6 @@
 # CHARACTER-REBUILD-004 / DESIGN-FAITHFUL-3D-001
 
-Status: IN_PROGRESS (K0-K7 done; costume stage 2 on the sheet body done: `.ai/reports/CHARACTER-REBUILD-004-D-stage2.md`, its review was stopped when DEC-060 changed the method; 004-E mesh reuse survey + prototype done, in review: `.ai/reports/CHARACTER-REBUILD-004-E-mesh-reuse.md`). E-10 answered by DEC-059 (A: the head and body as drawn, height 2.64). E-1 / E-2 / E-3 answered by DEC-058 (the sheet
+Status: IN_PROGRESS (K0-K7 done; costume stage 2 on the sheet body done: `.ai/reports/CHARACTER-REBUILD-004-D-stage2.md`, its review was stopped when DEC-060 changed the method; 004-E mesh reuse survey + prototype done, Reviewer Round 1 FAIL -> Round 2 PASS (5950a5e): `.ai/reports/CHARACTER-REBUILD-004-E-mesh-reuse.md`). E-10 answered by DEC-059 (A: the head and body as drawn, height 2.64). E-1 / E-2 / E-3 answered by DEC-058 (the sheet
 is the only source; head and legs as drawn, skeleton may change; face stays on hold). Steps 1-3, 004-A, 004-B done;
 004-C (body re-measure, skeleton / motion plan) done: `.ai/reports/CHARACTER-REBUILD-004-C-body-skeleton-plan.md`.
 Independent Reviewer: 004-C Round 1 FAIL (1 blocker, 7 should-fix), Round 2 PASS (0ead541); nits fixed in 9a74283.
@@ -95,7 +95,7 @@ replacing the earlier "E-1: A, E-2: A". The texts stay in `.ai/reports/CHARACTER
 E-10 (head size): answered by DEC-059 (A). The question text stays in the 004-C report history (git).
 
 ## Next
-- 004-E: independent Reviewer of the mesh-reuse prototype; then stage 3 on the wm4 surface (report §8): layers by
+- 004-E: Human review of the prototype; then stage 3 on the wm4 surface (report §8): layers by
   surface selection, low collar + hanging hood, fingerless gloves + arm boards, boot straps, cut the hip sword.
 - Stage 5 (motion item from stage 2): the game's idle / walk on the sheet body hang the arms about 8 deg out, which
   puts the hands on the coat at the hips; add an arm offset for the sheet body (dev, like the K5 stride) so the idle
