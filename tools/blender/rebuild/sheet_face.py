@@ -501,6 +501,10 @@ class Face:
                     z = -hit[0].y
             path.append((x * S, y, z + 0.00012))                # just on the mesh in the groove (thin: it does not stand proud)
         # the dark line in the parting groove (the lips themselves are the face surface, tinted by 'sf_lip')
+        # the corner rays can jump onto the lip's edge: the depth is median-filtered along the line
+        zs = [q[2] for q in path]
+        path = [(q[0], q[1], sorted(zs[max(0, i - 2):i + 3])[len(zs[max(0, i - 2):i + 3]) // 2])
+                for i, q in enumerate(path)]
         # (depth, width), tapering to nothing at both ends (no blunt bar ends)
         return M.tube('Mouth', path, lambda t: (S * (0.03 + 0.07 * math.sin(math.pi * t) ** 0.6),
                                                 S * (0.05 + 0.28 * math.sin(math.pi * t) ** 0.8)), n=6, up=(0, 0, 1))
