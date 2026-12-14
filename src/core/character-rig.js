@@ -14,7 +14,7 @@
    ここは純粋関数だけ(three / state に依存しない)。骨の休めの位置は BUILD の行
    (core/body-proportion.js の makeBodyStandardRow = ゲームの BUILD と一致することを unit テストが確かめる)
    から、buildPlayer() と同じ式で出す。ゲーム内のピボットと一致することは tests/character-pipeline.spec.js が確かめる。 */
-import { makeBodyStandardRow, BODY_CLASS_KEYS } from './body-proportion.js';
+import { makeBodyStandardRow, makeSwordsmanSheetRow, BODY_CLASS_KEYS } from './body-proportion.js';
 
 export const RIG_ID = 'SF-Humanoid-L1';
 export const RIG_VERSION = 1;
@@ -24,7 +24,7 @@ export const LEGACY_RIG_CONSTANTS = Object.freeze({
   HIP_JOINT_LIFT: 0.03,    // hipJointY(B) = hipY + 0.03 - hipJointDrop
   ANKLE_PIVOT_Y: 0.08,     // 足首のピボットの高さ(world)
   HAND_EXTRA: 0.02,        // HAND_Y = -(foreLen + 0.02)
-  SHOULDER_Y_MUL: 0.90,    // shoulderY = hipY + height * 0.90
+  SHOULDER_Y_MUL: 0.90,    // shoulderY = hipY + height * (B.shoulderFrac || 0.90)(行ごとの値は K1、設定画の剣士)
 });
 
 /* 骨の一覧(親が先)。legacy = playerMixerParts のキー(null = ピボットを持たない。親の差分に付いて動く)。
@@ -58,7 +58,7 @@ export const RIG_DEFORM_BONES = Object.freeze(RIG_BONES.filter(b => !b.socket).m
      kneeL     股 − thighLen
      ankleL    y = ANKLE_PIVOT_Y
      waist     (0, hipY, 0)
-     armL      (−(chest + shoulderOut), hipY + height × 0.90, 0)
+     armL      (−(chest + shoulderOut), hipY + height × (shoulderFrac || 0.90), 0)
      elbowL    肩 − upperLen
      hand      肘 − (foreLen + 0.02)
      head/eyes (0, hipY + height + headGap, 0)        */
@@ -67,7 +67,7 @@ export function rigRestPositions(B){
   const hipJoint = B.hipY + C.HIP_JOINT_LIFT - (B.hipJointDrop || 0);
   const knee = hipJoint - B.thighLen;
   const shX = B.chest + B.shoulderOut;
-  const shY = B.hipY + B.height * C.SHOULDER_Y_MUL;
+  const shY = B.hipY + B.height * (B.shoulderFrac || C.SHOULDER_Y_MUL);
   const elY = shY - B.upperLen;
   const handY = elY - (B.foreLen + C.HAND_EXTRA);
   const headY = B.hipY + B.height + B.headGap;
@@ -96,12 +96,18 @@ export function rigLocalOffsets(B){
 
 /* Blender の制作用の骨格仕様(tools/blender が読む JSON)。体の寸法の目安(頭・胴・手足の太さ)も渡す ――
    衣装を体の寸法から作るため(体格の違う職へ横展開するときに式のまま使える) */
-export function rigSpecFor(classKey){
-  if(!BODY_CLASS_KEYS.includes(classKey)) throw new Error(`rigSpecFor: unknown class ${classKey}`);
-  const B = makeBodyStandardRow(classKey);
+/* 仕様を書き出す体の一覧。warrior_sheet = 剣士の設定画の体(CHARACTER-REBUILD-004-C K2。ゲームの BUILD.warrior は
+   K8 まで今の行のまま。?dev=1&body=sheet と、新しい衣装の制作がこれを使う) */
+export const RIG_SPEC_KEYS = Object.freeze([...BODY_CLASS_KEYS, 'warrior_sheet']);
+
+export function rigSpecFor(specKey){
+  if(!RIG_SPEC_KEYS.includes(specKey)) throw new Error(`rigSpecFor: unknown class ${specKey}`);
+  const sheet = specKey === 'warrior_sheet';
+  const classKey = sheet ? 'warrior' : specKey;
+  const B = sheet ? makeSwordsmanSheetRow() : makeBodyStandardRow(classKey);
   const P = rigRestPositions(B);
   return {
-    rig: RIG_ID, version: RIG_VERSION, classKey,
+    rig: RIG_ID, version: RIG_VERSION, classKey, ...(sheet ? { body: 'sheet' } : {}),
     axes: 'three: +Y up, +Z forward, +X character right',
     bones: RIG_BONES.map(b => ({ name: b.name, parent: b.parent, legacy: b.legacy, socket: !!b.socket, head: P[b.name] })),
     build: B,

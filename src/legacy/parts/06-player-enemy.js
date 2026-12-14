@@ -564,7 +564,7 @@
     const hipJoint = hipJointY(B);
     return {
       head: B.hipY + B.height + B.headGap, neck: B.hipY + B.height,
-      shoulder: B.hipY + B.height * 0.90, chest: B.hipY + B.height * 0.66, abdomen: B.hipY + B.height * 0.33,
+      shoulder: B.hipY + B.height * (B.shoulderFrac || 0.90), chest: B.hipY + B.height * 0.66, abdomen: B.hipY + B.height * 0.33,
       belt: B.hipY, hipJoint, crotch: B.hipY - B.pelvisDrop - B.pelvisH / 2,
       knee: hipJoint - B.thighLen, ankle: hipJoint - B.thighLen - B.calfLen, sole: 0,
     };
@@ -2101,7 +2101,7 @@
     const handL = new THREE.Mesh(new THREE.SphereGeometry(B.forearm*1.12,8,8), skinMat);
     const handR = new THREE.Mesh(new THREE.SphereGeometry(B.forearm*1.12,8,8), skinMat);
     handL.scale.set(1,1.12,0.82); handR.scale.set(1,1.12,0.82);
-    const shoulderY = HIP_Y + bodyH*0.90;
+    const shoulderY = HIP_Y + bodyH*(B.shoulderFrac || 0.90);
     [[armL,elbowL,handL,-1],[armR,elbowR,handR,1]].forEach(([sh,el,hand,s])=>{
       sh.position.set(s*(bodyR+B.shoulderOut), shoulderY, 0);
       const upper = new THREE.Mesh(upperGeo, clothMat);

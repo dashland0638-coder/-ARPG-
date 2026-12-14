@@ -128,7 +128,10 @@ def head_and_row(front, man, ref, mf, b):
     headY = skull - headR
     rows = {
         'stature_skull_top': skull, 'headR': headR, 'hairR': top - headY, 'headY': headY, 'chin': chin,
-        'collar': J['shoulder_tick'], 'waist_pivot_hipY': mz(V['waist_narrow']),
+        'collar': J['shoulder_tick'],
+        # the game's hipY is the belt line (the waist pivot: torso above, pelvis and legs below, 06 buildPlayer):
+        # the drawn belt's centre on the dressed figure. The mannequin's narrowest waist is higher (reference only)
+        'belt_hipY': z((front['belt_upper'] + front['belt_lower']) / 2), 'waist_narrow': mz(V['waist_narrow']),
         'shoulder_joint': J['shoulder_joint'], 'elbow': J['elbow'], 'wrist': J['wrist'],
         'hip_joint': J['hip_joint'], 'crotch': J['crotch'], 'knee': J['knee'],
         'chest_half': W['chest'] / 2, 'shoulder_joint_x': W['arm_centres_at_shoulder'] / 2,

@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   RIG_ID, RIG_BONES, RIG_BONE_NAMES, RIG_DEFORM_BONES, LEGACY_RIG_CONSTANTS,
-  rigRestPositions, rigLocalOffsets, rigSpecFor, checkRigJoints,
+  rigRestPositions, rigLocalOffsets, rigSpecFor, checkRigJoints, RIG_SPEC_KEYS,
 } from '../../src/core/character-rig.js';
 import { makeBodyStandardRow, BODY_CLASS_KEYS } from '../../src/core/body-proportion.js';
 
@@ -48,7 +48,7 @@ test('式の定数が buildPlayer() の書き方と一致する(06-player-enemy.
   assert.equal(LEGACY_RIG_CONSTANTS.ANKLE_PIVOT_Y, 0.08);
   assert.match(s06, /HAND_Y = -\(FA \+ 0\.02\)/);
   assert.equal(LEGACY_RIG_CONSTANTS.HAND_EXTRA, 0.02);
-  assert.match(s06, /const shoulderY = HIP_Y \+ bodyH\*0\.90;/);
+  assert.match(s06, /const shoulderY = HIP_Y \+ bodyH\*\(B\.shoulderFrac \|\| 0\.90\);/);
   assert.equal(LEGACY_RIG_CONSTANTS.SHOULDER_Y_MUL, 0.90);
 });
 
@@ -87,7 +87,7 @@ test('親からの相対位置の和が休めの位置に戻る / 4 職すべて
 });
 
 test('Blender 用の骨格仕様(tools/blender/specs/rig_*.json)が今の式から作り直されている', () => {
-  for (const k of BODY_CLASS_KEYS) {
+  for (const k of RIG_SPEC_KEYS) {
     const file = path.join(root, 'tools/blender/specs', `rig_${k}.json`);
     assert.ok(fs.existsSync(file), `${k} の仕様がある(node tools/character-pipeline/export-rig-spec.mjs)`);
     const disk = JSON.parse(fs.readFileSync(file, 'utf8'));
