@@ -78,13 +78,13 @@ MID_F = [(196, 1258.6), (201, 1259.4), (207, 1260.4), (213, 1260.4), (218, 1258.
 # to the chin (no chin pad standing forward of it)
 # half width (px) of the centre-line relief: the glabella, the narrow bridge, the tip and wings, the philtrum, the
 # lips (the corners recede), the chin pad
-MID_HW = [(194, 0.0), (201, 10.0), (212, 7.0), (225, 6.0), (233, 7.5), (238, 9.5), (242, 11.0), (246, 8.0),
+MID_HW = [(194, 0.0), (201, 10.0), (212, 7.0), (225, 6.0), (233, 7.5), (238, 8.0), (242, 9.0), (246, 8.0),
           (252, 15.0), (256, 16.0), (260, 14.0), (265, 16.5), (270, 16.0), (274, 13.0), (277.5, 0.0)]
 # local relief (px toward the viewer): centre (x, row), sigma (x, row), height. Wings: the alae beside the tip.
 # Cheeks: the forward fullness under the eye (zygomatic -> cheek), kept above the mouth (no low jowl).
-RELIEF = {'wing': ((8.6, 241.0), (2.6, 2.4), 3.4),
-          'alar_crease': ((12.2, 240.5), (1.2, 3.0), -1.0),       # the crease round the wing
-          'nostril': ((4.4, 243.2), (1.7, 1.1), -1.8),            # the nostrils under the tip
+RELIEF = {'wing': ((7.2, 241.0), (2.2, 2.2), 2.8),
+          'alar_crease': ((10.2, 240.5), (1.1, 2.8), -1.3),       # the crease round the wing
+          'nostril': ((4.2, 243.0), (1.6, 1.2), -2.6),            # the nostrils under the tip
           'cheek': ((29.0, 229.0), (10.5, 8.0), 3.0),
           'lower_cheek': ((25.0, 252.0), (9.0, 7.0), 1.4),        # the round lower cheek beside the mouth
           'lipcorner': ((15.0, 256.6), (2.0, 2.0), -1.5)}
@@ -431,7 +431,7 @@ class Face:
         sx = 1 if side == 'R' else -1
         # the sheet's short outer wing: the line runs on past the outer corner, slightly up and back
         ex, ey, ez = up_path[-1]
-        up_path.append((ex + sx * 2.0 * S, ey + 0.6 * S, ez - 0.8 * S))
+        up_path.append((ex + sx * 1.0 * S, ey + 0.4 * S, ez - 0.5 * S))
         up_path = [(x, y, z + 0.0012) for x, y, z in up_path]
         # tube profile: (depth, width on the face)
         upper = M.tube('Lash' + side, up_path, lambda t: (S * 0.9, S * (1.5 + 1.7 * min(1.0, t * 1.15) ** 1.2) *
@@ -485,7 +485,7 @@ class Face:
         path = []
         for i in range(15):
             t = i / 14
-            x = (2 * t - 1) * LIPS['half_w']
+            x = (2 * t - 1) * 13.0                               # stops inside the lip mask's corner (14 px)
             u = min(1.0, abs(x) / PARTING['half_w'])
             row = PARTING['row'] + (PARTING['corner_row'] - PARTING['row']) * u * u
             y = CHIN + (ROW_CHIN - row) * S
@@ -494,10 +494,11 @@ class Face:
                 hit = bvh.ray_cast((x * S, -(self.zn + 0.05), y), (0.0, 1.0, 0.0))
                 if hit[0] is not None:
                     z = -hit[0].y
-            path.append((x * S, y, z + 0.0008))
+            path.append((x * S, y, z - 0.00025))                 # sunk into the groove, not standing on it
         # the dark line in the parting groove (the lips themselves are the face surface, tinted by 'sf_lip')
-        return M.tube('Mouth', path, lambda t: (S * (0.10 + 0.18 * math.sin(math.pi * t)),
-                                                S * (0.15 + 0.42 * math.sin(math.pi * t) ** 0.7)), n=6, up=(0, 0, 1))
+        # (depth, width), tapering to nothing at both ends (no blunt bar ends)
+        return M.tube('Mouth', path, lambda t: (S * 0.22 * math.sin(math.pi * t) ** 0.6,
+                                                S * 0.40 * math.sin(math.pi * t) ** 0.8), n=6, up=(0, 0, 1))
 
 
 def eyeball_texture(size=256, iris=(0x1f120c, 0x4f2f1b, 0xa5763f), rim=0x140b07, sclera=0xf7f1ec,
