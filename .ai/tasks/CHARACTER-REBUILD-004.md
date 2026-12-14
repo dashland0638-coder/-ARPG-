@@ -27,11 +27,11 @@ after every gate G1-G8 passes.
   Round 1 FAIL (5 should-fix: skull estimate, records, forearm, stale count, Task file; 5 nits), Round 2 FAIL (K4 lacked
   the battle knight, back stow, foot slide, head turn; 4 nits) -> added in the K4 test-mode E2E. Round 3 FAIL (the
   battle-knight run used the swordsman's clips; 2 nits) -> fixed: upper-job stance/clips, per-clip weapon-floor rule,
-  one-sided knee check, errors watched on the comparison pages. CI fixes after round 3: 0439cad, b1df8f4.
+  live knee median only logged (stance knee checked in unit test K5, b1df8f4), errors watched on the comparison pages. CI fixes after round 3: 0439cad, b1df8f4.
 - Human Decision (2026-12-14, review limit): B = one 4th independent review of the post-round-3 changes only
   (eb46292, 0439cad, b1df8f4); on PASS go on to costume stage 2. Conditions: the sheet body / skeleton is the modelling
   base from now on; normal play and the shipping GLB stay unchanged until the quality gates pass; swordsman and battle
-  knight results are kept apart; the face stays on hold.
+  knight results are kept apart; the face stays on hold. Round 4: PASS (4 nits, fixed).
 
 ## Agent Decisions
 - Stance (revised by DEC-058): the earlier "keep the ankles at +-0.11 m" rested on instruction §8 and is withdrawn.

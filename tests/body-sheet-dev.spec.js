@@ -259,6 +259,7 @@ test.describe('CHARACTER-REBUILD-004-C K4: 剣士・戦騎士の背中の武器�
       if (!job) expect(s.motion.minTip, '剣士はどのクリップでも床の上').toBeGreaterThan(-0.01);
       expect(s.motion.gap).toBeLessThan(c.motion.gap + 0.03);
       expect(s.slide.n, '着いた足のフレームの組(CI の低いフレームレートでも数える)').toBeGreaterThanOrEqual(3);
+      expect(c.slide.n, '比べる側(今の体)の着いた足のフレームの組').toBeGreaterThanOrEqual(3);
       expect(s.slide.ratio, `着いた足の滑り ${s.slide.ratio.toFixed(3)} / 今 ${c.slide.ratio.toFixed(3)}`).toBeLessThan(c.slide.ratio + 0.05);
       // 歩く間の膝の中央値は記録だけ(CI のヘッドレスのフレームレートで ±4° ぶれるので判定しない。立脚の膝は単体テストの K5)
       expect(errors).toEqual([]);

@@ -215,7 +215,8 @@ test('K1: 今の剣士の行と BUILD.warrior は変えない(K8 で切り替え
 /* K5: 設定画の体(脚が長い)の立脚の膝の曲げ(平均)が今の体と同じ程度(歩行の IK の式で計算。歩幅はゲームの
    vr2GaitProfile と同じ倍率)。ゲームの中の測り(ヘッドレスのフレームレートで ±4° ぶれる)の代わりに、決まった式で確かめる。
    立脚は届く上限(reach)で膝の下限が決まるので、歩幅を伸ばしても伸ばさなくても値はほぼ同じ(差 0.2° 以下)。
-   歩幅を伸ばす効果は立脚の膝ではなく、歩数(テンポ)と遊脚に出る */
+   歩幅を伸ばす効果は立脚の膝ではなく、歩数(テンポ)と遊脚に出る。簡略の式(骨盤の上下・かかとの傾き・構えの腰の落とし・
+   股の横の位置を入れない)で、歩き・走りの立脚はほぼ届く上限にある */
 import { gaitParams, gaitProfileFor, solveLegXYZ } from '../../src/core/foot-gait.js';
 
 function stanceKneeDeg(B, prof, v){
@@ -232,7 +233,7 @@ function stanceKneeDeg(B, prof, v){
   return sum / n * 180 / Math.PI;
 }
 
-test('K5: 設定画の体の立脚の膝の曲げ(平均、歩幅 × 脚の長さの比)は今の体と ±2° 以内', () => {
+test('K5: 2 つの体の脚の形(太腿とすねの比・長さ)で、立脚の膝の曲げ(平均、簡略の式)は ±2° 以内', () => {
   const W = buildRow('warrior'), S = makeSwordsmanSheetRow();
   const k = (S.thighLen + S.calfLen) / (W.thighLen + W.calfLen);
   for (const job of [null, 'battleKnight']) {
