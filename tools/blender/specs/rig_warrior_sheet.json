@@ -166,7 +166,7 @@
       "socket": false,
       "head": [
         0,
-        2.421,
+        2.407,
         0
       ]
     },
@@ -177,16 +177,16 @@
       "socket": false,
       "head": [
         0,
-        2.421,
+        2.407,
         0
       ]
     }
   ],
   "build": {
-    "stature": 2.6296,
-    "headR": 0.2086,
-    "hairR": 0.219,
-    "headGap": 0.3122,
+    "stature": 2.6017,
+    "headR": 0.1947,
+    "hairR": 0.233,
+    "headGap": 0.2982,
     "height": 0.5361,
     "hipY": 1.5727,
     "thighLen": 0.4973,

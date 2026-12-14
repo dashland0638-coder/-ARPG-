@@ -650,7 +650,9 @@
     return m;
   }
 
+  let sheetBodySuppressed = false;   // 顔確認モードの体型の比較(試作の行)の組み立ての間は true(18-face-preview.js)
   function sheetBodyRequested(){
+    if(sheetBodySuppressed) return false;
     try {
       const q = new URLSearchParams(location.search);
       return q.get('dev') === '1' && q.get('body') === 'sheet';

@@ -1,6 +1,6 @@
 # CHARACTER-REBUILD-004 / DESIGN-FAITHFUL-3D-001
 
-Status: IN_PROGRESS (K1). E-10 answered by DEC-059 (A: the head and body as drawn, height 2.64). K0 done (a8f8beb). E-1 / E-2 / E-3 answered by DEC-058 (the sheet
+Status: IN_PROGRESS (K0-K7 done, next: costume stage 2 on the sheet body). E-10 answered by DEC-059 (A: the head and body as drawn, height 2.64). E-1 / E-2 / E-3 answered by DEC-058 (the sheet
 is the only source; head and legs as drawn, skeleton may change; face stays on hold). Steps 1-3, 004-A, 004-B done;
 004-C (body re-measure, skeleton / motion plan) done: `.ai/reports/CHARACTER-REBUILD-004-C-body-skeleton-plan.md`.
 Independent Reviewer: 004-C Round 1 FAIL (1 blocker, 7 should-fix), Round 2 PASS (0ead541); nits fixed in 9a74283.
@@ -23,6 +23,8 @@ after every gate G1-G8 passes.
 - 004-B: `.ai/reports/CHARACTER-REBUILD-004-B-dependency.md` (version-pinned costume GLB, no silent fallback).
   Independent Reviewer PASS; should-fixes applied in 8c7d9f1.
 - Steps 1-3: Independent Reviewer Round 1 FAIL, Round 2 PASS; nits fixed in 94f3698.
+- K0 (a8f8beb), K1 (fb1bfb6), K2 (b4a44e7), K3-K7 and the Round 1 fixes: plan §6. Independent Reviewer K0-K2
+  Round 1 FAIL (5 should-fix: skull estimate, records, forearm, stale count, Task file; 5 nits).
 
 ## Agent Decisions
 - Stance (revised by DEC-058): the earlier "keep the ankles at +-0.11 m" rested on instruction §8 and is withdrawn.
@@ -37,8 +39,14 @@ after every gate G1-G8 passes.
   used through a dev switch, and costume attach refuses a GLB whose rest pose does not match the body (K0).
 - DEC-059 conditions 4 / 5: 頭頂 = the hair MASS top (2.640, the height and the top of the head count); the ahoge loop
   (2.693) is counted in neither, recorded separately; 頭蓋 = the skull top estimated from the eye line with the bald
-  reference's eye fraction 0.390 (2.630 +-0.021); 顎 = 2.212. Head count 6.17 (ahoge counted in 5.60, DEC-040 style
-  6.30). The K1 row: stature = skull top, headR = (skull - chin) / 2, hairR = head top - head centre.
+  reference's eye fraction 0.390 (2.630), moved down 0.028 because the same fraction puts the hair panel's skull above
+  its hair top -> 2.602 +-0.033; 顎 = 2.212. Head count 6.17 (ahoge counted in 5.60, DEC-040 style 6.68). The K1 row: stature = skull top, headR = (skull - chin) / 2, hairR = head top - head centre.
+- K1 row construction (plan §2 table): hipY = the drawn belt centre 1.573 (the mannequin's narrowest waist is 9 cm
+  higher; the torso bends 9 cm below the anatomical waist); pelvis spans belt -> crotch; height = collar - hipY and
+  shoulderFrac = (shoulder joint - hipY) / height; hipR from the thighs' outer width at the crotch row (the hip row
+  alone fails stanceW + thigh <= hipR x 1.10); hip joint = crotch + 0.0676 (game constant, not drawn); wrist = the
+  mannequin wrist (dressed fingertip cross-check differs 4.5 cm, inside the +-0.045 band).
+- K5: the sheet body's stride = the class stride x leg-length ratio (x1.11), dev only; written into GAIT_PROFILES at K8.
 - Side-view overlay anchored on the boot shaft (20-30 cm), not the boots' midpoint (Reviewer round 1).
 
 ## Escalation
@@ -48,8 +56,6 @@ replacing the earlier "E-1: A, E-2: A". The texts stay in `.ai/reports/CHARACTER
 E-10 (head size): answered by DEC-059 (A). The question text stays in the 004-C report history (git).
 
 ## Next
-- K1-K3 (code, CI): the sheet body row behind a dev switch, rig_warrior_sheet.json; BUILD.warrior unchanged until K8.
-- K4-K7: motion checks on the new skeleton, the warrior's stride, head pivots, gameplay invariant test.
 - Gates G1-G8 with thresholds on the overlay numbers; then costume stages from 2 on the new skeleton, hair (stage 4).
 - K8 with costume stage 7: ship the new GLB and switch BUILD.warrior in the same change.
 

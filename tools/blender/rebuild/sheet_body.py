@@ -87,15 +87,11 @@ def body(front, mf, m, variant):
     # widths: the mannequin front's widths, with the same m-per-px as its chin -> sole span
     mpp = chin / mf['_span_px']
     W = {k: v['px'] * mpp for k, v in m['front_widths_px']['rows'].items()}
-    # the game count, an estimate (module doc)
     f = head / (GAME['hair_top'] - GAME['chin'])
-    headR = GAME['headR'] * f
-    stature = chin + 2 * headR
     return {'variant': variant, 'head_hair_mass_to_chin': head, 'heads_hair_mass': TOTAL / head,
             # the count with the ahoge counted in the head too (ahoge top -> sole / ahoge top -> chin): drawn 5.60
             'heads_ahoge_incl': J['ahoge_top'] / (J['ahoge_top'] - chin),
-            'head_scale_vs_game': f, 'estimate_headR': headR, 'estimate_stature_skull_top': stature,
-            'estimate_heads_game_count': stature / (2 * headR), 'joints': J, 'widths': W,
+            'head_scale_vs_game': f, 'joints': J, 'widths': W,
             'read_tol_m': read_tol, 'mapping_check_m': {'fingertip_mannequin': J['fingertip'],
                                                         'fingertip_dressed': drawn_fingertip, 'diff': check},
             'joint_band_m': max(read_tol, abs(check))}
@@ -111,8 +107,18 @@ def head_and_row(front, man, ref, mf, b):
     eye_frac = (bf['chin'] - bf['eye_line']) / (bf['chin'] - bf['skull_top'])
     skull_row = front['chin'] - (front['chin'] - front['eye_line']) / eye_frac
     J = b['joints']
-    skull, chin, top = z(skull_row), J['chin'], TOTAL
-    skull_tol = 0.02 / eye_frac * (z(front['eye_line']) - chin) / eye_frac
+    skull_raw, chin, top = z(skull_row), J['chin'], TOTAL
+    # cross-check on the sheet's own hair panel (the same head with hair, 頭髪の詳細): the bald reference's eye fraction
+    # puts that panel's skull ABOVE its hair mass top (negative hair), so the fraction does not transfer as is. The skull
+    # is moved down by that overshoot (as a share of the hair-mass head): the thinnest hair both drawings allow.
+    hp = ref['hair_panel_front']
+    panel_skull = hp['chin'] - (hp['chin'] - hp['eye_line']) / eye_frac
+    overshoot = max(0.0, (hp['hair_mass_top'] - panel_skull) / (hp['chin'] - hp['hair_mass_top']))
+    skull = skull_raw - overshoot * (top - chin)
+    # eye_frac +-0.02, and +-1 px on the eye line and the chin of the dressed figure
+    t_frac = 0.02 / eye_frac * (z(front['eye_line']) - chin) / eye_frac
+    t_read = (2 ** 0.5) / ppm / eye_frac
+    skull_tol = (t_frac ** 2 + t_read ** 2) ** 0.5
     heads = {'by_head_top (定義)': top / (top - chin),
              'ahoge_counted_in': J['ahoge_top'] / (J['ahoge_top'] - chin),
              'game_DEC-040 (skull)': skull / (skull - chin)}
@@ -120,7 +126,8 @@ def head_and_row(front, man, ref, mf, b):
     W = {k: v['px'] * mpp for k, v in man['front_widths_px']['rows'].items()}
     V = man['views']['front']
     sole_m = sum(man['views'][v]['sole'] for v in man['views']) / len(man['views'])
-    chin_m = sum(man['views'][v]['chin'] for v in man['views'] if 'chin' in man['views'][v]) / 2
+    cv = [man['views'][v]['chin'] for v in man['views'] if 'chin' in man['views'][v]]
+    chin_m = sum(cv) / len(cv)
 
     def mz(row):
         return (sole_m - row) / (sole_m - chin_m) * chin
@@ -141,10 +148,13 @@ def head_and_row(front, man, ref, mf, b):
     }
     return {'definitions': {'頭頂': 'hair mass top (row %.1f) = %.3f m' % (front['hair_mass_top'], top),
                             'アホ毛の頂': 'row %.1f = %.3f m (above the height; not counted)' % (front['hair_top'], J['ahoge_top']),
-                            '頭蓋の頂(推定)': 'row %.1f = %.3f m +-%.3f (eye_frac %.3f from the bald reference)' % (
-                                skull_row, skull, skull_tol, eye_frac),
+                            '頭蓋の頂(推定)': '%.3f m +-%.3f: eye line / eye_frac %.3f (bald reference) gives %.3f (row %.1f); '
+                                           'on the hair panel the same fraction overshoots its hair top by %.3f of the '
+                                           'head, so moved down %.3f m (thinnest hair both drawings allow)' % (
+                                skull, skull_tol, eye_frac, skull_raw, skull_row, overshoot, skull_raw - skull),
                             '顎': 'row %.1f = %.3f m' % (front['chin'], chin)},
-            'eye_frac': eye_frac, 'skull_top': skull, 'skull_tol_m': skull_tol, 'heads': heads,
+            'eye_frac': eye_frac, 'skull_top': skull, 'skull_top_uncorrected': skull_raw,
+            'hair_panel_overshoot': overshoot, 'skull_tol_m': skull_tol, 'heads': heads,
             'row_inputs': {k: round(v, 4) for k, v in rows.items()}}
 
 
@@ -225,8 +235,7 @@ def main():
             '', '頭身: ' + '、'.join(f'{k} {h:.2f}' for k, h in b['heads'].items()), '']
         mc = b['mapping_check_m']
         md += [f"## {v}: 頭(髪の塊の上端→顎) {b['head_hair_mass_to_chin']:.3f} m、今の {b['head_scale_vs_game']*100:.1f} %。"
-               f"頭身: 髪の塊で数えて {b['heads_hair_mass']:.2f}、アホ毛も頭に含めて {b['heads_ahoge_incl']:.2f}、"
-               f"ゲームの数え方(推定){b['estimate_heads_game_count']:.2f}", '',
+               f"頭身: 髪の塊で数えて {b['heads_hair_mass']:.2f}、アホ毛も頭に含めて {b['heads_ahoge_incl']:.2f}", '',
                f"関節の幅: 読み ±{b['read_tol_m']:.3f} m、写し方の検査(指先: 素体図 {mc['fingertip_mannequin']:.3f} / "
                f"衣装の図 {mc['fingertip_dressed']:.3f}、差 {mc['diff']:+.3f})→ 関節は ±{b['joint_band_m']:.3f} m", '',
                '| 目印 | 設定画 m | 今のゲーム m | 差 m |', '|---|---|---|---|']

@@ -3,6 +3,9 @@
  *   ・姿の体の行が設定画の行。ピボット(股・膝・腰・肩・肘・頭)が設定画の関節の高さ。足の裏は床
  *   ・今の新メイン衣装の GLB は今の体の骨格なので付けない(レガシーの姿、赤い帯・console.error は出さない)
  *   ・?dev=1 が無ければ body=sheet は効かない(通常プレイは今の BUILD.warrior と GLB)
+ *   ・K4: 剣士の全クリップを刻んで、接地の補正の後に足が沈まない・膝が伸び切らない・大剣が床に刺さらない・
+ *     両手持ちの手の間隔が今の体より広がらない
+ *   ・K5: 歩幅は脚の長さの比で伸びる(股〜足首)。K7: 攻撃の届く距離・移動の速さは体で変わらない
  */
 import { test, expect } from '@playwright/test';
 import { watchErrors, openGame, dismissIntroDialogue } from './helpers.js';
@@ -24,7 +27,7 @@ async function start(page, query) {
   await page.route('**/__legacy-core-concatenated.js*', async route => {
     const r = await route.fetch();
     const body = await r.text();
-    await route.fulfill({ response: r, body: `${body}\n;window.__game = { get parts(){ return playerMixerParts; }, get player(){ return player; } };` });
+    await route.fulfill({ response: r, body: `${body}\n;window.__game = { state, CLIPS, STANCE, applyPose, updateFootPose, sampleClip, legSoleLowest, rigKeyOf, vr2GaitProfile, gaitProfileFor, attackRangeMul, BUILD, get parts(){ return playerMixerParts; }, get player(){ return player; } };` });
   });
   await page.addInitScript(save => localStorage.setItem('soulforge_save_v1', JSON.stringify(save)), SEED);
   await openGame(page, { dev: false, base: '/' + query });
@@ -82,6 +85,77 @@ test.describe('CHARACTER-REBUILD-004-C K2: 設定画の体(?dev=1&body=sheet)', 
     const r = await pivots(page);
     expect(r.source).toBe('build');
     expect(r.build.stature).toBe(2.54);
+    expect(errors).toEqual([]);
+  });
+
+  /* K4: 全クリップの姿勢を本物の applyPose / updateFootPose で刻む(フレームの間に何も起きないよう 1 回の evaluate で) */
+  const motion = page => page.evaluate(() => {
+    const g = /** @type {any} */ (window).__game, P = g.parts, root = g.player, dims = P.legDims;
+    const rk = g.rigKeyOf(g.state.classDef), clips = g.CLIPS[rk], st = g.STANCE[rk];
+    const V = root.position.constructor, r = { frames: 0, sink: 0, minKnee: 9, minTip: 9, gap: 0, gapN: 0 };
+    for (const name of Object.keys(clips)) {
+      if (!Array.isArray(clips[name])) continue;
+      for (let i = 0; i <= 40; i++) {
+        const pose = Object.assign({}, st, g.sampleClip(clips[name], i / 40));
+        const air = (pose.lift || 0) > 0, ground = -((pose.lift || 0) - (pose.drop || 0));
+        g.applyPose(pose);
+        g.updateFootPose(P, air ? 0 : 1, air ? null : ground);
+        for (const [l, k, a] of [[P.legL, P.kneeL, P.ankleL], [P.legR, P.kneeR, P.ankleR]]) {
+          if (!air) r.sink = Math.min(r.sink, g.legSoleLowest(dims, l.rotation.x, k.rotation.x, a.rotation.x).lowest - ground);
+          r.minKnee = Math.min(r.minKnee, k.rotation.x);
+        }
+        root.updateMatrixWorld(true);
+        let lo = Infinity; const v = new V();
+        P.weapon.traverse(/** @param {any} m */ m => { if (!m.isMesh) return; const pos = m.geometry.attributes.position;
+          for (let j = 0; j < pos.count; j++) { v.fromBufferAttribute(pos, j).applyMatrix4(m.matrixWorld); lo = Math.min(lo, v.y); } });
+        r.minTip = Math.min(r.minTip, lo - root.position.y - ground);
+        if (pose.grip === 'BOTH') { r.gap += P.handL.getWorldPosition(new V()).distanceTo(P.handR.getWorldPosition(new V())); r.gapN++; }
+        r.frames++;
+      }
+    }
+    r.gap /= Math.max(1, r.gapN);
+    return r;
+  });
+
+  test('K4: 全クリップで足が沈まず・膝が伸び切らず・大剣が床に刺さらず、両手の間隔は今の体と同じ程度', async ({ page, browser }) => {
+    test.setTimeout(150_000);
+    const errors = watchErrors(page);
+    await start(page, '?dev=1&body=sheet');
+    const s = await motion(page);
+    const other = await browser.newPage();
+    await start(other, '?dev=1');
+    const c = await motion(other);
+    await other.close();
+    expect(s.frames).toBeGreaterThan(300);
+    expect(s.sink, '接地の補正の後の沈み').toBeGreaterThan(-0.002);
+    expect(s.minKnee, '膝が伸び切らない(今の体と同じ下限)').toBeGreaterThan(c.minKnee - 0.01);
+    expect(s.minTip, '大剣の最も低い点が床の上').toBeGreaterThan(0);
+    expect(s.gap, `両手の間隔 ${s.gap.toFixed(3)} / 今 ${c.gap.toFixed(3)}`).toBeLessThan(c.gap + 0.03);
+    expect(errors).toEqual([]);
+  });
+
+  test('K5 / K7: 歩幅は脚の長さの比。攻撃の届く距離・移動の速さ・歩行の他の値は同じ', async ({ page }) => {
+    test.setTimeout(90_000);
+    const errors = watchErrors(page);
+    await start(page, '?dev=1&body=sheet');
+    const r = await page.evaluate(() => {
+      const g = /** @type {any} */ (window).__game, B = g.parts.build, W = g.BUILD.warrior;
+      const base = g.gaitProfileFor('warrior', g.state.job), now = g.vr2GaitProfile();
+      return { k: (B.thighLen + B.calfLen) / (W.thighLen + W.calfLen), base, now,
+        range: g.state.classDef.meleeRange * g.attackRangeMul(), spd: g.state.classDef.spd };
+    });
+    expect(r.now.stride).toBeCloseTo(r.base.stride * r.k, 6);
+    expect(r.k).toBeGreaterThan(1.05);
+    for (const key of Object.keys(r.base)) if (key !== 'stride') expect(r.now[key], key).toBe(r.base[key]);
+    const other = await page.context().browser().newPage();
+    await start(other, '?dev=1');
+    const c = await other.evaluate(() => { const g = /** @type {any} */ (window).__game;
+      return { stride: g.vr2GaitProfile().stride, base: g.gaitProfileFor('warrior', g.state.job).stride,
+        range: g.state.classDef.meleeRange * g.attackRangeMul(), spd: g.state.classDef.spd }; });
+    await other.close();
+    expect(c.stride, '今の体は今の歩幅').toBe(c.base);
+    expect(r.range, '攻撃の届く距離').toBe(c.range);
+    expect(r.spd, '移動の速さ').toBe(c.spd);
     expect(errors).toEqual([]);
   });
 });

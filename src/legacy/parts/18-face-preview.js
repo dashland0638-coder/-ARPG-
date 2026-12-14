@@ -83,6 +83,7 @@
         savedRow = BUILD[bk];
         checkBuild(`${bk}@${bodyKey}`, row);
         BUILD[bk] = row;
+        sheetBodySuppressed = true;   // 比べる試作の行を ?body=sheet(設定画の体)で上書きしない
       }
       playerMixerParts = {};
       // 比較(DEC-039 Head Redesign、顔確認モードだけ): 'prev' = 前の版(候補 B の V3)、それ以外 = 新しい頭(V4)
@@ -98,6 +99,7 @@
       if((row || devHeadCompare) && group.userData.costume) group.userData.costume.forceLegacy = true;
       parts = playerMixerParts;
     } finally {
+      sheetBodySuppressed = false;
       playerMixerParts = saved.parts;
       player = saved.player;
       state.job = saved.job;

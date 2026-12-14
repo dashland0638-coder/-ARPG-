@@ -90,9 +90,6 @@
   "heads_hair_mass": 6.1735537190082646,
   "heads_ahoge_incl": 5.602941176470588,
   "head_scale_vs_game": 0.7033396744874233,
-  "estimate_headR": 0.1786482773198055,
-  "estimate_stature_skull_top": 2.5696660325512575,
-  "estimate_heads_game_count": 7.191969805427215,
   "joints": {
    "hair_mass_top": 2.64,
    "ahoge_top": 2.693012048192771,
@@ -348,22 +345,24 @@
   "definitions": {
    "頭頂": "hair mass top (row 91.5) = 2.640 m",
    "アホ毛の頂": "row 84.0 = 2.693 m (above the height; not counted)",
-   "頭蓋の頂(推定)": "row 93.0 = 2.630 m +-0.021 (eye_frac 0.390 from the bald reference)",
+   "頭蓋の頂(推定)": "2.602 m +-0.033: eye line / eye_frac 0.390 (bald reference) gives 2.630 (row 93.0); on the hair panel the same fraction overshoots its hair top by 0.065 of the head, so moved down 0.028 m (thinnest hair both drawings allow)",
    "顎": "row 152.0 = 2.212 m"
   },
   "eye_frac": 0.3896321070234115,
-  "skull_top": 2.629609941913577,
-  "skull_tol_m": 0.021417149997695645,
+  "skull_top": 2.6017117595127863,
+  "skull_top_uncorrected": 2.629609941913577,
+  "hair_panel_overshoot": 0.06523898777044486,
+  "skull_tol_m": 0.03341972583796074,
   "heads": {
    "by_head_top (定義)": 6.173553719008262,
    "ahoge_counted_in": 5.602941176470588,
-   "game_DEC-040 (skull)": 6.302384760796856
+   "game_DEC-040 (skull)": 6.682325250711147
   },
   "row_inputs": {
-   "stature_skull_top": 2.6296,
-   "headR": 0.2086,
-   "hairR": 0.219,
-   "headY": 2.421,
+   "stature_skull_top": 2.6017,
+   "headR": 0.1947,
+   "hairR": 0.233,
+   "headY": 2.407,
    "chin": 2.2124,
    "collar": 2.1088,
    "belt_hipY": 1.5727,

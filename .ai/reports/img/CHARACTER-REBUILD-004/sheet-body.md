@@ -6,12 +6,12 @@
 
 - 頭頂: hair mass top (row 91.5) = 2.640 m
 - アホ毛の頂: row 84.0 = 2.693 m (above the height; not counted)
-- 頭蓋の頂(推定): row 93.0 = 2.630 m +-0.021 (eye_frac 0.390 from the bald reference)
+- 頭蓋の頂(推定): 2.602 m +-0.033: eye line / eye_frac 0.390 (bald reference) gives 2.630 (row 93.0); on the hair panel the same fraction overshoots its hair top by 0.065 of the head, so moved down 0.028 m (thinnest hair both drawings allow)
 - 顎: row 152.0 = 2.212 m
 
-頭身: by_head_top (定義) 6.17、ahoge_counted_in 5.60、game_DEC-040 (skull) 6.30
+頭身: by_head_top (定義) 6.17、ahoge_counted_in 5.60、game_DEC-040 (skull) 6.68
 
-## drawn: 頭(髪の塊の上端→顎) 0.428 m、今の 70.3 %。頭身: 髪の塊で数えて 6.17、アホ毛も頭に含めて 5.60、ゲームの数え方(推定)7.19
+## drawn: 頭(髪の塊の上端→顎) 0.428 m、今の 70.3 %。頭身: 髪の塊で数えて 6.17、アホ毛も頭に含めて 5.60
 
 関節の幅: 読み ±0.024 m、写し方の検査(指先: 素体図 1.079 / 衣装の図 1.124、差 -0.045)→ 関節は ±0.045 m
 
@@ -63,10 +63,10 @@
 
 | 値 | m |
 |---|---|
-| stature_skull_top | 2.6296 |
-| headR | 0.2086 |
-| hairR | 0.219 |
-| headY | 2.421 |
+| stature_skull_top | 2.6017 |
+| headR | 0.1947 |
+| hairR | 0.233 |
+| headY | 2.407 |
 | chin | 2.2124 |
 | collar | 2.1088 |
 | belt_hipY | 1.5727 |

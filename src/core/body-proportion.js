@@ -184,9 +184,9 @@ export function makeBodyStandardRow(classKey){
    (.ai/reports/img/CHARACTER-REBUILD-004/sheet-body.json の drawn.row_inputs)の写し。単体テストが一致を確かめる。
    頭頂・頭蓋・顎の定義は .ai/reports/CHARACTER-REBUILD-004-C-body-skeleton-plan.md §2 */
 export const SWORDSMAN_SHEET_BODY = Object.freeze({
-  stature_skull_top: 2.6296,
-  headR: 0.2086,
-  hairR: 0.219,
+  stature_skull_top: 2.6017,
+  headR: 0.1947,
+  hairR: 0.233,
   chin: 2.2124,
   collar: 2.1088,
   belt_hipY: 1.5727,

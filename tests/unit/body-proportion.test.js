@@ -167,6 +167,7 @@ test('顔確認モード: 比較の行は組み立ての間だけ差し替えて
 });
 
 /* CHARACTER-REBUILD-004-C K1(DEC-058 / DEC-059 E-10 = A): 剣士の設定画の体の行 */
+const out_heads = () => JSON.parse(read('.ai/reports/img/CHARACTER-REBUILD-004/sheet-body.json')).drawn.heads['game_DEC-040 (skull)'];
 import { SWORDSMAN_SHEET_BODY, makeSwordsmanSheetRow } from '../../src/core/body-proportion.js';
 import { rigRestPositions } from '../../src/core/character-rig.js';
 
@@ -199,8 +200,8 @@ test('K1: 設定画の行の関節が設定画の関節と一致し、整合の�
   const M = bodyMetrics(B);
   assert.ok(Math.abs(B.stature - 2 * B.headR - D.chin) < e, '顎 = 頭蓋の頂 − 頭の直径');
   assert.ok(Math.abs(M.crotch - D.crotch) < e, '骨盤の下端 = 股下');
-  assert.ok(B.hipY + B.height + B.headGap + B.hairR - 2.64 < 0.003, '髪の塊の上端 ≈ 2.64(身長は維持)');
-  assert.ok(M.heads > 6.2 && M.heads < 6.4, `ゲームの数え方(頭蓋)で 6.30: ${M.heads}`);
+  assert.ok(Math.abs(B.hipY + B.height + B.headGap + B.hairR - 2.64) < 0.003, '髪の塊の上端 ≈ 2.64(身長は維持)');
+  assert.ok(Math.abs(M.heads - out_heads()) < 0.01, `ゲームの数え方(頭蓋)= sheet_body.py の値: ${M.heads}`);
 });
 
 test('K1: 今の剣士の行と BUILD.warrior は変えない(K8 で切り替える)', () => {
