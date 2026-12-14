@@ -210,7 +210,14 @@ const footSlide = async page => {
     w.__fsOn = false; w.__fsStart = () => { w.__fsOn = true; requestAnimationFrame(tick); }; });
   await page.keyboard.down('w'); await page.waitForTimeout(600);
   await page.evaluate(() => /** @type {any} */ (window).__fsStart());
+  // CI のヘッドレスはフレームレートが低く、3.5 秒では着いた足のフレームの組が 1 つしか取れないことがある。
+  // 3.5 秒は必ず取り、組が 3 つに満たなければ最長 9 秒まで延ばす(判定の基準は変えない)
+  const pairs = () => page.evaluate(() => { const s = /** @type {any} */ (window).__fs; let n = 0;
+    for (const k of ['L', 'R']) { const low = Math.min(...s.map(f => f[k].y));
+      for (let i = 1; i < s.length; i++) if (s[i][k].y <= low + 0.01 && s[i - 1][k].y <= low + 0.01) n++; }
+    return n; });
   await page.waitForTimeout(3500);
+  for (let t = 3500; t < 9000 && await pairs() < 3; t += 500) await page.waitForTimeout(500);
   await page.evaluate(() => { /** @type {any} */ (window).__fsOn = false; });
   await page.keyboard.up('w');
   return page.evaluate(() => {
