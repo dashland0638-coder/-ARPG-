@@ -37,7 +37,7 @@ SHEET = {'chin': 2.2124, 'top': 2.64}
 FACE_HALF_W = 0.42          # wm5 frame: the face is narrower than the hair (hair at the nose 0.52 of the head)
 # chosen from a sweep of 16 settings (E2 report §7): a finer voxel and almost no smoothing keep wm5's locks apart;
 # coarser voxels, smoothing or combing the back locks down (E2 Round 1) merge them into a smooth helmet
-HAIR_TRIS = int(os.environ.get('SF_WM5_HAIR_TRIS', '9500'))
+HAIR_TRIS = int(os.environ.get('SF_WM5_HAIR_TRIS', '8000'))
 SHELL = float(os.environ.get('SF_WM5_SHELL', '0.012'))     # m, thickness given to the open locks
 VOXEL = float(os.environ.get('SF_WM5_VOXEL', '0.005'))
 
@@ -160,10 +160,36 @@ def budget(ob):
                                      use_non_contiguous=True, use_verts=True)
     bpy.ops.mesh.delete(type='VERT')
     bpy.ops.object.mode_set(mode='OBJECT')
+    # that deletion leaves stray single triangles (one floated in front of the nose): detached pieces of fewer
+    # than FRAG_VERTS vertices are dropped (no lock is that small; the locks themselves are unchanged)
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    seen, drop = set(), []
+    for v in bm.verts:
+        if v in seen:
+            continue
+        comp, stack = [], [v]
+        seen.add(v)
+        while stack:
+            x = stack.pop()
+            comp.append(x)
+            for e in x.link_edges:
+                w = e.other_vert(x)
+                if w not in seen:
+                    seen.add(w)
+                    stack.append(w)
+        if len(comp) < FRAG_VERTS:
+            drop += comp
+    bmesh.ops.delete(bm, geom=drop, context='VERTS')
+    bm.to_mesh(ob.data)
+    bm.free()
     bpy.ops.object.shade_smooth()
+    log(f'budget: {len(drop)} stray fragment vertices dropped')
     log(f'budget: {n} source faces -> voxel {n_vox} quads -> {len(ob.data.polygons)} tris')
 
 
+FRAG_VERTS = 12
 AHOGE_TOP = 2.693      # sheet-body.json: the ahoge's top (the hair mass top is 2.64)
 
 

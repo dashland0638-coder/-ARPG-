@@ -143,6 +143,11 @@ def main():
         # islands would split nearly every vertex in the GLB)
         BK.unwrap_part(ob, d['boost'], method=d.get('uv_method', 'smart'))
         part_tris[name] = M.triangles(ob)
+        if os.environ.get('SF_UV_DEBUG'):
+            uv = ob.data.uv_layers[BK.ATLAS_UV].data
+            xs = [l.uv.x for l in uv]
+            ys = [l.uv.y for l in uv]
+            log(f'  uv {name}: {max(xs) - min(xs):.3f} x {max(ys) - min(ys):.3f}')
     for ob, mk in weapon_parts:
         ob.data.materials.clear()
         ob.data.materials.append(mats[mk])

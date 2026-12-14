@@ -119,3 +119,23 @@ E-10 (head size): answered by DEC-059 (A). The question text stays in the 004-C 
   - Back hair: combed down (13 trials); hair 8,500 tris.
   - Collar / hood rim: arm weights moved to the waist above the shoulders (they rose 0.06 when the arms came down).
 - Next: Stage 3 (costume layers) on this head position; first item: low inner collar + hood back (the neck shows).
+
+## 004-F / F2 face rebuild (Human: 004-F 顔の本格再構築を承認; F2 顔面立体構造の修正)
+
+- Report: `.ai/reports/CHARACTER-REBUILD-004-F-face.md`; tools `tools/blender/rebuild/sheet_face.py` (build),
+  `tools/blender/rebuild/face_review.py` (review images).
+- Agent decisions:
+  - Source: swordsman sheet 4's wire head (front / side) for shape, its colour views for eyes, brows and colour;
+    the printed ratios disagree with the drawing and are not used. wm5's face and variant F are not used.
+  - F2: nose, lips and chin are no longer separate shapes blended onto the face; they are the face surface itself
+    (a traced centre-line side profile spread sideways), with local reliefs for the nose wings and cheeks.
+  - The nose / mouth / chin area gets one mesh subdivision (the base grid was too coarse for the nose); the base
+    head grid went from 16 to 14 to stay in budget.
+  - Hair: 8,000 tris (was 8,800) for the file budget; stray detached fragments (< 12 vertices) are dropped (one hung
+    in front of the nose). The locks are otherwise unchanged; the head position is unchanged.
+  - Review renders set Cycles' shadow-terminator offsets (a render artifact on coarse smooth meshes); the geometry
+    is unchanged.
+  - F3: the nose bridge and the profile below the nose follow the colour side view (the wire trace had the mouth
+    3-9 px too far forward; the colour view is the design). The eyes' inner corners move out to the colour front's
+    spacing (14-46 px); shape, tilt, lids and iris kept; gap/width 0.88 against the sheet's 1.02.
+  - face_review.py adds face-eline.jpg and face-eyes.jpg (F3 measures).

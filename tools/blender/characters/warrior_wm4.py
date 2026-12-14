@@ -3,9 +3,11 @@ sheet body (DEC-058/059). Build: build_character.py warrior_wm4 --body sheet (wo
 
   costume   white_mesh_4 cleaned, retargeted onto the sheet skeleton and split by region
             (tools/blender/rebuild/wm4_reuse.py); its weights come from that retarget
-  head      the procedural head, face parts and neck of warrior_main (variant F: a placeholder; the face stays on
-            hold, DEC-057/059), carried onto the sheet body like every built part, then placed forward onto the
-            sheet's side view (place_head); the hair is white_mesh_5's (rebuild/wm5_hair.py)
+  head      the neck (and, with SF_WM4_FACE=F, the variant F placeholder head) of warrior_main, carried onto the
+            sheet body like every built part, then placed forward onto the sheet's side view (place_head). By
+            default the head and face are then rebuilt from swordsman sheet 4 (rebuild/sheet_face.py, 004-F / F2:
+            one surface for skull, face, nose, lips and chin; separate eyes, lids, brows, ears, mouth line).
+            The hair is white_mesh_5's (rebuild/wm5_hair.py)
   weapon    the greatsword (DEC-057)
 """
 import os
@@ -22,6 +24,7 @@ SHEET_BODY_ONLY = True
 VOXEL = float(os.environ.get('SF_WM4_VOXEL', '0.007'))
 COSTUME_TRIS = int(os.environ.get('SF_WM4_TRIS', '13000'))
 HAIR = os.environ.get('SF_WM4_HAIR', 'wm5')      # 'wm5': the white_mesh_5 hair trial
+FACE = os.environ.get('SF_WM4_FACE', 'sheet')    # 'sheet': the sheet-4 face (rebuild/sheet_face.py); 'F': variant F
 
 # LOD1: the reused surface keeps its folds and pockets; at the procedural build's 0.32 the folds turn into facets
 # (G4: LOD1 dihedral median 18 deg, prototype wm4d). 0.45 keeps LOD1 within its 16,000 budget.
@@ -78,6 +81,13 @@ def build(spec, make, eye_img, col):
     parts, counts = wm4_reuse.prepare(RG.load_spec(META['classKey'] + '_sheet'), VOXEL, COSTUME_TRIS, reset=False)
     _pending['parts'], _pending['counts'] = parts, counts
     mats = WM.materials(make, eye_img)
+    _pending['mats'] = mats
+    if FACE == 'sheet':
+        import numpy as np
+        import sheet_face
+        w, h = eye_img.size
+        eye_img.pixels.foreach_set(np.ascontiguousarray(sheet_face.eyeball_texture(w)[::-1]).ravel())
+        eye_img.pack()
     k = WM.Kit(spec, col)
     head = WM.build_head(k, mats)
     WM.build_face_parts(k, mats, head)
@@ -220,6 +230,12 @@ def post_remap(kit, spec, log):
         kit.parts[o.name] = {'obj': o, 'mat': o['sf_mat'], 'rule': None, 'boost': 1.0}
     log('  wm4 costume regions (faces):', _pending.pop('counts'))
     place_head(kit, log)
+    fc = None
+    if FACE == 'sheet':
+        import sheet_face
+        fc = sheet_face.replace(kit, log)
+        n = sheet_face.set_blush(_pending['mats']['skin'], fc)
+        log(f'  blush moved onto the sheet face cheeks ({n} spots)')
     lift_hood(kit, log)
     build_inner_collar(kit, log)
     if HAIR == 'wm5':
@@ -235,3 +251,8 @@ def post_remap(kit, spec, log):
         # the remeshed locks are a noisy surface: the default smart projection makes nearly every face its own UV
         # island and the GLB splits their vertices (hair alone 530 KB; one angle-based unwrap 206 KB, same mesh)
         kit.parts[hair.name] = {'obj': hair, 'mat': 'hair', 'rule': W.rigid('head'), 'boost': 1.0, 'uv_method': 'angle'}
+    dump = os.environ.get('SF_WM4_HEAD_DUMP') or (fc is not None and os.path.join(
+        WM.ROOT, 'art/characters/warrior/rebuild/warrior_wm4_sheet_head.blend'))
+    if dump:
+        import sheet_face
+        sheet_face.dump_head(kit, dump, log)
