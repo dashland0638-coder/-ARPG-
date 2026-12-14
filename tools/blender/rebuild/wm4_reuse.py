@@ -2,7 +2,8 @@
 
 The design source is GPT setting sheet 3; white_mesh_4 (wm4, generated from that sheet) supplies the 3D shape of the
 clothes: the hooded mantle with its pockets and folds, the balloon pants, the boots, the gloved hands. Its head is
-not used (the face is on hold, DEC-057/059); the build keeps the procedural head, hair and neck.
+not used (the face is on hold, DEC-057/059); the build keeps the procedural head and neck, and takes the hair from
+white_mesh_5 (wm5_hair.py; SF_WM4_HAIR=procedural keeps the procedural hair).
 
 Steps (all on a copy; the original GLB is only read):
   1 load + fit   sole 0, hair top 2.6396, centred on the body axis (wm4's axis is y -0.062: the coat flows back)
@@ -222,10 +223,9 @@ def retarget(ob, sheet):
         h, e = ob.vertex_groups.get('hand' + side), ob.vertex_groups.get('elbow' + side)
         if h is None:
             continue
-        for v in ob.data.vertices:
-            for g in v.groups:
-                if g.group == h.index and g.weight > 0:
-                    e.add([v.index], g.weight, 'ADD')
+        moved = [(v.index, g.weight) for v in ob.data.vertices for g in v.groups if g.group == h.index and g.weight > 0]
+        for i, w in moved:                       # added after the scan (not while iterating v.groups)
+            e.add([i], w, 'ADD')
         ob.vertex_groups.remove(h)
     for a in (src, dst):
         bpy.data.objects.remove(a, do_unlink=True)
@@ -286,7 +286,7 @@ def split(ob, regions, make_mat=None):
     return out
 
 
-def prepare(sheet, voxel=0.007, tris=18000, reset=True):
+def prepare(sheet, voxel=0.007, tris=13000, reset=True):
     """the reusable entry point: list of region objects in sheet rest pose, weights as vertex groups"""
     ob = load(reset)
     clean(ob, voxel, tris)
@@ -301,7 +301,7 @@ def prepare(sheet, voxel=0.007, tris=18000, reset=True):
 
 
 def main(argv):
-    voxel, tris, out = 0.007, 18000, WORK
+    voxel, tris, out = 0.007, 13000, WORK
     i = 0
     while i < len(argv):
         if argv[i] == '--voxel':

@@ -80,9 +80,12 @@ after every gate G1-G8 passes.
   sword) is cut in stage 3 to keep DEC-057 (greatsword only). G3 (layer pairs) does not apply to one surface; stage 3
   rebuilds its pairs when the inner layers come back.
 - 004-E: white_mesh_5's hair (face, neck, base cut) is thickened 8 mm, voxel-remeshed 6 mm into closed lock volumes and
-  decimated to ~4,000 tris (shards at 31,000 faces without it); its mass top is put on 2.64 and the ahoge on the sheet's
-  2.693. `costume-gate.mjs` G2 accepts the model top at the hair-mass top or the ahoge top (both from sheet-body.json).
-- 004-E: LOD1 of warrior_wm4 is 0.45 (the folds facet at 0.32); G4 LOD1 still fails (17.6 deg) and the GLB is 5.8 %
+  decimated to ~4,000 tris (shards at 31,000 faces without it); the hair behind the head is drawn in by 0.13 m (crown)
+  to 0.19 m (nape) to the sheet's side outline; its mass top is put on 2.64 and the ahoge on the sheet's 2.693.
+  `costume-gate.mjs` G2 (Reviewer Round 1): the hair-mass top is measured in the GLB with the row-width rule
+  (`measure_proportions.py`, ahoge not counted, 004-C §1) against 2.64; an ahoge, when present, is a separate item
+  against 2.693.
+- 004-E: LOD1 of warrior_wm4 is 0.45 (the folds facet at 0.32); G4 LOD1 still fails (16.9 deg) and the GLB is 3.4 %
   over: proposed fixes are stage 5 / 6 items (report §8), not loosened gates.
 
 ## Escalation

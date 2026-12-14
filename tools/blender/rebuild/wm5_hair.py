@@ -150,10 +150,34 @@ def settle(ob):
         f'{max(v.co.z for v in ob.data.vertices):.3f}')
 
 
+# side view: the wm5 hair reaches 0.13 m (crown) to 0.19 m (nape) further back than sheet 3's (side overlay of the
+# first 004-E prototype; the front matches). The hair behind our head's back is drawn in by BACK_CUT at the crown,
+# eased to NAPE_CUT at the nape, never inside the head (BACK_MIN behind it).
+BACK_CUT, NAPE_CUT, BACK_MIN = 0.13, 0.19, 0.015
+
+
+def pull_back(ob, head):
+    hv = [head.matrix_world @ v.co for v in head.data.vertices]
+    hb = max(p.y for p in hv)                       # our head's back (Blender +y = back)
+    me = ob.data
+    thick = max(v.co.y for v in me.vertices) - hb
+    for v in me.vertices:
+        d = v.co.y - hb
+        if d <= 0:
+            continue
+        t = min(1.0, max(0.0, (SHEET['top'] - v.co.z) / (SHEET['top'] - SHEET['chin'])))
+        cut = BACK_CUT + (NAPE_CUT - BACK_CUT) * t
+        k = max(BACK_MIN, thick - cut) / thick
+        v.co.y = hb + d * k
+    log(f'pull back: hair {thick:.3f} m behind the head -> x{max(BACK_MIN, thick - BACK_CUT) / thick:.2f} '
+        f'(crown) .. x{max(BACK_MIN, thick - NAPE_CUT) / thick:.2f} (nape)')
+
+
 def prepare(head):
     ob = load()
     cut(ob)
     fit_to_head(ob, head)
     budget(ob)
+    pull_back(ob, head)
     settle(ob)
     return ob

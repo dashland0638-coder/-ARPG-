@@ -40,7 +40,9 @@ def main(out, paths):
             ax = {'X': (1, 0, 0), 'Y': (0, 1, 0), 'Z': (0, 0, 1)}[axis]
             pb.rotation_quaternion = Quaternion(ax, math.radians(deg))
         bpy.context.view_layer.update()
-        sc, cam = G.setup_scene(20, (420, 560))
+        # SF_POSE_SCALE: larger renders for judging tears up close (CHARACTER-REBUILD-004-E review: 420 px is too small)
+        k = float(os.environ.get('SF_POSE_SCALE', '1'))
+        sc, cam = G.setup_scene(20, (int(420 * k), int(560 * k)))
         sc.cycles.use_denoising = True
         for view, yaw in (('front', 0), ('side', 90)):
             G.aim(cam, yaw, (0, 0, G.GAME_HEIGHT / 2), 9, G.GAME_HEIGHT * 1.12 * 1.33)

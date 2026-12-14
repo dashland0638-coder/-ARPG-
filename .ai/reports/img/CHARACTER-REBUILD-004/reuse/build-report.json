@@ -1,6 +1,6 @@
 {
   "file": "art/characters/warrior/rebuild/warrior_wm4_sheet.glb",
-  "bytes": 2961192,
+  "bytes": 2896436,
   "meshes": [
     {
       "name": "warrior_wm4_sheet_body",
@@ -9,7 +9,7 @@
         {
           "material": 0,
           "tris": 21481,
-          "verts": 22978,
+          "verts": 22612,
           "attributes": [
             "JOINTS_0",
             "NORMAL",
@@ -20,7 +20,7 @@
           "min": [
             -0.5232252478599548,
             0.0007779451552778482,
-            -0.4295731782913208
+            -0.33437609672546387
           ],
           "max": [
             0.5495763421058655,
@@ -34,12 +34,12 @@
     },
     {
       "name": "warrior_wm4_sheet_body_LOD1",
-      "tris": 9645,
+      "tris": 9644,
       "primitives": [
         {
           "material": 0,
-          "tris": 9645,
-          "verts": 13382,
+          "tris": 9644,
+          "verts": 12922,
           "attributes": [
             "JOINTS_0",
             "NORMAL",
@@ -50,7 +50,7 @@
           "min": [
             -0.5218520164489746,
             0.0025403553154319525,
-            -0.4240678548812866
+            -0.33624207973480225
           ],
           "max": [
             0.5499249696731567,
@@ -69,7 +69,7 @@
         {
           "material": 0,
           "tris": 2540,
-          "verts": 4606,
+          "verts": 4466,
           "attributes": [
             "JOINTS_0",
             "NORMAL",
@@ -80,7 +80,7 @@
           "min": [
             -0.5293495655059814,
             0.0033807912841439247,
-            -0.4199364483356476
+            -0.33594438433647156
           ],
           "max": [
             0.5583733320236206,
@@ -131,7 +131,7 @@
       "format": "jpeg",
       "w": 1024,
       "h": 1024,
-      "bytes": 19600
+      "bytes": 19727
     },
     {
       "name": "normal",
@@ -139,7 +139,7 @@
       "format": "jpeg",
       "w": 1024,
       "h": 1024,
-      "bytes": 150034
+      "bytes": 152243
     },
     {
       "name": "base",
@@ -147,7 +147,7 @@
       "format": "jpeg",
       "w": 1024,
       "h": 1024,
-      "bytes": 163836
+      "bytes": 153257
     },
     {
       "name": "orm",
@@ -155,7 +155,7 @@
       "format": "jpeg",
       "w": 1024,
       "h": 1024,
-      "bytes": 230763
+      "bytes": 224484
     }
   ],
   "skins": [
@@ -204,7 +204,7 @@
     "SF_Humanoid_L1",
     "weapon_greatsword"
   ],
-  "tris": 34972,
+  "tris": 34971,
   "meshNodes": [
     {
       "name": "warrior_wm4_sheet_body",
@@ -250,12 +250,12 @@
     "SwordGrip": 320,
     "SwordPommel": 192
   },
-  "uvUsage": 0.13461381864597666,
-  "buildSeconds": 97.9,
+  "uvUsage": 0.15100960413680758,
+  "buildSeconds": 108.6,
   "blender": "5.3.1",
-  "sha256": "31867f5c01ee0197d779079be4a062e6a19e0ed3e31a64d831aa568220ca67b7",
+  "sha256": "39a0906145a139d211a3258b10857456be35f6147f64a2be675e4f44014dfbfa",
   "problems": [
-    "file 2961192 B > budget 2800000 B"
+    "file 2896436 B > budget 2800000 B"
   ],
   "headSource": "procedural:F"
 }

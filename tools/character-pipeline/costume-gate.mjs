@@ -132,11 +132,12 @@ try {
   const prop = lastJson(blend('measure_proportions.py', [glbPath]));
   const p = Object.values(prop)[0];
   results.proportions = p;
-  // the model's top is the hair-mass top (2.64) when the hair has no ahoge, the ahoge's top (2.693) when it has one
-  // (the white_mesh_5 hair, CHARACTER-REBUILD-004-E); both from sheet-body.json
-  if (BODY) check('G2', 'top of the model (m): hair-mass top or ahoge top', p.height,
-    Math.abs(p.height - SHEET_HAIR_TOP) <= 0.02 || Math.abs(p.height - SHEET_AHOGE_TOP) <= 0.02,
-    `${SHEET_HAIR_TOP} or ${SHEET_AHOGE_TOP} +-0.02`);
+  // the hair-mass top (ahoge not counted: CHARACTER-REBUILD-004-C §1, sheet-body.json), measured in the GLB with the
+  // row-width rule (measure_proportions.py); an ahoge, when the hair has one, is checked as its own item
+  if (BODY) {
+    check('G2', 'hair-mass top (m)', p.hair_mass_top, Math.abs(p.hair_mass_top - SHEET_HAIR_TOP) <= 0.02, `${SHEET_HAIR_TOP} +-0.02`);
+    if (p.ahoge_top !== null) check('G2', 'ahoge top (m)', p.ahoge_top, Math.abs(p.ahoge_top - SHEET_AHOGE_TOP) <= 0.02, `${SHEET_AHOGE_TOP} +-0.02`);
+  }
   else check('G2', 'head ratio (neck-up measure)', p.head_ratio_neck, p.head_ratio_neck >= T.headRatio[0] && p.head_ratio_neck <= T.headRatio[1], `${T.headRatio[0].toFixed(2)}..${T.headRatio[1].toFixed(2)}`);
 } catch (e) { results.failures.push(`G2 measure_proportions: ${e.message}`); }
 

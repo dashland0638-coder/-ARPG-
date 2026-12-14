@@ -20,7 +20,18 @@ for p in sys.argv[1:]:
     # neck: narrowest band between 1.9 and 2.4 (for game scale)
     prof = [(z/100, band(z/100, z/100+0.02)) for z in range(0, int(top*100), 2)]
     neck = min((b['w'], z) for z, b in prof if b and 1.9 <= z <= 2.35)
-    res[os.path.basename(p)] = {'height': round(top,3), 'neck_z': neck[1], 'head_ratio_neck': round(top/(top-neck[1]),2),
+    # hair-mass top (CHARACTER-REBUILD-004-C §1 / sheet-body.json): above the neck, the highest 5 mm row whose width is
+    # over half the widest head row; anything above it (an ahoge loop) is not counted
+    rows = {}
+    for q in pts:
+        if q.z > neck[1] + 0.04:
+            r = int(q.z / 0.005)
+            lo, hi = rows.get(r, (9.0, -9.0))
+            rows[r] = (min(lo, q.x), max(hi, q.x))
+    wmax = max(hi - lo for lo, hi in rows.values())
+    mass_top = (max(r for r, (lo, hi) in rows.items() if hi - lo > wmax / 2) + 1) * 0.005
+    res[os.path.basename(p)] = {'height': round(top,3), 'hair_mass_top': round(mass_top, 3),
+        'ahoge_top': round(top, 3) if top - mass_top > 0.02 else None, 'neck_z': neck[1], 'head_ratio_neck': round(top/(top-neck[1]),2),
         'shoulder(1.85-1.95)': band(1.85,1.95), 'chest(1.6-1.7)': band(1.6,1.7), 'hip(1.1-1.2)': band(1.1,1.2),
         'thigh(0.8-0.9)': band(0.8,0.9), 'knee(0.55-0.62)': band(0.55,0.62), 'ankle(0.1-0.18)': band(0.1,0.18), 'head(2.3-2.4)': band(2.3,2.4)}
 print(json.dumps(res, indent=1))
