@@ -1,6 +1,6 @@
 """G3 (CHARACTER-REBUILD-002 plan §4): rest-pose penetrations between the costume layers, before the parts are joined.
 
-  python tools/blender/rebuild/layer_check.py [warrior_main] [--out FILE.json]
+  python tools/blender/rebuild/layer_check.py [warrior_main] [--out FILE.json] [--body sheet]
 
 Builds the character's parts (no bake, no export) and runs sfchar.cloth.layer_penetrations for each pair:
   PAIRS   (inner, outer): a vertex of the inner layer outside the outer layer counts as a penetration; where the
@@ -12,6 +12,10 @@ Builds the character's parts (no bake, no export) and runs sfchar.cloth.layer_pe
 Arms: the rig's rest pose hangs the arms straight down (hand x = +-0.30 m), against the hips; the game never shows it.
 Hand and sleeve pairs are checked with the arms moved rigidly to the game's idle pose (IDLE, measured in the game
 with tools/character-pipeline/idle-hand-probe.mjs), and the rest-pose contact is listed in EXPECTED.
+--body sheet (CHARACTER-REBUILD-004): the parts carried onto the sheet body as build_character.py --body sheet does
+(sfchar.body_remap); the idle arms keep the game's idle joint directions with the sheet body's shoulder and arm
+lengths (the rig is pivot-driven: the clips set angles, not positions), and the BESIDE height limits are carried
+with the torso heights.
 Exit 1 when any pair is over its allowance.
 """
 import importlib
@@ -69,6 +73,11 @@ PAIRS = {
         ('HarnessR', 'CapeLower', 0.0, 0),
         ('GloveCuffL', 'ArmBoardL', 0.0, 0),
         ('GloveCuffR', 'ArmBoardR', 0.0, 0),
+        # REBUILD-004 stage 2 (sheet body): the bare shin runs up into the pant cuff and down into the boot top
+        ('ShinL', 'PantCuffL', 0.0, 0),
+        ('ShinR', 'PantCuffR', 0.0, 0),
+        ('ShinL', 'BootShaftL', 0.0, 0),
+        ('ShinR', 'BootShaftR', 0.0, 0),
     ],
 }
 
@@ -123,6 +132,10 @@ EXPECTED = [
     'and WaistBuckle on WaistBelt',
     'the glove cuff ends under the arm board\'s wrist ring (GloveCuff in ArmBoard), the arm strap lies on the board '
     '(ArmStrap on ArmBoard)',
+    'sheet body (REBUILD-004 stage 2): the pant cuff ends above the boot (sheet 3: bare shin 0.38-0.49 m), so '
+    'BootShaft / PantCuff covers nothing there (reported as not tested); the shin is checked inside both instead. '
+    'The hood collar sits under the sheet chin and the inner neck under the head, so Head / HoodCollar and '
+    'InnerNeck / Head cover nothing on the sheet body either',
     'deferred to stage 4: InnerNeck against the hair. The stage-4 hair is rebuilt from the sheets (DEC-056); a pair '
     'against the v4 hair would test a mesh that is about to be replaced',
 ]
@@ -132,7 +145,41 @@ def _b(p):          # three-style -> Blender
     return (p[0], -p[2], p[1])
 
 
-def pose_arms_idle(parts, P):
+# REBUILD-004 stage 2: the sheet draws the arms 13 deg out from the body (front overlay: hands at +-0.45 m); the game's
+# idle on the sheet body hangs them ~8 deg out (IDLE directions), which puts the hands on the coat at the hips. The
+# sheet-body gate checks the drawn pose (the idle directions swung out by this much); the arm offset for the game's
+# idle on the sheet body is a motion item (CHARACTER-REBUILD-004 Task file, stage 5)
+SHEET_ARM_OUT_DEG = 5.0
+
+
+def _swing_out(v, sx, deg):
+    """turn a direction outward (away from x = 0 on side sx) in the x-y plane by deg"""
+    import math
+    from mathutils import Vector
+    a = math.atan2(abs(v.x), -v.y) + math.radians(deg)
+    r = math.hypot(v.x, v.y)
+    return Vector((sx * r * math.sin(a), -r * math.cos(a), v.z))
+
+
+def idle_for(P, src_P, out_deg=0.0):
+    """the game's idle arm (IDLE, measured on the current body) on another body: the same joint directions from that
+    body's shoulder, with its upper-arm and forearm lengths (optionally swung out by out_deg)"""
+    from mathutils import Vector
+    out = {}
+    for side in 'LR':
+        i = IDLE[side]
+        sx = -1.0 if side == 'L' else 1.0
+        sh = Vector(P['shoulder' + side])
+        up = _swing_out((Vector(i['elbow']) - Vector(i['shoulder'])).normalized(), sx, out_deg)
+        fo = _swing_out((Vector(i['hand']) - Vector(i['elbow'])).normalized(), sx, out_deg)
+        lu = (Vector(P['elbow' + side]) - sh).length
+        lf = (Vector(P['hand' + side]) - Vector(P['elbow' + side])).length
+        el = sh + up * lu
+        out[side] = {'shoulder': tuple(sh), 'elbow': tuple(el), 'hand': tuple(el + fo * lf)}
+    return out
+
+
+def pose_arms_idle(parts, P, idle=None):
     """move the arm parts rigidly: the upper arm about the shoulder to the idle elbow, the forearm (below the rest
     elbow) about the elbow to the idle hand"""
     from mathutils import Matrix, Vector
@@ -143,7 +190,7 @@ def pose_arms_idle(parts, P):
         return Matrix.Translation(Vector(a1)) @ R @ Matrix.Translation(-Vector(a0))
     for side in 'LR':
         sh0, el0, ha0 = (_b(P[j + side]) for j in ('shoulder', 'elbow', 'hand'))
-        sh1, el1, ha1 = (_b(IDLE[side][j]) for j in ('shoulder', 'elbow', 'hand'))
+        sh1, el1, ha1 = (_b((idle or IDLE)[side][j]) for j in ('shoulder', 'elbow', 'hand'))
         up = seg(sh0, el0, sh1, el1)
         fore = seg(el1, (up @ Vector(ha0))[:], el1, ha1) @ up
         for name, ob in parts.items():
@@ -184,10 +231,21 @@ def main(argv):
     char = importlib.import_module(cid)
     meta = char.META
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    body = argv[argv.index('--body') + 1] if '--body' in argv else None
+    if body not in (None, 'sheet'):
+        raise SystemExit('--body: only "sheet"')
     spec = RG.load_spec(meta['classKey'])
     col = M.collection(meta['id'])
     eye = TX.to_blender_image('T_Eye_' + meta['id'], TX.eye_image(**meta.get('eye', {})))
     kit, _, _ = char.build(spec, MT.make, eye, col)
+    P, idle, zmap = kit.P, IDLE, (lambda z: z)
+    if body:
+        from sfchar import body_remap as BR
+        dst = RG.load_spec(meta['classKey'] + '_' + body)
+        rm = BR.BodyRemap(spec, dst)
+        rm.apply(kit)
+        P, idle, zmap = dst['pos'], idle_for(dst['pos'], kit.P, SHEET_ARM_OUT_DEG), rm.torso_y
+        print('[G3] body: sheet (parts carried by sfchar.body_remap); idle arms:', idle, flush=True)
     parts = {n: d['obj'] for n, d in kit.parts.items()}
     res, bad = [], 0
     for inner, outer, margin, allow in PAIRS[cid]:
@@ -216,18 +274,19 @@ def main(argv):
     # rest-pose pairs first, then the arms go to the game's idle pose for the rest
     for posed in (False, True):
         if posed:
-            pose_arms_idle(parts, kit.P)
-        for part, layer, zmax, idle in beside:
-            if idle != posed:
+            pose_arms_idle(parts, P, idle)
+        for part, layer, zmax, at_idle in beside:
+            if at_idle != posed:
                 continue
-            bad += check_beside(parts, res, part, layer, zmax, idle)
+            bad += check_beside(parts, res, part, layer, None if zmax is None else zmap(zmax), at_idle)
     if out:
         with open(out, 'w') as f:
-            json.dump({'character': cid, 'pairs': res, 'tested_pairs': sum(1 for r in res if r.get('tested')),
+            json.dump({'character': cid, 'body': body or 'current', 'pairs': res, 'tested_pairs': sum(1 for r in res if r.get('tested')),
                        'low_share': {r.get('inner', r.get('part')) + ' / ' + r.get('outer', r.get('layer', '')):
                                      r['measured_share'] for r in res if r.get('tested') and r['measured_share'] < 0.5},
                        'not_tested': [r.get('inner', r.get('part')) + ' / ' + r.get('outer', r.get('layer', ''))
-                                      for r in res if not r.get('missing') and not r.get('tested')], 'expected_contacts': EXPECTED, 'idle_pose': IDLE,
+                                      for r in res if not r.get('missing') and not r.get('tested')], 'expected_contacts': EXPECTED, 'idle_pose': idle,
+                       'idle_note': None if not body else f'game idle directions swung out {SHEET_ARM_OUT_DEG} deg (the drawn pose)',
                        'pass': bad == 0}, f, indent=1)
     nt = sum(1 for r in res if not r.get('missing') and not r.get('tested'))
     print(f'[G3] pairs {len(res)}, tested {len(res) - nt}, not tested {nt}', flush=True)

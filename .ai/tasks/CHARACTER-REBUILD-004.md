@@ -1,6 +1,6 @@
 # CHARACTER-REBUILD-004 / DESIGN-FAITHFUL-3D-001
 
-Status: IN_PROGRESS (K0-K7 done, next: costume stage 2 on the sheet body). E-10 answered by DEC-059 (A: the head and body as drawn, height 2.64). E-1 / E-2 / E-3 answered by DEC-058 (the sheet
+Status: IN_PROGRESS (K0-K7 done; costume stage 2 on the sheet body done, in review: `.ai/reports/CHARACTER-REBUILD-004-D-stage2.md`). E-10 answered by DEC-059 (A: the head and body as drawn, height 2.64). E-1 / E-2 / E-3 answered by DEC-058 (the sheet
 is the only source; head and legs as drawn, skeleton may change; face stays on hold). Steps 1-3, 004-A, 004-B done;
 004-C (body re-measure, skeleton / motion plan) done: `.ai/reports/CHARACTER-REBUILD-004-C-body-skeleton-plan.md`.
 Independent Reviewer: 004-C Round 1 FAIL (1 blocker, 7 should-fix), Round 2 PASS (0ead541); nits fixed in 9a74283.
@@ -32,6 +32,8 @@ after every gate G1-G8 passes.
   (eb46292, 0439cad, b1df8f4); on PASS go on to costume stage 2. Conditions: the sheet body / skeleton is the modelling
   base from now on; normal play and the shipping GLB stay unchanged until the quality gates pass; swordsman and battle
   knight results are kept apart; the face stays on hold. Round 4: PASS (4 nits, fixed).
+- Costume stage 2 (silhouette) on the sheet body: `.ai/reports/CHARACTER-REBUILD-004-D-stage2.md`, images
+  `.ai/reports/img/CHARACTER-REBUILD-004/stage2/`. Work build only; game and shipping GLB unchanged.
 
 ## Agent Decisions
 - Stance (revised by DEC-058): the earlier "keep the ankles at +-0.11 m" rested on instruction §8 and is withdrawn.
@@ -55,6 +57,17 @@ after every gate G1-G8 passes.
   mannequin wrist (dressed fingertip cross-check differs 4.5 cm, inside the +-0.045 band).
 - K5: the sheet body's stride = the class stride x leg-length ratio (x1.11), dev only; written into GAIT_PROFILES at K8.
 - Side-view overlay anchored on the boot shaft (20-30 cm), not the boots' midpoint (Reviewer round 1).
+- Stage 2: the costume is carried onto the sheet body by a landmark remap (`sfchar/body_remap.py`) instead of
+  retyping its ~180 literal heights; the builders keep current-body metres until K8 / stage 7, when they can be
+  rewritten in sheet-body metres with the remap baked in.
+- Stage 2: below the knee and for the coat hem, the costume takes the sheet's costume heights (boot top 0.38, cuff
+  0.49-0.555, hem 0.64), not the body's knee stretch; widths are sized to the sheet's costume (coat at the hands'
+  height, the pants' ruler widths), not to the mannequin's hip / shoulder ratios, which pushed the coat into the hands
+  and the pants through the coat.
+- Stage 2: the overlay is judged in the drawn pose (arms 13 deg, legs 4 deg out; comparison render only), and also
+  kept in the rest pose. G3's idle arms on the sheet body = the game idle directions + 5 deg (the drawn pose).
+- Stage 2: the current-body build of the costume is no longer kept fitting (the pants are sized to the sheet's leg
+  centres); only `--body sheet` is a target.
 
 ## Escalation
 E-1 / E-2 / E-3 (head ratio, leg ratio, face start): answered by DEC-058 (`.ai/decisions/DEC-058-sheet-is-body-source.md`),
@@ -63,7 +76,11 @@ replacing the earlier "E-1: A, E-2: A". The texts stay in `.ai/reports/CHARACTER
 E-10 (head size): answered by DEC-059 (A). The question text stays in the 004-C report history (git).
 
 ## Next
-- Gates G1-G8 with thresholds on the overlay numbers; then costume stages from 2 on the new skeleton, hair (stage 4).
+- Independent Reviewer of costume stage 2; then stage 3 (inner, gear, gloves, the outer sleeve's bell, boot details).
+- Stage 5 (motion item from stage 2): the game's idle / walk on the sheet body hang the arms about 8 deg out, which
+  puts the hands on the coat at the hips; add an arm offset for the sheet body (dev, like the K5 stride) so the idle
+  matches the drawn 13 deg, and check it in the game. Also per-part LOD budgets (G5 band 0.5-1.0 m: 0.77) and the
+  LOD0 triangle margin (29,978 / 30,000).
 - K8 with costume stage 7: ship the new GLB and switch BUILD.warrior in the same change.
 
 ## Supersedes

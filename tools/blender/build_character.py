@@ -1,11 +1,14 @@
 """Build a character: Blender master (.blend) + game asset (.glb) + build report.
 
-  python tools/blender/build_character.py warrior_main [--no-bake] [--render OUT_DIR] [--ship]
+  python tools/blender/build_character.py warrior_main [--no-bake] [--render OUT_DIR] [--ship] [--body sheet]
 
 Output (CHARACTER-REBUILD-002 §1.1: a rebuild in progress never ships by accident):
   default   the work folder META['work_dir'] (git-ignored): <id>.blend, <id>.glb, <id>.report.json
   --ship    the shipped master and game asset: META['out_blend'] and META['out_glb'] (public/). Use only when the
             costume has passed its quality gates (.ai/reports/CHARACTER-REBUILD-002-plan.md §4).
+  --body sheet  build on the swordsman sheet body (tools/blender/specs/rig_<class>_sheet.json, CHARACTER-REBUILD-004-C
+            K1/K2) into the work folder as <id>_sheet.*. Refused with --ship until K8 (the game's BUILD.warrior and the
+            shipped GLB switch together)
 
 Runs with the `bpy` module (pip install bpy==5.3.1, Python 3.13) or inside Blender:
   blender -b -P tools/blender/build_character.py -- warrior_main
@@ -55,7 +58,7 @@ def args():
         argv = argv[argv.index('--') + 1:]
     else:
         argv = argv[1:]
-    opts = {'id': None, 'bake': True, 'render': None, 'ship': False}
+    opts = {'id': None, 'bake': True, 'render': None, 'ship': False, 'body': None}
     i = 0
     while i < len(argv):
         a = argv[i]
@@ -63,6 +66,9 @@ def args():
             opts['bake'] = False
         elif a == '--ship':
             opts['ship'] = True
+        elif a == '--body':
+            opts['body'] = argv[i + 1]
+            i += 1
         elif a == '--render':
             opts['render'] = argv[i + 1]
             i += 1
@@ -70,7 +76,11 @@ def args():
             opts['id'] = a
         i += 1
     if not opts['id']:
-        raise SystemExit('usage: build_character.py <character id> [--no-bake] [--render DIR] [--ship]')
+        raise SystemExit('usage: build_character.py <character id> [--no-bake] [--render DIR] [--ship] [--body sheet]')
+    if opts['body'] not in (None, 'sheet'):
+        raise SystemExit('--body: only "sheet"')
+    if opts['body'] and opts['ship']:
+        raise SystemExit('--body sheet cannot --ship before CHARACTER-REBUILD-004-C K8')
     return opts
 
 
@@ -92,7 +102,10 @@ def main():
     o = args()
     t0 = time.time()
     char = importlib.import_module(o['id'])
-    meta = char.META
+    meta = dict(char.META)
+    if o['body']:
+        meta['id'] = meta['id'] + '_' + o['body']
+        meta['classKey'] = meta['classKey'] + '_' + o['body']
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     sc.unit_settings.system = 'METRIC'
@@ -101,7 +114,16 @@ def main():
     eye = TX.to_blender_image('T_Eye_' + meta['id'], TX.eye_image(**meta.get('eye', {})))
 
     log('model ...')
-    kit, mats, weapon_parts = char.build(spec, MT.make, eye, col)
+    if o['body']:
+        # the builders are written against the current body: model there, then carry every part onto the sheet body
+        # through the shared landmarks (sfchar.body_remap); weights and the armature use the sheet spec
+        from sfchar import body_remap as BR
+        src = RG.load_spec(char.META['classKey'])
+        kit, mats, weapon_parts = char.build(src, MT.make, eye, col)
+        remap = BR.BodyRemap(src, spec)
+        remap.apply(kit, log=log)
+    else:
+        kit, mats, weapon_parts = char.build(spec, MT.make, eye, col)
     log(f'  {len(kit.parts)} body parts, {len(weapon_parts)} weapon parts ({time.time() - t0:.1f}s)')
 
     # ---- per part: material, weights, UV

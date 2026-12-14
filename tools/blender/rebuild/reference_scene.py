@@ -355,10 +355,56 @@ def ratios(a, b):
     return {k: (round(a[k] / b[k], 2) if a.get(k) and b.get(k) else None) for k in BANDS}
 
 
+ARM_POSE = 0.0     # --arms DEG: both arms swung out from the body by DEG (the drawn pose), 0 = the rig's rest pose
+
+
+LEG_POSE = 0.0     # --legs DEG: both legs swung out by DEG about the hip joints (the drawn stance)
+
+
+def pose_legs(deg):
+    """swing both legs out sideways by deg about the hip joints (sheet 3 draws the ankles further apart than the hips:
+    leg centres 0.337 m at the crotch, 0.506 m at the ankles, sheet-body.json); the comparison render only"""
+    from mathutils import Matrix
+    arm = next((o for o in bpy.data.objects if o.type == 'ARMATURE'), None)
+    if arm is None or not deg:
+        return None
+    bpy.context.view_layer.update()
+    for side, sgn in (('L', 1.0), ('R', -1.0)):
+        pb = arm.pose.bones.get('hip' + side)
+        if pb is None:
+            raise SystemExit('pose_legs: no bone hip' + side)
+        h = pb.head.copy()
+        rot = Matrix.Translation(h) @ Matrix.Rotation(math.radians(deg) * sgn, 4, 'Y') @ Matrix.Translation(-h)
+        pb.matrix = rot @ pb.matrix
+        bpy.context.view_layer.update()
+    return deg
+
+
+def pose_arms(deg):
+    """swing both arms out sideways by deg about the shoulder joint (the sheet's turnaround draws them away from the
+    body; the rig's rest pose hangs them straight). Skinned meshes follow; only the comparison render uses it."""
+    from mathutils import Matrix
+    arm = next((o for o in bpy.data.objects if o.type == 'ARMATURE'), None)
+    if arm is None or not deg:
+        return None
+    bpy.context.view_layer.update()
+    for side, sgn in (('L', 1.0), ('R', -1.0)):
+        pb = arm.pose.bones.get('shoulder' + side)
+        if pb is None:
+            raise SystemExit('pose_arms: no bone shoulder' + side)
+        h = pb.head.copy()
+        rot = Matrix.Translation(h) @ Matrix.Rotation(math.radians(deg) * sgn, 4, 'Y') @ Matrix.Translation(-h)
+        pb.matrix = rot @ pb.matrix
+        bpy.context.view_layer.update()
+    return deg
+
+
 def compare_candidate(glb, tag, img_dir):
     os.makedirs(G.guard(img_dir), exist_ok=True)
     G.reset()
     root, meshes = G.import_glb(glb, 'cand')
+    posed = pose_arms(ARM_POSE)
+    posed_legs = pose_legs(LEG_POSE)
     for o in meshes:
         # LOD1/2, and the weapon: the GLB keeps it at the origin (the game puts it in the hand socket), where it
         # shows between the feet
@@ -391,6 +437,7 @@ def compare_candidate(glb, tag, img_dir):
         with open(os.path.join(img_dir, f'{tag}-overlay-{sname}.json'), 'w') as f:
             json.dump({'model': os.path.relpath(glb, ROOT), 'sheet': cfg['file'],
                        'alignment': f'sole 0 and chin {CHIN_Z} on the sheet\'s sole and chin rows (A)',
+                       'arms_swung_out_deg': posed or 0.0, 'legs_swung_out_deg': posed_legs or 0.0,
                        'bands_m': BANDS, 'views': res['overlay_meta'][sname],
                        'note': 'sheet extents are the figure mask: the sword and the hands count where they stick out; '
                                'model extents are the body mesh outline (weapon hidden). diff = model - sheet, '
@@ -403,6 +450,23 @@ def compare_candidate(glb, tag, img_dir):
                                      'sheet3': res['sheets']['sheet3']}), flush=True)
 
 
+def use_sheet_frame():
+    """align on the sheet body (frame B of sheet-body.json: sole 0, chin 2.212, hair-mass top 2.64) instead of the
+    current game chin; joint guides from rig_warrior_sheet; the width bands carried to the same body landmarks
+    (sfchar.body_remap), so 'knee' still means the knee"""
+    global CHIN_Z, JOINTS, BANDS
+    sys.path.insert(0, os.path.join(HERE, '..'))
+    from sfchar import rig as RG
+    from sfchar import body_remap as BR
+    src, dst = RG.load_spec('warrior'), RG.load_spec('warrior_sheet')
+    rm = BR.BodyRemap(src, dst)
+    P = dst['pos']
+    CHIN_Z = rm.chin_d
+    JOINTS = {'ankle': P['ankleR'][1], 'knee': P['kneeR'][1], 'hip': P['hipR'][1], 'waist': P['waist'][1],
+              'elbow': P['elbowR'][1], 'shoulder': P['shoulderR'][1], 'chin': CHIN_Z, 'head top': G.GAME_HEIGHT}
+    BANDS = {k: (round(rm.torso_y(a), 3), round(rm.torso_y(b), 3)) for k, (a, b) in BANDS.items()}
+
+
 def main(argv):
     img_dir = argv[argv.index('--img') + 1] if '--img' in argv else IMG
     # --glb PATH --tag NAME: compare a candidate (e.g. the rebuild work output) instead of the shipping v4: writes
@@ -413,6 +477,16 @@ def main(argv):
         global SHEETS
         name = argv[argv.index('--sheet') + 1]
         SHEETS = {name: SHEETS[name]}
+    if '--frame' in argv:                  # --frame sheet: the sheet body (CHARACTER-REBUILD-004, DEC-059)
+        if argv[argv.index('--frame') + 1] != 'sheet':
+            raise SystemExit('--frame: only "sheet"')
+        use_sheet_frame()
+    if '--arms' in argv:
+        global ARM_POSE
+        ARM_POSE = float(argv[argv.index('--arms') + 1])
+    if '--legs' in argv:
+        global LEG_POSE
+        LEG_POSE = float(argv[argv.index('--legs') + 1])
     if cand:
         return compare_candidate(os.path.abspath(cand), tag, img_dir)
     blend = argv[argv.index('--blend') + 1] if '--blend' in argv else os.path.join(WORK, 'reference.blend')

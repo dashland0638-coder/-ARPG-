@@ -120,10 +120,12 @@ CAPE_TIERS = [
     # name, rows (y, rx, rz front, rz back, gap), hem (front rise, back drop, wave)
     # stage 3: the second row lower and narrower, so each tier falls from the collar over the shoulder in a slope
     # instead of a flat shelf under the chin
-    ('CapeLower', [(2.000, 0.218, 0.168, 0.184, 30.0), (1.930, 0.372, 0.238, 0.258, 24.0),
-                   (1.840, 0.448, 0.306, 0.306, 22.0), (1.700, 0.460, 0.338, 0.320, 22.0)], (0.11, 0.03, 0.018)),
-    ('CapeUpper', [(2.025, 0.218, 0.172, 0.188, 32.0), (1.955, 0.368, 0.252, 0.270, 26.0),
-                   (1.880, 0.468, 0.326, 0.328, 24.0), (1.800, 0.488, 0.350, 0.340, 24.0)], (0.09, 0.02, 0.012)),
+    # REBUILD-004 stage 2: the upper rows narrower, so the shoulders slope down from the collar as on sheet 3
+    # (front overlay st2d: the shelf at the shoulder was 0.12 m too wide each side; st2l: still 0.05-0.07)
+    ('CapeLower', [(2.000, 0.218, 0.168, 0.184, 30.0), (1.930, 0.345, 0.232, 0.252, 24.0),
+                   (1.840, 0.390, 0.300, 0.302, 22.0), (1.700, 0.460, 0.338, 0.320, 22.0)], (0.11, 0.03, 0.018)),
+    ('CapeUpper', [(2.025, 0.218, 0.172, 0.188, 32.0), (1.955, 0.330, 0.246, 0.264, 26.0),
+                   (1.880, 0.385, 0.320, 0.324, 24.0), (1.800, 0.470, 0.350, 0.340, 24.0)], (0.09, 0.02, 0.012)),
 ]
 
 
@@ -150,8 +152,9 @@ def build_hood(k):
     round the neck in front (the high collar of the sheets)"""
     # the upper rows dip at the front, under the chin (2.035): high at the sides and back, open under the face
     collar = []
-    for y, rx, rzf, rzb, dip in ((1.930, 0.184, 0.160, 0.175, 0.0), (1.990, 0.180, 0.152, 0.172, 0.0),
-                                 (2.050, 0.172, 0.140, 0.168, 0.045), (2.080, 0.176, 0.140, 0.172, 0.075)):
+    # REBUILD-004 stage 2: up to the sheet's collar (2.19 on the sheet body = 2.11 here, body_remap)
+    for y, rx, rzf, rzb, dip in ((1.930, 0.184, 0.160, 0.175, 0.0), (2.000, 0.180, 0.152, 0.172, 0.0),
+                                 (2.070, 0.172, 0.140, 0.168, 0.050), (2.110, 0.176, 0.140, 0.172, 0.085)):
         collar.append([(px, py - dip * max(0.0, (pz + 0.01) / rzf) ** 2, pz)
                        for px, py, pz in ring(y, rx, rzf, rzb, 18, p=2.2, cz=-0.01)])
     shell(k, 'HoodCollar', collar, 'brown', W.neck(), 0.016, closed=False)
@@ -161,10 +164,11 @@ def build_hood(k):
     # blades; flattened against the back (thin front-back), not a ball
     # lying ON the back of the cape: each row's front sits just behind the cape's back at that height (`back`, the
     # cape's centre-back depth: collar, upper tier, lower tier, then the coat)
-    for y, rx, rzf, rzb, back in ((2.060, 0.170, 0.030, 0.050, 0.190), (1.980, 0.232, 0.045, 0.080, 0.285),
-                                  (1.880, 0.238, 0.050, 0.085, 0.340), (1.780, 0.192, 0.045, 0.075, 0.352),
-                                  (1.710, 0.120, 0.035, 0.055, 0.335), (1.640, 0.056, 0.026, 0.036, 0.300),
-                                  (1.585, 0.010, 0.012, 0.014, 0.272)):     # the hood's point
+    # REBUILD-004 stage 2 (sheet 3 back / side): a short hood resting on the shoulders, 2.22 -> point 1.93 and 0.63
+    # wide on the sheet body (here 2.124 -> 1.826, body_remap carries it), close to the back
+    for y, rx, rzf, rzb, back in ((2.124, 0.290, 0.030, 0.045, 0.172), (2.050, 0.360, 0.040, 0.060, 0.205),
+                                  (1.974, 0.280, 0.045, 0.066, 0.288), (1.900, 0.190, 0.040, 0.056, 0.332),
+                                  (1.855, 0.100, 0.030, 0.040, 0.345), (1.826, 0.012, 0.012, 0.014, 0.350)):
         bag.append(ring(y, rx, rzf, rzb, 16, p=2.4, cz=-(back + rzf + 0.008)))
     ob = M.loft('HoodBag', bag, True, True, True, None, None, k.col)
     M.subsurf(ob, 1)
@@ -193,8 +197,10 @@ def build_sleeves(k):
         rr = []
         # y, outer half-width, inner half-width, depth, inward shift. The bell opens to the outside, front and back;
         # the inner side stays close to the arm so it hangs beside the coat, not into it
-        for y, ro, ri, rz, dx in ((sh[1] - 0.005, 0.104, 0.104, 0.110, 0.046), (sh[1] - 0.040, 0.128, 0.116, 0.132, 0.012),
-                                  (sh[1] - 0.160, 0.130, 0.096, 0.134, 0.0), (el[1] + 0.060, 0.142, 0.082, 0.144, 0.0),
+        # REBUILD-004 stage 2: the sleeve head further in and narrower, under the sloped cape shoulder (sheet 3: the
+        # shoulders +-0.31-0.33 m)
+        for y, ro, ri, rz, dx in ((sh[1] - 0.005, 0.104, 0.104, 0.110, 0.066), (sh[1] - 0.040, 0.115, 0.122, 0.132, 0.030),
+                                  (sh[1] - 0.160, 0.130, 0.086, 0.134, 0.0), (el[1] + 0.060, 0.142, 0.082, 0.144, 0.0),
                                   (el[1] - 0.080, 0.170, 0.100, 0.168, 0.0), (el[1] - 0.180, 0.184, 0.102, 0.180, 0.0)):
             rr.append(sleeve_ring(y, x - sx * dx, sx, ro, ri, rz, 12))
         shell(k, 'MantleSleeve' + side, rr, 'waxed', W.arm(), 0.012, closed=True)
@@ -245,17 +251,21 @@ def leg_ring(y, cx, sx, r_out, r_in, rzf, rzb, n=16, p=2.3):
     return pts
 
 
-# y, outer r, inner r, front depth, back depth: balloon full at the thigh and the knee, dropping a little below the
-# knee (the cloth's weight), then gathered hard into the cuff above the boot
+# y, outer r, inner r, front depth, back depth. REBUILD-004 stage 2: sized to sheet 3 on the sheet body (heights here are
+# the current body's, carried by sfchar.body_remap: 0.44 -> 0.555 cuff top, 0.50 -> 0.65 the fullest, 0.56 -> 0.75,
+# 1.08 -> 1.21 under the coat). Each leg about 0.31 m wide round the sheet's leg centre (0.169) and 0.38 m deep at
+# the balloon (front / side rulers), nearly even inside and out: the legs almost meet. The balloon drops below the knee
+# with its weight and is gathered hard into the cuff
 PANT_LEG = [
-    (1.080, 0.180, 0.098, 0.180, 0.192),
-    (0.950, 0.212, 0.096, 0.200, 0.210),
-    (0.800, 0.236, 0.096, 0.218, 0.220),
-    (0.660, 0.258, 0.096, 0.236, 0.224),
-    (0.560, 0.266, 0.094, 0.242, 0.222),     # fullest just below the knee: the balloon drops with its weight
-    (0.490, 0.248, 0.092, 0.226, 0.206),
-    (0.445, 0.196, 0.086, 0.180, 0.170),
-    (0.420, 0.130, 0.082, 0.124, 0.122),
+    (1.080, 0.150, 0.130, 0.170, 0.185),
+    (0.950, 0.152, 0.138, 0.174, 0.188),
+    (0.800, 0.152, 0.140, 0.178, 0.192),
+    (0.660, 0.154, 0.142, 0.182, 0.195),
+    (0.560, 0.158, 0.146, 0.186, 0.196),
+    (0.500, 0.162, 0.150, 0.186, 0.196),     # fullest just below the knee (0.65 on the sheet body)
+    (0.465, 0.148, 0.138, 0.170, 0.180),     # the overhang above the cuff
+    (0.445, 0.108, 0.100, 0.120, 0.126),
+    (0.420, 0.084, 0.080, 0.094, 0.096),     # inside the cuff
 ]
 
 
@@ -281,12 +291,24 @@ def build_pants(k):
         M.apply_modifiers(ob)
         k.add(ob, 'pants', W.leg(), 1.0)
         # ribbed cuff gathering the leg above the boot
-        cr = [ring(y, r, r * 0.97, r * 1.12, 16, p=2.2, cx=hx, cz=-0.008, ri=0.104) for y, r in
-              ((0.440, 0.126), (0.410, 0.132), (0.385, 0.130))]     # inner half narrow: the cuffs clear each other
+        # sheet 3: the ribbed cuff about 0.18 m wide and 0.24 m deep (front / side rulers)
+        cr = [ring(y, r, r * 1.22, r * 1.32, 16, p=2.2, cx=hx, cz=-0.008) for y, r in
+              ((0.440, 0.092), (0.410, 0.096), (0.385, 0.094))]
         shell(k, 'PantCuff' + side, cr, 'pants2', W.leg(False), 0.010, closed=True, levels=0)
 
 
 # ---------------------------------------------------------------- 7 boots
+
+def build_shins(k):
+    """the bare shin between the boot top and the pant cuff (sheet 3: 0.38-0.49 on the sheet body; body_remap SHIN_Y
+    carries 0.36-0.43 here onto 0.34-0.53, into the boot and the cuff at both ends)"""
+    for side, sx in (('L', -1), ('R', 1)):
+        hx = k.P['ankle' + side][0]
+        rr = [ring(y, r, r * 0.92, r * 1.02, 12, p=2.2, cx=hx, cz=-0.012) for y, r in
+              ((0.360, 0.050), (0.395, 0.054), (0.430, 0.058))]
+        ob = M.loft('Shin' + side, rr, True, False, False, None, None, k.col)
+        k.add(ob, 'skin', W.shin_to_foot(), 1.0)
+
 
 def build_boots(k):
     for side, sx in (('L', -1), ('R', 1)):
@@ -345,8 +367,9 @@ def build_inner(k):
     # slim sleeves to the wrist (under the mantle's bell sleeves and the arm boards)
     for side, sx in (('L', -1), ('R', 1)):
         sh, el, x = k.P['shoulder' + side], k.P['elbow' + side], k.P['shoulder' + side][0]
-        prof = ((sh[1] + 0.040, 0.060, 0.070, 0.050), (sh[1] - 0.010, 0.080, 0.090, 0.020),
-                (sh[1] - 0.150, 0.084, 0.084, 0.0), (el[1] + 0.040, 0.066, 0.066, 0.0),
+        # REBUILD-004 stage 2: the shoulder ring 0.02 further in, with the mantle sleeve's head
+        prof = ((sh[1] + 0.040, 0.060, 0.070, 0.050), (sh[1] - 0.010, 0.074, 0.090, 0.040),
+                (sh[1] - 0.150, 0.080, 0.084, 0.0), (el[1] + 0.040, 0.066, 0.066, 0.0),
                 (el[1] - 0.080, 0.070, 0.068, 0.0), (el[1] - 0.230, 0.058, 0.056, 0.0),
                 (el[1] - 0.330, 0.050, 0.048, 0.0))
         rr = [M.hring(y, rx, rz, 10, cx=x - sx * dx) for y, rx, rz, dx in prof]
@@ -511,7 +534,8 @@ def pouch(k, name, a, y, w, h, d, surf=None):
 
 
 def build_pouches(k):
-    pouch(k, 'PouchR', 52.0, 1.150, 0.090, 0.100, 0.050)
+    # REBUILD-004: hung 6 mm further out, clear of the mid coat where the sheet body's longer hips round it out
+    pouch(k, 'PouchR', 52.0, 1.150, 0.090, 0.100, 0.050, surf=lambda y, a, o: on_coat(y, a, o + 0.006))
     pouch(k, 'PouchL', 128.0, 1.090, 0.075, 0.085, 0.045)
     # the big pouch on the back, on the waist belt over the mantle (sheets 1-3 back view)
     pouch(k, 'BackPouch', 270.0, BELT_Y - 0.075, 0.130, 0.110, 0.055, surf=lambda y, a, o: on_mantle(k, y, a, o))
@@ -562,6 +586,7 @@ def build_costume(k):
     build_hood(k)
     build_pants(k)
     build_boots(k)
+    build_shins(k)
     build_belts(k)
     build_harness(k)
     build_pouches(k)

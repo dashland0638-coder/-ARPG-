@@ -17,6 +17,10 @@
    使い方:
      node tools/character-pipeline/costume-gate.mjs --glb art/characters/warrior/rebuild/warrior_main.glb \
           --label rebuild --out DIR [--baseline DIR/baseline.json] [--no-game] [--unit]
+     --body sheet: 設定画の体の候補(build_character.py --body sheet の出力。部品名 warrior_main_sheet_*)。
+     G2 の頭身は首から上の測り方を使わず(設定画ではフードの襟が首を隠し、最も細い所が顎になる)、頭頂 2.64 m を見る。
+     頭の大きさは G1 の重ね合わせ(髪の頂・顎)で見る。ゲーム内(G5 の輪郭・G6/G7 の撮影)は --no-game と合わせる
+     (設定画の体はゲームではまだ衣装を付けない: CHARACTER-REBUILD-004-C K8 まで)
      --glb を省くと出荷中の GLB(基準を取る時)。開発サーバーが動いていなければ vite を起動して、終わったら止める
      (中断・例外の時も止める)。SF_BLENDER_PY に bpy の入った Python を指定する。
    終了コード: 閾値の外れ・道具の失敗が 1 つでもあれば 1。
@@ -30,6 +34,11 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const has = k => process.argv.includes(k);
 const SHIP = 'public/models/characters/warrior/warrior_main.glb';
+const BODY = arg('--body', null);
+if (BODY && BODY !== 'sheet') { console.error('--body: only "sheet"'); process.exit(2); }
+if (BODY && !has('--no-game')) { console.error('--body sheet needs --no-game (the sheet body wears no costume in the game before K8)'); process.exit(2); }
+const MESH = BODY ? `warrior_main_${BODY}_body` : 'warrior_main_body';
+const SHEET_HAIR_TOP = 2.64;     // sheet-body.json frame B: the hair-mass top
 const GLB = arg('--glb', null);
 const LABEL = arg('--label', GLB ? 'candidate' : 'v4');
 const OUT = path.resolve(arg('--out', path.join(ROOT, '.ai/reports/img/CHARACTER-REBUILD-003/gate')));
@@ -56,7 +65,7 @@ const T = {
   playerTrisFactor: 1.2,
 };
 
-const results = { label: LABEL, glb: path.relative(ROOT, glbPath), time: new Date().toISOString(), gates: {}, failures: [] };
+const results = { label: LABEL, body: BODY || 'current', glb: path.relative(ROOT, glbPath), time: new Date().toISOString(), gates: {}, failures: [] };
 const check = (gate, name, value, ok, limit) => {
   (results.gates[gate] ||= []).push({ name, value, limit, pass: !!ok });
   if (!ok) results.failures.push(`${gate} ${name}: ${JSON.stringify(value)} (limit ${limit})`);
@@ -102,7 +111,7 @@ try {
   process.exit(1);
 }
 results.glb_stats = glb;
-const body = glb.tris.warrior_main_body, l1 = glb.tris.warrior_main_body_LOD1, l2 = glb.tris.warrior_main_body_LOD2;
+const body = glb.tris[MESH], l1 = glb.tris[MESH + '_LOD1'], l2 = glb.tris[MESH + '_LOD2'];
 const wpn = glb.tris[entry.weaponNode];
 check('G7', 'LOD0 tris (body + weapon)', body + wpn, body + wpn <= B.tris, B.tris);
 check('G7', 'LOD1 tris', l1, l1 <= B.lod1Tris, B.lod1Tris);
@@ -120,14 +129,15 @@ try {
   const prop = lastJson(blend('measure_proportions.py', [glbPath]));
   const p = Object.values(prop)[0];
   results.proportions = p;
-  check('G2', 'head ratio (neck-up measure)', p.head_ratio_neck, p.head_ratio_neck >= T.headRatio[0] && p.head_ratio_neck <= T.headRatio[1], `${T.headRatio[0].toFixed(2)}..${T.headRatio[1].toFixed(2)}`);
+  if (BODY) check('G2', 'hair-mass top (m)', p.height, Math.abs(p.height - SHEET_HAIR_TOP) <= 0.02, `${SHEET_HAIR_TOP} +-0.02`);
+  else check('G2', 'head ratio (neck-up measure)', p.head_ratio_neck, p.head_ratio_neck >= T.headRatio[0] && p.head_ratio_neck <= T.headRatio[1], `${T.headRatio[0].toFixed(2)}..${T.headRatio[1].toFixed(2)}`);
 } catch (e) { results.failures.push(`G2 measure_proportions: ${e.message}`); }
 
 try {
   const auditPath = path.join(DIR, 'surface-audit.json');
   blend('surface_audit.py', [auditPath, glbPath]);
   const audit = Object.values(JSON.parse(fs.readFileSync(auditPath, 'utf8')))[0].meshes;
-  const a0 = audit.warrior_main_body, a1 = audit.warrior_main_body_LOD1;
+  const a0 = audit[MESH], a1 = audit[MESH + '_LOD1'];
   results.audit = { lod0: a0, lod1: a1 };
   check('G4', 'LOD1 dihedral median (deg)', a1.dihedral_median_deg, a1.dihedral_median_deg <= T.dihedralMedianLod1, T.dihedralMedianLod1);
   check('G4', 'LOD1 folds > 60 deg per m2', a1.folds_per_m2, a1.folds_per_m2 <= T.foldsPerM2Lod1, T.foldsPerM2Lod1);
