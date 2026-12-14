@@ -184,6 +184,8 @@ def budget(ob):
     bmesh.ops.delete(bm, geom=drop, context='VERTS')
     # the decimation can leave an edge shared by more than two faces (a fold pinched onto itself): keep the two
     # largest faces on such an edge, drop the rest (a non-manifold edge fails the mesh gate)
+    # coincident vertices (the glTF exporter would merge them into such an edge) are welded first
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=2e-5)
     extra = set()
     for e in bm.edges:
         if len(e.link_faces) > 2:

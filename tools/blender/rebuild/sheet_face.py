@@ -488,8 +488,8 @@ class Face:
             me = head.data
             bvh = BVHTree.FromPolygons([v.co[:] for v in me.vertices], [list(pl.vertices) for pl in me.polygons])
         path = []
-        for i in range(25):
-            t = i / 24
+        for i in range(21):
+            t = i / 20
             x = (2 * t - 1) * 13.0                               # stops inside the lip mask's corner (14 px)
             u = min(1.0, abs(x) / PARTING['half_w'])
             row = PARTING['row'] + (PARTING['corner_row'] - PARTING['row']) * u * u
