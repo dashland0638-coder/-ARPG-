@@ -145,3 +145,8 @@ E-10 (head size): answered by DEC-059 (A). The question text stays in the 004-C 
   - face_review.py adds face-eline.jpg and face-eyes.jpg; eye corners are measured on the render, not constants.
   - The hair's UV uses a spherical projection (sfchar/bake.py 'sphere'): its angle-based unwrap spread to 60 units
     at some decimation targets and the GLB went to 4.6 MB.
+  - F3 round 3 (after Reviewer round 2 FAIL): thin tapered mouth line on the mesh plus a soft parting shade; narrower
+    nose ridge and wings, nostril shade; lash wing halved; hair triangulated + non-manifold cleanup (exporter made a
+    4-face edge); hair target 6,900 (file budget). Reviewer round 3 FAIL (lip tint lost: the mask was read as
+    luminance) -> fixed (channels read separately) and the mouth line's depth median-filtered. A 4th review needs a
+    Human Decision (§17.3, review cap).

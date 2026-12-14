@@ -2,24 +2,24 @@
  "label": "head",
  "body": "sheet",
  "glb": "art/characters/warrior/rebuild/warrior_wm4_sheet.glb",
- "time": "2026-12-14T14:47:10.431Z",
+ "time": "2026-12-14T14:57:40.161Z",
  "gates": {
   "G7": [
    {
     "name": "LOD0 tris (body + weapon)",
-    "value": 29144,
+    "value": 29044,
     "limit": 30000,
     "pass": true
    },
    {
     "name": "LOD1 tris",
-    "value": 12525,
+    "value": 12479,
     "limit": 16000,
     "pass": true
    },
    {
     "name": "LOD2 tris",
-    "value": 3331,
+    "value": 3319,
     "limit": 4500,
     "pass": true
    },
@@ -43,13 +43,13 @@
    },
    {
     "name": "GLB bytes",
-    "value": 2797192,
+    "value": 2794264,
     "limit": 2800000,
     "pass": true
    },
    {
     "name": "in-game tris of one character (LOD1 + 2 x LOD2 + 3 x weapon)",
-    "value": 23105,
+    "value": 23035,
     "limit": 35000,
     "pass": true
    }
@@ -71,13 +71,13 @@
   "G4": [
    {
     "name": "LOD1 dihedral median (deg)",
-    "value": 25,
+    "value": 24.8,
     "limit": 10,
     "pass": false
    },
    {
     "name": "LOD1 folds > 60 deg per m2",
-    "value": 209.1,
+    "value": 206.8,
     "limit": 30,
     "pass": false
    },
@@ -95,13 +95,13 @@
    },
    {
     "name": "LOD0 loop normals against the face",
-    "value": 1589,
+    "value": 1583,
     "limit": "baseline (recorded)",
     "pass": true
    },
    {
     "name": "LOD1 loop normals against the face",
-    "value": 1642,
+    "value": 1641,
     "limit": "baseline (recorded)",
     "pass": true
    }
@@ -146,15 +146,15 @@
   ]
  },
  "failures": [
-  "G4 LOD1 dihedral median (deg): 25 (limit 10)",
-  "G4 LOD1 folds > 60 deg per m2: 209.1 (limit 30)"
+  "G4 LOD1 dihedral median (deg): 24.8 (limit 10)",
+  "G4 LOD1 folds > 60 deg per m2: 206.8 (limit 30)"
  ],
  "glb_stats": {
-  "bytes": 2797192,
+  "bytes": 2794264,
   "tris": {
-   "warrior_wm4_sheet_body": 27838,
-   "warrior_wm4_sheet_body_LOD1": 12525,
-   "warrior_wm4_sheet_body_LOD2": 3331,
+   "warrior_wm4_sheet_body": 27738,
+   "warrior_wm4_sheet_body_LOD1": 12479,
+   "warrior_wm4_sheet_body_LOD2": 3319,
    "weapon_greatsword": 1306
   },
   "materials": 1,
@@ -215,23 +215,23 @@
  },
  "audit": {
   "lod0": {
-   "tris": 27838,
-   "verts": 22518,
-   "area_m2": 13.749,
+   "tris": 27738,
+   "verts": 22474,
+   "area_m2": 13.748,
    "non_manifold_edges": 0,
-   "boundary_edges": 14614,
+   "boundary_edges": 14622,
    "duplicate_faces": 0,
-   "coincident_verts": 8801,
-   "self_intersect_pairs": 13000,
-   "slivers": 1222,
-   "sliver_pct": 4.39,
-   "dihedral_median_deg": 11.8,
-   "dihedral_p90_deg": 61.6,
-   "folds_gt60": 3603,
-   "folds_per_m2": 262.1,
-   "inward_pct": 14.46,
+   "coincident_verts": 8807,
+   "self_intersect_pairs": 12962,
+   "slivers": 1224,
+   "sliver_pct": 4.41,
+   "dihedral_median_deg": 11.7,
+   "dihedral_p90_deg": 61.3,
+   "folds_gt60": 3568,
+   "folds_per_m2": 259.5,
+   "inward_pct": 14.51,
    "flat_shaded_polys": 163,
-   "loop_normals_against_face": 1589,
+   "loop_normals_against_face": 1583,
    "hard_edge_verts": 0,
    "uv_layers": [
     "UVMap"
@@ -241,7 +241,7 @@
     0.005,
     0.995,
     0.005,
-    0.984
+    0.983
    ],
    "vertex_colors": [],
    "materials": [
@@ -253,7 +253,7 @@
     "1.0": 4.345,
     "1.5": 3.236,
     "2.0": 2.196,
-    "2.5": 2.588
+    "2.5": 2.587
    },
    "scale": [
     1,
@@ -263,23 +263,23 @@
    "det": 1
   },
   "lod1": {
-   "tris": 12525,
-   "verts": 11466,
+   "tris": 12479,
+   "verts": 11442,
    "area_m2": 13.646,
    "non_manifold_edges": 0,
-   "boundary_edges": 8669,
+   "boundary_edges": 8667,
    "duplicate_faces": 0,
-   "coincident_verts": 5354,
-   "self_intersect_pairs": 6814,
-   "slivers": 549,
-   "sliver_pct": 4.38,
-   "dihedral_median_deg": 25,
+   "coincident_verts": 5353,
+   "self_intersect_pairs": 6796,
+   "slivers": 542,
+   "sliver_pct": 4.34,
+   "dihedral_median_deg": 24.8,
    "dihedral_p90_deg": 84.9,
-   "folds_gt60": 2854,
-   "folds_per_m2": 209.1,
-   "inward_pct": 10.87,
+   "folds_gt60": 2822,
+   "folds_per_m2": 206.8,
+   "inward_pct": 11.42,
    "flat_shaded_polys": 22,
-   "loop_normals_against_face": 1642,
+   "loop_normals_against_face": 1641,
    "hard_edge_verts": 0,
    "uv_layers": [
     "UVMap"
@@ -289,7 +289,7 @@
     0.005,
     0.995,
     0.005,
-    0.984
+    0.983
    ],
    "vertex_colors": [],
    "materials": [
@@ -301,7 +301,7 @@
     "1.0": 4.341,
     "1.5": 3.252,
     "2.0": 2.16,
-    "2.5": 2.52
+    "2.5": 2.519
    },
    "scale": [
     1,

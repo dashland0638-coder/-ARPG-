@@ -45,8 +45,11 @@ report. All addressed below.
 ### Round 3 (after Reviewer round 2 FAIL: mouth a dark bar; nose base a wide flat shelf)
 
 - Mouth: the bar (0.57 px deep, 0.8 mm proud of the mesh) is now a hair-thin line (0.10 px deep, 0.12 mm on the mesh),
-  tapered at both ends and stopped at 13 px (inside the lip tint's corner); the parting reads mainly through a soft
-  darker shade in the groove (the mask's blue channel). At 60 deg one tiny fleck remains past the right corner.
+  tapered at both ends, its depth median-filtered along the line (the corner rays jumped onto the lip edge) and
+  stopped at 11.5 px, inside the corners; a soft darker shade follows the groove (the mask's blue channel).
+- Lip tint: in the first round-3 build the mask's colour was read as one luminance value (0.21 R + 0.72 G + 0.07 B),
+  so the lips lost most of their colour (Reviewer round 3, blocking). The material now reads each channel separately;
+  the lips are tinted again (`face-detail.jpg`, `face-sheet-front.jpg`).
 - Nose: the tip ridge is narrower (half width 8.0 / 9.0 px at rows 238 / 242, was 9.5 / 11), the wings sit closer
   in (x 7.2, was 8.6) with a deeper crease, the nostrils are deeper and get a soft dark shade (green channel), so two
   nostril shadows show from the front as in the sheet.
@@ -65,7 +68,7 @@ report. All addressed below.
 | F3 round 3 | 22.0 / 37 | +0.2 | +0.2 | +2.4 |
 
 Model minus colour view, rows 226-277 (px, - = model forward): -2.5, -1.7, -1.0, -0.2, 0.0, +1.0, -0.2, -0.2, -0.2,
-+0.2, (256: -6.0), -0.2, -0.7, -0.8, 0.0, +0.3, +1.3, +1.8. Row 256 is the colour view's dark lip parting, which the
++0.2, (256: -5.5), -0.2, -0.7, -0.8, 0.0, +0.3, +1.3, +1.8. Row 256 is the colour view's dark lip parting, which the
 silhouette reads as background. Rows 196-223 of the colour view are under hair.
 
 Lip rows: the colour view's lips are front at rows 252 (upper) and 260 (lower), parting 256, the lower lip 5.0 px behind
@@ -98,16 +101,16 @@ not the chin.
 
 | Check | Value | Limit |
 |---|---|---|
-| LOD0 triangles (body + weapon) | 29,144 | 30,000 |
-| LOD1 / LOD2 | 12,525 / 3,331 | 16,000 / 4,500 |
-| GLB | 2,797,192 B | 2,800,000 B |
+| LOD0 triangles (body + weapon) | 29,044 | 30,000 |
+| LOD1 / LOD2 | 12,479 / 3,319 | 16,000 / 4,500 |
+| GLB | 2,794,264 B (5.7 KB margin) | 2,800,000 B |
 | Materials / meshes | 1 / 4 | 1 / 4 |
 | Hair-mass top / ahoge top | 2.64 / 2.693 m (round 2's build read 2.645: the hair's fit follows the face's nose tip and its decimation varies a little) | +-0.02 |
 | LOD0 / LOD1 non-manifold edges | 0 / 0 | 0 |
 | Unit tests | 2,639 pass, 0 fail | |
 
 - Triangle budget: head grid 16 -> 12 (the skull is under the hair) with the two face refinements; hair decimation
-  target 9,500 (the code default before F) -> 8,000 (F2) -> 7,000 (F3 round 2; 6,942 tris after the cleanup). The
+  target 9,500 (the code default before F) -> 8,000 (F2) -> 7,000 (F3 round 2) -> 6,900 (F3 round 3: the lip tint's texture is 0.3 KB larger; 6,842 tris after the cleanup). The
   lock volumes are the same remesh (same voxel count, 143,514 quads); only the decimation target changed; head
   position unchanged (the hair follows the head's nose tip, as before).
 - Hair UV: the hair is one closed piece; its angle-based unwrap came out at a 60-unit spread at some decimation targets
@@ -134,7 +137,7 @@ not the chin.
 - The fold under the lower lip is shallower than the colour view's (+2.4 vs +4.2 px), and the lower lip sits 3.7 px
   behind the upper against 5.0: near the mesh's resolution there. Under the chin the profile turns at a corner where
   the sheet curves.
-- One tiny fleck of the parting line shows past the right mouth corner at 60 deg.
+- The GLB has 5.7 KB of margin: any later face or hair change has to stay within it.
 - The hair's spherical UV has its pole at the crown; the renders show no stretching, but there is no top-down
   texture close-up yet.
 - The lip tint follows the mesh's vertices: its edge is soft and slightly uneven in close-up.
