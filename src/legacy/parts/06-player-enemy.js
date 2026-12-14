@@ -650,6 +650,12 @@
     return m;
   }
 
+  function sheetBodyRequested(){
+    try {
+      const q = new URLSearchParams(location.search);
+      return q.get('dev') === '1' && q.get('body') === 'sheet';
+    } catch(e){ return false; }
+  }
   function buildPlayer(classDef, gender){
     return withRoundGarments(classDef && classDef.charKey !== 'wanderer', () => buildPlayerParts(classDef, gender));
   }
@@ -661,8 +667,11 @@
     // 影の旅人(charKey)は classDef.key が剣士(kit)のままでも独立の BUILD.wanderer
     // (CHARACTER-VIS-002 T-0: 剣士の体格の改善に巻き込まない。値は同じ)
     const buildKey = classDef.charKey === 'wanderer' ? 'wanderer' : classDef.key;
-    const B = BUILD[buildKey] || BUILD.warrior;
-    checkBuild(buildKey, B);
+    /* CHARACTER-REBUILD-004-C K2: ?dev=1&body=sheet で剣士の系列(剣士・戦騎士)を設定画の体(makeSwordsmanSheetRow)で
+       組み立てる。BUILD.warrior は K8 まで今の行。新メイン衣装の GLB は今の体の骨格なので、この体では付けない(レガシーで見せる) */
+    const sheetBody = buildKey === 'warrior' && sheetBodyRequested();
+    const B = sheetBody ? makeSwordsmanSheetRow() : (BUILD[buildKey] || BUILD.warrior);
+    checkBuild(sheetBody ? 'warrior:sheet' : buildKey, B);
     /* CHARACTER-VIS-002 T-1(DEC-036): 4職だけが選ぶ頭・顔の改善(頭の下半分の丸い断面、
        角の目立たない目、頭へ埋まる首)。影の旅人(charKey)は既定のまま(DEC-034 の完成形、AD-3) */
     const softHead = classDef.charKey !== 'wanderer';
@@ -681,6 +690,7 @@
     playerMixerParts.anchors = A;
     const bodyR = B.chest;
     playerMixerParts.build = B;
+    playerMixerParts.bodySource = sheetBody ? 'sheet' : 'build';
 
     /* CHARACTER-VIS-001 T-4(Human Decision: 「肌の色黒くない？各職業で肌色を分けて
        欲しい」): 職ごとの肌色(候補値)。剣士 = アジア系の色白 / 魔法使い = イギリス系の

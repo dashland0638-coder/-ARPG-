@@ -206,7 +206,7 @@ import {
 // Debug Motion Preview の行の組み立て(デバッグモード時のみ呼ばれる)
 import { motionDebugLines, motionStateLabel } from '../core/motion-preview.js';
 /* 体型(頭身)の比較プロトタイプ(CHARACTER-BODY-001 Phase 1。?dev=1 の顔確認モードだけ、18-face-preview.js) */
-import { BODY_PROTO_SPECS, BODY_LEGACY_475, BODY_STANDARD_KEY, makeBodyProtoRow, bodyMetrics, pickProtoPoseFrames } from '../core/body-proportion.js';
+import { BODY_PROTO_SPECS, BODY_LEGACY_475, BODY_STANDARD_KEY, makeBodyProtoRow, makeSwordsmanSheetRow, bodyMetrics, pickProtoPoseFrames } from '../core/body-proportion.js';
 /* 足首の角度の規則(CHARACTER-BODY-001 A。13-update-loop.js の updateFootPose・18-face-preview.js) */
 import { FOOT_POSE, footAnklePitch, heelLiftMaxAngle } from '../core/foot-pose.js';
 /* 接地の補正(CHARACTER-BODY-001 B。沈んだ足だけ脚の 2 関節 IK) */

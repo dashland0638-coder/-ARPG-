@@ -54,6 +54,8 @@
       failed: null,                     // 複製・骨の対応に失敗した理由(以後この姿はレガシーのまま。毎フレーム再試行しない)
       swordHost: null, swordClone: null, swordHidden: [], swordXray: [],
     };
+    // K2: 設定画の体(?dev=1&body=sheet)には今の GLB の骨格が合わない(K0 で拒否される)ので、初めからレガシーで見せる
+    if(P.bodySource === 'sheet') ad.forceLegacy = true;
     group.userData.costume = ad;
     group.traverse(o => { if(o.isMesh && !costumeKeepSubtree(ad, o)) ad.body.push(o); });
     loadMainCostume(def);
