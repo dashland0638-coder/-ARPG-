@@ -27,7 +27,7 @@ async function start(page, query) {
   await page.route('**/__legacy-core-concatenated.js*', async route => {
     const r = await route.fetch();
     const body = await r.text();
-    await route.fulfill({ response: r, body: `${body}\n;window.__game = { state, CLIPS, STANCE, applyPose, updateFootPose, sampleClip, legSoleLowest, rigKeyOf, vr2GaitProfile, gaitProfileFor, attackRangeMul, BUILD, get parts(){ return playerMixerParts; }, get player(){ return player; } };` });
+    await route.fulfill({ response: r, body: `${body}\n;window.__game = { state, CLIPS, CLIPS_UPPER, STANCE, activeStance, applyPose, updateFootPose, sampleClip, legSoleLowest, rigKeyOf, vr2GaitProfile, gaitProfileFor, attackRangeMul, BUILD, get parts(){ return playerMixerParts; }, get player(){ return player; } };` });
   });
   await page.addInitScript(save => localStorage.setItem('soulforge_save_v1', JSON.stringify(save)), SEED);
   await openGame(page, { dev: false, base: '/' + query });
@@ -56,8 +56,10 @@ const pivots = page => page.evaluate(() => {
 /* K4: 全クリップの姿勢を本物の applyPose / updateFootPose で刻む(フレームの間に何も起きないよう 1 回の evaluate で) */
 const motion = page => page.evaluate(() => {
   const g = /** @type {any} */ (window).__game, P = g.parts, root = g.player, dims = P.legDims;
-  const rk = g.rigKeyOf(g.state.classDef), clips = g.CLIPS[rk], st = g.STANCE[rk];
-  const V = root.position.constructor, r = { frames: 0, sink: 0, minKnee: 9, minTip: 9, gap: 0, gapN: 0 };
+  const rk = g.rigKeyOf(g.state.classDef);
+  // 上位職(戦騎士)は上位職の構えとクリップ(ゲームの updateCombatAnim と同じ選び方: 05-rendering-rig.js)
+  const clips = (g.state.job && g.CLIPS_UPPER[rk]) || g.CLIPS[rk], st = g.activeStance(rk, false, g.state.job);
+  const V = root.position.constructor, r = { frames: 0, sink: 0, minKnee: 9, minTip: 9, minTipAt: '', byClip: {}, gap: 0, gapN: 0 };
   for (const name of Object.keys(clips)) {
     if (!Array.isArray(clips[name])) continue;
     for (let i = 0; i <= 40; i++) {
@@ -73,7 +75,7 @@ const motion = page => page.evaluate(() => {
       let lo = Infinity; const v = new V();
       P.weapon.traverse(/** @param {any} m */ m => { if (!m.isMesh) return; const pos = m.geometry.attributes.position;
         for (let j = 0; j < pos.count; j++) { v.fromBufferAttribute(pos, j).applyMatrix4(m.matrixWorld); lo = Math.min(lo, v.y); } });
-      r.minTip = Math.min(r.minTip, lo - root.position.y - ground);
+      { const t = lo - root.position.y - ground; if (t < r.minTip) { r.minTip = t; r.minTipAt = name + '@' + i; } r.byClip[name] = Math.min(r.byClip[name] ?? 9, t); }
       if (pose.grip === 'BOTH') { r.gap += P.handL.getWorldPosition(new V()).distanceTo(P.handR.getWorldPosition(new V())); r.gapN++; }
       r.frames++;
     }
@@ -123,10 +125,11 @@ test.describe('CHARACTER-REBUILD-004-C K2: 設定画の体(?dev=1&body=sheet)', 
     const errors = watchErrors(page);
     await start(page, '?dev=1&body=sheet');
     const s = await motion(page);
-    const other = await browser.newPage();
+    const other = await browser.newPage(), otherErrors = watchErrors(other);
     await start(other, '?dev=1');
     const c = await motion(other);
     await other.close();
+    expect(otherErrors, '比べる側(今の体)').toEqual([]);
     expect(s.frames).toBeGreaterThan(300);
     expect(s.sink, '接地の補正の後の沈み').toBeGreaterThan(-0.002);
     expect(s.minKnee, '膝が伸び切らない(今の体と同じ下限)').toBeGreaterThan(c.minKnee - 0.01);
@@ -148,12 +151,13 @@ test.describe('CHARACTER-REBUILD-004-C K2: 設定画の体(?dev=1&body=sheet)', 
     expect(r.now.stride).toBeCloseTo(r.base.stride * r.k, 6);
     expect(r.k).toBeGreaterThan(1.05);
     for (const key of Object.keys(r.base)) if (key !== 'stride') expect(r.now[key], key).toBe(r.base[key]);
-    const other = await page.context().browser().newPage();
+    const other = await page.context().browser().newPage(), otherErrors = watchErrors(other);
     await start(other, '?dev=1');
     const c = await other.evaluate(() => { const g = /** @type {any} */ (window).__game;
       return { stride: g.vr2GaitProfile().stride, base: g.gaitProfileFor('warrior', g.state.job).stride,
         range: g.state.classDef.meleeRange * g.attackRangeMul(), spd: g.state.classDef.spd }; });
     await other.close();
+    expect(otherErrors, '比べる側(今の体)').toEqual([]);
     expect(c.stride, '今の体は今の歩幅').toBe(c.base);
     expect(r.range, '攻撃の届く距離').toBe(c.range);
     expect(r.spd, '移動の速さ').toBe(c.spd);
@@ -168,7 +172,7 @@ test.describe('CHARACTER-REBUILD-004-C K2: 設定画の体(?dev=1&body=sheet)', 
 async function startTestMode(page, query, job) {
   await page.route('**/__legacy-core-concatenated.js*', async route => {
     const r = await route.fetch(); const body = await r.text();
-    await route.fulfill({ response: r, body: `${body}\n;window.__game = { state, CLIPS, STANCE, applyPose, updateFootPose, sampleClip, legSoleLowest, rigKeyOf, get parts(){ return playerMixerParts; }, get player(){ return player; } };` });
+    await route.fulfill({ response: r, body: `${body}\n;window.__game = { state, CLIPS, CLIPS_UPPER, STANCE, activeStance, applyPose, updateFootPose, sampleClip, legSoleLowest, rigKeyOf, get parts(){ return playerMixerParts; }, get player(){ return player; } };` });
   });
   await openGame(page, { dev: false, base: '/' + query });
   await page.click('#open-testmode-btn');
@@ -230,7 +234,8 @@ test.describe('CHARACTER-REBUILD-004-C K4: 剣士・戦騎士の背中の武器�
       test.setTimeout(240_000);
       const errors = watchErrors(page);
       const res = {};
-      for (const [tag, q, pg] of [['sheet', '?dev=1&body=sheet', page], ['current', '?dev=1', await browser.newPage()]]) {
+      const cmp = await browser.newPage(), cmpErrors = watchErrors(cmp);
+      for (const [tag, q, pg] of [['sheet', '?dev=1&body=sheet', page], ['current', '?dev=1', cmp]]) {
         await startTestMode(pg, q, job);
         const src = await pg.evaluate(() => /** @type {any} */ (window).__game.parts.bodySource);
         res[tag] = { src, stow: await stowClearance(pg), motion: await motion(pg), slide: await footSlide(pg) };
@@ -238,19 +243,25 @@ test.describe('CHARACTER-REBUILD-004-C K4: 剣士・戦騎士の背中の武器�
       }
       const s = res.sheet, c = res.current;
       console.log(`K4 ${name}: ${JSON.stringify(res)}`);
+      expect(cmpErrors, '比べる側(今の体)').toEqual([]);
       expect(s.src).toBe('sheet');
       expect(c.src).toBe('build');
       // 背中の武器: 今の体の下限(剣士 0.05 m、戦騎士 0.007 m: body-standard-stow.spec.js)を下回らない
       expect(s.stow, `背中の武器と髪の殻の間隔 ${s.stow.toFixed(3)} / 今 ${c.stow.toFixed(3)}`).toBeGreaterThanOrEqual(job ? 0.007 : 0.05);
       expect(s.motion.sink).toBeGreaterThan(-0.002);
       expect(s.motion.minKnee).toBeGreaterThan(c.motion.minKnee - 0.01);
-      // 武器の最も低い点: 今の体より下がらない(戦騎士の武器は今の体でもクリップの姿勢で床より下を通る。既存の振る舞い)
-      expect(s.motion.minTip, `武器の最も低い点 ${s.motion.minTip.toFixed(3)} / 今 ${c.motion.minTip.toFixed(3)}`).toBeGreaterThan(Math.min(0, c.motion.minTip) - 0.01);
+      // 武器の最も低い点(クリップごと): 今の体で床の上のクリップは床の上。今の体でも床より下を通るクリップ
+      // (戦騎士の basic4・skill2・ult の振り下ろし。既存)は今の体より下がらない
+      for (const [clip, t] of Object.entries(s.motion.byClip)) {
+        const now = c.motion.byClip[clip];
+        expect(t, `${clip}: 武器の最も低い点 ${t.toFixed(3)} / 今 ${now.toFixed(3)}`).toBeGreaterThan(now >= 0 ? -0.01 : now - 0.01);
+      }
+      if (!job) expect(s.motion.minTip, '剣士はどのクリップでも床の上').toBeGreaterThan(-0.01);
       expect(s.motion.gap).toBeLessThan(c.motion.gap + 0.03);
       expect(s.slide.n).toBeGreaterThan(5);
       expect(s.slide.ratio, `着いた足の滑り ${s.slide.ratio.toFixed(3)} / 今 ${c.slide.ratio.toFixed(3)}`).toBeLessThan(c.slide.ratio + 0.05);
-      // K5: 歩幅を脚の長さの比で伸ばした後、歩く間の膝の曲げ(中央値)は今の体と同じ程度(伸ばさないと約 +5°)
-      expect(Math.abs(s.slide.kneeMedDeg - c.slide.kneeMedDeg), `膝の中央値 ${s.slide.kneeMedDeg.toFixed(1)}° / 今 ${c.slide.kneeMedDeg.toFixed(1)}°`).toBeLessThan(4);
+      // K5: 歩幅を脚の長さの比で伸ばした後、歩く間の膝の曲げ(中央値)は今の体より曲がらない(+2° まで。伸ばさないと約 +5°)
+      expect(s.slide.kneeMedDeg, `膝の中央値 ${s.slide.kneeMedDeg.toFixed(1)}° / 今 ${c.slide.kneeMedDeg.toFixed(1)}°`).toBeLessThan(c.slide.kneeMedDeg + 2);
       expect(errors).toEqual([]);
     });
   }

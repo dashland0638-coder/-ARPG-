@@ -25,7 +25,9 @@ after every gate G1-G8 passes.
 - Steps 1-3: Independent Reviewer Round 1 FAIL, Round 2 PASS; nits fixed in 94f3698.
 - K0 (a8f8beb), K1 (fb1bfb6), K2 (b4a44e7), K3-K7 and the Round 1 fixes: plan §6. Independent Reviewer K0-K2
   Round 1 FAIL (5 should-fix: skull estimate, records, forearm, stale count, Task file; 5 nits), Round 2 FAIL (K4 lacked
-  the battle knight, back stow, foot slide, head turn; 4 nits) -> added in the K4 test-mode E2E.
+  the battle knight, back stow, foot slide, head turn; 4 nits) -> added in the K4 test-mode E2E. Round 3 FAIL (the
+  battle-knight run used the swordsman's clips; 2 nits) -> fixed: upper-job stance/clips, per-clip weapon-floor rule,
+  one-sided knee check, errors watched on the comparison pages.
 
 ## Agent Decisions
 - Stance (revised by DEC-058): the earlier "keep the ankles at +-0.11 m" rested on instruction §8 and is withdrawn.
