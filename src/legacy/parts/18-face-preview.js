@@ -202,6 +202,14 @@
       const p = new THREE.Vector3();
       head.getWorldPosition(p);
       p.y -= B.headR * 0.40;
+      // 横・45°: 頭の中心のままだと顔が枠の外へ出る。見る角度の分だけ顔の側(頭の +Z)へ寄せる
+      const v = FACE_PREVIEW_VIEWS.find(x => x.key === fp.view) || FACE_PREVIEW_VIEWS[0];
+      const k = Math.abs(Math.sin(THREE.MathUtils.degToRad(v.yaw + (fp.yawOffset || 0))));
+      if(k > 0.01){
+        const q = new THREE.Quaternion();
+        head.getWorldQuaternion(q);
+        p.add(new THREE.Vector3(0, 0, B.headR * 0.45 * k).applyQuaternion(q));
+      }
       return { target:p, dist: 0.55 * B.headR * 2 / 0.40 / (2*Math.tan(THREE.MathUtils.degToRad(fp.camera.fov/2))) };
     }
     if(fp.zoom === 'face' && head){
@@ -247,6 +255,7 @@
     fp.bodyInfo.textContent = facePreviewBodyLabel(fp) + facePreviewReviewLabel(fp);
   }
   function setFacePreviewEntry(fp, entry){
+    closeExpressionSheet(fp);   // 一覧は撮った時の姿のもの。姿を変えたら閉じる
     disposeFacePreviewFigure(fp);
     fp.entry = entry;
     try{
@@ -452,7 +461,7 @@
       if(e.key === 'Escape'){ e.preventDefault(); closeFacePreview(); }
     };
     document.addEventListener('keydown', fp.onKey, true);
-    fp.onResize = ()=> resizeFacePreview(fp);
+    fp.onResize = ()=> resizeFacePreview(fp);   // 一覧は閉じない(Safari はスクロールでアドレスバーが出入りし resize が来る)
     window.addEventListener('resize', fp.onResize);
     refreshFacePreviewButtons(fp);
     setFacePreviewEntry(fp, jobs[0]);
@@ -463,7 +472,7 @@
       (fp.figs || []).forEach(f => { if(setCostumeExpression(f.group, fp.expr || 'neutral')) hasFace = true; });   // 表情(顔の骨の無い姿は何もしない)
       if(exprRowOf(fp).hidden === hasFace){ exprRowOf(fp).hidden = !hasFace; resizeFacePreview(fp); }
       syncCostumes(fp.scene, fp.camera, fp.renderer);   // 新メイン衣装の骨(20-character-costume.js)
-      fp.renderer.render(fp.scene, fp.camera);
+      if(!fp.sheetEl) fp.renderer.render(fp.scene, fp.camera);   // 一覧が前を覆っている間は描かない(iPhone の負荷)
       // 実機確認: 作業用 GLB の状態(loading → OK / ERROR)を情報行へ 0.5 秒ごとに反映
       const t = performance.now();
       if(!fp.reviewT || t - fp.reviewT > 500){
@@ -480,8 +489,9 @@
      顔の骨のある姿だけ。撮り終えたら元の向き・表情・大きさへ戻す */
   const EXPRESSION_SHEET_VIEWS = ['front', 'q45', 'side'];
   function openExpressionSheet(fp){
-    const fig = (fp.figs || []).find(f => f.group && f.group.userData.costume && f.group.userData.costume.face);
-    if(!fig) return false;
+    const fig = fp.fig;
+    if(fp.lineup || !fig || !fig.group.userData.costume || !fig.group.userData.costume.face) return false;
+    fp.sheetLods = [];
     const saved = { view: fp.view, yaw: fp.yawOffset, zoom: fp.zoom, expr: fp.expr || 'neutral' };
     const cols = EXPRESSION_SHEET_VIEWS.length, rows = EXPRESSIONS.length;
     const sw = fp.stage.clientWidth || 360;
@@ -504,7 +514,11 @@
         EXPRESSION_SHEET_VIEWS.forEach((vk, c)=>{
           fp.view = vk;
           placeFacePreviewCamera(fp);
+          // LOD は画面に映る大きさで選ぶ(costumeScreenFrac)。カメラの行列を今の位置へ更新してから選ばないと、
+          // 前の枠の位置で計算して近景でも LOD1 になる
+          fp.camera.updateMatrixWorld(true);
           syncCostumes(fp.scene, fp.camera, fp.renderer);
+          if(fp.sheetLods) fp.sheetLods.push(fig.group.userData.costume.inst.lod);
           fp.renderer.render(fp.scene, fp.camera);
           g.drawImage(fp.renderer.domElement, c * tile * dpr, y0 + label, tile * dpr, tile * dpr);
         });
@@ -658,6 +672,7 @@
   function closeFacePreview(){
     const fp = facePreview;
     if(!fp) return;
+    closeExpressionSheet(fp);
     facePreview = null;
     cancelAnimationFrame(fp.raf);
     window.removeEventListener('resize', fp.onResize);
