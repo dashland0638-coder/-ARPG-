@@ -460,6 +460,19 @@ def detail(co, objs, zn, out):
     stack(rows).save(os.path.join(out, 'face-detail.jpg'), quality=90)
 
 
+def mouth_views(co, objs, zn, out, label=''):
+    """the mouth close up from 60 R, 45 R, the front, 45 L and 60 L, hair off and on"""
+    tgt = (0.0, -(zn - 0.04), SF.CHIN + (SF.ROW_CHIN - 256) * SF.S)
+    yaws = (-60, -45, 0, 45, 60)
+    rows = []
+    for hair in (False, True):
+        show(objs, hair=hair)
+        tiles = [flat(shoot(co, os.path.join(out, f'_m_{y}.png'), tgt, y, 0.060, (420, 300))) for y in yaws]
+        rows.append(tile_row(tiles, h=240, labels=[f'{label}{"hair on" if hair else "hair off"} {v}'
+                                                   for v in ('60 R', '45 R', 'front', '45 L', '60 L')]))
+    return stack(rows)
+
+
 def ingame(co, objs, zn, out):
     # the game camera frames the whole 2.69 m figure in about 330 of 390 px: the head (0.43 m with hair) is ~55 px
     tgt = (0.0, -(zn - 0.15), 2.40)
@@ -488,6 +501,8 @@ def main():
     q45(co, objs, zn, a['out'])
     after = turn(co, objs, zn, a['out'])
     detail(co, objs, zn, a['out'])
+    mouth_after = mouth_views(co, objs, zn, a['out'])
+    mouth_after.save(os.path.join(a['out'], 'face-mouth.jpg'), quality=90)
     ingame(co, objs, zn, a['out'])
     if a['before']:
         col.hide_render = True
@@ -496,6 +511,8 @@ def main():
             o.hide_render = True
         before = turn(co, bobjs, zn, a['out'], name='_before-turn.jpg', label=a['before-label'] + ', ')
         stack([before, after]).save(os.path.join(a['out'], 'face-before-after.jpg'), quality=88)
+        mouth_before = mouth_views(co, bobjs, zn, a['out'], label=a['before-label'] + ', ')
+        stack([mouth_before, mouth_after]).save(os.path.join(a['out'], 'face-mouth-before-after.jpg'), quality=88)
     json.dump(report, open(os.path.join(a['out'], 'face-review.json'), 'w'), indent=1)
     for f in os.listdir(a['out']):
         if f.startswith('_') and f.endswith('.png'):

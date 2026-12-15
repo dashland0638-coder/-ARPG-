@@ -90,6 +90,9 @@ RELIEF = {'wing': ((7.2, 241.0), (2.2, 2.2), 2.8),
           'lipcorner': ((15.0, 256.6), (2.0, 2.0), -1.5)}
 # the lip parting: a shallow groove across the mouth (px deep), its row at the centre / the corners, half width
 PARTING = {'row': 256.2, 'corner_row': 256.8, 'depth': 1.1, 'sigma': 0.8, 'half_w': 14.5}
+# the mouth line: a band of the face mesh itself between two cuts along the parting (rows about SEAM['row'],
+# +-half), ending at SEAM['end'] px and narrowing from SEAM['taper'] px out
+SEAM = {'row': 256.4, 'half': 0.32, 'end': 13.0, 'taper': 9.0, 'lift': 0.00012}
 # the lips' tint region (rows) for the skin material's lip colour
 LIP_ROWS = (251.2, 262.4)
 # the mouth parting (row) and half width, and the nose tip (for the nose-tip lookup and blush)
@@ -262,6 +265,7 @@ class Face:
             self.refine(head)
             # a second level over the nose and mouth (wings, nostrils, lips and the parting need ~1.5 px edges)
             self.refine(head, region=(236.0, 263.0, 15.5))
+        self.seam(head)
         self.lip_tint(head)
         # the eye openings: exact almond cuts (Boolean), the rims rounded (the lid edges)
         if os.environ.get('SF_FACE_NOCUT'):
@@ -283,6 +287,25 @@ class Face:
         for poly in head.data.polygons:
             poly.use_smooth = True
         return head
+
+    def seam(self, head):
+        """two cuts through the face mesh along the lip parting (horizontal planes at SEAM rows +-half): the mouth
+        line is then the band of the face's own faces between them (mouth()), so it follows the lips' surface
+        exactly and cannot pass behind it"""
+        import bmesh
+        bm = bmesh.new()
+        bm.from_mesh(head.data)
+        mw = head.matrix_world
+        for k in (-1, 1):
+            z = CHIN + (ROW_CHIN - (SEAM['row'] + k * SEAM['half'])) * S
+            geom_f = [f for f in bm.faces
+                      if any(abs(v.co.x) / S < SEAM['end'] + 3.0 and -v.co.y > self.zn - 0.06 and
+                             SEAM['row'] - 6 < self.row(v.co.z) < SEAM['row'] + 6 for v in f.verts)]
+            geom = list({e for f in geom_f for e in f.edges}) + list({v for f in geom_f for v in f.verts}) + geom_f
+            bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-7, plane_co=(0.0, 0.0, z), plane_no=(0.0, 0.0, 1.0))
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+        bm.to_mesh(head.data)
+        bm.free()
 
     def refine(self, head, region=(205.0, 281.0, 34.0), newton=4):
         """One subdivision of the quads over the nose, mouth and chin (the base grid is ~1.5 cm there: too coarse
@@ -480,34 +503,36 @@ class Face:
         return ob
 
     def mouth(self, col, head=None):
-        """the parting line; with the built Head given it sits on that mesh (ray cast), whose flat triangles bridge
-        the narrow groove a little in front of the exact surface"""
-        bvh = None
-        if head is not None:
-            from mathutils.bvhtree import BVHTree
-            me = head.data
-            bvh = BVHTree.FromPolygons([v.co[:] for v in me.vertices], [list(pl.vertices) for pl in me.polygons])
-        path = []
-        for i in range(21):
-            t = i / 20
-            x = (2 * t - 1) * 11.5                               # ends inside the lip corners (the corner rays jump)
-            u = min(1.0, abs(x) / PARTING['half_w'])
-            row = PARTING['row'] + (PARTING['corner_row'] - PARTING['row']) * u * u
-            y = CHIN + (ROW_CHIN - row) * S
-            z = self.surface_z(x * S, y)
-            if bvh is not None:
-                hit = bvh.ray_cast((x * S, -(self.zn + 0.05), y), (0.0, 1.0, 0.0))
-                if hit[0] is not None:
-                    z = -hit[0].y
-            path.append((x * S, y, z + 0.00012))                # just on the mesh in the groove (thin: it does not stand proud)
-        # the dark line in the parting groove (the lips themselves are the face surface, tinted by 'sf_lip')
-        # the corner rays can jump onto the lip's edge: the depth is median-filtered along the line
-        zs = [q[2] for q in path]
-        path = [(q[0], q[1], sorted(zs[max(0, i - 2):i + 3])[len(zs[max(0, i - 2):i + 3]) // 2])
-                for i, q in enumerate(path)]
-        # (depth, width), tapering to nothing at both ends (no blunt bar ends)
-        return M.tube('Mouth', path, lambda t: (S * (0.03 + 0.07 * math.sin(math.pi * t) ** 0.6),
-                                                S * (0.05 + 0.28 * math.sin(math.pi * t) ** 0.8)), n=6, up=(0, 0, 1))
+        """The mouth line: the face's own faces between the two parting cuts (seam()), out to SEAM['end'] px,
+        narrowed toward the corners and lifted SEAM['lift'] m along the face normal (one strip on the lips' own
+        surface: it cannot break up or stand proud at the corners)"""
+        import bmesh
+        lo = SEAM['row'] - SEAM['half'] - 0.02
+        hi = SEAM['row'] + SEAM['half'] + 0.02
+        bm = bmesh.new()
+        bm.from_mesh(head.data)
+        bm.transform(head.matrix_world)
+        bm.normal_update()
+        keep = [f for f in bm.faces
+                if all(lo <= self.row(v.co.z) <= hi and abs(v.co.x) / S <= SEAM['end'] + 1e-6 for v in f.verts)
+                and f.normal.y < 0.2]
+        vmap, verts, faces = {}, [], []
+        for f in keep:
+            idx = []
+            for v in f.verts:
+                if v not in vmap:
+                    vmap[v] = len(verts)
+                    x = abs(v.co.x) / S
+                    co = v.co + v.normal * SEAM['lift']
+                    # toward the corners the band closes onto its centre row
+                    t = min(1.0, max(0.0, (x - SEAM['taper']) / (SEAM['end'] - SEAM['taper'])))
+                    zc = CHIN + (ROW_CHIN - SEAM['row']) * S
+                    co.z = zc + (co.z - zc) * (1.0 - 0.8 * t * t)
+                    verts.append((co.x, co.z, -co.y))                 # three coordinates (mesh_object)
+                idx.append(vmap[v])
+            faces.append(idx)
+        bm.free()
+        return M.mesh_object('Mouth', verts, faces, col)
 
 
 def eyeball_texture(size=256, iris=(0x1f120c, 0x4f2f1b, 0xa5763f), rim=0x140b07, sclera=0xf7f1ec,
@@ -595,7 +620,7 @@ def dump_head(kit, path, log):
     log(f'  head parts saved for review: {path} ({len(objs)} objects)')
 
 
-def set_lips(mat, colour=0xc98274, amount=0.55, dark=0x7a4a3e, nostril=0.75, parting=0.55):
+def set_lips(mat, colour=0xd27a76, amount=0.70, dark=0x7a4a3e, nostril=0.75, parting=0.55):
     """mix the lip colour into the skin material's base colour by the Head's 'sf_lip' vertex colour (other skin
     parts have no such attribute: they read 0)"""
     nt = mat.node_tree
