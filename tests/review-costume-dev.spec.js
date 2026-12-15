@@ -117,7 +117,7 @@ test.describe('CHARACTER-REBUILD-004-G: 実機確認用の作業用剣士', () =
       const r = await b.boundingBox();
       expect(r && r.x >= 0 && r.x + r.width <= 402 && r.y + r.height <= 874).toBe(true);
     }
-    for (const e of ['smile', 'anger', 'pain', 'neutral']) {
+    for (const e of ['joy', 'anger', 'sadness', 'determination', 'neutral']) {
       await row.locator(`[data-fp-expr="${e}"]`).click();
       await expect(row.locator(`[data-fp-expr="${e}"]`)).toHaveClass(/selected/);
     }
@@ -147,7 +147,7 @@ test.describe('CHARACTER-REBUILD-004-G: 実機確認用の作業用剣士', () =
     expect(filled).toBe(18);
     // 18 枚とも近景の LOD0 で描いている(枠ごとに描き方が変わると、表情の差と描き方の差が混ざる)
     expect(await page.evaluate(() => window.__facePreview.sheetLods)).toEqual(Array(18).fill(0));
-    // 表情で絵が変わる: 正面の枠の顔(枠の中央 60%)で、通常と微笑み・驚きの差が出る。2 枚の通常(正面と 45°の差ではなく、
+    // 表情で絵が変わる: 正面の枠の顔(枠の中央 60%)で、通常と喜び・驚きの差が出る(行の順は設定画: 通常・喜び・驚き・怒り・悲しみ・決意)。2 枚の通常(正面と 45°の差ではなく、
     // 同じ表情の行の中)は比べない。表情が効かなければ差は描き方の揺れ(ほぼ 0)だけになる
     const diff = await cv.evaluate(c => {
       const g = c.getContext('2d'), rowH = c.height / 6, tile = c.width / 3;
@@ -155,9 +155,9 @@ test.describe('CHARACTER-REBUILD-004-G: 実機確認用の作業用剣士', () =
       const grab = r => g.getImageData(Math.floor(tile * 0.2), Math.floor(r * rowH + label + tile * 0.2), Math.floor(tile * 0.6), Math.floor(tile * 0.6)).data;
       const md = (a, b) => { let s = 0; for (let i = 0; i < a.length; i += 4) s += Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]); return s / (a.length / 4) / 3; };
       const n = grab(0);
-      return { smile: md(n, grab(1)), surprise: md(n, grab(4)) };
+      return { joy: md(n, grab(1)), surprise: md(n, grab(2)) };
     });
-    expect(diff.smile).toBeGreaterThan(0.5);
+    expect(diff.joy).toBeGreaterThan(0.5);
     expect(diff.surprise).toBeGreaterThan(0.5);
     const before = await page.evaluate(() => { const f = window.__facePreview; return { view: f.view, zoom: f.zoom, yaw: f.yawOffset, expr: f.expr || 'neutral' }; });
     const btn = page.locator('#face-preview [data-fp-expr-sheet]');

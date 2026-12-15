@@ -12,56 +12,64 @@ import { RIG_FACE_BONES } from './character-rig.js';
 export const FACE_BONES = RIG_FACE_BONES;
 export const FACE_BONE_PARENT = 'head';
 
-export const EXPRESSIONS = Object.freeze(['neutral', 'smile', 'serious', 'anger', 'surprise', 'pain']);
+/* 基本 6 表情は表情差分の設定画(art/characters/_concept/expression-sheet-v1.png「共通表情基準 Ver.1.0」)の通り。
+   派生の表情(設定画の「必要に応じて派生表情を追加可」)は DERIVED_EXPRESSIONS。苦痛 = 被弾の一瞬(ゲームが自動で出す) */
+export const EXPRESSIONS = Object.freeze(['neutral', 'joy', 'surprise', 'anger', 'sadness', 'determination']);
+export const DERIVED_EXPRESSIONS = Object.freeze(['pain']);
+export const ALL_EXPRESSIONS = Object.freeze([...EXPRESSIONS, ...DERIVED_EXPRESSIONS]);
 export const EXPRESSION_LABELS = Object.freeze({
-  neutral: '通常', smile: '微笑み', serious: '真剣', anger: '怒り', surprise: '驚き', pain: '苦痛',
+  neutral: '通常', joy: '喜び', surprise: '驚き', anger: '怒り', sadness: '悲しみ', determination: '決意',
+  pain: '苦痛',
 });
 
-/* 片側(L)の値。t = 移動(顔の単位。x は外向き)、r = 回転(rad。x: 顎は正で開く、z: 眉は正で内側が上がる)、
-   s = 拡大(1 = そのまま。上まぶたの y が 1 未満で細める) */
-const SPEC = Object.freeze({
-  neutral: {},
-  smile: {
-    brow:  { t: [0, 0.035, 0], r: [0, 0, 0.06] },
-    lid:   { s: [1, 0.74, 1] },
-    mouth: { t: [0.035, 0.050, -0.010] },
-    jaw:   { r: [0.025, 0, 0] },
-  },
-  serious: {
-    brow:  { t: [0, -0.035, 0], r: [0, 0, -0.10] },
-    lid:   { s: [1, 0.80, 1] },          // 前髪で眉が隠れる職でも読めるよう、目と口で作る
-    mouth: { t: [-0.020, -0.020, 0] },
-  },
-  anger: {
-    brow:  { t: [0, -0.070, 0.008], r: [0, 0, -0.26] },
-    lid:   { s: [1, 0.68, 1] },
-    mouth: { t: [-0.030, -0.050, 0] },
-    jaw:   { r: [0.05, 0, 0] },
-  },
-  surprise: {
-    brow:  { t: [0, 0.100, 0], r: [0, 0, 0.05] },
-    lid:   { s: [1, 1.12, 1] },
-    mouth: { t: [-0.030, -0.010, 0] },
-    jaw:   { r: [0.20, 0, 0] },
-  },
-  pain: {
-    brow:  { t: [0, 0.020, 0], r: [0, 0, 0.30] },
-    lid:   { s: [1, 0.55, 1] },
-    mouth: { t: [0.030, -0.040, 0] },
-    jaw:   { r: [0.09, 0, 0] },
-  },
+/* 設定画の「主要パラメータ例」(目安値 −1.0〜+1.0)。左右共通の値。
+   brow: 眉の上下(+ 上)、knit: 眉の寄せ(+ 寄せる)、lid: まぶた(+ 開く、− 閉じる・細める)、
+   mouth: 口角(+ 上がる)、jaw: あご(+ 開く) */
+export const EXPRESSION_PARAMS = Object.freeze({
+  neutral:       { brow:  0.0, knit:  0.0, lid:  0.0, mouth:  0.0, jaw: 0.0 },
+  joy:           { brow:  0.3, knit: -0.2, lid: -0.6, mouth:  0.8, jaw: 0.4 },
+  surprise:      { brow:  0.8, knit: -0.3, lid:  0.8, mouth:  0.2, jaw: 0.8 },
+  anger:         { brow: -0.6, knit:  0.8, lid:  0.2, mouth: -0.6, jaw: 0.7 },
+  sadness:       { brow: -0.4, knit:  0.4, lid: -0.6, mouth: -0.5, jaw: 0.1 },
+  determination: { brow: -0.3, knit:  0.6, lid: -0.2, mouth: -0.2, jaw: 0.2 },
+  // 派生(設定画に無い。Agent の値): 被弾の一瞬。眉を寄せて目を強く細め、口角を下げて少し開く
+  pain:          { brow: -0.2, knit:  0.7, lid: -0.7, mouth: -0.6, jaw: 0.3 },
 });
+
+/* パラメータ 1.0 あたりの骨の動き(顔の単位。左右の目の間隔 = 1)。設定画の値をそのまま骨へ移す変換の正本 */
+export const PARAM_SCALE = Object.freeze({
+  browY: 0.10,        // 眉の上下
+  knitX: 0.05,        // 眉の寄せ: 内側へ
+  knitRz: 0.22,       // 眉の寄せ: 内側の端が下がる(rad)
+  lidOpen: 0.15,      // まぶたを開く(上まぶたの縦の拡大)
+  lidClose: 0.60,     // まぶたを閉じる・細める(上まぶたの縦の縮小。目の半分より細めない上限は scaled で)
+  mouthY: 0.10,       // 口角の上下
+  mouthOut: 0.035,    // 口角が上がる時に外へ
+  mouthIn: 0.02,      // 口角が下がる時に内へ
+  jawRx: 0.30,        // あごを開く(rad)
+});
+
+function paramsToSpec(p){
+  const S = PARAM_SCALE;
+  return {
+    brow:  { t: [-S.knitX * p.knit, S.browY * p.brow, 0], r: [0, 0, -S.knitRz * p.knit] },
+    lid:   { s: [1, 1 + (p.lid >= 0 ? S.lidOpen : S.lidClose) * p.lid, 1] },
+    mouth: { t: [p.mouth >= 0 ? S.mouthOut * p.mouth : S.mouthIn * p.mouth, S.mouthY * p.mouth, 0] },
+    jaw:   { r: [S.jawRx * Math.max(0, p.jaw), 0, 0] },
+  };
+}
+const SPEC = Object.freeze(Object.fromEntries(Object.entries(EXPRESSION_PARAMS).map(([k, p]) => [k, paramsToSpec(p)])));
 
 /* 職ごとの強さ(性格)。1 = 表のまま。表情ごとの上書きは by に。キーはゲームの職(job)の id */
 export const CLASS_EXPRESSION = Object.freeze({
   warrior:      { all: 1.00 },
-  battleKnight: { all: 0.80, by: { smile: 0.75, surprise: 0.80 } },   // 重厚・防御的: 表情は控えめ
-  rogue:        { all: 1.00, by: { smile: 1.10 } },                   // 軽快
-  berserker:    { all: 1.20, by: { anger: 1.35, smile: 0.90 } },      // 荒々しい
-  mage:         { all: 1.00, by: { smile: 1.15, anger: 0.85 } },      // 柔らかく親しみやすい
-  archmage:     { all: 0.75, by: { surprise: 0.70 } },                // 威厳: 崩れにくい
+  battleKnight: { all: 0.80, by: { joy: 0.75, surprise: 0.80 } },        // 重厚・防御的: 表情は控えめ
+  rogue:        { all: 1.00, by: { joy: 1.10 } },                        // 軽快
+  berserker:    { all: 1.20, by: { anger: 1.35, joy: 0.90 } },           // 荒々しい
+  mage:         { all: 1.00, by: { joy: 1.15, anger: 0.85 } },           // 柔らかく親しみやすい
+  archmage:     { all: 0.75, by: { surprise: 0.70 } },                   // 威厳: 崩れにくい
   archer:       { all: 1.00 },
-  hawkEye:      { all: 0.85, by: { serious: 1.10 } },                 // 精密・熟練: 集中は強く、ほかは控えめ
+  hawkEye:      { all: 0.85, by: { determination: 1.10 } },              // 精密・熟練: 決意(集中)は強く、ほかは控えめ
 });
 
 export function expressionStrength(classKey, expr){
@@ -119,7 +127,7 @@ export function createExpressionState(classKey = 'warrior', unit = 1){
     classKey, unit, base: 'neutral', cur: 'neutral', target: 'neutral', k: 1, hold: 0,
     from: facePose('neutral', { unit, classKey }), pose: facePose('neutral', { unit, classKey }),
     set(expr, { hold = 0 } = {}){
-      if(!EXPRESSIONS.includes(expr)) return false;
+      if(!ALL_EXPRESSIONS.includes(expr)) return false;
       if(hold > 0){ st.hold = hold; } else { st.base = expr; if(st.hold > 0) return true; }
       if(expr === st.target) return true;
       st.from = st.pose; st.target = expr; st.k = 0;

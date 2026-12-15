@@ -157,7 +157,7 @@
       const hp = state.hp;
       if(ad.exprHp != null && hp < ad.exprHp) ad.expr.set('pain', { hold: 0.55 });
       ad.exprHp = hp;
-      ad.expr.set((state.combatStanceT || 0) > 0 ? 'serious' : 'neutral');
+      ad.expr.set((state.combatStanceT || 0) > 0 ? 'determination' : 'neutral');   // 戦闘の構え = 決意(設定画: 戦闘開始・集中)
     }
     ad.face.apply(ad.expr.step(dt));
   }
