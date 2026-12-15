@@ -37,7 +37,7 @@ SHEET = {'chin': 2.2124, 'top': 2.64}
 FACE_HALF_W = 0.42          # wm5 frame: the face is narrower than the hair (hair at the nose 0.52 of the head)
 # chosen from a sweep of 16 settings (E2 report §7): a finer voxel and almost no smoothing keep wm5's locks apart;
 # coarser voxels, smoothing or combing the back locks down (E2 Round 1) merge them into a smooth helmet
-HAIR_TRIS = int(os.environ.get('SF_WM5_HAIR_TRIS', '6900'))
+HAIR_TRIS = int(os.environ.get('SF_WM5_HAIR_TRIS', '6400'))   # Phase A round 2: 6900 -> 6400 (file budget after the sideburn strands)
 SHELL = float(os.environ.get('SF_WM5_SHELL', '0.012'))     # m, thickness given to the open locks
 VOXEL = float(os.environ.get('SF_WM5_VOXEL', '0.005'))
 
@@ -146,7 +146,11 @@ SB = {'top': 2.355,            # m, below this (the bottom of the eyes) the chee
       'out': 0.014,            # m, the sideburn's reach outside the face outline
       'bang_x': 0.55,          # of the face half width: hair nearer the centre (bang tips) is left alone
       'ear_cover': 0.012,      # m, the hair may cover the ear's top this much (sheet side view: the ear shows)
-      'ear_back': 0.012}       # m, behind the ear's back edge the hair (nape mass) is kept
+      'ear_back': 0.012,       # m, behind the ear's back edge the hair (nape mass) is kept
+      'edge': 0.008,           # m, the cut band is divided to this edge length (carries the saw-tooth)
+      'saw_period': 0.026,     # m, lock-tip spacing along the cut
+      'saw_amp': 0.022,        # m, lock-tip length below the cut
+      'cut_rise': 0.25}        # the cut rises this much per m towards the face (temple hair longer near the ear)
 
 
 def _face_half_width(head):
@@ -165,7 +169,17 @@ def _face_half_width(head):
     return hw
 
 
+def _saw(u, period, amp):
+    """a triangle wave 0..amp (pointed lock tips along the cut)"""
+    f = (u / period) % 1.0
+    return amp * (1.0 - abs(2.0 * f - 1.0))
+
+
 def sideburns(ob, head):
+    """The side hair in front of the ear is cut away below the eyes (the sheet shows the cheek and ear), and the
+    sideburn is rebuilt as real strands (sideburn_strands, after the remesh). Phase A round 2: the cut is made on a
+    finely divided band and follows a saw-tooth edge, so the side hair ends in pointed lock tips instead of a level
+    cut and stair-stepped chips (review round 1)."""
     import bmesh
     ears = [o for o in bpy.data.objects if o.name in ('EarL', 'EarR')]
     ev = [o.matrix_world @ v.co for o in ears for v in o.data.vertices]
@@ -175,13 +189,22 @@ def sideburns(ob, head):
     hw = _face_half_width(head)
     bm = bmesh.new()
     bm.from_mesh(ob.data)
-    # the source's side locks are few, large faces (one spans the whole cheek): cut them on the band's edges first
     from mathutils import Vector
-    for co, no in (((0, 0, SB['top']), (0, 0, 1)), ((0, 0, SB['bottom']), (0, 0, 1)),
-                   ((0, ear_front, 0), (0, 1, 0)), ((0, ear_front - SB['depth'], 0), (0, 1, 0)),
-                   ((0, 0, ear_top), (0, 0, 1)), ((0, ear_back, 0), (0, 1, 0))):
+    for co, no in (((0, ear_front, 0), (0, 1, 0)), ((0, 0, ear_top), (0, 0, 1)), ((0, ear_back, 0), (0, 1, 0))):
         geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
         bmesh.ops.bisect_plane(bm, geom=geom, plane_co=Vector(co), plane_no=Vector(no), dist=1e-6)
+
+    def in_band(f):
+        c = f.calc_center_median()
+        return (abs(c.x) >= SB['bang_x'] * hw(c.z) and c.y < ear_back
+                and c.z < SB['top'] + SB['saw_amp'] + 0.02)
+    # divide the band's faces until their edges are short enough to carry the saw-tooth edge
+    for _ in range(6):
+        edges = {e for f in bm.faces if in_band(f) for e in f.edges if e.calc_length() > SB['edge']}
+        if not edges:
+            break
+        bmesh.ops.subdivide_edges(bm, edges=list(edges), cuts=1, use_grid_fill=True)
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
     drop = []
     for f in bm.faces:
         c = f.calc_center_median()
@@ -190,34 +213,108 @@ def sideburns(ob, head):
         if ear_front <= c.y < ear_back and c.z < ear_top:
             drop.append(f)                      # over the ear
             continue
-        if c.z >= SB['top'] or c.y >= ear_front:
+        if c.y >= ear_front:
             continue
-        # the strand tapers to a point at its tip (full depth at the top of the band, none at the bottom)
-        t = (c.z - SB['bottom']) / (SB['top'] - SB['bottom'])
-        in_strand = c.z > SB['bottom'] and c.y > ear_front - SB['depth'] * min(1.0, max(0.0, t)) ** 0.7
-        if not in_strand:
+        # the cut rises towards the face (the temple hair stays longer near the ear) and is saw-toothed
+        edge_z = SB['top'] + (ear_front - c.y) * SB['cut_rise'] + _saw(c.y - ear_front, SB['saw_period'], SB['saw_amp'])
+        if c.z < edge_z - SB['saw_amp']:
             drop.append(f)
     bmesh.ops.delete(bm, geom=drop, context='FACES')
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
-    # pull the remaining side hair in front of the ears onto the face outline (full below top, eased above it)
-    moved = 0
-    for v in bm.verts:
-        p = v.co
-        if p.y >= ear_front or p.z >= SB['top'] + SB['blend'] or abs(p.x) < SB['bang_x'] * hw(p.z):
-            continue
-        lim = hw(p.z) + SB['out']
-        if abs(p.x) <= lim:
-            continue
-        t = 1.0 if p.z <= SB['top'] else 1.0 - (p.z - SB['top']) / SB['blend']
-        nx = lim + (abs(p.x) - lim) * (1.0 - t)
-        p.x = nx if p.x > 0 else -nx
-        moved += 1
     bm.to_mesh(ob.data)
     bm.free()
     ob.data.update()
-    ob['sb_zone'] = (ear_front, SB['top'])
-    log(f'sideburns: {len(drop)} cheek / ear faces dropped (ear y {ear_front:.3f}..{ear_back:.3f}, top {ear_top:.3f}),'
-        f' {moved} vertices pulled in')
+    ob['sb_zone'] = (ear_front, SB['top'] - SB['saw_amp'])
+    ob['sb_ear'] = (ear_front, ear_top)
+    log(f'sideburns: {len(drop)} cheek / ear faces dropped (ear y {ear_front:.3f}..{ear_back:.3f}, top {ear_top:.3f})')
+
+
+def _strand(name, path, width, thick, side_x):
+    """one lock: a lens-shaped section swept along path (points in Blender world), tapering to a point.
+    width(s) is across the lock in the side plane, thick(s) towards the outside (x)."""
+    import bmesh
+    from mathutils import Vector
+    bm = bmesh.new()
+    rings, n = [], len(path)
+    for i, p in enumerate(path):
+        s = i / (n - 1)
+        a = Vector(path[min(i + 1, n - 1)]) - Vector(path[max(i - 1, 0)])
+        a.x = 0.0
+        a.normalize()
+        across = Vector((0.0, -a.z, a.y))           # perpendicular to the lock in the side (y, z) plane
+        w, t = width(s), thick(s)
+        if i == n - 1:
+            rings.append([bm.verts.new(Vector(p))])
+            continue
+        ring = []
+        for k in range(6):                          # lens: two arcs meeting at the lock's edges
+            ang = k / 6 * 6.283185307
+            import math
+            q = Vector(p) + across * (0.5 * w * math.cos(ang)) + Vector((side_x * 0.5 * t * math.sin(ang), 0, 0))
+            ring.append(bm.verts.new(q))
+        rings.append(ring)
+    for a, b in zip(rings, rings[1:]):
+        for k in range(6):
+            if len(b) == 1:
+                bm.faces.new((a[k], a[(k + 1) % 6], b[0]))
+            else:
+                bm.faces.new((a[k], a[(k + 1) % 6], b[(k + 1) % 6], b[k]))
+    bm.faces.new(list(reversed(rings[0])))
+    me = bpy.data.meshes.new(name)
+    for f in bm.faces:
+        f.smooth = True                             # smooth shaded like the hair (flat faces split every GLB vertex)
+    bm.normal_update()
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+
+def sideburn_strands(ob, head):
+    """after the remesh and settle: the sideburn as real locks in front of each ear (sheet 4 side view: pointed
+    locks falling in front of the ear to about the lobe, following the cheek outline). One main lock and one
+    smaller lock behind it per side, joined into the hair."""
+    import math
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    ear_front, ear_top = ob.get('sb_ear', (-0.037, 2.385))
+    hw = _face_half_width(head)
+    tree = BVHTree.FromPolygons([v.co.copy() for v in head.data.vertices], [list(f.vertices) for f in head.data.polygons])
+    mw = head.matrix_world
+
+    def surf_x(side, y, z):
+        # the head's outer surface at (y, z) on this side (ray from outside towards the centre)
+        o = mw.inverted() @ Vector((side * 0.5, y, z))
+        d = (mw.inverted().to_3x3() @ Vector((-side, 0.0, 0.0))).normalized()
+        hit = tree.ray_cast(o, d)
+        return abs((mw @ hit[0]).x) if hit[0] is not None else hw(z)
+    parts = []
+    for side in (-1.0, 1.0):
+        for key, (z0, z1, y0, y1, w0, t0, dx) in (
+                ('main', (SB['top'] + 0.045, SB['bottom'], ear_front - 0.006, ear_front - 0.030, 0.036, 0.011, 0.012)),
+                ('back', (SB['top'] + 0.020, SB['bottom'] + 0.030, ear_front + 0.004, ear_front - 0.010, 0.022, 0.009, 0.010))):
+            path = []
+            for i in range(11):
+                s = i / 10
+                z = z0 + (z1 - z0) * s
+                y = y0 + (y1 - y0) * (s ** 1.6)                 # falls straight, then curls forward at the tip
+                # follows the cheek outline (the surface under the lock, sampled across its width), closing in at the tip
+                sx = max(surf_x(side, y + dy, z) for dy in (-0.018, -0.009, 0.0, 0.009, 0.018))
+                x = side * (sx + dx * (1.0 - 0.45 * s))
+                path.append((x, y, z))
+            o = _strand(f'Sideburn_{key}_{"L" if side < 0 else "R"}', path,
+                        lambda s, w0=w0: w0 * (1.0 - s) ** 0.85 + 0.002,
+                        lambda s, t0=t0: t0 * (1.0 - 0.6 * s), side)
+            parts.append(o)
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in parts:
+        o.select_set(True)
+    ob.select_set(True)
+    bpy.context.view_layer.objects.active = ob
+    bpy.ops.object.join()
+    log(f'sideburn strands: {len(parts)} locks joined ({sum(1 for _ in ob.data.polygons)} hair faces)')
 
 
 def cheek_islands(ob):
@@ -361,4 +458,5 @@ def prepare(head):
     budget(ob)
     cheek_islands(ob)
     settle(ob)
+    sideburn_strands(ob, head)
     return ob

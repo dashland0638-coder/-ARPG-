@@ -74,7 +74,7 @@
     if(!ad) return;
     disableMainCostume(ad);
     if(ad.inst && ad.inst.skeleton) ad.inst.skeleton.dispose();   // 殻(輪郭線・X 線・影の代役)も同じ Skeleton を使う
-    ad.inst = null; ad.driver = null; ad.outline = ad.outlineNear = ad.xray = ad.shadowProxy = null;
+    ad.inst = null; ad.driver = null; ad.face = ad.expr = null; ad.outline = ad.outlineNear = ad.xray = ad.shadowProxy = null;
     ad.body.length = 0;
     group.userData.costume = null;
   }
@@ -138,11 +138,36 @@
     if(ad.xray) ad.xray.visible = xv;
     for(let i = 0; i < ad.swordXray.length; i++) ad.swordXray[i].visible = xv;
     ad.driver.sync();
+    if(ad.face) syncCostumeExpression(ad);
     if(ad.shadowProxy) registerShadowProxy(ad.shadowProxy);
     // LOD: ゲームのカメラの距離は LOD1、近景(会話の寄り・顔確認モード)は LOD0
     const lod = setCostumeLod(ad.inst, pickCostumeLod(ad.inst.lod, costumeScreenFrac(ad, cam)));
     ad.outline.visible = lod !== 0;
     ad.outlineNear.visible = lod === 0;
+  }
+
+  /* 表情(Phase C): 手で選んだ表情(顔確認モード・イベント)が無ければ、主人公は戦闘の構え = 真剣、被弾 = 苦痛(一時)。
+     攻撃・移動・当たりには触らない(顔の骨を動かすだけ) */
+  function syncCostumeExpression(ad){
+    const now = performance.now();
+    const dt = Math.min(0.1, Math.max(0, (now - (ad.exprT || now)) / 1000));
+    ad.exprT = now;
+    if(ad.exprManual) ad.expr.set(ad.exprManual);
+    else if(ad.group === player){
+      const hp = state.hp;
+      if(ad.exprHp != null && hp < ad.exprHp) ad.expr.set('pain', { hold: 0.55 });
+      ad.exprHp = hp;
+      ad.expr.set((state.combatStanceT || 0) > 0 ? 'serious' : 'neutral');
+    }
+    ad.face.apply(ad.expr.step(dt));
+  }
+  /* 表情を選ぶ(null = 自動へ戻す)。hold 秒だけの一時的な表情は { hold }。顔の骨の無い姿は false */
+  function setCostumeExpression(group, expr, opts){
+    const ad = group && group.userData && group.userData.costume;
+    if(!ad || !ad.expr) return false;
+    if(opts && opts.hold) return ad.expr.set(expr, opts);
+    ad.exprManual = expr || null;
+    return expr ? ad.expr.set(expr) : true;
   }
 
   /* 共有の Material(全インスタンスで 1 つ)を 1 回だけ整える */
@@ -156,7 +181,6 @@
     setCharacterShading(mat, world ? 'atlasWorld' : 'atlas');
     if(world){
       if(mat.normalScale) mat.normalScale.multiplyScalar(WORLD_MATCH_SURFACE.normalScale);
-      mat.roughness = Math.max(mat.roughness, WORLD_MATCH_SURFACE.roughnessMin);
     }
     mat.needsUpdate = true;
   }
@@ -195,6 +219,9 @@
         const missing = RIG_BONES.filter(b => b.legacy && !pivots[b.name]).map(b => b.name);
         if(missing.length) throw new Error('legacy pivots missing: ' + missing.join(','));
         ad.driver = createPivotDriver(ad.inst, pivots, ad.group);
+        // CHARACTER-REBUILD-005 Phase C: 顔の骨がある GLB だけ表情を出す(無ければ null = これまで通り)
+        ad.face = createFaceDriver(ad.inst);
+        ad.expr = ad.face ? createExpressionState(ad.job || state.job || ad.classKey, ad.face.unit) : null;
         // K0(CHARACTER-REBUILD-004-C): GLB の骨格がこの体の行と合わなければ付けない(裂けた姿を黙って出さない)
         if(ad.P.build){
           const bad = rigRestMismatch(ad.driver.restPos, ad.P.build);
@@ -226,7 +253,7 @@
         console.error('[costume] could not attach the main costume ' + ad.url +
           (ad.review ? '; review mode: nothing shown in its place' : '; showing the legacy body instead'), err);
         if(ad.inst && ad.inst.skeleton) ad.inst.skeleton.dispose();   // 途中まで作った複製の骨テクスチャ(殻も同じ Skeleton)
-        ad.inst = null; ad.driver = null; ad.outline = ad.outlineNear = ad.xray = ad.shadowProxy = null;
+        ad.inst = null; ad.driver = null; ad.face = ad.expr = null; ad.outline = ad.outlineNear = ad.xray = ad.shadowProxy = null;
         ad.failed = String(err && err.message || err);
         recordCostumeProblem(ad.url, 'attach failed: ' + ad.failed, { log: false });   // 問題の記録(帯・E2E が読む)
         return false;
@@ -316,6 +343,7 @@
     out.lod = ad.inst ? ad.inst.lod : null;
     out.failed = ad.failed || null;
     out.review = ad.review ? { file: ad.def.file, commit: ad.def.commit, version: ad.def.version, hidden: ad.reviewHidden.length } : null;
+    out.face = ad.face ? { bones: ad.face.names.slice(), unit: +ad.face.unit.toFixed(4), expression: ad.expr.cur, target: ad.expr.target } : null;
     if(ad.inst && ad.mode === COSTUME_MAIN){
       out.bones = {};
       const v = new THREE.Vector3();
@@ -343,6 +371,7 @@
                state.costumes = sanitizeCostumes(Object.assign({}, state.costumes, { [ck]: id })); return true; },
       ready(){ return loadMainCostume(MAIN_COSTUMES.warrior).then(e => e.status); },
       problems: costumeAssetProblems,
+      expression(expr, opts){ return setCostumeExpression(player, expr, opts); },
     };
   }
 

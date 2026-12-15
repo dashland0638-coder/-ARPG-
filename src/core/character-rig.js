@@ -50,6 +50,10 @@ export const RIG_BONES = Object.freeze([
 
 export const RIG_BONE_NAMES = Object.freeze(RIG_BONES.map(b => b.name));
 
+/* CHARACTER-REBUILD-005 Phase C: 顔の骨(任意)。全職業共通、親は head。ピボットは持たず、表情(core/character-expression.js)が
+   休めの位置からの差分で動かす。無い GLB はこれまで通り(表情は出ない) */
+export const RIG_FACE_BONES = Object.freeze(['browL', 'browR', 'lidL', 'lidR', 'mouthL', 'mouthR', 'jaw']);
+
 /* 変形に使う骨(ソケット以外)。GLB の skin の joints はこの順で全部を含む */
 export const RIG_DEFORM_BONES = Object.freeze(RIG_BONES.filter(b => !b.socket).map(b => b.name));
 
@@ -135,6 +139,7 @@ export function rigRestMismatch(rest, B, tol = 0.01){
 export function checkRigJoints(jointNames){
   const have = new Set(jointNames);
   const missing = RIG_DEFORM_BONES.filter(n => !have.has(n));
-  const extra = jointNames.filter(n => !RIG_BONE_NAMES.includes(n));
-  return { ok: missing.length === 0 && extra.length === 0, missing, extra };
+  const extra = jointNames.filter(n => !RIG_BONE_NAMES.includes(n) && !RIG_FACE_BONES.includes(n));
+  const face = RIG_FACE_BONES.filter(n => have.has(n));
+  return { ok: missing.length === 0 && extra.length === 0, missing, extra, face };
 }

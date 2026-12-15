@@ -28,7 +28,8 @@ FACE = os.environ.get('SF_WM4_FACE', 'sheet')    # 'sheet': the sheet-4 face (re
 
 # LOD1: the reused surface keeps its folds and pockets; at the procedural build's 0.32 the folds turn into facets
 # (G4: LOD1 dihedral median 18 deg, prototype wm4d). 0.45 keeps LOD1 within its 16,000 budget.
-META = dict(WM.META, id='warrior_wm4', title='Swordsman (white_mesh_4 reuse prototype)', lod1_ratio=float(os.environ.get('SF_WM4_LOD1', '0.45')))
+META = dict(WM.META, id='warrior_wm4', title='Swordsman (white_mesh_4 reuse prototype)', lod1_ratio=float(os.environ.get('SF_WM4_LOD1', '0.45')),
+            face_rig=os.environ.get('SF_FACE_RIG', '1') == '1')
 META.pop('frozen', None)
 
 _pending = {}

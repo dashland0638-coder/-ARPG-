@@ -46,12 +46,15 @@ export const CHARACTER_SHADING = {
   atlas:   { hueKeep: 0.22, lift: 0.016, sss: [0.05, 0.015, 0.008], sheen: [0.06, 0.065, 0.07], sheenPow: 2.6, envTint: 0 },
   // CHARACTER-REBUILD-005: 焼き込みの衣装(設定画準拠の作業用 GLB)を、地形・敵(無地の MeshStandardMaterial、
   // 粗さ 0.8〜0.95)と同じ世界の質感へ。細かい汚れを 2 段の mip でならし、暗い色を持ち上げる
+  // Phase A round 2: mip の偏りは 1 段まで、頭(模型の高さ 2.10〜2.18 m から上: 顔の線・眉・睫毛・唇・髪)には掛けない。
+  // 粗さはシェーダーで下限を掛ける(GLB の粗さは map だけで factor は 1。Material の roughness では下限にならない)
   atlasWorld: { hueKeep: 0.22, lift: 0.030, sss: [0.05, 0.015, 0.008], sheen: [0.07, 0.075, 0.08], sheenPow: 2.4, envTint: 0,
-                texBias: 2.0, albedo: [1.25, 1.0, 0.88] },
+                texBias: 1.0, biasFade: [2.10, 2.18], albedo: [1.25, 1.0, 0.88], roughMin: 0.82 },
 };
 
-/* 世界に合わせる Material の値(色以外。焼き込みの衣装の材質へ書く): 法線の凹凸を弱め、粗さの下限を上げる */
-export const WORLD_MATCH_SURFACE = { normalScale: 0.45, roughnessMin: 0.82, envMapIntensity: 0.45 };
+/* 世界に合わせる Material の値(色以外。焼き込みの衣装の材質へ書く): 法線の凹凸を弱め、映り込みを抑える。
+   粗さの下限は役割の roughMin(シェーダー側)で掛ける */
+export const WORLD_MATCH_SURFACE = { normalScale: 0.45, envMapIntensity: 0.45 };
 
 const FRAG_HEAD = [
   'uniform float csHueKeep;',
@@ -64,14 +67,21 @@ const FRAG_HEAD = [
   'uniform vec3 csBandRange;',
   'uniform float csTexBias;',
   'uniform vec3 csAlbedo;',
+  'uniform float csRoughMin;',
+  'uniform vec2 csBiasFade;',
+  'varying float csObjY;',
 ].join('\n');
+
+// 頂点: 模型の空間の高さ(骨で動かす前の値)を渡す。頭だけ mip の偏りを外すため
+const VERT_HEAD = 'varying float csObjY;';
+const VERT_BEGIN = '#include <begin_vertex>\n  csObjY = position.y;';
 
 // 色のテクスチャ: csTexBias の mip の偏りで読み、[倍率, 彩度, ガンマ] で整える(既定 0 / [1,1,1] で元と同じ)
 const FRAG_MAP = [
   '#ifdef USE_MAP',
-  '  diffuseColor *= texture2D( map, vMapUv, csTexBias );',
+  '  diffuseColor *= texture2D( map, vMapUv, csTexBias * ( 1.0 - smoothstep( csBiasFade.x, csBiasFade.y, csObjY ) ) );',
   '#endif',
-  '{',
+  'if ( csAlbedo != vec3( 1.0 ) ) {',   // 既定値では何もしない(mediump の pow でも元と同じ値)
   '  float csL0 = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );',
   '  diffuseColor.rgb = max( mix( vec3( csL0 ), diffuseColor.rgb, csAlbedo.y ), 0.0 );',
   '  diffuseColor.rgb = pow( diffuseColor.rgb, vec3( csAlbedo.z ) ) * csAlbedo.x;',
@@ -79,6 +89,9 @@ const FRAG_MAP = [
 ].join('\n');
 
 // 間接光の映り込みを、半球光の空の色(色 × 強さ)で染める。半球光が無い場面では弱めるだけ
+// 粗さの下限(既定 0 = 元と同じ)
+const FRAG_ROUGH = '#include <roughnessmap_fragment>\n  roughnessFactor = max( roughnessFactor, csRoughMin );';
+
 const FRAG_ENV = [
   '#include <lights_fragment_end>',
   '#if NUM_HEMI_LIGHTS > 0',
@@ -120,9 +133,16 @@ export function injectCharacterShading(fragmentShader){
   if(!tailAt || !s.includes('#include <lights_fragment_end>') || !s.includes('void main()')) return null;
   s = s.replace('void main()', FRAG_HEAD + '\nvoid main()');
   if(s.includes('#include <map_fragment>')) s = s.replace('#include <map_fragment>', FRAG_MAP);
+  if(s.includes('#include <roughnessmap_fragment>')) s = s.replace('#include <roughnessmap_fragment>', FRAG_ROUGH);
   s = s.replace('#include <lights_fragment_end>', FRAG_ENV);
   s = s.replace(tailAt, FRAG_TAIL + '\n' + tailAt);
   return s;
+}
+
+/* vertexShader へ高さの varying を足す(純粋関数)。差し込めない時は null(その時は fragment も触らない) */
+export function injectCharacterVertex(vertexShader){
+  if(!vertexShader.includes('#include <begin_vertex>') || !vertexShader.includes('void main()')) return null;
+  return vertexShader.replace('void main()', VERT_HEAD + '\nvoid main()').replace('#include <begin_vertex>', VERT_BEGIN);
 }
 
 /* Material に差し込みを付ける(1 回だけ)。uniform の入れ物は mat.userData.cs(値は setCharacterShading で) */
@@ -133,11 +153,14 @@ export function attachCharacterShading(mat, makeVec3){
     csSheen: { value: makeVec3(0, 0, 0) }, csSheenPow: { value: 3 }, csEnvTint: { value: 0 },
     csBand: { value: makeVec3(0, 0, 0) }, csBandRange: { value: makeVec3(0.3, 0.8, 0) },
     csTexBias: { value: 0 }, csAlbedo: { value: makeVec3(1, 1, 1) },
+    csRoughMin: { value: 0 }, csBiasFade: { value: { x: 1e6, y: 2e6, isVector2: true } },
   };
   Object.defineProperty(mat.userData, 'csUniforms', { value: u, enumerable: false, configurable: true });
   mat.onBeforeCompile = (shader) => {
-    const fs = injectCharacterShading(shader.fragmentShader);
+    const vs = injectCharacterVertex(shader.vertexShader);
+    const fs = vs && injectCharacterShading(shader.fragmentShader);
     if(!fs) return;
+    shader.vertexShader = vs;
     shader.fragmentShader = fs;
     Object.assign(shader.uniforms, u);
   };
@@ -163,6 +186,10 @@ export function setCharacterShading(mat, role){
   u.csTexBias.value = p.texBias || 0;
   const al = p.albedo || [1, 1, 1];
   u.csAlbedo.value.set(al[0], al[1], al[2]);
+  u.csRoughMin.value = p.roughMin || 0;
+  const bf = p.biasFade || [1e6, 2e6];
+  u.csBiasFade.value.x = bf[0];
+  u.csBiasFade.value.y = bf[1];
   mat.userData.csRole = role;
   return true;
 }

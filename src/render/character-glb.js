@@ -22,7 +22,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { RIG_BONES, checkRigJoints } from '../core/character-rig.js';
+import { RIG_BONES, RIG_FACE_BONES, checkRigJoints } from '../core/character-rig.js';
 
 const _cache = new Map();   // url -> { status: 'loading'|'ready'|'error', gltf, error, ms, promise }
 
@@ -208,6 +208,46 @@ export function createPivotDriver(inst, pivots, rootObj){
         parentInv.copy(parentWorld).invert();
         tmp.multiplyMatrices(parentInv, Wd[b.name]);
         tmp.decompose(bone.position, bone.quaternion, bone.scale);
+      }
+    },
+  };
+}
+
+/* CHARACTER-REBUILD-005 Phase C: 顔の骨を表情の差分で動かす(GLB に顔の骨がある時だけ。無ければ null)。
+   顔の骨は頭の骨の子なので、ピボットの駆動(createPivotDriver)は触らず、頭に付いて動く。
+   差分 pose = core/character-expression.js facePose(): { 骨: { t:[m], r:[rad, XYZ], s:[倍] } }。
+   向きはキャラクターの空間(root 基準、+Y 上、+Z 前)で、骨の休めの位置を中心に掛ける:
+     local' = H0⁻¹ · T(p) · R · S · T(−p) · F0     (H0, F0 = 頭・顔の骨の休めの行列(root 基準)、p = 顔の骨の位置)
+   unit: 顔の単位 = 左右の上まぶたの骨の間隔(m) */
+export function createFaceDriver(inst){
+  const names = RIG_FACE_BONES.filter(n => inst.bones[n]);
+  const head = inst.bones.head;
+  if(!head || names.length === 0) return null;
+  inst.root.updateMatrixWorld(true);
+  const rootInv = new THREE.Matrix4().copy(inst.root.matrixWorld).invert();
+  const H0inv = new THREE.Matrix4().multiplyMatrices(rootInv, head.matrixWorld).invert();
+  const F0 = {}, P = {}, local0 = {};
+  for(const n of names){
+    const b = inst.bones[n];
+    F0[n] = new THREE.Matrix4().multiplyMatrices(rootInv, b.matrixWorld);
+    P[n] = new THREE.Vector3().setFromMatrixPosition(F0[n]);
+    local0[n] = { p: b.position.clone(), q: b.quaternion.clone(), s: b.scale.clone() };
+  }
+  const unit = (P.lidL && P.lidR) ? P.lidL.distanceTo(P.lidR) : 0;
+  const m = new THREE.Matrix4(), t = new THREE.Matrix4(), e = new THREE.Euler(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), tv = new THREE.Vector3();
+  return {
+    names, unit,
+    apply(pose){
+      for(const n of names){
+        const b = inst.bones[n], d = pose && pose[n];
+        if(!d){ b.position.copy(local0[n].p); b.quaternion.copy(local0[n].q); b.scale.copy(local0[n].s); continue; }
+        const p = P[n];
+        q.setFromEuler(e.set(d.r[0], d.r[1], d.r[2], 'XYZ'));
+        sc.set(d.s[0], d.s[1], d.s[2]);
+        m.compose(tv.set(p.x + d.t[0], p.y + d.t[1], p.z + d.t[2]), q, sc);
+        m.multiply(t.makeTranslation(-p.x, -p.y, -p.z)).multiply(F0[n]);
+        m.premultiply(H0inv);
+        m.decompose(b.position, b.quaternion, b.scale);
       }
     },
   };

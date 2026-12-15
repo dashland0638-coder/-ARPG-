@@ -293,6 +293,7 @@
       <div class="fp-controls">
         <div class="fp-row fp-jobs"></div>
         <div class="fp-row fp-views"></div>
+        <div class="fp-row fp-exprs"></div>
         <div class="fp-row">
           <button type="button" class="fp-btn" data-fp-compare="new">頭 案2(縦長・ゲーム)</button>
           <button type="button" class="fp-btn" data-fp-compare="v4a">頭 案1</button>
@@ -351,6 +352,14 @@
       b.type = 'button'; b.className = 'fp-btn'; b.dataset.fpView = v.key; b.textContent = v.label;
       b.addEventListener('click', ()=>{ fp.view = v.key; fp.yawOffset = 0; refreshFacePreviewButtons(fp); placeFacePreviewCamera(fp); });
       viewRow.appendChild(b);
+    });
+    // CHARACTER-REBUILD-005 Phase C: 表情(顔の骨のある GLB の姿だけ動く。レガシーの姿は変わらない)
+    const exprRow = root.querySelector('.fp-exprs');
+    EXPRESSIONS.forEach(e=>{
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'fp-btn'; b.dataset.fpExpr = e; b.textContent = EXPRESSION_LABELS[e];
+      b.addEventListener('click', ()=>{ fp.expr = e; refreshFacePreviewButtons(fp); });
+      exprRow.appendChild(b);
     });
     const bodyRow = root.querySelector('.fp-bodies'), poseRow = root.querySelector('.fp-poses');
     FACE_PREVIEW_BODIES.forEach(bd=>{
@@ -436,6 +445,7 @@
     resizeFacePreview(fp);
     const loop = ()=>{
       if(facePreview !== fp) return;
+      (fp.figs || []).forEach(f => setCostumeExpression(f.group, fp.expr || 'neutral'));   // 表情(顔の骨の無い姿は何もしない)
       syncCostumes(fp.scene, fp.camera, fp.renderer);   // 新メイン衣装の骨(20-character-costume.js)
       fp.renderer.render(fp.scene, fp.camera);
       // 実機確認: 作業用 GLB の状態(loading → OK / ERROR)を情報行へ 0.5 秒ごとに反映
@@ -452,6 +462,7 @@
   }
   function refreshFacePreviewButtons(fp){
     fp.root.querySelectorAll('[data-fp-view]').forEach(b => b.classList.toggle('selected', b.dataset.fpView === fp.view));
+    fp.root.querySelectorAll('[data-fp-expr]').forEach(b => b.classList.toggle('selected', b.dataset.fpExpr === (fp.expr || 'neutral')));
     fp.root.querySelectorAll('[data-fp-zoom]').forEach(b => b.classList.toggle('selected', b.dataset.fpZoom === fp.zoom));
     fp.root.querySelectorAll('[data-fp-diag]').forEach(b => b.classList.toggle('selected', b.dataset.fpDiag === fp.diag));
     fp.root.querySelector('[data-fp-weapon]').classList.toggle('selected', fp.weapon);

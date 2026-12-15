@@ -129,6 +129,10 @@ def main():
     else:
         kit, mats, weapon_parts = char.build(spec, MT.make, eye, col)
     log(f'  {len(kit.parts)} body parts, {len(weapon_parts)} weapon parts ({time.time() - t0:.1f}s)')
+    if meta.get('face_rig'):
+        # CHARACTER-REBUILD-005 Phase C: the common face bones (expressions), positions from this class's face parts
+        from sfchar import face_rig
+        face_rig.setup(kit, spec, log)
 
     # ---- per part: material, weights, UV
     P = spec['pos']

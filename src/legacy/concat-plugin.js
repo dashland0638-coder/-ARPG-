@@ -367,8 +367,9 @@ import {
   REVIEW_COSTUMES, reviewCostumeRequested,
 } from '../core/character-costume.js';
 import { RIG_BONES, rigRestMismatch } from '../core/character-rig.js';
+import { EXPRESSIONS, EXPRESSION_LABELS, createExpressionState } from '../core/character-expression.js';
 import {
-  loadCostumeAsset, costumeAssetState, instantiateCostume, setCostumeLod, pickCostumeLod, createPivotDriver,
+  loadCostumeAsset, costumeAssetState, instantiateCostume, setCostumeLod, pickCostumeLod, createPivotDriver, createFaceDriver,
   makeSkinnedOutline, makeSkinnedXray, makeSkinnedShadowProxy, registerShadowProxy, clearShadowProxies, withShadowProxies, skinnedOutlineMaterial, costumeStats,
   costumeAssetProblems, recordCostumeProblem,
 } from '../render/character-glb.js';
