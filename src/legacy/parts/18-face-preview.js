@@ -443,6 +443,14 @@
       fp.weapon = !fp.weapon; refreshFacePreviewButtons(fp); applyFacePreviewWeapon(fp);
     });
     root.querySelector('[data-fp-close]').addEventListener('click', closeFacePreview);
+    // 一覧を出している間に他のボタン(向き・寄り・診断・体型など)を押したら、一覧を閉じてから効かせる
+    // (一覧は撮った時の姿・向きのもの。覆ったままだとボタンが効いていないように見える)
+    root.addEventListener('click', e=>{
+      const b = e.target.closest && e.target.closest('.fp-btn');
+      if(b && fp.sheetEl && !b.hasAttribute('data-fp-expr-sheet') && !b.hasAttribute('data-fp-close')){
+        closeExpressionSheet(fp); refreshFacePreviewButtons(fp);
+      }
+    }, true);
     // ドラッグで左右に回す(方向のボタンで 0 に戻る)
     const cv = renderer.domElement;
     cv.style.touchAction = 'none';
@@ -518,7 +526,7 @@
           // 前の枠の位置で計算して近景でも LOD1 になる
           fp.camera.updateMatrixWorld(true);
           syncCostumes(fp.scene, fp.camera, fp.renderer);
-          if(fp.sheetLods) fp.sheetLods.push(fig.group.userData.costume.inst.lod);
+          fp.sheetLods.push(fig.group.userData.costume.inst.lod);
           fp.renderer.render(fp.scene, fp.camera);
           g.drawImage(fp.renderer.domElement, c * tile * dpr, y0 + label, tile * dpr, tile * dpr);
         });

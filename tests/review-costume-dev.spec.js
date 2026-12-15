@@ -170,8 +170,17 @@ test.describe('CHARACTER-REBUILD-004-G: 実機確認用の作業用剣士', () =
       return { view: f.view, zoom: f.zoom, yaw: f.yawOffset, expr: f.expr || 'neutral', w: c.width, want: Math.round(f.stage.clientWidth * f.renderer.getPixelRatio()) }; });
     expect({ view: after.view, zoom: after.zoom, yaw: after.yaw, expr: after.expr }).toEqual(before);
     expect(after.w).toBe(after.want);
-    // 顔確認モードを閉じると一覧の印も消える
+    // 一覧を出したまま他のボタン(向き)を押すと、一覧を閉じてから効く
+    await btn.click();
+    await expect(page.locator('html')).toHaveAttribute('data-expression-sheet', 'ready', { timeout: 30_000 });
+    await page.click('#face-preview [data-fp-view="side"]');
+    await expect(page.locator('#face-preview .fp-sheet')).toHaveCount(0);
+    expect(await page.evaluate(() => window.__facePreview.view)).toBe('side');
+    // 一覧を出したまま顔確認モードを閉じると、一覧の印も消える
+    await btn.click();
+    await expect(page.locator('html')).toHaveAttribute('data-expression-sheet', 'ready', { timeout: 30_000 });
     await page.click('#face-preview [data-fp-close]');
+    await expect(page.locator('#face-preview')).toHaveCount(0);
     await expect(page.locator('html')).not.toHaveAttribute('data-expression-sheet', 'ready');
     expect(errors).toEqual([]);
   });
