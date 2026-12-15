@@ -1,0 +1,387 @@
+{
+ "frame": "B: sole 0, hair MASS top 2.64 m (the work model has no ahoge; the sheet's ahoge sits above)",
+ "mannequin_fractions_of_chin_span": {
+  "ankle_tick": {
+   "frac_of_chin_span": 0.1274278453439819,
+   "views": 3,
+   "spread_px": 2.2
+  },
+  "chin": {
+   "frac_of_chin_span": 1.0,
+   "views": 2,
+   "spread_px": 0.3
+  },
+  "crotch": {
+   "frac_of_chin_span": 0.550009076057361,
+   "views": 3,
+   "spread_px": 0.1
+  },
+  "elbow": {
+   "frac_of_chin_span": 0.7070248683971683,
+   "views": 2,
+   "spread_px": 0.3
+  },
+  "fingertip": {
+   "frac_of_chin_span": 0.4875658014158651,
+   "views": 1,
+   "spread_px": 0.0
+  },
+  "knee": {
+   "frac_of_chin_span": 0.3557814485387546,
+   "views": 3,
+   "spread_px": 0.0
+  },
+  "shoulder_joint": {
+   "frac_of_chin_span": 0.9047013977128335,
+   "views": 1,
+   "spread_px": 0.0
+  },
+  "shoulder_tick": {
+   "frac_of_chin_span": 0.9531675440188787,
+   "views": 2,
+   "spread_px": 0.3
+  },
+  "top": {
+   "frac_of_chin_span": 1.2031221637320746,
+   "views": 3,
+   "spread_px": 0.6
+  },
+  "waist_narrow": {
+   "frac_of_chin_span": 0.752223634053367,
+   "views": 1,
+   "spread_px": 0.0
+  },
+  "wrist": {
+   "frac_of_chin_span": 0.5888546015610816,
+   "views": 2,
+   "spread_px": 0.0
+  },
+  "_span_px": 91.8166666666666,
+  "_heads_bald": {
+   "front": 5.77,
+   "side": 5.98,
+   "mean": 5.88
+  }
+ },
+ "game_current": {
+  "hair_top": 2.64,
+  "stature_skull_top": 2.54,
+  "headR": 0.254,
+  "chin": 2.032,
+  "shoulder_joint": 1.9255,
+  "elbow": 1.5078,
+  "wrist": 1.1222,
+  "hand_bone": 1.1022,
+  "hip_joint": 1.1572,
+  "crotch": 1.0923,
+  "knee": 0.5823,
+  "ankle_pivot": 0.08,
+  "belt_waist_pivot": 1.3272,
+  "w_shoulder_outer": 0.7428,
+  "w_hip": 0.4576,
+  "w_thigh_one": 0.2052,
+  "w_calf_one": 0.159,
+  "w_leg_centres_at_crotch": 0.22,
+  "w_leg_centres_at_ankle": 0.22
+ },
+ "drawn": {
+  "variant": "drawn",
+  "head_hair_mass_to_chin": 0.42763052208835345,
+  "heads_hair_mass": 6.1735537190082646,
+  "heads_ahoge_incl": 5.602941176470588,
+  "head_scale_vs_game": 0.7033396744874233,
+  "joints": {
+   "hair_mass_top": 2.64,
+   "ahoge_top": 2.693012048192771,
+   "chin": 2.2123694779116465,
+   "ankle_tick": 0.2819174756750713,
+   "crotch": 1.216823292443691,
+   "elbow": 1.5642002389663938,
+   "fingertip": 1.078675697525991,
+   "knee": 0.7871200175543338,
+   "shoulder_joint": 2.001533758923878,
+   "shoulder_tick": 2.108758781723373,
+   "waist_narrow": 1.664196608543449,
+   "wrist": 1.3027639474215607,
+   "hip_joint": 1.2843823475618013
+  },
+  "widths": {
+   "shoulder_outer": 0.6264832792779399,
+   "waist": 0.4337191933462661,
+   "hip": 0.530101236312103,
+   "thigh_one": 0.24095510741459228,
+   "knee_one": 0.1686685751902146,
+   "calf_one": 0.19276408593167382,
+   "ankle_one": 0.12047755370729614,
+   "leg_centres_at_crotch": 0.3373371503804292,
+   "leg_centres_at_ankle": 0.5060057255706438,
+   "neck": 0.12047755370729614,
+   "chest": 0.38552817186334765,
+   "arm_centres_at_shoulder": 0.5421489916828326,
+   "upper_arm_one": 0.10842979833656652,
+   "forearm_one": 0.10842979833656652,
+   "crotch_row_outer": 0.6023877685364807
+  },
+  "read_tol_m": 0.024095510741459224,
+  "mapping_check_m": {
+   "fingertip_mannequin": 1.078675697525991,
+   "fingertip_dressed": 1.1238554216867471,
+   "diff": -0.04517972416075611
+  },
+  "joint_band_m": 0.04517972416075611,
+  "diff": [
+   {
+    "key": "chin",
+    "label": "顎",
+    "sheet_m": 2.212,
+    "game_m": 2.032,
+    "diff_m": 0.18
+   },
+   {
+    "key": "shoulder_joint",
+    "label": "肩の関節",
+    "sheet_m": 2.002,
+    "game_m": 1.9255,
+    "diff_m": 0.076
+   },
+   {
+    "key": "elbow",
+    "label": "肘",
+    "sheet_m": 1.564,
+    "game_m": 1.5078,
+    "diff_m": 0.056
+   },
+   {
+    "key": "wrist",
+    "label": "手首",
+    "sheet_m": 1.303,
+    "game_m": 1.1222,
+    "diff_m": 0.181
+   },
+   {
+    "key": "fingertip",
+    "label": "指先",
+    "sheet_m": 1.079,
+    "game_m": null,
+    "diff_m": null
+   },
+   {
+    "key": "hip_joint",
+    "label": "股関節(股下 + 0.068、ゲームの作り方)",
+    "sheet_m": 1.284,
+    "game_m": 1.1572,
+    "diff_m": 0.127
+   },
+   {
+    "key": "crotch",
+    "label": "股下",
+    "sheet_m": 1.217,
+    "game_m": 1.0923,
+    "diff_m": 0.125
+   },
+   {
+    "key": "knee",
+    "label": "膝",
+    "sheet_m": 0.787,
+    "game_m": 0.5823,
+    "diff_m": 0.205
+   },
+   {
+    "key": "ankle_tick",
+    "label": "足首の目盛り(靴の口。関節ではない)",
+    "sheet_m": 0.282,
+    "game_m": null,
+    "diff_m": null
+   }
+  ],
+  "segments": [
+   {
+    "segment": "head (hair mass top -> chin)",
+    "sheet": 0.428,
+    "game": 0.608,
+    "ratio": 0.703
+   },
+   {
+    "segment": "neck + upper chest (chin -> shoulder joint)",
+    "sheet": 0.211,
+    "game": 0.107,
+    "ratio": 1.98
+   },
+   {
+    "segment": "torso (chin -> crotch)",
+    "sheet": 0.996,
+    "game": 0.94,
+    "ratio": 1.059
+   },
+   {
+    "segment": "thigh (hip joint -> knee)",
+    "sheet": 0.497,
+    "game": 0.575,
+    "ratio": 0.865
+   },
+   {
+    "segment": "shin (knee -> ankle pivot 0.08, kept)",
+    "sheet": 0.707,
+    "game": 0.502,
+    "ratio": 1.408
+   },
+   {
+    "segment": "upper arm (shoulder -> elbow)",
+    "sheet": 0.437,
+    "game": 0.418,
+    "ratio": 1.047
+   },
+   {
+    "segment": "forearm (elbow -> wrist)",
+    "sheet": 0.261,
+    "game": 0.386,
+    "ratio": 0.678
+   },
+   {
+    "segment": "crotch / height",
+    "sheet": 0.461,
+    "game": 0.414,
+    "ratio": 1.114
+   },
+   {
+    "segment": "knee / height",
+    "sheet": 0.298,
+    "game": 0.221,
+    "ratio": 1.352
+   }
+  ],
+  "width_table": [
+   {
+    "part": "shoulder_outer",
+    "sheet_m": 0.626,
+    "game_m": 0.7428,
+    "ratio": 0.84
+   },
+   {
+    "part": "waist",
+    "sheet_m": 0.434,
+    "game_m": null,
+    "ratio": null
+   },
+   {
+    "part": "hip",
+    "sheet_m": 0.53,
+    "game_m": 0.4576,
+    "ratio": 1.16
+   },
+   {
+    "part": "thigh_one",
+    "sheet_m": 0.241,
+    "game_m": 0.2052,
+    "ratio": 1.17
+   },
+   {
+    "part": "knee_one",
+    "sheet_m": 0.169,
+    "game_m": null,
+    "ratio": null
+   },
+   {
+    "part": "calf_one",
+    "sheet_m": 0.193,
+    "game_m": 0.159,
+    "ratio": 1.21
+   },
+   {
+    "part": "ankle_one",
+    "sheet_m": 0.12,
+    "game_m": null,
+    "ratio": null
+   },
+   {
+    "part": "leg_centres_at_crotch",
+    "sheet_m": 0.337,
+    "game_m": 0.22,
+    "ratio": 1.53
+   },
+   {
+    "part": "leg_centres_at_ankle",
+    "sheet_m": 0.506,
+    "game_m": 0.22,
+    "ratio": 2.3
+   },
+   {
+    "part": "neck",
+    "sheet_m": 0.12,
+    "game_m": null,
+    "ratio": null
+   },
+   {
+    "part": "chest",
+    "sheet_m": 0.386,
+    "game_m": null,
+    "ratio": null
+   },
+   {
+    "part": "arm_centres_at_shoulder",
+    "sheet_m": 0.542,
+    "game_m": null,
+    "ratio": null
+   },
+   {
+    "part": "upper_arm_one",
+    "sheet_m": 0.108,
+    "game_m": null,
+    "ratio": null
+   },
+   {
+    "part": "forearm_one",
+    "sheet_m": 0.108,
+    "game_m": null,
+    "ratio": null
+   },
+   {
+    "part": "crotch_row_outer",
+    "sheet_m": 0.602,
+    "game_m": null,
+    "ratio": null
+   }
+  ],
+  "definitions": {
+   "頭頂": "hair mass top (row 91.5) = 2.640 m",
+   "アホ毛の頂": "row 84.0 = 2.693 m (above the height; not counted)",
+   "頭蓋の頂(推定)": "2.602 m (upper bound; +0 / -0.033): eye line / eye_frac 0.390 (bald reference) gives 2.630 (row 93.0); on the hair panel the same fraction overshoots its hair top by 0.065 of the head, so moved down 0.028 m (thinnest hair both drawings allow)",
+   "顎": "row 152.0 = 2.212 m"
+  },
+  "eye_frac": 0.3896321070234115,
+  "skull_top": 2.6017117595127863,
+  "skull_top_uncorrected": 2.629609941913577,
+  "hair_panel_overshoot": 0.06523898777044486,
+  "skull_tol_m": 0.03341972583796074,
+  "heads": {
+   "by_head_top (定義)": 6.173553719008262,
+   "ahoge_counted_in": 5.602941176470588,
+   "game_DEC-040 (skull)": 6.682325250711147
+  },
+  "row_inputs": {
+   "stature_skull_top": 2.6017,
+   "headR": 0.1947,
+   "hairR": 0.233,
+   "headY": 2.407,
+   "chin": 2.2124,
+   "collar": 2.1088,
+   "belt_hipY": 1.5727,
+   "waist_narrow": 1.6642,
+   "shoulder_joint": 2.0015,
+   "elbow": 1.5642,
+   "wrist": 1.3028,
+   "hip_joint": 1.2844,
+   "crotch": 1.2168,
+   "knee": 0.7871,
+   "chest_half": 0.1928,
+   "shoulder_joint_x": 0.2711,
+   "upper_r": 0.0542,
+   "forearm_r": 0.0542,
+   "neck_r": 0.0602,
+   "pelvis_half_visible": 0.3012,
+   "thigh_r": 0.1205,
+   "calf_r": 0.0964,
+   "stanceW": 0.1687
+  }
+ }
+}

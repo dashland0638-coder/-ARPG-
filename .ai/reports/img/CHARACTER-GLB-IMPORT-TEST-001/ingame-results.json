@@ -1,0 +1,66 @@
+{
+ "game": {
+  "label": "game",
+  "glb": null,
+  "status": "ready",
+  "active": "main",
+  "failed": null,
+  "perf": {
+   "playerTris": 10457,
+   "frame": {
+    "calls": 35,
+    "tris": 26677,
+    "ms": 163.4
+   }
+  },
+  "errors": []
+ },
+ "A": {
+  "label": "A",
+  "glb": "art/characters/warrior/external/trials/trial_A.glb",
+  "status": "ready",
+  "active": "main",
+  "failed": null,
+  "perf": {
+   "playerTris": 16346,
+   "frame": {
+    "calls": 35,
+    "tris": 35320,
+    "ms": 155.1
+   }
+  },
+  "errors": []
+ },
+ "B": {
+  "label": "B",
+  "glb": "art/characters/warrior/external/trials/trial_B.glb",
+  "status": "ready",
+  "active": "main",
+  "failed": null,
+  "perf": {
+   "playerTris": 16346,
+   "frame": {
+    "calls": 35,
+    "tris": 34690,
+    "ms": 181.7
+   }
+  },
+  "errors": []
+ },
+ "C": {
+  "label": "C",
+  "glb": "art/characters/warrior/external/trials/trial_C.glb",
+  "status": "ready",
+  "active": "main",
+  "failed": null,
+  "perf": {
+   "playerTris": 15773,
+   "frame": {
+    "calls": 35,
+    "tris": 32926,
+    "ms": 178.3
+   }
+  },
+  "errors": []
+ }
+}

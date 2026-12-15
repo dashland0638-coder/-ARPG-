@@ -1,0 +1,12 @@
+{
+  "note": "Protected originals of the face pipeline (CHARACTER-FACE-PIPELINE-001). face_work.py never writes these files; tests/unit/character-face-pipeline.test.js checks the checksums.",
+  "registeredAt": "08f6d99",
+  "files": [
+    {
+      "path": "art/characters/warrior/head/warrior_main_head_handoff.blend",
+      "sha256": "340ad311d15e22ab6fa2ddf181b1457f395571305e565780781b3e2a81c22584",
+      "bytes": 1849492,
+      "role": "hand-off scene: HEAD_EDIT = variant F blockout (placeholder, not approved), REFERENCE_FROZEN = shipping hair / neck, GUIDES"
+    }
+  ]
+}

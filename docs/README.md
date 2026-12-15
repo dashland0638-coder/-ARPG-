@@ -15,6 +15,9 @@ AIエージェント（Analyzer / Planner / Claude Code / Debugger / Reviewer）
 ### [CHARACTERS.md](./CHARACTERS.md)
 キャラクター、職業、役割。
 
+### [CHARACTER_PIPELINE.md](./CHARACTER_PIPELINE.md)
+キャラクターの 3D 制作パイプライン（Blender で造形した GLB を既存のリグへ載せる）。共通骨格・部位の構成・新メイン / レガシー衣装・8 職への展開手順（DEC-055）。
+
 ### [COMBAT.md](./COMBAT.md)
 通常攻撃、ステップ、スキル、戦闘仕様。
 

@@ -22,7 +22,7 @@ import { openGame, watchErrors, startTestMode, disableCameraAutoFollow, attackDo
 async function installProbe(page) {
   await page.addInitScript(() => {
     const W = window;
-    const B = W.__pb = { sim: 0, info: [], events: [] };
+    const B = W.__pb = { sim: 0, info: [], events: [], frames: 0, lastFrame: 0 };
     new MutationObserver(recs => {
       for (const r of recs) for (const n of r.addedNodes) {
         if (n.nodeType === 1 && n.classList.contains('arena-feedback-line')) B.events.push({ t: +B.sim.toFixed(3), text: n.textContent || '' });
@@ -30,6 +30,7 @@ async function installProbe(page) {
     }).observe(document, { childList: true, subtree: true });
     let last = 0;
     const tick = now => {
+      B.frames++; B.lastFrame = now;
       if (last) B.sim += Math.min(0.05, (now - last) / 1000 * 0.25);
       last = now;
       const el = document.getElementById('arena-enemy-info');
@@ -297,7 +298,10 @@ test.describe('宵待ちの村の敵(W3-E): 姿・足元の輪', () => {
     const ev = await page.evaluate(() => window.__pb.events);
     const tells = fr.flatMap(f => [infoValue(f.html, 'Echo Tell'),
       ...((infoValue(f.html, 'Echo Clones') || '').split(' | ').slice(1))]).filter(Boolean);
-    const summary = [...new Set(tells)].slice(0, 12).join('\n') + '\n' + ev.map(e => `${e.t} ${e.text}`).join('\n');
+    // 失敗の切り分け用(CI で 1 度、推定時間が止まったまま期限切れになった): 描画のフレーム数と最後のフレームからの経過
+    const fstat = await page.evaluate(() => ({ frames: window.__pb.frames, sinceLast: Math.round(performance.now() - window.__pb.lastFrame), sim: window.__pb.sim }));
+    const summary = `frames ${fstat.frames} sinceLastFrame ${fstat.sinceLast}ms sim ${fstat.sim.toFixed(1)}\n`
+      + [...new Set(tells)].slice(0, 12).join('\n') + '\n' + ev.map(e => `${e.t} ${e.text}`).join('\n');
     // 分身: 当たり 2.00、影・足元の水の輪・灯りが無い。本体: 当たり 2.00、3 つとも有る
     const clones = tells.filter(s => s.startsWith('clone'));
     const reals = tells.filter(s => s.startsWith('real'));

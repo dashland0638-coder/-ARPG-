@@ -206,7 +206,7 @@ import {
 // Debug Motion Preview の行の組み立て(デバッグモード時のみ呼ばれる)
 import { motionDebugLines, motionStateLabel } from '../core/motion-preview.js';
 /* 体型(頭身)の比較プロトタイプ(CHARACTER-BODY-001 Phase 1。?dev=1 の顔確認モードだけ、18-face-preview.js) */
-import { BODY_PROTO_SPECS, BODY_LEGACY_475, BODY_STANDARD_KEY, makeBodyProtoRow, bodyMetrics, pickProtoPoseFrames } from '../core/body-proportion.js';
+import { BODY_PROTO_SPECS, BODY_LEGACY_475, BODY_STANDARD_KEY, makeBodyProtoRow, makeSwordsmanSheetRow, bodyMetrics, pickProtoPoseFrames } from '../core/body-proportion.js';
 /* 足首の角度の規則(CHARACTER-BODY-001 A。13-update-loop.js の updateFootPose・18-face-preview.js) */
 import { FOOT_POSE, footAnklePitch, heelLiftMaxAngle } from '../core/foot-pose.js';
 /* 接地の補正(CHARACTER-BODY-001 B。沈んだ足だけ脚の 2 関節 IK) */
@@ -290,7 +290,7 @@ import { makeTrapezoidBox, makeWedge, makePlate, makePrism, makeLoft } from '../
    支援AI・VFX・足元リングも読むため変えず、プレイヤーの服の色だけをこの表から取る */
 import { PLAYER_FINISH, WEAPON_FINISH, paletteKeyFor, resolvePalette, PLAYER_FINISH_VR1, isVr1PaletteKey, vr1RoleFinish } from '../render/player-palette.js';
 /* VISUAL-REBUILD-001 VR-1: キャラクターの素材の見え方(MeshStandardMaterial への小さな差し込み) */
-import { attachCharacterShading, setCharacterShading } from '../render/character-shading.js';
+import { attachCharacterShading, setCharacterShading, WORLD_MATCH_SURFACE } from '../render/character-shading.js';
 /* ENEMY-VISUAL-UNIFY-001: 敵・ボスの素材・面取り */
 import { applyFoeVisual } from '../render/foe-shading.js';
 /* ROAD-ENEMY-DESIGN-001: 敵の造形の部品(背骨に沿った形・刃・角・溶接) */
@@ -360,6 +360,21 @@ import {
 } from '../core/combat-hud-visibility.js';
 import { ndcToScreen, placeAnchoredPrompt } from '../core/combat-prompt-layout.js';
 import { simDeltaSeconds, simTimeScale } from '../core/sim-time.js';
+/* Blender 製キャラクター(CHARACTER-PIPELINE-001)。衣装の登録・選び方と、GLB をレガシーのリグへ載せる仕組み */
+import {
+  COSTUME_MAIN, COSTUME_LEGACY, MAIN_COSTUMES, defaultCostume, hasMainCostume, sanitizeCostumes,
+  selectedCostume, activeCostume, toggledCostumes, costumeLabel, costumeAssetPath, costumeMarker,
+  REVIEW_COSTUMES, reviewCostumeRequested, REVIEW_FACES, REVIEW_MODELS, reviewModelRequested,
+} from '../core/character-costume.js';
+import { loadHybridHead, hybridHeadState, applyHybridHead } from '../render/hybrid-head.js';
+import { createPlateFace } from '../render/plate-face.js';
+import { RIG_BONES, rigRestMismatch } from '../core/character-rig.js';
+import { EXPRESSIONS, ALL_EXPRESSIONS, EXPRESSION_LABELS, createExpressionState } from '../core/character-expression.js';
+import {
+  loadCostumeAsset, costumeAssetState, instantiateCostume, setCostumeLod, pickCostumeLod, createPivotDriver, createFaceDriver,
+  makeSkinnedOutline, makeSkinnedXray, makeSkinnedShadowProxy, registerShadowProxy, clearShadowProxies, withShadowProxies, skinnedOutlineMaterial, costumeStats,
+  costumeAssetProblems, recordCostumeProblem,
+} from '../render/character-glb.js';
 
 `;
 

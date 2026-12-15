@@ -83,6 +83,7 @@
         savedRow = BUILD[bk];
         checkBuild(`${bk}@${bodyKey}`, row);
         BUILD[bk] = row;
+        sheetBodySuppressed = true;   // 比べる試作の行を ?body=sheet(設定画の体)で上書きしない
       }
       playerMixerParts = {};
       // 比較(DEC-039 Head Redesign、顔確認モードだけ): 'prev' = 前の版(候補 B の V3)、それ以外 = 新しい頭(V4)
@@ -94,8 +95,11 @@
       group = buildPlayer(cd, facePreviewGender(entry.classKey));
       player = group;
       if(entry.job) applyJobPromotionVisual();
+      // 比較(試作の体型・前の版の頭)はレガシーの体の違いを見るもの。新メイン衣装で覆わない
+      if((row || devHeadCompare) && group.userData.costume) group.userData.costume.forceLegacy = true;
       parts = playerMixerParts;
     } finally {
+      sheetBodySuppressed = false;
       playerMixerParts = saved.parts;
       player = saved.player;
       state.job = saved.job;
@@ -193,6 +197,21 @@
   function facePreviewTarget(fp){
     const P = fp.fig.parts, B = P.build || BUILD.warrior;
     const head = (P.headGroupParts || [])[0];
+    if(fp.zoom === 'mask' && head){
+      // 表情一覧: 目・口が読めるよう、顔(目から顎)が枠の縦の 約 70%(頭の中心より少し下を見る)
+      const p = new THREE.Vector3();
+      head.getWorldPosition(p);
+      p.y -= B.headR * 0.40;
+      // 横・45°: 頭の中心のままだと顔が枠の外へ出る。見る角度の分だけ顔の側(頭の +Z)へ寄せる
+      const v = FACE_PREVIEW_VIEWS.find(x => x.key === fp.view) || FACE_PREVIEW_VIEWS[0];
+      const k = Math.abs(Math.sin(THREE.MathUtils.degToRad(v.yaw + (fp.yawOffset || 0))));
+      if(k > 0.01){
+        const q = new THREE.Quaternion();
+        head.getWorldQuaternion(q);
+        p.add(new THREE.Vector3(0, 0, B.headR * 0.45 * k).applyQuaternion(q));
+      }
+      return { target:p, dist: 0.55 * B.headR * 2 / 0.40 / (2*Math.tan(THREE.MathUtils.degToRad(fp.camera.fov/2))) };
+    }
     if(fp.zoom === 'face' && head){
       const p = new THREE.Vector3();
       head.getWorldPosition(p);
@@ -233,9 +252,10 @@
     fp.label.textContent = `${fp.entry.label} / ${v.label}${fp.yawOffset ? ` ${fp.yawOffset > 0 ? '+' : ''}${Math.round(fp.yawOffset)}°` : ''}`
       + ` / ${fp.compare === 'prev' ? '前の版' : fp.compare === 'v4a' ? '案1' : '案2'} / ${fp.zoom === 'face' ? '顔' : '全身'}${fp.diag === 'off' ? '' : ' / 診断'}${fp.skull ? ' / 頭蓋' : fp.hat ? '' : ' / 帽子なし'}${fp.wire ? ' / 線' : ''}${fp.flat ? ' / 均一' : ''}`;
     // 体型の比較の読み取り(頭身・股下・姿勢の出どころ)は別の行に出す(上の行は 1 行で省略されるため)
-    fp.bodyInfo.textContent = facePreviewBodyLabel(fp);
+    fp.bodyInfo.textContent = facePreviewBodyLabel(fp) + facePreviewReviewLabel(fp);
   }
   function setFacePreviewEntry(fp, entry){
+    closeExpressionSheet(fp);   // 一覧は撮った時の姿のもの。姿を変えたら閉じる
     disposeFacePreviewFigure(fp);
     fp.entry = entry;
     try{
@@ -267,6 +287,17 @@
     placeFacePreviewCamera(fp);
   }
 
+  /* CHARACTER-REBUILD-004-G: 実機確認 URL の時、姿に付いた作業用 GLB の名前・commit・版・状態 */
+  function facePreviewReviewLabel(fp){
+    const ad = fp.fig && fp.fig.group && fp.fig.group.userData.costume;
+    if(!ad || !ad.review) return '';
+    const st = costumeAssetState(ad.url);
+    const s = ad.failed || (st && st.status === 'error') ? 'ERROR' : ad.mode === COSTUME_MAIN ? 'OK' : (st ? st.status : 'loading');
+    fp.bodyInfo.style.whiteSpace = 'pre-line';   // 縦向きでも省略されないよう 2 行目に
+    fp.bodyInfo.style.overflow = 'visible';
+    return `\n[REVIEW] ${ad.def.file} ${ad.def.commit} v${ad.def.version} ${s}`;
+  }
+
   function openFacePreview(){
     if(!DEV_UI || facePreview) return;
     const root = document.createElement('div');
@@ -278,6 +309,7 @@
       <div class="fp-controls">
         <div class="fp-row fp-jobs"></div>
         <div class="fp-row fp-views"></div>
+        <div class="fp-row fp-exprs"></div>
         <div class="fp-row">
           <button type="button" class="fp-btn" data-fp-compare="new">頭 案2(縦長・ゲーム)</button>
           <button type="button" class="fp-btn" data-fp-compare="v4a">頭 案1</button>
@@ -337,6 +369,21 @@
       b.addEventListener('click', ()=>{ fp.view = v.key; fp.yawOffset = 0; refreshFacePreviewButtons(fp); placeFacePreviewCamera(fp); });
       viewRow.appendChild(b);
     });
+    // CHARACTER-REBUILD-005 Phase C: 表情(顔の骨のある GLB の姿だけ動く。レガシーの姿は変わらない)
+    const exprRow = root.querySelector('.fp-exprs');
+    exprRow.hidden = true;   // 顔の骨のある姿(作業用 GLB)が出た時だけ見せる(レガシーの姿では表示の領域を狭めない)
+    ALL_EXPRESSIONS.forEach(e=>{   // 基本 6 表情 + 派生(苦痛)。一覧は基本 6 表情だけ
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'fp-btn'; b.dataset.fpExpr = e; b.textContent = EXPRESSION_LABELS[e];
+      b.addEventListener('click', ()=>{ fp.expr = e; closeExpressionSheet(fp); refreshFacePreviewButtons(fp); });
+      exprRow.appendChild(b);
+    });
+    {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'fp-btn'; b.dataset.fpExprSheet = '1'; b.textContent = '表情一覧';
+      b.addEventListener('click', ()=>{ if(fp.sheetEl) closeExpressionSheet(fp); else openExpressionSheet(fp); refreshFacePreviewButtons(fp); });
+      exprRow.appendChild(b);
+    }
     const bodyRow = root.querySelector('.fp-bodies'), poseRow = root.querySelector('.fp-poses');
     FACE_PREVIEW_BODIES.forEach(bd=>{
       const b = document.createElement('button');
@@ -396,6 +443,14 @@
       fp.weapon = !fp.weapon; refreshFacePreviewButtons(fp); applyFacePreviewWeapon(fp);
     });
     root.querySelector('[data-fp-close]').addEventListener('click', closeFacePreview);
+    // 一覧を出している間に他のボタン(向き・寄り・診断・体型など)を押したら、一覧を閉じてから効かせる
+    // (一覧は撮った時の姿・向きのもの。覆ったままだとボタンが効いていないように見える)
+    root.addEventListener('click', e=>{
+      const b = e.target.closest && e.target.closest('.fp-btn');
+      if(b && fp.sheetEl && !b.hasAttribute('data-fp-expr-sheet') && !b.hasAttribute('data-fp-close')){
+        closeExpressionSheet(fp); refreshFacePreviewButtons(fp);
+      }
+    }, true);
     // ドラッグで左右に回す(方向のボタンで 0 に戻る)
     const cv = renderer.domElement;
     cv.style.touchAction = 'none';
@@ -414,21 +469,96 @@
       if(e.key === 'Escape'){ e.preventDefault(); closeFacePreview(); }
     };
     document.addEventListener('keydown', fp.onKey, true);
-    fp.onResize = ()=> resizeFacePreview(fp);
+    fp.onResize = ()=> resizeFacePreview(fp);   // 一覧は閉じない(Safari はスクロールでアドレスバーが出入りし resize が来る)
     window.addEventListener('resize', fp.onResize);
     refreshFacePreviewButtons(fp);
     setFacePreviewEntry(fp, jobs[0]);
     resizeFacePreview(fp);
     const loop = ()=>{
       if(facePreview !== fp) return;
-      fp.renderer.render(fp.scene, fp.camera);
+      let hasFace = false;
+      (fp.figs || []).forEach(f => { if(setCostumeExpression(f.group, fp.expr || 'neutral')) hasFace = true; });   // 表情(顔の骨の無い姿は何もしない)
+      if(exprRowOf(fp).hidden === hasFace){ exprRowOf(fp).hidden = !hasFace; resizeFacePreview(fp); }
+      syncCostumes(fp.scene, fp.camera, fp.renderer);   // 新メイン衣装の骨(20-character-costume.js)
+      if(!fp.sheetEl) fp.renderer.render(fp.scene, fp.camera);   // 一覧が前を覆っている間は描かない(iPhone の負荷)
+      // 実機確認: 作業用 GLB の状態(loading → OK / ERROR)を情報行へ 0.5 秒ごとに反映
+      const t = performance.now();
+      if(!fp.reviewT || t - fp.reviewT > 500){
+        fp.reviewT = t;
+        const rl = facePreviewReviewLabel(fp);
+        if(rl){ fp.bodyInfo.textContent = facePreviewBodyLabel(fp) + rl; document.documentElement.dataset.reviewCostumePreview = rl.includes(' OK') ? 'OK' : rl.includes('ERROR') ? 'ERROR' : 'loading'; }
+      }
       fp.raf = requestAnimationFrame(loop);
     };
     loop();
     window.__facePreview = fp;   // E2E 用の参照(?dev=1 の時だけ)
   }
+  /* CHARACTER-REBUILD-005 Phase C: 表情一覧(6 表情 × 正面・45°・横)。今の姿・今の照明のまま 1 枚ずつ描いて並べる。
+     顔の骨のある姿だけ。撮り終えたら元の向き・表情・大きさへ戻す */
+  const EXPRESSION_SHEET_VIEWS = ['front', 'q45', 'side'];
+  function openExpressionSheet(fp){
+    const fig = fp.fig;
+    const cos = fig && fig.group.userData.costume;
+    if(fp.lineup || !fig || !cos || !(cos.face || cos.plateFace)) return false;   // 顔の骨(B)か板の顔(A / C、CHARACTER-REBUILD-006)
+    fp.sheetLods = [];
+    const saved = { view: fp.view, yaw: fp.yawOffset, zoom: fp.zoom, expr: fp.expr || 'neutral' };
+    const cols = EXPRESSION_SHEET_VIEWS.length, rows = EXPRESSIONS.length;
+    const sw = fp.stage.clientWidth || 360;
+    const tile = Math.max(96, Math.floor(sw / cols));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const label = Math.round(16 * dpr);
+    const cv = document.createElement('canvas');
+    cv.width = tile * cols * dpr; cv.height = (tile * dpr + label) * rows;
+    const g = cv.getContext('2d');
+    g.fillStyle = '#30353f'; g.fillRect(0, 0, cv.width, cv.height);
+    g.font = `${Math.round(12 * dpr)}px sans-serif`; g.textBaseline = 'middle';
+    fp.zoom = 'mask'; fp.yawOffset = 0;
+    fp.renderer.setSize(tile, tile, false);
+    fp.camera.aspect = 1; fp.camera.updateProjectionMatrix();
+    try{
+      EXPRESSIONS.forEach((e, r)=>{
+        setCostumeExpression(fig.group, e, { instant: true });
+        const y0 = r * (tile * dpr + label);
+        g.fillStyle = '#e8e8e8'; g.fillText(`${EXPRESSION_LABELS[e]} (${e})`, 6 * dpr, y0 + label / 2);
+        EXPRESSION_SHEET_VIEWS.forEach((vk, c)=>{
+          fp.view = vk;
+          placeFacePreviewCamera(fp);
+          // LOD は画面に映る大きさで選ぶ(costumeScreenFrac)。カメラの行列を今の位置へ更新してから選ばないと、
+          // 前の枠の位置で計算して近景でも LOD1 になる
+          fp.camera.updateMatrixWorld(true);
+          syncCostumes(fp.scene, fp.camera, fp.renderer);
+          fp.sheetLods.push(cos.inst ? cos.inst.lod : null);   // 板の顔(A / C)は GLB の衣装を持たない
+          fp.renderer.render(fp.scene, fp.camera);
+          g.drawImage(fp.renderer.domElement, c * tile * dpr, y0 + label, tile * dpr, tile * dpr);
+        });
+      });
+    } finally {
+      fp.view = saved.view; fp.yawOffset = saved.yaw; fp.zoom = saved.zoom;
+      setCostumeExpression(fig.group, saved.expr, { instant: true });
+      resizeFacePreview(fp);
+    }
+    const wrap = document.createElement('div');
+    wrap.className = 'fp-sheet';
+    const head = document.createElement('div');
+    head.className = 'fp-sheet-head';
+    head.textContent = EXPRESSION_SHEET_VIEWS.map(k => (FACE_PREVIEW_VIEWS.find(v => v.key === k) || {}).label).join(' / ');
+    cv.style.width = `${tile * cols}px`;
+    wrap.appendChild(head); wrap.appendChild(cv);
+    fp.stage.appendChild(wrap);
+    fp.sheetEl = wrap;
+    document.documentElement.dataset.expressionSheet = 'ready';
+    return true;
+  }
+  function closeExpressionSheet(fp){
+    if(!fp.sheetEl) return;
+    fp.sheetEl.remove(); fp.sheetEl = null;
+    delete document.documentElement.dataset.expressionSheet;
+  }
+  function exprRowOf(fp){ return fp.exprRow || (fp.exprRow = fp.root.querySelector('.fp-exprs')); }
   function refreshFacePreviewButtons(fp){
     fp.root.querySelectorAll('[data-fp-view]').forEach(b => b.classList.toggle('selected', b.dataset.fpView === fp.view));
+    fp.root.querySelectorAll('[data-fp-expr]').forEach(b => b.classList.toggle('selected', b.dataset.fpExpr === (fp.expr || 'neutral')));
+    fp.root.querySelectorAll('[data-fp-expr-sheet]').forEach(b => b.classList.toggle('selected', !!fp.sheetEl));
     fp.root.querySelectorAll('[data-fp-zoom]').forEach(b => b.classList.toggle('selected', b.dataset.fpZoom === fp.zoom));
     fp.root.querySelectorAll('[data-fp-diag]').forEach(b => b.classList.toggle('selected', b.dataset.fpDiag === fp.diag));
     fp.root.querySelector('[data-fp-weapon]').classList.toggle('selected', fp.weapon);
@@ -551,6 +681,7 @@
   function closeFacePreview(){
     const fp = facePreview;
     if(!fp) return;
+    closeExpressionSheet(fp);
     facePreview = null;
     cancelAnimationFrame(fp.raf);
     window.removeEventListener('resize', fp.onResize);
@@ -577,3 +708,19 @@
     }
   }
   bindFacePreviewEntry();
+  /* 実機確認の入口: ?dev=1&fp=expressions で顔確認モードを開き、顔の骨のある姿が出たら表情一覧を出す */
+  function autoOpenExpressionSheet(){
+    if(!DEV_UI || new URLSearchParams(location.search).get('fp') !== 'expressions') return;
+    openFacePreview();
+    const t0 = performance.now();
+    const tick = ()=>{
+      const fp = facePreview;
+      if(!fp) return;
+      if(fp.sheetEl) return;
+      if(openExpressionSheet(fp)){ refreshFacePreviewButtons(fp); return; }
+      if(performance.now() - t0 < 30000) setTimeout(tick, 300);
+    };
+    setTimeout(tick, 300);
+  }
+  if(document.readyState === 'complete') autoOpenExpressionSheet();
+  else window.addEventListener('load', autoOpenExpressionSheet, { once: true });

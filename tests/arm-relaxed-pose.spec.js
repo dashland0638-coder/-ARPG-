@@ -8,7 +8,7 @@
    肘は上腕の太さ(build.upper)・手は手の半径(build.forearm × 1.12)の分を引く。
    弓師の矢筒(背中の後ろの長い円柱)と盗賊の腰の小物(短剣の位置関係を別に見る)は輪郭に入れない。 */
 import { test, expect } from '@playwright/test';
-import { openGame, watchErrors } from './helpers.js';
+import { openGame, watchErrors, installVisibleBody } from './helpers.js';
 
 const JOBS = [
   { key:'warrior', job:null,           name:'剣士' },
@@ -28,8 +28,9 @@ for (const j of JOBS) {
     const errors = watchErrors(page);
     await page.route('**/__legacy-core-concatenated.js*', async route => {
       const r = await route.fetch(); const body = await r.text();
-      await route.fulfill({ response: r, body: `${body}\n;window.__game = { state, get parts(){ return playerMixerParts; }, get player(){ return player; }, get camera(){ return camera; } };` });
+      await route.fulfill({ response: r, body: `${body}\n;window.__game = { state, THREE, get parts(){ return playerMixerParts; }, get player(){ return player; }, get camera(){ return camera; } };` });
     });
+    await installVisibleBody(page);
     await openGame(page);
     await page.click('#open-testmode-btn');
     await page.click('#testmode-rules-grid [data-test-rules="legacy"]');
@@ -51,8 +52,8 @@ for (const j of JOBS) {
         const isGear = n => (cls === 'rogue' && n.parent === P.waist && (n.geometry.type === 'ConeGeometry' || n.geometry.type === 'BoxGeometry') && n.position.y < 0)
           || (cls === 'archer' && n.parent === P.waist && n.geometry.type === 'CylinderGeometry' && (n.geometry.computeBoundingBox(), n.geometry.boundingBox.max.y - n.geometry.boundingBox.min.y > 0.4));
         const tris = [], a = new V(), b = new V(), c = new V();
-        root.traverse(n => { if (!n.isMesh || excl.has(n) || n.userData.isOutline || n.userData.isXray || !n.geometry || isGear(n)) return;
-          for (let p = n; p; p = p.parent) if (p.visible === false) return;
+        // 見えている体 = カメラが描く層の上のメッシュ。GLB の衣装(SkinnedMesh)は今の姿勢で焼き、腕・頭の骨が動かす三角形を除く(helpers.js)
+        /** @type {any} */ (window).__visibleBody(g.THREE, root, excl, g.camera, isGear).forEach(n => {
           const pos = n.geometry.attributes.position, idx = n.geometry.index, M = n.matrixWorld.clone().premultiply(inv), cnt = idx ? idx.count : pos.count;
           for (let i = 0; i < cnt; i += 3) { const i0 = idx ? idx.getX(i) : i, i1 = idx ? idx.getX(i+1) : i+1, i2 = idx ? idx.getX(i+2) : i+2;
             a.fromBufferAttribute(pos, i0).applyMatrix4(M); b.fromBufferAttribute(pos, i1).applyMatrix4(M); c.fromBufferAttribute(pos, i2).applyMatrix4(M);

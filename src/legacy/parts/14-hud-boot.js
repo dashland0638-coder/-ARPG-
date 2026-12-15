@@ -175,6 +175,7 @@
     document.getElementById('set-bgm').textContent = BGM_STEPS[bgmIdx].label;
     document.getElementById('set-shake').textContent = SHAKE_STEPS[shakeIdx].label;
     document.getElementById('set-shadow').textContent = shadowOn ? 'あり' : 'なし';
+    document.getElementById('set-costume').textContent = currentCostumeLabel();   // 衣装(CHARACTER-PIPELINE-001)
     document.getElementById('set-bright').textContent = BRIGHT_STEPS[brightIdx].label;
     document.getElementById('set-quality').textContent = QUALITY_STEPS[qualityIdx].label;
     document.getElementById('set-dot').textContent = DOT_STEPS[dotIdx].label;
@@ -262,6 +263,13 @@
     document.getElementById('set-shadow').addEventListener('click', ()=>{
       shadowOn = !shadowOn;
       applyShadowSetting();
+      refreshSettingLabels();
+      sfx('ui');
+    });
+    /* 衣装(CHARACTER-PIPELINE-001): 今の職の 新メイン(Blender の GLB) ↔ レガシー(今までの姿)。見た目だけで、
+       モーション・判定・数値は変わらない。上位職の転身中・新メインの無い職はレガシーのまま(押しても選択だけ残る) */
+    document.getElementById('set-costume').addEventListener('click', ()=>{
+      toggleCurrentCostume();
       refreshSettingLabels();
       sfx('ui');
     });
@@ -1634,6 +1642,7 @@
     state.level = 1; state.xp = 0; state.xpToNext = xpToNextForLevel(1);
     state.levelGrowth = zeroAlloc();
     state.job = null;   // 上位ジョブ(#9)は新規キャラでは常に未転身から始まる
+    state.costumes = {};   // 衣装の選択(CHARACTER-PIPELINE-001): 新規キャラは既定(新メインのある職は新メイン)
     state.maxHp = 0; state.maxMp = 0; // force a full heal on the first recompute
     recomputeStats();          // establishes state.classDef
     grantStarterGear();        // needs classDef to pick class-appropriate gear
@@ -1972,7 +1981,7 @@
     state.usingAltWeapon = false;
     recomputeStats();                 // ここで state.classDef が新しいクラスになる
     if(rebuild){
-      if(player) scene.remove(player);
+      if(player){ detachCostume(player); scene.remove(player); }
       playerMixerParts = {};
       player = buildPlayer(state.classDef, selectedGender);
       if(state.job) applyJobPromotionVisual();
@@ -2415,7 +2424,7 @@
     currentWorldKey = null; // force a full rebuild even if we're already nominally in the tavern
     buildWorld(world);
 
-    if(player) scene.remove(player);
+    if(player){ detachCostume(player); scene.remove(player); }
     playerMixerParts = {};
     player = buildPlayer(state.classDef, selectedGender);
     if(state.job) applyJobPromotionVisual();   // 上位ジョブ(#9)転身済みなら見た目を再度乗せる

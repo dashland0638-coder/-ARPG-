@@ -147,6 +147,7 @@
     updateWorldAtmosphere(atmFrameDt());   // 場所の空気(粒子・霧・接地の影。GAME-VISUAL-REBUILD-001)
     updateFoeLightPad();   // 敵の点光源の数を据え置く(撃破・湧き直しでシェーダを作り直さない。05b-render-warmup.js)
     if(renderWarmupPending) runRenderWarmup();   // 世界を作った後の最初の描画の前に、シェーダと後から出る敵の形を用意する(05b-render-warmup.js)
+    syncCostumes(scene, camera);   // 新メイン衣装(GLB)の骨をレガシーのピボットへ合わせる(20-character-costume.js)
     if(dotOn()){
       resizeDotRenderTarget(dotScale());
       dotBlitQuad.material.uniforms.levels.value = DOT_STEPS[dotIdx].levels;
@@ -4924,6 +4925,7 @@
       const mats = new Set();
       player.traverseVisible(o=>{
         if(!o.isMesh || !o.geometry) return;
+        if(!o.layers.isEnabled(0)) return;   // 描画の層から外したメッシュ(新メイン衣装の間のレガシーの体)は描かれない
         total++;
         const g = o.geometry;
         tris += g.index ? g.index.count/3 : (g.attributes.position ? g.attributes.position.count/3 : 0);

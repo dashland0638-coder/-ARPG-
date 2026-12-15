@@ -210,6 +210,9 @@
       setMenuTab('adventure');   // UI-002-F: 開いた時は常に「冒険」(キャラクター情報・セーブ等)
       document.getElementById('menu-overlay').classList.add('active');
       try{ refreshMenuStats(); }catch(err){ console.error('refreshMenuStats failed:', err); }
+      // 衣装の表示は今の職で決まる(起動時の表示はまだ職が無い。CHARACTER-PIPELINE-001)
+      const costumeBtn = document.getElementById('set-costume');
+      if(costumeBtn) costumeBtn.textContent = currentCostumeLabel();
     } else if(name==='appraisal'){
       resetAllocDraft();   // always open with a clean draft matching what's committed
       document.getElementById('appraisal-overlay').classList.add('active');
@@ -479,7 +482,7 @@
        全部止め、BGM の状態を空にする(効果音・音量設定・AudioContext はそのまま)。
        次に「はじめる」「つづきから」で入ると、finishEnteringGame の buildWorld がその時点の BGM を鳴らす */
     stopBgm();
-    if(player){ scene.remove(player); player=null; }
+    if(player){ detachCostume(player); scene.remove(player); player=null; }
     if(companion){ scene.remove(companion.group); companion=null; }
   }
 

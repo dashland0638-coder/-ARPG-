@@ -1,0 +1,118 @@
+  /* =========================================================
+     CHARACTER-REBUILD-006: 旧・新・ハイブリッドの比較(テストモードだけ)
+       A = 本番の剣士(コードで組むレガシーの姿)                ?dev=1&costume=legacy
+       B = 作業用の再構築モデル(既存: 20-character-costume.js)   ?dev=1&body=sheet&costume=review
+       C = ハイブリッド: A の姿そのまま(体・衣装・髪・目・口・質感・輪郭線)で、頭のメッシュだけ
+           Blender で顔を作り直した版に替える(render/hybrid-head.js)       ?dev=1&face=hybrid
+     ・出荷の資産・登録・通常プレイは変えない。C の頭は dev-review/ から読む(main の公開版には入らない)
+     ・C の頭を読めない間・失敗した時は、剣士の姿を出さない(A の頭を黙って代わりに出さない)。失敗は赤い帯
+     ・画面の下に A / B / C の切り替え(同じ表示の URL へ移る)、上の帯にモデル名・版・読み込みの状態
+  ========================================================= */
+  /* var + 関数: buildPlayer / syncCostumes はこの部品より先(連結順)に走ることがある(TDZ を避ける) */
+  var _reviewModel;
+  function reviewModel(){
+    if(_reviewModel === undefined) _reviewModel = devUiEnabled(location.search) ? reviewModelRequested(location.search) : null;
+    return _reviewModel;
+  }
+  var _reviewFace;   // { def, url, figs: [{group, P, hidden: [{o, mask}], done}] }
+
+  function reviewFaceUrl(){
+    const d = REVIEW_FACES.warrior;
+    return costumeAssetUrl(d.url + '?v=' + d.version);
+  }
+
+  /* buildPlayer() の末尾(attachCostume の後)。C の時だけ剣士の頭を差し替える */
+  function attachReviewFace(group, P, classDef){
+    const rm = reviewModel();
+    if((rm !== 'A' && rm !== 'C') || !group || !P || !P.head || !classDef || classDef.key !== 'warrior' || classDef.charKey) return;
+    if(rm === 'A'){ attachPlateFace(group, P); return; }
+    if(!_reviewFace) _reviewFace = { def: REVIEW_FACES.warrior, url: reviewFaceUrl(), figs: [], applied: 0, move: 0 };
+    const fig = { group, P, hidden: [], done: false };
+    _reviewFace.figs.push(fig);
+    // 読めるまで姿を隠す(層。A の頭を代わりに見せない)
+    group.traverse(o => {
+      if(!o.isMesh) return;
+      fig.hidden.push({ o, mask: o.layers.mask });
+      o.layers.mask = COSTUME_HIDE_MASK;
+    });
+    loadHybridHead(_reviewFace.url).then(st => {
+      if(st.status !== 'ready' || fig.done) return;
+      fig.done = true;
+      _reviewFace.move = applyHybridHead(P.head, st.geometry, P.faceParts || []);
+      _reviewFace.applied++;
+      attachPlateFace(group, P);   // 口の形は差し替えた頭の面へ沿わせる(頭を替えた後に作る)
+      fig.hidden.forEach(h => { h.o.layers.mask = h.mask; });
+      fig.hidden.length = 0;
+    });
+  }
+
+  /* 表情(A / C): 板の目・口の形を替える(render/plate-face.js)。顔確認モードの表情ボタン・表情一覧が使う */
+  function attachPlateFace(group, P){
+    const ad = group.userData.costume;
+    const kids = P.eyePivot ? P.eyePivot.children.filter(m => m.isMesh) : [];
+    const mouth = (P.faceParts || [])[0];
+    if(!ad || kids.length < 6 || !mouth) return;
+    const eyes = [kids.slice(0, 3), kids.slice(3, 6)].map(([sclera, pupil, highlight]) => ({ sclera, pupil, highlight }))
+      .sort((a, b) => a.sclera.position.x - b.sclera.position.x);
+    ad.plateFace = createPlateFace({ head: P.head, eyes, mouth, makePlate });
+  }
+
+  /* 上の帯: A / C の時(B は markReviewCostume)。モデル名・版・状態・読み込みの時間・FPS・描画 */
+  var _reviewModelBadge, _reviewModelBadgeT;
+  function markReviewModel(){
+    const now = performance.now();
+    if(_reviewModelBadge && now - _reviewModelBadgeT < 500) return;
+    _reviewModelBadgeT = now;
+    if(!_reviewModelBadge){
+      _reviewModelBadge = document.createElement('div');
+      _reviewModelBadge.id = 'review-model';
+      _reviewModelBadge.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;padding:3px 8px;'
+        + 'font:11px/1.35 monospace;pointer-events:none;white-space:pre-wrap;color:#fff';
+      document.body.appendChild(_reviewModelBadge);
+    }
+    const ps = (typeof perfStats === 'function') ? perfStats() : null;
+    const info = renderer && renderer.info ? renderer.info.render : null;
+    const tail = (ps && ps.fps ? ' · ' + ps.fps.toFixed(0) + 'fps' : '')
+      + (info ? ' · ' + info.calls + ' draws · ' + (info.triangles / 1000).toFixed(1) + 'k tris' : '');
+    let status = 'OK', line = '', err = null;
+    if(reviewModel() === 'A'){
+      line = '[REVIEW A] 本番の剣士(コードで組む姿・出荷中と同じ) · build ' + appBuildId() + ' · OK';
+    } else {
+      const d = REVIEW_FACES.warrior, st = hybridHeadState(reviewFaceUrl());
+      err = st && st.status === 'error' ? st.error : null;
+      status = err ? 'ERROR' : (st && st.status === 'ready' && _reviewFace && _reviewFace.applied) ? 'OK' : 'loading';
+      line = '[REVIEW C] ' + d.file + ' · v ' + d.version + ' · ' + status + (st && st.ms ? ' · load ' + Math.round(st.ms) + 'ms' : '');
+    }
+    const lines = [line + tail];
+    if(err) lines.push(reviewFaceUrl() + ' — ' + err + ' (nothing shown in its place)');
+    _reviewModelBadge.textContent = lines.join('\n');
+    _reviewModelBadge.style.background = err ? '#a01818' : 'rgba(20,40,70,0.78)';
+    document.documentElement.dataset.reviewModel = reviewModel() + ':' + status;
+  }
+
+  /* 画面の下: A / B / C の切り替え(今のモデルは押せない)。顔確認モードの上にも出る */
+  function mountReviewModelSwitch(){
+    if(!reviewModel() || document.getElementById('review-model-switch')) return;
+    const bar = document.createElement('div');
+    bar.id = 'review-model-switch';
+    bar.style.cssText = 'position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:100000;display:flex;gap:4px;'
+      + 'font:12px/1 sans-serif;padding-bottom:env(safe-area-inset-bottom)';
+    REVIEW_MODELS.forEach(m => {
+      const a = document.createElement(m.key === reviewModel() ? 'span' : 'a');
+      a.textContent = m.label;
+      a.dataset.reviewModel = m.key;
+      if(m.key !== reviewModel()){
+        const fp = new URLSearchParams(location.search).get('fp');
+        a.href = location.pathname + m.query + (fp ? '&fp=' + encodeURIComponent(fp) : '');
+      }
+      a.style.cssText = 'padding:6px 9px;border-radius:6px;text-decoration:none;color:#fff;'
+        + (m.key === reviewModel() ? 'background:#2d6cdf;font-weight:bold' : 'background:rgba(20,30,50,0.8)');
+      bar.appendChild(a);
+    });
+    document.body.appendChild(bar);
+  }
+  if(reviewModel()){
+    if(reviewModel() === 'C') loadHybridHead(reviewFaceUrl());
+    if(document.body) mountReviewModelSwitch();
+    else window.addEventListener('DOMContentLoaded', mountReviewModelSwitch);
+  }

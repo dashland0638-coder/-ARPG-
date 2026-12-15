@@ -1,0 +1,155 @@
+/* CHARACTER-PIPELINE-001: 衣装(コスチューム)の登録と選び方。
+
+   各職に「新メイン衣装(Blender 製の GLB)」と「レガシー衣装(今までのコードで組む姿)」を並べて持つ。
+   旧モデルは消さない・上書きしない(レガシー衣装として残る)。GLB を読めない時・上位職の転身中・
+   まだ GLB の無い職は、いつでもレガシーへ戻る(見た目だけの切り替えで、判定・モーション・セーブの意味は変わらない)。
+
+   セーブ互換: セーブには state.costumes = { <職のキー>: 'main' | 'legacy' } を純追加で入れる。
+   キーの無い旧セーブ・値の壊れたセーブは「その職の既定」(DEFAULT_COSTUME)として読む。
+   読み書きは sanitizeCostumes() を通す(知らない職・知らない値は捨てる)。
+
+   純粋関数だけ(three / state に依存しない)。 */
+
+export const COSTUME_MAIN = 'main';
+export const COSTUME_LEGACY = 'legacy';
+export const COSTUME_IDS = Object.freeze([COSTUME_MAIN, COSTUME_LEGACY]);
+
+/* 8 職の系列(基礎職 4 + 上位職 4)。上位職は基礎職の行を使う(転身の装飾がレガシーの体に載るため、
+   新メイン衣装は基礎職の姿の時だけ使う: activeCostume の job 判定) */
+export const COSTUME_CLASS_KEYS = Object.freeze(['warrior', 'mage', 'archer', 'rogue']);
+
+/* 新メイン衣装の資産。url は public/ からの相対(実行時に BASE_URL を前へ付ける)。
+   status: 'ready' = GLB があり、ゲームで使う / 'planned' = 横展開の予定(GLB はまだ無い → レガシーのまま)。
+   budget はモバイルの上限(tests/unit/character-glb-asset.test.js が GLB の実測と照合する) */
+export const MAIN_COSTUMES = Object.freeze({
+  warrior: Object.freeze({
+    id: 'warrior_main', status: 'ready', label: '剣士・新メイン(リメイク)',
+    url: 'models/characters/warrior/warrior_main.glb',
+    // DESIGN-SOURCE-OF-TRUTH-001(CHARACTER-REBUILD-004-B): 出荷中の GLB の版。version = GLB の sha256 の先頭 12 桁
+    // (tests/unit/character-glb-asset.test.js が実物と照合する: GLB を替えて版を替え忘れると失敗する)。
+    // 実行時の URL に ?v=<version> を付け、ブラウザの古い控えを使わない。design = 見た目の世代(新デザインで替える)
+    version: 'bf5e2df89d6a', design: 'v4-olive-jacket',
+    weaponKey: 'greatsword', weaponNode: 'weapon_greatsword',
+    budget: Object.freeze({ tris: 30000, lod1Tris: 16000, lod2Tris: 4500, materials: 1, meshes: 4, textureMax: 1024, bytes: 2_800_000 }),
+  }),
+  mage:   Object.freeze({ id: 'mage_main',   status: 'planned', label: '魔法使い・新メイン', url: null }),
+  archer: Object.freeze({ id: 'archer_main', status: 'planned', label: '弓師・新メイン',     url: null }),
+  rogue:  Object.freeze({ id: 'rogue_main',  status: 'planned', label: '盗賊・新メイン',     url: null }),
+});
+
+/* 新メインが用意できている職だけ既定を 'main' にする(新メイン衣装を既定パターンとして追加する。
+   まだの職は 'legacy') */
+export function defaultCostume(classKey){
+  const m = MAIN_COSTUMES[classKey];
+  return m && m.status === 'ready' ? COSTUME_MAIN : COSTUME_LEGACY;
+}
+
+/* 実行時に読む URL(public/ からの相対 + 版の印)。版の無い資産は url のまま */
+export function costumeAssetPath(def){
+  if(!def || !def.url) return null;
+  return def.version ? `${def.url}?v=${def.version}` : def.url;
+}
+
+/* 表示中の衣装を DOM に書く値(通常プレイ・テストモードの両方で同じ書式。E2E が両方で読んで比べる) */
+export function costumeMarker(mode, def){
+  if(mode !== COSTUME_MAIN || !def) return COSTUME_LEGACY;
+  return `${COSTUME_MAIN}:${def.id}:${def.design || '-'}:${def.version || '-'}`;
+}
+
+export function hasMainCostume(classKey){
+  const m = MAIN_COSTUMES[classKey];
+  return !!(m && m.status === 'ready' && m.url);
+}
+
+/* セーブ・設定から読んだ値を整える。知らない職・知らない値は落とす(壊れたセーブで落ちない) */
+export function sanitizeCostumes(raw){
+  const out = {};
+  if(!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for(const k of COSTUME_CLASS_KEYS){
+    if(COSTUME_IDS.includes(raw[k])) out[k] = raw[k];
+  }
+  return out;
+}
+
+/* その職で選ばれている衣装(セーブに無ければ既定) */
+export function selectedCostume(costumes, classKey){
+  const v = costumes && costumes[classKey];
+  return COSTUME_IDS.includes(v) ? v : defaultCostume(classKey);
+}
+
+/* 実際に表示する衣装。新メインは「選ばれている」「基礎職の姿(上位職の転身中でない)」「影の旅人でない」
+   「GLB が読めた」の全部が揃った時だけ。どれかが欠ければレガシー */
+export function activeCostume({ costumes, classKey, job = null, charKey = null, assetReady = false }){
+  if(charKey) return COSTUME_LEGACY;
+  if(job) return COSTUME_LEGACY;
+  if(!hasMainCostume(classKey)) return COSTUME_LEGACY;
+  if(selectedCostume(costumes, classKey) !== COSTUME_MAIN) return COSTUME_LEGACY;
+  return assetReady ? COSTUME_MAIN : COSTUME_LEGACY;
+}
+
+/* メニューの切り替え: main ↔ legacy。新メインの無い職は legacy のまま */
+export function toggledCostumes(costumes, classKey){
+  const next = Object.assign({}, sanitizeCostumes(costumes));
+  if(!hasMainCostume(classKey)){ next[classKey] = COSTUME_LEGACY; return next; }
+  next[classKey] = selectedCostume(costumes, classKey) === COSTUME_MAIN ? COSTUME_LEGACY : COSTUME_MAIN;
+  return next;
+}
+
+export function costumeLabel(id){
+  return id === COSTUME_MAIN ? '新メイン' : 'レガシー';
+}
+
+/* CHARACTER-REBUILD-004-G: 作業用モデルの実機確認(iPhone)。通常プレイ・出荷済み GLB・セーブには関わらない。
+   ・?dev=1&body=sheet&costume=review の時だけ、剣士(基礎職)の姿に作業用の GLB を載せる(設定画の体の骨格で作った GLB)
+   ・GLB は art/characters/warrior/review/ に置き、PR のプレビューのビルドと開発サーバーだけが dev-review/ に出す
+     (vite.config.js devReviewAssets。main の公開版の dist には入らない)
+   ・読み込み・取り付けに失敗したら、古い姿を出さずに体を隠し、画面に赤い帯で知らせる(20-character-costume.js)
+   version = GLB の sha256 の先頭 12 桁(tests/unit/character-review-costume.test.js が実物と照合する) */
+export const REVIEW_COSTUMES = Object.freeze({
+  warrior: Object.freeze({
+    id: 'warrior_wm4_sheet', status: 'review', label: '剣士・作業用(実機確認)',
+    url: 'dev-review/warrior_wm4_sheet.glb', source: 'art/characters/warrior/review/warrior_wm4_sheet.glb',
+    file: 'warrior_wm4_sheet.glb', commit: 'afe69df', bytes: 2792664,
+    version: '0fdb7c51caad', design: 'review-wm4-sheet-005a2',
+    weaponKey: 'greatsword', weaponNode: 'weapon_greatsword',
+  }),
+});
+
+/* ?dev=1&body=sheet&costume=review(この 3 つが揃った時だけ)。search: location.search */
+export function reviewCostumeRequested(search){
+  try {
+    const q = new URLSearchParams(search || '');
+    return q.get('dev') === '1' && q.get('body') === 'sheet' && q.get('costume') === 'review';
+  } catch(e){ return false; }
+}
+
+/* CHARACTER-REBUILD-006: 旧・新・ハイブリッドの比較(テストモードだけ。出荷の資産・登録は変えない)
+   A = 本番の剣士(main の公開版と同じ、コードで組むレガシーの姿)    ?dev=1&costume=legacy
+   B = 作業用の再構築モデル(warrior_wm4_sheet.glb、設定画の体)      ?dev=1&body=sheet&costume=review
+   C = ハイブリッド(A の姿のまま、頭のメッシュだけ顔を作り直した版) ?dev=1&face=hybrid
+   C の頭は public/ に置かない(vite.config.js REVIEW_ASSETS: PR のプレビューと手元の開発サーバーだけ) */
+export const REVIEW_FACES = Object.freeze({
+  warrior: Object.freeze({
+    id: 'warrior_hybrid_head', label: '剣士・ハイブリッドの頭(比較用)',
+    url: 'dev-review/warrior_hybrid_head.glb', source: 'art/characters/warrior/hybrid/warrior_hybrid_head.glb',
+    file: 'warrior_hybrid_head.glb', version: 'e93cae16c4db', bytes: 78032, design: 'hybrid-face-006a',
+  }),
+});
+
+export const REVIEW_MODELS = Object.freeze([
+  Object.freeze({ key: 'A', label: 'A 本番(旧)', query: '?dev=1&costume=legacy' }),
+  Object.freeze({ key: 'B', label: 'B 再構築(新)', query: '?dev=1&body=sheet&costume=review' }),
+  Object.freeze({ key: 'C', label: 'C ハイブリッド', query: '?dev=1&face=hybrid' }),
+]);
+
+/* 比較のどのモデルか(A / B / C)。どれでもなければ null。B は reviewCostumeRequested と同じ条件 */
+export function reviewModelRequested(search){
+  try {
+    const q = new URLSearchParams(search || '');
+    if(q.get('dev') !== '1') return null;
+    if(reviewCostumeRequested(search)) return 'B';
+    if(q.get('face') === 'hybrid') return 'C';
+    if(q.get('costume') === 'legacy') return 'A';
+    return null;
+  } catch(e){ return null; }
+}

@@ -1,0 +1,514 @@
+{
+ "model": "art/characters/warrior/rebuild/warrior_main_sheet.glb",
+ "sheet": "swordsman-sheet-3.png",
+ "alignment": "sole 0 and chin 2.2123694779116465 on the sheet's sole and chin rows (A)",
+ "arms_swung_out_deg": 13.0,
+ "legs_swung_out_deg": 4.0,
+ "bands_m": {
+  "shoulder": [
+   1.947,
+   2.026
+  ],
+  "chest": [
+   1.768,
+   1.84
+  ],
+  "waist": [
+   1.527,
+   1.625
+  ],
+  "hip": [
+   1.225,
+   1.357
+  ],
+  "hem": [
+   1.055,
+   1.139
+  ],
+  "thigh": [
+   0.971,
+   1.055
+  ],
+  "knee": [
+   0.742,
+   0.819
+  ],
+  "calf": [
+   0.39,
+   0.53
+  ],
+  "ankle": [
+   0.108,
+   0.221
+  ]
+ },
+ "views": {
+  "front": {
+   "sheet_sole_row": 465,
+   "sheet_chin_row": 152,
+   "sheet_px_per_m": 141.48,
+   "horizontal_anchor": "boots centre (1-6 cm)"
+  },
+  "q30": {
+   "sheet_sole_row": 467,
+   "sheet_chin_row": 152,
+   "sheet_px_per_m": 142.38,
+   "horizontal_anchor": "boots centre (1-6 cm)"
+  },
+  "side": {
+   "sheet_sole_row": 465,
+   "sheet_chin_row": 150,
+   "sheet_px_per_m": 142.38,
+   "horizontal_anchor": "boot shaft centre (20-30 cm)"
+  },
+  "back": {
+   "sheet_sole_row": 465,
+   "sheet_chin_row": 151.33333333333334,
+   "sheet_px_per_m": 141.78,
+   "horizontal_anchor": "boots centre (1-6 cm)"
+  }
+ },
+ "note": "sheet extents are the figure mask: the sword and the hands count where they stick out; model extents are the body mesh outline (weapon hidden). diff = model - sheet, + = model further screen-right (side view: screen left = the front)",
+ "overlay": {
+  "front": {
+   "shoulder": {
+    "sheet": [
+     -0.334,
+     0.295
+    ],
+    "model": [
+     -0.358,
+     0.364
+    ],
+    "diff_left": -0.024,
+    "diff_right": 0.069
+   },
+   "chest": {
+    "sheet": [
+     -0.446,
+     0.402
+    ],
+    "model": [
+     -0.429,
+     0.433
+    ],
+    "diff_left": 0.017,
+    "diff_right": 0.031
+   },
+   "waist": {
+    "sheet": [
+     -0.559,
+     0.515
+    ],
+    "model": [
+     -0.512,
+     0.515
+    ],
+    "diff_left": 0.047,
+    "diff_right": 0.0
+   },
+   "hip": {
+    "sheet": [
+     -0.562,
+     0.474
+    ],
+    "model": [
+     -0.49,
+     0.493
+    ],
+    "diff_left": 0.072,
+    "diff_right": 0.019
+   },
+   "hem": {
+    "sheet": [
+     -0.467,
+     0.375
+    ],
+    "model": [
+     -0.434,
+     0.438
+    ],
+    "diff_left": 0.033,
+    "diff_right": 0.063
+   },
+   "thigh": {
+    "sheet": [
+     -0.449,
+     0.392
+    ],
+    "model": [
+     -0.407,
+     0.411
+    ],
+    "diff_left": 0.042,
+    "diff_right": 0.019
+   },
+   "knee": {
+    "sheet": [
+     -0.545,
+     0.459
+    ],
+    "model": [
+     -0.483,
+     0.487
+    ],
+    "diff_left": 0.062,
+    "diff_right": 0.028
+   },
+   "calf": {
+    "sheet": [
+     -0.282,
+     0.385
+    ],
+    "model": [
+     -0.286,
+     0.289
+    ],
+    "diff_left": -0.004,
+    "diff_right": -0.096
+   },
+   "ankle": {
+    "sheet": [
+     -0.389,
+     0.309
+    ],
+    "model": [
+     -0.368,
+     0.371
+    ],
+    "diff_left": 0.021,
+    "diff_right": 0.062
+   }
+  },
+  "q30": {
+   "shoulder": {
+    "sheet": [
+     -0.291,
+     0.27
+    ],
+    "model": [
+     -0.331,
+     0.349
+    ],
+    "diff_left": -0.04,
+    "diff_right": 0.079
+   },
+   "chest": {
+    "sheet": [
+     -0.374,
+     0.344
+    ],
+    "model": [
+     -0.378,
+     0.403
+    ],
+    "diff_left": -0.004,
+    "diff_right": 0.059
+   },
+   "waist": {
+    "sheet": [
+     -0.48,
+     0.458
+    ],
+    "model": [
+     -0.446,
+     0.488
+    ],
+    "diff_left": 0.034,
+    "diff_right": 0.03
+   },
+   "hip": {
+    "sheet": [
+     -0.494,
+     0.379
+    ],
+    "model": [
+     -0.404,
+     0.47
+    ],
+    "diff_left": 0.09,
+    "diff_right": 0.091
+   },
+   "hem": {
+    "sheet": [
+     -0.43,
+     0.322
+    ],
+    "model": [
+     -0.383,
+     0.426
+    ],
+    "diff_left": 0.047,
+    "diff_right": 0.104
+   },
+   "thigh": {
+    "sheet": [
+     -0.428,
+     0.357
+    ],
+    "model": [
+     -0.366,
+     0.427
+    ],
+    "diff_left": 0.062,
+    "diff_right": 0.07
+   },
+   "knee": {
+    "sheet": [
+     -0.469,
+     0.4
+    ],
+    "model": [
+     -0.434,
+     0.484
+    ],
+    "diff_left": 0.035,
+    "diff_right": 0.084
+   },
+   "calf": {
+    "sheet": [
+     -0.228,
+     0.353
+    ],
+    "model": [
+     -0.218,
+     0.301
+    ],
+    "diff_left": 0.01,
+    "diff_right": -0.052
+   },
+   "ankle": {
+    "sheet": [
+     -0.35,
+     0.28
+    ],
+    "model": [
+     -0.32,
+     0.387
+    ],
+    "diff_left": 0.03,
+    "diff_right": 0.107
+   }
+  },
+  "side": {
+   "shoulder": {
+    "sheet": [
+     -0.257,
+     0.23
+    ],
+    "model": [
+     -0.27,
+     0.244
+    ],
+    "diff_left": -0.013,
+    "diff_right": 0.014
+   },
+   "chest": {
+    "sheet": [
+     -0.268,
+     0.157
+    ],
+    "model": [
+     -0.225,
+     0.153
+    ],
+    "diff_left": 0.043,
+    "diff_right": -0.004
+   },
+   "waist": {
+    "sheet": [
+     -0.312,
+     0.191
+    ],
+    "model": [
+     -0.237,
+     0.21
+    ],
+    "diff_left": 0.075,
+    "diff_right": 0.019
+   },
+   "hip": {
+    "sheet": [
+     -0.316,
+     0.247
+    ],
+    "model": [
+     -0.284,
+     0.242
+    ],
+    "diff_left": 0.032,
+    "diff_right": -0.005
+   },
+   "hem": {
+    "sheet": [
+     -0.336,
+     0.249
+    ],
+    "model": [
+     -0.267,
+     0.263
+    ],
+    "diff_left": 0.069,
+    "diff_right": 0.014
+   },
+   "thigh": {
+    "sheet": [
+     -0.313,
+     0.277
+    ],
+    "model": [
+     -0.252,
+     0.27
+    ],
+    "diff_left": 0.061,
+    "diff_right": -0.007
+   },
+   "knee": {
+    "sheet": [
+     -0.305,
+     0.362
+    ],
+    "model": [
+     -0.296,
+     0.289
+    ],
+    "diff_left": 0.009,
+    "diff_right": -0.073
+   },
+   "calf": {
+    "sheet": [
+     -0.101,
+     0.244
+    ],
+    "model": [
+     -0.069,
+     0.07
+    ],
+    "diff_left": 0.032,
+    "diff_right": -0.174
+   },
+   "ankle": {
+    "sheet": [
+     -0.209,
+     0.128
+    ],
+    "model": [
+     -0.163,
+     0.132
+    ],
+    "diff_left": 0.046,
+    "diff_right": 0.004
+   }
+  },
+  "back": {
+   "shoulder": {
+    "sheet": [
+     -0.312,
+     0.326
+    ],
+    "model": [
+     -0.364,
+     0.363
+    ],
+    "diff_left": -0.052,
+    "diff_right": 0.037
+   },
+   "chest": {
+    "sheet": [
+     -0.412,
+     0.426
+    ],
+    "model": [
+     -0.431,
+     0.431
+    ],
+    "diff_left": -0.019,
+    "diff_right": 0.005
+   },
+   "waist": {
+    "sheet": [
+     -0.535,
+     0.546
+    ],
+    "model": [
+     -0.513,
+     0.513
+    ],
+    "diff_left": 0.022,
+    "diff_right": -0.033
+   },
+   "hip": {
+    "sheet": [
+     -0.482,
+     0.497
+    ],
+    "model": [
+     -0.491,
+     0.491
+    ],
+    "diff_left": -0.009,
+    "diff_right": -0.006
+   },
+   "hem": {
+    "sheet": [
+     -0.396,
+     0.419
+    ],
+    "model": [
+     -0.436,
+     0.436
+    ],
+    "diff_left": -0.04,
+    "diff_right": 0.017
+   },
+   "thigh": {
+    "sheet": [
+     -0.382,
+     0.436
+    ],
+    "model": [
+     -0.409,
+     0.409
+    ],
+    "diff_left": -0.027,
+    "diff_right": -0.027
+   },
+   "knee": {
+    "sheet": [
+     -0.434,
+     0.532
+    ],
+    "model": [
+     -0.484,
+     0.484
+    ],
+    "diff_left": -0.05,
+    "diff_right": -0.048
+   },
+   "calf": {
+    "sheet": [
+     -0.348,
+     0.295
+    ],
+    "model": [
+     -0.287,
+     0.287
+    ],
+    "diff_left": 0.061,
+    "diff_right": -0.008
+   },
+   "ankle": {
+    "sheet": [
+     -0.293,
+     0.341
+    ],
+    "model": [
+     -0.373,
+     0.37
+    ],
+    "diff_left": -0.08,
+    "diff_right": 0.029
+   }
+  }
+ }
+}

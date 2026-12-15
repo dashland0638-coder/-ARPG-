@@ -1,0 +1,154 @@
+{
+ "portrait": {
+  "tTitle": 2194,
+  "tReady": 4607,
+  "badges": {
+   "idle": "[REVIEW] warrior_wm4_sheet.glb · commit cc2f0e4 · v 5650593039f7 · OK · load 833ms · LOD1 · 7fps · 23 draws · 23.5k tris",
+   "walk": "[REVIEW] warrior_wm4_sheet.glb · commit cc2f0e4 · v 5650593039f7 · OK · load 833ms · LOD1 · 7fps · 33 draws · 23.9k tris",
+   "run": "[REVIEW] warrior_wm4_sheet.glb · commit cc2f0e4 · v 5650593039f7 · OK · load 833ms · LOD1 · 7fps · 35 draws · 23.9k tris",
+   "attack": "[REVIEW] warrior_wm4_sheet.glb · commit cc2f0e4 · v 5650593039f7 · OK · load 833ms · LOD1 · 7fps · 28 draws · 23.5k tris",
+   "skill": "[REVIEW] warrior_wm4_sheet.glb · commit cc2f0e4 · v 5650593039f7 · OK · load 833ms · LOD1 · 7fps · 33 draws · 23.8k tris",
+   "dodge": "[REVIEW] warrior_wm4_sheet.glb · commit cc2f0e4 · v 5650593039f7 · OK · load 833ms · LOD1 · 8fps · 34 draws · 23.9k tris"
+  },
+  "info": {
+   "active": "main",
+   "lod": 1,
+   "asset": {
+    "status": "ready",
+    "ms": 833,
+    "error": null,
+    "url": "/dev-review/warrior_wm4_sheet.glb?v=5650593039f7"
+   },
+   "review": {
+    "file": "warrior_wm4_sheet.glb",
+    "commit": "cc2f0e4",
+    "version": "5650593039f7",
+    "hidden": 0
+   },
+   "stats": {
+    "meshes": 4,
+    "tris": 28962,
+    "lod1Tris": 12443,
+    "lod2Tris": 3309,
+    "materials": 1,
+    "textures": 4,
+    "gpuTextureBytes": 22369621,
+    "loadMs": 833
+   }
+  },
+  "long": [
+   {
+    "t": 27,
+    "moving": true,
+    "badge": "[REVIEW] warrior_wm4_sheet.glb · commit cc2f0e4 · v 5650593039f7 · OK · load 833ms · LOD1 · 8fps · 30 draws · 23.5k tris",
+    "heapMB": 64.8
+   },
+   {
+    "t": 32,
+    "moving": false,
+    "badge": "[REVIEW] warrior_wm4_sheet.glb · commit cc2f0e4 · v 5650593039f7 · OK · load 833ms · LOD1 · 8fps · 30 draws · 23.5k tris",
+    "heapMB": 60.4
+   },
+   {
+    "t": 38,
+    "moving": true,
+    "badge": "[REVIEW] warrior_wm4_sheet.glb · commit cc2f0e4 · v 5650593039f7 · OK · load 833ms · LOD1 · 8fps · 24 draws · 23.5k tris",
+    "heapMB": 59.8
+   },
+   {
+    "t": 43,
+    "moving": false,
+    "badge": "[REVIEW] warrior_wm4_sheet.glb · commit cc2f0e4 · v 5650593039f7 · OK · load 833ms · LOD1 · 8fps · 25 draws · 23.7k tris",
+    "heapMB": 59.9
+   },
+   {
+    "t": 48,
+    "moving": true,
+    "badge": "[REVIEW] warrior_wm4_sheet.glb · commit cc2f0e4 · v 5650593039f7 · OK · load 833ms · LOD1 · 8fps · 32 draws · 23.9k tris",
+    "heapMB": 59.8
+   },
+   {
+    "t": 53,
+    "moving": false,
+    "badge": "[REVIEW] warrior_wm4_sheet.glb · commit cc2f0e4 · v 5650593039f7 · OK · load 833ms · LOD1 · 8fps · 37 draws · 24.2k tris",
+    "heapMB": 60.7
+   },
+   {
+    "t": 59,
+    "moving": true,
+    "badge": "[REVIEW] warrior_wm4_sheet.glb · commit cc2f0e4 · v 5650593039f7 · OK · load 833ms · LOD1 · 8fps · 29 draws · 23.6k tris",
+    "heapMB": 60.7
+   },
+   {
+    "t": 64,
+    "moving": false,
+    "badge": "[REVIEW] warrior_wm4_sheet.glb · commit cc2f0e4 · v 5650593039f7 · OK · load 833ms · LOD1 · 7fps · 35 draws · 23.8k tris",
+    "heapMB": 60.8
+   },
+   {
+    "t": 70,
+    "moving": true,
+    "badge": "[REVIEW] warrior_wm4_sheet.glb · commit cc2f0e4 · v 5650593039f7 · OK · load 833ms · LOD1 · 7fps · 34 draws · 23.9k tris",
+    "heapMB": 61
+   },
+   {
+    "t": 75,
+    "moving": false,
+    "badge": "[REVIEW] warrior_wm4_sheet.glb · commit cc2f0e4 · v 5650593039f7 · OK · load 833ms · LOD1 · 7fps · 32 draws · 23.8k tris",
+    "heapMB": 60.8
+   },
+   {
+    "t": 80,
+    "moving": true,
+    "badge": "[REVIEW] warrior_wm4_sheet.glb · commit cc2f0e4 · v 5650593039f7 · OK · load 833ms · LOD1 · 8fps · 21 draws · 23.4k tris",
+    "heapMB": 60.9
+   },
+   {
+    "t": 85,
+    "moving": false,
+    "badge": "[REVIEW] warrior_wm4_sheet.glb · commit cc2f0e4 · v 5650593039f7 · OK · load 833ms · LOD1 · 8fps · 22 draws · 23.4k tris",
+    "heapMB": 60.9
+   }
+  ],
+  "errors": []
+ },
+ "landscape": {
+  "tTitle": 1602,
+  "tReady": 3377,
+  "badges": {
+   "idle": "[REVIEW] warrior_wm4_sheet.glb · commit cc2f0e4 · v 5650593039f7 · OK · load 622ms · LOD1 · 9fps · 51 draws · 24.9k tris",
+   "walk": "[REVIEW] warrior_wm4_sheet.glb · commit cc2f0e4 · v 5650593039f7 · OK · load 622ms · LOD1 · 9fps · 64 draws · 25.4k tris",
+   "run": "[REVIEW] warrior_wm4_sheet.glb · commit cc2f0e4 · v 5650593039f7 · OK · load 622ms · LOD1 · 9fps · 63 draws · 25.4k tris",
+   "attack": "[REVIEW] warrior_wm4_sheet.glb · commit cc2f0e4 · v 5650593039f7 · OK · load 622ms · LOD1 · 9fps · 57 draws · 25.0k tris",
+   "skill": "[REVIEW] warrior_wm4_sheet.glb · commit cc2f0e4 · v 5650593039f7 · OK · load 622ms · LOD1 · 8fps · 55 draws · 24.9k tris",
+   "dodge": "[REVIEW] warrior_wm4_sheet.glb · commit cc2f0e4 · v 5650593039f7 · OK · load 622ms · LOD1 · 9fps · 74 draws · 25.7k tris"
+  },
+  "info": {
+   "active": "main",
+   "lod": 1,
+   "asset": {
+    "status": "ready",
+    "ms": 622,
+    "error": null,
+    "url": "/dev-review/warrior_wm4_sheet.glb?v=5650593039f7"
+   },
+   "review": {
+    "file": "warrior_wm4_sheet.glb",
+    "commit": "cc2f0e4",
+    "version": "5650593039f7",
+    "hidden": 0
+   },
+   "stats": {
+    "meshes": 4,
+    "tris": 28962,
+    "lod1Tris": 12443,
+    "lod2Tris": 3309,
+    "materials": 1,
+    "textures": 4,
+    "gpuTextureBytes": 22369621,
+    "loadMs": 622
+   }
+  },
+  "errors": []
+ }
+}

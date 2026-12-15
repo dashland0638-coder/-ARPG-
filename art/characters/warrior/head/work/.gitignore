@@ -1,0 +1,6 @@
+# CHARACTER-FACE-PIPELINE-001: regenerable outputs (face_work.py render / compare / package)
+*.blend1
+*/renders/
+*/compare-*/
+*/deliver/
+!*/manifest.json

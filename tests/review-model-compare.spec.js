@@ -1,0 +1,121 @@
+// @ts-check
+/* CHARACTER-REBUILD-006: 旧・新・ハイブリッドの比較(テストモードだけ)。
+ *   A = 本番の剣士(?dev=1&costume=legacy)、C = A の姿で頭のメッシュだけ顔を作り直した版(?dev=1&face=hybrid)
+ *   ・C は dev-review/warrior_hybrid_head.glb を読み、帯に名前・版・状態を出す。出荷用 GLB は読まない
+ *   ・C の頭が読めなければ赤い帯、剣士の姿を出さない(A の頭を黙って代わりに出さない)
+ *   ・A / C とも板の顔の表情(6 表情 + 苦痛)を顔確認モードで切り替えられ、?fp=expressions で表情一覧が出る
+ */
+import { test, expect } from '@playwright/test';
+import { watchErrors, openGame, dismissIntroDialogue } from './helpers.js';
+import { REVIEW_FACES } from '../src/core/character-costume.js';
+
+const F = REVIEW_FACES.warrior;
+const SEED = {
+  v: 2, selectedClass: 'warrior', selectedGender: 'male', selectedPersonality: 'cautious',
+  playerName: '剣士', allocPoints: { vit: 0, str: 0, mag: 0, mnd: 0, agi: 0, foc: 0 },
+  level: 5, xp: 0, xpToNext: 999999, levelGrowth: { vit: 0, str: 0, mag: 0, mnd: 0, agi: 0, foc: 0 },
+  equipLevel: 0, inventory: { gold: 0, gem: 0, potion: 0, shard: 0, mppotion: 0 },
+  equipmentInventory: [], equipped: { weapon: null, upper: null, lower: null },
+  skills: {}, ranks: {}, freeRanks: 0, unlockedSphereNodes: ['root'], spherePoints: 0,
+  bossClears: {}, learnedBossAbilities: [], equippedBossAbilities: [], learnedBossSkills: [],
+  scenarioClears: {}, clearedScenarios: {}, routeCombosSeen: {},
+};
+
+async function start(page, query) {
+  await page.route('**/__legacy-core-concatenated.js*', async route => {
+    const r = await route.fetch();
+    const body = await r.text();
+    await route.fulfill({ response: r, body: `${body}\n;window.__game = { get player(){ return player; } };` });
+  });
+  await page.addInitScript(save => localStorage.setItem('soulforge_save_v1', JSON.stringify(save)), SEED);
+  await openGame(page, { dev: false, base: '/' + query });
+  await page.click('#cc-continue-btn');
+  await expect(page.locator('#hud')).toHaveClass(/active/);
+  await dismissIntroDialogue(page);
+}
+
+/* 姿の中で、ゲームのカメラ(層 0)に写るメッシュの数 */
+const shownMeshes = page => page.evaluate(() => {
+  let n = 0;
+  /** @type {any} */ (window).__game.player.traverse(/** @param {any} o */ o => {
+    if (o.isMesh && o.visible && (o.layers.mask & 1) && !o.userData.isXray) n++;
+  });
+  return n;
+});
+
+
+test.describe('CHARACTER-REBUILD-006: A / B / C の比較', () => {
+  test('C: ハイブリッドの頭を読み、帯に名前・版・OK。頭の三角形が替わり、出荷用 GLB は読まない', async ({ page }) => {
+    test.setTimeout(90_000);
+    const errors = watchErrors(page);
+    const glb = [];
+    page.on('request', r => { if (r.url().includes('.glb')) glb.push(new URL(r.url()).pathname); });
+    await start(page, '?dev=1&face=hybrid');
+    await expect(page.locator('html')).toHaveAttribute('data-review-model', 'C:OK', { timeout: 30_000 });
+    const badge = page.locator('#review-model');
+    await expect(badge).toContainText(`[REVIEW C] ${F.file} · v ${F.version} · OK`);
+    expect(glb.some(p => p.endsWith('/' + F.url))).toBe(true);
+    expect(glb.some(p => p.endsWith('/warrior_main.glb'))).toBe(false);
+    const info = await page.evaluate(() => /** @type {any} */ (window).__costume.info());
+    expect(info.active).toBe('legacy');
+    expect(info.plateFace).toEqual({ expression: 'neutral' });
+    expect(await shownMeshes(page)).toBeGreaterThan(0);
+    await expect(page.locator('#review-model-switch [data-review-model]')).toHaveCount(3);
+    await expect(page.locator('#review-model-switch span[data-review-model="C"]')).toHaveCount(1);
+    expect(errors).toEqual([]);
+  });
+
+  test('A: 本番の剣士(コードで組む姿)、dev-review/ も出荷用 GLB も読まない', async ({ page }) => {
+    test.setTimeout(90_000);
+    const errors = watchErrors(page);
+    const glb = [];
+    page.on('request', r => { if (r.url().includes('.glb')) glb.push(new URL(r.url()).pathname); });
+    await start(page, '?dev=1&costume=legacy');
+    await expect(page.locator('html')).toHaveAttribute('data-review-model', 'A:OK', { timeout: 30_000 });
+    await expect(page.locator('#review-model')).toContainText('[REVIEW A]');
+    expect(glb.filter(p => p.includes('/characters/warrior/') || p.includes('dev-review/'))).toEqual([]);
+    const info = await page.evaluate(() => /** @type {any} */ (window).__costume.info());
+    expect(info.active).toBe('legacy');
+    expect(await shownMeshes(page)).toBeGreaterThan(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('C の頭が読めなければ赤い帯を出し、剣士の姿を出さない', async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.route('**/dev-review/**', route => route.fulfill({ status: 404, body: 'missing' }));
+    await start(page, '?dev=1&face=hybrid');
+    await expect(page.locator('html')).toHaveAttribute('data-review-model', 'C:ERROR', { timeout: 30_000 });
+    await expect(page.locator('#review-model')).toContainText('nothing shown in its place');
+    expect(await shownMeshes(page)).toBe(0);
+    await page.waitForTimeout(800);
+    expect(await shownMeshes(page)).toBe(0);
+  });
+
+  test('dev=1 が無ければ比較は出ない(通常プレイと同じ)', async ({ page }) => {
+    test.setTimeout(90_000);
+    const req = [];
+    page.on('request', r => { if (r.url().includes('dev-review/')) req.push(r.url()); });
+    await start(page, '?face=hybrid');
+    await page.waitForTimeout(1500);
+    await expect(page.locator('#review-model')).toHaveCount(0);
+    await expect(page.locator('#review-model-switch')).toHaveCount(0);
+    expect(req).toEqual([]);
+  });
+
+  for (const [key, query] of [['A', '?dev=1&costume=legacy'], ['C', '?dev=1&face=hybrid']]) {
+    test(`${key}: ?fp=expressions で板の顔の表情一覧が出て、表情ボタンで切り替えられる`, async ({ page }) => {
+      test.setTimeout(120_000);
+      await page.setViewportSize({ width: 402, height: 874 });
+      const errors = watchErrors(page);
+      await openGame(page, { dev: false, base: '/' + query + '&fp=expressions' });
+      await expect(page.locator('html')).toHaveAttribute('data-expression-sheet', 'ready', { timeout: 60_000 });
+      await page.click('#face-preview [data-fp-expr-sheet]');
+      await expect(page.locator('html')).not.toHaveAttribute('data-expression-sheet', 'ready');
+      await expect(page.locator('#face-preview [data-fp-expr]')).toHaveCount(7);
+      await page.click('#face-preview [data-fp-expr="anger"]');
+      const cur = await page.evaluate(() => /** @type {any} */ (window).__facePreview.fig.group.userData.costume.plateFace.cur);
+      expect(cur).toBe('anger');
+      expect(errors).toEqual([]);
+    });
+  }
+});
