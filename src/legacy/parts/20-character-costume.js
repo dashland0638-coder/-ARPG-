@@ -165,10 +165,10 @@
   }
 
   /* 実機確認: 作業用 GLB が出せない間(読み込み中・失敗)は、姿(レガシーの体と武器)を全部隠す */
+  //   毎フレーム見直す(読み込みの間・失敗の後に足されたメッシュ = 武器の持ち替えなども隠す)
   function reviewHideAll(ad){
-    if(ad.reviewHidden.length) return;
     ad.group.traverse(o => {
-      if(!o.isMesh) return;
+      if(!o.isMesh || o.layers.mask === COSTUME_HIDE_MASK) return;
       ad.reviewHidden.push({ o, mask: o.layers.mask });
       o.layers.mask = COSTUME_HIDE_MASK;
     });
@@ -181,7 +181,6 @@
   function enableMainCostume(ad){
     const st = costumeAssetState(ad.url);
     if(!st || st.status !== 'ready') return false;
-    if(ad.review) reviewShowAll(ad);
     if(!ad.inst){
       try{
         ad.inst = instantiateCostume(st, { weaponNode: ad.def.weaponNode });
@@ -228,6 +227,7 @@
         return false;
       }
     }
+    if(ad.review) reviewShowAll(ad);   // 付け終わってから(失敗した時はレガシーの姿を 1 フレームも出さない)
     ad.group.add(ad.inst.root);
     // レガシーの体(武器・オフハンド・足元の輪の外)を層 31 へ
     ad.hidden.length = 0;

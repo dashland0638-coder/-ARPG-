@@ -89,4 +89,16 @@ test.describe('CHARACTER-REBUILD-004-G: 実機確認用の作業用剣士', () =
     await page.waitForTimeout(800);
     expect(await shownMeshes(page)).toBe(0);
   });
+
+  test('顔確認モード(縦向き)でも作業用 GLB の名前・commit・版・状態を情報行に出す', async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: 402, height: 874 });
+    const errors = watchErrors(page);
+    await openGame(page, { dev: false, base: '/?dev=1&body=sheet&costume=review' });
+    await page.click('#open-face-preview-btn');
+    await expect(page.locator('html')).toHaveAttribute('data-review-costume-preview', 'OK', { timeout: 30_000 });
+    const info = page.locator('#face-preview .fp-body-info');
+    await expect(info).toContainText(`[REVIEW] ${R.file} ${R.commit} v${R.version} OK`);
+    expect(errors).toEqual([]);
+  });
 });

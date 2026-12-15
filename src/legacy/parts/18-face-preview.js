@@ -273,11 +273,13 @@
 
   /* CHARACTER-REBUILD-004-G: 実機確認 URL の時、姿に付いた作業用 GLB の名前・commit・版・状態 */
   function facePreviewReviewLabel(fp){
-    const ad = fp.fig && fp.fig.userData && fp.fig.userData.costume;
+    const ad = fp.fig && fp.fig.group && fp.fig.group.userData.costume;
     if(!ad || !ad.review) return '';
     const st = costumeAssetState(ad.url);
     const s = ad.failed || (st && st.status === 'error') ? 'ERROR' : ad.mode === COSTUME_MAIN ? 'OK' : (st ? st.status : 'loading');
-    return ` ・ [REVIEW] ${ad.def.file} ${ad.def.commit} v${ad.def.version} ${s}`;
+    fp.bodyInfo.style.whiteSpace = 'pre-line';   // 縦向きでも省略されないよう 2 行目に
+    fp.bodyInfo.style.overflow = 'visible';
+    return `\n[REVIEW] ${ad.def.file} ${ad.def.commit} v${ad.def.version} ${s}`;
   }
 
   function openFacePreview(){
@@ -436,6 +438,13 @@
       if(facePreview !== fp) return;
       syncCostumes(fp.scene, fp.camera, fp.renderer);   // 新メイン衣装の骨(20-character-costume.js)
       fp.renderer.render(fp.scene, fp.camera);
+      // 実機確認: 作業用 GLB の状態(loading → OK / ERROR)を情報行へ 0.5 秒ごとに反映
+      const t = performance.now();
+      if(!fp.reviewT || t - fp.reviewT > 500){
+        fp.reviewT = t;
+        const rl = facePreviewReviewLabel(fp);
+        if(rl){ fp.bodyInfo.textContent = facePreviewBodyLabel(fp) + rl; document.documentElement.dataset.reviewCostumePreview = rl.includes(' OK') ? 'OK' : rl.includes('ERROR') ? 'ERROR' : 'loading'; }
+      }
       fp.raf = requestAnimationFrame(loop);
     };
     loop();
