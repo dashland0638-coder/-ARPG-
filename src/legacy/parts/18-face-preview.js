@@ -498,7 +498,8 @@
   const EXPRESSION_SHEET_VIEWS = ['front', 'q45', 'side'];
   function openExpressionSheet(fp){
     const fig = fp.fig;
-    if(fp.lineup || !fig || !fig.group.userData.costume || !fig.group.userData.costume.face) return false;
+    const cos = fig && fig.group.userData.costume;
+    if(fp.lineup || !fig || !cos || !(cos.face || cos.plateFace)) return false;   // 顔の骨(B)か板の顔(A / C、CHARACTER-REBUILD-006)
     fp.sheetLods = [];
     const saved = { view: fp.view, yaw: fp.yawOffset, zoom: fp.zoom, expr: fp.expr || 'neutral' };
     const cols = EXPRESSION_SHEET_VIEWS.length, rows = EXPRESSIONS.length;
@@ -526,7 +527,7 @@
           // 前の枠の位置で計算して近景でも LOD1 になる
           fp.camera.updateMatrixWorld(true);
           syncCostumes(fp.scene, fp.camera, fp.renderer);
-          fp.sheetLods.push(fig.group.userData.costume.inst.lod);
+          fp.sheetLods.push(cos.inst ? cos.inst.lod : null);   // 板の顔(A / C)は GLB の衣装を持たない
           fp.renderer.render(fp.scene, fp.camera);
           g.drawImage(fp.renderer.domElement, c * tile * dpr, y0 + label, tile * dpr, tile * dpr);
         });

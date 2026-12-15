@@ -2542,6 +2542,7 @@
     addXrayShell(group);   // visible through walls/terrain when they occlude the player
 
     attachCostume(group, playerMixerParts, classDef);   // 新メイン衣装(Blender の GLB、CHARACTER-PIPELINE-001)の枠。表示は syncCostumes()
+    attachReviewFace(group, playerMixerParts, classDef);   // CHARACTER-REBUILD-006: ?dev=1&face=hybrid の時だけ頭を差し替える
 
     group.position.set(0,0,4);
     group.castShadow = true;

@@ -33,7 +33,10 @@
   function preloadMainCostumes(){
     // 実機確認(?dev=1&body=sheet&costume=review): 出荷用 GLB は先読みせず、作業用 GLB だけ先に読む
     if(reviewCostumeRequested(location.search)){ loadMainCostume(REVIEW_COSTUMES.warrior); return; }
+    // 比較の A / C(CHARACTER-REBUILD-006): 剣士はコードで組む姿なので、出荷用の剣士 GLB は読まない
+    const rm = reviewModel();
     Object.keys(MAIN_COSTUMES).forEach(k => {
+      if(k === 'warrior' && (rm === 'A' || rm === 'C')) return;
       if(hasMainCostume(k)) loadMainCostume(MAIN_COSTUMES[k]);
     });
   }
@@ -61,9 +64,11 @@
     };
     // K2: 設定画の体(?dev=1&body=sheet)には今の GLB の骨格が合わない(K0 で拒否される)ので、初めからレガシーで見せる
     if(P.bodySource === 'sheet' && !review) ad.forceLegacy = true;
+    // CHARACTER-REBUILD-006: 比較の A(本番の姿)・C(A の姿 + 顔を作り直した頭)はレガシーで見せる
+    if(classKey === 'warrior' && (reviewModel() === 'A' || reviewModel() === 'C')) ad.forceLegacy = true;
     group.userData.costume = ad;
     group.traverse(o => { if(o.isMesh && !costumeKeepSubtree(ad, o)) ad.body.push(o); });
-    loadMainCostume(def);
+    if(!(classKey === 'warrior' && (reviewModel() === 'A' || reviewModel() === 'C'))) loadMainCostume(def);   // A / C は剣士の GLB を読まない
     return ad;
   }
 
@@ -164,6 +169,7 @@
   /* 表情を選ぶ(null = 自動へ戻す)。hold 秒だけの一時的な表情は { hold }。顔の骨の無い姿は false */
   function setCostumeExpression(group, expr, opts){
     const ad = group && group.userData && group.userData.costume;
+    if(ad && ad.plateFace) return ad.plateFace.set(expr || 'neutral');   // CHARACTER-REBUILD-006: 板の顔(比較の A / C)
     if(!ad || !ad.expr) return false;
     if(opts && opts.hold) return ad.expr.set(expr, opts);
     ad.exprManual = expr || null;
@@ -348,6 +354,7 @@
     out.failed = ad.failed || null;
     out.review = ad.review ? { file: ad.def.file, commit: ad.def.commit, version: ad.def.version, hidden: ad.reviewHidden.length } : null;
     out.face = ad.face ? { bones: ad.face.names.slice(), unit: +ad.face.unit.toFixed(4), expression: ad.expr.cur, target: ad.expr.target } : null;
+    out.plateFace = ad.plateFace ? { expression: ad.plateFace.cur } : null;   // CHARACTER-REBUILD-006: 板の顔の表情(A / C)
     if(ad.inst && ad.mode === COSTUME_MAIN){
       out.bones = {};
       const v = new THREE.Vector3();
@@ -406,6 +413,7 @@
     }
     if(!DEV_UI) return;
     if(ad && ad.review){ markReviewCostume(ad); return; }
+    if(reviewModel() === 'A' || reviewModel() === 'C'){ markReviewModel(); return; }
     let msg = '';
     if(ad && ad.mode !== COSTUME_MAIN && selectedCostume(state.costumes, ad.classKey) === COSTUME_MAIN){
       const st = costumeAssetState(ad.url);

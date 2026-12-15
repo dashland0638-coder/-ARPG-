@@ -122,3 +122,34 @@ export function reviewCostumeRequested(search){
     return q.get('dev') === '1' && q.get('body') === 'sheet' && q.get('costume') === 'review';
   } catch(e){ return false; }
 }
+
+/* CHARACTER-REBUILD-006: 旧・新・ハイブリッドの比較(テストモードだけ。出荷の資産・登録は変えない)
+   A = 本番の剣士(main の公開版と同じ、コードで組むレガシーの姿)    ?dev=1&costume=legacy
+   B = 作業用の再構築モデル(warrior_wm4_sheet.glb、設定画の体)      ?dev=1&body=sheet&costume=review
+   C = ハイブリッド(A の姿のまま、頭のメッシュだけ顔を作り直した版) ?dev=1&face=hybrid
+   C の頭は public/ に置かない(vite.config.js REVIEW_ASSETS: PR のプレビューと手元の開発サーバーだけ) */
+export const REVIEW_FACES = Object.freeze({
+  warrior: Object.freeze({
+    id: 'warrior_hybrid_head', label: '剣士・ハイブリッドの頭(比較用)',
+    url: 'dev-review/warrior_hybrid_head.glb', source: 'art/characters/warrior/hybrid/warrior_hybrid_head.glb',
+    file: 'warrior_hybrid_head.glb', version: 'e93cae16c4db', bytes: 78032, design: 'hybrid-face-006a',
+  }),
+});
+
+export const REVIEW_MODELS = Object.freeze([
+  Object.freeze({ key: 'A', label: 'A 本番(旧)', query: '?dev=1&costume=legacy' }),
+  Object.freeze({ key: 'B', label: 'B 再構築(新)', query: '?dev=1&body=sheet&costume=review' }),
+  Object.freeze({ key: 'C', label: 'C ハイブリッド', query: '?dev=1&face=hybrid' }),
+]);
+
+/* 比較のどのモデルか(A / B / C)。どれでもなければ null。B は reviewCostumeRequested と同じ条件 */
+export function reviewModelRequested(search){
+  try {
+    const q = new URLSearchParams(search || '');
+    if(q.get('dev') !== '1') return null;
+    if(reviewCostumeRequested(search)) return 'B';
+    if(q.get('face') === 'hybrid') return 'C';
+    if(q.get('costume') === 'legacy') return 'A';
+    return null;
+  } catch(e){ return null; }
+}

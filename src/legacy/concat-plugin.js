@@ -364,8 +364,10 @@ import { simDeltaSeconds, simTimeScale } from '../core/sim-time.js';
 import {
   COSTUME_MAIN, COSTUME_LEGACY, MAIN_COSTUMES, defaultCostume, hasMainCostume, sanitizeCostumes,
   selectedCostume, activeCostume, toggledCostumes, costumeLabel, costumeAssetPath, costumeMarker,
-  REVIEW_COSTUMES, reviewCostumeRequested,
+  REVIEW_COSTUMES, reviewCostumeRequested, REVIEW_FACES, REVIEW_MODELS, reviewModelRequested,
 } from '../core/character-costume.js';
+import { loadHybridHead, hybridHeadState, applyHybridHead } from '../render/hybrid-head.js';
+import { createPlateFace } from '../render/plate-face.js';
 import { RIG_BONES, rigRestMismatch } from '../core/character-rig.js';
 import { EXPRESSIONS, ALL_EXPRESSIONS, EXPRESSION_LABELS, createExpressionState } from '../core/character-expression.js';
 import {

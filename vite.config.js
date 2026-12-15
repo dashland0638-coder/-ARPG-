@@ -41,6 +41,7 @@ const BUILD_ID = IS_BUILD ? buildId() : 'dev';
    main の公開版の dist には入らない。読み込みは ?dev=1&body=sheet&costume=review の時だけ(character-costume.js) */
 const REVIEW_ASSETS = [
   { route: 'dev-review/warrior_wm4_sheet.glb', file: 'art/characters/warrior/review/warrior_wm4_sheet.glb' },
+  { route: 'dev-review/warrior_hybrid_head.glb', file: 'art/characters/warrior/hybrid/warrior_hybrid_head.glb' },   // CHARACTER-REBUILD-006 C
 ];
 function devReviewAssets(enabled) {
   return {
