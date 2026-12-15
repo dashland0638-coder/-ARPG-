@@ -39,3 +39,37 @@
 
 ## 4. 版
 - 作業用 GLB: v `984bb0bb79a2`、2,786,036 B、ビルド元 commit `6d6431c`。実機確認 URL の帯にこの版が出る。
+
+---
+
+## Round 2(独立レビュー Round 1 FAIL の 4 件への対応)
+
+GLB `art/characters/warrior/review/warrior_wm4_sheet.glb` = 作り直した物(build の元 `afe69df`、GLB と登録は `7479ab1`)。
+sha256 `0fdb7c51caad…`、2,792,664 B(上限 2,800,000)。画像は `img/CHARACTER-REBUILD-005/phaseA-r2/`。
+
+| # | 指摘 | 対応 | 確認 |
+|---|---|---|---|
+| 1 | もみあげが角張った欠片。目の高さで水平に切れている | 切り取りを作り直した。頬の帯を 8 mm まで細かく割ってから、のこぎり歯の線で切る(線は顔の側ほど上がる)。もみあげは実際の房のメッシュ(`sideburn_strands`: レンズ形の断面を経路に沿って掃き、先が尖る。片側 2 本)を耳の前に作った。房の位置は頭の表面へ光線を当てて決める(頬に埋まらない)。平らな面は滑らかに(平らなままだと GLB の頂点が全部分かれ、+60 KB になった) | `face-sheet-side.jpg`(設定画の横顔と同じく耳の前に尖った房、横の髪の先は尖る)、`sideburn-strands-red.jpg`(房だけ赤) |
+| 2 | mip の偏りが顔の線を変える | 偏りは 1 段まで(2 → 1)。偏りと色の整えは模型の高さ 2.10〜2.18 m から上(顔・髪)には掛けない(頂点の高さを fragment へ渡す)。顔は焼いたまま | `swordsman-expressions-preview.jpg`(顔確認モード、atlasWorld で撮影)、unit テスト |
+| 3 | 粗さの下限が効いていない | シェーダーで `roughnessFactor = max(roughnessFactor, csRoughMin)`(粗さの map を掛けた後)。atlasWorld は 0.82、他の役割は 0(元のまま)。Material の roughness を書く処理は削除 | unit テスト(`FRAG_ROUGH`) |
+| 4 | 同じ場面での比較が無い。同じ世界に見えない | 開発用の切り替え(`window.__costume.world(on)`)を足し、同じ場面・同じ敵で前後を続けて撮った | `ingame-ab-same-scene.jpg`、`ingame-ab-zoom.jpg` |
+| 5 | GLB の commit の書き方 | 登録の `commit` は GLB を作ったソースの commit(`afe69df`)、GLB を入れた commit は `7479ab1` と書き分けた | 本節 |
+| 6 | `map_fragment` の固定 | three の `map_fragment` / `roughnessmap_fragment` の中身を固定する unit テストを足した | unit テスト |
+| 8 | 既定値で bit 単位で同じか | 色の整えは `csAlbedo != vec3(1.0)` の時だけ計算する | unit テスト |
+
+### 同じ世界に見えるか(4)
+
+`ingame-ab-same-scene.jpg` の左右は同じ場面の連続した 2 枚。違いは控えめ: 体の布はわずかに明るく平らになり、光沢は弱くなった。
+髪は上から見ると明るい金茶に見える(焼いた髪の先の明るい色。設定画の髪の明るい部分と同じ色の扱い)。
+敵の暗い輪郭線・無地の面との差はまだ残る。**質感の統一は完了と判断しない**(iPhone 17 の実機での確認が必要。次の手は
+焼き込みの色の細かいむらを焼く時にならすこと、輪郭線の太さを敵に合わせること)。
+
+### 品質ゲート(`phaseA-r2/gate.md`)
+
+G4 LOD1 だけ不合格(面角 24.4°、折れ 207/m²。前回 24.9° / 210.3 から変わらず、既知)。ほかは合格。
+三角形 LOD0 28,000 台(上限 30,000)、髪の目標 6,900 → 6,400(房 4 本を足したため、GLB の容量で調整)。
+
+### 顔の骨(Phase C の土台)
+
+この GLB には全職業共通の顔の骨 7 本(`browL/R lidL/R mouthL/R jaw`、頭の子)と重みが入っている。休めの姿勢では形は変わらない
+(顔の造形の数値は前回と同じ)。詳細は Phase C の報告。
