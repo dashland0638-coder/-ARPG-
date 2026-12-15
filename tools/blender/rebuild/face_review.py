@@ -467,7 +467,7 @@ def mouth_views(co, objs, zn, out, label=''):
     rows = []
     for hair in (False, True):
         show(objs, hair=hair)
-        tiles = [flat(shoot(co, os.path.join(out, f'_m_{y}.png'), tgt, y, 0.060, (420, 300))) for y in yaws]
+        tiles = [flat(shoot(co, os.path.join(out, f'_m_{y}.png'), tgt, y, 0.078, (420, 300))) for y in yaws]
         rows.append(tile_row(tiles, h=240, labels=[f'{label}{"hair on" if hair else "hair off"} {v}'
                                                    for v in ('60 R', '45 R', 'front', '45 L', '60 L')]))
     return stack(rows)

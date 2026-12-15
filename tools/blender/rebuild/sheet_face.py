@@ -92,7 +92,7 @@ RELIEF = {'wing': ((7.2, 241.0), (2.2, 2.2), 2.8),
 PARTING = {'row': 256.2, 'corner_row': 256.8, 'depth': 1.1, 'sigma': 0.8, 'half_w': 14.5}
 # the mouth line: a band of the face mesh itself between two cuts along the parting (rows about SEAM['row'],
 # +-half), ending at SEAM['end'] px and narrowing from SEAM['taper'] px out
-SEAM = {'row': 256.4, 'half': 0.32, 'end': 13.0, 'taper': 9.0, 'lift': 0.00012}
+SEAM = {'row': 256.4, 'half': 0.25, 'end': 13.0, 'taper': 9.0, 'lift': 0.00012}
 # the lips' tint region (rows) for the skin material's lip colour
 LIP_ROWS = (251.2, 262.4)
 # the mouth parting (row) and half width, and the nose tip (for the nose-tip lookup and blush)
