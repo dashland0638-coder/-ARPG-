@@ -102,7 +102,7 @@ test.describe('CHARACTER-REBUILD-004-G: 実機確認用の作業用剣士', () =
     expect(errors).toEqual([]);
   });
 
-  test('CHARACTER-REBUILD-005 Phase C: 顔の骨のある作業用 GLB では表情の 6 ボタンが出て、画面に収まり、切り替えられる', async ({ page }) => {
+  test('CHARACTER-REBUILD-005 Phase C: 顔の骨のある作業用 GLB では表情の 7 ボタン(基本 6 + 苦痛)が出て、画面に収まり、切り替えられる', async ({ page }) => {
     test.setTimeout(90_000);
     await page.setViewportSize({ width: 402, height: 874 });
     const errors = watchErrors(page);
@@ -112,12 +112,12 @@ test.describe('CHARACTER-REBUILD-004-G: 実機確認用の作業用剣士', () =
     const row = page.locator('#face-preview .fp-exprs');
     await expect(row).toBeVisible({ timeout: 10_000 });
     const btns = row.locator('[data-fp-expr]');
-    await expect(btns).toHaveCount(6);
+    await expect(btns).toHaveCount(7);
     for (const b of await btns.all()) {
       const r = await b.boundingBox();
       expect(r && r.x >= 0 && r.x + r.width <= 402 && r.y + r.height <= 874).toBe(true);
     }
-    for (const e of ['joy', 'anger', 'sadness', 'determination', 'neutral']) {
+    for (const e of ['joy', 'anger', 'sadness', 'determination', 'pain', 'neutral']) {
       await row.locator(`[data-fp-expr="${e}"]`).click();
       await expect(row.locator(`[data-fp-expr="${e}"]`)).toHaveClass(/selected/);
     }

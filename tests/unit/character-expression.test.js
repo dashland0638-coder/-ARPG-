@@ -64,7 +64,7 @@ test('左右は鏡写し: x の移動と眉の z 回転が逆、ほかは同じ'
 test('顔を崩さない範囲: 移動は顔の単位の 0.15 以下、まぶたの詰めは 0.5 以上、顎は 0.35 rad 以下(最強の職でも)', () => {
   for (const job of Object.keys(CLASS_EXPRESSION)) {
     for (const e of ALL_EXPRESSIONS) {
-      const p = facePose(e, { unit: 1, classKey: job, weight: 1 });
+      const p = facePose(e, { unit: 1, classKey: job, weight: 1.5 });   // 1 を超える weight は 1 で止まる
       for (const n of FACE_BONES) {
         assert.ok(Math.hypot(...p[n].t) <= 0.15, `${job} ${e} ${n} t`);
         assert.ok(p[n].s[1] >= 0.5 && p[n].s[1] <= 1.2, `${job} ${e} ${n} s`);
@@ -96,7 +96,7 @@ test('遷移: blend の両端は元の値。状態は EXPRESSION_BLEND_TIME で�
   st.set('pain', { hold: 0.3 });
   st.step(0.2);
   assert.equal(st.target, 'pain');
-  st.step(0.2);                      // hold 切れ → 元の微笑みへ
+  st.step(0.2);                      // hold 切れ → 元の喜びへ
   assert.equal(st.target, 'joy');
   st.step(1);
   assert.equal(st.cur, 'joy');

@@ -146,7 +146,7 @@
     ad.outlineNear.visible = lod === 0;
   }
 
-  /* 表情(Phase C): 手で選んだ表情(顔確認モード・イベント)が無ければ、主人公は戦闘の構え = 真剣、被弾 = 苦痛(一時)。
+  /* 表情(Phase C): 手で選んだ表情(顔確認モード・イベント)が無ければ、主人公は戦闘の構え = 決意、被弾 = 苦痛(一時)。
      攻撃・移動・当たりには触らない(顔の骨を動かすだけ) */
   function syncCostumeExpression(ad){
     const now = performance.now();

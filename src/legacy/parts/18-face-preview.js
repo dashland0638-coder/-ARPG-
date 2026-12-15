@@ -372,7 +372,7 @@
     // CHARACTER-REBUILD-005 Phase C: 表情(顔の骨のある GLB の姿だけ動く。レガシーの姿は変わらない)
     const exprRow = root.querySelector('.fp-exprs');
     exprRow.hidden = true;   // 顔の骨のある姿(作業用 GLB)が出た時だけ見せる(レガシーの姿では表示の領域を狭めない)
-    EXPRESSIONS.forEach(e=>{
+    ALL_EXPRESSIONS.forEach(e=>{   // 基本 6 表情 + 派生(苦痛)。一覧は基本 6 表情だけ
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'fp-btn'; b.dataset.fpExpr = e; b.textContent = EXPRESSION_LABELS[e];
       b.addEventListener('click', ()=>{ fp.expr = e; closeExpressionSheet(fp); refreshFacePreviewButtons(fp); });

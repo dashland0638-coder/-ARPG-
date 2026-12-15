@@ -92,10 +92,10 @@ function scaled(part, k, unit, side){
   };
 }
 
-/* 表情 → 骨ごとの差分 { 骨: { t, r, s } }(純粋関数)。weight 0..1、unit = 顔の単位(m) */
+/* 表情 → 骨ごとの差分 { 骨: { t, r, s } }(純粋関数)。weight 0..1(1 を超える値は 1 で止める)、unit = 顔の単位(m) */
 export function facePose(expr, { weight = 1, unit = 1, classKey = 'warrior' } = {}){
   const spec = SPEC[expr] || SPEC.neutral;
-  const k = Math.max(0, Math.min(1.5, weight)) * expressionStrength(classKey, expr);
+  const k = Math.max(0, Math.min(1, weight)) * expressionStrength(classKey, expr);
   return {
     browL: scaled(spec.brow, k, unit, 'L'), browR: scaled(spec.brow, k, unit, 'R'),
     lidL: scaled(spec.lid, k, unit, 'L'),   lidR: scaled(spec.lid, k, unit, 'R'),
