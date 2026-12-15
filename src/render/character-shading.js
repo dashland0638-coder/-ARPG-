@@ -155,7 +155,7 @@ export function attachCharacterShading(mat, makeVec3){
     csSheen: { value: makeVec3(0, 0, 0) }, csSheenPow: { value: 3 }, csEnvTint: { value: 0 },
     csBand: { value: makeVec3(0, 0, 0) }, csBandRange: { value: makeVec3(0.3, 0.8, 0) },
     csTexBias: { value: 0 }, csAlbedo: { value: makeVec3(1, 1, 1) },
-    csRoughMin: { value: 0 }, csBiasFade: { value: { x: 1e6, y: 2e6, isVector2: true } },
+    csRoughMin: { value: 0 }, csBiasFade: { value: { x: 9000, y: 10000, isVector2: true } },
   };
   Object.defineProperty(mat.userData, 'csUniforms', { value: u, enumerable: false, configurable: true });
   mat.onBeforeCompile = (shader) => {
@@ -189,7 +189,7 @@ export function setCharacterShading(mat, role){
   const al = p.albedo || [1, 1, 1];
   u.csAlbedo.value.set(al[0], al[1], al[2]);
   u.csRoughMin.value = p.roughMin || 0;
-  const bf = p.biasFade || [1e6, 2e6];
+  const bf = p.biasFade || [9000, 10000];
   u.csBiasFade.value.x = bf[0];
   u.csBiasFade.value.y = bf[1];
   mat.userData.csRole = role;
