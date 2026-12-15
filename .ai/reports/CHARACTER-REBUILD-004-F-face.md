@@ -25,7 +25,7 @@ white_mesh_5's face and variant F are not used (004-F). Head position and the wm
 | Nose, lips, chin | separate shapes | **the face surface itself**: a centre-line side profile spread sideways (smooth ridge, width per row), plus local reliefs: nose wings, the crease round them, nostrils, cheek, lower cheek, mouth corners, and the lip parting groove |
 | Mesh | | cube-sphere grid (n 12) projected on the surface and relaxed; one subdivision over the face front (rows 205-281, to 34 px out: nose, mouth, jaw), a second over the nose and mouth (rows 236-263) |
 | Eyes | | exact almond cut (Boolean) in the face; the eye surface follows the face just under the skin; lids, lashes, brows separate |
-| Lips | a pasted strip | lip volumes in the surface, tinted by a vertex mask ('sf_lip', used by the bake and not exported: red = lip colour, green = nostril shade, blue = soft parting shade), plus a hair-thin dark parting line on the mesh in the groove, tapered at both ends |
+| Lips | a pasted strip | lip volumes in the surface, tinted by a vertex mask ('sf_lip', used by the bake and not exported: red = lip colour, green = nostril shade, blue = soft parting shade), plus the mouth line: since round 5 a band of the face mesh itself (see §4, round 5) |
 | Ears | | cupped plates |
 
 ## 3. F2 (nose, mouth, cheeks, chin)
@@ -46,7 +46,7 @@ report. All addressed below.
 
 - Mouth: the bar (0.57 px deep, 0.8 mm proud of the mesh) is now a hair-thin line (0.10 px deep, 0.12 mm on the mesh),
   tapered at both ends, its depth median-filtered along the line (the corner rays jumped onto the lip edge) and
-  stopped at 11.5 px, inside the corners; a soft darker shade follows the groove (the mask's blue channel).
+  stopped at 11.5 px (round 4 found the corner still broken: superseded by round 5 below); a soft darker shade follows the groove (the mask's blue channel).
 - Lip tint: in the first round-3 build the mask's colour was read as one luminance value (0.21 R + 0.72 G + 0.07 B),
   so the lips lost most of their colour (Reviewer round 3, blocking). The material now reads each channel separately;
   the lips are tinted again (`face-detail.jpg`, `face-sheet-front.jpg`).
@@ -57,6 +57,28 @@ report. All addressed below.
 - Hair: the decimation left one quad whose diagonal was another face's edge; the exporter's triangulation made it a
   4-face edge (gate LOD0 non-manifold 1). The hair is now triangulated and coincident vertices welded before the
   non-manifold cleanup (4 faces dropped); the gate is back to 0.
+
+### Round 4 (limited review, FAIL) and round 5 fixes
+
+Round 4 (commit 892f706): lip colour PASS; mouth line FAIL; report FAIL. The round-3 text above said the line was
+stopped "inside the corners" and the commit said "ends clean"; that was wrong: the images still showed the line
+breaking near one corner (front and 60 deg) with a separate short wedge, notches on its upper edge and a faint dark
+smudge outside the corner at 60 deg. Smoothing the line's depth (round 3) only reshaped it.
+
+Cause: the line was a thin tube laid onto the face mesh by ray casts. The face mesh is not mirror-identical (its
+triangulation differs left and right); near one corner a triangle stood in front of the tube, so the face hid part of
+the line, and the rest showed as a separate wedge.
+
+Round 5 change (method, not a tweak): the face mesh is cut by two horizontal planes along the lip parting
+(`sheet_face.py` `seam()`, rows 256.4 +- 0.25 px, out to 16 px); the mouth line (`mouth()`) is the band of the face's
+own faces between the cuts, out to 13 px, lifted 0.12 mm along the face normal and closing onto its centre row from
+9 px to the corner. The line therefore lies on the lips' own surface everywhere and the face cannot pass in front of
+it. Images: `face-mouth.jpg` (60 R, 45 R, front, 45 L, 60 L, hair off / on) and `face-mouth-before-after.jpg`
+(round 4 vs round 5, same views): in round 5 the line is continuous with both corners closing, with no wedge or
+smudge. This is the build's state; the independent round-5 review decides whether it passes.
+
+Lip colour: round 4 found the tint muted (dusky mauve, a* ~3 above the skin against ~13 on the sheet). The lip colour
+is now 0xd27a76 at 0.70 (was 0xc98274 at 0.55): pinker; the mask (red channel only) is unchanged.
 
 ### Side profile and E-line (`face-eline.jpg`; + = behind the nose-tip / chin line)
 
@@ -101,9 +123,9 @@ not the chin.
 
 | Check | Value | Limit |
 |---|---|---|
-| LOD0 triangles (body + weapon) | 29,044 | 30,000 |
-| LOD1 / LOD2 | 12,479 / 3,319 | 16,000 / 4,500 |
-| GLB | 2,794,264 B (5.7 KB margin) | 2,800,000 B |
+| LOD0 triangles (body + weapon) | 28,962 | 30,000 |
+| LOD1 / LOD2 | 12,443 / 3,309 | 16,000 / 4,500 |
+| GLB | 2,785,996 B (14.0 KB margin) | 2,800,000 B |
 | Materials / meshes | 1 / 4 | 1 / 4 |
 | Hair-mass top / ahoge top | 2.64 / 2.693 m (round 2's build read 2.645: the hair's fit follows the face's nose tip and its decimation varies a little) | +-0.02 |
 | LOD0 / LOD1 non-manifold edges | 0 / 0 | 0 |
@@ -116,7 +138,7 @@ not the chin.
 - Hair UV: the hair is one closed piece; its angle-based unwrap came out at a 60-unit spread at some decimation targets
   (GLB 4.6 MB, the whole atlas starved). It now uses a spherical projection (one island, seam at the back;
   `sfchar/bake.py` method 'sphere'). A wide-angle smart projection was tried: 3.7 MB (too many split vertices).
-- Gate G4 still fails as before: LOD1 dihedral 24.8 deg (limit 10), LOD1 folds 209 (30). These are E2's open items
+- Gate G4 still fails as before: LOD1 dihedral 24.9 deg (limit 10), LOD1 folds 206.9 (30). These are E2's open items
   (hair and costume), not the face's.
 
 ## 6. Images
@@ -129,15 +151,23 @@ not the chin.
 | face-sheet-q45.jpg | 40 deg, hair on, vs the sheet's 3/4 view |
 | face-detail.jpg | eye / nose / mouth close-ups vs the sheet's detail crops |
 | face-turn.jpg | hair off and on: front, 45 L, 90 L, 45 R, 90 R, back |
-| face-before-after.jpg | F2 (before F3) vs F3 |
+| face-before-after.jpg | round 4 build (892f706) vs the round-5 build, hair off and on: front, 45 L, 90 L, 45 R, 90 R, back |
+| face-mouth.jpg | mouth close-ups, round-5 build: 60 R, 45 R, front, 45 L, 60 L, hair off and on |
+| face-mouth-before-after.jpg | the same mouth views, round 4 build (892f706) above, round 5 below |
 | face-ingame-scale.jpg | at the game camera's size |
+
+Final build record (round 5): `build_character.py warrior_wm4 --body sheet`, then `face_review.py` (before: the
+round-4 head dump) and `costume-gate.mjs --id warrior_wm4 --body sheet --no-game`, run 2026-12-15 for the commit that
+adds this text; the images and both JSON files in `img/CHARACTER-REBUILD-004/face/` are that run's output (GLB
+2,785,996 B). `face-review.json`'s profile and eye values are the same as round 4's (the face shape did not change).
 
 ## 7. Open
 
 - The fold under the lower lip is shallower than the colour view's (+2.4 vs +4.2 px), and the lower lip sits 3.7 px
   behind the upper against 5.0: near the mesh's resolution there. Under the chin the profile turns at a corner where
   the sheet curves.
-- The GLB has 5.7 KB of margin: any later face or hair change has to stay within it.
+- The GLB has 14.0 KB of margin (2,785,996 of 2,800,000 B): small; any later face or hair change has to stay within
+  it.
 - The hair's spherical UV has its pole at the crown; the renders show no stretching, but there is no top-down
   texture close-up yet.
 - The lip tint follows the mesh's vertices: its edge is soft and slightly uneven in close-up.

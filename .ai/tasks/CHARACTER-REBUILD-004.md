@@ -150,3 +150,6 @@ E-10 (head size): answered by DEC-059 (A). The question text stays in the 004-C 
     4-face edge); hair target 6,900 (file budget). Reviewer round 3 FAIL (lip tint lost: the mask was read as
     luminance) -> fixed (channels read separately) and the mouth line's depth median-filtered. A 4th review needs a
     Human Decision (§17.3, review cap).
+  - Round 4 (Human-approved limited review, 892f706): FAIL (mouth corner still broken; report claimed it fixed).
+    Round 5 (Human Decision A): the mouth line is now a band of the face mesh between two cuts along the parting
+    (seam() / mouth()), not a tube projected onto it; lip colour pinker; mouth close-up images added to face_review.
