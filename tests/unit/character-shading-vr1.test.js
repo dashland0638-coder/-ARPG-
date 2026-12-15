@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {
   CHARACTER_SHADING, CHARACTER_SHADING_KEY, injectCharacterShading,
-  attachCharacterShading, setCharacterShading,
+  attachCharacterShading, setCharacterShading, WORLD_MATCH_SURFACE,
 } from '../../src/render/character-shading.js';
 import { PLAYER_FINISH_VR1, VR1_PALETTE_KEYS, isVr1PaletteKey, PLAYER_PALETTE, vr1RoleFinish } from '../../src/render/player-palette.js';
 
@@ -102,4 +102,21 @@ test('W5: 髪だけ上面の光沢の帯(エンジェルリング)を持つ。�
   }
   const fs = injectCharacterShading(standardFrag);
   assert.ok(fs.includes('viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 )'), '帯はワールドの上に対する面の向きで決める(カメラが回っても頭の上面に残る)');
+});
+
+test('REBUILD-005: 世界に合わせる役割(atlasWorld)だけが色の mip の偏りと色の整えを持つ。他の役割は元のまま', () => {
+  const m = attachCharacterShading(new THREE.MeshStandardMaterial(), v3);
+  const u = m.userData.csUniforms;
+  for (const role of Object.keys(CHARACTER_SHADING).filter(r => r !== 'atlasWorld')) {
+    setCharacterShading(m, role);
+    assert.equal(u.csTexBias.value, 0, role);
+    assert.deepEqual([u.csAlbedo.value.x, u.csAlbedo.value.y, u.csAlbedo.value.z], [1, 1, 1], role);
+  }
+  setCharacterShading(m, 'atlasWorld');
+  assert.ok(u.csTexBias.value > 0 && u.csTexBias.value <= 3, '細かい汚れをならす(形の陰影は法線から)');
+  assert.ok(u.csAlbedo.value.x > 1 && u.csAlbedo.value.z < 1, '暗い焼き込みの色を持ち上げる');
+  const fs = injectCharacterShading(standardFrag);
+  assert.ok(fs.includes('texture2D( map, vMapUv, csTexBias )'), '色のテクスチャは偏りつきで読む');
+  assert.ok(!fs.includes('#include <map_fragment>'), '標準の読み込みは置き換わる(2 回掛けない)');
+  assert.ok(WORLD_MATCH_SURFACE.normalScale > 0 && WORLD_MATCH_SURFACE.normalScale < 1);
 });

@@ -146,13 +146,18 @@
   }
 
   /* 共有の Material(全インスタンスで 1 つ)を 1 回だけ整える */
-  function prepareCostumeMaterial(mat){
+  //   world: 設定画準拠の作業用 GLB(実機確認)は、地形・敵と同じ世界の質感へ(CHARACTER-REBUILD-005)
+  function prepareCostumeMaterial(mat, world){
     if(!mat || mat.userData.costumePrepared) return;
     mat.userData.costumePrepared = true;
     const env = characterEnvMap();
-    if(env){ mat.envMap = env; mat.envMapIntensity = 0.75; }
+    if(env){ mat.envMap = env; mat.envMapIntensity = world ? WORLD_MATCH_SURFACE.envMapIntensity : 0.75; }
     attachCharacterShading(mat, _costumeV3);
-    setCharacterShading(mat, 'atlas');
+    setCharacterShading(mat, world ? 'atlasWorld' : 'atlas');
+    if(world){
+      if(mat.normalScale) mat.normalScale.multiplyScalar(WORLD_MATCH_SURFACE.normalScale);
+      mat.roughness = Math.max(mat.roughness, WORLD_MATCH_SURFACE.roughnessMin);
+    }
     mat.needsUpdate = true;
   }
 
@@ -184,7 +189,7 @@
     if(!ad.inst){
       try{
         ad.inst = instantiateCostume(st, { weaponNode: ad.def.weaponNode });
-        prepareCostumeMaterial(ad.inst.material);
+        prepareCostumeMaterial(ad.inst.material, ad.review);
         const pivots = {};
         RIG_BONES.forEach(b => { if(b.legacy) pivots[b.name] = ad.P[b.legacy]; });
         const missing = RIG_BONES.filter(b => b.legacy && !pivots[b.name]).map(b => b.name);

@@ -12,6 +12,10 @@
    ・band     : 髪の上面の柔らかい光沢の帯(エンジェルリング。CHARACTER-REBUILD-001 W5)。面の向きがワールドの上から
                 斜め上(法線の上向きの成分 bandLo〜bandHi)の所に、素材の色に依らない明るさで足す。暗い髪色が
                 背面から黒い穴(一色の塊)に見えるのを防ぐ。光の明るさに合わせて弱める(暗所で光らない)
+   ・texBias  : 色のテクスチャを 1 段粗い mip から読む(焼き込んだ細かい汚れ・ノイズを、地形・敵の無地に近い
+                色の面へならす。形の陰影は法線・光から出るので消えない。CHARACTER-REBUILD-005 世界との質感の統一)
+   ・albedo   : 素材の色の [明るさの倍率, 彩度, ガンマ](暗く焼けた色を持ち上げ、地形・敵と同じ明るさの帯へ)。
+                [1, 1, 1] で元のまま
    THREE に依存しない(色は [r,g,b] の線形値)。unit テストで差し込みを確かめる */
 
 export const CHARACTER_SHADING_KEY = 'vr1-character-shading';
@@ -40,7 +44,14 @@ export const CHARACTER_SHADING = {
   // 素材の差は焼いた色・粗さ・金属度のテクスチャが持つので、ここは布寄りの弱い共通の値だけ。
   // 金属の映り込みの強さは Material の envMapIntensity で抑える(envTint は金属専用の役割のまま)
   atlas:   { hueKeep: 0.22, lift: 0.016, sss: [0.05, 0.015, 0.008], sheen: [0.06, 0.065, 0.07], sheenPow: 2.6, envTint: 0 },
+  // CHARACTER-REBUILD-005: 焼き込みの衣装(設定画準拠の作業用 GLB)を、地形・敵(無地の MeshStandardMaterial、
+  // 粗さ 0.8〜0.95)と同じ世界の質感へ。細かい汚れを 2 段の mip でならし、暗い色を持ち上げる
+  atlasWorld: { hueKeep: 0.22, lift: 0.030, sss: [0.05, 0.015, 0.008], sheen: [0.07, 0.075, 0.08], sheenPow: 2.4, envTint: 0,
+                texBias: 2.0, albedo: [1.25, 1.0, 0.88] },
 };
+
+/* 世界に合わせる Material の値(色以外。焼き込みの衣装の材質へ書く): 法線の凹凸を弱め、粗さの下限を上げる */
+export const WORLD_MATCH_SURFACE = { normalScale: 0.45, roughnessMin: 0.82, envMapIntensity: 0.45 };
 
 const FRAG_HEAD = [
   'uniform float csHueKeep;',
@@ -51,6 +62,20 @@ const FRAG_HEAD = [
   'uniform float csEnvTint;',
   'uniform vec3 csBand;',
   'uniform vec3 csBandRange;',
+  'uniform float csTexBias;',
+  'uniform vec3 csAlbedo;',
+].join('\n');
+
+// 色のテクスチャ: csTexBias の mip の偏りで読み、[倍率, 彩度, ガンマ] で整える(既定 0 / [1,1,1] で元と同じ)
+const FRAG_MAP = [
+  '#ifdef USE_MAP',
+  '  diffuseColor *= texture2D( map, vMapUv, csTexBias );',
+  '#endif',
+  '{',
+  '  float csL0 = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );',
+  '  diffuseColor.rgb = max( mix( vec3( csL0 ), diffuseColor.rgb, csAlbedo.y ), 0.0 );',
+  '  diffuseColor.rgb = pow( diffuseColor.rgb, vec3( csAlbedo.z ) ) * csAlbedo.x;',
+  '}',
 ].join('\n');
 
 // 間接光の映り込みを、半球光の空の色(色 × 強さ)で染める。半球光が無い場面では弱めるだけ
@@ -94,6 +119,7 @@ export function injectCharacterShading(fragmentShader){
     : (s.includes('#include <output_fragment>') ? '#include <output_fragment>' : null);
   if(!tailAt || !s.includes('#include <lights_fragment_end>') || !s.includes('void main()')) return null;
   s = s.replace('void main()', FRAG_HEAD + '\nvoid main()');
+  if(s.includes('#include <map_fragment>')) s = s.replace('#include <map_fragment>', FRAG_MAP);
   s = s.replace('#include <lights_fragment_end>', FRAG_ENV);
   s = s.replace(tailAt, FRAG_TAIL + '\n' + tailAt);
   return s;
@@ -106,6 +132,7 @@ export function attachCharacterShading(mat, makeVec3){
     csHueKeep: { value: 0 }, csLift: { value: 0 }, csSss: { value: makeVec3(0, 0, 0) },
     csSheen: { value: makeVec3(0, 0, 0) }, csSheenPow: { value: 3 }, csEnvTint: { value: 0 },
     csBand: { value: makeVec3(0, 0, 0) }, csBandRange: { value: makeVec3(0.3, 0.8, 0) },
+    csTexBias: { value: 0 }, csAlbedo: { value: makeVec3(1, 1, 1) },
   };
   Object.defineProperty(mat.userData, 'csUniforms', { value: u, enumerable: false, configurable: true });
   mat.onBeforeCompile = (shader) => {
@@ -133,6 +160,9 @@ export function setCharacterShading(mat, role){
   const bd = p.band || [0, 0, 0];
   u.csBand.value.set(bd[0], bd[1], bd[2]);
   u.csBandRange.value.set(p.bandLo ?? 0.3, p.bandHi ?? 0.8, 0);
+  u.csTexBias.value = p.texBias || 0;
+  const al = p.albedo || [1, 1, 1];
+  u.csAlbedo.value.set(al[0], al[1], al[2]);
   mat.userData.csRole = role;
   return true;
 }

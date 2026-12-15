@@ -132,6 +132,124 @@ def nape(ob, head):
     log(f'nape: {n} source vertices behind the skull below {NAPE_Z[0]} swung in (x{NAPE_K} at {NAPE_Z[1]})')
 
 
+# CHARACTER-REBUILD-005 Phase A: the side hair. wm5's side locks fall as one continuous sheet in front of the ears
+# down to the jaw, wider than the face (on the iPhone: "a hood"; at the cheek band the hair stood 0.06-0.07 m
+# outside the face outline and 0.10 m in front of the ear). Below the eyes and in front of the ears the source
+# faces are dropped, except a sideburn strand just in front of each ear (SB_DEPTH deep, down to SB_BOTTOM), which
+# is pulled in onto the face outline (at most SB_OUT outside it). The bangs, the temples above the eyes, the hair
+# behind the ears and the face are not touched. Sheet 4's side view shows the ear: the hair over the ear (below its
+# top less ear_cover, from the ear's front to ear_back behind it) is dropped the same way.
+SB = {'top': 2.355,            # m, below this (the bottom of the eyes) the cheek band starts
+      'blend': 0.025,          # m, above top: the side locks are eased in towards the outline over this band
+      'bottom': 2.285,         # m, the sideburn's tip (about the ear lobe; the sheet's sideburn ends there)
+      'depth': 0.042,          # m, the sideburn strand's depth in front of the ear
+      'out': 0.014,            # m, the sideburn's reach outside the face outline
+      'bang_x': 0.55,          # of the face half width: hair nearer the centre (bang tips) is left alone
+      'ear_cover': 0.012,      # m, the hair may cover the ear's top this much (sheet side view: the ear shows)
+      'ear_back': 0.012}       # m, behind the ear's back edge the hair (nape mass) is kept
+
+
+def _face_half_width(head):
+    pts = [head.matrix_world @ v.co for v in head.data.vertices]
+    rows = {}
+    for p in pts:
+        k = round(p.z / 0.005)
+        rows[k] = max(rows.get(k, 0.0), abs(p.x))
+
+    def hw(z):
+        k = round(z / 0.005)
+        for d in (0, 1, -1, 2, -2):
+            if k + d in rows:
+                return rows[k + d]
+        return max(rows.values())
+    return hw
+
+
+def sideburns(ob, head):
+    import bmesh
+    ears = [o for o in bpy.data.objects if o.name in ('EarL', 'EarR')]
+    ev = [o.matrix_world @ v.co for o in ears for v in o.data.vertices]
+    ear_front = min(p.y for p in ev) if ev else -0.037
+    ear_back = (max(p.y for p in ev) if ev else 0.017) + SB['ear_back']
+    ear_top = (max(p.z for p in ev) if ev else 2.397) - SB['ear_cover']
+    hw = _face_half_width(head)
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    # the source's side locks are few, large faces (one spans the whole cheek): cut them on the band's edges first
+    from mathutils import Vector
+    for co, no in (((0, 0, SB['top']), (0, 0, 1)), ((0, 0, SB['bottom']), (0, 0, 1)),
+                   ((0, ear_front, 0), (0, 1, 0)), ((0, ear_front - SB['depth'], 0), (0, 1, 0)),
+                   ((0, 0, ear_top), (0, 0, 1)), ((0, ear_back, 0), (0, 1, 0))):
+        geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+        bmesh.ops.bisect_plane(bm, geom=geom, plane_co=Vector(co), plane_no=Vector(no), dist=1e-6)
+    drop = []
+    for f in bm.faces:
+        c = f.calc_center_median()
+        if abs(c.x) < SB['bang_x'] * hw(c.z):
+            continue
+        if ear_front <= c.y < ear_back and c.z < ear_top:
+            drop.append(f)                      # over the ear
+            continue
+        if c.z >= SB['top'] or c.y >= ear_front:
+            continue
+        # the strand tapers to a point at its tip (full depth at the top of the band, none at the bottom)
+        t = (c.z - SB['bottom']) / (SB['top'] - SB['bottom'])
+        in_strand = c.z > SB['bottom'] and c.y > ear_front - SB['depth'] * min(1.0, max(0.0, t)) ** 0.7
+        if not in_strand:
+            drop.append(f)
+    bmesh.ops.delete(bm, geom=drop, context='FACES')
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    # pull the remaining side hair in front of the ears onto the face outline (full below top, eased above it)
+    moved = 0
+    for v in bm.verts:
+        p = v.co
+        if p.y >= ear_front or p.z >= SB['top'] + SB['blend'] or abs(p.x) < SB['bang_x'] * hw(p.z):
+            continue
+        lim = hw(p.z) + SB['out']
+        if abs(p.x) <= lim:
+            continue
+        t = 1.0 if p.z <= SB['top'] else 1.0 - (p.z - SB['top']) / SB['blend']
+        nx = lim + (abs(p.x) - lim) * (1.0 - t)
+        p.x = nx if p.x > 0 else -nx
+        moved += 1
+    bm.to_mesh(ob.data)
+    bm.free()
+    ob.data.update()
+    ob['sb_zone'] = (ear_front, SB['top'])
+    log(f'sideburns: {len(drop)} cheek / ear faces dropped (ear y {ear_front:.3f}..{ear_back:.3f}, top {ear_top:.3f}),'
+        f' {moved} vertices pulled in')
+
+
+def cheek_islands(ob):
+    """after the remesh: pieces of hair lying wholly in the cheek band in front of the ears, cut off from the hair
+    mass (left by the cut, a few cm each), are dropped; the sideburn strand stays joined to the mass above"""
+    import bmesh
+    ear_front, top = ob.get('sb_zone', (-0.037, SB['top']))
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    seen, drop, n = set(), [], 0
+    for v in bm.verts:
+        if v in seen:
+            continue
+        comp, stack = [], [v]
+        seen.add(v)
+        while stack:
+            x = stack.pop()
+            comp.append(x)
+            for e in x.link_edges:
+                w = e.other_vert(x)
+                if w not in seen:
+                    seen.add(w)
+                    stack.append(w)
+        if max(p.co.z for p in comp) < top + 0.01 and min(p.co.y for p in comp) < ear_front:
+            drop += comp
+            n += 1
+    bmesh.ops.delete(bm, geom=drop, context='VERTS')
+    bm.to_mesh(ob.data)
+    bm.free()
+    log(f'cheek islands: {n} pieces ({len(drop)} vertices) dropped')
+
+
 def _mod(ob, kind, **kw):
     m = ob.modifiers.new(kind.title(), kind)
     for k, v in kw.items():
@@ -239,6 +357,8 @@ def prepare(head):
     cut(ob)
     fit_to_head(ob, head)
     nape(ob, head)
+    sideburns(ob, head)
     budget(ob)
+    cheek_islands(ob)
     settle(ob)
     return ob

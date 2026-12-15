@@ -62,12 +62,15 @@ def log(*a):
 
 def args():
     a = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
-    out = {'head': None, 'before': None, 'out': None, 'before-label': 'variant F'}
+    out = {'head': None, 'before': None, 'out': None, 'before-label': 'variant F', 'turn-only': False}
     i = 0
     while i < len(a):
         if a[i] in ('--head', '--before', '--out', '--before-label'):
             out[a[i][2:]] = a[i + 1]
             i += 2
+        elif a[i] == '--turn-only':        # quick iteration: only face-turn.jpg (+ the before row)
+            out['turn-only'] = True
+            i += 1
         else:
             i += 1
     return out
@@ -495,6 +498,19 @@ def main():
     # three z of the designed nose tip (the build's placement), else the mesh's front-most point
     zn = head.get('sf_nose_z') or -min((head.matrix_world @ v.co).y for v in head.data.vertices)
     report = {'zn': round(zn, 4), 'm_per_px': SF.S}
+    if a['turn-only']:
+        after = turn(co, objs, zn, a['out'])
+        if a['before']:
+            col.hide_render = True
+            bcol, bobjs = load(a['before'], 'before')
+            for o in objs.values():
+                o.hide_render = True
+            before = turn(co, bobjs, zn, a['out'], name='_before-turn.jpg', label=a['before-label'] + ', ')
+            stack([before, after]).save(os.path.join(a['out'], 'face-before-after.jpg'), quality=88)
+        for f in os.listdir(a['out']):
+            if f.startswith('_') and f.endswith('.png'):
+                os.remove(os.path.join(a['out'], f))
+        return
     sheet_views(co, objs, zn, a['out'], report)
     eline(co, objs, zn, a['out'], report)
     eye_spacing(co, objs, zn, a['out'], report)
