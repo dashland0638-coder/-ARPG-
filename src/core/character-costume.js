@@ -98,3 +98,27 @@ export function toggledCostumes(costumes, classKey){
 export function costumeLabel(id){
   return id === COSTUME_MAIN ? '新メイン' : 'レガシー';
 }
+
+/* CHARACTER-REBUILD-004-G: 作業用モデルの実機確認(iPhone)。通常プレイ・出荷済み GLB・セーブには関わらない。
+   ・?dev=1&body=sheet&costume=review の時だけ、剣士(基礎職)の姿に作業用の GLB を載せる(設定画の体の骨格で作った GLB)
+   ・GLB は art/characters/warrior/review/ に置き、PR のプレビューのビルドと開発サーバーだけが dev-review/ に出す
+     (vite.config.js devReviewAssets。main の公開版の dist には入らない)
+   ・読み込み・取り付けに失敗したら、古い姿を出さずに体を隠し、画面に赤い帯で知らせる(20-character-costume.js)
+   version = GLB の sha256 の先頭 12 桁(tests/unit/character-review-costume.test.js が実物と照合する) */
+export const REVIEW_COSTUMES = Object.freeze({
+  warrior: Object.freeze({
+    id: 'warrior_wm4_sheet', status: 'review', label: '剣士・作業用(実機確認)',
+    url: 'dev-review/warrior_wm4_sheet.glb', source: 'art/characters/warrior/review/warrior_wm4_sheet.glb',
+    file: 'warrior_wm4_sheet.glb', commit: 'cc2f0e4', bytes: 2785996,
+    version: '5650593039f7', design: 'review-wm4-sheet-f5',
+    weaponKey: 'greatsword', weaponNode: 'weapon_greatsword',
+  }),
+});
+
+/* ?dev=1&body=sheet&costume=review(この 3 つが揃った時だけ)。search: location.search */
+export function reviewCostumeRequested(search){
+  try {
+    const q = new URLSearchParams(search || '');
+    return q.get('dev') === '1' && q.get('body') === 'sheet' && q.get('costume') === 'review';
+  } catch(e){ return false; }
+}

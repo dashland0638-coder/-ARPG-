@@ -364,6 +364,7 @@ import { simDeltaSeconds, simTimeScale } from '../core/sim-time.js';
 import {
   COSTUME_MAIN, COSTUME_LEGACY, MAIN_COSTUMES, defaultCostume, hasMainCostume, sanitizeCostumes,
   selectedCostume, activeCostume, toggledCostumes, costumeLabel, costumeAssetPath, costumeMarker,
+  REVIEW_COSTUMES, reviewCostumeRequested,
 } from '../core/character-costume.js';
 import { RIG_BONES, rigRestMismatch } from '../core/character-rig.js';
 import {

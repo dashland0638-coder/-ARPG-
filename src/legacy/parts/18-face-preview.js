@@ -237,7 +237,7 @@
     fp.label.textContent = `${fp.entry.label} / ${v.label}${fp.yawOffset ? ` ${fp.yawOffset > 0 ? '+' : ''}${Math.round(fp.yawOffset)}°` : ''}`
       + ` / ${fp.compare === 'prev' ? '前の版' : fp.compare === 'v4a' ? '案1' : '案2'} / ${fp.zoom === 'face' ? '顔' : '全身'}${fp.diag === 'off' ? '' : ' / 診断'}${fp.skull ? ' / 頭蓋' : fp.hat ? '' : ' / 帽子なし'}${fp.wire ? ' / 線' : ''}${fp.flat ? ' / 均一' : ''}`;
     // 体型の比較の読み取り(頭身・股下・姿勢の出どころ)は別の行に出す(上の行は 1 行で省略されるため)
-    fp.bodyInfo.textContent = facePreviewBodyLabel(fp);
+    fp.bodyInfo.textContent = facePreviewBodyLabel(fp) + facePreviewReviewLabel(fp);
   }
   function setFacePreviewEntry(fp, entry){
     disposeFacePreviewFigure(fp);
@@ -269,6 +269,15 @@
     fp.camera.aspect = w / h;
     fp.camera.updateProjectionMatrix();
     placeFacePreviewCamera(fp);
+  }
+
+  /* CHARACTER-REBUILD-004-G: 実機確認 URL の時、姿に付いた作業用 GLB の名前・commit・版・状態 */
+  function facePreviewReviewLabel(fp){
+    const ad = fp.fig && fp.fig.userData && fp.fig.userData.costume;
+    if(!ad || !ad.review) return '';
+    const st = costumeAssetState(ad.url);
+    const s = ad.failed || (st && st.status === 'error') ? 'ERROR' : ad.mode === COSTUME_MAIN ? 'OK' : (st ? st.status : 'loading');
+    return ` ・ [REVIEW] ${ad.def.file} ${ad.def.commit} v${ad.def.version} ${s}`;
   }
 
   function openFacePreview(){

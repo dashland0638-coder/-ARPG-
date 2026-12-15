@@ -31,6 +31,8 @@
 
   /* 起動時に先読み(新メインのある職だけ。読み終わる前はレガシーで表示される) */
   function preloadMainCostumes(){
+    // 実機確認(?dev=1&body=sheet&costume=review): 出荷用 GLB は先読みせず、作業用 GLB だけ先に読む
+    if(reviewCostumeRequested(location.search)){ loadMainCostume(REVIEW_COSTUMES.warrior); return; }
     Object.keys(MAIN_COSTUMES).forEach(k => {
       if(hasMainCostume(k)) loadMainCostume(MAIN_COSTUMES[k]);
     });
@@ -41,7 +43,9 @@
     if(!group || !P || !classDef) return null;
     const classKey = classDef.key;
     if(classDef.charKey || !hasMainCostume(classKey)) return null;
-    const def = MAIN_COSTUMES[classKey];
+    // CHARACTER-REBUILD-004-G: ?dev=1&body=sheet&costume=review の時だけ、設定画の体の剣士へ作業用の GLB(実機確認)
+    const review = classKey === 'warrior' && P.bodySource === 'sheet' && reviewCostumeRequested(location.search);
+    const def = review ? REVIEW_COSTUMES.warrior : MAIN_COSTUMES[classKey];
     const ad = {
       group, P, classKey, def, charKey: classDef.charKey || null,
       job: state.job || null,          // 組み立てた時の上位職(顔確認モード・支援の姿)。主人公は state.job を毎回読む
@@ -53,9 +57,10 @@
       forceLegacy: false,               // 顔確認モードの比較(試作の体型・前の版の頭)はレガシーで見せる
       failed: null,                     // 複製・骨の対応に失敗した理由(以後この姿はレガシーのまま。毎フレーム再試行しない)
       swordHost: null, swordClone: null, swordHidden: [], swordXray: [],
+      review, reviewHidden: [],          // 実機確認: 作業用 GLB が出るまで姿を隠す(古い姿を代わりに出さない)
     };
     // K2: 設定画の体(?dev=1&body=sheet)には今の GLB の骨格が合わない(K0 で拒否される)ので、初めからレガシーで見せる
-    if(P.bodySource === 'sheet') ad.forceLegacy = true;
+    if(P.bodySource === 'sheet' && !review) ad.forceLegacy = true;
     group.userData.costume = ad;
     group.traverse(o => { if(o.isMesh && !costumeKeepSubtree(ad, o)) ad.body.push(o); });
     loadMainCostume(def);
@@ -99,6 +104,11 @@
   }
 
   function costumeWanted(ad){
+    if(ad.review){
+      // 実機確認: 選択・セーブに関係なく作業用 GLB。読めるまで・失敗したら出さない(syncCostume が姿を隠す)
+      const st = costumeAssetState(ad.url);
+      return (!ad.failed && st && st.status === 'ready') ? COSTUME_MAIN : COSTUME_LEGACY;
+    }
     if(ad.failed || ad.forceLegacy) return COSTUME_LEGACY;
     const job = (ad.group === player) ? (state.job || null) : ad.job;
     const st = costumeAssetState(ad.url);
@@ -114,6 +124,7 @@
       if(want === COSTUME_MAIN){ if(!enableMainCostume(ad)) return; }
       else disableMainCostume(ad);
     }
+    if(ad.review && ad.mode !== COSTUME_MAIN){ reviewHideAll(ad); return; }
     if(ad.mode !== COSTUME_MAIN) return;
     // 層を毎フレーム置き直す(ほかのコードが層 0 を足しても、新メインの間はレガシーを出さない)
     for(let i = 0; i < ad.hidden.length; i++) ad.hidden[i].o.layers.mask = COSTUME_HIDE_MASK;
@@ -153,9 +164,24 @@
     return false;
   }
 
+  /* 実機確認: 作業用 GLB が出せない間(読み込み中・失敗)は、姿(レガシーの体と武器)を全部隠す */
+  function reviewHideAll(ad){
+    if(ad.reviewHidden.length) return;
+    ad.group.traverse(o => {
+      if(!o.isMesh) return;
+      ad.reviewHidden.push({ o, mask: o.layers.mask });
+      o.layers.mask = COSTUME_HIDE_MASK;
+    });
+  }
+  function reviewShowAll(ad){
+    ad.reviewHidden.forEach(h => { h.o.layers.mask = h.mask; });
+    ad.reviewHidden.length = 0;
+  }
+
   function enableMainCostume(ad){
     const st = costumeAssetState(ad.url);
     if(!st || st.status !== 'ready') return false;
+    if(ad.review) reviewShowAll(ad);
     if(!ad.inst){
       try{
         ad.inst = instantiateCostume(st, { weaponNode: ad.def.weaponNode });
@@ -193,7 +219,8 @@
         // 共有の geometry / Material(読み込みの控え)を、レガシーの片付け(disposePlayerPartTree)が解放しない印
         ad.inst.root.traverse(o => { if(o.isMesh) o.userData.costumeShared = true; });
       }catch(err){
-        console.error('[costume] could not attach the main costume ' + ad.url + '; showing the legacy body instead', err);
+        console.error('[costume] could not attach the main costume ' + ad.url +
+          (ad.review ? '; review mode: nothing shown in its place' : '; showing the legacy body instead'), err);
         if(ad.inst && ad.inst.skeleton) ad.inst.skeleton.dispose();   // 途中まで作った複製の骨テクスチャ(殻も同じ Skeleton)
         ad.inst = null; ad.driver = null; ad.outline = ad.outlineNear = ad.xray = ad.shadowProxy = null;
         ad.failed = String(err && err.message || err);
@@ -283,6 +310,7 @@
     out.sword = !!ad.swordClone;
     out.lod = ad.inst ? ad.inst.lod : null;
     out.failed = ad.failed || null;
+    out.review = ad.review ? { file: ad.def.file, commit: ad.def.commit, version: ad.def.version, hidden: ad.reviewHidden.length } : null;
     if(ad.inst && ad.mode === COSTUME_MAIN){
       out.bones = {};
       const v = new THREE.Vector3();
@@ -325,6 +353,7 @@
       _costumeMarkPrev = mark;
     }
     if(!DEV_UI) return;
+    if(ad && ad.review){ markReviewCostume(ad); return; }
     let msg = '';
     if(ad && ad.mode !== COSTUME_MAIN && selectedCostume(state.costumes, ad.classKey) === COSTUME_MAIN){
       const st = costumeAssetState(ad.url);
@@ -342,5 +371,33 @@
       _costumeBanner.textContent = msg ? '[DEV] ' + msg + ' (legacy body shown)' : '';
       _costumeBanner.style.display = msg ? 'block' : 'none';
     }
+  }
+  /* 実機確認の帯: 使っている GLB(ファイル名・commit・版)・読み込みの状態と時間・FPS。失敗は赤 */
+  var _reviewBadge = null, _reviewBadgeT = 0;
+  function markReviewCostume(ad){
+    const now = performance.now();
+    if(_reviewBadge && now - _reviewBadgeT < 500) return;
+    _reviewBadgeT = now;
+    if(!_reviewBadge){
+      _reviewBadge = document.createElement('div');
+      _reviewBadge.id = 'review-costume';
+      _reviewBadge.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;padding:3px 8px;'
+        + 'font:11px/1.35 monospace;pointer-events:none;white-space:pre-wrap;color:#fff';
+      document.body.appendChild(_reviewBadge);
+    }
+    const st = costumeAssetState(ad.url), d = ad.def;
+    const err = ad.failed ? 'attach failed: ' + ad.failed : (st && st.status === 'error' ? st.error : null);
+    const status = err ? 'ERROR' : ad.mode === COSTUME_MAIN ? 'OK' : 'loading';
+    const ps = (typeof perfStats === 'function') ? perfStats() : null;
+    const info = renderer && renderer.info ? renderer.info.render : null;
+    const lines = ['[REVIEW] ' + d.file + ' · commit ' + d.commit + ' · v ' + d.version + ' · ' + status +
+      (st && st.ms ? ' · load ' + Math.round(st.ms) + 'ms' : '') +
+      (ad.inst ? ' · LOD' + ad.inst.lod : '') +
+      (ps && ps.fps ? ' · ' + ps.fps.toFixed(0) + 'fps' : '') +
+      (info ? ' · ' + info.calls + ' draws · ' + (info.triangles / 1000).toFixed(1) + 'k tris' : '')];
+    if(err) lines.push(ad.url + ' — ' + err + ' (nothing shown in its place)');
+    _reviewBadge.textContent = lines.join('\n');
+    _reviewBadge.style.background = err ? '#a01818' : 'rgba(20,40,70,0.78)';
+    document.documentElement.dataset.reviewCostume = status;
   }
   preloadMainCostumes();
