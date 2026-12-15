@@ -32,9 +32,15 @@ CHARACTER-REBUILD-005 Phase B。剣士と同じく、外部の画像→3D 生成
 
 ## 1. 戦騎士 warknight(最初に作る)
 
-設定画の要点: 金髪の短い癖毛。高い立ち襟の黒い上着の上に、白地に金の縁取りの **大きな肩当て一体の短いケープ**。
+設定画の要点: 金髪の短い癖毛。高い立ち襟の黒い上着の上に、白地に金の縁取りの **大きな肩当て一体のケープ**(横と後ろはふくらはぎまで)。
 腰のベルトから前後に下がる **長い紺のタバード(金の紋章入り)** と、両脇の白い前掛け状の垂れ布。
 膨らんだ黒いパンツを膝下で絞り、**白い金属の脛当て付きの重いブーツ**。黒い手甲。剣士より肩幅が広く、防御的な四角いシルエット。
+
+**設定画の中の食い違い(Human の判断待ち)**: 大きい全身の絵は **足首までの紺のタバード + 床近くまでの大きなケープ**。
+小さい三面図(`turnaround.png`)は **膝丈の白いタバード + 腰丈の短いケープ** で、丈も色も違う。
+指示文は大きい全身の絵に合わせてある(細部が多く、色の付いた正面の絵のため)。三面図を正とする場合は、
+① の指示文の `A long heavy tabard hangs from the belt to the ankles` を `A knee-length white tabard hangs from the belt`、
+`the cape falls to the calves at the sides and back` を `the cape is short, ending at the waist` に変えて使う。
 
 | 用途 | 画像 |
 |---|---|
@@ -45,7 +51,7 @@ CHARACTER-REBUILD-005 Phase B。剣士と同じく、外部の画像→3D 生成
 
 ① 体・衣装
 ```
-Full-body 3D model of a stylized anime fantasy war knight, about 5.5 heads tall, standing as in the image. Broad square shoulders with a large short cape that has built-in shoulder plates and a high stand-up collar. Dark fitted jacket underneath, wide belt at the waist. A long heavy tabard hangs from the belt to the ankles at front and back, with side apron flaps. Puffy wide trousers gathered below the knee. Heavy boots with armored shin guards and knee plates. Armored gloves. Keep the exact silhouette, layers and proportions of the image; do not add weapons or extra gear. Cloth layers must be separate with real thickness. Clean closed mesh, no base, no background.
+Full-body 3D model of a stylized anime fantasy war knight, about 5.5 heads tall, standing as in the image. Broad square shoulders with a large cape that has built-in shoulder plates and a high stand-up collar; the cape falls to the calves at the sides and back. Dark fitted jacket underneath, wide belt at the waist. A long heavy tabard hangs from the belt to the ankles at front and back, with side apron flaps. Puffy wide trousers gathered below the knee. Heavy boots with armored shin guards and knee plates. Armored gloves. Keep the exact silhouette, layers and proportions of the image; do not add weapons or extra gear. Cloth layers must be separate with real thickness. Clean closed mesh, no base, no background.
 ```
 
 ② 頭・髪

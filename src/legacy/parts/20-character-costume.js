@@ -167,7 +167,11 @@
     if(!ad || !ad.expr) return false;
     if(opts && opts.hold) return ad.expr.set(expr, opts);
     ad.exprManual = expr || null;
-    return expr ? ad.expr.set(expr) : true;
+    if(!expr) return true;
+    const ok = ad.expr.set(expr);
+    // instant: 遷移を飛ばしてすぐ当てる(表情一覧の撮影用。ゲームでは使わない)
+    if(ok && opts && opts.instant && ad.face){ ad.expr.step(1); ad.face.apply(ad.expr.pose); }
+    return ok;
   }
 
   /* 共有の Material(全インスタンスで 1 つ)を 1 回だけ整える */

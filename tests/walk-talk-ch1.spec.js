@@ -50,9 +50,13 @@ async function closeTalks(page, R, ms = 3000) {
 }
 
 /* 流れる行を順に集める(同じ行は一度だけ)。want の行が全部出るまで */
-async function collect(page, R, want, timeout = 90_000) {
+/* keepClear: 待つ間も敵を片付け続ける。帯の近くの敵は clearFoes の後にも湧いて戦闘になり(同行の剣士が戦う)、
+   掛け合いは戦闘の間は止まる(仕様)。描画の遅い CI では、その戦闘が終わるまでに待ちの時間を使い切っていた
+   (CPU を 6 倍遅くした手元の再現で、湧いた敵との戦闘の間 約 60 秒、行が止まるのを確認)。掛け合いを見る試験なので敵を残さない */
+async function collect(page, R, want, timeout = 90_000, { keepClear = false } = {}) {
   const seen = [];
   await expect.poll(async () => {
+    if (keepClear) await R('clearFoes');
     const l = await R('line');
     if (l && !seen.includes(l)) seen.push(l);
     return want.every(w => seen.includes(w));
@@ -71,7 +75,7 @@ test('宵待ちの村: 剣士の合流前は出ない。合流後、魚屋への
   expect(s0.seen).toEqual([]);
   await R('go', -30, 348, 0.08);
   await R('clearFoes');
-  const seen = await collect(page, R, ['剣士「……魚の匂いがしないな」', '魔法使い「網も、乾ききっています」']);
+  const seen = await collect(page, R, ['剣士「……魚の匂いがしないな」', '魔法使い「網も、乾ききっています」'], 90_000, { keepClear: true });
   expect(seen.indexOf('剣士「……魚の匂いがしないな」')).toBeLessThan(seen.indexOf('魔法使い「網も、乾ききっています」'));
   await expect.poll(() => R('line'), { timeout: 30_000 }).toBeNull();
   expect((await R('st')).count['D-2']).toBe(1);

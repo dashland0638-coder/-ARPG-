@@ -197,6 +197,13 @@
   function facePreviewTarget(fp){
     const P = fp.fig.parts, B = P.build || BUILD.warrior;
     const head = (P.headGroupParts || [])[0];
+    if(fp.zoom === 'mask' && head){
+      // 表情一覧: 目・口が読めるよう、顔(目から顎)が枠の縦の 約 70%(頭の中心より少し下を見る)
+      const p = new THREE.Vector3();
+      head.getWorldPosition(p);
+      p.y -= B.headR * 0.40;
+      return { target:p, dist: 0.55 * B.headR * 2 / 0.40 / (2*Math.tan(THREE.MathUtils.degToRad(fp.camera.fov/2))) };
+    }
     if(fp.zoom === 'face' && head){
       const p = new THREE.Vector3();
       head.getWorldPosition(p);
@@ -359,9 +366,15 @@
     EXPRESSIONS.forEach(e=>{
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'fp-btn'; b.dataset.fpExpr = e; b.textContent = EXPRESSION_LABELS[e];
-      b.addEventListener('click', ()=>{ fp.expr = e; refreshFacePreviewButtons(fp); });
+      b.addEventListener('click', ()=>{ fp.expr = e; closeExpressionSheet(fp); refreshFacePreviewButtons(fp); });
       exprRow.appendChild(b);
     });
+    {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'fp-btn'; b.dataset.fpExprSheet = '1'; b.textContent = '表情一覧';
+      b.addEventListener('click', ()=>{ if(fp.sheetEl) closeExpressionSheet(fp); else openExpressionSheet(fp); refreshFacePreviewButtons(fp); });
+      exprRow.appendChild(b);
+    }
     const bodyRow = root.querySelector('.fp-bodies'), poseRow = root.querySelector('.fp-poses');
     FACE_PREVIEW_BODIES.forEach(bd=>{
       const b = document.createElement('button');
@@ -463,10 +476,66 @@
     loop();
     window.__facePreview = fp;   // E2E 用の参照(?dev=1 の時だけ)
   }
+  /* CHARACTER-REBUILD-005 Phase C: 表情一覧(6 表情 × 正面・45°・横)。今の姿・今の照明のまま 1 枚ずつ描いて並べる。
+     顔の骨のある姿だけ。撮り終えたら元の向き・表情・大きさへ戻す */
+  const EXPRESSION_SHEET_VIEWS = ['front', 'q45', 'side'];
+  function openExpressionSheet(fp){
+    const fig = (fp.figs || []).find(f => f.group && f.group.userData.costume && f.group.userData.costume.face);
+    if(!fig) return false;
+    const saved = { view: fp.view, yaw: fp.yawOffset, zoom: fp.zoom, expr: fp.expr || 'neutral' };
+    const cols = EXPRESSION_SHEET_VIEWS.length, rows = EXPRESSIONS.length;
+    const sw = fp.stage.clientWidth || 360;
+    const tile = Math.max(96, Math.floor(sw / cols));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const label = Math.round(16 * dpr);
+    const cv = document.createElement('canvas');
+    cv.width = tile * cols * dpr; cv.height = (tile * dpr + label) * rows;
+    const g = cv.getContext('2d');
+    g.fillStyle = '#30353f'; g.fillRect(0, 0, cv.width, cv.height);
+    g.font = `${Math.round(12 * dpr)}px sans-serif`; g.textBaseline = 'middle';
+    fp.zoom = 'mask'; fp.yawOffset = 0;
+    fp.renderer.setSize(tile, tile, false);
+    fp.camera.aspect = 1; fp.camera.updateProjectionMatrix();
+    try{
+      EXPRESSIONS.forEach((e, r)=>{
+        setCostumeExpression(fig.group, e, { instant: true });
+        const y0 = r * (tile * dpr + label);
+        g.fillStyle = '#e8e8e8'; g.fillText(`${EXPRESSION_LABELS[e]} (${e})`, 6 * dpr, y0 + label / 2);
+        EXPRESSION_SHEET_VIEWS.forEach((vk, c)=>{
+          fp.view = vk;
+          placeFacePreviewCamera(fp);
+          syncCostumes(fp.scene, fp.camera, fp.renderer);
+          fp.renderer.render(fp.scene, fp.camera);
+          g.drawImage(fp.renderer.domElement, c * tile * dpr, y0 + label, tile * dpr, tile * dpr);
+        });
+      });
+    } finally {
+      fp.view = saved.view; fp.yawOffset = saved.yaw; fp.zoom = saved.zoom;
+      setCostumeExpression(fig.group, saved.expr, { instant: true });
+      resizeFacePreview(fp);
+    }
+    const wrap = document.createElement('div');
+    wrap.className = 'fp-sheet';
+    const head = document.createElement('div');
+    head.className = 'fp-sheet-head';
+    head.textContent = EXPRESSION_SHEET_VIEWS.map(k => (FACE_PREVIEW_VIEWS.find(v => v.key === k) || {}).label).join(' / ');
+    cv.style.width = `${tile * cols}px`;
+    wrap.appendChild(head); wrap.appendChild(cv);
+    fp.stage.appendChild(wrap);
+    fp.sheetEl = wrap;
+    document.documentElement.dataset.expressionSheet = 'ready';
+    return true;
+  }
+  function closeExpressionSheet(fp){
+    if(!fp.sheetEl) return;
+    fp.sheetEl.remove(); fp.sheetEl = null;
+    delete document.documentElement.dataset.expressionSheet;
+  }
   function exprRowOf(fp){ return fp.exprRow || (fp.exprRow = fp.root.querySelector('.fp-exprs')); }
   function refreshFacePreviewButtons(fp){
     fp.root.querySelectorAll('[data-fp-view]').forEach(b => b.classList.toggle('selected', b.dataset.fpView === fp.view));
     fp.root.querySelectorAll('[data-fp-expr]').forEach(b => b.classList.toggle('selected', b.dataset.fpExpr === (fp.expr || 'neutral')));
+    fp.root.querySelectorAll('[data-fp-expr-sheet]').forEach(b => b.classList.toggle('selected', !!fp.sheetEl));
     fp.root.querySelectorAll('[data-fp-zoom]').forEach(b => b.classList.toggle('selected', b.dataset.fpZoom === fp.zoom));
     fp.root.querySelectorAll('[data-fp-diag]').forEach(b => b.classList.toggle('selected', b.dataset.fpDiag === fp.diag));
     fp.root.querySelector('[data-fp-weapon]').classList.toggle('selected', fp.weapon);
@@ -615,3 +684,19 @@
     }
   }
   bindFacePreviewEntry();
+  /* 実機確認の入口: ?dev=1&fp=expressions で顔確認モードを開き、顔の骨のある姿が出たら表情一覧を出す */
+  function autoOpenExpressionSheet(){
+    if(!DEV_UI || new URLSearchParams(location.search).get('fp') !== 'expressions') return;
+    openFacePreview();
+    const t0 = performance.now();
+    const tick = ()=>{
+      const fp = facePreview;
+      if(!fp) return;
+      if(fp.sheetEl) return;
+      if(openExpressionSheet(fp)){ refreshFacePreviewButtons(fp); return; }
+      if(performance.now() - t0 < 30000) setTimeout(tick, 300);
+    };
+    setTimeout(tick, 300);
+  }
+  if(document.readyState === 'complete') autoOpenExpressionSheet();
+  else window.addEventListener('load', autoOpenExpressionSheet, { once: true });

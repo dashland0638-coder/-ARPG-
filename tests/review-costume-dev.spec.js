@@ -126,6 +126,33 @@ test.describe('CHARACTER-REBUILD-004-G: 実機確認用の作業用剣士', () =
     expect(errors).toEqual([]);
   });
 
+  test('CHARACTER-REBUILD-005 Phase C: ?fp=expressions で表情一覧(6 表情 × 正面・45°・横)が出て、閉じると元の表示へ戻る', async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 402, height: 874 });
+    const errors = watchErrors(page);
+    await page.goto('/?dev=1&body=sheet&costume=review&fp=expressions');
+    await expect(page.locator('html')).toHaveAttribute('data-expression-sheet', 'ready', { timeout: 90_000 });
+    const cv = page.locator('#face-preview .fp-sheet canvas');
+    await expect(cv).toBeVisible();
+    // 18 枚の絵が描かれている(各行の正面の枠の中心が背景の色でない)
+    const filled = await cv.evaluate(c => {
+      const g = c.getContext('2d'), rows = 6, rowH = c.height / rows, tile = c.width / 3;
+      let n = 0;
+      for (let r = 0; r < rows; r++) for (let k = 0; k < 3; k++) {
+        const d = g.getImageData(Math.floor(k * tile + tile / 2), Math.floor(r * rowH + rowH * 0.6), 1, 1).data;
+        if (Math.abs(d[0] - 0x30) + Math.abs(d[1] - 0x35) + Math.abs(d[2] - 0x3f) > 20) n++;
+      }
+      return n;
+    });
+    expect(filled).toBe(18);
+    const btn = page.locator('#face-preview [data-fp-expr-sheet]');
+    await expect(btn).toHaveClass(/selected/);
+    await btn.click();
+    await expect(page.locator('#face-preview .fp-sheet')).toHaveCount(0);
+    await expect(page.locator('html')).not.toHaveAttribute('data-expression-sheet', 'ready');
+    expect(errors).toEqual([]);
+  });
+
   test('CHARACTER-REBUILD-005 Phase C: ゲームの中の作業用剣士は顔の骨 7 本を持ち、表情を切り替えられる', async ({ page }) => {
     test.setTimeout(90_000);
     const errors = watchErrors(page);
