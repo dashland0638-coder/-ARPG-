@@ -5,7 +5,7 @@
  *   ・読めなければ赤い帯で失敗を出し、古い姿(レガシーの体・出荷用 GLB)を代わりに出さない
  */
 import { test, expect } from '@playwright/test';
-import { watchErrors, openGame, dismissIntroDialogue } from './helpers.js';
+import { watchErrors, openGame, dismissIntroDialogue, startTestMode } from './helpers.js';
 import { REVIEW_COSTUMES } from '../src/core/character-costume.js';
 
 const R = REVIEW_COSTUMES.warrior;
@@ -99,6 +99,45 @@ test.describe('CHARACTER-REBUILD-004-G: 実機確認用の作業用剣士', () =
     await expect(page.locator('html')).toHaveAttribute('data-review-costume-preview', 'OK', { timeout: 30_000 });
     const info = page.locator('#face-preview .fp-body-info');
     await expect(info).toContainText(`[REVIEW] ${R.file} ${R.commit} v${R.version} OK`);
+    expect(errors).toEqual([]);
+  });
+
+  test('CHARACTER-REBUILD-005 Phase C: 顔の骨のある作業用 GLB では表情の 6 ボタンが出て、画面に収まり、切り替えられる', async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.setViewportSize({ width: 402, height: 874 });
+    const errors = watchErrors(page);
+    await openGame(page, { dev: false, base: '/?dev=1&body=sheet&costume=review' });
+    await page.click('#open-face-preview-btn');
+    await expect(page.locator('html')).toHaveAttribute('data-review-costume-preview', 'OK', { timeout: 30_000 });
+    const row = page.locator('#face-preview .fp-exprs');
+    await expect(row).toBeVisible({ timeout: 10_000 });
+    const btns = row.locator('[data-fp-expr]');
+    await expect(btns).toHaveCount(6);
+    for (const b of await btns.all()) {
+      const r = await b.boundingBox();
+      expect(r && r.x >= 0 && r.x + r.width <= 402 && r.y + r.height <= 874).toBe(true);
+    }
+    for (const e of ['smile', 'anger', 'pain', 'neutral']) {
+      await row.locator(`[data-fp-expr="${e}"]`).click();
+      await expect(row.locator(`[data-fp-expr="${e}"]`)).toHaveClass(/selected/);
+    }
+    const stage = await page.locator('#face-preview .fp-stage').boundingBox();
+    expect(stage && stage.height).toBeGreaterThan(874 * 0.4);
+    expect(errors).toEqual([]);
+  });
+
+  test('CHARACTER-REBUILD-005 Phase C: ゲームの中の作業用剣士は顔の骨 7 本を持ち、表情を切り替えられる', async ({ page }) => {
+    test.setTimeout(90_000);
+    const errors = watchErrors(page);
+    await openGame(page, { dev: false, base: '/?dev=1&body=sheet&costume=review' });
+    await startTestMode(page, { classKey: 'warrior', level: 30 });
+    await page.waitForFunction(() => window.__costume && window.__costume.info().active === 'main', null, { timeout: 60_000 });
+    const face = await page.evaluate(() => window.__costume.info().face);
+    expect(face.bones).toEqual(['browL', 'browR', 'lidL', 'lidR', 'mouthL', 'mouthR', 'jaw']);
+    expect(face.unit).toBeGreaterThan(0.05);
+    expect(await page.evaluate(() => window.__costume.expression('surprise'))).toBe(true);
+    await page.waitForFunction(() => window.__costume.info().face.expression === 'surprise', null, { timeout: 5_000 });
+    expect(await page.evaluate(() => window.__costume.expression(null))).toBe(true);
     expect(errors).toEqual([]);
   });
 });

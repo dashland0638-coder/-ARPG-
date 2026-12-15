@@ -109,8 +109,8 @@ export const REVIEW_COSTUMES = Object.freeze({
   warrior: Object.freeze({
     id: 'warrior_wm4_sheet', status: 'review', label: '剣士・作業用(実機確認)',
     url: 'dev-review/warrior_wm4_sheet.glb', source: 'art/characters/warrior/review/warrior_wm4_sheet.glb',
-    file: 'warrior_wm4_sheet.glb', commit: '6d6431c', bytes: 2786036,
-    version: '984bb0bb79a2', design: 'review-wm4-sheet-005a',
+    file: 'warrior_wm4_sheet.glb', commit: 'afe69df', bytes: 2792664,
+    version: '0fdb7c51caad', design: 'review-wm4-sheet-005a2',
     weaponKey: 'greatsword', weaponNode: 'weapon_greatsword',
   }),
 });

@@ -372,6 +372,20 @@
       ready(){ return loadMainCostume(MAIN_COSTUMES.warrior).then(e => e.status); },
       problems: costumeAssetProblems,
       expression(expr, opts){ return setCostumeExpression(player, expr, opts); },
+      // 比較用(同じ場面で前後を撮る): 作業用 GLB の質感を、世界に合わせる前(atlas)/ 後(atlasWorld)へ切り替える
+      world(on){
+        const ad = player && player.userData && player.userData.costume;
+        const mat = ad && ad.inst && ad.inst.material;
+        if(!mat || !ad.review) return false;
+        if(!mat.userData.worldBase) mat.userData.worldBase = { ns: mat.normalScale ? mat.normalScale.x : 1, env: mat.envMapIntensity };
+        const wb = mat.userData.worldBase, k = on ? 1 : 1 / WORLD_MATCH_SURFACE.normalScale;
+        if(on !== (mat.userData.csRole === 'atlasWorld')){
+          if(mat.normalScale) mat.normalScale.setScalar(wb.ns * (on ? 1 : k));
+          mat.envMapIntensity = on ? WORLD_MATCH_SURFACE.envMapIntensity : 0.75;
+          setCharacterShading(mat, on ? 'atlasWorld' : 'atlas');
+        }
+        return mat.userData.csRole;
+      },
     };
   }
 

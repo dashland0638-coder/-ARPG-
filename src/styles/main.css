@@ -2046,6 +2046,7 @@
 #face-preview .fp-stage canvas{ display:block; width:100%; height:100%; }
 #face-preview .fp-controls{ padding:6px; display:flex; flex-direction:column; gap:6px; }
 #face-preview .fp-row{ display:flex; flex-wrap:wrap; gap:5px; }
+#face-preview .fp-row[hidden]{ display:none; }   /* 表情の段: 顔の骨のある姿の時だけ(CHARACTER-REBUILD-005 Phase C) */
 #face-preview .fp-jobs .fp-btn{ flex:1 1 calc(25% - 5px); }
 #face-preview .fp-views .fp-btn{ flex:1 1 calc(20% - 5px); }
 #face-preview .fp-btn{

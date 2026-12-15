@@ -355,6 +355,7 @@
     });
     // CHARACTER-REBUILD-005 Phase C: 表情(顔の骨のある GLB の姿だけ動く。レガシーの姿は変わらない)
     const exprRow = root.querySelector('.fp-exprs');
+    exprRow.hidden = true;   // 顔の骨のある姿(作業用 GLB)が出た時だけ見せる(レガシーの姿では表示の領域を狭めない)
     EXPRESSIONS.forEach(e=>{
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'fp-btn'; b.dataset.fpExpr = e; b.textContent = EXPRESSION_LABELS[e];
@@ -445,7 +446,9 @@
     resizeFacePreview(fp);
     const loop = ()=>{
       if(facePreview !== fp) return;
-      (fp.figs || []).forEach(f => setCostumeExpression(f.group, fp.expr || 'neutral'));   // 表情(顔の骨の無い姿は何もしない)
+      let hasFace = false;
+      (fp.figs || []).forEach(f => { if(setCostumeExpression(f.group, fp.expr || 'neutral')) hasFace = true; });   // 表情(顔の骨の無い姿は何もしない)
+      if(exprRowOf(fp).hidden === hasFace){ exprRowOf(fp).hidden = !hasFace; resizeFacePreview(fp); }
       syncCostumes(fp.scene, fp.camera, fp.renderer);   // 新メイン衣装の骨(20-character-costume.js)
       fp.renderer.render(fp.scene, fp.camera);
       // 実機確認: 作業用 GLB の状態(loading → OK / ERROR)を情報行へ 0.5 秒ごとに反映
@@ -460,6 +463,7 @@
     loop();
     window.__facePreview = fp;   // E2E 用の参照(?dev=1 の時だけ)
   }
+  function exprRowOf(fp){ return fp.exprRow || (fp.exprRow = fp.root.querySelector('.fp-exprs')); }
   function refreshFacePreviewButtons(fp){
     fp.root.querySelectorAll('[data-fp-view]').forEach(b => b.classList.toggle('selected', b.dataset.fpView === fp.view));
     fp.root.querySelectorAll('[data-fp-expr]').forEach(b => b.classList.toggle('selected', b.dataset.fpExpr === (fp.expr || 'neutral')));

@@ -121,9 +121,10 @@ test('REBUILD-005: 世界に合わせる役割(atlasWorld)だけが色の mip �
   assert.ok(u.csRoughMin.value >= 0.8, '粗さの下限は地形・敵の粗さ(0.8〜0.95)');
   assert.ok(u.csAlbedo.value.x > 1 && u.csAlbedo.value.z < 1, '暗い焼き込みの色を持ち上げる');
   const fs = injectCharacterShading(standardFrag);
-  assert.ok(fs.includes('texture2D( map, vMapUv, csTexBias * ( 1.0 - smoothstep( csBiasFade.x, csBiasFade.y, csObjY ) ) )'), '色のテクスチャは偏りつきで読む(頭は 0)');
+  assert.ok(fs.includes('texture2D( map, vMapUv, csTexBias * csBody )'), '色のテクスチャは偏りつきで読む(頭は 0)');
   assert.ok(fs.includes('roughnessFactor = max( roughnessFactor, csRoughMin );'), '粗さの下限は map を掛けた後に');
   assert.ok(fs.includes('if ( csAlbedo != vec3( 1.0 ) )'), '既定値では色を整える計算を飛ばす');
+  assert.ok(fs.includes('diffuseColor.rgb = mix( diffuseColor.rgb, csG, csBody );'), '色の整えも頭には掛けない');
   assert.ok(!fs.includes('#include <map_fragment>'), '標準の読み込みは置き換わる(2 回掛けない)');
   assert.ok(WORLD_MATCH_SURFACE.normalScale > 0 && WORLD_MATCH_SURFACE.normalScale < 1);
 });

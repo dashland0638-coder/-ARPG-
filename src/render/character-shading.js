@@ -46,7 +46,7 @@ export const CHARACTER_SHADING = {
   atlas:   { hueKeep: 0.22, lift: 0.016, sss: [0.05, 0.015, 0.008], sheen: [0.06, 0.065, 0.07], sheenPow: 2.6, envTint: 0 },
   // CHARACTER-REBUILD-005: 焼き込みの衣装(設定画準拠の作業用 GLB)を、地形・敵(無地の MeshStandardMaterial、
   // 粗さ 0.8〜0.95)と同じ世界の質感へ。細かい汚れを 2 段の mip でならし、暗い色を持ち上げる
-  // Phase A round 2: mip の偏りは 1 段まで、頭(模型の高さ 2.10〜2.18 m から上: 顔の線・眉・睫毛・唇・髪)には掛けない。
+  // Phase A round 2: mip の偏りは 1 段まで。偏りと色の整えは頭(模型の高さ 2.10〜2.18 m から上: 顔の線・眉・睫毛・唇・肌・髪)には掛けない。
   // 粗さはシェーダーで下限を掛ける(GLB の粗さは map だけで factor は 1。Material の roughness では下限にならない)
   atlasWorld: { hueKeep: 0.22, lift: 0.030, sss: [0.05, 0.015, 0.008], sheen: [0.07, 0.075, 0.08], sheenPow: 2.4, envTint: 0,
                 texBias: 1.0, biasFade: [2.10, 2.18], albedo: [1.25, 1.0, 0.88], roughMin: 0.82 },
@@ -78,13 +78,15 @@ const VERT_BEGIN = '#include <begin_vertex>\n  csObjY = position.y;';
 
 // 色のテクスチャ: csTexBias の mip の偏りで読み、[倍率, 彩度, ガンマ] で整える(既定 0 / [1,1,1] で元と同じ)
 const FRAG_MAP = [
+  'float csBody = 1.0 - smoothstep( csBiasFade.x, csBiasFade.y, csObjY );',   // 1 = 体、0 = 頭(顔・髪は焼いたまま)
   '#ifdef USE_MAP',
-  '  diffuseColor *= texture2D( map, vMapUv, csTexBias * ( 1.0 - smoothstep( csBiasFade.x, csBiasFade.y, csObjY ) ) );',
+  '  diffuseColor *= texture2D( map, vMapUv, csTexBias * csBody );',
   '#endif',
   'if ( csAlbedo != vec3( 1.0 ) ) {',   // 既定値では何もしない(mediump の pow でも元と同じ値)
   '  float csL0 = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );',
-  '  diffuseColor.rgb = max( mix( vec3( csL0 ), diffuseColor.rgb, csAlbedo.y ), 0.0 );',
-  '  diffuseColor.rgb = pow( diffuseColor.rgb, vec3( csAlbedo.z ) ) * csAlbedo.x;',
+  '  vec3 csG = max( mix( vec3( csL0 ), diffuseColor.rgb, csAlbedo.y ), 0.0 );',
+  '  csG = pow( csG, vec3( csAlbedo.z ) ) * csAlbedo.x;',
+  '  diffuseColor.rgb = mix( diffuseColor.rgb, csG, csBody );',
   '}',
 ].join('\n');
 
