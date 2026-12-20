@@ -15,18 +15,21 @@
     return _reviewModel;
   }
   var _reviewFace;   // { def, url, figs: [{group, P, hidden: [{o, mask}], done}] }
-
+  /* A / C / D: 剣士はコードで組む姿(出荷用の剣士 GLB は読まない) */
+  function reviewLegacyFace(){ const rm = reviewModel(); return rm === 'A' || rm === 'C' || rm === 'D'; }
+  /* C = REVIEW_FACES(板の目・口のまま頭だけ)、D = REVIEW_TEXFACES(UV 付きの頭 + 顔のテクスチャ) */
+  function reviewFaceDef(){ return reviewModel() === 'D' ? REVIEW_TEXFACES.warrior : REVIEW_FACES.warrior; }
   function reviewFaceUrl(){
-    const d = REVIEW_FACES.warrior;
+    const d = reviewFaceDef();
     return costumeAssetUrl(d.url + '?v=' + d.version);
   }
 
   /* buildPlayer() の末尾(attachCostume の後)。C の時だけ剣士の頭を差し替える */
   function attachReviewFace(group, P, classDef){
     const rm = reviewModel();
-    if((rm !== 'A' && rm !== 'C') || !group || !P || !P.head || !classDef || classDef.key !== 'warrior' || classDef.charKey) return;
+    if(!reviewLegacyFace() || !group || !P || !P.head || !classDef || classDef.key !== 'warrior' || classDef.charKey) return;
     if(rm === 'A'){ attachPlateFace(group, P); return; }
-    if(!_reviewFace) _reviewFace = { def: REVIEW_FACES.warrior, url: reviewFaceUrl(), figs: [], applied: 0, move: 0 };
+    if(!_reviewFace) _reviewFace = { def: reviewFaceDef(), url: reviewFaceUrl(), figs: [], applied: 0, move: 0 };
     const fig = { group, P, hidden: [], done: false };
     _reviewFace.figs.push(fig);
     // 読めるまで姿を隠す(層。A の頭を代わりに見せない)
@@ -35,12 +38,23 @@
       fig.hidden.push({ o, mask: o.layers.mask });
       o.layers.mask = COSTUME_HIDE_MASK;
     });
-    loadHybridHead(_reviewFace.url).then(st => {
+    loadHybridHead(_reviewFace.url, _reviewFace.def.mesh || 'HeadHybrid').then(st => {
       if(st.status !== 'ready' || fig.done) return;
       fig.done = true;
-      _reviewFace.move = applyHybridHead(P.head, st.geometry, P.faceParts || []);
+      if(rm === 'D'){
+        // D: 目・眉・口は顔の面のテクスチャ。板の目(白目・黒目・光)と口の板は隠したまま(層)にする
+        applyHybridHead(P.head, st.geometry, []);
+        const plates = new Set([...(P.eyePivot ? P.eyePivot.children.filter(m => m.isMesh) : []), ...((P.faceParts || []).slice(0, 1))]);
+        fig.hidden = fig.hidden.filter(h => !plates.has(h.o));
+        const ad = group.userData.costume;
+        const drv = createFaceTexture({ head: P.head, classKey: 'warrior' });
+        if(!drv){ _reviewFace.error = 'face texture: the head has no UV'; return; }   // 姿は隠したまま(赤い帯)
+        if(ad) ad.plateFace = drv;
+      } else {
+        _reviewFace.move = applyHybridHead(P.head, st.geometry, P.faceParts || []);
+        attachPlateFace(group, P);   // 口の形は差し替えた頭の面へ沿わせる(頭を替えた後に作る)
+      }
       _reviewFace.applied++;
-      attachPlateFace(group, P);   // 口の形は差し替えた頭の面へ沿わせる(頭を替えた後に作る)
       fig.hidden.forEach(h => { h.o.layers.mask = h.mask; });
       fig.hidden.length = 0;
     });
@@ -78,10 +92,10 @@
     if(reviewModel() === 'A'){
       line = '[REVIEW A] 本番の剣士(コードで組む姿・出荷中と同じ) · build ' + appBuildId() + ' · OK';
     } else {
-      const d = REVIEW_FACES.warrior, st = hybridHeadState(reviewFaceUrl());
-      err = st && st.status === 'error' ? st.error : null;
+      const d = reviewFaceDef(), st = hybridHeadState(reviewFaceUrl());
+      err = st && st.status === 'error' ? st.error : (_reviewFace && _reviewFace.error) || null;
       status = err ? 'ERROR' : (st && st.status === 'ready' && _reviewFace && _reviewFace.applied) ? 'OK' : 'loading';
-      line = '[REVIEW C] ' + d.file + ' · v ' + d.version + ' · ' + status + (st && st.ms ? ' · load ' + Math.round(st.ms) + 'ms' : '');
+      line = '[REVIEW ' + reviewModel() + '] ' + d.file + ' · v ' + d.version + ' · ' + status + (st && st.ms ? ' · load ' + Math.round(st.ms) + 'ms' : '');
     }
     const lines = [line + tail];
     if(err) lines.push(reviewFaceUrl() + ' — ' + err + ' (nothing shown in its place)');
@@ -112,7 +126,7 @@
     document.body.appendChild(bar);
   }
   if(reviewModel()){
-    if(reviewModel() === 'C') loadHybridHead(reviewFaceUrl());
+    if(reviewModel() === 'C' || reviewModel() === 'D') loadHybridHead(reviewFaceUrl(), reviewFaceDef().mesh || 'HeadHybrid');
     if(document.body) mountReviewModelSwitch();
     else window.addEventListener('DOMContentLoaded', mountReviewModelSwitch);
   }

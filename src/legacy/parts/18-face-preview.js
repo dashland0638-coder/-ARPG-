@@ -378,6 +378,14 @@
       b.addEventListener('click', ()=>{ fp.expr = e; closeExpressionSheet(fp); refreshFacePreviewButtons(fp); });
       exprRow.appendChild(b);
     });
+    // CHARACTER-REBUILD-007: 顔のテクスチャ(D)だけにある表情(目閉じ・ダメージ)。D の姿の時だけ見せる
+    FACE_TEXTURE_EXPRESSIONS.filter(e => !ALL_EXPRESSIONS.includes(e)).forEach(e=>{
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'fp-btn'; b.dataset.fpExpr = e; b.dataset.fpExprExtra = '1'; b.hidden = true;
+      b.textContent = FACE_TEXTURE_LABELS[e];
+      b.addEventListener('click', ()=>{ fp.expr = e; closeExpressionSheet(fp); refreshFacePreviewButtons(fp); });
+      exprRow.appendChild(b);
+    });
     {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'fp-btn'; b.dataset.fpExprSheet = '1'; b.textContent = '表情一覧';
@@ -477,8 +485,14 @@
     const loop = ()=>{
       if(facePreview !== fp) return;
       let hasFace = false;
-      (fp.figs || []).forEach(f => { if(setCostumeExpression(f.group, fp.expr || 'neutral')) hasFace = true; });   // 表情(顔の骨の無い姿は何もしない)
+      let texFace = false;
+      (fp.figs || []).forEach(f => {
+        const pf = f.group.userData.costume && f.group.userData.costume.plateFace;
+        if(pf && pf.kind === 'texture') texFace = true;
+        if(setCostumeExpression(f.group, fp.expr || 'neutral')) hasFace = true;   // 表情(顔の骨の無い姿は何もしない)
+      });
       if(exprRowOf(fp).hidden === hasFace){ exprRowOf(fp).hidden = !hasFace; resizeFacePreview(fp); }
+      exprRowOf(fp).querySelectorAll('[data-fp-expr-extra]').forEach(b => { if(b.hidden === texFace) b.hidden = !texFace; });
       syncCostumes(fp.scene, fp.camera, fp.renderer);   // 新メイン衣装の骨(20-character-costume.js)
       if(!fp.sheetEl) fp.renderer.render(fp.scene, fp.camera);   // 一覧が前を覆っている間は描かない(iPhone の負荷)
       // 実機確認: 作業用 GLB の状態(loading → OK / ERROR)を情報行へ 0.5 秒ごとに反映
@@ -502,7 +516,9 @@
     if(fp.lineup || !fig || !cos || !(cos.face || cos.plateFace)) return false;   // 顔の骨(B)か板の顔(A / C、CHARACTER-REBUILD-006)
     fp.sheetLods = [];
     const saved = { view: fp.view, yaw: fp.yawOffset, zoom: fp.zoom, expr: fp.expr || 'neutral' };
-    const cols = EXPRESSION_SHEET_VIEWS.length, rows = EXPRESSIONS.length;
+    // 顔のテクスチャ(D)は 9 表情(基本 6 + 目閉じ・ダメージ・苦痛)、他は基本 6 表情
+    const sheetExprs = cos.plateFace && cos.plateFace.kind === 'texture' ? FACE_TEXTURE_EXPRESSIONS : EXPRESSIONS;
+    const cols = EXPRESSION_SHEET_VIEWS.length, rows = sheetExprs.length;
     const sw = fp.stage.clientWidth || 360;
     const tile = Math.max(96, Math.floor(sw / cols));
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -516,10 +532,10 @@
     fp.renderer.setSize(tile, tile, false);
     fp.camera.aspect = 1; fp.camera.updateProjectionMatrix();
     try{
-      EXPRESSIONS.forEach((e, r)=>{
+      sheetExprs.forEach((e, r)=>{
         setCostumeExpression(fig.group, e, { instant: true });
         const y0 = r * (tile * dpr + label);
-        g.fillStyle = '#e8e8e8'; g.fillText(`${EXPRESSION_LABELS[e]} (${e})`, 6 * dpr, y0 + label / 2);
+        g.fillStyle = '#e8e8e8'; g.fillText(`${EXPRESSION_LABELS[e] || FACE_TEXTURE_LABELS[e]} (${e})`, 6 * dpr, y0 + label / 2);
         EXPRESSION_SHEET_VIEWS.forEach((vk, c)=>{
           fp.view = vk;
           placeFacePreviewCamera(fp);
@@ -546,6 +562,7 @@
     wrap.appendChild(head); wrap.appendChild(cv);
     fp.stage.appendChild(wrap);
     fp.sheetEl = wrap;
+    document.documentElement.dataset.expressionSheetRows = String(rows);
     document.documentElement.dataset.expressionSheet = 'ready';
     return true;
   }

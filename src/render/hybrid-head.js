@@ -13,7 +13,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 const _cache = new Map();
 
-export function loadHybridHead(url){
+/* meshName: 'HeadHybrid'(C) | 'HeadTexFace'(D: CHARACTER-REBUILD-007, also carries the face UV) */
+export function loadHybridHead(url, meshName = 'HeadHybrid'){
   let e = _cache.get(url);
   if(e) return e.promise;
   e = { url, status: 'loading', geometry: null, marks: {}, error: null, ms: 0, promise: null };
@@ -23,12 +24,12 @@ export function loadHybridHead(url){
       e.ms = performance.now() - t0;
       let mesh = null;
       gltf.scene.traverse(o => {
-        if(o.isMesh && o.name === 'HeadHybrid' && !mesh) mesh = o;
+        if(o.isMesh && o.name === meshName && !mesh) mesh = o;
         if(!o.isMesh && /^mark_/.test(o.name)) e.marks[o.name.slice(5)] = o.position.toArray();
       });
       if(!mesh){
         e.status = 'error';
-        e.error = 'invalid hybrid head: no mesh HeadHybrid';
+        e.error = 'invalid head: no mesh ' + meshName;
         resolve(e);
         return;
       }
@@ -38,6 +39,8 @@ export function loadHybridHead(url){
       src.applyMatrix4(mesh.matrixWorld);   // identity in practice (the mesh sits at the origin)
       g.setAttribute('position', src.getAttribute('position'));
       g.setAttribute('normal', src.getAttribute('normal'));
+      if(src.getAttribute('uv')) g.setAttribute('uv', src.getAttribute('uv'));
+      else if(meshName === 'HeadTexFace'){ e.status = 'error'; e.error = 'invalid head: HeadTexFace has no UV'; resolve(e); return; }
       g.setIndex(src.getIndex());
       g.computeBoundingSphere();
       g.computeBoundingBox();

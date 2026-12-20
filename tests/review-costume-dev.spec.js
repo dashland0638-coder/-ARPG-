@@ -111,8 +111,11 @@ test.describe('CHARACTER-REBUILD-004-G: 実機確認用の作業用剣士', () =
     await expect(page.locator('html')).toHaveAttribute('data-review-costume-preview', 'OK', { timeout: 30_000 });
     const row = page.locator('#face-preview .fp-exprs');
     await expect(row).toBeVisible({ timeout: 10_000 });
-    const btns = row.locator('[data-fp-expr]');
+    const btns = row.locator('[data-fp-expr]:not([data-fp-expr-extra])');
     await expect(btns).toHaveCount(7);
+    // 顔テクスチャ(D、CHARACTER-REBUILD-007)だけの表情(目閉じ・ダメージ)は、顔の骨の姿では隠れている
+    await expect(row.locator('[data-fp-expr-extra]')).toHaveCount(2);
+    await expect(row.locator('[data-fp-expr-extra]:visible')).toHaveCount(0);
     for (const b of await btns.all()) {
       const r = await b.boundingBox();
       expect(r && r.x >= 0 && r.x + r.width <= 402 && r.y + r.height <= 874).toBe(true);

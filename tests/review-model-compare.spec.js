@@ -3,13 +3,16 @@
  *   A = 本番の剣士(?dev=1&costume=legacy)、C = A の姿で頭のメッシュだけ顔を作り直した版(?dev=1&face=hybrid)
  *   ・C は dev-review/warrior_hybrid_head.glb を読み、帯に名前・版・状態を出す。出荷用 GLB は読まない
  *   ・C の頭が読めなければ赤い帯、剣士の姿を出さない(A の頭を黙って代わりに出さない)
+ *   CHARACTER-REBUILD-007: D = A の姿で、頭を UV 付きの頭に替え、目・眉・口を顔の面のテクスチャで描く(?dev=1&face=texture)
+ *   ・板の目・口は隠したまま、表情はテクスチャの描き替え(9 表情)。読めなければ赤い帯で姿を出さない
  *   ・A / C とも板の顔の表情(6 表情 + 苦痛)を顔確認モードで切り替えられ、?fp=expressions で表情一覧が出る
  */
 import { test, expect } from '@playwright/test';
 import { watchErrors, openGame, dismissIntroDialogue } from './helpers.js';
-import { REVIEW_FACES } from '../src/core/character-costume.js';
+import { REVIEW_FACES, REVIEW_TEXFACES } from '../src/core/character-costume.js';
 
 const F = REVIEW_FACES.warrior;
+const D = REVIEW_TEXFACES.warrior;
 const SEED = {
   v: 2, selectedClass: 'warrior', selectedGender: 'male', selectedPersonality: 'cautious',
   playerName: '剣士', allocPoints: { vit: 0, str: 0, mag: 0, mnd: 0, agi: 0, foc: 0 },
@@ -60,7 +63,7 @@ test.describe('CHARACTER-REBUILD-006: A / B / C の比較', () => {
     expect(info.active).toBe('legacy');
     expect(info.plateFace).toEqual({ expression: 'neutral' });
     expect(await shownMeshes(page)).toBeGreaterThan(0);
-    await expect(page.locator('#review-model-switch [data-review-model]')).toHaveCount(3);
+    await expect(page.locator('#review-model-switch [data-review-model]')).toHaveCount(4);
     await expect(page.locator('#review-model-switch span[data-review-model="C"]')).toHaveCount(1);
     expect(errors).toEqual([]);
   });
@@ -102,6 +105,62 @@ test.describe('CHARACTER-REBUILD-006: A / B / C の比較', () => {
     expect(req).toEqual([]);
   });
 
+  test('D: 顔テクスチャの頭を読み、板の目・口は写らず、頭のマテリアルに顔のテクスチャ。出荷用 GLB は読まない', async ({ page }) => {
+    test.setTimeout(90_000);
+    const errors = watchErrors(page);
+    const glb = [];
+    page.on('request', r => { if (r.url().includes('.glb')) glb.push(new URL(r.url()).pathname); });
+    await start(page, '?dev=1&face=texture');
+    await expect(page.locator('html')).toHaveAttribute('data-review-model', 'D:OK', { timeout: 30_000 });
+    await expect(page.locator('#review-model')).toContainText(`[REVIEW D] ${D.file} · v ${D.version} · OK`);
+    expect(glb.some(p => p.endsWith('/' + D.url))).toBe(true);
+    expect(glb.some(p => p.endsWith('/warrior_main.glb') || p.endsWith('/' + F.url))).toBe(false);
+    const face = await page.evaluate(() => {
+      /** @type {any} */ const pl = /** @type {any} */ (window).__game.player;
+      const ad = pl.userData.costume;
+      let head = null;
+      pl.traverse(/** @param {any} o */ o => { if (o.isMesh && o.geometry && o.geometry.getAttribute('uv') && o.material && o.material.map && o.material.map.isCanvasTexture) head = o; });
+      return { kind: ad && ad.plateFace && ad.plateFace.kind, cur: ad && ad.plateFace && ad.plateFace.cur, head: !!head,
+        hasHook: !!(head && /** @type {any} */ (head).material.onBeforeCompile) };
+    });
+    expect(face).toEqual({ kind: 'texture', cur: 'neutral', head: true, hasHook: true });
+    // 表情の切り替えはテクスチャの描き替え
+    const changed = await page.evaluate(() => /** @type {any} */ (window).__costume.expression('anger'));
+    expect(changed).toBeTruthy();
+    expect(await page.evaluate(() => /** @type {any} */ (window).__game.player.userData.costume.plateFace.cur)).toBe('anger');
+    expect(await shownMeshes(page)).toBeGreaterThan(0);
+    await expect(page.locator('#review-model-switch span[data-review-model="D"]')).toHaveCount(1);
+    expect(errors).toEqual([]);
+  });
+
+  test('D の頭が読めなければ赤い帯を出し、剣士の姿を出さない', async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.route('**/dev-review/**', route => route.fulfill({ status: 404, body: 'missing' }));
+    await start(page, '?dev=1&face=texture');
+    await expect(page.locator('html')).toHaveAttribute('data-review-model', 'D:ERROR', { timeout: 30_000 });
+    await expect(page.locator('#review-model')).toContainText('nothing shown in its place');
+    expect(await shownMeshes(page)).toBe(0);
+    await page.waitForTimeout(800);
+    expect(await shownMeshes(page)).toBe(0);
+  });
+
+  test('D: ?fp=expressions で 9 表情(目閉じ・ダメージ・苦痛を含む)の一覧が出て、追加の表情ボタンで切り替えられる', async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 402, height: 874 });
+    const errors = watchErrors(page);
+    await openGame(page, { dev: false, base: '/?dev=1&face=texture&fp=expressions' });
+    await expect(page.locator('html')).toHaveAttribute('data-expression-sheet', 'ready', { timeout: 60_000 });
+    const rows = await page.evaluate(() => document.documentElement.dataset.expressionSheetRows);
+    expect(rows).toBe('9');
+    await page.click('#face-preview [data-fp-expr-sheet]');
+    await expect(page.locator('html')).not.toHaveAttribute('data-expression-sheet', 'ready');
+    await expect(page.locator('#face-preview [data-fp-expr-extra]:visible')).toHaveCount(2);
+    await page.click('#face-preview [data-fp-expr="damage"]');
+    await expect.poll(() => page.evaluate(() => { const pf = /** @type {any} */ (window).__facePreview.fig.group.userData.costume.plateFace; return { kind: pf.kind, cur: pf.cur }; }))
+      .toEqual({ kind: 'texture', cur: 'damage' });
+    expect(errors).toEqual([]);
+  });
+
   for (const [key, query] of [['A', '?dev=1&costume=legacy'], ['C', '?dev=1&face=hybrid']]) {
     test(`${key}: ?fp=expressions で板の顔の表情一覧が出て、表情ボタンで切り替えられる`, async ({ page }) => {
       test.setTimeout(120_000);
@@ -111,10 +170,11 @@ test.describe('CHARACTER-REBUILD-006: A / B / C の比較', () => {
       await expect(page.locator('html')).toHaveAttribute('data-expression-sheet', 'ready', { timeout: 60_000 });
       await page.click('#face-preview [data-fp-expr-sheet]');
       await expect(page.locator('html')).not.toHaveAttribute('data-expression-sheet', 'ready');
-      await expect(page.locator('#face-preview [data-fp-expr]')).toHaveCount(7);
+      await expect(page.locator('#face-preview [data-fp-expr]:not([data-fp-expr-extra])')).toHaveCount(7);
+      await expect(page.locator('#face-preview [data-fp-expr-extra]:visible')).toHaveCount(0);   // D だけの表情は隠れている
       await page.click('#face-preview [data-fp-expr="anger"]');
-      const cur = await page.evaluate(() => /** @type {any} */ (window).__facePreview.fig.group.userData.costume.plateFace.cur);
-      expect(cur).toBe('anger');
+      // 表情は描画のループで次のフレームに当たる
+      await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__facePreview.fig.group.userData.costume.plateFace.cur)).toBe('anger');
       expect(errors).toEqual([]);
     });
   }

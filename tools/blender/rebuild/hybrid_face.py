@@ -47,6 +47,13 @@ def arg(name, default):
 
 DEPTH = arg('--depth', 1.0)      # relief depth relative to B (in B's px mapped by the x scale)
 OUT = arg('--out', OUT)
+# CHARACTER-REBUILD-007: '--variant texture' = model D. The eyes, brows and mouth are a UV texture on the face
+# (src/render/face-texture.js), not plates: the mouth area stays smooth (no lip parting / lip-corner dents, which
+# would not follow the texture mouth's changing shapes), the cheeks are lower and flatter (they must not stand in
+# front of the eyes and mouth), and the head gets a front planar UV over FACE_UV_REGION.
+VARIANT = arg('--variant', 'plates')
+# head-local box (m) mapped to UV 0..1 (u = x, v = y); also in src/core/face-texture-spec.js (a unit test compares)
+FACE_UV_REGION = {'x0': -0.17, 'x1': 0.17, 'y0': -0.155, 'y1': 0.135}
 
 
 def smooth(e0, e1, x):
@@ -148,6 +155,11 @@ K_FEATURE = {'brow': 0.15, 'bridge': 0.35, 'nose': 0.85, 'lips': 0.35, 'chin': 0
 # the same height, wider and set lower and further out (under the plate eye's outer half)
 RELIEF_OVERRIDE = {'cheek': ((36.0, 236.0), (17.0, 12.0), 3.4)}
 BELOW_MOUTH_MM = 2.6   # m per B px below the mouth (the chin)
+if VARIANT == 'texture':
+    K_FEATURE = dict(K_FEATURE, cheek=0.45, lips=0.12, lipcorner=0.0, parting=0.0, chin=0.45)
+    RELIEF_OVERRIDE = {'cheek': ((38.0, 240.0), (18.0, 12.0), 3.4)}
+NAME = 'warrior_texface_head' if VARIANT == 'texture' else 'warrior_hybrid_head'
+MESH = 'HeadTexFace' if VARIANT == 'texture' else 'HeadHybrid'
 
 
 def b_relief(ax, rows, rows_cheek=None):
@@ -267,13 +279,21 @@ def main():
     P, faces, d, eyes, mouth, info = build()
     for o in list(bpy.data.objects):
         bpy.data.objects.remove(o, do_unlink=True)
-    me = bpy.data.meshes.new('HeadHybrid')
+    me = bpy.data.meshes.new(MESH)
     # three (x, y up, z forward) -> Blender (x, -z, y)
     me.from_pydata([(p[0], -p[2], p[1]) for p in P], [], faces)
     me.update()
     for poly in me.polygons:
         poly.use_smooth = True
-    ob = bpy.data.objects.new('HeadHybrid', me)
+    if VARIANT == 'texture':
+        # front planar UV over FACE_UV_REGION (clamped: everything outside the box reads the texture's skin border)
+        R = FACE_UV_REGION
+        uv = me.uv_layers.new(name='UVMap')
+        for loop in me.loops:
+            p = P[loop.vertex_index]
+            uv.data[loop.index].uv = (float(np.clip((p[0] - R['x0']) / (R['x1'] - R['x0']), 0, 1)),
+                                      float(np.clip((p[1] - R['y0']) / (R['y1'] - R['y0']), 0, 1)))
+    ob = bpy.data.objects.new(MESH, me)
     bpy.context.scene.collection.objects.link(ob)
     mat = bpy.data.materials.new('skin')
     mat.use_nodes = True
@@ -292,14 +312,17 @@ def main():
         em.location = (v[0], -v[2], v[1])
         bpy.context.scene.collection.objects.link(em)
     os.makedirs(OUT, exist_ok=True)
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'warrior_hybrid_head.blend'))
-    glb = os.path.join(OUT, 'warrior_hybrid_head.glb')
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, NAME + '.blend'))
+    glb = os.path.join(OUT, NAME + '.glb')
     bpy.ops.export_scene.gltf(filepath=glb, export_format='GLB', export_yup=True, export_normals=True,
                               export_materials='EXPORT', export_extras=False)
     info.update({'verts': len(P), 'tris': sum(2 if len(f) == 4 else 1 for f in faces), 'marks': marks,
                  'legacy': {'verts': int(28 * 34), 'tris': len(d['head']['index']) // 3},
                  'bytes': os.path.getsize(glb), 'source': os.path.relpath(SRC, ROOT)})
-    json.dump(info, open(os.path.join(OUT, 'warrior_hybrid_head.report.json'), 'w'), indent=1)
+    if VARIANT == 'texture':
+        info['uv_region'] = FACE_UV_REGION
+    info['variant'] = VARIANT
+    json.dump(info, open(os.path.join(OUT, NAME + '.report.json'), 'w'), indent=1)
     print(json.dumps(info))
 
 

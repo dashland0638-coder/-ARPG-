@@ -36,7 +36,7 @@
     // 比較の A / C(CHARACTER-REBUILD-006): 剣士はコードで組む姿なので、出荷用の剣士 GLB は読まない
     const rm = reviewModel();
     Object.keys(MAIN_COSTUMES).forEach(k => {
-      if(k === 'warrior' && (rm === 'A' || rm === 'C')) return;
+      if(k === 'warrior' && reviewLegacyFace()) return;
       if(hasMainCostume(k)) loadMainCostume(MAIN_COSTUMES[k]);
     });
   }
@@ -65,10 +65,10 @@
     // K2: 設定画の体(?dev=1&body=sheet)には今の GLB の骨格が合わない(K0 で拒否される)ので、初めからレガシーで見せる
     if(P.bodySource === 'sheet' && !review) ad.forceLegacy = true;
     // CHARACTER-REBUILD-006: 比較の A(本番の姿)・C(A の姿 + 顔を作り直した頭)はレガシーで見せる
-    if(classKey === 'warrior' && (reviewModel() === 'A' || reviewModel() === 'C')) ad.forceLegacy = true;
+    if(classKey === 'warrior' && reviewLegacyFace()) ad.forceLegacy = true;
     group.userData.costume = ad;
     group.traverse(o => { if(o.isMesh && !costumeKeepSubtree(ad, o)) ad.body.push(o); });
-    if(!(classKey === 'warrior' && (reviewModel() === 'A' || reviewModel() === 'C'))) loadMainCostume(def);   // A / C は剣士の GLB を読まない
+    if(!(classKey === 'warrior' && reviewLegacyFace())) loadMainCostume(def);   // A / C は剣士の GLB を読まない
     return ad;
   }
 
@@ -169,7 +169,7 @@
   /* 表情を選ぶ(null = 自動へ戻す)。hold 秒だけの一時的な表情は { hold }。顔の骨の無い姿は false */
   function setCostumeExpression(group, expr, opts){
     const ad = group && group.userData && group.userData.costume;
-    if(ad && ad.plateFace) return ad.plateFace.set(expr || 'neutral');   // CHARACTER-REBUILD-006: 板の顔(比較の A / C)
+    if(ad && ad.plateFace) return ad.plateFace.set(expr || 'neutral', opts);   // 板の顔(A / C、006)・顔のテクスチャ(D、007)
     if(!ad || !ad.expr) return false;
     if(opts && opts.hold) return ad.expr.set(expr, opts);
     ad.exprManual = expr || null;
@@ -413,7 +413,7 @@
     }
     if(!DEV_UI) return;
     if(ad && ad.review){ markReviewCostume(ad); return; }
-    if(reviewModel() === 'A' || reviewModel() === 'C'){ markReviewModel(); return; }
+    if(reviewLegacyFace()){ markReviewModel(); return; }
     let msg = '';
     if(ad && ad.mode !== COSTUME_MAIN && selectedCostume(state.costumes, ad.classKey) === COSTUME_MAIN){
       const st = costumeAssetState(ad.url);

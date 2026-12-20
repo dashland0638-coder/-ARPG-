@@ -136,19 +136,30 @@ export const REVIEW_FACES = Object.freeze({
   }),
 });
 
+/* CHARACTER-REBUILD-007: D = A の姿で、顔のメッシュ(UV 付き)に目・眉・口をテクスチャで描く版   ?dev=1&face=texture */
+export const REVIEW_TEXFACES = Object.freeze({
+  warrior: Object.freeze({
+    id: 'warrior_texface_head', label: '剣士・顔テクスチャの頭(比較用)', mesh: 'HeadTexFace',
+    url: 'dev-review/warrior_texface_head.glb', source: 'art/characters/warrior/texface/warrior_texface_head.glb',
+    file: 'warrior_texface_head.glb', version: 'b329aa471eb9', bytes: 95220, design: 'texface-007a',
+  }),
+});
+
 export const REVIEW_MODELS = Object.freeze([
   Object.freeze({ key: 'A', label: 'A 本番(旧)', query: '?dev=1&costume=legacy' }),
   Object.freeze({ key: 'B', label: 'B 再構築(新)', query: '?dev=1&body=sheet&costume=review' }),
   Object.freeze({ key: 'C', label: 'C ハイブリッド', query: '?dev=1&face=hybrid' }),
+  Object.freeze({ key: 'D', label: 'D 顔テクスチャ', query: '?dev=1&face=texture' }),
 ]);
 
-/* 比較のどのモデルか(A / B / C)。どれでもなければ null。B は reviewCostumeRequested と同じ条件 */
+/* 比較のどのモデルか(A / B / C / D)。どれでもなければ null。B は reviewCostumeRequested と同じ条件 */
 export function reviewModelRequested(search){
   try {
     const q = new URLSearchParams(search || '');
     if(q.get('dev') !== '1') return null;
     if(reviewCostumeRequested(search)) return 'B';
     if(q.get('face') === 'hybrid') return 'C';
+    if(q.get('face') === 'texture') return 'D';
     if(q.get('costume') === 'legacy') return 'A';
     return null;
   } catch(e){ return null; }
