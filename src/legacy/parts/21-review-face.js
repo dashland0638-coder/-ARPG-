@@ -47,8 +47,10 @@
         const plates = new Set([...(P.eyePivot ? P.eyePivot.children.filter(m => m.isMesh) : []), ...((P.faceParts || []).slice(0, 1))]);
         fig.hidden = fig.hidden.filter(h => !plates.has(h.o));
         const ad = group.userData.costume;
-        const drv = createFaceTexture({ head: P.head, classKey: 'warrior' });
-        if(!drv){ _reviewFace.error = 'face texture: the head has no UV'; return; }   // 姿は隠したまま(赤い帯)
+        let drv = null;
+        try { drv = createFaceTexture({ head: P.head, classKey: 'warrior' }); }
+        catch(e){ _reviewFace.error = 'face texture: ' + (e && e.message || e); return; }   // 姿は隠したまま(赤い帯)
+        if(!drv){ _reviewFace.error = 'face texture: the head has no UV'; return; }
         if(ad) ad.plateFace = drv;
       } else {
         _reviewFace.move = applyHybridHead(P.head, st.geometry, P.faceParts || []);

@@ -79,6 +79,8 @@
     if(!ad) return;
     disableMainCostume(ad);
     if(ad.inst && ad.inst.skeleton) ad.inst.skeleton.dispose();   // 殻(輪郭線・X 線・影の代役)も同じ Skeleton を使う
+    if(ad.plateFace && typeof ad.plateFace.dispose === 'function') ad.plateFace.dispose();   // 顔のテクスチャ(D、007)・板の顔(A / C)の GPU 資源とまばたきの timer
+    ad.plateFace = null;
     ad.inst = null; ad.driver = null; ad.face = ad.expr = null; ad.outline = ad.outlineNear = ad.xray = ad.shadowProxy = null;
     ad.body.length = 0;
     group.userData.costume = null;
