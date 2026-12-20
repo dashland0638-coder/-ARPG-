@@ -119,7 +119,7 @@ Human に聞き直すことはない（既決事項を再度 Human Decision と�
 | `temple-platform-gait:91`・`mansion-forest-route:108` | 各 2（12-08） | 12-08 より後は出ていない | 未調査 |
 | その他（各 1 回） | jump-arm-pose・duskvillage・dusk-village-route・combo-finish-toast・combat-stance-p3r・combat-center-messages・chapter1-late-scenarios・chapter1-camera・arm-relaxed-pose・body-sheet-dev | 1 回だけ | 未調査 |
 
-ローカルで繰り返した結果（main から切ったこのブランチ、`--repeat-each=3`、1 worker）: `walk-talk-ch1:63`・`dusk-enemy-design:236`・`menu-character-layout:82`・`combat-events-layout:91`（3 つの画面サイズ）の **21 回すべて PASS（16.4 分）**。`combat-events-layout:91` は、この PR の fdb531d の CI で落ちた原因が分かり直した: 処刑の窓（1.6 秒）が出ているのを確かめた後、位置を別の呼び出しで測っていたので、遅い shard では測る前に窓が閉じていた。70cfe47 で、確かめるのと測るのを同じ呼び出しにした（判定は同じ）。ローカルでは再現しない。CI の runner（4 コア・CPU 平均 86〜87%）の遅さに依存する時間の問題と見ているが、artifact（error-context）が取れないので **原因は確定していない**。`walk-talk-ch1:63` の 7 回は 12-10〜12-15 の #171 だけで、その後の #171 の CI（9775897・26dada8）では出ていない。
+ローカルで繰り返した結果（main から切ったこのブランチ、`--repeat-each=3`、1 worker）: `walk-talk-ch1:63`・`dusk-enemy-design:236`・`menu-character-layout:82`・`combat-events-layout:91`（3 つの画面サイズ）の **21 回すべて PASS（16.4 分）**。`combat-events-layout:91` は、この PR の fdb531d の CI で落ちた原因が分かった: 処刑の窓（1.6 秒）が出ているのを確かめた後、位置を別の呼び出しで測っていたので、遅い shard では測る前に窓が閉じていた。70cfe47 で、確かめるのと測るのを同じ呼び出しにした（判定は同じ）。ローカルでは再現しない。CI の runner（4 コア・CPU 平均 86〜87%）の遅さに依存する時間の問題と見ているが、artifact（error-context）が取れないので **原因は確定していない**。`walk-talk-ch1:63` の 7 回は 12-10〜12-15 の #171 だけで、その後の #171 の CI（9775897・26dada8）では出ていない。
 
 **原因が確定していないものが残っているので、CI 全体を「安定して PASS」とは扱わない。** この PR の CI の結果は §6。
 
