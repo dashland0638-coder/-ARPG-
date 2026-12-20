@@ -1565,6 +1565,9 @@
          歩いていく。加入前の人物を動かすだけで、他のワールドでは何もしない */
       updatePreJoinFigures(dt);
       updateWalkTalkBlocked(dt);   // 会話の窓の間は掛け合いを隠す(道(新)の行も。止めた所から会話の後に続ける)
+      /* 会話の顔の寄り(CHARACTER-REBUILD-008)。会話の間はカメラを動かさない約束のまま、顔の寄りがある時だけ動かす。
+         顔の寄りはテストモードの D(?dev=1&face=texture)にしか無いので、通常プレイはこれまで通り */
+      if(sceneShot && sceneShot.face) updateCamera(dt);
       // controller support for reading dialogue/lore notes and the clear/down screens
       // (#25: クリア/戦闘不能画面はボス報酬選択・ステータス振り分け・
       // 「探索を続ける」等の選択肢を持つため、単なるA=決定固定ではなく

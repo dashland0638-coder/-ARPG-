@@ -70,6 +70,63 @@ export const FACE_TEXTURE_CLASSES = Object.freeze({
   }),
 });
 
+/* ---------- per-class face (CHARACTER-REBUILD-008: shared mechanism, separate design) ----------
+   A class entry in FACE_TEXTURE_CLASSES must have eye {cx, cy, w, h}, mouth {cy, half} and colors (every key of
+   FACE_CLASS_COLOR_KEYS). Optional, each independent per class (the swordsman uses none of them = the 007 look):
+     eye.tilt        rad, + = the outer corner up (cat-like), - = down (droopy)
+     eye.irisScale   iris size (1 = the swordsman's)
+     brow            base brow shape added under every expression: { length (x eye width, default 1.04),
+                     thick (default 0), lift (default 0), arch (default 0) }; brow.always = draw a brow also in neutral
+     mouth.shapes    { expression: shape name } replaces the table's mouth for that expression
+     strength        { expression: k } scales the expression (brow lift / tilt, lid tilt, mouth size above 1)
+     expressions     { expression: { eye?, brow?, mouth?, mouthScale?, blush? } } overrides parts of the table
+     head            { id } the class's face mesh (the face outline): a REVIEW_TEXFACES / registry id
+   faceExpressionFor(classKey, expr) gives the merged spec the drawing uses. */
+export const FACE_CLASS_COLOR_KEYS = Object.freeze(['skin', 'white', 'iris', 'irisLight', 'pupil', 'line', 'brow', 'mouth', 'mouthIn', 'tongue', 'teeth', 'blush']);
+
+export function faceExpressionFor(classKey, expr){
+  const F = typeof classKey === 'object' ? classKey : FACE_TEXTURE_CLASSES[classKey];   // a key, or a class entry (tests)
+  const base = FACE_TEXTURE_TABLE[expr] || FACE_TEXTURE_TABLE.neutral;
+  if(!F) return base;
+  const o = (F.expressions && F.expressions[expr]) || {};
+  const out = {
+    eye: { ...base.eye, ...(o.eye || {}) },
+    brow: o.brow === null ? null : (base.brow || o.brow || (F.brow && F.brow.always)) ? { ...(base.brow || { lift: 0, tilt: 0, arch: 0, thick: 0.10 }), ...(o.brow || {}) } : null,
+    mouth: (F.mouth && F.mouth.shapes && F.mouth.shapes[expr]) || o.mouth || base.mouth,
+    mouthScale: o.mouthScale != null ? o.mouthScale : base.mouthScale,
+    blush: o.blush != null ? o.blush : base.blush,
+  };
+  const k = F.strength && F.strength[expr];
+  if(k != null && k !== 1){
+    if(out.brow) out.brow = { ...out.brow, lift: (out.brow.lift || 0) * k, tilt: (out.brow.tilt || 0) * k };
+    if(out.eye.lidTilt) out.eye.lidTilt *= k;
+    if(out.mouthScale > 1) out.mouthScale = 1 + (out.mouthScale - 1) * k;
+  }
+  if(out.brow && F.brow){
+    out.brow = { ...out.brow, thick: (out.brow.thick || 0.12) + (F.brow.thick || 0), lift: (out.brow.lift || 0) + (F.brow.lift || 0),
+                 arch: (out.brow.arch || 0) + (F.brow.arch || 0), length: F.brow.length };
+  }
+  return out;
+}
+
+/* problems with a class entry ([] = usable). The tests run it on every class */
+export function faceClassProblems(F){
+  const out = [];
+  if(!F) return ['missing'];
+  const E = F.eye, M = F.mouth, C = F.colors || {};
+  if(!E || !(E.w > 0 && E.h > 0) || !(E.cx > E.w / 2)) out.push('eye: cx / w / h (the eyes must not overlap)');
+  if(E && M && !(M.cy < E.cy - E.h / 2)) out.push('mouth below the eyes');
+  const R = FACE_UV_REGION;
+  if(E && !(E.cx + E.w / 2 < R.x1 && E.cy + E.h / 2 < R.y1)) out.push('eye outside the face UV box');
+  if(M && !(M.half > 0 && M.cy - M.half > R.y0)) out.push('mouth outside the face UV box');
+  FACE_CLASS_COLOR_KEYS.forEach(key => { if(!/^#[0-9a-f]{6}$/i.test(C[key] || '')) out.push('colors.' + key); });
+  if(E && E.tilt != null && Math.abs(E.tilt) > 0.35) out.push('eye.tilt over 0.35 rad');
+  if(F.mouth && F.mouth.shapes) Object.entries(F.mouth.shapes).forEach(([e, m]) => { if(!FACE_MOUTH_SHAPES[m] || !FACE_TEXTURE_TABLE[e]) out.push('mouth.shapes.' + e); });
+  if(F.expressions) Object.keys(F.expressions).forEach(e => { if(!FACE_TEXTURE_TABLE[e]) out.push('expressions.' + e); });
+  if(F.strength) Object.entries(F.strength).forEach(([e, k]) => { if(!FACE_TEXTURE_TABLE[e] || !(k >= 0.5 && k <= 1.5)) out.push('strength.' + e); });
+  return out;
+}
+
 /* ---------- pure shapes (canvas px are made from these in face-texture.js) ---------- */
 
 /* the eye white's outline (head-local m, centred on the eye centre), clipped by the upper and lower lids.
@@ -86,6 +143,9 @@ export function eyeOutline(spec, eye, side, n = 40){
   const k = Math.tan(e.lidTilt || 0) * side;     // inner = -side direction: y = ly + k * x (k > 0 lowers the inner end)
   pts = clipHalf(pts, p => ly + k * p.x - p.y);   // keep below the lid
   if(e.lower){ const by = -b + 2 * b * e.lower; pts = clipHalf(pts, p => p.y - by); }
+  // the class's eye tilt (+ = outer corner up): turn the whole outline about the eye centre (008)
+  const t = (eye.tilt || 0) * side;
+  if(t){ const c = Math.cos(t), sn = Math.sin(t); pts = pts.map(p => ({ x: p.x * c - p.y * sn, y: p.x * sn + p.y * c })); }
   return pts;
 }
 /* Sutherland-Hodgman against f(p) >= 0 */
@@ -101,7 +161,7 @@ export function clipHalf(pts, f){
 
 /* brow outline (head-local m, from the eye centre). tilt + = inner end lower; inner is toward x = 0 */
 export function browOutline(brow, eye, side, n = 12){
-  const half = eye.w * 0.52, thick = eye.h * (brow.thick || 0.12);
+  const half = eye.w * (brow.length || 1.04) / 2, thick = eye.h * (brow.thick || 0.12);
   const cy = eye.h / 2 + (brow.lift || 0) * eye.h + thick;
   const rz = (brow.tilt || 0) * side;             // + tilt: the inner end (toward the face centre, x * side < 0) goes down
   const c = Math.cos(rz), s = Math.sin(rz);

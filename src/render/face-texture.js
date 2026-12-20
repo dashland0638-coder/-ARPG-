@@ -3,14 +3,15 @@
    UV over FACE_UV_REGION, so the drawing lies on the face surface itself: no plates in front of or behind the face).
 
    drawFaceTexture(ctx, classKey, expr)      pure canvas drawing (also used to export the expression atlas)
-   createFaceTexture({ head, classKey })     -> { texture, set(expr) -> bool, cur, blink: bool, dispose() }
+   createFaceTexture({ head, classKey })     -> { texture, set(expr) -> bool, cur, blinking, redraws, dispose() }
      . swaps the head's material for a clone with map = the canvas (colour white: the skin is in the texture)
      . set(expr) redraws only when the expression changes (one 512 px upload); a blink (closed eyes, 0.12 s every
-       2.5-5 s) runs while the eyes are open, and pauses for 2 s after an instant set (the expression sheet) */
+       2.5-5 s) runs while the eyes are open, and pauses for 2 s after an instant set (the expression sheet).
+       The blink is driven by the head's render (onBeforeRender): nothing runs while the figure is not drawn (008) */
 import * as THREE from 'three';
 import {
   FACE_TEXTURE_W, FACE_TEXTURE_H, FACE_TEXTURE_TABLE, FACE_TEXTURE_CLASSES, FACE_MOUTH_SHAPES, FACE_PX_PER_M,
-  faceUvToPx, eyeOutline, browOutline,
+  faceUvToPx, eyeOutline, browOutline, faceExpressionFor,
 } from '../core/face-texture-spec.js';
 
 function path(ctx, pts){
@@ -56,7 +57,8 @@ function drawEye(ctx, F, spec, side){
   ctx.clip();
   // iris (large and dark, the legacy face's look), pupil, highlights
   const s = (e.scale || 1);
-  const ir = { w: E.w * 0.60 * s * (e.iris || 1), h: E.h * 0.74 * s * (e.iris || 1) };
+  const is = s * (e.iris || 1) * (E.irisScale || 1);
+  const ir = { w: E.w * 0.60 * is, h: E.h * 0.74 * is };
   const ic = { x: ctr.x - side * E.w * 0.02 * k, y: ctr.y + ((e.irisDy || 0) + 0.04) * E.h * k };
   const g = ctx.createLinearGradient(0, ic.y - ir.h / 2 * k, 0, ic.y + ir.h / 2 * k);
   g.addColorStop(0, C.pupil); g.addColorStop(0.55, C.iris); g.addColorStop(1, C.irisLight);
@@ -156,7 +158,7 @@ function hexA(hex, a){
 /* draw one expression of one class into ctx (FACE_TEXTURE_W x FACE_TEXTURE_H at the current transform) */
 export function drawFaceTexture(ctx, classKey, expr, opts = {}){
   const F = FACE_TEXTURE_CLASSES[classKey];
-  const spec = FACE_TEXTURE_TABLE[expr] || FACE_TEXTURE_TABLE.neutral;
+  const spec = faceExpressionFor(classKey, expr);   // the table + the class's own eyes / brows / mouth / strength (008)
   ctx.fillStyle = F.colors.skin;
   ctx.fillRect(0, 0, FACE_TEXTURE_W, FACE_TEXTURE_H);
   drawBlush(ctx, F, spec.blush);
@@ -189,7 +191,7 @@ export function createFaceTexture({ head, classKey = 'warrior' }){
   mat.map = texture;
   mat.needsUpdate = true;
   head.material = mat;
-  let cur = null, blinking = false, timer = null, holdUntil = 0, disposed = false;
+  let cur = null, blinking = false, holdUntil = 0, disposed = false, nextBlink = 0, blinkEnd = 0;
   // own mip chain: each level is the level above halved, and the small levels (the face a few px tall: the game
   // camera) fade the eyes / brows / mouth toward the skin, so the far face does not turn grey from averaging the dark
   // eyes into it (GPU-made mipmaps did). Sizes are floor(w / 2^i) down to 1 x 1 (a complete chain)
@@ -211,25 +213,28 @@ export function createFaceTexture({ head, classKey = 'warrior' }){
       if(fade > 0){ g.globalAlpha = fade; g.fillStyle = skin; g.fillRect(0, 0, c.width, c.height); g.globalAlpha = 1; }
     }
   }
-  function draw(){ drawFaceTexture(ctx, classKey, cur, { blink: blinking }); buildMips(); texture.needsUpdate = true; }
-  // the blink timer stops by itself once the figure has left its scene (figures are rebuilt without a dispose call)
-  let wasInScene = false;
-  function inScene(){ let o = head; while(o.parent) o = o.parent; return !!o.isScene; }
-  function schedule(){
+  let redraws = 0;
+  function draw(){ drawFaceTexture(ctx, classKey, cur, { blink: blinking }); buildMips(); texture.needsUpdate = true; redraws++; }
+  // blink: driven by the head's own render (onBeforeRender), not by a timer. A figure that is not drawn (hidden,
+  // off screen, never added to a scene, already thrown away) does no work and holds no timer; it resumes when it is
+  // drawn again, and one head has exactly one driver (CHARACTER-REBUILD-008)
+  const blinkGap = () => 2500 + Math.random() * 2500;
+  const prevBeforeRender = head.onBeforeRender;
+  function onBeforeRender(){
     if(disposed) return;
-    timer = setTimeout(() => {
-      const live = inScene();
-      if(live) wasInScene = true;
-      else if(wasInScene){ disposed = true; return; }
-      const spec = FACE_TEXTURE_TABLE[cur];
-      const off = typeof document !== 'undefined' && document.documentElement.dataset.faceBlink === 'off';   // 撮影用
-      if(spec && !spec.eye.closed && !off && performance.now() > holdUntil){
-        blinking = true; draw();
-        setTimeout(() => { if(disposed) return; blinking = false; draw(); }, 120);
-      }
-      schedule();
-    }, 2500 + Math.random() * 2500);
+    const now = performance.now();
+    if(blinking){
+      if(now >= blinkEnd){ blinking = false; nextBlink = now + blinkGap(); draw(); }
+      return;
+    }
+    if(!nextBlink || now - nextBlink > 2000){ nextBlink = now + blinkGap(); return; }   // first draw / long unseen: wait a fresh gap
+    if(now < nextBlink) return;
+    const spec = cur ? faceExpressionFor(classKey, cur) : null;
+    const off = typeof document !== 'undefined' && document.documentElement.dataset.faceBlink === 'off';   // 撮影用
+    if(spec && !spec.eye.closed && !off && now > holdUntil){ blinking = true; blinkEnd = now + 120; draw(); }
+    else nextBlink = now + blinkGap();
   }
+  head.onBeforeRender = function(...a){ onBeforeRender(); if(prevBeforeRender) prevBeforeRender.apply(this, a); };
   function set(expr, opts){
     if(!FACE_TEXTURE_TABLE[expr]) return false;
     if(opts && opts.instant){ holdUntil = performance.now() + 2000; if(blinking){ blinking = false; cur = null; } }
@@ -238,13 +243,17 @@ export function createFaceTexture({ head, classKey = 'warrior' }){
     return true;
   }
   set('neutral');
-  schedule();
   return {
     texture, set, kind: 'texture',
     get cur(){ return cur; },
+    get blinking(){ return blinking; },
+    get redraws(){ return redraws; },
     dispose(){
-      disposed = true; clearTimeout(timer);
+      if(disposed) return;
+      disposed = true;
+      head.onBeforeRender = prevBeforeRender;
       head.material = oldMat; mat.dispose(); texture.dispose();
+      mips.length = 0;
     },
   };
 }

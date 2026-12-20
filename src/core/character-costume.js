@@ -141,7 +141,7 @@ export const REVIEW_TEXFACES = Object.freeze({
   warrior: Object.freeze({
     id: 'warrior_texface_head', label: '剣士・顔テクスチャの頭(比較用)', mesh: 'HeadTexFace',
     url: 'dev-review/warrior_texface_head.glb', source: 'art/characters/warrior/texface/warrior_texface_head.glb',
-    file: 'warrior_texface_head.glb', version: 'b329aa471eb9', bytes: 95220, design: 'texface-007a',
+    file: 'warrior_texface_head.glb', version: '36fb2eb801de', bytes: 100532, design: 'texface-008a',
   }),
 });
 

@@ -9,6 +9,7 @@ import { REVIEW_TEXFACES, REVIEW_MODELS, reviewModelRequested, MAIN_COSTUMES } f
 import {
   FACE_UV_REGION, FACE_TEXTURE_W, FACE_TEXTURE_H, faceUvToPx, FACE_TEXTURE_EXPRESSIONS, FACE_TEXTURE_LABELS,
   FACE_TEXTURE_TABLE, FACE_TEXTURE_CLASSES, FACE_MOUTH_SHAPES, eyeOutline, browOutline, polyArea,
+  faceExpressionFor, faceClassProblems,
 } from '../../src/core/face-texture-spec.js';
 import { mipFade } from '../../src/render/face-texture.js';
 
@@ -136,4 +137,70 @@ test('遠景のミップ: 小さいほど肌に寄せる(単調)', () => {
   assert.equal(f[0], 0);
   for(let i = 1; i < f.length; i++) assert.ok(f[i] >= f[i - 1]);
   assert.ok(f[f.length - 1] < 1);
+});
+
+/* ---------- CHARACTER-REBUILD-008 ---------- */
+
+function glbAttr(buf, json, idx, comps){
+  const a = json.accessors[idx], v = json.bufferViews[a.bufferView];
+  const bin = buf.subarray(20 + buf.readUInt32LE(12) + 8);
+  const o = (v.byteOffset || 0) + (a.byteOffset || 0);
+  return Array.from({ length: a.count }, (_, i) => Array.from({ length: comps }, (_, c) => bin.readFloatLE(o + (i * comps + c) * 4)));
+}
+
+test('008: 顔のテクスチャは顔の前だけ。後ろ向き・頭の中心より後ろの頂点はすべて肌の 1 点の UV(髪を外しても後頭部に顔が出ない)', () => {
+  const buf = fs.readFileSync(path.join(root, D.source));
+  const json = glbJson(buf);
+  const prim = json.meshes.find(x => x.name === D.mesh).primitives[0];
+  const P = glbAttr(buf, json, prim.attributes.POSITION, 3);
+  const N = glbAttr(buf, json, prim.attributes.NORMAL, 3);
+  const T = glbAttr(buf, json, prim.attributes.TEXCOORD_0, 2);
+  const rep = JSON.parse(fs.readFileSync(path.join(root, D.source.replace(/\.glb$/, '.report.json')), 'utf8'));
+  const [su, sv] = rep.uv_front.skin_uv;
+  const isSkin = t => Math.abs(t[0] - su) < 1e-4 && Math.abs(t[1] - (1 - sv)) < 1e-4;   // glTF の v は Blender の 1 - v
+  let back = 0, frontFace = 0;
+  for(let i = 0; i < P.length; i++){
+    if(N[i][2] < 0 || P[i][2] < 0){ back++; assert.ok(isSkin(T[i]), 'back vertex ' + i + ' uv ' + T[i]); }
+    if(Math.abs(P[i][0]) < 0.13 && P[i][1] > -0.14 && P[i][1] < 0.1 && P[i][2] > 0.1 && N[i][2] > 0.5){ frontFace++; assert.ok(!isSkin(T[i]), 'face vertex ' + i); }
+  }
+  assert.ok(back > 100, 'back ' + back);
+  assert.ok(frontFace > 300, 'front ' + frontFace);
+  // 肌の 1 点は、テクスチャの目・眉・口から離れた隅
+  const C = FACE_TEXTURE_CLASSES.warrior;
+  const px = { x: su * FACE_TEXTURE_W, y: (1 - sv) * FACE_TEXTURE_H };
+  const eye = faceUvToPx(-C.eye.cx, C.eye.cy), mouth = faceUvToPx(0, C.mouth.cy);
+  assert.ok(Math.hypot(px.x - eye.x, px.y - eye.y) > 120 && Math.hypot(px.x - mouth.x, px.y - mouth.y) > 120);
+});
+
+test('008: 職ごとの顔(共通の仕組み・別の意匠)。剣士は表そのまま、ほかの職は目・瞳の色・眉・口・強さを別に持てる', () => {
+  assert.deepEqual(faceClassProblems(FACE_TEXTURE_CLASSES.warrior), []);
+  for(const e of FACE_TEXTURE_EXPRESSIONS){
+    const a = faceExpressionFor('warrior', e), b = FACE_TEXTURE_TABLE[e];
+    assert.deepEqual(a.eye, { ...b.eye }, e);
+    assert.deepEqual(a.brow, b.brow ? { ...b.brow } : null, e);
+    assert.equal(a.mouth, b.mouth); assert.equal(a.mouthScale, b.mouthScale); assert.equal(a.blush, b.blush);
+  }
+  // 試しの職: 吊り目・青い瞳・いつも眉・怒りは強く・喜びの口は「line」
+  const W = FACE_TEXTURE_CLASSES.warrior;
+  const X = { ...W, eye: { ...W.eye, tilt: 0.15, irisScale: 0.9 }, colors: { ...W.colors, iris: '#1d3f6e' },
+    brow: { always: true, length: 1.2, thick: 0.04 }, mouth: { ...W.mouth, shapes: { joy: 'line' } }, strength: { anger: 1.3 } };
+  assert.deepEqual(faceClassProblems(X), []);
+  assert.ok(faceExpressionFor(X, 'neutral').brow, 'always: 通常でも眉');
+  assert.equal(faceExpressionFor(X, 'joy').mouth, 'line');
+  assert.ok(Math.abs(faceExpressionFor(X, 'anger').brow.tilt - FACE_TEXTURE_TABLE.anger.brow.tilt * 1.3) < 1e-9);
+  assert.equal(faceExpressionFor(X, 'anger').brow.length, 1.2);
+  // 吊り目: 輪郭全体を目の中心で回す。外側の目尻 (side·w/2, 0) は上へ(左右とも)
+  for(const side of [-1, 1]){
+    const flat = eyeOutline({ open: 1 }, W.eye, side), up = eyeOutline({ open: 1 }, X.eye, side);
+    const t = X.eye.tilt * side, c = Math.cos(t), sn = Math.sin(t);
+    assert.equal(up.length, flat.length);
+    flat.forEach((p, k) => { assert.ok(Math.abs(up[k].x - (p.x * c - p.y * sn)) < 1e-12 && Math.abs(up[k].y - (p.x * sn + p.y * c)) < 1e-12); });
+    const tipX = side * W.eye.w / 2;
+    assert.ok(tipX * Math.sin(t) > 0, 'outer corner goes up, side ' + side);
+  }
+  // 壊れた定義は見つかる
+  assert.ok(faceClassProblems({ ...W, colors: { ...W.colors, iris: 'blue' } }).includes('colors.iris'));
+  assert.ok(faceClassProblems({ ...W, eye: { ...W.eye, cx: 0.03 } }).length > 0);
+  assert.ok(faceClassProblems({ ...W, strength: { anger: 3 } }).includes('strength.anger'));
+  assert.ok(faceClassProblems({ ...W, mouth: { ...W.mouth, shapes: { joy: 'grin' } } }).includes('mouth.shapes.joy'));
 });

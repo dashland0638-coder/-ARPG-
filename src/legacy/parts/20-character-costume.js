@@ -126,6 +126,7 @@
   }
 
   function syncCostume(ad, root, cam){
+    if(ad.plateFace) syncPlateExpression(ad);   // 板の顔(A / C)・顔のテクスチャ(D)の自動の表情(テストモードだけにある)
     const want = costumeWanted(ad);
     if(want !== ad.mode){
       if(want === COSTUME_MAIN){ if(!enableMainCostume(ad)) return; }
@@ -160,6 +161,7 @@
     const dt = Math.min(0.1, Math.max(0, (now - (ad.exprT || now)) / 1000));
     ad.exprT = now;
     if(ad.exprManual) ad.expr.set(ad.exprManual);
+    else if(ad.group === player && state.dialogueActive && state.dialogueExpr) ad.expr.set(state.dialogueExpr);   // 台詞の表情(008)
     else if(ad.group === player){
       const hp = state.hp;
       if(ad.exprHp != null && hp < ad.exprHp) ad.expr.set('pain', { hold: 0.55 });
@@ -168,10 +170,34 @@
     }
     ad.face.apply(ad.expr.step(dt));
   }
+  /* 板の顔・顔のテクスチャ(A / C / D)の表情。顔の骨(B)の syncCostumeExpression と同じ決まり(docs/CHARACTER_EXPRESSION_SPEC.md §3):
+     一時(hold)> 手で選んだ表情 > 台詞の表情 > 主人公の自動(被弾 = 苦痛 0.55 秒、戦闘の構え = 決意、他 = 通常)。
+     支援の姿・顔確認モードの姿は、手で選んだ表情だけ(自動は主人公だけ) */
+  function syncPlateExpression(ad){
+    const now = performance.now();
+    let want = null;
+    if(ad.group === player){
+      const hp = state.hp;
+      if(ad.exprHp != null && hp < ad.exprHp) ad.plateHold = { expr: 'pain', until: now + 550 };
+      ad.exprHp = hp;
+    }
+    if(ad.plateHold && now < ad.plateHold.until) want = ad.plateHold.expr;
+    else {
+      ad.plateHold = null;
+      if(ad.exprManual) want = ad.exprManual;
+      else if(ad.group === player) want = (state.dialogueActive && state.dialogueExpr) ? state.dialogueExpr
+        : (state.combatStanceT || 0) > 0 ? 'determination' : 'neutral';
+    }
+    if(want) ad.plateFace.set(want);
+  }
   /* 表情を選ぶ(null = 自動へ戻す)。hold 秒だけの一時的な表情は { hold }。顔の骨の無い姿は false */
   function setCostumeExpression(group, expr, opts){
     const ad = group && group.userData && group.userData.costume;
-    if(ad && ad.plateFace) return ad.plateFace.set(expr || 'neutral', opts);   // 板の顔(A / C、006)・顔のテクスチャ(D、007)
+    if(ad && ad.plateFace){   // 板の顔(A / C、006)・顔のテクスチャ(D、007)
+      if(opts && opts.hold){ ad.plateHold = { expr, until: performance.now() + opts.hold * 1000 }; return ad.plateFace.set(expr, opts); }
+      ad.exprManual = expr || null;
+      return ad.plateFace.set(expr || 'neutral', opts);
+    }
     if(!ad || !ad.expr) return false;
     if(opts && opts.hold) return ad.expr.set(expr, opts);
     ad.exprManual = expr || null;
@@ -385,6 +411,7 @@
       ready(){ return loadMainCostume(MAIN_COSTUMES.warrior).then(e => e.status); },
       problems: costumeAssetProblems,
       expression(expr, opts){ return setCostumeExpression(player, expr, opts); },
+      faceShot(kind, seconds){ return typeof requestFaceShot === 'function' ? requestFaceShot(kind, seconds) : false; },   // 008: 顔の寄り(D だけ)
       // 比較用(同じ場面で前後を撮る): 作業用 GLB の質感を、世界に合わせる前(atlas)/ 後(atlasWorld)へ切り替える
       world(on){
         const ad = player && player.userData && player.userData.costume;
@@ -415,7 +442,7 @@
     }
     if(!DEV_UI) return;
     if(ad && ad.review){ markReviewCostume(ad); return; }
-    if(reviewLegacyFace()){ markReviewModel(); return; }
+    if(reviewLegacyFace()){ reviewFaceFrame(); markReviewModel(); return; }
     let msg = '';
     if(ad && ad.mode !== COSTUME_MAIN && selectedCostume(state.costumes, ad.classKey) === COSTUME_MAIN){
       const st = costumeAssetState(ad.url);

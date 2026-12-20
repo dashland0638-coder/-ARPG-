@@ -54,6 +54,10 @@ OUT = arg('--out', OUT)
 VARIANT = arg('--variant', 'plates')
 # head-local box (m) mapped to UV 0..1 (u = x, v = y); also in src/core/face-texture-spec.js (a unit test compares)
 FACE_UV_REGION = {'x0': -0.17, 'x1': 0.17, 'y0': -0.155, 'y1': 0.135}
+# CHARACTER-REBUILD-008: which polygons read the face texture (the rest read SKIN_UV, a skin-only corner of the texture)
+FRONT_NZ = 0.25
+FRONT_Z = 0.0
+SKIN_UV = (0.01, 0.01)
 
 
 def smooth(e0, e1, x):
@@ -287,12 +291,24 @@ def main():
         poly.use_smooth = True
     if VARIANT == 'texture':
         # front planar UV over FACE_UV_REGION (clamped: everything outside the box reads the texture's skin border)
+        # CHARACTER-REBUILD-008: only the front of the face reads the face: a face (polygon) is 'front' when it faces
+        # forward (normal z > FRONT_NZ, three frame) and sits in front of the head centre (centroid z > FRONT_Z).
+        # Every other polygon's corners all get one skin texel (SKIN_UV), so the back / top / sides of the head never
+        # show the eyes or the mouth, also with the hair off; per-corner UVs, so nothing is interpolated across the
+        # boundary (the exporter splits the vertices there, with the same normals)
         R = FACE_UV_REGION
         uv = me.uv_layers.new(name='UVMap')
-        for loop in me.loops:
-            p = P[loop.vertex_index]
-            uv.data[loop.index].uv = (float(np.clip((p[0] - R['x0']) / (R['x1'] - R['x0']), 0, 1)),
-                                      float(np.clip((p[1] - R['y0']) / (R['y1'] - R['y0']), 0, 1)))
+        n_front = 0
+        for poly in me.polygons:
+            c = np.mean([P[v] for v in poly.vertices], axis=0)
+            nz = -poly.normal[1]   # Blender (x, -z, y): three's z = -Blender y
+            front = nz > FRONT_NZ and c[2] > FRONT_Z
+            n_front += int(front)
+            for li in poly.loop_indices:
+                p = P[me.loops[li].vertex_index]
+                uv.data[li].uv = ((float(np.clip((p[0] - R['x0']) / (R['x1'] - R['x0']), 0, 1)),
+                                   float(np.clip((p[1] - R['y0']) / (R['y1'] - R['y0']), 0, 1))) if front else SKIN_UV)
+        info_front = int(n_front)
     ob = bpy.data.objects.new(MESH, me)
     bpy.context.scene.collection.objects.link(ob)
     mat = bpy.data.materials.new('skin')
@@ -321,6 +337,7 @@ def main():
                  'bytes': os.path.getsize(glb), 'source': os.path.relpath(SRC, ROOT)})
     if VARIANT == 'texture':
         info['uv_region'] = FACE_UV_REGION
+        info['uv_front'] = {'normal_z_min': FRONT_NZ, 'centroid_z_min': FRONT_Z, 'skin_uv': list(SKIN_UV), 'front_polys': info_front}
     info['variant'] = VARIANT
     json.dump(info, open(os.path.join(OUT, NAME + '.report.json'), 'w'), indent=1)
     print(json.dumps(info))

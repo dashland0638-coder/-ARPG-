@@ -6,6 +6,8 @@
  *   CHARACTER-REBUILD-007: D = A の姿で、頭を UV 付きの頭に替え、目・眉・口を顔の面のテクスチャで描く(?dev=1&face=texture)
  *   ・板の目・口は隠したまま、表情はテクスチャの描き替え(9 表情)。読めなければ赤い帯で姿を出さない
  *   ・A / C とも板の顔の表情(6 表情 + 苦痛)を顔確認モードで切り替えられ、?fp=expressions で表情一覧が出る
+ *   CHARACTER-REBUILD-008: D のまばたきは描画に合わせて回る(写っていなければ止まり、捨てれば消える)。
+ *   ・会話(台詞の expr)で表情が替わり、カメラが顔と上半身へ寄って、会話の後は元の視点へ戻る(D だけ)
  */
 import { test, expect } from '@playwright/test';
 import { watchErrors, openGame, dismissIntroDialogue } from './helpers.js';
@@ -28,7 +30,9 @@ async function start(page, query) {
   await page.route('**/__legacy-core-concatenated.js*', async route => {
     const r = await route.fetch();
     const body = await r.text();
-    await route.fulfill({ response: r, body: `${body}\n;window.__game = { get player(){ return player; } };` });
+    await route.fulfill({ response: r, body: `${body}\n;window.__game = { get player(){ return player; }, get state(){ return state; },
+      talk(lines){ state.dialogueActive = true; state.dialogueBoss = null; state.dialogueKind = 'shadowGuide'; state.dialogueIndex = 0;
+        state.dialogueLines = lines; renderDialogueLine(lines[0]); document.getElementById('dialogue-overlay').classList.add('active'); } };` });
   });
   await page.addInitScript(save => localStorage.setItem('soulforge_save_v1', JSON.stringify(save)), SEED);
   await openGame(page, { dev: false, base: '/' + query });
@@ -178,4 +182,92 @@ test.describe('CHARACTER-REBUILD-006: A / B / C の比較', () => {
       expect(errors).toEqual([]);
     });
   }
+});
+
+
+test.describe('CHARACTER-REBUILD-008: D の まばたき・会話の表情・顔の寄り', () => {
+  const blinkState = page => page.evaluate(() => {
+    const pf = /** @type {any} */ (window).__game.player.userData.costume.plateFace;
+    return { redraws: pf.redraws, blinking: pf.blinking };
+  });
+
+  test('まばたきは写っている間だけ。姿を隠すと止まり、戻すと再開。捨てると描き替えも描画の hook も残らない', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = watchErrors(page);
+    await start(page, '?dev=1&face=texture');
+    await expect(page.locator('html')).toHaveAttribute('data-review-model', 'D:OK', { timeout: 30_000 });
+    // 写っている: 2.5〜5 秒おきに 1 回まばたき(描き替え 2 回)
+    const r0 = (await blinkState(page)).redraws;
+    await expect.poll(async () => (await blinkState(page)).redraws, { timeout: 12_000 }).toBeGreaterThan(r0);
+    // 隠す: 描画が無いので描き替えも無い(タイマーが裏で回り続けない)
+    await page.evaluate(() => { /** @type {any} */ (window).__game.player.visible = false; });
+    await page.waitForTimeout(400);   // 途中のまばたきが閉じる分
+    const r1 = (await blinkState(page)).redraws;
+    await page.waitForTimeout(7000);
+    expect((await blinkState(page)).redraws).toBe(r1);
+    // 戻す: また回る(1 本だけ。まばたき 1 回 = 描き替え 2 回なので、短い間に 3 回以上増えない)
+    await page.evaluate(() => { /** @type {any} */ (window).__game.player.visible = true; });
+    await expect.poll(async () => (await blinkState(page)).redraws, { timeout: 12_000 }).toBeGreaterThan(r1);
+    const r2 = (await blinkState(page)).redraws;
+    await page.waitForTimeout(1000);
+    expect((await blinkState(page)).redraws - r2).toBeLessThanOrEqual(2);
+    // 捨てる: hook を外し、マテリアルを戻し、二度呼んでも壊れない
+    const after = await page.evaluate(async () => {
+      const pl = /** @type {any} */ (window).__game.player, pf = pl.userData.costume.plateFace;
+      let head = null;
+      pl.traverse(/** @param {any} o */ o => { if (o.isMesh && o.material && o.material.map === pf.texture) head = o; });
+      const hooked = !!(head && head.onBeforeRender && head.onBeforeRender.toString().includes('onBeforeRender()'));
+      pf.dispose(); pf.dispose();
+      const r = pf.redraws;
+      await new Promise(res => setTimeout(res, 6000));
+      return { hooked, same: pf.redraws === r, stillMapped: !!(head && head.material && head.material.map === pf.texture) };
+    });
+    expect(after).toEqual({ hooked: true, same: true, stillMapped: false });
+    expect(errors).toEqual([]);
+  });
+
+  test('会話: 台詞の表情に替わり、カメラが顔へ寄る。会話の後は元の視点と自動の表情に戻る', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = watchErrors(page);
+    await start(page, '?dev=1&face=texture');
+    await expect(page.locator('html')).toHaveAttribute('data-review-model', 'D:OK', { timeout: 30_000 });
+    await page.waitForTimeout(800);
+    const cam0 = await page.evaluate(() => { const c = /** @type {any} */ (window).__game.state; return { yaw: c.camYaw }; });
+    await page.evaluate(() => /** @type {any} */ (window).__game.talk([
+      { name: '剣士', text: '行こう。', expr: 'determination' }, { name: '剣士', text: 'よし!', expr: 'joy' }]));
+    await expect(page.locator('html')).toHaveAttribute('data-face-shot', 'dialogue', { timeout: 5000 });
+    await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__game.player.userData.costume.plateFace.cur)).toBe('determination');
+    await page.click('#dialogue-overlay');
+    await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__game.player.userData.costume.plateFace.cur)).toBe('joy');
+    await page.click('#dialogue-overlay');
+    await expect(page.locator('#dialogue-overlay')).not.toHaveClass(/active/);
+    await expect.poll(() => page.evaluate(() => document.documentElement.dataset.faceShot || ''), { timeout: 5000 }).toBe('');
+    await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__game.player.userData.costume.plateFace.cur)).toBe('neutral');
+    expect(await page.evaluate(() => /** @type {any} */ (window).__game.state.camYaw)).toBeCloseTo(cam0.yaw, 5);
+    expect(errors).toEqual([]);
+  });
+
+  test('被弾で苦痛(0.55 秒)、戦闘の構えで決意(既存の決まり: docs/CHARACTER_EXPRESSION_SPEC.md §3)', async ({ page }) => {
+    test.setTimeout(90_000);
+    await start(page, '?dev=1&face=texture');
+    await expect(page.locator('html')).toHaveAttribute('data-review-model', 'D:OK', { timeout: 30_000 });
+    const cur = () => page.evaluate(() => /** @type {any} */ (window).__game.player.userData.costume.plateFace.cur);
+    await page.evaluate(() => { /** @type {any} */ (window).__game.state.hp -= 1; });
+    await expect.poll(cur, { timeout: 2000, intervals: [50] }).toBe('pain');
+    await expect.poll(cur, { timeout: 3000 }).toBe('neutral');
+    await page.evaluate(() => { /** @type {any} */ (window).__game.state.combatStanceT = 5; });
+    await expect.poll(cur, { timeout: 2000 }).toBe('determination');
+  });
+
+  test('通常プレイ(dev 無し)とテクスチャの顔ではない A では、会話でカメラは寄らない', async ({ page }) => {
+    test.setTimeout(90_000);
+    for (const q of ['', '?dev=1&costume=legacy']) {
+      await start(page, q);
+      await page.evaluate(() => /** @type {any} */ (window).__game.talk([{ name: '剣士', text: '行こう。', expr: 'joy' }]));
+      await page.waitForTimeout(1200);
+      expect(await page.evaluate(() => document.documentElement.dataset.faceShot || '')).toBe('');
+      expect(await page.evaluate(() => /** @type {any} */ (window).__costume ? 'dev' : 'none')).toBe(q ? 'dev' : 'none');
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+    }
+  });
 });

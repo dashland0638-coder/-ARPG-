@@ -73,6 +73,60 @@
     ad.plateFace = createPlateFace({ head: P.head, eyes, mouth, makePlate });
   }
 
+  /* 顔の寄り(CHARACTER-REBUILD-008、Human 決定 1): 会話・重要な出来事・勝利で、カメラを顔と上半身が見える所まで寄せる。
+     ・今は D(顔テクスチャ、?dev=1&face=texture)だけ。通常プレイ・A / B / C のカメラは変えない
+     ・既存の場面カメラ(sceneCamShot、CAMERA-001)の仕組みに乗せる: 顔の正面(主人公の向き)から、
+       顔〜胸が画面の縦に収まる距離。自動カメラ OFF の人には寄らない(sceneCamShot の約束)
+     ・ほかの場面カメラ(見せてから話す・ボスの寄り)が動いている間は割り込まない
+     ・終われば、ふだんの追従へ滑らかに戻る(camYaw は変えないので、元の視点へそのまま戻る)
+     会話(ボスの台詞以外)は自動。出来事・勝利は requestFaceShot(kind, 秒) で呼ぶ(呼ぶ場所は未接続: 報告書) */
+  var _faceShotReq = null, _faceShotKind = null;
+  const _faceHead = new THREE.Vector3();
+  function requestFaceShot(kind, seconds){
+    if(reviewModel() !== 'D') return false;
+    _faceShotReq = { kind: kind || 'event', until: performance.now() + (seconds || 2.5) * 1000 };
+    return true;
+  }
+  function faceShotWanted(){
+    if(reviewModel() !== 'D' || !player || !state.started) return null;
+    if(state.dialogueActive && !state.dialogueBoss) return 'dialogue';
+    if(_faceShotReq && performance.now() < _faceShotReq.until) return _faceShotReq.kind;
+    _faceShotReq = null;
+    return null;
+  }
+  function faceShotDistance(){
+    // 顔〜胸(縦 約 1.4 m)が画面の縦に収まる距離。縦長の画面(iPhone の縦持ち)は横幅で決まるので、肩幅 約 1.1 m も入れる
+    const half = THREE.MathUtils.degToRad(camera.fov / 2), aspect = camera.aspect || 1;
+    const byH = 0.85 / Math.tan(half), byW = 0.55 / (Math.tan(half) * aspect);
+    return THREE.MathUtils.clamp(Math.max(byH, byW), 1.7, 3.6);
+  }
+  function reviewFaceFrame(){
+    const kind = faceShotWanted();
+    const ours = sceneShot && sceneShot.face;
+    if(kind && !sceneShot){
+      const ad = player.userData && player.userData.costume, P = ad && ad.P;
+      if(!P || !P.head) return;
+      P.head.getWorldPosition(_faceHead);
+      const facing = player.rotation.y;   // 主人公の顔の向き(+z が前)
+      const y0 = state.pos.y || 0;
+      const lookY = _faceHead.y - 0.12;   // 顔の少し下(会話の窓が画面の下を覆うので、顔を画面の上寄りの中央へ)
+      sceneCamShot(_faceHead.x, _faceHead.z, 0.4, {
+        y: y0, height: lookY - y0 + 0.12, dist: faceShotDistance(), yaw: facing, face: true,
+        look: { x: _faceHead.x, y: lookY, z: _faceHead.z }, hold: false, holdDialogue: kind === 'dialogue',
+      });
+      if(sceneShot && sceneShot.face){
+        if(kind !== 'dialogue') sceneShot.dur = Math.max(0.4, (_faceShotReq.until - performance.now()) / 1000);
+        _faceShotKind = kind;
+        document.documentElement.dataset.faceShot = kind;
+      }
+    } else if(!kind && ours){
+      sceneShot = null;   // ふだんの追従へ(滑らかに戻る)
+    }
+    if(!sceneShot || !sceneShot.face){
+      if(_faceShotKind){ _faceShotKind = null; delete document.documentElement.dataset.faceShot; }
+    }
+  }
+
   /* 上の帯: A / C の時(B は markReviewCostume)。モデル名・版・状態・読み込みの時間・FPS・描画 */
   var _reviewModelBadge, _reviewModelBadgeT;
   function markReviewModel(){

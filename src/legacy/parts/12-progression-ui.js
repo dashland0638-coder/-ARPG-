@@ -404,6 +404,8 @@
   // 許容する。酒場のマスターと主人公が交互に話す「掛け合い」の会話を、
   // 既存の一方向テキスト送り演出にそのまま乗せるための最小拡張
   function renderDialogueLine(line){
+    // 台詞ごとの表情(任意: {name, text, expr})。今の台詞データには無く、書いた台詞だけ主人公の顔に当たる(CHARACTER-REBUILD-008)
+    state.dialogueExpr = (line && typeof line === 'object' && line.expr) || null;
     if(typeof line === 'string'){
       document.getElementById('dialogue-text').textContent = line;
     } else {
