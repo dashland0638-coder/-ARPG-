@@ -97,7 +97,7 @@
 ### 不安定な E2E(P2-1 の対象)
 
 `mansion-enemies.spec.js:220`、`dusk-enemy-design.spec.js:236`(ボスの分身)、`combat-center-messages:62`、`job-traits:162`、
-`base-class-identity:413`、`chapter1-tower-to-road`(長い、TF-04)、`menu-character-layout:82`、`temple-platform-gait:91`、`mansion-forest-route:108`。
+`base-class-identity:413`、`boss-defeat-bgm:42`(村のボス撃破後の位置、2026-12-20 の CI で 1 回)、`chapter1-tower-to-road`(長い、TF-04)、`menu-character-layout:82`、`temple-platform-gait:91`、`mansion-forest-route:108`。
 
 ## 4. 依存関係
 
