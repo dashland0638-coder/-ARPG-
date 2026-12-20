@@ -3306,7 +3306,7 @@
     }
     // 幽霊船(GHOSTSHIP-REBUILD-003): 空間を見せたい場面だけ、短く見せる。他のダンジョンは通らない
     if(currentWorldKey === 'ghostship' && ghostShipCameraShot(dt)){ camera.position.add(shakeOffset); return; }
-    if(currentWorldKey !== 'ghostship' && sceneCameraShot(dt)){ camera.position.add(shakeOffset); return; }
+    if((currentWorldKey !== 'ghostship' || (sceneShot && sceneShot.face)) && sceneCameraShot(dt)){ camera.position.add(shakeOffset); return; }   // 顔の寄り(D)は幽霊船でも
     const lockBoss = findLockOnBoss();
     if(lockBoss){
       const bp = lockBoss.group.position;
@@ -3392,6 +3392,10 @@
     else _scLook.set(s.x, s.y + 0.8, s.z);
     const yaw = s.yaw != null ? s.yaw : state.camYaw;
     _scTarget.set(s.x + Math.sin(yaw) * s.dist, s.y + s.height, s.z + Math.cos(yaw) * s.dist);
+    if(s.face && groundSlabs.length){   // 顔の寄り(テストモードの D だけ): 坂・段の地面に潜らない
+      const g = groundYAt(_scTarget.x, _scTarget.z, state.pos.y + 1);
+      if(g !== null && _scTarget.y < g + 0.4) _scTarget.y = g + 0.4;
+    }
     if(s.pan > 0){
       // 始めの画(今のカメラの位置とプレイヤー)から、ゆっくり加減速して移す
       if(!s.fromPos){ s.fromPos = camera.position.clone(); s.fromLook = new THREE.Vector3(state.pos.x, state.pos.y + 0.8, state.pos.z); }

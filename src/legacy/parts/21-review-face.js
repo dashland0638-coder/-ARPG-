@@ -82,6 +82,15 @@
      会話(ボスの台詞以外)は自動。出来事・勝利は requestFaceShot(kind, 秒) で呼ぶ(呼ぶ場所は未接続: 報告書) */
   var _faceShotReq = null, _faceShotKind = null;
   const _faceHead = new THREE.Vector3();
+  /* 勝利の顔(FINALIZATION-002 の決定): ボス撃破の後、結果画面の前に 1.2 秒、顔と上半身へ寄って「喜び」。
+     D(?dev=1&face=texture)だけ。それ以外は then をすぐ呼ぶ(通常プレイの勝利の流れ・時間は変わらない)。
+     報酬・セーブ・画面遷移は then(既存の処理)のまま */
+  const VICTORY_FACE_SEC = 1.2;
+  function withVictoryFace(then){
+    if(!requestFaceShot('victory', VICTORY_FACE_SEC)) return then();
+    setCostumeExpression(player, 'joy', { hold: VICTORY_FACE_SEC + 0.2 });
+    setTimeout(then, VICTORY_FACE_SEC * 1000);
+  }
   function requestFaceShot(kind, seconds){
     if(reviewModel() !== 'D') return false;
     _faceShotReq = { kind: kind || 'event', until: performance.now() + (seconds || 2.5) * 1000 };
@@ -103,6 +112,21 @@
     const byH = 0.85 / Math.tan(half), byW = 0.55 / (Math.tan(half) * aspect);
     return THREE.MathUtils.clamp(Math.max(byH, byW), 1.7, 3.6);
   }
+  /* 寄りのカメラを壁・柱の手前に置く(レビュー 008 の指摘、FINALIZATION-002)。
+     顔の正面から左右へ 0.35 / 0.7 rad まで振って、壁まで一番遠い向きを選び、壁の 0.25 m 手前までに縮める。
+     どの向きも 0.9 m 取れない時は寄らない(null) */
+  const FACE_SHOT_YAWS = [0, 0.35, -0.35, 0.7, -0.7];
+  function faceShotFit(x, z, yaw0, D, y){
+    if(typeof walls === 'undefined' || !walls || !walls.length) return { yaw: yaw0, dist: D };
+    let best = null;
+    for(const dy of FACE_SHOT_YAWS){
+      const yaw = yaw0 + dy, f = camRay(x, z, yaw, D, y);
+      const dist = f >= 1 ? D : D * f - 0.25;
+      if(!best || dist > best.dist + 0.05) best = { yaw, dist };
+      if(dist >= D) break;
+    }
+    return best.dist >= 0.9 ? best : null;
+  }
   function reviewFaceFrame(){
     const kind = faceShotWanted();
     const ours = sceneShot && sceneShot.face;
@@ -110,12 +134,15 @@
       const ad = player.userData && player.userData.costume, P = ad && ad.P;
       if(!P || !P.head) return;
       P.head.getWorldPosition(_faceHead);
-      const facing = player.rotation.y;   // 主人公の顔の向き(+z が前)
       const y0 = state.pos.y || 0;
+      const fit = faceShotFit(_faceHead.x, _faceHead.z, player.rotation.y, faceShotDistance(), y0);
+      if(!fit) return;   // 狭くて寄れない: いつものカメラのまま
+      const facing = fit.yaw;   // 主人公の顔の向き(+z が前)。壁が近ければ左右へ少し回す
       const lookY = _faceHead.y - 0.12;   // 顔の少し下(会話の窓が画面の下を覆うので、顔を画面の上寄りの中央へ)
       sceneCamShot(_faceHead.x, _faceHead.z, 0.4, {
-        y: y0, height: lookY - y0 + 0.12, dist: faceShotDistance(), yaw: facing, face: true,
+        y: y0, height: lookY - y0 + 0.12, dist: fit.dist, yaw: facing, face: true,
         look: { x: _faceHead.x, y: lookY, z: _faceHead.z }, hold: false, holdDialogue: kind === 'dialogue',
+        pan: kind === 'victory' ? 0.35 : 0,   // 勝利は 1.2 秒しか無いので、0.35 秒で確実に寄る(会話はふつうの追い付き)
       });
       if(sceneShot && sceneShot.face){
         if(kind !== 'dialogue') sceneShot.dur = Math.max(0.4, (_faceShotReq.until - performance.now()) / 1000);

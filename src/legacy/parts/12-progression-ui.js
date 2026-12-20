@@ -1228,7 +1228,9 @@
                           : boss.afterDefeat ? '……!?' : '探索を続ける';
     }
     if(backBtn) backBtn.style.display = carryOn ? 'none' : '';
-    document.getElementById('clear-overlay').classList.add('active');
+    /* 勝利の顔(CHAPTER-1-FINALIZATION-002): テストモードの D だけ、結果画面を出す前に 1.2 秒、顔と上半身(喜び)。
+       報酬・表示の中身はここまでで決まっていて変えない。通常プレイは withVictoryFace がすぐ呼ぶので従来どおり */
+    withVictoryFace(()=> document.getElementById('clear-overlay').classList.add('active'));
   }
 
   function refreshResultStatPanel(){

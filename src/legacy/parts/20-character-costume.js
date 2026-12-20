@@ -166,7 +166,7 @@
       const hp = state.hp;
       if(ad.exprHp != null && hp < ad.exprHp) ad.expr.set('pain', { hold: 0.55 });
       ad.exprHp = hp;
-      ad.expr.set((state.combatStanceT || 0) > 0 ? 'determination' : 'neutral');   // 戦闘の構え = 決意(設定画: 戦闘開始・集中)
+      ad.expr.set(!state.dialogueActive && (state.combatStanceT || 0) > 0 ? 'determination' : 'neutral');   // 戦闘の構え = 決意(会話の間は通常。FINALIZATION-002)
     }
     ad.face.apply(ad.expr.step(dt));
   }
@@ -190,8 +190,9 @@
     else {
       ad.plateHold = null;
       if(ad.exprManual) want = ad.exprManual;
-      else if(ad.group === player) want = dialogueExprNow() ? state.dialogueExpr
-        : (state.combatStanceT || 0) > 0 ? 'determination' : 'neutral';
+      /* 会話の間(開始・終了も)は通常、台詞に表情があればそれ(FINALIZATION-002 の決まり)。戦闘の構えの決意は会話の外だけ */
+      else if(ad.group === player) want = state.dialogueActive ? (dialogueExprNow() || 'neutral')
+        : (dialogueExprNow(), (state.combatStanceT || 0) > 0 ? 'determination' : 'neutral');
     }
     if(want && want !== ad.plateFace.cur) ad.plateFace.set(want);   // 同じ表情を毎フレーム当て直さない
   }

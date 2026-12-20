@@ -8,6 +8,8 @@
  *   ・A / C とも板の顔の表情(6 表情 + 苦痛)を顔確認モードで切り替えられ、?fp=expressions で表情一覧が出る
  *   CHARACTER-REBUILD-008: D のまばたきは描画に合わせて回る(写っていなければ止まり、捨てれば消える)。
  *   ・会話(台詞の expr)で表情が替わり、カメラが顔と上半身へ寄って、会話の後は元の視点へ戻る(D だけ)
+ *   CHAPTER-1-FINALIZATION-002: ボス撃破の後、結果画面の前に 1.2 秒の顔の寄り(喜び)。D だけ、通常プレイは待たずに結果画面へ。
+ *   ・寄りのカメラは壁の手前に置く(左右へ振るか縮める)。会話の間は通常の表情(台詞の指定が優先)
  */
 import { test, expect } from '@playwright/test';
 import { watchErrors, openGame, dismissIntroDialogue } from './helpers.js';
@@ -31,6 +33,7 @@ async function start(page, query) {
     const r = await route.fetch();
     const body = await r.text();
     await route.fulfill({ response: r, body: `${body}\n;window.__game = { get player(){ return player; }, get state(){ return state; }, get camera(){ return camera; },
+      get walls(){ return walls; }, victory(){ window.__vdone = 0; withVictoryFace(() => { window.__vdone = performance.now(); }); return performance.now(); },
       talk(lines){ state.dialogueActive = true; state.dialogueBoss = null; state.dialogueKind = 'shadowGuide'; state.dialogueIndex = 0;
         state.dialogueLines = lines; renderDialogueLine(lines[0]); document.getElementById('dialogue-overlay').classList.add('active'); } };` });
   });
@@ -273,5 +276,87 @@ test.describe('CHARACTER-REBUILD-008: D の まばたき・会話の表情・顔
       expect(await page.evaluate(() => /** @type {any} */ (window).__costume ? 'dev' : 'none')).toBe(q ? 'dev' : 'none');
       await page.unrouteAll({ behavior: 'ignoreErrors' });
     }
+  });
+});
+
+
+test.describe('CHAPTER-1-FINALIZATION-002: 勝利の顔・壁・会話の表情', () => {
+  const cur = page => page.evaluate(() => /** @type {any} */ (window).__game.player.userData.costume.plateFace.cur);
+
+  test('D: 勝利の顔は 1.2 秒「喜び」で寄り、その後に結果画面の処理(then)を呼んで寄りを解く', async ({ page }) => {
+    test.setTimeout(90_000);
+    const errors = watchErrors(page);
+    await start(page, '?dev=1&face=texture');
+    await expect(page.locator('html')).toHaveAttribute('data-review-model', 'D:OK', { timeout: 30_000 });
+    await page.waitForTimeout(500);
+    await page.evaluate(() => { const g = /** @type {any} */ (window).__game; g.state.dialogueActive = true; });   // 撃破で入力を止めた状態
+    const t0 = await page.evaluate(() => /** @type {any} */ (window).__game.victory());
+    await expect(page.locator('html')).toHaveAttribute('data-face-shot', 'victory', { timeout: 3000 });
+    await expect.poll(() => cur(page), { timeout: 1000 }).toBe('joy');
+    expect(await page.evaluate(() => /** @type {any} */ (window).__vdone)).toBe(0);
+    await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__vdone), { timeout: 4000 }).toBeGreaterThan(0);
+    const took = await page.evaluate(t => /** @type {any} */ (window).__vdone - t, t0);
+    expect(took).toBeGreaterThan(1100);
+    expect(took).toBeLessThan(2500);
+    await expect.poll(() => page.evaluate(() => document.documentElement.dataset.faceShot || ''), { timeout: 3000 }).toBe('');
+    expect(errors).toEqual([]);
+  });
+
+  test('通常プレイ(dev 無し)と A では勝利の顔は無く、結果画面の処理はすぐ呼ばれる', async ({ page }) => {
+    test.setTimeout(90_000);
+    for (const q of ['', '?dev=1&costume=legacy']) {
+      await start(page, q);
+      await page.evaluate(() => /** @type {any} */ (window).__game.victory());
+      expect(await page.evaluate(() => /** @type {any} */ (window).__vdone)).toBeGreaterThan(0);   // 同じ呼び出しの中で
+      expect(await page.evaluate(() => document.documentElement.dataset.faceShot || '')).toBe('');
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+    }
+  });
+
+  test('D: 顔の正面に壁があれば、寄りのカメラは壁の手前(左右へ振るか縮める)。狭すぎれば寄らない', async ({ page }) => {
+    test.setTimeout(90_000);
+    await start(page, '?dev=1&face=texture');
+    await expect(page.locator('html')).toHaveAttribute('data-review-model', 'D:OK', { timeout: 30_000 });
+    await page.waitForTimeout(500);
+    // 顔の正面 1.6 m に幅 1 m の壁
+    const box = await page.evaluate(() => {
+      const g = /** @type {any} */ (window).__game, p = g.player, yaw = p.rotation.y;
+      const cx = g.state.pos.x + Math.sin(yaw) * 1.6, cz = g.state.pos.z + Math.cos(yaw) * 1.6;
+      const w = { minX: cx - 0.5, maxX: cx + 0.5, minZ: cz - 0.5, maxZ: cz + 0.5, __test: true };
+      g.walls.push(w);
+      return w;
+    });
+    await page.evaluate(() => /** @type {any} */ (window).__game.victory());
+    await expect(page.locator('html')).toHaveAttribute('data-face-shot', 'victory', { timeout: 3000 });
+    await page.waitForTimeout(700);
+    const c = await page.evaluate(() => { const g = /** @type {any} */ (window).__game; return { x: g.camera.position.x, z: g.camera.position.z, px: g.state.pos.x, pz: g.state.pos.z }; });
+    const inside = c.x > box.minX && c.x < box.maxX && c.z > box.minZ && c.z < box.maxZ;
+    expect(inside).toBe(false);
+    expect(Math.hypot(c.x - c.px, c.z - c.pz)).toBeGreaterThan(0.8);
+    await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__vdone), { timeout: 4000 }).toBeGreaterThan(0);
+    // 四方を壁で囲む(0.6 m): 寄らない
+    await page.evaluate(() => {
+      const g = /** @type {any} */ (window).__game, x = g.state.pos.x, z = g.state.pos.z;
+      for (const [a, b] of [[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]]) g.walls.push({ minX: x + a - (b ? 1 : 0.05), maxX: x + a + (b ? 1 : 0.05), minZ: z + b - (a ? 1 : 0.05), maxZ: z + b + (a ? 1 : 0.05), __test: true });
+    });
+    await page.evaluate(() => /** @type {any} */ (window).__game.victory());
+    await page.waitForTimeout(600);
+    expect(await page.evaluate(() => document.documentElement.dataset.faceShot || '')).toBe('');
+    await page.evaluate(() => { const g = /** @type {any} */ (window).__game; for (let i = g.walls.length - 1; i >= 0; i--) if (g.walls[i].__test) g.walls.splice(i, 1); });
+  });
+
+  test('D: 会話の間は戦闘の構えでも「通常」、台詞の指定があればそれ。会話の後は決まりどおり', async ({ page }) => {
+    test.setTimeout(90_000);
+    await start(page, '?dev=1&face=texture');
+    await expect(page.locator('html')).toHaveAttribute('data-review-model', 'D:OK', { timeout: 30_000 });
+    await page.evaluate(() => { /** @type {any} */ (window).__game.state.combatStanceT = 30; });
+    await expect.poll(() => cur(page)).toBe('determination');
+    await page.evaluate(() => /** @type {any} */ (window).__game.talk([{ name: '剣士', text: '……' }, { name: '剣士', text: 'よし!', expr: 'joy' }]));
+    await expect.poll(() => cur(page)).toBe('neutral');
+    await page.click('#dialogue-overlay');
+    await expect.poll(() => cur(page)).toBe('joy');
+    await page.click('#dialogue-overlay');
+    await expect(page.locator('#dialogue-overlay')).not.toHaveClass(/active/);
+    await expect.poll(() => cur(page)).toBe('determination');
   });
 });
