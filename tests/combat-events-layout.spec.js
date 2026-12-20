@@ -101,30 +101,40 @@ for (const vp of [
       await page.click('#arena-toggle-btn');
       await page.waitForTimeout(600);
 
-      expect(await attackUntilExecute(page), '体幹を削り切ると処刑が出る').toBe(true);
-      const exec = await rectOf(page, '#execute-prompt');
+      /* 処刑の窓(1.6 秒)が開いているのを確かめるのと、位置・HP バー・タップ先を測るのを同じ JS の実行の中で
+         行う。以前は窓を見つけた後に別々の evaluate で測っていて、CI の重い shard では測るまでに窓が閉じ、
+         処刑の矩形が 0 になって落ちた(CHAPTER-1-FINALIZATION-002。fdb531d の shard 13)。
+         窓が閉じた後に測った場合は null が返り、もう一度窓を開けて測り直す。要件(位置・対象の上・タップ)は同じ */
+      let snap = null;
+      for (let attempt = 0; attempt < 3 && !snap; attempt++) {
+        expect(await attackUntilExecute(page), '体幹を削り切ると処刑が出る').toBe(true);
+        snap = await page.evaluate(() => {
+          const el = document.getElementById('execute-prompt');
+          if (!el.classList.contains('show')) return null;
+          const r = el.getBoundingClientRect();
+          if (!r.width || !r.height) return null;
+          const bars = [...document.querySelectorAll('.mob-hp')].filter(b => b.style.opacity !== '0')
+            .map(b => { const q = b.getBoundingClientRect(); return (q.left + q.right) / 2; });
+          const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return {
+            exec: { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height },
+            same: { execX: (r.left + r.right) / 2, w: r.width, bars },
+            hit: !!t && (t === el || el.contains(t)),
+          };
+        });
+      }
+      expect(snap, '処刑が出ている間に測れた').not.toBeNull();
+      const { exec, same, hit } = snap;
       const zone = zoneOf(vp);
       expect(inZone(exec, zone), `処刑は中央 60%×60% の中: ${JSON.stringify(exec)}`).toBe(true);
       /* 対象との関係: 処刑の水平位置は、同じフレームで測った HP バー(敵の頭上 2.1、.mob-hp。毎フレーム
          敵の位置へ書き直される)のどれかの水平位置に近い。剣士の薙ぎ払いは訓練場の藁人形にも当たるので、
          HP バーが出ている敵は 1 体とは限らない。以前は最後のダメージ数値の位置と比べていたが、それが
          別の敵の数値だったり、当たった後の前進でカメラが動いていたりすると外れた(CI-001) */
-      const same = await page.evaluate(() => {
-        const e = document.getElementById('execute-prompt').getBoundingClientRect();
-        const bars = [...document.querySelectorAll('.mob-hp')].filter(b => b.style.opacity !== '0')
-          .map(b => { const r = b.getBoundingClientRect(); return (r.left + r.right) / 2; });
-        return { execX: (e.left + e.right) / 2, w: e.width, bars };
-      });
       expect(same.bars.length, '攻撃した敵の HP バーが出ている').toBeGreaterThan(0);
       const nearest = Math.min(...same.bars.map(x => Math.abs(same.execX - Math.max(zone.left, Math.min(zone.right, x)))));
       expect(nearest, `処刑は対象の敵の上: 処刑 x ${same.execX} / HP バー x ${same.bars.join(', ')}`).toBeLessThan(same.w / 2 + 40);
       // タップを受け取れる
-      const hit = await page.evaluate(() => {
-        const el = document.getElementById('execute-prompt');
-        const r = el.getBoundingClientRect();
-        const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-        return !!t && (t === el || el.contains(t));
-      });
       expect(hit, '処刑がタップを受け取れる').toBe(true);
       // 周りのゾーンを覆わない
       for (const z of await visibleRects(page, ZONE_ITEMS)) {
