@@ -1227,6 +1227,79 @@
   }
 
   /* =========================================================
+     PLAY PERF(通常プレイの性能の記録。?perf=1 の時だけ。CHAPTER-1-FINALIZATION-002 §9)
+
+     iPhone 17 の実機で、各ステージの fps・最長フレーム・長時間の安定性を Human が記録するための表示。
+     上の PERFORMANCE DIAGNOSTIC(デバッグモード専用)とは別に、通常プレイのままで出す:
+     デバッグの UI・テストモードの入口は出さず、ゲームの状態・セーブ・進行には一切書かない(読むだけ)。
+     ?perf=1 が無ければ最初の if で即 return し、要素も作らない。
+
+     - 毎フレーム: 実時間のフレーム間隔をワールドごとに積む(core/play-perf.js)
+     - 0.5 秒に 1 回: 画面の 1 行(fps・最長フレーム・draw・tri・メモリ・経過時間)を書き換える
+     - 表示をタップ: ステージごとのまとめを開く / 閉じる(スクリーンショット用)
+     - 表示を長押し(0.6 秒): まとめをクリップボードへコピー(記録用紙 §11 にそのまま貼る)
+  ========================================================= */
+  const playPerfOn = playPerfEnabled(location.search);
+  const playPerf = playPerfOn ? createPlayPerf() : null;
+  let playPerfEl = null, playPerfLastNow = 0, playPerfShownAt = 0, playPerfOpen = false, playPerfDownAt = 0;
+
+  function playPerfSummaryText(){
+    return playPerfSummary(playPerf, '性能(?perf=1) ' + location.pathname + ' / ' + navigator.userAgent);
+  }
+  function playPerfCopy(){
+    const text = playPerfSummaryText();
+    const done = ok=> spawnToast(ok ? '📋 性能のまとめをコピーした' : '📋 コピーできなかった。表示をタップしてまとめを撮影する', null, 'system');
+    try{
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(()=> done(true), ()=> done(false));
+        return;
+      }
+    }catch(_){ /* 下の手段へ */ }
+    done(false);
+  }
+  function playPerfMakeEl(){
+    playPerfEl = document.createElement('div');
+    playPerfEl.id = 'play-perf';
+    playPerfEl.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(playPerfEl);
+    /* タッチは表示の上だけで受ける(ゲームの入力へは流さない)。長押しで離した時にコピー
+       (Safari のクリップボードは、利用者の操作の中でしか書けない) */
+    const stop = e=>{ e.stopPropagation(); if(e.cancelable) e.preventDefault(); };
+    playPerfEl.addEventListener('pointerdown', e=>{ stop(e); playPerfDownAt = performance.now(); });
+    playPerfEl.addEventListener('pointerup', e=>{
+      stop(e);
+      if(!playPerfDownAt) return;
+      const held = performance.now() - playPerfDownAt;
+      playPerfDownAt = 0;
+      if(held >= 600) playPerfCopy();
+      else { playPerfOpen = !playPerfOpen; playPerfShownAt = 0; }
+    });
+    playPerfEl.addEventListener('pointercancel', e=>{
+      stop(e);
+      /* iOS が長押しを取り消し(pointercancel)にした時は、コピーできなかったことを伝えて、
+         代わりにまとめを開く(スクリーンショットで残せるように) */
+      const held = playPerfDownAt ? performance.now() - playPerfDownAt : 0;
+      playPerfDownAt = 0;
+      if(held >= 600){ playPerfOpen = true; playPerfShownAt = 0; spawnToast('📋 コピーできなかった。開いたまとめを撮影する', null, 'system'); }
+    });
+    playPerfEl.addEventListener('touchstart', stop, {passive:false});
+    playPerfEl.addEventListener('touchend', stop, {passive:false});
+  }
+  function playPerfTick(now){
+    if(!playPerfOn) return;
+    const raw = playPerfLastNow ? now - playPerfLastNow : 0;
+    playPerfLastNow = now;
+    playPerfFrame(playPerf, raw, state.started ? currentWorldKey : 'title');
+    if(now - playPerfShownAt < 500) return;   // 文字列と DOM は 0.5 秒に 1 回だけ
+    playPerfShownAt = now;
+    if(!playPerfEl) playPerfMakeEl();
+    const mem = performance.memory && performance.memory.usedJSHeapSize ? performance.memory.usedJSHeapSize / 1048576 : null;
+    const line = playPerfLine(perfStats(), renderer && renderer.info ? renderer.info.render : null, mem, playPerf.totalMs);
+    playPerfEl.classList.toggle('open', playPerfOpen);
+    playPerfEl.textContent = playPerfOpen ? line + '\n' + playPerfSummary(playPerf) : line;   // 画面には端末の情報を出さない(コピーの方にだけ付ける)
+  }
+
+  /* =========================================================
      DEBUG MOTION PREVIEW(資料 3/24 章)
 
      モーションを実機で見ながら「今どの職が、どの構えで、どの局面に
@@ -1392,6 +1465,7 @@
        されるので、本当の停止時間はここでしか見えない(PERFORMANCE
        DIAGNOSTICのコメント参照) */
     perfTick(performance.now());
+    playPerfTick(performance.now());   // ?perf=1 の時だけ(通常プレイの性能の記録)
     /* 演出の「待たせるための間ではない待ち」は実時間で数える(CH1-EXP X-2)。
        タブを離れていた後の 1 フレームで手順を飛ばさないよう 0.25 秒で頭打ち */
     const frameNowMs = performance.now();
