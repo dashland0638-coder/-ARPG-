@@ -161,7 +161,7 @@
     const dt = Math.min(0.1, Math.max(0, (now - (ad.exprT || now)) / 1000));
     ad.exprT = now;
     if(ad.exprManual) ad.expr.set(ad.exprManual);
-    else if(ad.group === player && state.dialogueActive && state.dialogueExpr) ad.expr.set(state.dialogueExpr);   // 台詞の表情(008)
+    else if(ad.group === player && dialogueExprNow() && ALL_EXPRESSIONS.includes(state.dialogueExpr)) ad.expr.set(state.dialogueExpr);   // 台詞の表情(008。顔の骨の表情に無い名前は使わない)
     else if(ad.group === player){
       const hp = state.hp;
       if(ad.exprHp != null && hp < ad.exprHp) ad.expr.set('pain', { hold: 0.55 });
@@ -173,6 +173,11 @@
   /* 板の顔・顔のテクスチャ(A / C / D)の表情。顔の骨(B)の syncCostumeExpression と同じ決まり(docs/CHARACTER_EXPRESSION_SPEC.md §3):
      一時(hold)> 手で選んだ表情 > 台詞の表情 > 主人公の自動(被弾 = 苦痛 0.55 秒、戦闘の構え = 決意、他 = 通常)。
      支援の姿・顔確認モードの姿は、手で選んだ表情だけ(自動は主人公だけ) */
+  /* 台詞の表情(008)。会話が終わったら捨てる(renderDialogueLine を通らない会話へ持ち越さない) */
+  function dialogueExprNow(){
+    if(!state.dialogueActive){ state.dialogueExpr = null; return null; }
+    return state.dialogueExpr || null;
+  }
   function syncPlateExpression(ad){
     const now = performance.now();
     let want = null;
@@ -185,10 +190,10 @@
     else {
       ad.plateHold = null;
       if(ad.exprManual) want = ad.exprManual;
-      else if(ad.group === player) want = (state.dialogueActive && state.dialogueExpr) ? state.dialogueExpr
+      else if(ad.group === player) want = dialogueExprNow() ? state.dialogueExpr
         : (state.combatStanceT || 0) > 0 ? 'determination' : 'neutral';
     }
-    if(want) ad.plateFace.set(want);
+    if(want && want !== ad.plateFace.cur) ad.plateFace.set(want);   // 同じ表情を毎フレーム当て直さない
   }
   /* 表情を選ぶ(null = 自動へ戻す)。hold 秒だけの一時的な表情は { hold }。顔の骨の無い姿は false */
   function setCostumeExpression(group, expr, opts){

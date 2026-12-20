@@ -89,7 +89,10 @@
   }
   function faceShotWanted(){
     if(reviewModel() !== 'D' || !player || !state.started) return null;
-    if(state.dialogueActive && !state.dialogueBoss) return 'dialogue';
+    /* 会話の窓が開いている素の会話だけ(クリア・戦闘不能の画面、演出、幽霊船の専用カメラの間は寄らない。レビュー 008 の指摘) */
+    const talk = state.dialogueActive && !state.dialogueBoss && !cutscene && currentWorldKey !== 'ghostship'
+      && document.getElementById('dialogue-overlay').classList.contains('active');
+    if(talk) return 'dialogue';
     if(_faceShotReq && performance.now() < _faceShotReq.until) return _faceShotReq.kind;
     _faceShotReq = null;
     return null;

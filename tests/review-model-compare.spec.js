@@ -30,7 +30,7 @@ async function start(page, query) {
   await page.route('**/__legacy-core-concatenated.js*', async route => {
     const r = await route.fetch();
     const body = await r.text();
-    await route.fulfill({ response: r, body: `${body}\n;window.__game = { get player(){ return player; }, get state(){ return state; },
+    await route.fulfill({ response: r, body: `${body}\n;window.__game = { get player(){ return player; }, get state(){ return state; }, get camera(){ return camera; },
       talk(lines){ state.dialogueActive = true; state.dialogueBoss = null; state.dialogueKind = 'shadowGuide'; state.dialogueIndex = 0;
         state.dialogueLines = lines; renderDialogueLine(lines[0]); document.getElementById('dialogue-overlay').classList.add('active'); } };` });
   });
@@ -232,10 +232,12 @@ test.describe('CHARACTER-REBUILD-008: D の まばたき・会話の表情・顔
     await start(page, '?dev=1&face=texture');
     await expect(page.locator('html')).toHaveAttribute('data-review-model', 'D:OK', { timeout: 30_000 });
     await page.waitForTimeout(800);
-    const cam0 = await page.evaluate(() => { const c = /** @type {any} */ (window).__game.state; return { yaw: c.camYaw }; });
+    const camPos = () => page.evaluate(() => { const g = /** @type {any} */ (window).__game; return { yaw: g.state.camYaw, x: g.camera.position.x, y: g.camera.position.y, z: g.camera.position.z }; });
+    const cam0 = await camPos();
     await page.evaluate(() => /** @type {any} */ (window).__game.talk([
       { name: '剣士', text: '行こう。', expr: 'determination' }, { name: '剣士', text: 'よし!', expr: 'joy' }]));
     await expect(page.locator('html')).toHaveAttribute('data-face-shot', 'dialogue', { timeout: 5000 });
+    await expect.poll(async () => { const c = await camPos(); return Math.hypot(c.x - cam0.x, c.y - cam0.y, c.z - cam0.z) > 0.5; }, { timeout: 5000 }).toBe(true);   // 寄っている
     await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__game.player.userData.costume.plateFace.cur)).toBe('determination');
     await page.click('#dialogue-overlay');
     await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__game.player.userData.costume.plateFace.cur)).toBe('joy');
@@ -244,6 +246,8 @@ test.describe('CHARACTER-REBUILD-008: D の まばたき・会話の表情・顔
     await expect.poll(() => page.evaluate(() => document.documentElement.dataset.faceShot || ''), { timeout: 5000 }).toBe('');
     await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__game.player.userData.costume.plateFace.cur)).toBe('neutral');
     expect(await page.evaluate(() => /** @type {any} */ (window).__game.state.camYaw)).toBeCloseTo(cam0.yaw, 5);
+    // 元の追従の位置へ戻る(主人公は動いていない)
+    await expect.poll(async () => { const c = await camPos(); return Math.hypot(c.x - cam0.x, c.y - cam0.y, c.z - cam0.z) < 0.05; }, { timeout: 8000 }).toBe(true);
     expect(errors).toEqual([]);
   });
 
