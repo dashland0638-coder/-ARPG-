@@ -191,8 +191,10 @@
       ad.plateHold = null;
       if(ad.exprManual) want = ad.exprManual;
       /* 会話の間(開始・終了も)は通常、台詞に表情があればそれ(FINALIZATION-002 の決まり)。戦闘の構えの決意は会話の外だけ */
-      else if(ad.group === player) want = state.dialogueActive ? (dialogueExprNow() || 'neutral')
-        : (dialogueExprNow(), (state.combatStanceT || 0) > 0 ? 'determination' : 'neutral');
+      else if(ad.group === player){
+        const line = dialogueExprNow();   // 会話の外では捨てる(持ち越さない)
+        want = state.dialogueActive ? (line || 'neutral') : (state.combatStanceT || 0) > 0 ? 'determination' : 'neutral';
+      }
     }
     if(want && want !== ad.plateFace.cur) ad.plateFace.set(want);   // 同じ表情を毎フレーム当て直さない
   }

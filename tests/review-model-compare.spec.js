@@ -33,7 +33,7 @@ async function start(page, query) {
     const r = await route.fetch();
     const body = await r.text();
     await route.fulfill({ response: r, body: `${body}\n;window.__game = { get player(){ return player; }, get state(){ return state; }, get camera(){ return camera; },
-      get walls(){ return walls; }, victory(){ window.__vdone = 0; withVictoryFace(() => { window.__vdone = performance.now(); }); return performance.now(); },
+      get walls(){ return walls; }, victory(){ window.__vdone = 0; state.dialogueActive = true; withVictoryFace(() => { window.__vdone = performance.now(); }); return performance.now(); },
       talk(lines){ state.dialogueActive = true; state.dialogueBoss = null; state.dialogueKind = 'shadowGuide'; state.dialogueIndex = 0;
         state.dialogueLines = lines; renderDialogueLine(lines[0]); document.getElementById('dialogue-overlay').classList.add('active'); } };` });
   });
@@ -318,20 +318,25 @@ test.describe('CHAPTER-1-FINALIZATION-002: 勝利の顔・壁・会話の表情'
     await start(page, '?dev=1&face=texture');
     await expect(page.locator('html')).toHaveAttribute('data-review-model', 'D:OK', { timeout: 30_000 });
     await page.waitForTimeout(500);
-    // 顔の正面 1.6 m に幅 1 m の壁
+    // 顔の正面 1.6 m に、顔の向きを横切る幅 2.4 m・厚さ 0.4 m の壁(1 m 以下の細い柱はカメラの判定が無視する: CAMERA_THIN)
     const box = await page.evaluate(() => {
       const g = /** @type {any} */ (window).__game, p = g.player, yaw = p.rotation.y;
       const cx = g.state.pos.x + Math.sin(yaw) * 1.6, cz = g.state.pos.z + Math.cos(yaw) * 1.6;
-      const w = { minX: cx - 0.5, maxX: cx + 0.5, minZ: cz - 0.5, maxZ: cz + 0.5, __test: true };
+      const acrossX = Math.abs(Math.cos(yaw)) > 0.7, hx = acrossX ? 1.2 : 0.2, hz = acrossX ? 0.2 : 1.2;
+      const w = { minX: cx - hx, maxX: cx + hx, minZ: cz - hz, maxZ: cz + hz, __test: true };
       g.walls.push(w);
       return w;
     });
     await page.evaluate(() => /** @type {any} */ (window).__game.victory());
     await expect(page.locator('html')).toHaveAttribute('data-face-shot', 'victory', { timeout: 3000 });
-    await page.waitForTimeout(700);
+    // 寄りの間、どのフレームでもカメラは壁の箱の外(壁を横切る時は動かさずに切り替える)
+    const samples = await page.evaluate(async () => {
+      const g = /** @type {any} */ (window).__game, out = [];
+      for (let i = 0; i < 12; i++) { await new Promise(r => requestAnimationFrame(() => r(0))); out.push([g.camera.position.x, g.camera.position.z]); }
+      return out;
+    });
+    for (const [x, z] of samples) expect(x > box.minX && x < box.maxX && z > box.minZ && z < box.maxZ, `camera ${x},${z}`).toBe(false);
     const c = await page.evaluate(() => { const g = /** @type {any} */ (window).__game; return { x: g.camera.position.x, z: g.camera.position.z, px: g.state.pos.x, pz: g.state.pos.z }; });
-    const inside = c.x > box.minX && c.x < box.maxX && c.z > box.minZ && c.z < box.maxZ;
-    expect(inside).toBe(false);
     expect(Math.hypot(c.x - c.px, c.z - c.pz)).toBeGreaterThan(0.8);
     await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__vdone), { timeout: 4000 }).toBeGreaterThan(0);
     // 四方を壁で囲む(0.6 m): 寄らない

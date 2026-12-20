@@ -86,10 +86,17 @@
      D(?dev=1&face=texture)だけ。それ以外は then をすぐ呼ぶ(通常プレイの勝利の流れ・時間は変わらない)。
      報酬・セーブ・画面遷移は then(既存の処理)のまま */
   const VICTORY_FACE_SEC = 1.2;
+  let _victoryTok = 0;
   function withVictoryFace(then){
-    if(!requestFaceShot('victory', VICTORY_FACE_SEC)) return then();
+    /* 撃破の流れ(入力を止めた状態)の時だけ。開発用の結果画面の見本(会話中でない時だけ開ける)は待たずに出す */
+    if(!state.dialogueActive || !requestFaceShot('victory', VICTORY_FACE_SEC)) return then();
     setCostumeExpression(player, 'joy', { hold: VICTORY_FACE_SEC + 0.2 });
-    setTimeout(then, VICTORY_FACE_SEC * 1000);
+    const tok = ++_victoryTok;
+    setTimeout(()=>{
+      // 待つ間にタイトルへ戻った・撃破の流れを抜けた・次の勝利が来た時は、古い結果画面を出し直さない(レビューの指摘)
+      if(tok !== _victoryTok || !state.started || !state.dialogueActive) return;
+      then();
+    }, VICTORY_FACE_SEC * 1000);
   }
   function requestFaceShot(kind, seconds){
     if(reviewModel() !== 'D') return false;
@@ -144,6 +151,11 @@
         look: { x: _faceHead.x, y: lookY, z: _faceHead.z }, hold: false, holdDialogue: kind === 'dialogue',
         pan: kind === 'victory' ? 0.35 : 0,   // 勝利は 1.2 秒しか無いので、0.35 秒で確実に寄る(会話はふつうの追い付き)
       });
+      if(sceneShot && sceneShot.face && typeof walls !== 'undefined' && walls && walls.length){
+        /* 今のカメラから寄りの位置までの直線が壁を横切るなら、動かさずに切り替える(壁の中を通る絵を出さない。レビューの指摘) */
+        const tx = _faceHead.x + Math.sin(facing) * fit.dist, tz = _faceHead.z + Math.cos(facing) * fit.dist;
+        if(cameraRayFraction(camera.position.x, camera.position.z, tx, tz, walls, undefined, y0) < 1) sceneShot.pan = 0.001;
+      }
       if(sceneShot && sceneShot.face){
         if(kind !== 'dialogue') sceneShot.dur = Math.max(0.4, (_faceShotReq.until - performance.now()) / 1000);
         _faceShotKind = kind;

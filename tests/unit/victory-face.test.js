@@ -33,7 +33,9 @@ test('結果画面: 中身(報酬・ボタン)を決めた後、画面を出す�
 
 test('withVictoryFace: D でなければ then をすぐ(同じ呼び出しの中で)呼ぶ。D は喜び 1.2 秒の後', () => {
   const body = fn(face, 'function withVictoryFace(then){');
-  assert.match(body, /if\(!requestFaceShot\('victory', VICTORY_FACE_SEC\)\) return then\(\);/);
+  assert.match(body, /if\(!state\.dialogueActive \|\| !requestFaceShot\('victory', VICTORY_FACE_SEC\)\) return then\(\);/);
+  // 待つ間に流れを抜けたら、古い結果画面を出し直さない
+  assert.match(body, /if\(tok !== _victoryTok \|\| !state\.started \|\| !state\.dialogueActive\) return;/);
   assert.match(body, /setCostumeExpression\(player, 'joy'/);
   assert.match(face, /const VICTORY_FACE_SEC = 1\.2;/);
   const req = fn(face, 'function requestFaceShot(kind, seconds){');
