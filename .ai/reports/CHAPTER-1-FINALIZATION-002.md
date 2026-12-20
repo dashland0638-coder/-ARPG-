@@ -114,12 +114,12 @@ Human に聞き直すことはない（既決事項を再度 Human Decision と�
 | `boss-defeat-bgm:42` | 2（26dada8・9775897） | ログの BGM の記録: 戦闘前の場所の曲の開始から戻るまでの実時間が約 60.2 秒で、曲の時計（1 周 60 秒）が正しく折り返し、0.2 秒の位置から鳴った。試験の「offset > 0.5」という前提が遅い環境で崩れていた。ゲームは正しい | **原因を確定・修正**。AudioContext の時計から期待される位置を計算し、±0.25 秒で一致することを見る（以前より厳しい）。ローカル PASS（期待 38.971 / 実際 38.971） |
 | `walk-talk-ch1:63` | 7（12-10〜12-15、すべて #171） | 掛け合いの行が 90 秒のうちに出なかった（`collect` の時間切れ）。12-15 より後の #171（9775897・26dada8）と main では出ていない | ローカルの繰り返しは下。未確定 |
 | `menu-character-layout:82` | 4（12-08〜12-09） | 12-09 より後は出ていない | ローカルの繰り返しは下。未確定 |
-| `dusk-enemy-design:236` | 2（892f706・d310f9b） | 分身の当たり（`toBeGreaterThan`）。戦闘の進み具合に依存 | ローカルの繰り返しは下。未確定 |
+| `dusk-enemy-design:236` | 3（892f706・d310f9b・この PR の fdb531d） | 分身が散らない（`toBeGreaterThan`）。3 回とも、プローブの時計（rAF で進む）が約 21 秒で止まり、その後の出来事が 1 件も無い ―― 分身が出た後に描画のフレームが止まった疑い | 未確定。70cfe47 で失敗時の手がかり（rAF の数・最後のフレームからの時間・開いている画面・敵の情報）を足した。判定は変えていない。70cfe47 の CI では PASS |
 | `combat-events-layout:91` | 2（0eda9b2・892f706） | 処刑とコンボの配置 | ローカルの繰り返しは下。未確定 |
 | `temple-platform-gait:91`・`mansion-forest-route:108` | 各 2（12-08） | 12-08 より後は出ていない | 未調査 |
 | その他（各 1 回） | jump-arm-pose・duskvillage・dusk-village-route・combo-finish-toast・combat-stance-p3r・combat-center-messages・chapter1-late-scenarios・chapter1-camera・arm-relaxed-pose・body-sheet-dev | 1 回だけ | 未調査 |
 
-ローカルで繰り返した結果（main から切ったこのブランチ、`--repeat-each=3`、1 worker）: `walk-talk-ch1:63`・`dusk-enemy-design:236`・`menu-character-layout:82`・`combat-events-layout:91`（3 つの画面サイズ）の **21 回すべて PASS（16.4 分）**。ローカルでは再現しない。CI の runner（4 コア・CPU 平均 86〜87%）の遅さに依存する時間の問題と見ているが、artifact（error-context）が取れないので **原因は確定していない**。`walk-talk-ch1:63` の 7 回は 12-10〜12-15 の #171 だけで、その後の #171 の CI（9775897・26dada8）では出ていない。
+ローカルで繰り返した結果（main から切ったこのブランチ、`--repeat-each=3`、1 worker）: `walk-talk-ch1:63`・`dusk-enemy-design:236`・`menu-character-layout:82`・`combat-events-layout:91`（3 つの画面サイズ）の **21 回すべて PASS（16.4 分）**。`combat-events-layout:91` は、この PR の fdb531d の CI で落ちた原因が分かり直した: 処刑の窓（1.6 秒）が出ているのを確かめた後、位置を別の呼び出しで測っていたので、遅い shard では測る前に窓が閉じていた。70cfe47 で、確かめるのと測るのを同じ呼び出しにした（判定は同じ）。ローカルでは再現しない。CI の runner（4 コア・CPU 平均 86〜87%）の遅さに依存する時間の問題と見ているが、artifact（error-context）が取れないので **原因は確定していない**。`walk-talk-ch1:63` の 7 回は 12-10〜12-15 の #171 だけで、その後の #171 の CI（9775897・26dada8）では出ていない。
 
 **原因が確定していないものが残っているので、CI 全体を「安定して PASS」とは扱わない。** この PR の CI の結果は §6。
 
