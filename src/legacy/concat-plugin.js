@@ -293,7 +293,7 @@ import { PLAYER_FINISH, WEAPON_FINISH, paletteKeyFor, resolvePalette, PLAYER_FIN
 /* VISUAL-REBUILD-001 VR-1: キャラクターの素材の見え方(MeshStandardMaterial への小さな差し込み) */
 import { attachCharacterShading, setCharacterShading } from '../render/character-shading.js';
 /* 剣士の顔(D 方式 = 顔テクスチャ、CHARACTER-REBUILD-009。22-warrior-face.js) */
-import { loadHybridHead, applyHybridHead } from '../render/hybrid-head.js';
+import { loadHybridHead, hybridHeadState, applyHybridHead } from '../render/hybrid-head.js';
 import { createFaceTexture } from '../render/face-texture.js';
 import { FACE_TEXTURE_EXPRESSIONS } from '../core/face-texture-spec.js';
 /* ENEMY-VISUAL-UNIFY-001: 敵・ボスの素材・面取り */

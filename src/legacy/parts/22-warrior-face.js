@@ -55,11 +55,15 @@
       return false;
     });
     if(!warriorFaceEnabled() || !group || !P || !P.head || !classDef || classDef.key !== 'warrior' || classDef.charKey) return;
+    /* 顔確認モードの頭の案の比較(前の版・案1、devHeadCompare)はコードで組む頭の形を見るもの。D の頭はゲームの頭(案2)から
+       作ったので、比較の案では替えない(替えるとどの案も同じ頭になる) */
+    if(devHeadCompare) return;
     const fig = { group, drv: null };
     _warriorFaceFigs.push(fig);
     group.userData.warriorFace = fig;
-    loadWarriorFace().then(st => {
-      if(!st || st.status !== 'ready' || !group.parent && group !== player) return;
+    const apply = st => {
+      if(!st || st.status !== 'ready' || fig.applied || !group.parent && group !== player) return;
+      fig.applied = true;
       applyHybridHead(P.head, st.geometry.clone(), []);   // 姿ごとに複製(姿を捨てる時の geometry.dispose が他の姿に及ばない)
       let drv = null;
       try { drv = createFaceTexture({ head: P.head, classKey: 'warrior' }); }
@@ -76,7 +80,12 @@
       if(P.faceParts && P.faceParts[0]) P.faceParts[0].visible = false;
       fig.drv = drv;
       fig.hp = null; fig.hold = null;
-    });
+    };
+    /* 頭が読めていれば(起動時に先読み)その場で替える ―― buildPlayer が返す時には顔が付いている。
+       後から替えると、姿を組んだ直後に頭の Material を覚える処理(顔確認モードの診断の色)と食い違った */
+    const st = hybridHeadState(warriorFaceUrl());
+    if(st && st.status === 'ready') apply(st);
+    else loadWarriorFace().then(apply);
   }
 
   function warriorFaceOf(group){
