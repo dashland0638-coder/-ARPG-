@@ -49,6 +49,10 @@ test('勝利の顔は結果画面の前に 1.2 秒。結果画面を出す処理
   const ui = fs.readFileSync(path.join(root, 'src/legacy/parts/12-progression-ui.js'), 'utf8');
   assert.match(ui, /withVictoryFace\(\(\)=> document\.getElementById\('clear-overlay'\)\.classList\.add\('active'\), boss !== UI_PREVIEW_BOSS\);/);
   assert.equal((ui.match(/clear-overlay'\)\.classList\.add\('active'\)/g) || []).length, 1, '結果画面を出す所は 1 つ');
+  // 寄りの間は会話を送らない(終わった会話の終わりの処理で入力が戻らない)。タイトル・新しいゲームで待ちを捨てる
+  assert.match(ui, /if\(victoryFaceActive\(\)\) return;/);
+  assert.match(fs.readFileSync(path.join(root, 'src/legacy/parts/10-input.js'), 'utf8'), /function returnToTitle\(\)\{\s*cancelVictoryFace\(\);/);
+  assert.match(fs.readFileSync(path.join(root, 'src/legacy/parts/14-hud-boot.js'), 'utf8'), /cancelVictoryFace\(\);\s+\/\/ 勝利の顔の寄りの待ちも持ち越さない/);
 });
 
 test('D の頭: HeadTexFace 1 つ、UV(TEXCOORD_0)あり、4,500 三角形以内。UV の箱はコードと GLB の報告で同じ', () => {

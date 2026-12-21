@@ -33,6 +33,9 @@ const PROBE = `
       sceneFace: !!(sceneShot && sceneShot.face),
       result: document.getElementById('clear-overlay').classList.contains('active'),
       dlg: !!state.dialogueActive,
+      guest: state.guestClassKey || null,
+      // 支援の剣士の姿(buildGuestFigure も buildPlayer で組む): 顔のテクスチャが付き、表情は通常のまま
+      guestFaces: (_warriorFaceFigs || []).filter(x => x.group !== player && x.group.parent && x.drv).map(x => x.drv.cur),
     };
   },
   hurt(){ state.hp = Math.max(1, state.hp - 5); return state.hp; },
@@ -150,6 +153,9 @@ test.describe('剣士の顔(D 方式、CHARACTER-REBUILD-009)', () => {
     await page.waitForTimeout(1500);
     const m = await W(page, 'info');
     expect(m).toMatchObject({ cls: 'mage', applied: false, platesVisible: true, mouthVisible: true });
+    // 村の支援は剣士: 支援の姿にも剣士の顔(表情は通常のまま)
+    expect(m.guest).toBe('warrior');
+    await expect.poll(async () => (await W(page, 'info')).guestFaces, { timeout: 30_000 }).toEqual(['neutral']);
     await drain(page);
     await expect.poll(() => W(page, 'killBoss'), { timeout: 60_000 }).not.toBeNull();
     const end = Date.now() + 120_000;

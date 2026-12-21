@@ -418,6 +418,9 @@
     // 演出中の台詞は、送られたら演出の次の手順へ(WORK 12.1)
     if(cutsceneWaitingForInput()){ releaseCutsceneLine(); return; }
     if(!state.dialogueActive || !state.dialogueLines) return;
+    /* 勝利の顔の寄り(1.2 秒、22-warrior-face.js)の間は、会話の窓が無いので送らない ―― 送ると終わった会話の
+       終わりの処理が走り、寄りの間に入力が戻っていた(レビュー 009 の指摘) */
+    if(victoryFaceActive()) return;
     state.dialogueIndex++;
     if(state.dialogueIndex >= state.dialogueLines.length){
       document.getElementById('dialogue-overlay').classList.remove('active');

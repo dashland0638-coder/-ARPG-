@@ -5,7 +5,8 @@ CHARACTER-REBUILD-008 で顔の表現の基準に決めた方式(顔テクスチ
 
 ## 何が替わるか
 
-- 剣士(`classDef.key === 'warrior'`、転身中でない)の主人公の姿の、**頭のメッシュの形と顔の描き方だけ**。
+- 剣士(`classDef.key === 'warrior'`、転身中でない)の姿(`buildPlayer` で組む主人公・支援 AI・顔確認モード)の、**頭のメッシュの形と顔の描き方だけ**。
+  表情が場面で替わるのは主人公だけ(支援の剣士は通常の顔でまばたきする。第一章では宵待ちの村の支援)。
   体・頭身・髪・帽子・衣装・武器・モーション・判定・セーブは今のコードで組む姿のまま。
 - 頭: `public/models/characters/warrior_texface_head.glb`(Blender の出力。編集の正本は `art/characters/warrior/texface/warrior_texface_head.blend`)。
   メッシュ `HeadTexFace` 1 つ、4,256 三角形、UV 付き、100,532 B、版 `36fb2eb801de`(sha256 の先頭 12 桁)。

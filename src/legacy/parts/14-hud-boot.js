@@ -2433,6 +2433,7 @@
     opts = opts || {};
     const world = opts.world || 'tavern';
     pendingJoinScene = null;   // タイトルへ戻る前の順番待ちを持ち越さない
+    cancelVictoryFace();       // 勝利の顔の寄りの待ちも持ち越さない(22-warrior-face.js)
     chapter1Switch = null; joinFigureWalk = null; retiredCastFigures = [];   // 帰還と交代の一幕(X-5)
     // state.testModeを立てる唯一の場所(下ろすのはここと returnToTitle()〔10-input.js、
     // TEST-CHAPTER-SELECT-001〕。14-training-ground.js の結果画面のプレビューは描く間だけ外して戻す)。beginGame()/continueGame()

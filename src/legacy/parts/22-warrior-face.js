@@ -1,6 +1,7 @@
   /* =========================================================
      CHARACTER-REBUILD-009: 剣士の顔(D 方式 = 顔テクスチャ)を通常プレイへ
-       ・剣士(classDef.key 'warrior'、転身中でない)の主人公の姿だけ。体・髪・帽子・衣装・武器・モーションは
+       ・剣士(classDef.key 'warrior'、転身中でない)の姿(buildPlayer で組む主人公・支援・顔確認モードの姿)。
+         表情が替わるのは主人公だけ(支援の剣士は通常の顔でまばたきする)。体・髪・帽子・衣装・武器・モーションは
          今のコードで組む姿のまま、頭のメッシュの形だけを UV 付きの頭(Blender、PR #171 の
          warrior_texface_head.glb、版 36fb2eb801de)に替え、目・眉・口は頭の面のテクスチャで描く
          (render/face-texture.js)。板の目(白目・黒目・光)と口の板は描かない
@@ -47,12 +48,13 @@
 
   /* buildPlayer() の末尾。剣士の姿なら顔を差し替える(頭が読めてから。読めるまでは今までの顔) */
   function attachWarriorFace(group, P, classDef){
-    if(!warriorFaceEnabled() || !group || !P || !P.head || !classDef || classDef.key !== 'warrior' || classDef.charKey) return;
+    // 場面から外れた前の姿の顔(テクスチャ・複製した Material)を捨てる。剣士でない姿を組む時も(レビュー 009 の指摘)
     _warriorFaceFigs = (_warriorFaceFigs || []).filter(f => {
       if(f.group.parent) return true;
-      if(f.drv) f.drv.dispose();   // 場面から外れた前の姿の顔(テクスチャ・複製した Material)を捨てる
+      if(f.drv) f.drv.dispose();
       return false;
     });
+    if(!warriorFaceEnabled() || !group || !P || !P.head || !classDef || classDef.key !== 'warrior' || classDef.charKey) return;
     const fig = { group, drv: null };
     _warriorFaceFigs.push(fig);
     group.userData.warriorFace = fig;
@@ -135,8 +137,12 @@
       then();
     }, VICTORY_FACE_SEC * 1000);
   }
+  function victoryFaceActive(){ return !!_victoryShot; }
+  function cancelVictoryFace(){ _victoryTok++; if(_victoryShot) endVictoryShot(); }
   function endVictoryShot(){
-    if(_victoryShot && sceneShot && sceneShot.face) sceneShot = null;   // ふだんの追従へ(結果画面の下で戻る)
+    /* 寄りの場面カメラを外す。結果画面の間はカメラを動かさない(会話の間と同じ)ので、寄った絵のまま結果画面になり、
+       遊びに戻った時にふだんの追従へ滑らかに戻る */
+    if(_victoryShot && sceneShot && sceneShot.face) sceneShot = null;
     _victoryShot = null;
     delete document.documentElement.dataset.faceShot;
   }
