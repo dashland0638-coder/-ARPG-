@@ -61,9 +61,16 @@ async function approachDummy(page) {
     await page.waitForTimeout(700);
     await page.keyboard.up('KeyW');
     await page.waitForTimeout(120);
+    /* 叩いた後、ダメージが出るまで最大 3 秒待つ。魔法使いの通常攻撃は詠唱と弾の飛ぶ時間があり、
+       ローカルでも 1 発目のダメージは押してから約 2 秒後に出る。以前は 0.45 秒だけ見て、次の一歩の前に
+       数を 0 に戻していたので、遅い CI では遅れて出たダメージを毎回捨て、14 回とも「届かない」になった
+       (PR #172 の CI、CHAPTER-1-FINALIZATION-002)。数を 0 に戻すのは叩く直前(同じ一歩の中)だけ */
     await resetPops(page);
     await page.keyboard.press('KeyJ');
-    await page.waitForTimeout(450);
+    for (let t = 0; t < 3000; t += 150) {
+      if (await pops(page) > 0) return true;
+      await page.waitForTimeout(150);
+    }
     if (await pops(page) > 0) return true;
   }
   return false;

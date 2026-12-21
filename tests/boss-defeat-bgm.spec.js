@@ -21,7 +21,7 @@ async function installProbe(page) {
     const P = W.__bb = { sim: 0, starts: [], log: [] };
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (when, offset, ...rest) {
-      if (this.buffer && this.buffer.duration > 10) P.starts.push({ sim: +P.sim.toFixed(3), period: +this.buffer.duration.toFixed(3), offset: offset || 0 });
+      if (this.buffer && this.buffer.duration > 10) P.starts.push({ sim: +P.sim.toFixed(3), period: +this.buffer.duration.toFixed(3), offset: offset || 0, when: when || this.context.currentTime });
       return start.call(this, when, offset, ...rest);
     };
     let last = 0;
@@ -83,7 +83,7 @@ test('宵待ちの村: ボスを倒すと、4 秒の静けさの後にボス曲�
   await expect.poll(async () => /cue:/.test(await readout(page)), { timeout: 120_000, intervals: [500] }).toBe(false);
   const backSim = await sim(page);
   const P = await page.evaluate(() => /** @type {any} */ (window).__bb);
-  const summary = P.log.map(e => `${e.sim} ${e.text}`).join('\n') + '\n' + P.starts.map(s => `${s.sim} start period=${s.period} offset=${s.offset}`).join('\n');
+  const summary = P.log.map(e => `${e.sim} ${e.text}`).join('\n') + '\n' + P.starts.map(s => `${s.sim} start period=${s.period} offset=${s.offset} when=${s.when}`).join('\n');
   test.info().annotations.push({ type: 'bgm', description: summary });
   console.log(summary);
   expect(defeated, `撃破の後に静けさを数え始める\n${summary}`).toBe(true);
@@ -100,7 +100,18 @@ test('宵待ちの村: ボスを倒すと、4 秒の静けさの後にボス曲�
   const worldStarts = P.starts.filter(s => Math.abs(s.period - 60) < 0.01);
   const resumed = worldStarts.filter(s => s.sim >= defeatSim);
   expect(resumed.length, summary).toBe(1);
-  expect(resumed[0].offset, `戦闘前からの位置\n${summary}`).toBeGreaterThan(0.5);
+  /* 戦闘前の時計の位置から鳴る(頭からではない)。位置は AudioContext の時計で決まる:
+     戦闘前に鳴っていた場所の曲の開始(when, offset)から、戻った時刻まで進んだぶん(1 周 60 秒で折り返す)。
+     以前は offset > 0.5 だけを見ていたが、遅い環境では戦闘前の開始から戻るまでの実時間が
+     ちょうど 60 秒の倍数を少し過ぎることがあり(CI で 60.2 秒 → offset 0.2)、正しい動きで落ちていた
+     (CHAPTER-1-FINALIZATION-002 の不安定なテストの調査)。期待する位置と ±0.25 秒で一致することを見る */
+  const before = worldStarts.filter(s => s.sim < defeatSim).pop();
+  expect(before, `戦闘前に場所の曲が鳴っていた\n${summary}`).toBeTruthy();
+  const period = resumed[0].period;
+  const expected = (((resumed[0].when - before.when + before.offset) % period) + period) % period;
+  const gap = Math.abs(resumed[0].offset - expected);
+  expect(Math.min(gap, period - gap), `戦闘前からの位置(期待 ${expected.toFixed(3)} / 実際 ${resumed[0].offset.toFixed(3)})\n${summary}`).toBeLessThan(0.25);
+  expect(resumed[0].when - before.when, `戦闘前の開始から時間が進んでいる(頭から鳴らし直していないことの前提)\n${summary}`).toBeGreaterThan(0.5);
 
   // 5. 同時に鳴りうる BGM は 2 つまで(表示の数)。戻った後にボス曲が復活しない
   const counts = P.log.filter(e => e.sim >= defeatSim).map(e => Number(e.text.split(' ')[1]));

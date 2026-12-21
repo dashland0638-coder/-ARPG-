@@ -443,6 +443,17 @@
     pointer-events:none; letter-spacing:0.02em;
   }
   #perf-panel.show{ display:block; }
+  /* 通常プレイの性能の記録(?perf=1 の時だけ要素が作られる。CHAPTER-1-FINALIZATION-002)。
+     上端の中央に 1 行だけ。タップでまとめを開く・長押しでコピー(14-hud-boot.js の PLAY PERF) */
+  #play-perf{
+    position:fixed; top:calc(2px + env(safe-area-inset-top)); left:50%; transform:translateX(-50%);
+    z-index:9000; padding:2px 8px; border-radius:6px;
+    background:rgba(10,10,16,0.62); color:#b8ffd0;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:10px; line-height:1.4;
+    white-space:pre; text-align:left; pointer-events:auto; touch-action:none;
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none;
+  }
+  #play-perf.open{ background:rgba(10,10,16,0.88); }
   #perf-panel .perf-warn{ color:#ffb0b0; }
 
   /* Debug Motion Preview(デバッグモード時のみ)。#perf-panel と同じ

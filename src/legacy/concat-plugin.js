@@ -57,6 +57,7 @@ import { isGuardianType, shouldUseGuardianBreak, stepGuardHold, guardBreakPlan, 
 import { isPartyHostile, aggroOnDetect, aggroOnDamage, stepLeash } from '../core/enemy-aggro.js';
 import { resolveStaggerReaction } from '../core/combat-result.js';
 import { buildCheckAction, versionLabel, reloadMarker, reloadUrl, titleIsIdle } from '../core/build-check.js';
+import { playPerfEnabled, createPlayPerf, playPerfFrame, playPerfLine, playPerfSummary } from '../core/play-perf.js';   // 通常プレイの性能の記録(?perf=1。CHAPTER-1-FINALIZATION-002)
 import { telegraphLead, isTelegraphing, predictLeadPosition, canTurnAssist, assistedAimYaw, TURN_ASSIST_DODGE_WINDOW } from '../core/predictive-aim.js';
 import { meleeHitTest, surfaceDistance } from '../core/melee-hit.js';
 import { canEnemyStep, isStompableState, ENEMY_STEP_STAGGER, ENEMY_STEP_BOUNCE_VY } from '../core/enemy-step.js';
@@ -291,6 +292,10 @@ import { makeTrapezoidBox, makeWedge, makePlate, makePrism, makeLoft } from '../
 import { PLAYER_FINISH, WEAPON_FINISH, paletteKeyFor, resolvePalette, PLAYER_FINISH_VR1, isVr1PaletteKey, vr1RoleFinish } from '../render/player-palette.js';
 /* VISUAL-REBUILD-001 VR-1: キャラクターの素材の見え方(MeshStandardMaterial への小さな差し込み) */
 import { attachCharacterShading, setCharacterShading } from '../render/character-shading.js';
+/* 剣士の顔(D 方式 = 顔テクスチャ、CHARACTER-REBUILD-009。22-warrior-face.js) */
+import { loadHybridHead, hybridHeadState, applyHybridHead } from '../render/hybrid-head.js';
+import { createFaceTexture } from '../render/face-texture.js';
+import { FACE_TEXTURE_EXPRESSIONS } from '../core/face-texture-spec.js';
 /* ENEMY-VISUAL-UNIFY-001: 敵・ボスの素材・面取り */
 import { applyFoeVisual } from '../render/foe-shading.js';
 /* ROAD-ENEMY-DESIGN-001: 敵の造形の部品(背骨に沿った形・刃・角・溶接) */

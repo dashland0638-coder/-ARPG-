@@ -2531,6 +2531,7 @@
     group.position.set(0,0,4);
     group.castShadow = true;
     scene.add(group);
+    attachWarriorFace(group, playerMixerParts, classDef);   // 剣士の顔(D 方式、CHARACTER-REBUILD-009。22-warrior-face.js)
     return group;
   }
 
