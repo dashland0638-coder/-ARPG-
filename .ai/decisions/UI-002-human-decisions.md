@@ -353,8 +353,11 @@ WI-D1 の受入条件の整理（Human の指示）: D1 での「常時表示」
 - 実機 iPhone での最終調整
 - 第二章以降の成長・鑑定・素材システムの詳細仕様
 - 第一章 C-1: 開始時の装備以外に、固定の武器・防具をシナリオ・宝箱で入手させるか（PROGRESSION-009）
+  - 2026-12-20 追記（CHAPTER-1-FINALIZATION-002）: その後の DEC-025 E-4 で、道の宝箱に固定の報酬表を置いた（宝箱の ID × 職業。ランダムではない。少量）。Human は FINALIZATION-002 §5 で「装備は固定・少量を維持し、大量のランダムドロップを追加しない」を既決事項として確認した。**実装と一致**。道以外のシナリオに固定装備を足すかどうかは、ここでは決めていない（第一章の完成には不要）
 - 第一章 C-2: 影の旅人の第一章の Skill 1（現在は剣士の「切り下がり」を借りている）（PROGRESSION-009）
+  - 2026-12-20 追記（CHAPTER-1-FINALIZATION-002）: **解消済み**。WANDERER-RENEWAL（PR #145）と DEC-034 で、影の旅人の固定の Skill 1 は専用の「影残し」になった（`src/core/wanderer-style.js`。枠は 'retreat'、`src/core/chapter1-rules.js` の CHAPTER1_SKILL1）。「切り下がりを借りている」という記述は古い。docs/CHAPTER1_PLAYTEST.md G-06 も同じ理由で直した
 - 第一章 C-3: 第一章のゴールドの使い道（購入・鑑定・強化が無いので実質使い道が無い）（PROGRESSION-009）
+  - 2026-12-20 追記（CHAPTER-1-FINALIZATION-002）: 記録上は未決定のまま。実装は (a) 相当（第一章は売却だけ。表示は残る）。FINALIZATION-002 §5 の Human の「C-3」は装備の固定・少量のことで、この記録の C-3（ゴールド）とは番号がずれている。第一章の完成を妨げないので、ここでは決めない
 - UI-002-A: ボス報酬の固有名（「主の袖飾り」等）の扱い（物語上の意味の確認後に判断）
 - UI-002-A: 各 Work Item の Human Approval（Scope・Files To Change・Persistence）、WI-A1 / WI-A4 の具体的な文言、旧セーブ未鑑定品の本編での扱い、固定文言を本編だけ変えるか両モード共通か、検証用 E2E の追加先と tests 変更の可否
 
@@ -396,3 +399,4 @@ UI-001 / UI-002 / UI-002-A / UI-002-B / UI-002-C1 / UI-002-D / UI-002-V / UI-002
 | 2026-10-05 | PROGRESSION-007: HD-2（第一章の鍛冶屋施設）・HD-3（第一章のショップ）と「Skill 1 の固定は第一章だけ」を追記。既存の Human Decision・Undecided は変更していない | 本セッションの会話（HD-2 / HD-3 の確定・実装の指示） |
 | 2026-10-05 | PROGRESSION-008: 第一章の異空間の全面廃止と、第二章以降の再設計方針・PROGRESSION-006 との関係を追記。既存の Human Decision・Undecided は変更していない | 本セッションの会話（PROGRESSION-008 の指示） |
 | 2026-10-06 | PROGRESSION-010: 第一章の Skill 1（UI-002-F HD-1）の確定、第一章の凍結、Undecided に第一章 C-1〜C-3 を追記。既存の Human Decision は変更していない | 本セッションの会話（PROGRESSION-009 / 010 の指示） |
+| 2026-12-20 | CHAPTER-1-FINALIZATION-002: 第一章 C-1〜C-3 の記録と実装の照合を追記（C-1 は DEC-025 E-4 で実装と一致・C-2 は DEC-034 で解消・C-3 は未決定のまま）。Human Decision は追加・変更していない | 本セッションの会話（FINALIZATION-002 §5） |

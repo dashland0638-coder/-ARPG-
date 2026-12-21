@@ -30,9 +30,8 @@ async function installProbe(page) {
     }).observe(document, { childList: true, subtree: true });
     let last = 0;
     const tick = now => {
-      B.frames++; B.lastFrame = now;
       if (last) B.sim += Math.min(0.05, (now - last) / 1000 * 0.25);
-      last = now;
+      last = now; B.frames++; B.lastFrame = Date.now();
       const el = document.getElementById('arena-enemy-info');
       if (el && el.innerHTML) B.info.push({ t: +B.sim.toFixed(3), html: el.innerHTML });
       if (B.info.length > 6000) B.info.splice(0, 2000);
@@ -298,25 +297,30 @@ test.describe('宵待ちの村の敵(W3-E): 姿・足元の輪', () => {
     const ev = await page.evaluate(() => window.__pb.events);
     const tells = fr.flatMap(f => [infoValue(f.html, 'Echo Tell'),
       ...((infoValue(f.html, 'Echo Clones') || '').split(' | ').slice(1))]).filter(Boolean);
-    // 失敗の切り分け用(CI で 1 度、推定時間が止まったまま期限切れになった): 描画のフレーム数と最後のフレームからの経過
-    const fstat = await page.evaluate(() => ({ frames: window.__pb.frames, sinceLast: Math.round(performance.now() - window.__pb.lastFrame), sim: window.__pb.sim }));
-    const summary = `frames ${fstat.frames} sinceLastFrame ${fstat.sinceLast}ms sim ${fstat.sim.toFixed(1)}\n`
-      + [...new Set(tells)].slice(0, 12).join('\n') + '\n' + ev.map(e => `${e.t} ${e.text}`).join('\n');
+    const summary = [...new Set(tells)].slice(0, 12).join('\n') + '\n' + ev.map(e => `${e.t} ${e.text}`).join('\n');
+    /* 落ちた時の手がかり(合否には使わない): 描画が止まっていないか・画面に何が出ているか・最後の敵の情報。
+       CI でだけ、分身が出た後に何も起きなくなって落ちたことがある(本ブランチ fdb531d の shard 14 ほか 2 回) */
+    const endState = await page.evaluate(() => ({
+      frames: window.__pb.frames, sinceLastFrameMs: Date.now() - window.__pb.lastFrame, hidden: document.hidden,
+      shown: [...document.querySelectorAll('[id$="-overlay"].active, [id$="-overlay"].show, [id$="-screen"].active')].map(e => e.id),
+      info: (document.getElementById('arena-enemy-info').innerText || '').replace(/\n/g, ' / ').slice(0, 700),
+    }));
+    const report = `${summary}\nend: ${JSON.stringify(endState)} hpBefore ${hpBefore} hpAfter ${hpAfter} dispelAt ${dispelAt}`;
     // 分身: 当たり 2.00、影・足元の水の輪・灯りが無い。本体: 当たり 2.00、3 つとも有る
     const clones = tells.filter(s => s.startsWith('clone'));
     const reals = tells.filter(s => s.startsWith('real'));
-    expect(clones.length, summary).toBeGreaterThan(0);
-    expect(reals.length, summary).toBeGreaterThan(0);
-    for (const s of clones) expect(s, summary).toBe('clone hit 2.00 shadow off ring off light off');
-    for (const s of reals) expect(s, summary).toBe('real hit 2.00 shadow on ring on light on');
+    expect(clones.length, report).toBeGreaterThan(0);
+    expect(reals.length, report).toBeGreaterThan(0);
+    for (const s of clones) expect(s, report).toBe('clone hit 2.00 shadow off ring off light off');
+    for (const s of reals) expect(s, report).toBe('real hit 2.00 shadow on ring on light on');
     // 攻撃で分身が散る。当たりは 2.00 で、斬った時の中心までの距離は以前の当たり(0.34)では届かない所を含んでよい
     const dispels = ev.filter(e => e.text.startsWith('CLONE — DISPELLED (boss)'));
-    expect(dispels.length, summary).toBeGreaterThan(0);
-    for (const e of dispels) expect(e.text, summary).toMatch(/by (player|ally) hit 2\.00 dist \d+\.\d\d$/);
+    expect(dispels.length, report).toBeGreaterThan(0);
+    for (const e of dispels) expect(e.text, report).toMatch(/by (player|ally) hit 2\.00 dist \d+\.\d\d$/);
     // 散らした後も本体との戦闘が続き、本体の HP が減る
-    expect(hpBefore, summary).not.toBeNull();
-    expect(hpAfter, summary).not.toBeNull();
-    expect(hpAfter, summary).toBeLessThan(hpBefore);
+    expect(hpBefore, report).not.toBeNull();
+    expect(hpAfter, report).not.toBeNull();
+    expect(hpAfter, report).toBeLessThan(hpBefore);
     expect(errors).toEqual([]);
   });
 

@@ -404,7 +404,7 @@
   // 許容する。酒場のマスターと主人公が交互に話す「掛け合い」の会話を、
   // 既存の一方向テキスト送り演出にそのまま乗せるための最小拡張
   function renderDialogueLine(line){
-    // 台詞ごとの表情(任意: {name, text, expr})。今の台詞データには無く、書いた台詞だけ主人公の顔に当たる(CHARACTER-REBUILD-008)
+    // 台詞ごとの表情(任意: {name, text, expr})。書いた台詞だけ剣士の顔に当たる(CHARACTER-REBUILD-009。22-warrior-face.js)
     state.dialogueExpr = (line && typeof line === 'object' && line.expr) || null;
     if(typeof line === 'string'){
       document.getElementById('dialogue-text').textContent = line;
@@ -418,6 +418,9 @@
     // 演出中の台詞は、送られたら演出の次の手順へ(WORK 12.1)
     if(cutsceneWaitingForInput()){ releaseCutsceneLine(); return; }
     if(!state.dialogueActive || !state.dialogueLines) return;
+    /* 勝利の顔の寄り(1.2 秒、22-warrior-face.js)の間は、会話の窓が無いので送らない ―― 送ると終わった会話の
+       終わりの処理が走り、寄りの間に入力が戻っていた(レビュー 009 の指摘) */
+    if(victoryFaceActive()) return;
     state.dialogueIndex++;
     if(state.dialogueIndex >= state.dialogueLines.length){
       document.getElementById('dialogue-overlay').classList.remove('active');
@@ -1228,9 +1231,10 @@
                           : boss.afterDefeat ? '……!?' : '探索を続ける';
     }
     if(backBtn) backBtn.style.display = carryOn ? 'none' : '';
-    /* 勝利の顔(CHAPTER-1-FINALIZATION-002): テストモードの D だけ、結果画面を出す前に 1.2 秒、顔と上半身(喜び)。
-       報酬・表示の中身はここまでで決まっていて変えない。通常プレイは withVictoryFace がすぐ呼ぶので従来どおり */
-    withVictoryFace(()=> document.getElementById('clear-overlay').classList.add('active'));
+    /* 勝利の顔(FINALIZATION-002 の決定、CHARACTER-REBUILD-009): 主人公が剣士の顔の時だけ、結果画面を出す前に 1.2 秒、
+       顔と上半身(喜び)。報酬・表示の中身はここまでで決まっていて変えない。それ以外と開発用の見本(UI_PREVIEW_BOSS)は
+       withVictoryFace がすぐ呼ぶ */
+    withVictoryFace(()=> document.getElementById('clear-overlay').classList.add('active'), boss !== UI_PREVIEW_BOSS);
   }
 
   function refreshResultStatPanel(){

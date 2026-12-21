@@ -1235,6 +1235,79 @@
   }
 
   /* =========================================================
+     PLAY PERF(通常プレイの性能の記録。?perf=1 の時だけ。CHAPTER-1-FINALIZATION-002 §9)
+
+     iPhone 17 の実機で、各ステージの fps・最長フレーム・長時間の安定性を Human が記録するための表示。
+     上の PERFORMANCE DIAGNOSTIC(デバッグモード専用)とは別に、通常プレイのままで出す:
+     デバッグの UI・テストモードの入口は出さず、ゲームの状態・セーブ・進行には一切書かない(読むだけ)。
+     ?perf=1 が無ければ最初の if で即 return し、要素も作らない。
+
+     - 毎フレーム: 実時間のフレーム間隔をワールドごとに積む(core/play-perf.js)
+     - 0.5 秒に 1 回: 画面の 1 行(fps・最長フレーム・draw・tri・メモリ・経過時間)を書き換える
+     - 表示をタップ: ステージごとのまとめを開く / 閉じる(スクリーンショット用)
+     - 表示を長押し(0.6 秒): まとめをクリップボードへコピー(記録用紙 §11 にそのまま貼る)
+  ========================================================= */
+  const playPerfOn = playPerfEnabled(location.search);
+  const playPerf = playPerfOn ? createPlayPerf() : null;
+  let playPerfEl = null, playPerfLastNow = 0, playPerfShownAt = 0, playPerfOpen = false, playPerfDownAt = 0;
+
+  function playPerfSummaryText(){
+    return playPerfSummary(playPerf, '性能(?perf=1) ' + location.pathname + ' / ' + navigator.userAgent);
+  }
+  function playPerfCopy(){
+    const text = playPerfSummaryText();
+    const done = ok=> spawnToast(ok ? '📋 性能のまとめをコピーした' : '📋 コピーできなかった。表示をタップしてまとめを撮影する', null, 'system');
+    try{
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(()=> done(true), ()=> done(false));
+        return;
+      }
+    }catch(_){ /* 下の手段へ */ }
+    done(false);
+  }
+  function playPerfMakeEl(){
+    playPerfEl = document.createElement('div');
+    playPerfEl.id = 'play-perf';
+    playPerfEl.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(playPerfEl);
+    /* タッチは表示の上だけで受ける(ゲームの入力へは流さない)。長押しで離した時にコピー
+       (Safari のクリップボードは、利用者の操作の中でしか書けない) */
+    const stop = e=>{ e.stopPropagation(); if(e.cancelable) e.preventDefault(); };
+    playPerfEl.addEventListener('pointerdown', e=>{ stop(e); playPerfDownAt = performance.now(); });
+    playPerfEl.addEventListener('pointerup', e=>{
+      stop(e);
+      if(!playPerfDownAt) return;
+      const held = performance.now() - playPerfDownAt;
+      playPerfDownAt = 0;
+      if(held >= 600) playPerfCopy();
+      else { playPerfOpen = !playPerfOpen; playPerfShownAt = 0; }
+    });
+    playPerfEl.addEventListener('pointercancel', e=>{
+      stop(e);
+      /* iOS が長押しを取り消し(pointercancel)にした時は、コピーできなかったことを伝えて、
+         代わりにまとめを開く(スクリーンショットで残せるように) */
+      const held = playPerfDownAt ? performance.now() - playPerfDownAt : 0;
+      playPerfDownAt = 0;
+      if(held >= 600){ playPerfOpen = true; playPerfShownAt = 0; spawnToast('📋 コピーできなかった。開いたまとめを撮影する', null, 'system'); }
+    });
+    playPerfEl.addEventListener('touchstart', stop, {passive:false});
+    playPerfEl.addEventListener('touchend', stop, {passive:false});
+  }
+  function playPerfTick(now){
+    if(!playPerfOn) return;
+    const raw = playPerfLastNow ? now - playPerfLastNow : 0;
+    playPerfLastNow = now;
+    playPerfFrame(playPerf, raw, state.started ? currentWorldKey : 'title');
+    if(now - playPerfShownAt < 500) return;   // 文字列と DOM は 0.5 秒に 1 回だけ
+    playPerfShownAt = now;
+    if(!playPerfEl) playPerfMakeEl();
+    const mem = performance.memory && performance.memory.usedJSHeapSize ? performance.memory.usedJSHeapSize / 1048576 : null;
+    const line = playPerfLine(perfStats(), renderer && renderer.info ? renderer.info.render : null, mem, playPerf.totalMs);
+    playPerfEl.classList.toggle('open', playPerfOpen);
+    playPerfEl.textContent = playPerfOpen ? line + '\n' + playPerfSummary(playPerf) : line;   // 画面には端末の情報を出さない(コピーの方にだけ付ける)
+  }
+
+  /* =========================================================
      DEBUG MOTION PREVIEW(資料 3/24 章)
 
      モーションを実機で見ながら「今どの職が、どの構えで、どの局面に
@@ -1400,6 +1473,7 @@
        されるので、本当の停止時間はここでしか見えない(PERFORMANCE
        DIAGNOSTICのコメント参照) */
     perfTick(performance.now());
+    playPerfTick(performance.now());   // ?perf=1 の時だけ(通常プレイの性能の記録)
     /* 演出の「待たせるための間ではない待ち」は実時間で数える(CH1-EXP X-2)。
        タブを離れていた後の 1 フレームで手順を飛ばさないよう 0.25 秒で頭打ち */
     const frameNowMs = performance.now();
@@ -1418,6 +1492,9 @@
     updatePerfPanel(dt);
     updateMotionPanel(dt);   // Debug Motion Preview。通常プレイでは即return
     drawMinimap(); // top-level so it also hides itself while paused / in menus
+    syncWarriorFace();      // 剣士の顔の表情(CHARACTER-REBUILD-009。22-warrior-face.js)。剣士の顔が無ければ即 return
+    warriorFaceFrame();     // ボス撃破の後の勝利の顔の寄り(updateCamera の前)。それ以外は即 return
+    markWarriorFaceError(); // ?dev=1 の時だけ、頭を読めなかった失敗を帯で出す
     updatePendingJoinScene();   // 酒場が描かれてから交代の会話を開く(WORK 12.1)
     /* 影の旅人の影の追撃・残像は、会話・演出が始まったら落とす(WANDERER-RENEWAL-001)。
        会話の間は下の updatePlayer が呼ばれないので、ここで見る(閉じた後に追撃が飛ばないように) */
@@ -1565,9 +1642,9 @@
          歩いていく。加入前の人物を動かすだけで、他のワールドでは何もしない */
       updatePreJoinFigures(dt);
       updateWalkTalkBlocked(dt);   // 会話の窓の間は掛け合いを隠す(道(新)の行も。止めた所から会話の後に続ける)
-      /* 会話の顔の寄り(CHARACTER-REBUILD-008)。会話の間はカメラを動かさない約束のまま、顔の寄りがある時だけ動かす。
-         顔の寄りはテストモードの D(?dev=1&face=texture)にしか無いので、通常プレイはこれまで通り */
-      if(sceneShot && sceneShot.face){ shakeOffset.set(0, 0, 0); updateCamera(dt); }   // 会話の前の揺れを固めて足し続けない
+      /* 勝利の顔の寄り(CHARACTER-REBUILD-009): 撃破の流れは会話の間の分岐を通るので、ここでだけカメラを動かす。
+         寄りが無い時は従来どおり動かさない。寄りの間は揺れを 0 に(撃破の前の揺れを固めて足し続けない) */
+      if(sceneShot && sceneShot.face){ shakeOffset.set(0, 0, 0); updateCamera(dt); }
       // controller support for reading dialogue/lore notes and the clear/down screens
       // (#25: クリア/戦闘不能画面はボス報酬選択・ステータス振り分け・
       // 「探索を続ける」等の選択肢を持つため、単なるA=決定固定ではなく
@@ -2365,6 +2442,7 @@
     opts = opts || {};
     const world = opts.world || 'tavern';
     pendingJoinScene = null;   // タイトルへ戻る前の順番待ちを持ち越さない
+    cancelVictoryFace();       // 勝利の顔の寄りの待ちも持ち越さない(22-warrior-face.js)
     chapter1Switch = null; joinFigureWalk = null; retiredCastFigures = [];   // 帰還と交代の一幕(X-5)
     // state.testModeを立てる唯一の場所(下ろすのはここと returnToTitle()〔10-input.js、
     // TEST-CHAPTER-SELECT-001〕。14-training-ground.js の結果画面のプレビューは描く間だけ外して戻す)。beginGame()/continueGame()

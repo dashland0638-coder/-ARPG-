@@ -83,20 +83,20 @@
   var _faceShotReq = null, _faceShotKind = null;
   const _faceHead = new THREE.Vector3();
   /* 勝利の顔(FINALIZATION-002 の決定): ボス撃破の後、結果画面の前に 1.2 秒、顔と上半身へ寄って「喜び」。
-     D(?dev=1&face=texture)だけ。それ以外は then をすぐ呼ぶ(通常プレイの勝利の流れ・時間は変わらない)。
+     比較の D / E だけ。通常プレイの剣士は 22-warrior-face.js の withVictoryFace(そこから D / E の時だけここへ来る)。
      報酬・セーブ・画面遷移は then(既存の処理)のまま */
-  const VICTORY_FACE_SEC = 1.2;
-  let _victoryTok = 0;
-  function withVictoryFace(then){
+  const REVIEW_VICTORY_SEC = 1.2;
+  let _reviewVictoryTok = 0;
+  function reviewVictoryFace(then){
     /* 撃破の流れ(入力を止めた状態)の時だけ。開発用の結果画面の見本(会話中でない時だけ開ける)は待たずに出す */
-    if(!state.dialogueActive || !requestFaceShot('victory', VICTORY_FACE_SEC)) return then();
-    setCostumeExpression(player, 'joy', { hold: VICTORY_FACE_SEC + 0.2 });
-    const tok = ++_victoryTok;
+    if(!state.dialogueActive || !requestFaceShot('victory', REVIEW_VICTORY_SEC)) return then();
+    setCostumeExpression(player, 'joy', { hold: REVIEW_VICTORY_SEC + 0.2 });
+    const tok = ++_reviewVictoryTok;
     setTimeout(()=>{
       // 待つ間にタイトルへ戻った・撃破の流れを抜けた・次の勝利が来た時は、古い結果画面を出し直さない(レビューの指摘)
-      if(tok !== _victoryTok || !state.started || !state.dialogueActive) return;
+      if(tok !== _reviewVictoryTok || !state.started || !state.dialogueActive) return;
       then();
-    }, VICTORY_FACE_SEC * 1000);
+    }, REVIEW_VICTORY_SEC * 1000);
   }
   /* 顔の寄りのあるモデル: D(顔テクスチャ)と E(新世代、CHARACTER-REBUILD-010) */
   function reviewFaceShots(){ const rm = reviewModel(); return rm === 'D' || rm === 'E'; }

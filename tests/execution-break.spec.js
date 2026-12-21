@@ -58,7 +58,9 @@ const promptVisible = page => page.locator('#execute-prompt.show').isVisible().c
    前進を挟むのは間合いを詰めるためだけでなく、**相手を正面に置き続ける**
    ため ―― 移動入力が state.facing を決めるので、歩かないと崩した相手が
    横や背後に残り、処刑の狙い判定に入らない(実機で確認)。 */
-async function attackUntilBreak(page, rounds = 26){
+/* 振る回数の上限。訓練場の Dummy は崩れるまでに 19〜23 回かかる。以前の 26 回では CI の重い runner で
+   届かないことがあった(combat-events-layout.spec.js の EXEC_ROUNDS と同じ理由)。崩れた時点で抜ける */
+async function attackUntilBreak(page, rounds = 45){
   for(let i = 0; i < rounds; i++){
     await page.keyboard.down('KeyW');
     await page.waitForTimeout(240);

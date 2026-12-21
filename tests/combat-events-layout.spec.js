@@ -68,17 +68,59 @@ const ZONE_ITEMS = ['.hud-topleft', '#hud-loot', '#minimap-wrap', '#btn-attack',
   '#btn-charge', '#btn-skill2', '#btn-skill3', '#loot-potion-btn', '#arena-toggle-btn', '#joy-zone'];
 
 /* 処刑の窓が開くまで前進と攻撃を繰り返す(execution-break.spec.js と同じ手順) */
+/* 窓が開かなかった時の切り分け用の読み取り(何も書き換えない。CHARACTER-REBUILD-009: 8180d19 の CI shard 11 で
+   PC の試験だけ 26 回振っても窓が出ず、ローカルの負荷試験では再現しなかった)。連結コードの末尾に足して、
+   最寄りの敵の崩しの段階・体幹・距離・角度、処刑の入力の可否、フレームの進みを返す。判定には使わない */
+const EXEC_DIAG = `
+;window.__exDiag = function(){
+  try {
+    let en = null, best = Infinity;
+    enemies.forEach(e=>{ if(e.dead || e.dormant) return; const d = state.pos.distanceTo(e.group.position); if(d < best){ best = d; en = e; } });
+    return {
+      enemies: enemies.filter(e=>!e.dead && !e.dormant).length,
+      dist: en ? +best.toFixed(2) : null,
+      state: en ? breakState(en) : null,
+      knocked: !!(en && en.knockedDown), breakId: en ? (en.execBreakId || 0) : null,
+      posture: en && en.posture != null ? +(+en.posture).toFixed(1) : null,
+      postureMax: en && en.postureMax != null ? en.postureMax : null,
+      grace: en ? +((en.postureGraceT || 0).toFixed(2)) : null,
+      exec: motionExecSnapshot(),
+      swinging: !!state.swinging, dodging: !!state.dodging, grounded: !!state.grounded,
+      paused: !!state.paused, dialogue: !!state.dialogueActive, overlay: state.activeOverlay || null,
+      hidden: document.hidden,
+    };
+  } catch (e) { return { error: String(e) }; }
+};
+`;
+async function installExecDiag(page) {
+  await page.route('**/__legacy-core-concatenated.js*', async route => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, body: (await res.text()) + EXEC_DIAG });
+  });
+}
+const execDiag = page => page.evaluate(() => (window.__exDiag ? window.__exDiag() : null)).catch(e => ({ evalError: String(e) }));
+
+let execTrail = [];   // 直近の attackUntilExecute の各回の読み取り(失敗時のメッセージ用)
+/* 振る回数の上限。訓練場の Dummy(体幹 66)は、ローカルでも崩れるまでに 19〜23 回かかっていた
+   (上の読み取りで確認: 21 回目で 63.7 / 66)。以前の 26 回では余裕が 3〜7 回しかなく、CI の重い runner で
+   1 回あたりの当たりが減ると届かずに落ちた(8180d19 の shard 11)。崩れた時点で抜けるので、上限を上げても
+   普段の所要時間は変わらない。確かめる内容(崩すと処刑が出る)は同じ */
+const EXEC_ROUNDS = 45;
 async function attackUntilExecute(page) {
-  for (let i = 0; i < 26; i++) {
+  execTrail = [];
+  for (let i = 0; i < EXEC_ROUNDS; i++) {
     await page.keyboard.down('KeyW'); await page.waitForTimeout(240); await page.keyboard.up('KeyW');
     // 窓が開いている間は攻撃の入力が処刑になる(CH1 中央メッセージ削減)。開いていたら押さない(helpers.js)
     if (!(await attackDownUnlessExecutable(page))) return true;
     await page.waitForTimeout(700); await attackUp(page);
     await page.waitForTimeout(160);
     if (await page.locator('#execute-prompt.show').isVisible().catch(() => false)) return true;
+    execTrail.push({ i, t: Date.now(), ...(await execDiag(page)) });
   }
   return false;
 }
+const execFailMessage = attempt => `体幹を削り切ると処刑が出る(試行 ${attempt + 1}/3)。直近の読み取り: ` +
+  JSON.stringify(execTrail.slice(-5));
 
 for (const vp of [
   { name: '1280×800・PC', width: 1280, height: 800, touch: false, inset: null },
@@ -91,6 +133,7 @@ for (const vp of [
     test('処刑は敵の上・中央の領域の中に出てタップでき、コンボは Action Zone の近くで、互いと周りのゾーンに重ならない', async ({ page }) => {
       test.setTimeout(240_000);
       const errors = watchErrors(page);
+      await installExecDiag(page);
       await openGame(page);
       await setInset(page, vp.inset);
       await startTestMode(page, { classKey: 'warrior' });
@@ -101,30 +144,40 @@ for (const vp of [
       await page.click('#arena-toggle-btn');
       await page.waitForTimeout(600);
 
-      expect(await attackUntilExecute(page), '体幹を削り切ると処刑が出る').toBe(true);
-      const exec = await rectOf(page, '#execute-prompt');
+      /* 処刑の窓(1.6 秒)が開いているのを確かめるのと、位置・HP バー・タップ先を測るのを同じ JS の実行の中で
+         行う。以前は窓を見つけた後に別々の evaluate で測っていて、CI の重い shard では測るまでに窓が閉じ、
+         処刑の矩形が 0 になって落ちた(CHAPTER-1-FINALIZATION-002。fdb531d の shard 13)。
+         窓が閉じた後に測った場合は null が返り、もう一度窓を開けて測り直す。要件(位置・対象の上・タップ)は同じ */
+      let snap = null;
+      for (let attempt = 0; attempt < 3 && !snap; attempt++) {
+        expect(await attackUntilExecute(page), execFailMessage(attempt)).toBe(true);
+        snap = await page.evaluate(() => {
+          const el = document.getElementById('execute-prompt');
+          if (!el.classList.contains('show')) return null;
+          const r = el.getBoundingClientRect();
+          if (!r.width || !r.height) return null;
+          const bars = [...document.querySelectorAll('.mob-hp')].filter(b => b.style.opacity !== '0')
+            .map(b => { const q = b.getBoundingClientRect(); return (q.left + q.right) / 2; });
+          const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return {
+            exec: { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height },
+            same: { execX: (r.left + r.right) / 2, w: r.width, bars },
+            hit: !!t && (t === el || el.contains(t)),
+          };
+        });
+      }
+      expect(snap, '処刑が出ている間に測れた').not.toBeNull();
+      const { exec, same, hit } = snap;
       const zone = zoneOf(vp);
       expect(inZone(exec, zone), `処刑は中央 60%×60% の中: ${JSON.stringify(exec)}`).toBe(true);
       /* 対象との関係: 処刑の水平位置は、同じフレームで測った HP バー(敵の頭上 2.1、.mob-hp。毎フレーム
          敵の位置へ書き直される)のどれかの水平位置に近い。剣士の薙ぎ払いは訓練場の藁人形にも当たるので、
          HP バーが出ている敵は 1 体とは限らない。以前は最後のダメージ数値の位置と比べていたが、それが
          別の敵の数値だったり、当たった後の前進でカメラが動いていたりすると外れた(CI-001) */
-      const same = await page.evaluate(() => {
-        const e = document.getElementById('execute-prompt').getBoundingClientRect();
-        const bars = [...document.querySelectorAll('.mob-hp')].filter(b => b.style.opacity !== '0')
-          .map(b => { const r = b.getBoundingClientRect(); return (r.left + r.right) / 2; });
-        return { execX: (e.left + e.right) / 2, w: e.width, bars };
-      });
       expect(same.bars.length, '攻撃した敵の HP バーが出ている').toBeGreaterThan(0);
       const nearest = Math.min(...same.bars.map(x => Math.abs(same.execX - Math.max(zone.left, Math.min(zone.right, x)))));
       expect(nearest, `処刑は対象の敵の上: 処刑 x ${same.execX} / HP バー x ${same.bars.join(', ')}`).toBeLessThan(same.w / 2 + 40);
       // タップを受け取れる
-      const hit = await page.evaluate(() => {
-        const el = document.getElementById('execute-prompt');
-        const r = el.getBoundingClientRect();
-        const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-        return !!t && (t === el || el.contains(t));
-      });
       expect(hit, '処刑がタップを受け取れる').toBe(true);
       // 周りのゾーンを覆わない
       for (const z of await visibleRects(page, ZONE_ITEMS)) {

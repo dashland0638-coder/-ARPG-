@@ -142,7 +142,8 @@ test.describe('公開用のビルド(dist)', () => {
       await page.waitForTimeout(600);
 
       let broke = false;
-      for (let i = 0; i < 26 && !broke; i++) {
+      // 上限 45 回: Dummy は崩れるまでに 19〜23 回かかる(combat-events-layout.spec.js の EXEC_ROUNDS と同じ理由)。崩れた時点で抜ける
+      for (let i = 0; i < 45 && !broke; i++) {
         await page.keyboard.down('KeyW'); await page.waitForTimeout(240); await page.keyboard.up('KeyW');
         if (!(await attackDownUnlessExecutable(page))) { broke = true; break; }
         await page.waitForTimeout(700); await attackUp(page);

@@ -57,6 +57,7 @@ import { isGuardianType, shouldUseGuardianBreak, stepGuardHold, guardBreakPlan, 
 import { isPartyHostile, aggroOnDetect, aggroOnDamage, stepLeash } from '../core/enemy-aggro.js';
 import { resolveStaggerReaction } from '../core/combat-result.js';
 import { buildCheckAction, versionLabel, reloadMarker, reloadUrl, titleIsIdle } from '../core/build-check.js';
+import { playPerfEnabled, createPlayPerf, playPerfFrame, playPerfLine, playPerfSummary } from '../core/play-perf.js';   // 通常プレイの性能の記録(?perf=1。CHAPTER-1-FINALIZATION-002)
 import { telegraphLead, isTelegraphing, predictLeadPosition, canTurnAssist, assistedAimYaw, TURN_ASSIST_DODGE_WINDOW } from '../core/predictive-aim.js';
 import { meleeHitTest, surfaceDistance } from '../core/melee-hit.js';
 import { canEnemyStep, isStompableState, ENEMY_STEP_STAGGER, ENEMY_STEP_BOUNCE_VY } from '../core/enemy-step.js';

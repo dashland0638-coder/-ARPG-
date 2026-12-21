@@ -448,6 +448,7 @@
   }
 
   function returnToTitle(){
+    cancelVictoryFace();   // 勝利の顔の寄りの待ちを次のゲームへ持ち越さない(22-warrior-face.js)
     state.paused = false;
     state.started = false;
     /* テストモードはタイトルへ戻ったところで終わる(TEST-CHAPTER-SELECT-001)。

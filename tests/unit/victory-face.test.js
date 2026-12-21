@@ -25,19 +25,23 @@ test('結果画面: 中身(報酬・ボタン)を決めた後、画面を出す�
   const body = fn(ui, 'function showBossResultScreen(boss, levelBefore){');
   const w = body.indexOf('withVictoryFace(');
   assert.ok(w > 0);
-  assert.match(body.slice(w), /^withVictoryFace\(\(\)=> document\.getElementById\('clear-overlay'\)\.classList\.add\('active'\)\);\s*\}$/);
+  assert.match(body.slice(w), /^withVictoryFace\(\(\)=> document\.getElementById\('clear-overlay'\)\.classList\.add\('active'\), boss !== UI_PREVIEW_BOSS\);\s*\}$/);
   // 報酬・ボタンはその前に決まる
   for(const s of ['grantGold(goldGain)', "getElementById('clear-continue-btn')", 'state.pendingAfterDefeat']) assert.ok(body.indexOf(s) < w, s);
   assert.equal((body.match(/clear-overlay'\)\.classList\.add/g) || []).length, 1);
 });
 
-test('withVictoryFace: 顔の寄りのあるモデル(D / E)でなければ then をすぐ(同じ呼び出しの中で)呼ぶ。D / E は喜び 1.2 秒の後', () => {
-  const body = fn(face, 'function withVictoryFace(then){');
-  assert.match(body, /if\(!state\.dialogueActive \|\| !requestFaceShot\('victory', VICTORY_FACE_SEC\)\) return then\(\);/);
+test('reviewVictoryFace: 顔の寄りのあるモデル(D / E)でなければ then をすぐ(同じ呼び出しの中で)呼ぶ。D / E は喜び 1.2 秒の後', () => {
+  const body = fn(face, 'function reviewVictoryFace(then){');
+  assert.match(body, /if\(!state\.dialogueActive \|\| !requestFaceShot\('victory', REVIEW_VICTORY_SEC\)\) return then\(\);/);
   // 待つ間に流れを抜けたら、古い結果画面を出し直さない
-  assert.match(body, /if\(tok !== _victoryTok \|\| !state\.started \|\| !state\.dialogueActive\) return;/);
+  assert.match(body, /if\(tok !== _reviewVictoryTok \|\| !state\.started \|\| !state\.dialogueActive\) return;/);
   assert.match(body, /setCostumeExpression\(player, 'joy'/);
-  assert.match(face, /const VICTORY_FACE_SEC = 1\.2;/);
+  assert.match(face, /const REVIEW_VICTORY_SEC = 1\.2;/);
+  // 通常プレイの withVictoryFace(22-warrior-face.js)は、比較の D / E の時だけこちらへ渡す。比較中は通常プレイの顔を付けない
+  const play = read('22-warrior-face.js');
+  assert.match(fn(play, 'function withVictoryFace(then, real){'), /if\(reviewFaceShots\(\)\) return reviewVictoryFace\(then\);/);
+  assert.match(fn(play, 'function warriorFaceEnabled(){'), /if\(reviewModel\(\)\) return false;/);
   const req = fn(face, 'function requestFaceShot(kind, seconds){');
   assert.match(req, /if\(!reviewFaceShots\(\)\) return false;/);
   // 寄りがあるのは比較の D と E だけ(CHARACTER-REBUILD-010)。A / B / C と通常プレイは寄らない
