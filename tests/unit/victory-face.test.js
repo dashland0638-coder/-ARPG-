@@ -31,7 +31,7 @@ test('結果画面: 中身(報酬・ボタン)を決めた後、画面を出す�
   assert.equal((body.match(/clear-overlay'\)\.classList\.add/g) || []).length, 1);
 });
 
-test('withVictoryFace: D でなければ then をすぐ(同じ呼び出しの中で)呼ぶ。D は喜び 1.2 秒の後', () => {
+test('withVictoryFace: 顔の寄りのあるモデル(D / E)でなければ then をすぐ(同じ呼び出しの中で)呼ぶ。D / E は喜び 1.2 秒の後', () => {
   const body = fn(face, 'function withVictoryFace(then){');
   assert.match(body, /if\(!state\.dialogueActive \|\| !requestFaceShot\('victory', VICTORY_FACE_SEC\)\) return then\(\);/);
   // 待つ間に流れを抜けたら、古い結果画面を出し直さない
@@ -39,7 +39,9 @@ test('withVictoryFace: D でなければ then をすぐ(同じ呼び出しの中
   assert.match(body, /setCostumeExpression\(player, 'joy'/);
   assert.match(face, /const VICTORY_FACE_SEC = 1\.2;/);
   const req = fn(face, 'function requestFaceShot(kind, seconds){');
-  assert.match(req, /if\(reviewModel\(\) !== 'D'\) return false;/);
+  assert.match(req, /if\(!reviewFaceShots\(\)\) return false;/);
+  // 寄りがあるのは比較の D と E だけ(CHARACTER-REBUILD-010)。A / B / C と通常プレイは寄らない
+  assert.match(face, /function reviewFaceShots\(\)\{ const rm = reviewModel\(\); return rm === 'D' \|\| rm === 'E'; \}/);
 });
 
 test('寄りのカメラは壁の手前: 左右へ振る候補と、狭ければ寄らない', () => {

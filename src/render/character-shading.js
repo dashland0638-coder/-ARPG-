@@ -50,11 +50,17 @@ export const CHARACTER_SHADING = {
   // 粗さはシェーダーで下限を掛ける(GLB の粗さは map だけで factor は 1。Material の roughness では下限にならない)
   atlasWorld: { hueKeep: 0.22, lift: 0.030, sss: [0.05, 0.015, 0.008], sheen: [0.07, 0.075, 0.08], sheenPow: 2.4, envTint: 0,
                 texBias: 1.0, biasFade: [2.10, 2.18], albedo: [1.25, 1.0, 0.88], roughMin: 0.82 },
+  // CHARACTER-REBUILD-010: 新世代の剣士。素材の差(布 = 粗い、革 = 鈍い艶、金具 = 金属、髪 = 帯の艶)を焼いた粗さ・金属度で
+  // 見せるので、粗さの下限は低く。顔の別メッシュ・首・耳(体のアトラス)の境目が出ないよう、同じ役割を両方に使う
+  atlasNext: { hueKeep: 0.28, lift: 0.034, sss: [0.09, 0.028, 0.014], sheen: [0.065, 0.065, 0.068], sheenPow: 2.6, envTint: 0, roughMin: 0.34,
+               albedo: [1.10, 1.0, 0.82], biasFade: [1e6, 2e6] },   // 暗い布・革だけを大きく持ち上げる(明るい肌は少し)。高さでは分けない
 };
 
 /* 世界に合わせる Material の値(色以外。焼き込みの衣装の材質へ書く): 法線の凹凸を弱め、映り込みを抑える。
    粗さの下限は役割の roughMin(シェーダー側)で掛ける */
 export const WORLD_MATCH_SURFACE = { normalScale: 0.45, envMapIntensity: 0.45 };
+/* 新世代の剣士(atlasNext)の Material の値 */
+export const NEXT_SURFACE = { normalScale: 0.85, envMapIntensity: 0.55 };
 
 const FRAG_HEAD = [
   'uniform float csHueKeep;',

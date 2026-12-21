@@ -98,13 +98,15 @@
       then();
     }, VICTORY_FACE_SEC * 1000);
   }
+  /* 顔の寄りのあるモデル: D(顔テクスチャ)と E(新世代、CHARACTER-REBUILD-010) */
+  function reviewFaceShots(){ const rm = reviewModel(); return rm === 'D' || rm === 'E'; }
   function requestFaceShot(kind, seconds){
-    if(reviewModel() !== 'D') return false;
+    if(!reviewFaceShots()) return false;
     _faceShotReq = { kind: kind || 'event', until: performance.now() + (seconds || 2.5) * 1000 };
     return true;
   }
   function faceShotWanted(){
-    if(reviewModel() !== 'D' || !player || !state.started) return null;
+    if(!reviewFaceShots() || !player || !state.started) return null;
     /* 会話の窓が開いている素の会話だけ(クリア・戦闘不能の画面、演出、幽霊船の専用カメラの間は寄らない。レビュー 008 の指摘) */
     const talk = state.dialogueActive && !state.dialogueBoss && !cutscene && currentWorldKey !== 'ghostship'
       && document.getElementById('dialogue-overlay').classList.contains('active');

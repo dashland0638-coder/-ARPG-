@@ -126,11 +126,12 @@ export function instantiateCostume(entry, { weaponNode = null } = {}){
   const root = cloneSkinned(src);
   root.name = 'costume:' + (entry.url.split('/').pop() || 'glb');
   root.updateMatrixWorld(true);
-  let body = null, lod1 = null, lod2 = null, weapon = null;
+  let body = null, lod1 = null, lod2 = null, weapon = null, faceMesh = null;
   root.traverse(o => {
     if(o.isSkinnedMesh){
       if(/_LOD1/.test(o.name)) lod1 = o;
       else if(/_LOD2/.test(o.name)) lod2 = o;
+      else if(/_face$/.test(o.name)) faceMesh = o;   // 顔の別メッシュ(CHARACTER-REBUILD-010): どの LOD でも見せる
       else if(!body) body = o;
     }
     if(weaponNode && o.name === weaponNode) weapon = o;
@@ -140,8 +141,8 @@ export function instantiateCostume(entry, { weaponNode = null } = {}){
   const skeleton = body.skeleton;
   const bones = {};
   skeleton.bones.forEach(b => { bones[b.name] = b; });
-  [body, lod1, lod2].forEach(m => { if(m) m.frustumCulled = false; });
-  const inst = { root, body, lod1, lod2, weapon, skeleton, bones, material: body.material, lod: -1 };
+  [body, lod1, lod2, faceMesh].forEach(m => { if(m) m.frustumCulled = false; });
+  const inst = { root, body, faceMesh, lod1, lod2, weapon, skeleton, bones, material: body.material, lod: -1 };
   setCostumeLod(inst, lod1 ? 1 : 0);
   return inst;
 }

@@ -13,7 +13,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { watchErrors, openGame, dismissIntroDialogue } from './helpers.js';
-import { REVIEW_FACES, REVIEW_TEXFACES } from '../src/core/character-costume.js';
+import { REVIEW_FACES, REVIEW_TEXFACES, REVIEW_NEXT } from '../src/core/character-costume.js';
 
 const F = REVIEW_FACES.warrior;
 const D = REVIEW_TEXFACES.warrior;
@@ -70,7 +70,7 @@ test.describe('CHARACTER-REBUILD-006: A / B / C の比較', () => {
     expect(info.active).toBe('legacy');
     expect(info.plateFace).toEqual({ expression: 'neutral' });
     expect(await shownMeshes(page)).toBeGreaterThan(0);
-    await expect(page.locator('#review-model-switch [data-review-model]')).toHaveCount(4);
+    await expect(page.locator('#review-model-switch [data-review-model]')).toHaveCount(5);
     await expect(page.locator('#review-model-switch span[data-review-model="C"]')).toHaveCount(1);
     expect(errors).toEqual([]);
   });
@@ -236,7 +236,10 @@ test.describe('CHARACTER-REBUILD-008: D の まばたき・会話の表情・顔
     await expect(page.locator('html')).toHaveAttribute('data-review-model', 'D:OK', { timeout: 30_000 });
     await page.waitForTimeout(800);
     const camPos = () => page.evaluate(() => { const g = /** @type {any} */ (window).__game; return { yaw: g.state.camYaw, x: g.camera.position.x, y: g.camera.position.y, z: g.camera.position.z }; });
-    const cam0 = await camPos();
+    // 開始直後はカメラがまだ追いつく途中(800ms で約 0.1m 手前)。止まってから元の位置を取る
+    let cam0 = await camPos();
+    await page.waitForTimeout(400);
+    await expect.poll(async () => { const c = await camPos(), d = Math.hypot(c.x - cam0.x, c.y - cam0.y, c.z - cam0.z); cam0 = c; return d < 0.001; }, { timeout: 15_000, intervals: [400] }).toBe(true);
     await page.evaluate(() => /** @type {any} */ (window).__game.talk([
       { name: '剣士', text: '行こう。', expr: 'determination' }, { name: '剣士', text: 'よし!', expr: 'joy' }]));
     await expect(page.locator('html')).toHaveAttribute('data-face-shot', 'dialogue', { timeout: 5000 });
@@ -363,5 +366,82 @@ test.describe('CHAPTER-1-FINALIZATION-002: 勝利の顔・壁・会話の表情'
     await page.click('#dialogue-overlay');
     await expect(page.locator('#dialogue-overlay')).not.toHaveClass(/active/);
     await expect.poll(() => cur(page)).toBe('determination');
+  });
+});
+
+/* CHARACTER-REBUILD-010: E = 新世代の剣士(?dev=1&body=sheet&costume=next)。通常プレイ・A〜D は変えない */
+test.describe('CHARACTER-REBUILD-010: E(新世代)', () => {
+  const E = REVIEW_NEXT.warrior;
+  const Q = '?dev=1&body=sheet&costume=next';
+
+  test('E: 新世代の GLB だけを読み、帯に名前・版・OK。骨は今の動きに付いて回り、9 表情が絵の切り替えで替わる', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = watchErrors(page);
+    const glb = [];
+    page.on('request', r => { if (r.url().includes('.glb')) glb.push(new URL(r.url()).pathname); });
+    await start(page, Q);
+    await expect(page.locator('html')).toHaveAttribute('data-review-costume', 'OK', { timeout: 40_000 });
+    await expect(page.locator('#review-costume')).toContainText(E.file);
+    await expect(page.locator('#review-costume')).toContainText('v ' + E.version);
+    await expect(page.locator('#review-model-switch span[data-review-model="E"]')).toHaveCount(1);
+    expect(glb.filter(p => p.includes('warrior'))).toEqual(['/' + E.url]);
+    const info = await page.evaluate(() => /** @type {any} */ (window).__costume.info());
+    expect(info.active).toBe('main');
+    expect(info.plateFace).toEqual({ expression: 'neutral' });
+    // 骨の位置 = ピボットの位置(今のモーションがそのまま動かす)
+    for (const k of Object.keys(info.pivots)) {
+      const d = Math.hypot(...info.pivots[k].map((v, i) => v - info.bones[k][i]));
+      expect(d, k).toBeLessThan(0.02);
+    }
+    const seen = await page.evaluate(() => {
+      const w = /** @type {any} */ (window), ad = w.__game.player.userData.costume, m = ad.inst.faceMesh.material.map, out = [];
+      for (const e of ['neutral', 'joy', 'surprise', 'anger', 'sadness', 'determination', 'closed', 'damage', 'pain']) {
+        const ok = w.__costume.expression(e, { instant: true });
+        out.push([ok, ad.plateFace.cur === e, Math.round(m.offset.x * 3) + Math.round(m.offset.y * 3) * 3]);
+      }
+      const bad = w.__costume.expression('no-such');
+      w.__costume.expression(null);
+      return { out, bad };
+    });
+    expect(seen.out).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => [true, true, i]));
+    expect(seen.bad).toBe(false);
+    expect(errors).toEqual([]);
+  });
+
+  test('E: 会話で顔へ寄り、台詞の表情になり、終われば戻る。被弾は苦痛', async ({ page }) => {
+    test.setTimeout(120_000);
+    await start(page, Q);
+    await expect(page.locator('html')).toHaveAttribute('data-review-costume', 'OK', { timeout: 40_000 });
+    await page.evaluate(() => /** @type {any} */ (window).__game.talk([{ speaker: '剣士', text: 'やった。', expr: 'joy' }]));
+    await expect(page.locator('html')).toHaveAttribute('data-face-shot', 'dialogue', { timeout: 10_000 });
+    const cur = () => page.evaluate(() => /** @type {any} */ (window).__costume.info().plateFace.expression);
+    await expect.poll(cur, { timeout: 10_000 }).toBe('joy');
+    await page.evaluate(() => { const g = /** @type {any} */ (window).__game; g.state.dialogueActive = false;
+      document.getElementById('dialogue-overlay')?.classList.remove('active'); });
+    await expect(page.locator('html')).not.toHaveAttribute('data-face-shot', 'dialogue', { timeout: 10_000 });
+    await expect.poll(cur, { timeout: 10_000 }).toBe('neutral');
+    await page.evaluate(() => { /** @type {any} */ (window).__game.state.hp -= 1; });
+    await expect.poll(cur, { timeout: 5_000, intervals: [50] }).toBe('pain');
+    await expect.poll(cur, { timeout: 10_000 }).toBe('neutral');
+  });
+
+  test('E: GLB が読めなければ赤い帯。旧い姿を代わりに出さない', async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.route('**/dev-review/**', route => route.fulfill({ status: 404, body: 'missing' }));
+    await start(page, Q);
+    await expect(page.locator('html')).toHaveAttribute('data-review-costume', 'ERROR', { timeout: 30_000 });
+    await expect(page.locator('#review-costume')).toContainText('nothing shown in its place');
+    expect(await shownMeshes(page)).toBe(0);
+  });
+
+  test('dev=1 の無い costume=next は何も変えない(E の資産を読まない)', async ({ page }) => {
+    test.setTimeout(90_000);
+    const req = [];
+    page.on('request', r => { if (r.url().includes('dev-review/')) req.push(r.url()); });
+    await start(page, '?body=sheet&costume=next');
+    await page.waitForTimeout(1500);
+    await expect(page.locator('#review-costume')).toHaveCount(0);
+    await expect(page.locator('#review-model-switch')).toHaveCount(0);
+    expect(req).toEqual([]);
   });
 });

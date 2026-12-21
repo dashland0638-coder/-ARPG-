@@ -64,11 +64,11 @@ test('出荷の登録は変えない: 剣士の MAIN_COSTUMES は warrior_main.g
   assert.equal(MAIN_COSTUMES.warrior.version, 'bf5e2df89d6a');
 });
 
-test('reviewModelRequested: face=texture は D(dev=1 のときだけ)、比較は A / B / C / D の 4 つ', () => {
+test('reviewModelRequested: face=texture は D(dev=1 のときだけ)、比較は A / B / C / D / E の 5 つ', () => {
   assert.equal(reviewModelRequested('?face=texture'), null);
   assert.equal(reviewModelRequested('?dev=1&face=texture'), 'D');
   assert.equal(reviewModelRequested('?dev=1&body=sheet&costume=review&face=texture'), 'B');
-  assert.deepEqual(REVIEW_MODELS.map(m => m.key), ['A', 'B', 'C', 'D']);
+  assert.deepEqual(REVIEW_MODELS.map(m => m.key), ['A', 'B', 'C', 'D', 'E']);
   REVIEW_MODELS.forEach(m => assert.equal(reviewModelRequested(m.query), m.key, m.query));
 });
 

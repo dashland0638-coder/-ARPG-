@@ -1,0 +1,32 @@
+{
+ "model": "E",
+ "scene": {
+  "calls": 43,
+  "tris": 41491
+ },
+ "figure": {
+  "calls": 11,
+  "tris": 38041
+ },
+ "textures": 15,
+ "geometries": 25,
+ "heapMB": 81,
+ "asset": {
+  "status": "ready",
+  "ms": 697,
+  "error": null,
+  "url": "/dev-review/warrior_next.glb?v=168fd16709fb"
+ },
+ "stats": {
+  "meshes": 5,
+  "tris": 65313,
+  "lod1Tris": 17991,
+  "lod2Tris": 4499,
+  "materials": 2,
+  "textures": 4,
+  "gpuTextureBytes": 69992448,
+  "loadMs": 697
+ },
+ "lod": 1,
+ "errors": []
+}

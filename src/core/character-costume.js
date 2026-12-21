@@ -115,6 +115,34 @@ export const REVIEW_COSTUMES = Object.freeze({
   }),
 });
 
+/* CHARACTER-REBUILD-010: 新世代の剣士(設定画から造形し直した体・髪・衣装 + 顔のテクスチャ)。比較の E。
+   作り方は tools/blender/nextgen/。通常プレイ・出荷用 GLB・登録(MAIN_COSTUMES)には関わらない。
+   atlasFace: 顔は 3×3 の表情の絵(1 枚)を持つ別メッシュ(render/atlas-face.js)
+   outline: 輪郭線の太さの倍率(形の陰影が細かいので、線はレガシーより細く) */
+export const REVIEW_NEXT = Object.freeze({
+  warrior: Object.freeze({
+    id: 'warrior_next', status: 'review', label: '剣士・新世代(比較用)',
+    url: 'dev-review/warrior_next.glb', source: 'art/characters/warrior/review/warrior_next.glb',
+    file: 'warrior_next.glb', commit: 'REBUILD-010', bytes: 4955180,
+    version: '168fd16709fb', design: 'next-010a', atlasFace: true, outline: 0.3, shading: 'atlasNext',
+    weaponKey: 'greatsword', weaponNode: 'weapon_greatsword',
+    budget: Object.freeze({ tris: 66000, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 5, textureMax: 2048, bytes: 5_200_000 }),
+  }),
+});
+
+/* ?dev=1&body=sheet&costume=next */
+export function reviewNextRequested(search){
+  try {
+    const q = new URLSearchParams(search || '');
+    return q.get('dev') === '1' && q.get('body') === 'sheet' && q.get('costume') === 'next';
+  } catch(e){ return false; }
+}
+/* 作業用の GLB を剣士へ付ける URL なら、その登録(B = REVIEW_COSTUMES / E = REVIEW_NEXT)。どちらでもなければ null */
+export function reviewCostumeDef(search){
+  if(reviewNextRequested(search)) return REVIEW_NEXT.warrior;
+  return reviewCostumeRequested(search) ? REVIEW_COSTUMES.warrior : null;
+}
+
 /* ?dev=1&body=sheet&costume=review(この 3 つが揃った時だけ)。search: location.search */
 export function reviewCostumeRequested(search){
   try {
@@ -150,14 +178,16 @@ export const REVIEW_MODELS = Object.freeze([
   Object.freeze({ key: 'B', label: 'B 再構築(新)', query: '?dev=1&body=sheet&costume=review' }),
   Object.freeze({ key: 'C', label: 'C ハイブリッド', query: '?dev=1&face=hybrid' }),
   Object.freeze({ key: 'D', label: 'D 顔テクスチャ', query: '?dev=1&face=texture' }),
+  Object.freeze({ key: 'E', label: 'E 新世代', query: '?dev=1&body=sheet&costume=next' }),
 ]);
 
-/* 比較のどのモデルか(A / B / C / D)。どれでもなければ null。B は reviewCostumeRequested と同じ条件 */
+/* 比較のどのモデルか(A / B / C / D / E)。どれでもなければ null。B は reviewCostumeRequested と同じ条件 */
 export function reviewModelRequested(search){
   try {
     const q = new URLSearchParams(search || '');
     if(q.get('dev') !== '1') return null;
     if(reviewCostumeRequested(search)) return 'B';
+    if(reviewNextRequested(search)) return 'E';
     if(q.get('face') === 'hybrid') return 'C';
     if(q.get('face') === 'texture') return 'D';
     if(q.get('costume') === 'legacy') return 'A';

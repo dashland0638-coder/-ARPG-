@@ -1,0 +1,102 @@
+// CHARACTER-REBUILD-010: 新世代の剣士(比較の E、REVIEW_NEXT)。
+// 作業用の資産だけ: 版・サイズ・骨・上限(三角形・材質・テクスチャ・容量)と、表情の絵の並びを実物と照合する。
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { REVIEW_NEXT, REVIEW_COSTUMES, MAIN_COSTUMES, reviewNextRequested, reviewCostumeDef, reviewModelRequested, reviewCostumeRequested } from '../../src/core/character-costume.js';
+import { ATLAS_FACE_EXPRESSIONS, ATLAS_FACE_COLS, atlasFaceOffset } from '../../src/core/atlas-face-spec.js';
+import { FACE_TEXTURE_EXPRESSIONS } from '../../src/core/face-texture-spec.js';
+import { checkRigJoints } from '../../src/core/character-rig.js';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const R = REVIEW_NEXT.warrior;
+const buf = fs.readFileSync(path.join(root, R.source));
+const len = buf.readUInt32LE(12);
+const json = JSON.parse(buf.subarray(20, 20 + len).toString('utf8'));
+const bin = buf.subarray(20 + len + 8);
+const tris = m => m.primitives.reduce((n, p) => n + json.accessors[p.indices].count / 3, 0);
+const mesh = re => json.meshes.filter(m => re.test(m.name));
+
+test('版 = sha256 の先頭 12 桁、サイズ・ファイル名・衣装の名前が一致', () => {
+  assert.equal(crypto.createHash('sha256').update(buf).digest('hex').slice(0, 12), R.version);
+  assert.equal(buf.length, R.bytes);
+  assert.equal(path.basename(R.source), R.file);
+  assert.ok(json.nodes.some(n => n.extras && n.extras.sf_costume === R.id));
+});
+
+test('本番の資産・登録と分かれている', () => {
+  assert.ok(R.url.startsWith('dev-review/'));
+  assert.equal(fs.existsSync(path.join(root, 'public', R.url)), false);
+  assert.ok(!Object.values(MAIN_COSTUMES).some(m => m.id === R.id || m.url === R.url));
+  assert.notEqual(REVIEW_COSTUMES.warrior.id, R.id);
+});
+
+test('URL: dev=1・body=sheet・costume=next が揃った時だけ E', () => {
+  const q = '?dev=1&body=sheet&costume=next';
+  assert.equal(reviewNextRequested(q), true);
+  assert.equal(reviewCostumeRequested(q), false);
+  assert.equal(reviewCostumeDef(q), R);
+  assert.equal(reviewModelRequested(q), 'E');
+  for (const s of ['', '?costume=next', '?body=sheet&costume=next', '?dev=1&costume=next', undefined]) {
+    assert.equal(reviewNextRequested(s), false, String(s));
+    assert.equal(reviewCostumeDef(s), null, String(s));
+  }
+  assert.equal(reviewCostumeDef('?dev=1&body=sheet&costume=review'), REVIEW_COSTUMES.warrior);
+});
+
+test('骨: SF-Humanoid-L1 と同じ(今のモーションで動く)。どのメッシュも同じ骨', () => {
+  for (const s of json.skins) {
+    const r = checkRigJoints(s.joints.map(j => json.nodes[j].name));
+    assert.ok(r.ok, JSON.stringify(r));
+  }
+});
+
+test('上限: 三角形(LOD0 / 1 / 2)・材質・メッシュ・テクスチャの大きさ・容量', () => {
+  const B = R.budget;
+  const near = mesh(/^(?!.*_LOD)/).reduce((n, m) => n + tris(m), 0);
+  assert.ok(near <= B.tris, 'LOD0 ' + near);
+  assert.ok(tris(mesh(/_LOD1$/)[0]) <= B.lod1Tris);
+  assert.ok(tris(mesh(/_LOD2$/)[0]) <= B.lod2Tris);
+  assert.ok(json.materials.length <= B.materials);
+  assert.ok(json.meshes.length <= B.meshes);
+  assert.ok(buf.length <= B.bytes);
+  for (const im of json.images) {
+    const v = json.bufferViews[im.bufferView], d = bin.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength);
+    let w = 0, h = 0;   // JPEG の SOF
+    for (let i = 2; i < d.length;) {
+      if (d[i] !== 0xff) break;
+      if (d[i + 1] >= 0xc0 && d[i + 1] <= 0xc2) { h = d.readUInt16BE(i + 5); w = d.readUInt16BE(i + 7); break; }
+      i += 2 + d.readUInt16BE(i + 2);
+    }
+    assert.ok(w > 0 && Math.max(w, h) <= B.textureMax, `${im.name} ${w}x${h}`);
+  }
+});
+
+test('顔: 別メッシュで、UV は最初の絵の枠(左上 1/3)の中だけ。表情はずらすだけ', () => {
+  const f = mesh(/_face$/);
+  assert.equal(f.length, 1);
+  const a = json.accessors[f[0].primitives[0].attributes.TEXCOORD_0];
+  const k = a.normalized ? (a.componentType === 5123 ? 65535 : 255) : 1;
+  const v = json.bufferViews[a.bufferView], off = (v.byteOffset || 0) + (a.byteOffset || 0);
+  const size = a.componentType === 5126 ? 4 : a.componentType === 5123 ? 2 : 1, stride = v.byteStride || size * 2;
+  for (let i = 0; i < a.count; i++) for (const c of [0, 1]) {
+    const p = off + i * stride + c * size;
+    const x = (size === 4 ? bin.readFloatLE(p) : size === 2 ? bin.readUInt16LE(p) : bin[p]) / k;
+    assert.ok(x >= 0 && x <= 1 / 3 + 1e-4, `uv ${x}`);
+  }
+});
+
+test('表情の並びは絵を描くスクリプトと同じ 9 種。D と同じ名前で呼べる', () => {
+  const py = fs.readFileSync(path.join(root, 'tools/blender/nextgen/facepaint.py'), 'utf8');
+  const m = py.match(/EXPRESSIONS\s*=\s*\(([^)]*)\)/);
+  assert.ok(m);
+  assert.deepEqual([...m[1].matchAll(/'(\w+)'/g)].map(x => x[1]), [...ATLAS_FACE_EXPRESSIONS]);
+  assert.deepEqual([...ATLAS_FACE_EXPRESSIONS].sort(), [...FACE_TEXTURE_EXPRESSIONS].sort());
+  assert.equal(ATLAS_FACE_EXPRESSIONS.length, ATLAS_FACE_COLS ** 2);
+  const seen = new Set(ATLAS_FACE_EXPRESSIONS.map(e => atlasFaceOffset(e).map(v => Math.round(v * 3)).join()));
+  assert.equal(seen.size, 9);
+  assert.deepEqual(atlasFaceOffset('unknown'), [0, 0]);
+});

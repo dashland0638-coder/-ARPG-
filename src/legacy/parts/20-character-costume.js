@@ -32,7 +32,8 @@
   /* 起動時に先読み(新メインのある職だけ。読み終わる前はレガシーで表示される) */
   function preloadMainCostumes(){
     // 実機確認(?dev=1&body=sheet&costume=review): 出荷用 GLB は先読みせず、作業用 GLB だけ先に読む
-    if(reviewCostumeRequested(location.search)){ loadMainCostume(REVIEW_COSTUMES.warrior); return; }
+    const rd = reviewCostumeDef(location.search);
+    if(rd){ loadMainCostume(rd); return; }
     // 比較の A / C(CHARACTER-REBUILD-006): 剣士はコードで組む姿なので、出荷用の剣士 GLB は読まない
     const rm = reviewModel();
     Object.keys(MAIN_COSTUMES).forEach(k => {
@@ -47,8 +48,10 @@
     const classKey = classDef.key;
     if(classDef.charKey || !hasMainCostume(classKey)) return null;
     // CHARACTER-REBUILD-004-G: ?dev=1&body=sheet&costume=review の時だけ、設定画の体の剣士へ作業用の GLB(実機確認)
-    const review = classKey === 'warrior' && P.bodySource === 'sheet' && reviewCostumeRequested(location.search);
-    const def = review ? REVIEW_COSTUMES.warrior : MAIN_COSTUMES[classKey];
+    //   ?costume=next は新世代の GLB(CHARACTER-REBUILD-010、比較の E)
+    const reviewDef = classKey === 'warrior' && P.bodySource === 'sheet' ? reviewCostumeDef(location.search) : null;
+    const review = !!reviewDef;
+    const def = reviewDef || MAIN_COSTUMES[classKey];
     const ad = {
       group, P, classKey, def, charKey: classDef.charKey || null,
       job: state.job || null,          // 組み立てた時の上位職(顔確認モード・支援の姿)。主人公は state.job を毎回読む
@@ -140,7 +143,7 @@
     for(let i = 0; i < ad.swordHidden.length; i++) ad.swordHidden[i].o.layers.mask = COSTUME_HIDE_MASK;
     // 輪郭線の幅(レガシーの主人公の暗い線と同じ値)と、壁越しの影はゲームのシーンだけ
     const om = skinnedOutlineMaterial();
-    om.uniforms.uWidth.value = (root === scene && dotOn()) ? PLAYER_OUTLINE_WIDTH.dot : PLAYER_OUTLINE_WIDTH.normal;
+    om.uniforms.uWidth.value = ((root === scene && dotOn()) ? PLAYER_OUTLINE_WIDTH.dot : PLAYER_OUTLINE_WIDTH.normal) * (ad.def.outline || 1);
     // 壁越しの影は、ゲームのシーンだけ(顔確認モードは X 線シェルを隠す約束: 18-face-preview.js)
     const xv = root === scene;
     if(ad.xray) ad.xray.visible = xv;
@@ -218,10 +221,19 @@
 
   /* 共有の Material(全インスタンスで 1 つ)を 1 回だけ整える */
   //   world: 設定画準拠の作業用 GLB(実機確認)は、地形・敵と同じ世界の質感へ(CHARACTER-REBUILD-005)
-  function prepareCostumeMaterial(mat, world){
+  //   role: 役割を直接指定する時(新世代の GLB: 素材ごとの粗さ・法線を焼いたまま使う)
+  function prepareCostumeMaterial(mat, world, role){
     if(!mat || mat.userData.costumePrepared) return;
     mat.userData.costumePrepared = true;
     const env = characterEnvMap();
+    if(role){
+      if(env){ mat.envMap = env; mat.envMapIntensity = NEXT_SURFACE.envMapIntensity; }
+      attachCharacterShading(mat, _costumeV3);
+      setCharacterShading(mat, role);
+      if(mat.normalScale) mat.normalScale.multiplyScalar(NEXT_SURFACE.normalScale);
+      mat.needsUpdate = true;
+      return;
+    }
     if(env){ mat.envMap = env; mat.envMapIntensity = world ? WORLD_MATCH_SURFACE.envMapIntensity : 0.75; }
     attachCharacterShading(mat, _costumeV3);
     setCharacterShading(mat, world ? 'atlasWorld' : 'atlas');
@@ -259,7 +271,13 @@
     if(!ad.inst){
       try{
         ad.inst = instantiateCostume(st, { weaponNode: ad.def.weaponNode });
-        prepareCostumeMaterial(ad.inst.material, ad.review);
+        prepareCostumeMaterial(ad.inst.material, ad.review, ad.def.shading);
+        // CHARACTER-REBUILD-010: 顔が表情の絵を持つ別メッシュの GLB(表情の入口は板の顔・顔テクスチャと同じ plateFace)
+        if(ad.def.atlasFace){
+          if(!ad.inst.faceMesh) throw new Error('the face mesh is missing');
+          ad.plateFace = createAtlasFace(ad.inst.faceMesh);
+          prepareCostumeMaterial(ad.inst.faceMesh.material, ad.review, ad.def.shading);
+        }
         const pivots = {};
         RIG_BONES.forEach(b => { if(b.legacy) pivots[b.name] = ad.P[b.legacy]; });
         const missing = RIG_BONES.filter(b => b.legacy && !pivots[b.name]).map(b => b.name);
@@ -298,6 +316,7 @@
       }catch(err){
         console.error('[costume] could not attach the main costume ' + ad.url +
           (ad.review ? '; review mode: nothing shown in its place' : '; showing the legacy body instead'), err);
+        if(ad.plateFace && ad.def.atlasFace){ ad.plateFace.dispose(); ad.plateFace = null; }
         if(ad.inst && ad.inst.skeleton) ad.inst.skeleton.dispose();   // 途中まで作った複製の骨テクスチャ(殻も同じ Skeleton)
         ad.inst = null; ad.driver = null; ad.face = ad.expr = null; ad.outline = ad.outlineNear = ad.xray = ad.shadowProxy = null;
         ad.failed = String(err && err.message || err);
@@ -346,6 +365,13 @@
     });
     host.add(sword);
     addOutline(sword, ad.P.outlineOpts || { always: true });
+    if(ad.def.outline){   // 体の輪郭線と同じ倍率で剣の暗い線も細くする(材質はこの剣だけの複製)
+      sword.traverse(o => {
+        if(o.userData.outlineKind !== 'dark' || !o.material.uniforms) return;
+        if(!ad.swordLine){ ad.swordLine = o.material.clone(); ad.swordLine.uniforms.uWidth.value *= ad.def.outline; }
+        o.material = ad.swordLine;
+      });
+    }
     addXrayShell(sword);
     sword.traverse(o => { if(o.userData.isXray) ad.swordXray.push(o); });
     ad.swordClone = sword;
@@ -356,6 +382,7 @@
     ad.swordHidden.length = 0;
     if(ad.swordClone && ad.swordClone.parent) ad.swordClone.parent.remove(ad.swordClone);
     ad.swordClone = null;
+    if(ad.swordLine){ ad.swordLine.dispose(); ad.swordLine = null; }
     ad.swordXray.length = 0;
     ad.swordHost = null;
   }
@@ -419,12 +446,12 @@
       ready(){ return loadMainCostume(MAIN_COSTUMES.warrior).then(e => e.status); },
       problems: costumeAssetProblems,
       expression(expr, opts){ return setCostumeExpression(player, expr, opts); },
-      faceShot(kind, seconds){ return typeof requestFaceShot === 'function' ? requestFaceShot(kind, seconds) : false; },   // 008: 顔の寄り(D だけ)
+      faceShot(kind, seconds){ return typeof requestFaceShot === 'function' ? requestFaceShot(kind, seconds) : false; },   // 008: 顔の寄り(D / E だけ)
       // 比較用(同じ場面で前後を撮る): 作業用 GLB の質感を、世界に合わせる前(atlas)/ 後(atlasWorld)へ切り替える
       world(on){
         const ad = player && player.userData && player.userData.costume;
         const mat = ad && ad.inst && ad.inst.material;
-        if(!mat || !ad.review) return false;
+        if(!mat || !ad.review || ad.def.shading) return false;
         if(!mat.userData.worldBase) mat.userData.worldBase = { ns: mat.normalScale ? mat.normalScale.x : 1, env: mat.envMapIntensity };
         const wb = mat.userData.worldBase, k = on ? 1 : 1 / WORLD_MATCH_SURFACE.normalScale;
         if(on !== (mat.userData.csRole === 'atlasWorld')){
@@ -449,7 +476,7 @@
       _costumeMarkPrev = mark;
     }
     if(!DEV_UI) return;
-    if(ad && ad.review){ markReviewCostume(ad); return; }
+    if(ad && ad.review){ if(reviewModel() === 'E') reviewFaceFrame(); markReviewCostume(ad); return; }
     if(reviewLegacyFace()){ reviewFaceFrame(); markReviewModel(); return; }
     let msg = '';
     if(ad && ad.mode !== COSTUME_MAIN && selectedCostume(state.costumes, ad.classKey) === COSTUME_MAIN){
