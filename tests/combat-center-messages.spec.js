@@ -56,6 +56,30 @@ async function attackUntilBreak(page, rounds = 26) {
 
 const arenaNotes = async page => (await notesSince(page, 0, 'arena')).join(' / ');
 
+/* 体幹を削り切って処刑の窓を開け、窓が開いている間の攻撃ボタン(文字・見え方・色)を読む。
+   窓(1.6 秒)が開いているのを確かめるのと読むのを同じ JS の実行の中で行う。以前は別々の expect で読んでいて、
+   CI の重い shard では文字を読む前に窓が閉じ「攻撃」に戻って落ちた(CHARACTER-REBUILD-009。5ce35b4 の
+   shard 12。待ちの間 13 回とも class に is-execute が無かった)。窓が閉じた後に読んだ場合はもう一度窓を開けて
+   読み直す(最大 3 回)。要件(処刑の間は「処刑」・見える・色が変わる)は同じ */
+async function breakAndReadExecuteButton(page) {
+  let snap = null;
+  for (let attempt = 0; attempt < 3 && !snap; attempt++) {
+    expect(await attackUntilBreak(page), '体幹を削り切っても処刑の窓が開かない').toBe(true);
+    snap = await attackBtn(page).evaluate(el => {
+      if (!el.classList.contains('is-execute')) return null;
+      const r = el.getBoundingClientRect();
+      const cs = getComputedStyle(el);
+      return {
+        text: el.textContent.trim(),
+        visible: r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && cs.opacity !== '0',
+        bg: cs.backgroundColor,
+      };
+    });
+  }
+  expect(snap, '処刑の窓が開いている間に攻撃ボタンを読めた').not.toBeNull();
+  return snap;
+}
+
 test.describe('タッチ 844×390', () => {
   test.use({ viewport: { width: 844, height: 390 }, hasTouch: true });
 
@@ -70,13 +94,11 @@ test.describe('タッチ 844×390', () => {
     await expect(attackBtn(page)).not.toHaveClass(/is-execute/);
     const normalBg = await attackBtn(page).evaluate(el => getComputedStyle(el).backgroundColor);
 
-    expect(await attackUntilBreak(page), '体幹を削り切っても処刑の窓が開かない').toBe(true);
-
     // 処刑できる間: 攻撃ボタンが「処刑」に切り替わり、見た目も変わる
-    await expect(attackBtn(page)).toHaveClass(/is-execute/);
-    await expect(attackBtn(page)).toHaveText('処刑');
-    await expect(attackBtn(page)).toBeVisible();
-    const execBg = await attackBtn(page).evaluate(el => getComputedStyle(el).backgroundColor);
+    const snap = await breakAndReadExecuteButton(page);
+    expect(snap.text, '処刑の間は攻撃ボタンが「処刑」').toBe('処刑');
+    expect(snap.visible, '処刑の間も攻撃ボタンが見える').toBe(true);
+    const execBg = snap.bg;
     expect(execBg, '処刑の間は攻撃ボタンの色が変わる').not.toBe(normalBg);
     await page.screenshot({ path: test.info().outputPath('attack-button-execute-844x390.png') });
 
@@ -102,8 +124,7 @@ test.describe('タッチ 844×390', () => {
     await watchNotifications(page);
     await bootArena(page);
 
-    expect(await attackUntilBreak(page), '体幹を削り切っても処刑の窓が開かない').toBe(true);
-    await expect(attackBtn(page)).toHaveText('処刑');
+    expect((await breakAndReadExecuteButton(page)).text, '処刑の間は攻撃ボタンが「処刑」').toBe('処刑');
 
     await expect.poll(() => promptVisible(page), { timeout: 40_000 }).toBe(false);
     await expect(attackBtn(page)).not.toHaveClass(/is-execute/);
