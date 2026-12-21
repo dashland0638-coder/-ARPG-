@@ -1484,6 +1484,9 @@
     updatePerfPanel(dt);
     updateMotionPanel(dt);   // Debug Motion Preview。通常プレイでは即return
     drawMinimap(); // top-level so it also hides itself while paused / in menus
+    syncWarriorFace();      // 剣士の顔の表情(CHARACTER-REBUILD-009。22-warrior-face.js)。剣士の顔が無ければ即 return
+    warriorFaceFrame();     // ボス撃破の後の勝利の顔の寄り(updateCamera の前)。それ以外は即 return
+    markWarriorFaceError(); // ?dev=1 の時だけ、頭を読めなかった失敗を帯で出す
     updatePendingJoinScene();   // 酒場が描かれてから交代の会話を開く(WORK 12.1)
     /* 影の旅人の影の追撃・残像は、会話・演出が始まったら落とす(WANDERER-RENEWAL-001)。
        会話の間は下の updatePlayer が呼ばれないので、ここで見る(閉じた後に追撃が飛ばないように) */
@@ -1631,6 +1634,9 @@
          歩いていく。加入前の人物を動かすだけで、他のワールドでは何もしない */
       updatePreJoinFigures(dt);
       updateWalkTalkBlocked(dt);   // 会話の窓の間は掛け合いを隠す(道(新)の行も。止めた所から会話の後に続ける)
+      /* 勝利の顔の寄り(CHARACTER-REBUILD-009): 撃破の流れは会話の間の分岐を通るので、ここでだけカメラを動かす。
+         寄りが無い時は従来どおり動かさない。寄りの間は揺れを 0 に(撃破の前の揺れを固めて足し続けない) */
+      if(sceneShot && sceneShot.face){ shakeOffset.set(0, 0, 0); updateCamera(dt); }
       // controller support for reading dialogue/lore notes and the clear/down screens
       // (#25: クリア/戦闘不能画面はボス報酬選択・ステータス振り分け・
       // 「探索を続ける」等の選択肢を持つため、単なるA=決定固定ではなく

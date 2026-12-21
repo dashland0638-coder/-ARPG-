@@ -122,8 +122,9 @@ test('見せてから話す: show のある出来事は、カメラで見せて�
   const cam = fn(loop, 'function sceneCameraShot(dt){');
   assert.doesNotMatch(cam, /state\.camYaw\s*=/);
   assert.match(cam, /state\.dialogueBoss/, 'ボスの寄りの間は割り込まない');
-  // 幽霊船は既存の gsCamShot のまま(sceneCamShot は幽霊船では使わない)
-  assert.match(loop, /if\(currentWorldKey !== 'ghostship' && sceneCameraShot\(dt\)\)/);
+  // 幽霊船は既存の gsCamShot のまま(sceneCamShot は幽霊船では使わない)。
+  // 例外はボス撃破の後の剣士の勝利の顔の寄り(sceneShot.face。CHARACTER-REBUILD-009、22-warrior-face.js)だけ
+  assert.match(loop, /if\(\(currentWorldKey !== 'ghostship' \|\| \(sceneShot && sceneShot\.face\)\) && sceneCameraShot\(dt\)\)/);
   assert.doesNotMatch(ship, /sceneCamShot\(/);
 });
 

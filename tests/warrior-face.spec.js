@@ -1,0 +1,175 @@
+// @ts-check
+/* CHARACTER-REBUILD-009: 剣士の顔(D 方式 = 顔テクスチャ)を通常プレイで使う(22-warrior-face.js)。
+
+   見るもの:
+   - 通常プレイの新規開始(剣士)で、頭が UV 付きの頭に替わり、顔のテクスチャが当たり、板の目・口が描かれない
+   - 表情の決まり: 通常 / 被弾 = 苦痛(0.55 秒の後に戻る)/ 戦闘の構え = 決意 / 会話の間 = 通常、台詞の expr ならその表情 /
+     会話が終われば台詞の表情は捨てる
+   - ボス撃破(洋館の当主、本編と同じ撃破の入口)の後、結果画面の前に 1.2 秒、顔の寄り + 喜び。寄りが終われば
+     結果画面が出て、カメラの寄りは外れる
+   - 剣士でない主人公(魔法使い)は顔を替えず、勝利の寄りも無い(結果画面はすぐ)
+   - ?face=legacy で今までの顔(戻せること)
+   体・髪・帽子・衣装・武器は替えない(頭のメッシュの形と顔の描き方だけ)。 */
+import { test, expect } from '@playwright/test';
+import { openGame, watchErrors, startTestMode, dismissIntroDialogue } from './helpers.js';
+
+const PROBE = `
+;window.__wf = {
+  shots: [],
+  info(){
+    const P = playerMixerParts, f = player && player.userData.warriorFace;
+    const head = P && P.head;
+    return {
+      status: document.documentElement.dataset.warriorFace || null,
+      cls: state.classDef && state.classDef.key,
+      applied: !!(f && f.drv),
+      expr: f && f.drv ? f.drv.cur : null,
+      hasUv: !!(head && head.geometry.getAttribute('uv')),
+      headTris: head ? (head.geometry.index ? head.geometry.index.count / 3 : 0) : 0,
+      map: !!(head && head.material && head.material.map),
+      platesVisible: !!(P && P.eyePivot && P.eyePivot.children.some(m => m.isMesh && m.visible)),
+      mouthVisible: !!(P && P.faceParts && P.faceParts[0] && P.faceParts[0].visible),
+      faceShot: document.documentElement.dataset.faceShot || null,
+      sceneFace: !!(sceneShot && sceneShot.face),
+      result: document.getElementById('clear-overlay').classList.contains('active'),
+      dlg: !!state.dialogueActive,
+    };
+  },
+  hurt(){ state.hp = Math.max(1, state.hp - 5); return state.hp; },
+  stance(on){ state.combatStanceT = on ? 5 : 0; },
+  talk(expr){
+    state.dialogueActive = true; state.dialogueBoss = null; state.dialogueKind = 'shadowGuide'; state.dialogueIndex = 0;
+    state.dialogueLines = [{ name: '剣士', text: 'テスト', expr }, { name: '店主', text: '二行目' }];
+    renderDialogueLine(state.dialogueLines[0]);
+    document.getElementById('dialogue-overlay').classList.add('active');
+  },
+  killBoss(){ const b = enemies.find(e => e.isBoss && e.hp > 0); if(!b) return null; dealDamageToEnemy(b, 1e7, false); return b.key; },
+};
+new MutationObserver(()=>{ const v = document.documentElement.dataset.faceShot; if(v) window.__wf.shots.push({ v, t: performance.now() }); })
+  .observe(document.documentElement, { attributes: true, attributeFilter: ['data-face-shot'] });
+new MutationObserver(()=>{ if(document.getElementById('clear-overlay').classList.contains('active') && !window.__wf.resultAt) window.__wf.resultAt = performance.now(); })
+  .observe(document.getElementById('clear-overlay'), { attributes: true, attributeFilter: ['class'] });
+`;
+
+async function probe(page) {
+  await page.route('**/__legacy-core-concatenated.js*', async route => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, body: (await res.text()) + PROBE });
+  });
+}
+const W = (page, fn, ...a) => page.evaluate(([fn, a]) => /** @type {any} */ (window).__wf[fn](...a), [fn, a]);
+const drain = async page => {
+  for (let quiet = 0; quiet < 5;) {
+    if (await page.evaluate(() => document.getElementById('dialogue-overlay').classList.contains('active'))) {
+      await page.evaluate(() => document.getElementById('dialogue-overlay').click()); quiet = 0;
+    } else quiet++;
+    await page.waitForTimeout(300);
+  }
+};
+
+test.describe('剣士の顔(D 方式、CHARACTER-REBUILD-009)', () => {
+  test('通常プレイ: 顔のテクスチャに替わり、表情が決まりどおりに替わって戻る', async ({ page }) => {
+    test.setTimeout(180_000);
+    const errors = watchErrors(page);
+    await probe(page);
+    await openGame(page, { dev: false });
+    await page.click('#cc-start-btn');
+    await expect(page.locator('#hud')).toHaveClass(/active/);
+    await dismissIntroDialogue(page);
+    await page.waitForFunction(() => /** @type {any} */ (window).__wf && window.__wf.info().applied, null, { timeout: 60_000 });
+    const i0 = await W(page, 'info');
+    expect(i0).toMatchObject({ status: 'ready', cls: 'warrior', applied: true, hasUv: true, map: true, platesVisible: false, mouthVisible: false });
+    expect(i0.headTris, 'UV 付きの頭(4,256 三角形)').toBe(4256);
+    expect(i0.expr).toBe('neutral');
+    // 被弾 = 苦痛、0.55 秒の後に通常へ戻る
+    await W(page, 'hurt');
+    await expect.poll(async () => (await W(page, 'info')).expr, { timeout: 5_000 }).toBe('pain');
+    await expect.poll(async () => (await W(page, 'info')).expr, { timeout: 10_000 }).toBe('neutral');
+    // 戦闘の構え = 決意、解けたら通常
+    await W(page, 'stance', true);
+    await expect.poll(async () => (await W(page, 'info')).expr, { timeout: 5_000 }).toBe('determination');
+    await W(page, 'stance', false);
+    await expect.poll(async () => (await W(page, 'info')).expr, { timeout: 5_000 }).toBe('neutral');
+    // 会話: 台詞の expr(喜び)→ 次の台詞(expr なし)は通常 → 会話の後も通常。構えがあっても会話の間は決意にしない
+    await W(page, 'stance', true);
+    await W(page, 'talk', 'joy');
+    await expect.poll(async () => (await W(page, 'info')).expr, { timeout: 5_000 }).toBe('joy');
+    await page.evaluate(() => document.getElementById('dialogue-overlay').click());
+    await expect.poll(async () => (await W(page, 'info')).expr, { timeout: 5_000 }).toBe('neutral');
+    await drain(page);
+    await W(page, 'stance', false);
+    await expect.poll(async () => (await W(page, 'info')).expr, { timeout: 5_000 }).toBe('neutral');
+    expect(await page.evaluate(() => /** @type {any} */ (window).__warriorFace === undefined), '開発用の口は通常プレイに無い').toBe(true);
+    expect(errors).toEqual([]);
+  });
+
+  test('ボス撃破: 結果画面の前に 1.2 秒、顔の寄り + 喜び。その後に結果画面、寄りは外れる', async ({ page }) => {
+    test.setTimeout(240_000);
+    const errors = watchErrors(page);
+    await probe(page);
+    await openGame(page);
+    await startTestMode(page, { classKey: 'warrior', scenario: 'mansion', waypoint: 'bosshall' });
+    await expect(page.locator('#hud')).toHaveClass(/active/);
+    await page.waitForFunction(() => /** @type {any} */ (window).__wf && window.__wf.info().applied, null, { timeout: 60_000 });
+    await drain(page);
+    await expect.poll(() => W(page, 'killBoss'), { timeout: 60_000 }).not.toBeNull();
+    // 撃破の後の会話・演出を送りながら、勝利の寄りと結果画面を待つ
+    const end = Date.now() + 120_000;
+    let sawJoy = false, sawSceneFace = false;
+    while (Date.now() < end) {
+      const i = await W(page, 'info');
+      if (i.faceShot === 'victory') { if (i.expr === 'joy') sawJoy = true; if (i.sceneFace) sawSceneFace = true; }
+      if (i.result) break;
+      if (!i.faceShot && await page.evaluate(() => document.getElementById('dialogue-overlay').classList.contains('active'))) {
+        await page.evaluate(() => document.getElementById('dialogue-overlay').click());
+      }
+      await page.waitForTimeout(100);
+    }
+    const t = await page.evaluate(() => ({ shots: window.__wf.shots, resultAt: window.__wf.resultAt }));
+    const shot = t.shots.find(s => s.v === 'victory');
+    expect(shot, '勝利の寄りが出た').toBeTruthy();
+    expect(t.resultAt, '結果画面が出た').toBeTruthy();
+    const gap = (t.resultAt - shot.t) / 1000;
+    expect(gap, `寄りから結果画面まで約 1.2 秒: ${gap}`).toBeGreaterThan(1.0);
+    expect(gap).toBeLessThan(2.5);
+    expect(sawJoy, '寄りの間は喜び').toBe(true);
+    expect(sawSceneFace, 'カメラが顔へ寄った(場面カメラ)').toBe(true);
+    const after = await W(page, 'info');
+    expect(after).toMatchObject({ result: true, faceShot: null, sceneFace: false });
+    expect(errors).toEqual([]);
+  });
+
+  test('剣士でない主人公(魔法使い)は顔を替えず、勝利の寄りも無い。?face=legacy で今までの顔に戻せる', async ({ page }) => {
+    test.setTimeout(240_000);
+    const errors = watchErrors(page);
+    await probe(page);
+    await openGame(page);
+    await startTestMode(page, { classKey: 'mage', scenario: 'duskvillage', waypoint: 'boss' });   // 村は魔法使いが主人公(第一章の顔ぶれ)
+    await expect(page.locator('#hud')).toHaveClass(/active/);
+    await page.waitForFunction(() => /** @type {any} */ (window).__wf);
+    await page.waitForTimeout(1500);
+    const m = await W(page, 'info');
+    expect(m).toMatchObject({ cls: 'mage', applied: false, platesVisible: true, mouthVisible: true });
+    await drain(page);
+    await expect.poll(() => W(page, 'killBoss'), { timeout: 60_000 }).not.toBeNull();
+    const end = Date.now() + 120_000;
+    while (Date.now() < end && !(await W(page, 'info')).result) {
+      if (await page.evaluate(() => document.getElementById('dialogue-overlay').classList.contains('active'))) {
+        await page.evaluate(() => document.getElementById('dialogue-overlay').click());
+      }
+      await page.waitForTimeout(150);
+    }
+    expect((await W(page, 'info')).result).toBe(true);
+    expect(await page.evaluate(() => window.__wf.shots.length), '剣士でなければ寄らない').toBe(0);
+
+    // 戻し方: ?face=legacy(通常プレイ)
+    await page.goto('/?face=legacy');
+    await page.click('#cc-start-btn');
+    await expect(page.locator('#hud')).toHaveClass(/active/);
+    await page.waitForFunction(() => /** @type {any} */ (window).__wf && window.__wf.info().cls === 'warrior');
+    await page.waitForTimeout(2000);
+    const l = await W(page, 'info');
+    expect(l).toMatchObject({ status: null, applied: false, map: false, platesVisible: true, mouthVisible: true });
+    expect(errors).toEqual([]);
+  });
+});

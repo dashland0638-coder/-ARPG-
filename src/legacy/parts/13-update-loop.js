@@ -3294,7 +3294,7 @@
     }
     // 幽霊船(GHOSTSHIP-REBUILD-003): 空間を見せたい場面だけ、短く見せる。他のダンジョンは通らない
     if(currentWorldKey === 'ghostship' && ghostShipCameraShot(dt)){ camera.position.add(shakeOffset); return; }
-    if(currentWorldKey !== 'ghostship' && sceneCameraShot(dt)){ camera.position.add(shakeOffset); return; }
+    if((currentWorldKey !== 'ghostship' || (sceneShot && sceneShot.face)) && sceneCameraShot(dt)){ camera.position.add(shakeOffset); return; }   // 勝利の顔の寄りは幽霊船でも(22-warrior-face.js)
     const lockBoss = findLockOnBoss();
     if(lockBoss){
       const bp = lockBoss.group.position;
@@ -3364,7 +3364,9 @@
                  look:opts.look || null,
                  /* pan: 秒。0 より大きいと、カメラの位置と見る点を今の画からゆっくり移す(縦穴を見上げる場面。
                     既定の追い付き方は約 0.4 秒で、見上げる動きが速すぎて分かりにくかった) */
-                 pan:opts.pan || 0, fromPos:null, fromLook:null};
+                 pan:opts.pan || 0, fromPos:null, fromLook:null,
+                 // yaw: カメラを置く向き(既定は今の camYaw)。勝利の顔の寄り(CHARACTER-REBUILD-009、22-warrior-face.js)は顔の正面へ置く
+                 yaw:opts.yaw != null ? opts.yaw : null, face:!!opts.face};
   }
   function clearSceneShot(){ sceneShot = null; }
   const _scTarget = new THREE.Vector3(), _scLook = new THREE.Vector3();
@@ -3376,7 +3378,12 @@
     if(s.t >= s.dur && !(s.hold && cutsceneRunning()) && !(s.holdDialogue && state.dialogueActive)){ sceneShot = null; return false; }
     if(s.look) _scLook.set(s.look.x, s.look.y, s.look.z);
     else _scLook.set(s.x, s.y + 0.8, s.z);
-    _scTarget.set(s.x + Math.sin(state.camYaw) * s.dist, s.y + s.height, s.z + Math.cos(state.camYaw) * s.dist);
+    const yaw = s.yaw != null ? s.yaw : state.camYaw;
+    _scTarget.set(s.x + Math.sin(yaw) * s.dist, s.y + s.height, s.z + Math.cos(yaw) * s.dist);
+    if(s.face && groundSlabs.length){   // 勝利の顔の寄り: 坂・段の地面に潜らない
+      const g = groundYAt(_scTarget.x, _scTarget.z, state.pos.y + 1);
+      if(g !== null && _scTarget.y < g + 0.4) _scTarget.y = g + 0.4;
+    }
     if(s.pan > 0){
       // 始めの画(今のカメラの位置とプレイヤー)から、ゆっくり加減速して移す
       if(!s.fromPos){ s.fromPos = camera.position.clone(); s.fromLook = new THREE.Vector3(state.pos.x, state.pos.y + 0.8, state.pos.z); }

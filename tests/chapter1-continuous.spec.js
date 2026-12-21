@@ -76,7 +76,11 @@ const PROBE = `
     });
   },
   killFinale(){ const en = road2Finale && road2Finale.en; if(!en) return false; dealDamageToEnemy(en, 1e7, false); return true; },
-};`;
+  // 勝利の顔の寄り(CHARACTER-REBUILD-009): 出た段を記録する
+  shots: [],
+};
+new MutationObserver(()=>{ const v = document.documentElement.dataset.faceShot; if(v) window.__c1.shots.push({ v, sc: state.scenarioKey, cls: selectedClass }); })
+  .observe(document.documentElement, { attributes: true, attributeFilter: ['data-face-shot'] });`;
 
 /* 第一章の顔ぶれ(01-character-creation.js の CHAPTER_CAST): 段 n に入る時の主人公 / 支援 */
 const CAST = {
@@ -159,6 +163,9 @@ test.describe('第一章 5 段の通し(本編)', () => {
       expect(boss, `${key}: ボスがいる`).toBeTruthy();
       const s = await until(x => x.result, 300_000, `${key}: 結果画面`);
       expect(s.clears[key], `${key}: クリアが記録される`).toBe((clearsBefore[key] || 0) + 1);
+      /* 勝利の顔(CHARACTER-REBUILD-009): 主人公が剣士の段(洋館)だけ、結果画面の前に寄る。他の段は寄らない */
+      const shots = await page.evaluate(k => /** @type {any} */ (window).__c1.shots.filter(x => x.sc === k), key);
+      expect(shots.map(x => x.v), `${key}: 勝利の顔の寄り`).toEqual(CAST[key].cls === 'warrior' ? ['victory'] : []);
       return s;
     }
 
