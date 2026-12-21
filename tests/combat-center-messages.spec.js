@@ -40,7 +40,9 @@ async function bootArena(page) {
 
 /* 前進しながら攻撃して体幹を削り切る(execution-break.spec.js と同じ手順)。窓が開いたら true。
    窓が開いている間は攻撃の入力が処刑になるので、開いていたら押さない(helpers.js) */
-async function attackUntilBreak(page, rounds = 26) {
+/* 振る回数の上限。訓練場の Dummy は崩れるまでに 19〜23 回かかる(combat-events-layout.spec.js の EXEC_ROUNDS と同じ理由)。
+   以前の 26 回では CI の重い runner で届かないことがあった。崩れた時点で抜ける */
+async function attackUntilBreak(page, rounds = 45) {
   for (let i = 0; i < rounds; i++) {
     await page.keyboard.down('KeyW');
     await page.waitForTimeout(240);
