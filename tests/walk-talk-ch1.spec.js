@@ -76,7 +76,7 @@ test('宵待ちの村: 剣士の合流前は出ない。合流後、魚屋への
   await R('clearFoes');
   const seen = await collect(page, R, ['剣士「……魚の匂いがしないな」', '魔法使い「網も、乾ききっています」']);
   expect(seen.indexOf('剣士「……魚の匂いがしないな」')).toBeLessThan(seen.indexOf('魔法使い「網も、乾ききっています」'));
-  await expect.poll(() => R('line'), { timeout: 30_000 }).toBeNull();
+  await expect.poll(() => R('line'), { timeout: 90_000 }).toBeNull();   // 行の長さはゲームの時計で数える。描画の遅い CI では 30 秒の中で終わらなかった(PR #174)
   expect((await R('st')).count['D-2']).toBe(1);
   // 帯を出て入り直しても、同じ話題は出ない
   await R('go', -20, 340, 0.08);
