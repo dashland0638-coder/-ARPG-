@@ -1359,7 +1359,9 @@
     // 前の位置が無い(体を作り直した直後)なら、足の状態もまだ無いので運ばない
     else if(hadPrev && (carry.x || carry.z)) vr2GaitCarryFeet(carry.x, carry.z);
     const k = 1 - Math.exp(-dt * 14);
-    const nvx = vr2G.vx + (dx / dt - vr2G.vx) * k, nvz = vr2G.vz + (dz / dt - vr2G.vz) * k;
+    let nvx = vr2G.vx + (dx / dt - vr2G.vx) * k, nvz = vr2G.vz + (dz / dt - vr2G.vz) * k;
+    // 比較用の姿: 回避が終わって体が歩きの速さに戻ったら、なまし(回避の速さの残り)を待たずに足を床へ着ける。待つ約 0.1 秒、足が体に引きずられて滑っていた
+    if(motionNext() && !state.dodging && vr2G.speed > GAIT.maxSpeed && Math.hypot(dx, dz) / dt < GAIT.maxSpeed){ nvx = dx / dt; nvz = dz / dt; vr2G.vx = nvx; vr2G.vz = nvz; vr2G.ax = vr2G.az = 0; }
     const ka = 1 - Math.exp(-dt * 6);
     vr2G.ax += ((nvx - vr2G.vx) / dt - vr2G.ax) * ka; vr2G.az += ((nvz - vr2G.vz) / dt - vr2G.az) * ka;
     vr2G.vx = nvx; vr2G.vz = nvz;
@@ -1371,7 +1373,9 @@
     // 足は攻撃の姿勢の足(踏み込み・引き足)へ置き直す 1 歩で付いていく(歩きの周期で体の下へ足を運ぶと、踏み込みの形が消えた)
     const mi = state.moveInput, noInput = !mi || Math.hypot(mi.x || 0, mi.y || 0) <= 0.02;
     vr2G.swingStill = !!(state.swinging && noInput);
-    vr2G.moving = vr2G.eligible && vr2G.speed > GAIT.minSpeed && !vr2G.swingStill;
+    // 比較用の姿: 入力したまま切り返して体が一瞬止まる所では、歩きを切らない(切ると足の順番が初めからになり、立っている足が滑る)
+    const through = motionNext() && vr2G.moving && !noInput && vr2G.speed > 0.02;
+    vr2G.moving = vr2G.eligible && (vr2G.speed > GAIT.minSpeed || through) && !vr2G.swingStill;
     // 強い減速(入力を離した等): 歩幅の位相では遊脚が宙で止まるので、止まる所へ時間で置きに行く
     const along = vr2G.speed > 0.05 ? (vr2G.ax * vr2G.vx + vr2G.az * vr2G.vz) / vr2G.speed : 0;
     vr2G.stopping = vr2G.moving && (motionNext() ? noInput && !state.walkTo : along < -GAIT.stopDecel && vr2G.speed < GAIT.stopSpeed);   // 比較用の姿は、入力を離したらすぐ止まる 1 歩へ
@@ -1398,6 +1402,13 @@
       }
     }
     return vr2G.debug;
+  }
+  /* 立っている足を、つま先の付け根(かかとが上がっている時はつま先の先端)を支点に向き y1 へ回す(杭を動かす) */
+  function vr2PivotFoot(F, D, y1, agile){
+    const tz = D.toeZ * (agile && (F.pitch || 0) > 0.12 ? 1 : 0.6), y0 = F.yaw;
+    F.anchor.x += tz * (Math.sin(y0) - Math.sin(y1)); F.anchor.z += tz * (Math.cos(y0) - Math.cos(y1));
+    const y = F.cur.y; F.cur.copy(F.anchor); if(agile && F.peel) F.cur.y = y;
+    F.yaw = y1;
   }
   function applyVr2GaitLayer(dt, walkPose){
     const P = playerMixerParts;
@@ -1470,6 +1481,8 @@
     vr2G.stepPrev = stepping;
     const resumed = vr2G.eligible && !vr2G.eligPrev;   // 攻撃・回避・空中の後: 足の状態は古いので入り直す
     vr2G.eligPrev = vr2G.eligible;
+    // 比較用の姿: 立ったまま姿勢が変わって足の置き場所が動いた(構え ↔ 待機)。滑らせず、今の所に据えてから 1 歩ずつ置き直す
+    const restMoved = agile && vr2G.wl <= 0 && !resumed && ['L','R'].some(sd => vr2G.feet[sd].shownOk && vr2G.feet[sd].shown.distanceTo(_gNow[sd]) > AGILE.restMoved);
     if(want && (vr2G.wl <= 0.001 || resumed)){
       // 入る: 杭 = 元の姿勢の足の位置(脚の角度は入る前と同じになるので、脚の重みをすぐ 1 にしても跳ねない)。
       // 動いていれば、進む向きに対して後ろの足から遊脚を始める
@@ -1536,7 +1549,9 @@
           F.cur.copy(F.anchor); if(F.peel) F.cur.y = groundY + F.peel;
           // 立脚の初め: かかとで着いた傾きを平らへ下ろす(かかとが支点)。後半: かかとを上げる(つま先の先端が支点)
           const q = p / g.stance;
-          F.pitch = q < GAIT.rollIn ? GAIT.landPitch * (1 - swingEase(q / GAIT.rollIn)) : heelPitch(q);
+          const pitch = q < GAIT.rollIn ? GAIT.landPitch * (1 - swingEase(q / GAIT.rollIn)) : heelPitch(q);
+          const p0 = F.pitch || 0, dp = dt * AGILE.heelDown;
+          F.pitch = agile && p0 > pitch ? Math.max(pitch, p0 - dp) : agile && p0 < 0 ? Math.min(pitch, p0 + dp) : pitch;   // 足の順番が変わっても、かかと・つま先を一瞬で下ろさない
           F.liftPitch = F.pitch; F.free = false;
         } else {
           if(F.planted || F.free){
@@ -1623,7 +1638,7 @@
       const nearGround = Math.max(_gNowH.L, _gNowH.R) < 0.15;
       // 通常攻撃の振りで止まったまま入る時も、足が地面の近くならすぐ 1(杭 = 今の姿勢の足なので跳ねない。重みで混ぜる間は
       // 攻撃の姿勢の足の速い動きが残り、振り始めに滑っていた。W7)
-      vr2G.wl = (stepping || state.swinging) ? (nearGround ? 1 : vr2G.wl + (1 - vr2G.wl) * Math.min(1, dt * GAIT.blendIn)) : agile ? (vr2G.wl > 0 ? vr2G.wl + (1 - vr2G.wl) * Math.min(1, dt * GAIT.blendIn) : 0) : Math.max(vr2G.wl, vr2G.w);   // 比較用の姿: 薄れかけた後の置き直しも、途中の重みのまま滑らせない
+      vr2G.wl = (stepping || state.swinging) ? (nearGround ? 1 : vr2G.wl + (1 - vr2G.wl) * Math.min(1, dt * GAIT.blendIn)) : agile ? (vr2G.wl > 0 ? vr2G.wl + (1 - vr2G.wl) * Math.min(1, dt * GAIT.blendIn) : nearGround && restMoved ? 1 : 0) : Math.max(vr2G.wl, vr2G.w);   // 比較用の姿: 薄れかけた後の置き直しも、途中の重みのまま滑らせない
     }
     else {
       vr2G.wl += (0 - vr2G.wl) * Math.min(1, dt * (slowOut || vr2G.eligible ? GAIT.settleOut : GAIT.blendOut * 2));
@@ -1643,6 +1658,10 @@
     for(const sd of ['L','R']){ const an = legs[sd][2]; if(an) _gAnk[sd].copy(an.quaternion); }   // 元の姿勢の足首(重みで混ぜる)
     for(const sd of ['L','R']){
       const F = vr2G.feet[sd], [leg, knee] = legs[sd];
+      if(agile && F.planted && F.yawOk && F.yawOff !== undefined){   // ひねりの上限を超える分は、脚を決める前に回す(後で直すと、1 フレーム分つま先が床を滑る)
+        const yn = player.rotation.y + F.yawOff, raw = wrapAngle(F.yaw - yn), dy = Math.max(-GAIT.twistMax, Math.min(GAIT.twistMax, raw));
+        if(Math.abs(raw - dy) > 1e-5) vr2PivotFoot(F, D, yn + dy, true);
+      }
       // 足首のピボット = 足の裏の点 + 足の裏からの高さ(体のローカルへ)。足を傾ける時は、地面に残る端(かかとを上げる =
       // つま先の先端、つま先を上げる = かかとの後ろの端)を同じ所に残して足首を動かす(足の裏が地面へ沈まない)
       const th = F.pitch || 0;
@@ -1685,6 +1704,7 @@
       // 脚のねじれの上限 twistMax を超えた分だけ足が回る)。遊脚は離れた時の向き → 体の向きへ
       const F = vr2G.feet[sd];
       const yawNow = Math.atan2(_gv.x, _gv.z);
+      F.yawOff = wrapAngle(yawNow - player.rotation.y);
       if(!F.yawOk){ F.yaw = yawNow; F.liftYaw = yawNow; F.yawOk = true; }
       let dYaw;
       if(F.planted){
@@ -1692,9 +1712,7 @@
         dYaw = Math.max(-GAIT.twistMax, Math.min(GAIT.twistMax, raw));
         const ex = raw - dYaw;   // 上限を超えて足が回る分: つま先の付け根を支点に回す(杭を動かす。次のフレームの脚に効く)
         if(Math.abs(ex) > 1e-5){
-          const tz = D.toeZ * (agile && (F.pitch || 0) > 0.12 ? 1 : 0.6), y0 = F.yaw, y1 = F.yaw - ex;
-          F.anchor.x += tz * (Math.sin(y0) - Math.sin(y1)); F.anchor.z += tz * (Math.cos(y0) - Math.cos(y1));
-          F.cur.copy(F.anchor);
+          vr2PivotFoot(F, D, F.yaw - ex, agile);
         }
         F.yaw = yawNow + dYaw; F.liftYaw = F.yaw;
       } else {

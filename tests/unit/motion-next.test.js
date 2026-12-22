@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
-import { ACT, AGILE, ARM, ATTACK_STEP, BLEND, DRAW_PATH, HEIGHT_RATE, HILT, NEXT_AUX, STANCE_GP, VICTORY_SWORD, attackFoot, attackLead, blendLeft, blendTime, buildNextClips, easeHeight, hangAngle, lungeOffRequested, motionNextRequested, nextGait, phaseDistance, settleShift, spring } from '../../src/core/motion-next.js';
+import { ACT, AGILE, ARM, ATTACK_STEP, BLEND, DRAW, SHEATH, drawSlide, sheathFrame, sheathTilt, HEIGHT_RATE, HILT, NEXT_AUX, STANCE_GP, VICTORY_SWORD, attackFoot, attackLead, blendLeft, blendTime, buildNextClips, easeHeight, hangAngle, lungeOffRequested, motionNextRequested, nextGait, phaseDistance, settleShift, spring } from '../../src/core/motion-next.js';
 import { createMotionNext } from '../../src/render/motion-next.js';
 import { RIG_AUX_BONES } from '../../src/core/character-rig.js';
 import { FACE_TEXTURE_EXPRESSIONS } from '../../src/core/face-texture-spec.js';
@@ -150,8 +150,7 @@ test('揺れる骨: core の表・リグの一覧・Blender の一覧が同じ',
 test('演技: 9 表情すべてに体の角度があり、大きすぎない', () => {
   for (const e of [...FACE_TEXTURE_EXPRESSIONS, 'victory']) assert.ok(ACT[e], e);
   for (const [n, a] of Object.entries(ACT)) for (const v of [...a.w, ...a.h]) assert.ok(Math.abs(v) <= 0.25, n);
-  assert.ok(VICTORY_SWORD.wep[1] < 0);
-  for (let i = 1; i < DRAW_PATH.length; i++) assert.ok(DRAW_PATH[i].u > DRAW_PATH[i - 1].u);
+  assert.ok(VICTORY_SWORD.wep[1] > 0.5 && VICTORY_SWORD.gp[0] + VICTORY_SWORD.wep[0] * 1.1 > 0.5);   // 刃は体の横へ立てる(顔にかからない)
 });
 
 function parts() {
@@ -193,7 +192,7 @@ test('層は自分が書いた分を次のフレームの初めに全部戻す(�
   const snap = () => ['waist', 'armL', 'armR', 'elbowL', 'elbowR', 'headLookPivot', 'legL', 'legR', 'kneeL', 'kneeR', 'weapon'].map(k => [...P[k].position.toArray(), P[k].rotation.x, P[k].rotation.y, P[k].rotation.z]);
   const before = snap();
   for (const o of [{ key: 'run', run: 1, move: 1, s: 0.7, drawn: 0, af: 9 }, { key: 'dodge', dodgeK: 0.5 }, { act: 'joy', drawn: 0 }, { hitT: 0.2 }]) {
-    m.begin(); m.pose(P, X(o)); m.grip({ twoHand: true, drawn: o.drawn ?? 1, gp: [0, 0.1, 0.4], dt: 1 / 60, hand: { p: [0, 0.1, 0.4], b: [0, 0, 1], e: [1, 0, 0] }, stow: { p: [0, 0.3, -0.2], b: [0, -1, 0], e: [1, 0, 0] } });
+    m.begin(); m.pose(P, X(o)); m.grip({ twoHand: true, drawn: o.drawn ?? 1, gp: [0, 0.1, 0.4], dt: 1 / 60, hand: { p: [0, 0.1, 0.4], b: [0, 0, 1], e: [1, 0, 0] }, root: P.group });
     assert.notDeepEqual(snap(), before);
     m.begin(); assert.deepEqual(snap(), before);
   }
@@ -228,4 +227,30 @@ test('reset: 手首の角度と前の姿を捨てる', () => {
   assert.ok(m.aux('handR', [0, 0, 0], new THREE.Matrix4(), new THREE.Matrix4()));
   m.reset();
   assert.equal(m.aux('handR', [0, 0, 0], new THREE.Matrix4(), new THREE.Matrix4()), null);
+});
+
+test('腰の剣: 鞘の線は Blender の造形と同じ。軸は直交する', () => {
+  const py = read('tools/blender/nextgen/garment.py');
+  const v = [...py.match(/SHEATH_A, SHEATH_B = np\.array\(\[([^\]]+)\]\), np\.array\(\[([^\]]+)\]\)/)].slice(1).map(t => t.split(',').map(Number));
+  assert.deepEqual(v, [SHEATH.a, SHEATH.b].map(a => [...a]));
+  assert.deepEqual(py.match(/SWORD_ORIGIN, SWORD_GUARD, SHEATH_THROAT = ([\d.]+), ([\d.]+), ([\d.]+)/).slice(1).map(Number), [SHEATH.origin, SHEATH.guard, SHEATH.throat]);
+  const { x, y, z } = sheathFrame(), dot = (a, b) => a.reduce((q, t, i) => q + t * b[i], 0);
+  for (const [a, b, w] of [[x, x, 1], [y, y, 1], [z, z, 1], [x, y, 0], [y, z, 0], [z, x, 0]]) assert.ok(Math.abs(dot(a, b) - w) < 1e-9);
+});
+
+test('抜刀: 刃は鞘の軸に沿って抜け、刃の大半が出るまで軸から外れない。途中で飛ばない', () => {
+  const len = Math.hypot(...SHEATH.a.map((v, i) => SHEATH.b[i] - v));
+  assert.equal(drawSlide(0), 0); assert.equal(sheathTilt(0), 0); assert.equal(sheathTilt(1), 0);
+  assert.ok(DRAW.slide > (len - SHEATH.throat) * 0.8);
+  const P = parts(), m = createMotionNext(), p = [], hand = { p: [0.09, 0.16, 0.42], b: [0.2, 0.3, 0.9], e: [-0.9, 0, 0.2] };
+  const far = [];
+  for (let i = 0; i <= 60; i++) {
+    const u = i / 60; m.begin(); m.pose(P, X({ drawn: u })); P.group.updateMatrixWorld(true); m.grip({ twoHand: true, drawn: u, gp: hand.p, dt: 1 / 60, hand, root: P.group });
+    P.group.updateMatrixWorld(true);
+    p.push(P.weapon.getWorldPosition(new THREE.Vector3()));
+    if (u >= DRAW.start) far.push(palm(P, m, 'L').distanceTo(P.weapon.localToWorld(new THREE.Vector3(0, HILT.L, 0))));
+    assert.equal(m.seat() !== null, u <= DRAW.clear);
+  }
+  for (let i = 1; i < p.length; i++) assert.ok(p[i].distanceTo(p[i - 1]) < 0.10, `u=${(i / 60).toFixed(2)} ${p[i].distanceTo(p[i - 1]).toFixed(3)}`);
+  assert.ok(Math.max(...far) < 0.05, 'grip ' + far.map(v => v.toFixed(2)).join(' '));
 });

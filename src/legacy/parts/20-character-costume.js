@@ -21,7 +21,7 @@
   /* CHARACTER-REBUILD-NEXT: 新しい剣士の動き(比較用の姿 E の、基本職の剣士だけ。判定・入力には触れない見た目の層)。
      ほかの姿・通常のプレイでは motionNext() が null を返し、呼ぶ側は今までどおり */
   const MOTION_NEXT_ON = motionNextRequested(location.search), MOTION_NEXT_NO_LUNGE = lungeOffRequested(location.search);
-  var _motionNext = null; let _nextClips = null, _nextWeaponLocal = null;
+  var _motionNext = null; let _nextClips = null;
   function motionNextLayer(){
     return MOTION_NEXT_ON ? (_motionNext || (_motionNext = createMotionNext())) : null;
   }
@@ -63,15 +63,12 @@
   function motionNextGrip(dt){
     const M = motionNext(); if(!M) return;
     const P = playerMixerParts, twoHand = P.gripSide === 'BOTH' && !state.usingAltWeapon;
-    const drawn = state.usingAltWeapon ? 1 : 1 - weaponBlend(state.weapon), sock = P.weaponSockets && P.weaponSockets.main;
-    const x = { dt, twoHand, drawn, gp: null, stow: null, hand: null };
+    const drawn = state.usingAltWeapon ? 1 : 1 - weaponBlend(state.weapon);
+    const x = { dt, twoHand, drawn, gp: null, hand: null, root: player };
     if(state.swinging && twoHand){ const c = motionNextClip(state.moveClip); if(c) x.gp = sampleClip(c, clipFracAt(Math.min(1, state.swingT), null)).gp || null; }
     if(twoHand && drawn === 1 && P.weapon && motionNextAct() === 'victory'){ x.gp = VICTORY_SWORD.gp; aimWeapon(P.weapon, VICTORY_SWORD.wep); }
-    if(twoHand && drawn > 0 && drawn < 1 && sock && P.weaponAimedWep){
-      const v = _nextWeaponLocal || (_nextWeaponLocal = new THREE.Vector3());
-      socketLocal(P, sock, v);
-      const w = sock.wep, h = P.weaponAimedWep;
-      x.stow = { p: [v.x, v.y, v.z], b: w.slice(0, 3), e: w.slice(3, 6) };
+    if(twoHand && drawn < 1 && P.weaponAimedWep){   // 左腰の鞘 ↔ 手
+      const h = P.weaponAimedWep;
       x.hand = { p: [0.09, 0.16, 0.42], b: h.slice(0, 3), e: h.slice(3, 6) };
     }
     M.grip(x);
@@ -208,6 +205,7 @@
     if(ad.xray) ad.xray.visible = xv;
     for(let i = 0; i < ad.swordXray.length; i++) ad.swordXray[i].visible = xv;
     ad.driver.sync();
+    if(ad.def.hipSword) syncHipSword(ad);
     if(ad.face) syncCostumeExpression(ad);
     if(ad.shadowProxy) registerShadowProxy(ad.shadowProxy);
     // LOD: ゲームのカメラの距離は LOD1、近景(会話の寄り・顔確認モード)は LOD0
@@ -434,6 +432,32 @@
     addXrayShell(sword);
     sword.traverse(o => { if(o.userData.isXray) ad.swordXray.push(o); });
     ad.swordClone = sword;
+  }
+
+  /* CHARACTER-REBUILD-NEXT: 左腰の剣。鞘(体のメッシュ)の骨が決まった後に、納めた剣を鞘へぴったり合わせる。
+     ほかの武器を持っている間は、剣は鞘に納めたまま見せる(鞘だけにならない) */
+  const _hipM = new THREE.Matrix4(), _hipM2 = new THREE.Matrix4();
+  function syncHipSword(ad){
+    const bone = ad.inst.bones.sheath, M = motionNextLayer() || (ad.hipRest || (ad.hipRest = createMotionNext()));
+    if(!bone) return;
+    let s = ad.swordClone, seat = null;
+    if(s){
+      if(motionNext()) seat = M.seat();
+      else if(!state.usingAltWeapon && weaponBlend(state.weapon) > 0.5) seat = M.seat(0);   // 今の型で見る時(motion=old)は途中を作らず、半分で切り替える
+    } else {
+      if(!ad.swordSpare){
+        ad.swordSpare = ad.inst.weapon.clone(); ad.swordSpare.name = 'costume-weapon-hip';
+        ad.swordSpare.traverse(o => { if(o.isMesh){ o.castShadow = true; o.receiveShadow = false; o.userData.costumeWeapon = o.userData.costumeShared = true; } });
+        ad.inst.root.add(ad.swordSpare);
+      }
+      s = ad.swordSpare; seat = M.seat(0);
+    }
+    if(ad.swordSpare) ad.swordSpare.visible = s === ad.swordSpare;
+    if(!seat){ s.position.set(0, 0, 0); s.quaternion.identity(); return; }
+    bone.updateWorldMatrix(true, false);
+    _hipM.copy(bone.matrixWorld).multiply(_hipM2.copy(ad.driver.rest.sheath).invert()).multiply(seat.rest).multiply(_hipM2.makeTranslation(0, -seat.slide, 0));
+    s.parent.updateWorldMatrix(true, false);
+    _hipM.premultiply(_hipM2.copy(s.parent.matrixWorld).invert()).decompose(s.position, s.quaternion, s.scale);
   }
 
   function releaseCostumeSword(ad){

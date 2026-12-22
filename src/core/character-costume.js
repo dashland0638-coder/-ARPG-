@@ -124,9 +124,10 @@ export const REVIEW_NEXT = Object.freeze({
   warrior: Object.freeze({
     id: 'warrior_next', status: 'review', label: '剣士・新世代(比較用)',
     url: 'dev-review/warrior_next.glb', source: 'art/characters/warrior/review/warrior_next.glb',
-    file: 'warrior_next.glb', commit: 'REBUILD-NEXT', bytes: 2562512,
-    version: '7454c192a4ab', design: 'next-012a', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
-    weaponKey: 'greatsword', weaponNode: 'weapon_greatsword',
+    file: 'warrior_next.glb', commit: 'REBUILD-NEXT', bytes: 2234964,
+    version: 'a7987452046e', design: 'next-014a', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
+    // 見た目は左腰の剣(抜いて使う)。weaponKey は差し替える先のゲームの武器の種類のまま(判定・性能は大剣)
+    weaponKey: 'greatsword', weaponNode: 'weapon_sword', hipSword: true,
     budget: Object.freeze({ tris: 46500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 5, textureMax: 2048, bytes: 2_800_000 }),
   }),
 });

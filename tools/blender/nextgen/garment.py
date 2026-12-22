@@ -97,13 +97,13 @@ def jacket_half():
 
 
 def sleeve():
-    """+x wide dropped sleeve: a soft shoulder, falling in long folds to a bell opening just past the elbow"""
+    """+x wide dropped sleeve: a soft shoulder, falling in long folds to a bell that ends at the elbow (design sheets: the bunched undersleeve shows below it)"""
     rows = [  # y, cx, half width x, half depth z, cz
-        (2.075, .182, .040, .062, .010), (2.062, .218, .074, .096, .008), (2.030, .250, .100, .122, .006),
-        (1.970, .280, .116, .140, .004), (1.880, .300, .126, .152, .004), (1.780, .316, .134, .162, .005),
-        (1.680, .330, .142, .174, .008), (1.590, .342, .152, .188, .012), (1.520, .350, .162, .200, .016), (1.490, .352, .165, .204, .017)]
+        (2.075, .182, .040, .062, .010), (2.062, .218, .074, .094, .008), (2.030, .250, .098, .114, .006),
+        (1.970, .278, .110, .124, .004), (1.880, .296, .116, .130, .004), (1.780, .310, .124, .141, .005),
+        (1.690, .322, .136, .157, .008), (1.620, .332, .148, .171, .012), (1.600, .334, .151, .175, .013)]
     ys = np.array([r[0] for r in rows])
-    yy = np.r_[ys[0], ys[1], ys[2], 2.0, 1.97, 1.92, 1.87, 1.82, 1.77, 1.72, 1.67, 1.62, 1.575, 1.535, 1.505, 1.49]
+    yy = np.r_[ys[0], ys[1], ys[2], 2.0, 1.97, 1.92, 1.87, 1.82, 1.785, 1.75, 1.715, 1.68, 1.655, 1.635, 1.615, 1.60]
     t = interp(rows, yy)
     az = np.arange(0, 360, 12.0)
     a = R(az)
@@ -112,7 +112,7 @@ def sleeve():
     for i, (cx, rx, rz, cz) in enumerate(t):
         x, z = se_ring(az, rx, cz + rz, cz - rz, cx, cz, 2.15)
         y = np.full(len(az), yy[i])
-        k = float(smooth(1.85, 1.49, yy[i]))
+        k = float(smooth(1.88, 1.60, yy[i]))
         y = y + k * (0.028 * np.cos(a) - 0.012 * np.sin(a) + 0.010 * np.sin(3 * a + 0.6))       # hem: higher in front
         P[i] = np.stack([x, y, z], -1)
     A, V = a[None], v[:, None]
@@ -122,7 +122,7 @@ def sleeve():
     d = d + 0.016 * smooth(.3, .5, V) * smooth(.92, .65, V) * (crease(1.5 * A - 10 * V + .8) - .5)
     P = push(P, d, True)
     # flatten the side that lies on the torso
-    lim = 0.178 + 0.012 * smooth(1.8, 1.5, yy)[:, None]
+    lim = 0.178 + 0.012 * smooth(1.85, 1.60, yy)[:, None]
     x = P[..., 0]
     P[..., 0] = np.where(yy[:, None] < 2.03, np.where(x < lim, lim - (lim - x) * 0.25, x), x)
     g = cloth(P, 0.011, 'coat', 'tan', wrap=True, inner=5, hem=(0, 0, 0, 1))
@@ -146,7 +146,7 @@ def shoulder_layers(sl):
     g.merge(plate(28, 152, 2.066, 1.905, 0.012, 'dark', n=13, m=8, curl=0.014))
     g.merge(plate(48, 92, 1.945, 1.800, 0.011, 'tan', n=6, m=6, taper=3, curl=0.010))
     g.merge(plate(98, 138, 1.945, 1.822, 0.011, 'tan', n=6, m=6, taper=3, curl=0.010))
-    g.merge(plate(44, 74, 1.93, 1.548, .007, 'dark', th=.006, n=4, m=9))      # the sewn-on stripe
+    g.merge(plate(44, 74, 1.93, 1.655, .007, 'dark', th=.006, n=4, m=9))      # the sewn-on stripe
     # the strap that holds the flap down, over the shoulder's front, with a buckle
     for a0, y_end in ((62, 1.872), (120, 1.880)):
         ys = np.linspace(2.058, y_end, 9)
@@ -203,9 +203,9 @@ class SleeveWrap:
 def forearm():
     """+x: the dark undersleeve bunched above the wrist, and a leather wrist strap"""
     c = np.array([.2711, 0, 0.0])
-    ys = np.array([1.66, 1.62, 1.58, 1.55, 1.52, 1.495, 1.475, 1.455, 1.44, 1.425, 1.40])
-    r = interp([(1.66, .070), (1.58, .068), (1.52, .069), (1.475, .066), (1.44, .053), (1.40, .047)], ys)[:, 0]
-    r = r + np.array([0, 0, .002, -.003, .004, -.003, .004, -.002, .002, 0, 0])
+    ys = np.array([1.76, 1.72, 1.69, 1.66, 1.62, 1.58, 1.55, 1.52, 1.495, 1.475, 1.455, 1.44, 1.425, 1.40])
+    r = interp([(1.76, .072), (1.66, .070), (1.58, .068), (1.52, .069), (1.475, .066), (1.44, .053), (1.40, .047)], ys)[:, 0]
+    r = r + np.array([0, .003, -.003, .003, -.002, .002, -.003, .004, -.003, .004, -.002, .002, 0, 0])
     az = np.arange(0, 360, 24.0)
     P = np.zeros((len(ys), len(az), 3))
     for i, y in enumerate(ys):
@@ -581,40 +581,73 @@ def hanging(under):
 
 # ------------------------------------------------------------------------------------------------ sword at the hip
 
+# the line of the hip sword: pommel end -> chape end (distances along it below, m). src/core/motion-next.js SHEATH has the same
+# numbers: there the sword of the hand slides into this scabbard (tests/unit/motion-next.test.js compares them)
+SHEATH_A, SHEATH_B = np.array([.100, 1.745, .278]), np.array([.560, .530, -.095])
+SWORD_ORIGIN, SWORD_GUARD, SHEATH_THROAT = .225, .335, .350                 # the middle of the hands / guard / mouth
+
+
+def _sheath_frame():
+    ax = norm(SHEATH_B - SHEATH_A)
+    q = np.array([.55, 0, .83])
+    out = norm(q - ax * ax.dot(q))
+    return ax, norm(np.cross(ax, out)), out, float(np.linalg.norm(SHEATH_B - SHEATH_A))
+
+
+def _blade_sec(w, h):
+    return [(w, 0), (w * .72, h * .8), (0, h), (-w * .72, h * .8), (-w, 0), (-w * .72, -h * .8), (0, -h), (w * .72, -h * .8)]
+
+
 def scabbard():
-    """the short sword at +x: pommel over the belt, blade down behind the hip"""
-    a, b = np.array([.112, 1.690, .262]), np.array([.470, .700, .010])
-    t = lambda s, dz=0: a + (b - a) * s + np.array([0, 0, dz])
-    ax = norm(b - a)
-    out = norm(np.array([.55, 0, .83]) - ax * ax.dot([.55, 0, .83]))
-    L = np.linalg.norm(b - a)
+    """the scabbard of the hip sword at +x, blade side down and back past the skirt; the sword itself is a separate part"""
+    ax, side, out, L = _sheath_frame()
+    at = lambda d: SHEATH_A + ax * d
+    P = lambda d0, d1, n: np.array([at(d) for d in np.linspace(d0, d1, n)])
     g = Geo()
-    sec = lambda w, h: [(w, 0), (w * .72, h * .8), (0, h), (-w * .72, h * .8), (-w, 0), (-w * .72, -h * .8), (0, -h), (w * .72, -h * .8)]
-    P = lambda s0, s1, n: np.array([t(s / L) for s in np.linspace(s0, s1, n)])
-    # grip with wrapped ridges, pommel, guard
-    n = 15
-    g.merge(sweep(P(.045, .215, n), out, tube_profile(.0205, 8), 'grip', scale=lambda q: (1 + .07 * math.cos(q * (n - 1) * math.pi),) * 2))
-    pr = [(.0, .012), (.008, .026), (.024, .034), (.040, .031), (.050, .022)]
-    pts = np.array([t(s / L) for s, _ in pr])
-    rr = [r for _, r in pr]
-    g.merge(sweep(pts, out, tube_profile(1.0, 8), 'brass', scale=lambda q: (rr[int(round(q * 4))],) * 2))
-    g.merge(sweep(P(.212, .238, 3), out, sec(.030, .026), 'brass'))
-    side = norm(np.cross(ax, out))
-    c = t(.252 / L)
-    gp = catmull([c - side * .082 + ax * .020, c - side * .045 - ax * .002, c, c + side * .045 - ax * .002, c + side * .082 + ax * .020], 9)
-    g.merge(sweep(gp, out, [(.017, 0), (.011, .018), (-.011, .018), (-.017, 0), (-.011, -.018), (.011, -.018)], 'brass',
-                  scale=lambda q: (.75 + .5 * abs(2 * q - 1) ** 2, 1 - .25 * abs(2 * q - 1))))
-    # scabbard: leather with a brass throat, bands and chape
-    g.merge(sweep(P(.265, 1.00, 7), out, sec(.036, .019), 'leather_dk', scale=lambda q: (1 - .12 * q, 1 - .1 * q)))
-    g.merge(sweep(P(.262, .345, 3), out, sec(.0405, .0235), 'brass'))
-    g.merge(sweep(P(.425, .450, 2), out, sec(.0400, .0230), 'leather'))
-    g.merge(sweep(P(.640, .662, 2), out, sec(.0385, .0222), 'leather'))
-    cp = P(.965, 1.085, 6)
-    g.merge(sweep(cp, out, sec(.0355, .0205), 'brass', scale=lambda q: (1.0 if q < .35 else max(.10, 1 - ((q - .35) / .65) ** 1.6), 1.0 if q < .35 else max(.2, 1 - (q - .35)))))
+    sec = _blade_sec
+    g.merge(sweep(P(SHEATH_THROAT + .004, L - .10, 8), out, sec(.040, .020), 'leather_dk', scale=lambda q: (1 - .12 * q, 1 - .1 * q)))
+    g.merge(sweep(P(SHEATH_THROAT, SHEATH_THROAT + .085, 3), out, sec(.0445, .0245), 'brass'))
+    g.merge(sweep(P(SHEATH_THROAT - .0015, SHEATH_THROAT + .004, 2), out, sec(.034, .0085), 'rubber'))      # the dark mouth
+    g.merge(sweep(P(.545, .575, 2), out, sec(.0435, .0238), 'leather'))
+    g.merge(sweep(P(.800, .826, 2), out, sec(.0415, .0230), 'leather'))
+    g.merge(sweep(P(L - .150, L, 6), out, sec(.0385, .0212), 'brass',
+                  scale=lambda q: (1.0 if q < .35 else max(.10, 1 - ((q - .35) / .65) ** 1.6), 1.0 if q < .35 else max(.2, 1 - (q - .35)))))
     # hanger strap with a buckle
-    f = Frame(t(.47 / L) + out * .022, out, -ax)
+    f = Frame(at(.590) + out * .022, out, -ax)
     g.merge(pad([(-.017, .02), (-.017, -.150), (-.010, -.165), (.010, -.165), (.017, -.150), (.017, .02)], .007, .0025, 'leather', f))
     g.merge(buckle(Frame(f.at(0, -.012, .005), out, side), .046, .048, .0048))
+    return g
+
+
+def sword():
+    """the hip sword in its own axes: the middle of the hands at the origin, blade +y, width x, thickness z"""
+    ax, _, _, L = _sheath_frame()
+    y = lambda d: d - SWORD_ORIGIN
+    out, Y = np.array([0, 0, 1.0]), np.array([0, 1.0, 0])
+    P = lambda d0, d1, n: np.array([Y * y(d) for d in np.linspace(d0, d1, n)])
+    g = Geo()
+    n = 19
+    g.merge(sweep(P(.052, .318, n), out, tube_profile(.0225, 8, .0200), 'grip', scale=lambda q: (1 + .07 * math.cos(q * (n - 1) * math.pi),) * 2))
+    for d in (.108, .190, .272):                                            # brass rings round the grip
+        g.merge(sweep(P(d - .006, d + .006, 2), out, tube_profile(.0258, 8, .0234), 'brass'))
+    pr = [(.0, .012), (.009, .028), (.026, .036), (.044, .033), (.056, .024)]
+    rr = [q for _, q in pr]
+    g.merge(sweep(np.array([Y * y(d) for d, _ in pr]), out, tube_profile(1.0, 8), 'brass', scale=lambda q: (rr[int(round(q * 4))],) * 2))
+    g.merge(sweep(P(.306, .330, 3), out, _blade_sec(.032, .027), 'brass'))
+    c = Y * y(SWORD_GUARD)
+    X = np.array([1.0, 0, 0])
+    gp = catmull([c - X * .100 + Y * .024, c - X * .055 - Y * .002, c, c + X * .055 - Y * .002, c + X * .100 + Y * .024], 9)
+    g.merge(sweep(gp, out, [(.018, 0), (.012, .019), (-.012, .019), (-.018, 0), (-.012, -.019), (.012, -.019)], 'brass',
+                  scale=lambda q: (.75 + .5 * abs(2 * q - 1) ** 2, 1 - .25 * abs(2 * q - 1))))
+    # the blade: two bevels and a shallow fuller, inside the scabbard's length
+    end = L - .035
+    ds = [SWORD_GUARD + .006, .50, .75, 1.00, 1.18, end - .055, end]
+    w = [.0315, .0315, .0305, .0290, .0275, .0205, .0020]
+    t = [.0090, .0088, .0082, .0075, .0066, .0050, .0010]
+    blade = [(1, 0), (.55, .75), (.22, 1), (0, .62), (-.22, 1), (-.55, .75), (-1, 0), (-.55, -.75), (-.22, -1), (0, -.62), (.22, -1), (.55, -.75)]
+    q = np.linspace(0, 1, len(ds))
+    g.merge(sweep(np.array([Y * y(d) for d in ds]), out, blade, 'steel', flat=True,
+                  scale=lambda u: (float(np.interp(u, q, w)), float(np.interp(u, q, t)))))
     return g
 
 
@@ -817,7 +850,7 @@ def sleeve_rule(p, P):
     e = float(smooth(el[1] + .10, el[1] - .07, p[1])) * .55
     w = {'shoulder' + s: 1 - e, 'elbow' + s: e}
     k = float(smooth(sh[1] - .12, sh[1] + .05, p[1]) * smooth(abs(sh[0]) + .02, abs(sh[0]) - .10, abs(p[0]))) * .75
-    c = float(smooth(1.82, 1.52, p[1])) * .55                    # the bell swings on its own bone
+    c = float(smooth(1.86, 1.60, p[1])) * .55                    # the bell swings on its own bone
     w = {b: v * (1 - k) * (1 - c) for b, v in w.items()}
     w['waist'] = k
     w['cape' + s] = (1 - k) * c

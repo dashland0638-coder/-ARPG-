@@ -14,9 +14,9 @@ const Q = (args.find(a => a.startsWith('--q=')) || '--q=?dev=1&body=sheet&costum
 const VIDEO = args.includes('--video'), NUMS = args.includes('--nums');   // --nums: 数値だけ(絵を撮らない)。DUMP=1 でコマごとの足も json へ
 const SC = {   // [フレーム数, 何フレームごとに撮るか, 向き(度)]
   idle: [120, 20, [30]], walk: [72, 6, [90, 20]], run: [44, 4, [90, 20]], stop: [48, 6, [90]], turn: [48, 6, [30]],
-  stance: [90, 18, [30, 90]], combo: [132, 6, [35, 120]], dodge: [48, 4, [90]], hit: [36, 4, [40]],
+  stance: [90, 18, [30, 90]], combo: [132, 6, [35, 120]], dodge: [48, 4, [90]], dodge1: [48, 4, [90]], dodge2: [48, 4, [90]], dodge3: [48, 4, [90]], dodge4: [48, 4, [90]], dodge5: [48, 4, [90]], turn1: [48, 6, [30]], turn2: [48, 6, [30]], turn3: [48, 6, [30]], turn4: [48, 6, [30]], hit: [36, 4, [40]],
   draw: [44, 3, [35, 150]], restart: [40, 4, [90]], after: [70, 5, [35]], diag: [48, 6, [30]], mash: [120, 6, [35]], cut: [80, 5, [90]], cut2: [80, 5, [90]], cut3: [80, 5, [90]], script: [70, 5, [90]], single: [70, 5, [90]], two: [100, 5, [90]], into: [70, 5, [90]], mid: [70, 5, [90]], tap: [90, 5, [90]], wall: [130, 6, [90]], back4: [150, 6, [90]], seqC: [330, 15, [0, 45, 90]],
-  seqA: [300, 15, [0, 45, 90]], seqB: [240, 15, [0, 45, 90]], victory: [50, 10, [20]], talk: [150, 15, [25]],
+  seqA: [300, 15, [0, 45, 90]], seqB: [240, 15, [0, 45, 90]], victory: [50, 10, [20]], talk: [150, 15, [25]], sheathe: [54, 3, [35]], alt: [30, 15, [35, 150]],
 };
 const want = LIST ? LIST.split(',') : Object.keys(SC).filter(k => !k.startsWith('seq'));
 fs.mkdirSync(OUT, { recursive: true });
@@ -51,11 +51,11 @@ async function scene(kind){
     performance.now = () => t;
     window.requestAnimationFrame = cb => { q.push(cb); return q.length; };
     await new Promise(r => setTimeout(r, 120));
-    const calm = kind === 'idle' || kind === 'walk' || kind === 'run' || kind === 'stop' || kind === 'turn' || kind === 'talk' || kind === 'draw' || kind === 'restart' || kind === 'diag' || kind === 'script' || kind === 'seqA';
+    const calm = kind === 'idle' || kind === 'walk' || kind === 'run' || kind === 'stop' || /^turn/.test(kind) || kind === 'talk' || kind === 'draw' || kind === 'restart' || kind === 'diag' || kind === 'script' || kind === 'seqA';
     const down = (k, on) => window.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code: k, key: k.replace('Key', '').toLowerCase(), bubbles: true }));
     const cam = new T.PerspectiveCamera(24, W / H, .05, 200), imgs = AZ.map(() => []), log = [];
-    let calmOff = false;
-    const tick = () => { t += 1000 / 60; if (calm && !calmOff) { S.combatStanceT = 0; (g.enemies || []).forEach(e => { if (e) e.dormant = true; }); } else S.combatStanceT = Math.max(S.combatStanceT || 0, 3);
+    let calmOff = false, hold = true;
+    const tick = () => { t += 1000 / 60; if (calm && !calmOff) { S.combatStanceT = 0; (g.enemies || []).forEach(e => { if (e) e.dormant = true; }); } else if (hold) S.combatStanceT = Math.max(S.combatStanceT || 0, 3);
       g.renderer.render = () => {}; q.splice(0).forEach(cb => cb(t)); g.renderer.render = R0; };   // 途中のゲームの描画は省く(ソフトウェア描画では 1 枚 0.3 秒かかる)
     const R0 = g.renderer.render;
     const v = new T.Vector3(), eu = new T.Euler(), qq = new T.Quaternion(), inv = new T.Matrix4();
@@ -67,12 +67,13 @@ async function scene(kind){
       const sw = g.P.weapon; r.held = 0;
       if (sw && ad.swordClone) { const M = sw.matrixWorld, o = new T.Vector3().setFromMatrixPosition(M), y = new T.Vector3().setFromMatrixColumn(M, 1).normalize();
         for (const s of ['R', 'L']) { const h = ad.inst.bones['hand' + s]; if (!h) continue; h.getWorldPosition(v); const d = v.sub(o), a = d.dot(y); const u = Math.max(-.30, Math.min(.16, a)); r['g' + s] = d.addScaledVector(y, -u).length(); r['a' + s] = +a.toFixed(3); }
-        r.held = calm ? 0 : 1; }
+        r.held = calm ? 0 : 1; r.tip = new T.Vector3(0, 1.09, 0).applyMatrix4(ad.swordClone.matrixWorld).y - S.pos.y; }   // 刃先の床からの高さ
       r.f = ['L', 'R'].map(s => { const p = new T.Vector3(); B['ankle' + s].getWorldPosition(p); return [p.x, p.y - S.pos.y, p.z]; });
       // 足の裏: かかとの端・つま先の端・つま先の付け根のうち、床にある点の水平の動き(world)。pos / head / face = 体の位置・頭の高さ・向き
       const D = g.P.legDims; r.s = ['L', 'R'].map(s => [D.toeZ, D.toeZ * .6, D.heelZ].map(z => { const p = new T.Vector3(0, -D.soleBelow, z).applyMatrix4(g.P['ankle' + s].matrixWorld); return [p.x, p.y - S.pos.y, p.z]; }));
       { const w = new T.Vector3(); g.P.waist.getWorldPosition(w); const s = Math.sin(S.facing), c = Math.cos(S.facing), al = (x, z) => x * s + z * c; r.w = al(w.x, w.z); r.o = al(r.s[0][1][0], r.s[0][1][2]) - al(r.s[1][1][0], r.s[1][1][2]); }
       r.p = [S.pos.x, S.pos.z]; r.h = (B.head ? B.head.getWorldPosition(v).y : 0) - S.pos.y; r.face = g.player.rotation.y; r.cd = S.swinging ? 1 : 0;
+      if (g.G) { const G = g.G, F = G.feet; r.g = [+G.wl.toFixed(2), +!!G.eligible, +!!G.moving, +!!G.stopping, +G.speed.toFixed(1), ...['L', 'R'].flatMap(s => [+!!F[s].reachOut, +(F[s].peel || 0).toFixed(3), +(F[s].yaw || 0).toFixed(2), +(F[s].pitch || 0).toFixed(2)]), +S.dodging, +!!S.dodgeSlide, +(g.player ? g.player.rotation.y : 0).toFixed(2)]; }   // 足の層の状態(--nums の調べ用)
       r.pl = ['L', 'R'].map(s => g.G && g.G.wl > .5 ? (g.G.feet[s].planted ? 1 : 0) : 1);
       r.b = [g.player.position.y - S.pos.y, g.P.waist.rotation.x, g.player.rotation.x, g.P.waist.position.y, g.player.scale.y].map(x => +x.toFixed(3));
       log.push(r);
@@ -100,7 +101,8 @@ async function scene(kind){
     if (kind === 'walk') { g.setTouch(0, -.45); run(50); run(N, rec); g.setTouch(0, 0); }
     if (kind === 'run') { down('KeyW', 1); run(60); run(N, rec); down('KeyW', 0); }
     if (kind === 'stop') { down('KeyW', 1); run(60); run(4, rec); down('KeyW', 0); run(N - 4, rec); }
-    if (kind === 'turn') { down('KeyD', 1); run(50); run(4, rec); down('KeyD', 0); down('KeyA', 1); run(N - 4, rec); down('KeyA', 0); }
+    if (/^turn\d?$/.test(kind)) { down('KeyD', 1); run(50 + 5 * (+kind.slice(4) || 0));   // 数字 = 足の位相をずらす
+      run(4, rec); down('KeyD', 0); down('KeyA', 1); run(N - 4, rec); down('KeyA', 0); }
     if (kind === 'diag') { down('KeyW', 1); run(50); run(4, rec); down('KeyD', 1); down('KeyW', 0); run(N - 4, rec); down('KeyD', 0); }
     if (kind === 'restart') { down('KeyW', 1); run(60); down('KeyW', 0); run(50); run(2, rec); down('KeyW', 1); run(N - 2, rec); down('KeyW', 0); }
     if (kind === 'after') { g.attackInputDown(); run(4, rec); g.attackInputUp(); run(18, rec); down('KeyW', 1); run(N - 22, rec); down('KeyW', 0); }   // 1 段振って、すぐ走り出す
@@ -116,13 +118,15 @@ async function scene(kind){
     if (kind === 'seqC') { const tap = [1, 60, 93, 150, 183, 216, 249]; for (let i = 0; i < 300; i++) { if (tap.includes(i)) g.attackInputDown(); if (tap.includes(i - 4)) g.attackInputUp(); if (i === 290) down('KeyD', 1); run(1, rec); } run(14, rec); down('KeyD', 0); g.attackInputDown(); run(4, rec); g.attackInputUp(); run(12, rec); }
     if (kind === 'mash') { for (let i = 0; i < N; i++) { if (i % 4 === 1) g.attackInputDown(); if (i % 4 === 3) g.attackInputUp(); run(1, rec); } }   // 連打: 次の段が出るまでの間
     if (kind === 'combo') { for (let i = 0; i < N; i++) { if (i % 33 === 1) g.attackInputDown(); if (i % 33 === 5) g.attackInputUp(); run(1, rec); } }
-    if (kind === 'dodge') { down('KeyW', 1); run(24); down('ShiftLeft', 1); run(2, rec); down('ShiftLeft', 0); run(26, rec); down('KeyW', 0); run(N - 28, rec); }
+    if (kind.startsWith('dodge')) { down('KeyW', 1); run(24 + 5 * (+kind.slice(5) || 0)); down('ShiftLeft', 1); run(2, rec); down('ShiftLeft', 0); run(26, rec); down('KeyW', 0); run(N - 28, rec); }
     if (kind === 'draw') { S.combatStanceT = 3; calmOff = true; g.armWeaponNow ? 0 : 0; for (let i = 0; i < N; i++) { S.combatStanceT = 3; if (i === 1) g.attackInputDown(); if (i === 4) g.attackInputUp(); run(1, rec); } }
+    if (kind === 'sheathe') { run(10); hold = false; S.combatStanceT = 0.05; run(N, rec); }   // 構え → 納刀(calm でないので剣を持って始まる)
     if (kind === 'victory') { S.dialogueActive = true; g.requestFaceShot('victory', 9); run(30); run(N, rec); }
     if (kind === 'talk') { S.dialogueActive = true; ['neutral', 'joy', 'surprise', 'anger', 'sadness', 'determination', 'closed', 'pain', 'joy', 'neutral'].forEach(e => { S.dialogueExpr = e; const n = rec.n || 0; run(34); S.dialogueExpr = e; rec.n = 0; run(1, rec); }); S.dialogueActive = false; }
     if (kind === 'hit') { S.playerHitReactT = .20; run(N, rec); }
     const deg = 180 / Math.PI, rg = a => a.length ? Math.max(...a) - Math.min(...a) : 0, m = {};
     const Y = log.map(r => r.yaw), L = log.map(r => r.lean);
+    { const t = log.filter(r => r.cd && r.tip != null).map(r => r.tip); if (t.length) m.tipMin = +Math.min(...t).toFixed(3); }
     m.chestYaw = +(rg(Y) * deg).toFixed(1); m.lean = [+(Math.min(...L) * deg).toFixed(1), +(Math.max(...L) * deg).toFixed(1)];
     let j = 0; for (let i = 2; i < Y.length; i++) j = Math.max(j, Math.abs(Y[i] - 2 * Y[i - 1] + Y[i - 2]) * deg); m.jerk = +j.toFixed(1);
     for (const s of ['R', 'L']) { const a = log.filter(r => r.held && r['g' + s] != null).map(r => r['g' + s]); if (a.length) m['grip' + s] = [+Math.max(...a).toFixed(3), +(a.reduce((x, y) => x + y, 0) / a.length).toFixed(3)]; }
@@ -151,7 +155,7 @@ async function scene(kind){
       const fin = log[f].face, wr = x => Math.abs(Math.atan2(Math.sin(x), Math.cos(x))); let a = f; while (a > 0 && wr(log[a - 1].face - fin) < .087) a--; m.turned = a;
       const LL = log.map(r => r.lean); let q = f; while (q > 0 && Math.abs(LL[q - 1] - LL[f]) < .035) q--; m.leanStill = q;
       const tr = []; for (let i = 1; i < log.length; i++) if (log[i].cd && !log[i - 1].cd) tr.push(i); m.swings = tr; }
-    return { imgs, m, az: AZ, log: log.map(r => [...r.s.flat().map(q => +q[1].toFixed(3)), ...r.s.flatMap(q => [+q[0][0].toFixed(3), +q[0][2].toFixed(3)]), r.pl[0], r.pl[1], r.cd, +r.h.toFixed(3), +r.p[0].toFixed(3), +r.p[1].toFixed(3), r.b]) };
+    return { imgs, m, az: AZ, log: log.map(r => [...r.s.flat().map(q => +q[1].toFixed(3)), ...r.s.flatMap(q => [+q[0][0].toFixed(3), +q[0][2].toFixed(3)]), r.pl[0], r.pl[1], r.cd, +r.h.toFixed(3), +r.p[0].toFixed(3), +r.p[1].toFixed(3), r.b, r.g]) };
   }, [kind, SC[kind], W, H, VIDEO, NUMS]);
   out.az.forEach((a, i) => {
     const d = `${OUT}/${NAME}-${kind}-${a}`; fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(d);

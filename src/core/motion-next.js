@@ -6,8 +6,8 @@
      2. 歩き・走りの表(nextGait)と、走り・加減速・曲がる時の上体
      3. 揺れる骨(NEXT_AUX): 裾・袖・フード・髪・鞘
    座標: 体の +Z が前、+Y が上、+X が骨の名前の R の側。gp と wep は腰(waist)の座標系 */
-/* 剣の柄の上で両手が握る所(剣の原点 = 握りの中心、刃の向きが +)。R が鍔の側 */
-export const HILT = Object.freeze({ R: 0.045, L: -0.125 });
+/* 剣の柄の上で両手が握る所(剣の原点 = 握りの中心、刃の向きが +)。左腰の剣を抜く手(骨の名前では L = 絵の右手)が鍔の側 */
+export const HILT = Object.freeze({ L: 0.045, R: -0.125 });
 
 /* 腕(設定画の体、m)。手首は手袋の付け根。palm = 手首から見た、握った手の中心(R の側。L は x を反転) */
 export const ARM = Object.freeze({ upper: 0.4373, fore: 0.1542, wristY: 1.410, shoulderX: 0.2711, palm: Object.freeze([-0.022, -0.127, 0.004]), wristMax: 1.0 });
@@ -78,13 +78,30 @@ export function buildNextClips(st){
   };
 }
 
-/* 背中 ↔ 手の剣の通り道(u: 0 = 背中 → 1 = 手)。真っすぐ混ぜると剣が胴を通るので、柄を肩の上へ引き抜き、
-   刃を頭の後ろから上へ回して前へ下ろす。p = 柄の位置、b = 刃の向き(どちらも腰の座標系) */
-export const DRAW_PATH = Object.freeze([
-  Object.freeze({ u: 0.34, p: [0.27, 0.82, -0.18], b: [-0.20, -0.72, -0.66] }),
-  Object.freeze({ u: 0.52, p: [0.30, 0.80, -0.02], b: [0.22, 0.25, -0.94] }),
-  Object.freeze({ u: 0.72, p: [0.27, 0.62, 0.24], b: [0.34, 0.88, 0.32] }),
-]);
+/* 腰の剣と鞘(休めの姿勢、root 基準、m)。a → b = 柄頭の端 → 鞘の先。origin / guard / throat = その線に沿った、両手の中心・鍔・鞘口の所。
+   Blender の garment.py SHEATH_* と同じ値(tests/unit/motion-next.test.js が照合する)。pivot = 骨 sheath の位置 */
+export const SHEATH = Object.freeze({
+  a: Object.freeze([0.100, 1.745, 0.278]), b: Object.freeze([0.560, 0.530, -0.095]), face: Object.freeze([0.55, 0, 0.83]),
+  origin: 0.225, guard: 0.335, throat: 0.350, pivot: Object.freeze([0.20, 1.45, 0.20]),
+});
+/** 鞘に納まった剣の軸(root 基準): y = 刃の向き、x = 刃の幅、z = 面、p = 両手の中心 */
+export function sheathFrame(){
+  const sub = (p, q) => p.map((v, i) => v - q[i]), dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+  const unit = p => { const l = Math.hypot(...p); return p.map(v => v / l); };
+  const y = unit(sub(SHEATH.b, SHEATH.a)), f = SHEATH.face, k = dot(y, f);
+  const z = unit(f.map((v, i) => v - y[i] * k)), x = [y[1] * z[2] - y[2] * z[1], y[2] * z[0] - y[0] * z[2], y[0] * z[1] - y[1] * z[0]];
+  return { x, y, z, p: SHEATH.a.map((v, i) => v + y[i] * SHEATH.origin) };
+}
+
+/* 抜刀・納刀(u: 0 = 鞘の中 → 1 = 構え。時間は今の型と同じ)。絵の左腰の剣を、体の反対側の手で抜く:
+     u < start  手が柄へ届く。鞘は口が前へ出るように傾き始める(pull = 引き抜く向き)
+     〜 clear   鞘の軸に沿って slide だけ引き抜く(刃は鞘から出ない向きにぶれない)
+     〜 1       外から前へ回して構えへ。もう片方の手が柄頭の側を握る */
+export const DRAW = Object.freeze({ start: 0.14, clear: 0.62, slide: 0.84, pull: Object.freeze([-0.60, 0.55, 0.58]) });
+export function drawSlide(u){ return DRAW.slide * ramp(DRAW.start, DRAW.clear, u); }
+/** 鞘の傾き(0..1) */
+export function sheathTilt(u){ return ramp(0, 0.42, u) * (1 - ramp(0.66, 1, u)); }
+function ramp(a, b, x){ const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
 
 /* 上半身の演技: 表情に合わせて足す角度(rad)。w = 腰 [前後, 左右の回旋, 傾き]、h = 頭、arm / el = R の腕と肘(剣を持たない時の手ぶり)、
    sh = 肩の上がり(m)。会話は台詞の表情(state.dialogueExpr)、勝利は victory */
@@ -100,8 +117,8 @@ export const ACT = Object.freeze({
   pain:          { w: [0.16, 0.10, 0.05], h: [0.10, 0, 0.06],     arm: [-0.20, 0, -0.25], el: -1.35, sh: 0.012 },
   victory:       { w: [-0.08, 0.04, 0],   h: [-0.02, 0, -0.04],   arm: [-0.45, 0, 0.05], el: -2.05, sh: 0.012 },
 });
-/* 勝利で剣を抜いている時: 切っ先を下へ、両手を柄の上へ重ねて立つ */
-export const VICTORY_SWORD = Object.freeze({ gp: [0, 0.30, 0.40], wep: [0, -1, 0.10, 1, 0, 0] });
+/* 勝利で剣を抜いている時: 剣を体の左へ斜めに立てて、力を抜いて持つ(腰の剣は短く、突き立てると床に届かない) */
+export const VICTORY_SWORD = Object.freeze({ gp: [0.10, 0.10, 0.36], wep: [0.52, 0.83, 0.20, 0.10, -0.29, 0.95] });
 
 /* 回避(0.2 秒の低い踏み切り)。前の脚を畳んで胸へ引き、後ろの脚で床を蹴り、胴を低く前へ。k = 0 → 1 → 0 */
 export const DODGE = Object.freeze({ waist: 0.62, head: -0.50, hipF: -1.25, kneeF: 1.55, hipB: 0.62, kneeB: 0.55 });
@@ -137,6 +154,8 @@ export const AGILE = Object.freeze({
   settleRest: 16,        // 置く先が待機の位置へ寄る速さ(/s)
   peel: 0.75,            // 届かなくなった立ち足を、引きずらずに床から離す速さ(m/s)
   peelMax: 0.11,
+  restMoved: 0.010,      // 立ったままの姿勢の足が 1 コマにこれより動いたら(m)、足を据えて置き直す
+  heelDown: 5,           // 立っている足のかかとを下ろす速さの上限(rad/s)
   dustRun: 0.5,          // 着地の土煙の大きさ(今の型に対する割合)。歩きでは出さない
   lead: 0.42,            // 向き直る間、胸が腰より先に回る割合(頭はさらに先)
   leadMax: 0.45,

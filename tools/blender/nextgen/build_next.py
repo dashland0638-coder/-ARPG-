@@ -167,21 +167,11 @@ def strip_small(ob, limit):
 
 
 def weapon(mats):
-    import warrior_main as WM
-    col = M.collection('weapon')
-    obs = []
-    for ob, mk in WM.build_greatsword(col):
-        ob.data.materials.clear()
-        ob.data.materials.append(mats[mk])
-        BK.unwrap_part(ob, .9)
-        for layer in ('puv', 'pdim'):
-            lay = ob.data.uv_layers.new(name=layer)
-            lay.data.foreach_set('uv', [FAR] * (len(lay.data) * 2))
-        for c in list(ob.users_collection):
-            c.objects.unlink(ob)
-        bpy.context.scene.collection.objects.link(ob)
-        obs.append(ob)
-    return M.join(obs, 'weapon_greatsword')
+    """the hip sword (garment.sword): the game puts it in the hand, or into the scabbard on the hip"""
+    ob = to_object('weapon_sword', garment.sword(), mats)
+    for g in list(ob.vertex_groups):
+        ob.vertex_groups.remove(g)
+    return ob
 
 
 def px(im):
