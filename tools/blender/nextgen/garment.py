@@ -101,9 +101,9 @@ def sleeve():
     rows = [  # y, cx, half width x, half depth z, cz
         (2.075, .182, .040, .062, .010), (2.062, .218, .074, .094, .008), (2.030, .250, .098, .114, .006),
         (1.970, .278, .110, .124, .004), (1.880, .296, .116, .130, .004), (1.780, .310, .124, .141, .005),
-        (1.690, .322, .136, .157, .008), (1.620, .332, .148, .171, .012), (1.600, .334, .151, .175, .013)]
+        (1.690, .322, .136, .157, .008), (1.590, .334, .149, .173, .012), (1.555, .336, .152, .177, .013)]
     ys = np.array([r[0] for r in rows])
-    yy = np.r_[ys[0], ys[1], ys[2], 2.0, 1.97, 1.92, 1.87, 1.82, 1.785, 1.75, 1.715, 1.68, 1.655, 1.635, 1.615, 1.60]
+    yy = np.r_[ys[0], ys[1], ys[2], 2.0, 1.97, 1.92, 1.87, 1.82, 1.78, 1.74, 1.70, 1.665, 1.635, 1.605, 1.58, 1.555]
     t = interp(rows, yy)
     az = np.arange(0, 360, 12.0)
     a = R(az)
@@ -112,7 +112,7 @@ def sleeve():
     for i, (cx, rx, rz, cz) in enumerate(t):
         x, z = se_ring(az, rx, cz + rz, cz - rz, cx, cz, 2.15)
         y = np.full(len(az), yy[i])
-        k = float(smooth(1.88, 1.60, yy[i]))
+        k = float(smooth(1.88, 1.555, yy[i]))
         y = y + k * (0.028 * np.cos(a) - 0.012 * np.sin(a) + 0.010 * np.sin(3 * a + 0.6))       # hem: higher in front
         P[i] = np.stack([x, y, z], -1)
     A, V = a[None], v[:, None]
@@ -122,7 +122,7 @@ def sleeve():
     d = d + 0.016 * smooth(.3, .5, V) * smooth(.92, .65, V) * (crease(1.5 * A - 10 * V + .8) - .5)
     P = push(P, d, True)
     # flatten the side that lies on the torso
-    lim = 0.178 + 0.012 * smooth(1.85, 1.60, yy)[:, None]
+    lim = 0.178 + 0.012 * smooth(1.85, 1.555, yy)[:, None]
     x = P[..., 0]
     P[..., 0] = np.where(yy[:, None] < 2.03, np.where(x < lim, lim - (lim - x) * 0.25, x), x)
     g = cloth(P, 0.011, 'coat', 'tan', wrap=True, inner=5, hem=(0, 0, 0, 1))
@@ -146,7 +146,7 @@ def shoulder_layers(sl):
     g.merge(plate(28, 152, 2.066, 1.905, 0.012, 'dark', n=13, m=8, curl=0.014))
     g.merge(plate(48, 92, 1.945, 1.800, 0.011, 'tan', n=6, m=6, taper=3, curl=0.010))
     g.merge(plate(98, 138, 1.945, 1.822, 0.011, 'tan', n=6, m=6, taper=3, curl=0.010))
-    g.merge(plate(44, 74, 1.93, 1.655, .007, 'dark', th=.006, n=4, m=9))      # the sewn-on stripe
+    g.merge(plate(44, 74, 1.93, 1.62, .007, 'dark', th=.006, n=4, m=9))      # the sewn-on stripe
     # the strap that holds the flap down, over the shoulder's front, with a buckle
     for a0, y_end in ((62, 1.872), (120, 1.880)):
         ys = np.linspace(2.058, y_end, 9)
@@ -627,9 +627,9 @@ def sword():
     P = lambda d0, d1, n: np.array([Y * y(d) for d in np.linspace(d0, d1, n)])
     g = Geo()
     n = 19
-    g.merge(sweep(P(.052, .318, n), out, tube_profile(.0225, 8, .0200), 'grip', scale=lambda q: (1 + .07 * math.cos(q * (n - 1) * math.pi),) * 2))
+    g.merge(sweep(P(.052, .318, n), out, tube_profile(.0265, 8, .0232), 'grip', scale=lambda q: (1 + .07 * math.cos(q * (n - 1) * math.pi),) * 2))
     for d in (.108, .190, .272):                                            # brass rings round the grip
-        g.merge(sweep(P(d - .006, d + .006, 2), out, tube_profile(.0258, 8, .0234), 'brass'))
+        g.merge(sweep(P(d - .006, d + .006, 2), out, tube_profile(.0298, 8, .0265), 'brass'))
     pr = [(.0, .012), (.009, .028), (.026, .036), (.044, .033), (.056, .024)]
     rr = [q for _, q in pr]
     g.merge(sweep(np.array([Y * y(d) for d, _ in pr]), out, tube_profile(1.0, 8), 'brass', scale=lambda q: (rr[int(round(q * 4))],) * 2))
@@ -850,7 +850,7 @@ def sleeve_rule(p, P):
     e = float(smooth(el[1] + .10, el[1] - .07, p[1])) * .55
     w = {'shoulder' + s: 1 - e, 'elbow' + s: e}
     k = float(smooth(sh[1] - .12, sh[1] + .05, p[1]) * smooth(abs(sh[0]) + .02, abs(sh[0]) - .10, abs(p[0]))) * .75
-    c = float(smooth(1.86, 1.60, p[1])) * .55                    # the bell swings on its own bone
+    c = float(smooth(1.86, 1.555, p[1])) * .55                    # the bell swings on its own bone
     w = {b: v * (1 - k) * (1 - c) for b, v in w.items()}
     w['waist'] = k
     w['cape' + s] = (1 - k) * c

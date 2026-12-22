@@ -22,7 +22,7 @@ TABLE = {
     'boot_cap': (0x443128, 0x31231c, 0x6b503e, None, .46, 0, .30, 'leather'),
     'brass': (0xa98450, 0x785a35, 0xd2b27c, None, .34, 1, .15, 'metal'),
     'rubber': (0x393431, 0x2c2826, 0x514a45, None, .86, 0, .3, 'leather'),
-    'grip': (0x2c2828, 0x211e1e, 0x4a4240, None, .62, 0, .3, 'leather'),
+    'grip': (0x523826, 0x3c281b, 0x765436, None, .62, 0, .3, 'leather'),
     'cord': (0x5d4633, 0x47351f, 0x7a6048, None, .8, 0, .2, 'cloth'),
     'skin': (0xe6ae8a, 0xe6ae8a, 0xe6ae8a, None, .58, 0, .0, 'skin'),
     'hair': (0x4c342a, 0x2c1d18, 0x775644, None, .60, 0, .5, 'hair'),

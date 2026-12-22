@@ -118,7 +118,7 @@ export const ACT = Object.freeze({
   victory:       { w: [-0.08, 0.04, 0],   h: [-0.02, 0, -0.04],   arm: [-0.45, 0, 0.05], el: -2.05, sh: 0.012 },
 });
 /* 勝利で剣を抜いている時: 剣を体の左へ斜めに立てて、力を抜いて持つ(腰の剣は短く、突き立てると床に届かない) */
-export const VICTORY_SWORD = Object.freeze({ gp: [0.10, 0.10, 0.36], wep: [0.52, 0.83, 0.20, 0.10, -0.29, 0.95] });
+export const VICTORY_SWORD = Object.freeze({ gp: [0.10, 0.10, 0.36], wep: [0.56, 0.80, 0.22, 0.80, -0.59, 0.10] });
 
 /* 回避(0.2 秒の低い踏み切り)。前の脚を畳んで胸へ引き、後ろの脚で床を蹴り、胴を低く前へ。k = 0 → 1 → 0 */
 export const DODGE = Object.freeze({ waist: 0.62, head: -0.50, hipF: -1.25, kneeF: 1.55, hipB: 0.62, kneeB: 0.55 });
