@@ -48,6 +48,8 @@ const PROBE = `
   },
   killBoss(){ const b = enemies.find(e => e.isBoss && e.hp > 0); if(!b) return null; dealDamageToEnemy(b, 1e7, false); return b.key; },
 };
+window.__wf.frames = [];
+requestAnimationFrame(function tick(){ window.__wf.frames.push(performance.now()); requestAnimationFrame(tick); });
 new MutationObserver(()=>{ const v = document.documentElement.dataset.faceShot; if(v) window.__wf.shots.push({ v, t: performance.now() }); })
   .observe(document.documentElement, { attributes: true, attributeFilter: ['data-face-shot'] });
 new MutationObserver(()=>{ if(document.getElementById('clear-overlay').classList.contains('active') && !window.__wf.resultAt) window.__wf.resultAt = performance.now(); })
@@ -128,13 +130,16 @@ test.describe('剣士の顔(D 方式、CHARACTER-REBUILD-009)', () => {
       }
       await page.waitForTimeout(100);
     }
-    const t = await page.evaluate(() => ({ shots: window.__wf.shots, resultAt: window.__wf.resultAt }));
+    const t = await page.evaluate(() => ({ shots: window.__wf.shots, resultAt: window.__wf.resultAt, frames: window.__wf.frames }));
     const shot = t.shots.find(s => s.v === 'victory');
     expect(shot, '勝利の寄りが出た').toBeTruthy();
     expect(t.resultAt, '結果画面が出た').toBeTruthy();
     const gap = (t.resultAt - shot.t) / 1000;
     expect(gap, `寄りから結果画面まで約 1.2 秒: ${gap}`).toBeGreaterThan(1.0);
-    expect(gap).toBeLessThan(2.5);
+    /* 上限 2.5 秒。描画が 1 回 1 秒近くかかる CI では、1.2 秒のタイマーが描画に塞がれて遅れる(12d3d1b の CI で 3.25 秒)。
+       その時は、期限(1.2 秒)を過ぎてから描画 3 回以内に結果画面が出たことを見る = 待ちが余分に入っていない */
+    const late = t.frames.filter(x => x > shot.t + 1200 && x < t.resultAt).length;
+    expect(gap < 2.5 || late <= 3, `結果画面まで ${gap} 秒、期限の後の描画 ${late} 回`).toBe(true);
     expect(sawJoy, '寄りの間は喜び').toBe(true);
     expect(sawSceneFace, 'カメラが顔へ寄った(場面カメラ)').toBe(true);
     const after = await W(page, 'info');
