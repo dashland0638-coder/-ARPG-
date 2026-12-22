@@ -7,6 +7,7 @@ import { chromium } from 'playwright';
 import fs from 'fs';
 import { REVIEW_MODELS } from '../../src/core/character-costume.js';
 const [OUT, KEY] = process.argv.slice(2);
+const CHAR = process.env.CHAR || 'warrior';   // 職(warrior | rogue)
 const model = REVIEW_MODELS.find(m => m.key === KEY);
 if (!OUT || !model) throw new Error('usage: next-compare.mjs OUT A|B|C|D|E');
 fs.mkdirSync(OUT, { recursive: true });
@@ -24,10 +25,10 @@ await page.goto((process.env.VC_BASE || 'http://localhost:5173/') + model.query)
 await page.waitForFunction(() => document.getElementById('title-screen').style.display === 'flex', null, { timeout: 30000 });
 await page.click('#open-testmode-btn');
 await page.click('#testmode-rules-grid [data-test-rules="legacy"]');
-await page.click('.class-card[data-key="warrior"]');
+await page.click('.class-card[data-key="' + CHAR + '"]');
 await page.click('#testmode-start-btn');
 await page.waitForFunction(() => window.__vc && window.__vc.player && window.__vc.state.weapon, null, { timeout: 60000 });
-if (KEY === 'E' || KEY === 'B') await page.waitForFunction(() => window.__costume.info().active === 'main', null, { timeout: 40000 })
+if (KEY === 'E' || (KEY === 'B' && CHAR === 'warrior')) await page.waitForFunction(() => window.__costume.info().active === 'main', null, { timeout: 40000 })
   .catch(async e => { console.error(JSON.stringify(await page.evaluate(() => ({ i: window.__costume.info(), p: window.__costume.problems() }))), errors); throw e; });
 await page.evaluate(() => { document.documentElement.dataset.faceBlink = 'off'; });
 await page.waitForTimeout(3500);
@@ -52,7 +53,7 @@ const shot = (name, yaw, y, d, up = .06, fov = 26) => page.evaluate(([yaw, y, d,
 }, [yaw, y, d, up, fov, W, H]).then(u => fs.writeFileSync(`${OUT}/${KEY}-${name}.png`, Buffer.from(u.split(',')[1], 'base64')));
 
 for (const [n, a] of [['front', 0], ['q45', 45], ['side', 90], ['back', 180]]) await shot(n, a, 1.34, 6.6);
-for (const [n, a] of [['face', 0], ['faceq45', 45], ['faceside', 90]]) await shot(n, a, 2.36, 2.2, .02);
+for (const [n, a] of [['face', 0], ['faceq45', 45], ['faceside', 90]]) await shot(n, a, CHAR === 'rogue' ? 2.3 : 2.36, 2.2, .02);
 await page.screenshot({ path: `${OUT}/${KEY}-game.png` });
 const metrics = await page.evaluate(() => {
   const g = window.__vc, R = g.renderer; R.info.autoReset = false;

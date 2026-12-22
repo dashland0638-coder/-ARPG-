@@ -28,16 +28,16 @@ const SEED = {
   scenarioClears: {}, clearedScenarios: {}, routeCombosSeen: {},
 };
 
-async function start(page, query) {
+async function start(page, query, seed = SEED) {
   await page.route('**/__legacy-core-concatenated.js*', async route => {
     const r = await route.fetch();
     const body = await r.text();
     await route.fulfill({ response: r, body: `${body}\n;window.__game = { get player(){ return player; }, get state(){ return state; }, get camera(){ return camera; },
-      get walls(){ return walls; }, victory(){ window.__vdone = 0; state.dialogueActive = true; withVictoryFace(() => { window.__vdone = performance.now(); }); return performance.now(); },
+      get walls(){ return walls; }, get parts(){ return playerMixerParts; }, guestFigure(k){ return buildGuestFigure(k); }, sync(){ syncCostumes(scene, camera); }, victory(){ window.__vdone = 0; state.dialogueActive = true; withVictoryFace(() => { window.__vdone = performance.now(); }); return performance.now(); },
       talk(lines){ state.dialogueActive = true; state.dialogueBoss = null; state.dialogueKind = 'shadowGuide'; state.dialogueIndex = 0;
         state.dialogueLines = lines; renderDialogueLine(lines[0]); document.getElementById('dialogue-overlay').classList.add('active'); } };` });
   });
-  await page.addInitScript(save => localStorage.setItem('soulforge_save_v1', JSON.stringify(save)), SEED);
+  await page.addInitScript(save => localStorage.setItem('soulforge_save_v1', JSON.stringify(save)), seed);
   await openGame(page, { dev: false, base: '/' + query });
   await page.click('#cc-continue-btn');
   await expect(page.locator('#hud')).toHaveClass(/active/);
@@ -369,7 +369,7 @@ test.describe('CHAPTER-1-FINALIZATION-002: 勝利の顔・壁・会話の表情'
   });
 });
 
-/* CHARACTER-REBUILD-010: E = 新世代の剣士(?dev=1&body=sheet&costume=next)。通常プレイ・A〜D は変えない */
+/* CHARACTER-REBUILD-010 / NEXT: E = 新世代の剣士・盗賊(?dev=1&body=sheet&costume=next)。通常プレイ・A〜D は変えない */
 test.describe('CHARACTER-REBUILD-010: E(新世代)', () => {
   const E = REVIEW_NEXT.warrior;
   const Q = '?dev=1&body=sheet&costume=next';
@@ -432,6 +432,30 @@ test.describe('CHARACTER-REBUILD-010: E(新世代)', () => {
     await expect(page.locator('html')).toHaveAttribute('data-review-costume', 'ERROR', { timeout: 30_000 });
     await expect(page.locator('#review-costume')).toContainText('nothing shown in its place');
     expect(await shownMeshes(page)).toBe(0);
+  });
+
+  // CHARACTER-REBUILD-NEXT: 盗賊。武器は左右の手に 1 本ずつ
+  test('E 盗賊: 新世代の GLB を読み、2 本の刃が替わり、今の体は写らない。支援の姿でも同じ', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = watchErrors(page), R = REVIEW_NEXT.rogue;
+    await start(page, Q, { ...SEED, selectedClass: 'rogue', playerName: '盗賊', scenarioClears: { mansion: 1, duskvillage: 1, ghostship: 1 } });   // 主人公は章で決まる(盗賊 = 3 章の後)
+    await expect(page.locator('html')).toHaveAttribute('data-review-costume', 'OK', { timeout: 40_000 });
+    await expect(page.locator('#review-costume')).toContainText('v ' + R.version);
+    const shown = g => {   // 今の体(ピボットの中の、ゲームが作った部品)で、カメラに写る物の数。足元の輪・武器は数えない
+      let n = 0; const ad = g.userData.costume;
+      ad.body.forEach(o => { let a = o, inTree = false; while (a) { if (a === g) inTree = true; a = a.parent; } if (inTree && (o.layers.mask & 1) && o.visible) n++; });
+      g.traverse(o => { if (o.userData.guestWelded && (o.layers.mask & 1)) n++; });
+      return { n, id: ad.def.id, mode: ad.mode };
+    };
+    const me = await page.evaluate(src => {
+      const w = /** @type {any} */ (window), f = eval('(' + src + ')'), ad = w.__game.player.userData.costume;
+      return { ...f(w.__game.player), a: !!ad.swordClone, b: !!ad.offhandClone, src: w.__game.parts.bodySource };
+    }, shown.toString());
+    expect(me).toEqual({ n: 0, id: R.id, mode: 'main', a: true, b: true, src: 'sheet' });
+    await page.evaluate(() => { const g = /** @type {any} */ (window).__game; g.fig = g.guestFigure('rogue'); });
+    await expect.poll(() => page.evaluate(src => { const g = /** @type {any} */ (window).__game; g.sync(); return eval('(' + src + ')')(g.fig.group); }, shown.toString()), { timeout: 20_000 })
+      .toEqual({ n: 0, id: R.id, mode: 'main' });
+    expect(errors).toEqual([]);
   });
 
   test('dev=1 の無い costume=next は何も変えない(E の資産を読まない)', async ({ page }) => {

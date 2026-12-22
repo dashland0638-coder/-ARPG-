@@ -21,24 +21,41 @@
   /* CHARACTER-REBUILD-NEXT: 新しい剣士の動き(比較用の姿 E の、基本職の剣士だけ。判定・入力には触れない見た目の層)。
      ほかの姿・通常のプレイでは motionNext() が null を返し、呼ぶ側は今までどおり */
   const MOTION_NEXT_ON = motionNextRequested(location.search), MOTION_NEXT_NO_LUNGE = lungeOffRequested(location.search);
-  var _motionNext = null; let _nextClips = null;
+  /* 職ごとの表(core/motion-next.js = 剣士、core/motion-next-rogue.js = 盗賊)。層は職ごとに 1 つ */
+  const NEXT_CLASS = {
+    warrior: { cfg: {}, clips: () => buildNextClips(STANCE.warrior), name: n => n === 'basic3' ? 'spin' : n === 'basic4' ? 'skill2' : n, gait: nextGait, step: ATTACK_STEP },
+    rogue: { cfg: { arm: ROGUE_ARM, dodge: ROGUE_DODGE, body: ROGUE_BODY, hold: ROGUE_HOLD, stow: ROGUE_STOW }, pair: true,
+             clips: () => buildRogueClips(STANCE.rogue), name: rogueClipName, gait: rogueGait, step: ROGUE_ATTACK_STEP },
+  };
+  var _motionNext = null; const _nextLayers = {}, _nextClips = {};
+  function motionNextClass(){ return state.classDef && NEXT_CLASS[state.classDef.key] || null; }
   function motionNextLayer(){
-    return MOTION_NEXT_ON ? (_motionNext || (_motionNext = createMotionNext())) : null;
+    const C = MOTION_NEXT_ON ? motionNextClass() : null;
+    if(!C) return null;
+    const k = state.classDef.key, L = _nextLayers[k] || (_nextLayers[k] = createMotionNext(C.cfg));
+    if(_motionNext && _motionNext !== L) _motionNext.reset();
+    return (_motionNext = L);
   }
   function motionNext(){
-    if(!MOTION_NEXT_ON || !player || state.job || !state.classDef || state.classDef.key !== 'warrior' || state.classDef.charKey) return null;
+    if(!MOTION_NEXT_ON || !player || state.job || !state.classDef || !NEXT_CLASS[state.classDef.key] || state.classDef.charKey) return null;
     const ad = player.userData.costume;
-    return (ad && ad.mode === COSTUME_MAIN && ad.def.id === 'warrior_next') ? motionNextLayer() : null;
+    return (ad && ad.mode === COSTUME_MAIN && ad.def.id === state.classDef.key + '_next') ? motionNextLayer() : null;
   }
   function motionNextClip(name){
     if(state.usingAltWeapon || !motionNext()) return null;
-    if(!_nextClips) _nextClips = buildNextClips(STANCE.warrior);
-    return _nextClips[name === 'basic3' ? 'spin' : name === 'basic4' ? 'skill2' : name] || null;
+    const k = state.classDef.key, C = NEXT_CLASS[k];
+    return (_nextClips[k] || (_nextClips[k] = C.clips()))[C.name(name)] || null;
   }
   /* 転身・衣装の切り替えで外れた時は、覚えた姿勢・手首・揺れを捨てる */
   function motionNextBegin(){ if(_motionNext){ if(motionNext()) _motionNext.begin(); else _motionNext.reset(); } }
   function motionNextShift(dt){ const M = motionNext(); if(M) M.shiftStep(_poseShift, !!state.swinging, dt, state.grounded && !state.dodging ? player.position.y - state.pos.y : null); }
-  function motionNextGait(g){ return motionNext() ? nextGait(g) : g; }
+  function motionNextGait(g){ return motionNext() ? motionNextClass().gait(g) : g; }
+  function motionNextStep(clip){ return motionNextClass().step[clip]; }   // その場での通常攻撃の足(motionNext() の時だけ呼ぶ)
+  function motionNextRest(sd){   // 構えの脚 [股の前後, 股の開き, 膝](左右の手に 1 本ずつ持つ職だけ)
+    if(!motionNext() || !motionNextClass().pair || state.usingAltWeapon) return null;
+    const s = STANCE[state.classDef.key]; return sd === 'L' ? [s.hipL, s.hipLz, s.kneeL] : [s.hipR, s.hipRz, s.kneeR];
+  }
+  function motionNextTrail(){ return motionNext() && motionNextClass().pair && !state.usingAltWeapon && state.moveClip === 'basic2' ? playerMixerParts.offhandWeapon : null; }
   /* 上半身の演技: 勝利の寄り > 会話の表情(core/motion-next.js ACT) */
   function motionNextAct(){
     if(faceShotWanted() === 'victory') return 'victory';
@@ -62,6 +79,12 @@
   }
   function motionNextGrip(dt){
     const M = motionNext(); if(!M) return;
+    if(motionNextClass().pair){
+      if(state.usingAltWeapon){ M.releasePair(); return; }
+      const c = state.swinging ? motionNextClip(state.moveClip) : null, p = c ? sampleClip(c, clipFracAt(Math.min(1, state.swingT), null)) : null;
+      M.gripPair({ dt, drawn: 1 - weaponBlend(state.weapon), gp: p && p.gp, gpL: p && p.gpL, clip: !!(state.swinging || state.skillAnim || state.skillCharging || state.ultAiming), victory: motionNextAct() === 'victory' });
+      return;
+    }
     const P = playerMixerParts, twoHand = P.gripSide === 'BOTH' && !state.usingAltWeapon;
     const drawn = state.usingAltWeapon ? 1 : 1 - weaponBlend(state.weapon);
     const x = { dt, twoHand, drawn, gp: null, hand: null, root: player };
@@ -89,7 +112,7 @@
   function preloadMainCostumes(){
     // 実機確認(?dev=1&body=sheet&costume=review): 出荷用 GLB は先読みせず、作業用 GLB だけ先に読む
     const rd = reviewCostumeDef(location.search);
-    if(rd){ loadMainCostume(rd); return; }
+    if(rd){ loadMainCostume(rd); return; }   // (ほかの職の作業用 GLB は、その姿を組む時に読む)
     // 比較の A / C(CHARACTER-REBUILD-006): 剣士はコードで組む姿なので、出荷用の剣士 GLB は読まない
     const rm = reviewModel();
     Object.keys(MAIN_COSTUMES).forEach(k => {
@@ -102,11 +125,11 @@
   function attachCostume(group, P, classDef){
     if(!group || !P || !classDef) return null;
     const classKey = classDef.key;
-    if(classDef.charKey || !hasMainCostume(classKey)) return null;
     // CHARACTER-REBUILD-004-G: ?dev=1&body=sheet&costume=review の時だけ、設定画の体の剣士へ作業用の GLB(実機確認)
     //   ?costume=next は新世代の GLB(CHARACTER-REBUILD-010、比較の E)
-    const reviewDef = classKey === 'warrior' && P.bodySource === 'sheet' ? reviewCostumeDef(location.search) : null;
+    const reviewDef = P.bodySource === 'sheet' ? reviewCostumeDef(location.search, classKey) : null;
     const review = !!reviewDef;
+    if(classDef.charKey || (!review && !hasMainCostume(classKey))) return null;
     const def = reviewDef || MAIN_COSTUMES[classKey];
     const ad = {
       group, P, classKey, def, charKey: classDef.charKey || null,
@@ -327,7 +350,7 @@
     if(!st || st.status !== 'ready') return false;
     if(!ad.inst){
       try{
-        ad.inst = instantiateCostume(st, { weaponNode: ad.def.weaponNode });
+        ad.inst = instantiateCostume(st, { weaponNode: ad.def.weaponNode, offhandNode: ad.def.offhandNode });
         prepareCostumeMaterial(ad.inst.material, ad.review, ad.def.shading);
         // CHARACTER-REBUILD-010: 顔が表情の絵を持つ別メッシュの GLB(表情の入口は板の顔・顔テクスチャと同じ plateFace)
         if(ad.def.atlasFace){
@@ -409,7 +432,11 @@
     releaseCostumeSword(ad);
     ad.swordHost = host;
     if(!host || !ad.inst || !ad.inst.weapon || host.userData.weaponKey !== ad.def.weaponKey) return;
-    const sword = ad.inst.weapon.clone();
+    ad.swordClone = dressCostumeWeapon(ad, host, ad.inst.weapon);
+    if(ad.inst.offhand && ad.P.offhandWeapon) ad.offhandClone = dressCostumeWeapon(ad, ad.P.offhandWeapon, ad.inst.offhand);
+  }
+  function dressCostumeWeapon(ad, host, node){
+    const sword = node.clone();
     sword.position.set(0, 0, 0); sword.rotation.set(0, 0, 0); sword.scale.set(1, 1, 1);
     sword.name = 'costume-weapon';
     sword.traverse(o => { if(o.isMesh){ o.castShadow = true; o.receiveShadow = false; o.userData.costumeWeapon = true; o.userData.costumeShared = true; } });
@@ -431,7 +458,7 @@
     }
     addXrayShell(sword);
     sword.traverse(o => { if(o.userData.isXray) ad.swordXray.push(o); });
-    ad.swordClone = sword;
+    return sword;
   }
 
   /* CHARACTER-REBUILD-NEXT: 左腰の剣。鞘(体のメッシュ)の骨が決まった後に、納めた剣を鞘へぴったり合わせる。
@@ -467,6 +494,8 @@
     ad.swordHidden.length = 0;
     if(ad.swordClone && ad.swordClone.parent) ad.swordClone.parent.remove(ad.swordClone);
     ad.swordClone = null;
+    if(ad.offhandClone && ad.offhandClone.parent) ad.offhandClone.parent.remove(ad.offhandClone);
+    ad.offhandClone = null;
     if(ad.swordLine){ ad.swordLine.dispose(); ad.swordLine = null; }
     ad.swordXray.length = 0;
     ad.swordHost = null;

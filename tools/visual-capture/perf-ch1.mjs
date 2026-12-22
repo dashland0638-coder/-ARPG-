@@ -162,6 +162,7 @@ for (const C of CANDIDATES) {
       await page.click(`#testmode-chapter-grid [data-chapter-id="${C.ch || 'ch1'}"]`);
       await page.click(`#testmode-scenario-grid [data-scenario-key="${C.sc}"]`);
       if (C.wp) await page.click(`#testmode-waypoint-grid [data-waypoint-id="${C.wp}"]`);
+      if (process.env.VC_CLASS) await page.click('.class-card[data-key="' + process.env.VC_CLASS + '"]');
       if (await page.evaluate(() => document.getElementById('testmode-start-btn').disabled)) await page.click('.class-card[data-key="warrior"]');
       // 画質は開始の前に決める(世界を作る・最初の描画から同じ画質で entry に入れる)
       await page.evaluate(q => { window.__pf.api.setQuality(q); window.__pf.frames.length = 0; window.__pf.spawns.length = 0; window.__pf.on = true; }, QUALITY);

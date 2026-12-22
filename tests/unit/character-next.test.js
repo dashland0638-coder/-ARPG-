@@ -1,4 +1,4 @@
-// CHARACTER-REBUILD-010: 新世代の剣士(比較の E、REVIEW_NEXT)。
+// CHARACTER-REBUILD-010 / NEXT: 新世代の剣士・盗賊(比較の E、REVIEW_NEXT)。
 // 作業用の資産だけ: 版・サイズ・骨・上限(三角形・材質・テクスチャ・容量)と、表情の絵の並びを実物と照合する。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,13 +13,14 @@ import { FACE_TEXTURE_EXPRESSIONS } from '../../src/core/face-texture-spec.js';
 import { checkRigJoints } from '../../src/core/character-rig.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const R = REVIEW_NEXT.warrior;
+await MeshoptDecoder.ready;
+for (const KEY of ['warrior', 'rogue']) {
+const R = REVIEW_NEXT[KEY];
 const buf = fs.readFileSync(path.join(root, R.source));
 const len = buf.readUInt32LE(12);
 const json = JSON.parse(buf.subarray(20, 20 + len).toString('utf8'));
 const raw = buf.subarray(20 + len + 8);
 // 詰めた頂点・面(EXT_meshopt_compression)を、ゲームと同じ部品で展開する
-await MeshoptDecoder.ready;
 const bin = Buffer.alloc(json.bufferViews.reduce((n, v) => n + v.byteLength + 16, 0));
 { let at = 0; json.bufferViews = json.bufferViews.map(v => {
   const x = v.extensions && v.extensions.EXT_meshopt_compression, out = bin.subarray(at, at + v.byteLength);
@@ -30,41 +31,41 @@ const bin = Buffer.alloc(json.bufferViews.reduce((n, v) => n + v.byteLength + 16
 const tris = m => m.primitives.reduce((n, p) => n + json.accessors[p.indices].count / 3, 0);
 const mesh = re => json.meshes.filter(m => re.test(m.name));
 
-test('版 = sha256 の先頭 12 桁、サイズ・ファイル名・衣装の名前が一致', () => {
+test(KEY + ': 版 = sha256 の先頭 12 桁、サイズ・ファイル名・衣装の名前が一致', () => {
   assert.equal(crypto.createHash('sha256').update(buf).digest('hex').slice(0, 12), R.version);
   assert.equal(buf.length, R.bytes);
   assert.equal(path.basename(R.source), R.file);
   assert.ok(json.nodes.some(n => n.extras && n.extras.sf_costume === R.id));
 });
 
-test('本番の資産・登録と分かれている', () => {
+test(KEY + ': 本番の資産・登録と分かれている', () => {
   assert.ok(R.url.startsWith('dev-review/'));
   assert.equal(fs.existsSync(path.join(root, 'public', R.url)), false);
   assert.ok(!Object.values(MAIN_COSTUMES).some(m => m.id === R.id || m.url === R.url));
   assert.notEqual(REVIEW_COSTUMES.warrior.id, R.id);
 });
 
-test('URL: dev=1・body=sheet・costume=next が揃った時だけ E', () => {
+test(KEY + ': URL: dev=1・body=sheet・costume=next が揃った時だけ E', () => {
   const q = '?dev=1&body=sheet&costume=next';
   assert.equal(reviewNextRequested(q), true);
   assert.equal(reviewCostumeRequested(q), false);
-  assert.equal(reviewCostumeDef(q), R);
+  assert.equal(reviewCostumeDef(q, KEY), R);
   assert.equal(reviewModelRequested(q), 'E');
   for (const s of ['', '?costume=next', '?body=sheet&costume=next', '?dev=1&costume=next', undefined]) {
     assert.equal(reviewNextRequested(s), false, String(s));
-    assert.equal(reviewCostumeDef(s), null, String(s));
+    assert.equal(reviewCostumeDef(s, KEY), null, String(s));
   }
   assert.equal(reviewCostumeDef('?dev=1&body=sheet&costume=review'), REVIEW_COSTUMES.warrior);
 });
 
-test('骨: SF-Humanoid-L1 と同じ(今のモーションで動く)。どのメッシュも同じ骨', () => {
+test(KEY + ': 骨: SF-Humanoid-L1 と同じ(今のモーションで動く)。どのメッシュも同じ骨', () => {
   for (const s of json.skins) {
     const r = checkRigJoints(s.joints.map(j => json.nodes[j].name));
     assert.ok(r.ok, JSON.stringify(r));
   }
 });
 
-test('上限: 三角形(LOD0 / 1 / 2)・材質・メッシュ・テクスチャの大きさ・容量', () => {
+test(KEY + ': 上限: 三角形(LOD0 / 1 / 2)・材質・メッシュ・テクスチャの大きさ・容量', () => {
   const B = R.budget;
   const near = mesh(/^(?!.*_LOD)/).reduce((n, m) => n + tris(m), 0);
   assert.ok(near <= B.tris, 'LOD0 ' + near);
@@ -89,7 +90,7 @@ test('上限: 三角形(LOD0 / 1 / 2)・材質・メッシュ・テクスチャ�
   assert.equal(big, B.textureMax);   // 下書き(--draft、1024)を登録しない
 });
 
-test('顔: 別メッシュで、UV は最初の絵の枠(左上 1/3)の中だけ。表情はずらすだけ', () => {
+test(KEY + ': 顔: 別メッシュで、UV は最初の絵の枠(左上 1/3)の中だけ。表情はずらすだけ', () => {
   const f = mesh(/_face$/);
   assert.equal(f.length, 1);
   const a = json.accessors[f[0].primitives[0].attributes.TEXCOORD_0];
@@ -103,7 +104,7 @@ test('顔: 別メッシュで、UV は最初の絵の枠(左上 1/3)の中だけ
   }
 });
 
-test('表情の並びは絵を描くスクリプトと同じ 9 種。D と同じ名前で呼べる', () => {
+test(KEY + ': 表情の並びは絵を描くスクリプトと同じ 9 種。D と同じ名前で呼べる', () => {
   const py = fs.readFileSync(path.join(root, 'tools/blender/nextgen/facepaint.py'), 'utf8');
   const m = py.match(/EXPRESSIONS\s*=\s*\(([^)]*)\)/);
   assert.ok(m);
@@ -121,7 +122,7 @@ const vec3 = i => {
   return Array.from({ length: a.count }, (_, k) => [0, 1, 2].map(c => bin[fn]((v.byteOffset || 0) + (a.byteOffset || 0) + k * st + c * size) / (a.normalized ? max : 1)));
 };
 
-test('顔と首側の境目: ゲームで見える本体(LOD0・LOD1)の法線が顔と揃っている(あごの線にギザギザの影が出ない)', () => {
+test(KEY + ': 顔と首側の境目: ゲームで見える本体(LOD0・LOD1)の法線が顔と揃っている(あごの線にギザギザの影が出ない)', () => {
   const at = m => m.primitives[0].attributes, face = at(mesh(/face$/)[0]), P = vec3(face.POSITION), N = vec3(face.NORMAL);
   for (const m of mesh(/_body/).filter(m => !/_LOD2/.test(m.name))) {
     const bp = vec3(at(m).POSITION), bn = vec3(at(m).NORMAL);
@@ -136,4 +137,12 @@ test('顔と首側の境目: ゲームで見える本体(LOD0・LOD1)の法線�
     });
     assert.ok(n >= 40, m.name + ' ' + n);
   }
+});
+}
+
+test('比較用の職は剣士と盗賊だけ。ほかの職は今の姿のまま', () => {
+  const q = '?dev=1&body=sheet&costume=next';
+  assert.deepEqual(Object.keys(REVIEW_NEXT).sort(), ['rogue', 'warrior']);
+  for (const k of ['archer', 'mage', 'wanderer']) assert.equal(reviewCostumeDef(q, k), null, k);
+  assert.equal(MAIN_COSTUMES.rogue.url, null);   // 本番の登録は空のまま
 });

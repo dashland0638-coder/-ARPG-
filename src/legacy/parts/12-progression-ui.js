@@ -2069,6 +2069,9 @@
     if(!uj || uj.key !== key || state.job) return;   // 念のための二重発火防止
     state.job = uj.key;
     recomputeStats();
+    // 比較用の新しい盗賊(?dev=1&costume=next)は基礎職だけの姿。転身したら外し、今の体に戻す(武器を作り直す前に)
+    const rc = player && player.userData.costume;
+    if(rc && rc.review && rc.classKey === 'rogue') detachCostume(player);
     // 武器の見た目そのもの(戦騎士の細身の長剣・バーサーカーの両手斧・
     // 鷹の目の大弓、#39系)はbuildWeaponMesh()内でstate.jobを見て分岐
     // させているため、転身の瞬間にstate.jobを書き換えただけでは反映

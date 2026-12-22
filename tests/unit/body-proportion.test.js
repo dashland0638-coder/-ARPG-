@@ -245,3 +245,17 @@ test('K5: 2 つの体の脚の形(太腿とすねの比・長さ)で、立脚の
     }
   }
 });
+
+import { ROGUE_SHEET_BODY, makeSheetRowFor } from '../../src/core/body-proportion.js';
+test('NEXT 盗賊: 設定画の行は整合の条件を満たし、脚と頭は剣士と同じ・肩幅だけ狭い。Blender の骨の表と一致。本番の行は変えない', () => {
+  const W = makeSwordsmanSheetRow(), R = makeSheetRowFor('rogue'), P = rigRestPositions(R), Q = rigRestPositions(W);
+  assert.deepEqual(bodyRowProblems(R), []);
+  for (const k of ['hipL', 'kneeL', 'ankleL', 'head']) assert.ok(Math.hypot(...P[k].map((v, i) => v - Q[k][i])) < 0.002, k);
+  assert.ok(P.shoulderR[0] < Q.shoulderR[0]);
+  assert.ok(Math.abs(P.shoulderR[0] - ROGUE_SHEET_BODY.shoulder_joint_x) < 0.002);
+  const spec = JSON.parse(read('tools/blender/specs/rig_rogue_sheet.json')).bones.filter(b => P[b.name]);
+  assert.ok(spec.length >= 15);
+  for (const b of spec) assert.ok(Math.hypot(...P[b.name].map((x, i) => x - b.head[i])) < 0.002, 'spec ' + b.name);
+  assert.equal(makeSheetRowFor('archer'), null);
+  assert.equal(buildRow('rogue').shoulderFrac, undefined);
+});

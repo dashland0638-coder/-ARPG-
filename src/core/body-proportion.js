@@ -209,9 +209,23 @@ export const SWORDSMAN_SHEET_BODY = Object.freeze({
 
 /** 剣士の設定画の体の行(BUILD 互換)。動きの係数などは今の剣士の行(5.0 頭身)のまま、体の寸法だけを設定画にする。
     BUILD.warrior はまだこれにしない(K8: 新しい GLB の出荷と同じ変更で切り替える)。?dev=1&body=sheet で使う(K2) */
-export function makeSwordsmanSheetRow(){
-  const D = SWORDSMAN_SHEET_BODY;
-  const base = makeBodyStandardRow('warrior');
+export function makeSwordsmanSheetRow(){ return makeSheetRow('warrior', SWORDSMAN_SHEET_BODY); }
+
+/* CHARACTER-REBUILD-NEXT 盗賊: 設定画(メイン 9 人の図の盗賊)から測った体。頭と身長の比は剣士とほぼ同じで、肩幅が狭く、肩の位置が
+   少し高い。脚・骨盤・頭の高さは剣士の測定値のまま(絵の靴底〜顎の比が一致する)。腕の長さは剣士と同じ */
+export const ROGUE_SHEET_BODY = Object.freeze(Object.assign({}, SWORDSMAN_SHEET_BODY, {
+  shoulder_joint: 2.0265, elbow: 1.5892, wrist: 1.3278,
+  shoulder_joint_x: 0.2050, chest_half: 0.1600, upper_r: 0.0470, forearm_r: 0.0470,
+}));
+export function makeRogueSheetRow(){ return makeSheetRow('rogue', ROGUE_SHEET_BODY); }
+
+/** 設定画の体で組む職 → 行(?dev=1&body=sheet)。無い職は null(今の BUILD のまま) */
+export function makeSheetRowFor(classKey){
+  return classKey === 'warrior' ? makeSwordsmanSheetRow() : classKey === 'rogue' ? makeRogueSheetRow() : null;
+}
+
+function makeSheetRow(classKey, D){
+  const base = makeBodyStandardRow(classKey);
   const hipY = D.belt_hipY;
   const headY = D.stature_skull_top - D.headR;
   const height = D.collar - hipY;                       // 胴の上端 = 肩の上(襟)の目盛り

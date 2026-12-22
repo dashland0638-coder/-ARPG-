@@ -107,7 +107,7 @@ test('比較用の姿でない時は、足運び・向き・土煙が今の値�
 test('レビューの指摘の再発防止: 演出の歩き・会話・宙の足・浮いた足の持ち越し(13-update-loop.js)', () => {
   const s = read('src/legacy/parts/13-update-loop.js');
   assert.match(s, /motionNext\(\) \? noInput && !state\.walkTo :/);                       // 入力なしで体が進む演出も歩く
-  assert.match(s, /!state\.dialogueActive \? ATTACK_STEP\[state\.moveClip\]/);             // 会話の間は swingT が止まる
+  assert.match(s, /!state\.dialogueActive \? motionNextStep\(state\.moveClip\)/);             // 会話の間は swingT が止まる
   assert.match(s, /if\(!F\.stepped && \(!F\.planted \|\| /);                               // 宙の足は古い杭へ戻さず、そのまま踏み込む
   assert.match(s, /lungeProgress\(A\.t, A\.duration\) - vr2G\.planDue/);                    // 途中から入った分は「止められた」に数えない
   const i = s.indexOf('function applyVr2GaitLayer'), body = s.slice(i, s.indexOf('updateFootPose(P, footPlantW, null)', i));
@@ -198,12 +198,14 @@ test('層は自分が書いた分を次のフレームの初めに全部戻す(�
   }
 });
 
-test('ゲーム側: 層は比較用の剣士だけ。判定・入力・無敵の値へ書き込まない', () => {
-  for (const f of ['src/core/motion-next.js', 'src/render/motion-next.js']) assert.ok(!/\bstate\.\w+\s*(=|\+=|-=)[^=]/.test(read(f)), f);
+test('ゲーム側: 層は比較用の剣士・盗賊(基礎職)だけ。判定・入力・無敵の値へ書き込まない', () => {
+  for (const f of ['src/core/motion-next.js', 'src/core/motion-next-rogue.js', 'src/render/motion-next.js']) assert.ok(!/\bstate\.\w+\s*(=|\+=|-=)[^=]/.test(read(f)), f);
   const c = read('src/legacy/parts/20-character-costume.js');
   const block = c.slice(c.indexOf('MOTION_NEXT_ON'));
   assert.match(block, /motionNextRequested\(location\.search\)/);
-  assert.match(block, /'warrior_next'/);
+  assert.match(c, /const NEXT_CLASS = \{\n\s*warrior: [^\n]*\n\s*rogue: /);
+  assert.match(block, /\|\| state\.job \|\| [^\n]*\|\| state\.classDef\.charKey\) return null;/);   // 転身後・影の旅人は今のまま
+  assert.match(block, /ad\.def\.id === state\.classDef\.key \+ '_next'/);
   assert.ok(!/\bstate\.(swing|dodgeT|iframes|attack|combo|hp|pos)\w*\s*(=|\+=|-=)[^=]/.test(block));
 });
 

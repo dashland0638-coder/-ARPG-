@@ -36,6 +36,33 @@ from sfchar import rig as RG  # noqa: E402
 from sfchar import weights as W  # noqa: E402
 
 ID = 'warrior_next'
+SPEC = 'warrior_sheet'
+WEAPONS = lambda: {'weapon_sword': garment.sword()}
+
+
+def swordsman_parts():
+    p = garment.parts()
+    p.update(headhair.parts())
+    return p
+
+
+PARTS = swordsman_parts
+CHAR_MODULE = None
+
+
+def choose(char):
+    """the character to build: identity, body, parts, weapons, hanging bones"""
+    global ID, SPEC, WEAPONS, PARTS, AUX, CHAR_MODULE
+    if char == 'warrior':
+        return
+    import importlib
+    C = CHAR_MODULE = importlib.import_module(char)
+    ID, SPEC, WEAPONS, PARTS = char + '_next', char + '_sheet', C.weapons, C.parts
+    AUX = [(n, p, C.AUX_POS.get(n, q)) for n, p, q in AUX]
+    MA.TABLE.update(C.COLOURS)
+    C.face_style()
+
+
 T0 = time.time()
 
 
@@ -166,12 +193,14 @@ def strip_small(ob, limit):
     bm.free()
 
 
-def weapon(mats):
-    """the hip sword (garment.sword): the game puts it in the hand, or into the scabbard on the hip"""
-    ob = to_object('weapon_sword', garment.sword(), mats)
-    for g in list(ob.vertex_groups):
-        ob.vertex_groups.remove(g)
-    return ob
+def weapons(mats):
+    """the hand weapons, each in its own axes (the middle of the grip at the origin, blade +y): the game puts them in the hands"""
+    out = []
+    for n, g in WEAPONS().items():
+        ob = to_object(n, g, mats)
+        ob.data.name = n
+        out.append(ob)
+    return out
 
 
 def px(im):
@@ -339,11 +368,14 @@ def main():
     ap.add_argument('--size', type=int, default=2048)
     ap.add_argument('--tile', type=int, default=640)
     ap.add_argument('--draft', action='store_true', help='1024 atlas, few AO samples')
-    ap.add_argument('--out', default=os.path.join(ROOT, 'art/characters/warrior/next'))
+    ap.add_argument('--char', default='warrior', choices=('warrior', 'rogue'))
+    ap.add_argument('--out')
     ap.add_argument('--lod0', type=int, default=42000)
     ap.add_argument('--lod1', type=int, default=18000)
     ap.add_argument('--lod2', type=int, default=4500)
     a = ap.parse_args()
+    choose(a.char)
+    a.out = a.out or os.path.join(ROOT, 'art/characters', {'rogue': 'thief'}.get(a.char, a.char), 'next')
     pub = os.path.realpath(os.path.join(ROOT, 'public'))
     if os.path.commonpath([os.path.realpath(a.out), pub]) == pub:
         raise SystemExit('the experiment is never written under public/')
@@ -351,7 +383,7 @@ def main():
         a.size = 1024
     os.makedirs(a.out, exist_ok=True)
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    spec = RG.load_spec('warrior_sheet')
+    spec = RG.load_spec(SPEC)
     for n, par, pos in AUX:
         spec['bones'].append(dict(name=n, parent=par, legacy=None, socket=False, head=pos))
         spec['pos'][n] = pos
@@ -362,8 +394,7 @@ def main():
     mats['face'] = mats['skin'].copy()
     mats['face'].name = 'N_face'
 
-    parts = garment.parts()
-    parts.update(headhair.parts())
+    parts = PARTS()
     log('modelled', sum(p['geo'].tris() * (2 if p['mirror'] else 1) for p in parts.values()), 'tris')
     single, twin, tris = [], [], {}
     face = None
@@ -381,18 +412,28 @@ def main():
             (twin if p['mirror'] else single).append(ob)
     A = M.join(single, 'A')
     B = M.join(twin, 'B')
-    wp = weapon(mats)
-    BK.pack([A, B, wp], margin=.0016)
-    log('packed, uv usage', round(BK.uv_usage([A, B, wp]), 3))
+    wps = weapons(mats)
+    BK.pack([A, B, *wps], margin=.0016)
+    log('packed, uv usage', round(BK.uv_usage([A, B, *wps]), 3))
     B2 = mirrored(B, 'B2')
+    if hasattr(CHAR_MODULE, 'twin_shape'):                                   # the -x side need not hang the same way
+        me = B2.data
+        co = np.empty(len(me.vertices) * 3, np.float32)
+        me.vertices.foreach_get('co', co)
+        q = co.reshape(-1, 3)
+        p = CHAR_MODULE.twin_shape(np.stack([q[:, 0], q[:, 2], -q[:, 1]], 1))
+        me.vertices.foreach_set('co', np.stack([p[:, 0], -p[:, 2], p[:, 1]], 1).astype(np.float32).ravel())
+        me.update()
 
     # ---- bakes
-    wp.location.x = 3.0
+    for i, wp in enumerate(wps):
+        wp.location.x = 3.0 + i
     spread_arms((A, B, B2), True)
-    im = BK.bake_all([A, B, wp], a.size, margin=6, ao_samples=16 if a.draft else 64, ao_distance=.22, log=log)
+    im = BK.bake_all([A, B, *wps], a.size, margin=6, ao_samples=16 if a.draft else 64, ao_distance=.22, log=log)
     col, ao, aow, rough, metal, nor = (px(im[k]) for k in ('color', 'ao', 'aow', 'rough', 'metal', 'normal'))
     fao = bake_ao([face], a.tile, 16 if a.draft else 96)[..., :1]
-    wp.location.x = 0.0
+    for wp in wps:
+        wp.location.x = 0.0
     spread_arms((A, B, B2), False)
     log('baked')
     occ = lambda x, w: 1 - w * (1 - np.clip(x, 0, 1))
@@ -432,7 +473,7 @@ def main():
     body = M.join([A, B, B2], ID + '_body')
     face.name = face.data.name = ID + '_face'
     atlas, fmat = pbr('SF_Atlas_' + ID, t_base, t_orm, t_nor), pbr('SF_Face_' + ID, t_face)
-    for ob, m in ((body, atlas), (wp, atlas), (face, fmat)):
+    for ob, m in ((body, atlas), *((wp, atlas) for wp in wps), (face, fmat)):
         ob.data.materials.clear()
         ob.data.materials.append(m)
         ob.data.polygons.foreach_set('material_index', [0] * len(ob.data.polygons))
@@ -464,13 +505,13 @@ def main():
     arm = RG.build_armature(spec)
     for ob in (body, face, *lods):
         RG.bind(ob, arm)
-    for ob in (body, face, *lods, wp, arm):
+    for ob in (body, face, *lods, *wps, arm):
         ob['sf_costume'] = ID
         ob['sf_rig'] = spec['rig']
     glb = os.path.join(a.out, ID + '.glb')
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(a.out, ID + '.blend'), compress=True)
     bpy.ops.object.select_all(action='DESELECT')
-    for ob in (arm, body, face, *lods, wp):
+    for ob in (arm, body, face, *lods, *wps):
         ob.select_set(True)
     bpy.context.view_layer.objects.active = arm
     bpy.ops.export_scene.gltf(filepath=glb, export_format='GLB', use_selection=True, export_yup=True, export_apply=True,

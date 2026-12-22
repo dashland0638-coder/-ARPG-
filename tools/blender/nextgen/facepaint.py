@@ -22,6 +22,13 @@ EXP = {
     'damage': dict(shut=2, brow=(-3.6, .8, -1.2), mouth=dict(w=10.5, curve=-2.0, open=5.4, teeth=1)),
     'pain': dict(up=.55, lo=.62, shut_side=-1, slant=2.0, brow=(-2.4, -.6, -.6), mouth=dict(w=11.0, curve=-1.4, open=3.6, teeth=2)),
 }
+# iris: base, light below, amber pool, spokes, rim; and the brows (each character may set its own)
+IRIS = (0x6d4327, 0xb8753f, 0xd99a58, 0x3b2014, 0x24120c)
+BROW = 0x38231b
+BROW_TH = 1.0                                 # thickness of the brows
+MOUTH = 1.0                                  # width of the mouth
+LIP = 1.0                                    # strength of the lips' colour
+BLUSH = 1.7                                  # the resting cheeks
 EYE = dict(x=27.2, row=212.6, w=28.2, h=14.4, tilt=5.5)
 
 
@@ -105,13 +112,13 @@ def eye(cv, side, e):
     R = 7.15 * e.get('iris', 1.0)
     q = np.hypot(ia, ib / 1.05) / R
     th = np.arctan2(ib, ia)
-    ir = rgb(0x6d4327) * np.ones(a.shape + (3,))
+    ir = rgb(IRIS[0]) * np.ones(a.shape + (3,))
     mixk = lambda c, m: ir * (1 - np.clip(m, 0, 1)[..., None]) + c * np.clip(m, 0, 1)[..., None]
-    ir = mixk(rgb(0xb8753f), .85 * sstep(.35, -.75, ib / R) * sstep(1.0, .55, q))
-    ir = mixk(rgb(0xd99a58), .55 * np.exp(-((ib / R + .62) / .20) ** 2 - (ia / R / .50) ** 2))
-    ir = mixk(rgb(0x3b2014), .30 * (.5 + .5 * np.sin(th * 21)) * sstep(.35, .6, q) * sstep(1, .8, q))
-    ir = mixk(rgb(0x24120c), .92 * sstep(.76, .98, q))
-    ir = mixk(rgb(0x24120c), .75 * sstep(-.05, .85, ib / R))
+    ir = mixk(rgb(IRIS[1]), .85 * sstep(.35, -.75, ib / R) * sstep(1.0, .55, q))
+    ir = mixk(rgb(IRIS[2]), .55 * np.exp(-((ib / R + .62) / .20) ** 2 - (ia / R / .50) ** 2))
+    ir = mixk(rgb(IRIS[3]), .30 * (.5 + .5 * np.sin(th * 21)) * sstep(.35, .6, q) * sstep(1, .8, q))
+    ir = mixk(rgb(IRIS[4]), .92 * sstep(.76, .98, q))
+    ir = mixk(rgb(IRIS[4]), .75 * sstep(-.05, .85, ib / R))
     ir = mixk(rgb(0x120806), sstep(.47, .39, q))
     k = (op * inside((q - 1) * R, .32))[..., None]
     cv.c = cv.c * (1 - k) + ir * k
@@ -135,16 +142,16 @@ def brow(cv, side, e):
     u = (x - 11.0) / (40.5 - 11.0)
     uc = np.clip(u, 0, 1)
     c = (204.6 - i) * (1 - uc) + (197.4 - o) * uc - (2.2 + bow) * np.sin(np.pi * uc ** 1.15) * .85
-    th = np.interp(uc, [0, .10, .35, .72, 1], [2.0, 3.2, 3.3, 2.3, .5])
+    th = np.interp(uc, [0, .10, .35, .72, 1], [2.0, 3.2, 3.3, 2.3, .5]) * BROW_TH
     d = np.maximum(np.abs(cv.r - c) - th * .5 * 1.12, np.maximum(-u, u - 1) * 29.5)
     hairs = .5 + .5 * np.sin((x * 1.5 + (cv.r - c) * 1.1) * 2.2)
     a = inside(d, .5) * (.86 + .14 * hairs) * sstep(-.02, .10, u)
-    cv.over(rgb(0x38231b), a * (cv.x * side > 0))
+    cv.over(rgb(BROW), a * (cv.x * side > 0))
 
 
 def mouth(cv, m):
     x, r = cv.x, cv.r
-    w, op = m['w'], m['open']
+    w, op = m['w'] * MOUTH, m['open']
     u = np.clip(x / w, -1.35, 1.35)
     ua = np.minimum(np.abs(u), 1)
     base = 256.0 - m['curve'] * (ua ** 2 - .35) - m.get('tilt', 0) * u * 1.6
@@ -153,8 +160,8 @@ def mouth(cv, m):
         cup = .55 * np.exp(-(x / 2.6) ** 2)                                 # the centre of the parting dips
         ln = base + cup
         # lips: soft tint above and below, a light on the lower lip, a shade under it
-        cv.over(lip, .72 * sstep(3.6 * (1 - ua ** 2.2) + .05, 0, ln - r) * (r <= ln) * (np.abs(x) < w))
-        cv.over(rgb(0xe39584), .62 * sstep(5.0 * (1 - ua ** 1.8) + .05, 1.2 * (1 - ua ** 1.8), r - ln) * (r > ln) * (np.abs(x) < w))
+        cv.over(lip, .72 * LIP * sstep(3.6 * (1 - ua ** 2.2) + .05, 0, ln - r) * (r <= ln) * (np.abs(x) < w))
+        cv.over(rgb(0xe39584), .62 * LIP * sstep(5.0 * (1 - ua ** 1.8) + .05, 1.2 * (1 - ua ** 1.8), r - ln) * (r > ln) * (np.abs(x) < w))
         cv.over([1, .90, .84], .30 * np.exp(-(x / 4.2) ** 2 - ((r - ln - 2.5) / .9) ** 2))
         cv.mul(rgb(0xcf937e), .42 * np.exp(-(x / 7.5) ** 2 - ((r - ln - 7.4) / 1.5) ** 2))
         th = np.interp(ua, [0, .6, .95, 1], [.85, .75, .5, .1])
@@ -186,7 +193,7 @@ def paint(x, row, base, name):
     e = EXP[name]
     cv = Canvas(x, row, base)
     ax = np.abs(x)
-    b = e.get('blush', 1.7)
+    b = e.get('blush', BLUSH)
     cv.mul(rgb(0xf0a08c), .17 * b * np.exp(-((ax - 29) / 11.5) ** 2 - ((row - 233) / 7.5) ** 2))
     cv.mul(rgb(0xf2a48c), .28 * np.exp(-(ax / 5) ** 2 - ((row - 235) / 4.5) ** 2))                      # nose tip
     cv.over([1, .93, .86], .26 * np.exp(-((x + .6) / 1.8) ** 2 - ((row - 233.0) / 2.6) ** 2))

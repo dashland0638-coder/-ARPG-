@@ -29,17 +29,27 @@ HEAD_FWD = .004
 
 
 def to_world(P):
-    return (np.asarray(P, float) - PIV) * K + PIV + [0, 0, HEAD_FWD]
+    return (np.asarray(P, float) - PIV) * [K, KY, K] + PIV + [0, 0, HEAD_FWD]
 
 
-CC = to_world(C0)
-RX, RY, RZ = .1496 * K, .1584 * K, .1684 * K
+def configure(k, ky=None):
+    """head scale about the chin (the swordsman .96; each character's own from its design sheet); ky: upright, when the face is shorter"""
+    global K, KY, CC, RX, RY, RZ
+    K, KY = k, ky or k
+    CC = to_world(C0)
+    RX, RY, RZ = .1496 * K, .1584 * KY, .1684 * K
+
+
+configure(K)
 
 
 # FACE-PROPORTION (PR #174 round 2): measured with the head level, in units of eye line -> chin (sheet 1: portrait and front
 # head). Width of the face relative to the traced loft, by row: temples, cheek bones, mouth, jaw and chin each their own
 WIDTH = [(178, 1.0), (192, .95), (204, .895), (216, .875), (232, .865), (244, .865), (252, .86), (258, .845), (264, .815), (270, .78), (276, .76), (281, .78)]
 RISE = [(222, 0.0), (238, 1.9), (257, 1.9), (266, .6), (272, -.4), (277, -1.3), (281, -1.3)]     # px up: nose and mouth; the chin tip goes down
+
+
+NOSE = .75                                    # how much of its own shading the nose keeps
 
 
 def slim(P, rows):
@@ -116,13 +126,13 @@ def head():
     # painted-face shading: round the mouth and chin the normals lean to one smooth curve that looks a little up, so light
     # from above does not draw a grey muzzle there (the shape itself, and the profile, are untouched)
     k = .74 * smooth(208, 238, rows) * smooth(281, 260, rows) * (1 - smooth(30, 84, np.abs(az)))
-    k *= 1 - .75 * np.exp(-(az / 11) ** 2 - ((rows - 232) / 14) ** 2)          # the nose keeps its own form
+    k *= 1 - NOSE * np.exp(-(az / 11) ** 2 - ((rows - 232) / 14) ** 2)          # the nose keeps its own form
     S = norm(np.stack([np.sin(np.radians(az)) * .85, np.full(len(P), .16), np.cos(np.radians(az))], 1))
     N = norm(N * (1 - k[:, None]) + S * k[:, None])
     W = to_world(P)
     kx, up = slim(P, rows)
     W[:, 0] *= kx
-    W[:, 1] += up * .002514 * K
+    W[:, 1] += up * .002514 * KY
     W[:, 2] -= .010 * smooth(272, 281.5, rows) ** 1.5 * smooth(NOSE_Z - .14, NOSE_Z - .04, P[:, 2])     # the chin turns under
     P = P.copy()
     P[:, 0] *= kx                                                          # the painted features are placed on the real widths

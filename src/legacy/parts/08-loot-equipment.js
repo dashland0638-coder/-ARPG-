@@ -1037,6 +1037,8 @@
         mesh.add(sh);
       });
       b.anchor.add(mesh);
+      const ad = root.userData.costume;
+      if(ad && ad.review) mesh.traverse(o=> ad.body.push(o));   // 比較用の姿: 溶接した部品も「古い体」として隠す(1 つ 1 つは組み立て直後に控えてある)
       b.list.forEach(m=> removed.add(m));
       merged += b.list.length - 1;
     });

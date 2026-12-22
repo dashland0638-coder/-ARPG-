@@ -52,9 +52,9 @@ test('BUILD.wanderer は独立の行で、値は DEC-034 完成時のまま(剣�
 });
 
 test('加入後(buildPlayer)と加入前(buildRoadTravelerFigure)がどちらも BUILD.wanderer を使う', () => {
-  // CHARACTER-REBUILD-004-C K2: 設定画の体(?dev=1&body=sheet)は buildKey が 'warrior' の時だけ。影の旅人は BUILD.wanderer のまま
+  // CHARACTER-REBUILD-004-C K2: 設定画の体(?dev=1&body=sheet)は buildKey が 'warrior' の時と、比較用の盗賊(costume=next)の時だけ。影の旅人は BUILD.wanderer のまま
   // (buildKey の行から B の行まで、間はコメントの行だけ)
-  assert.match(player, /const buildKey = classDef\.charKey === 'wanderer' \? 'wanderer' : classDef\.key;\n(?:\s*\/\*(?:(?!\*\/)[^;])*\*\/\n)?\s*const sheetBody = buildKey === 'warrior' && sheetBodyRequested\(\);\n\s*const B = sheetBody \? makeSwordsmanSheetRow\(\) : \(BUILD\[buildKey\] \|\| BUILD\.warrior\);/);
+  assert.match(player, /const buildKey = classDef\.charKey === 'wanderer' \? 'wanderer' : classDef\.key;\n(?:\s*\/\*(?:(?!\*\/)[^;])*\*\/\n)?\s*const sheetBody = sheetBodyRequested\(\) && \(buildKey === 'warrior' \|\| \(buildKey === 'rogue' && !state\.job && reviewNextRequested\(location\.search\)\)\);\n\s*const B = sheetBody \? makeSheetRowFor\(buildKey\) : \(BUILD\[buildKey\] \|\| BUILD\.warrior\);/);
   const fig = road.slice(road.indexOf('function buildRoadTravelerFigure('), road.indexOf('function buildRoadTravelerFigure(') + 400);
   assert.match(fig, /const B = BUILD\.wanderer;/);
   assert.doesNotMatch(fig, /BUILD\.warrior/);

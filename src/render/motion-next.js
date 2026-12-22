@@ -8,7 +8,7 @@
      aux()    GLB の骨を合わせる直前: 胴の下半分・手首・揺れる骨の回転
    state には触らない(値は呼ぶ側が渡す) */
 import * as THREE from 'three';
-import { ACT, AGILE, DODGE, ARM, HILT, DRAW, SHEATH, NEXT_AUX, blendTime, blendLeft, drawSlide, easeHeight, hangAngle, settleShift, sheathFrame, sheathTilt, spring } from '../core/motion-next.js';
+import { ACT, AGILE, DODGE as DODGE_SWORD, ARM as ARM_SWORD, BODY as BODY_SWORD, HILT, DRAW, SHEATH, NEXT_AUX, blendTime, blendLeft, drawSlide, easeHeight, hangAngle, settleShift, sheathFrame, sheathTilt, spring } from '../core/motion-next.js';
 
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -16,11 +16,13 @@ const AX = new THREE.Vector3(1, 0, 0), I = Q();
 const CH = ['waist', 'armL', 'armR', 'elbowL', 'elbowR', 'headLookPivot'];
 const LEGS = ['legL', 'legR', 'kneeL', 'kneeR', 'ankleL', 'ankleR'];
 
-export function createMotionNext(){
+/* cfg: 職ごとの値 { arm, dodge, body, stow, hold }。無ければ剣士 */
+export function createMotionNext(cfg = {}){
+  const ARM = cfg.arm || ARM_SWORD, DODGE = cfg.dodge || DODGE_SWORD, B0 = cfg.body || BODY_SWORD;
   let P = null, saved = null;
   const last = {}, off = {}, wLast = { p: V(), q: Q(), ok: false }, wOff = { p: V(), q: Q() };
   CH.forEach(k => { last[k] = Q(); off[k] = Q(); });
-  let lead = 'R';
+  let lead = 'R', now = null;
   let key = '', bt = 1, bT = 0, clock = 0, hitPrev = 0, hitSide = 1, haveLast = false, wBlend = 1;
   const sp = { pitch: { x: 0, v: 0 }, roll: { x: 0, v: 0 }, hit: { x: 0, v: 0 }, hitYaw: { x: 0, v: 0 } };
   const shift = { x: 0, y: 0, z: 0 };
@@ -40,10 +42,10 @@ export function createMotionNext(){
 
   /* x: { dt, key, run 0..1, move 0..1, s = sin(歩行の位相), drawn 0..1, af / al = 前後・左右の加速度(体の向き、m/s²), hitT, swinging, dead } */
   function pose(parts, x){
-    P = parts;
+    P = parts; now = x;
     if(!P.waist || !P.headLookPivot) return;
     if(saved) begin();
-    saved = CH.concat(LEGS, ['weapon']).filter(k => P[k]).map(k => keep(P[k]));
+    saved = CH.concat(LEGS, ['weapon', 'offhandWeapon']).filter(k => P[k]).map(k => keep(P[k]));
     const dt = Math.max(0, Math.min(0.1, x.dt || 0));
     clock += dt;
     const free = 1 - x.drawn;
@@ -51,17 +53,18 @@ export function createMotionNext(){
     if(!x.swinging && x.key !== 'dodge' && !x.dead){
       const r = x.run * x.move, s = x.s;
       // 走り: 前傾・肩の回旋・腕の振りと肘(抜いていない時)。頭は前を向いたまま
-      const lean = 0.05 * x.move + (0.12 + 0.02 * free) * r, tw = s * (0.03 * x.move + 0.09 * r);
+      const lean = B0.lean * x.move + (B0.runLean + B0.runLeanFree * free) * r, tw = s * (0.03 * x.move + 0.09 * r);
       W.x += lean; W.y += tw;
       H.x -= lean * 0.75; H.y -= W.y * 0.45 * x.move;
-      const sw = s * (0.10 * x.move + 0.42 * r) * free;
+      const sw = s * (B0.armWalk * x.move + B0.armRun * r) * free;
       P.armL.rotation.x += -sw + 0.10 * r * free; P.armR.rotation.x += sw + 0.10 * r * free;
-      P.elbowL.rotation.x -= (0.12 * x.move + (0.95 + 0.25 * s) * r) * free;
-      P.elbowR.rotation.x -= (0.12 * x.move + (0.95 - 0.25 * s) * r) * free;
+      P.elbowL.rotation.x -= (0.12 * x.move + (B0.elbowRun + 0.25 * s) * r) * free;
+      P.elbowR.rotation.x -= (0.12 * x.move + (B0.elbowRun - 0.25 * s) * r) * free;
       // 立っている間: 息(胸が起き、肩が上がる)と、ゆっくりした重心の移動
-      const idle = 1 - x.move, br = Math.sin(clock * 1.75), shiftW = Math.sin(clock * 0.62);
-      W.x -= 0.020 * br * idle; H.x += 0.014 * br * idle;
-      W.z += 0.018 * shiftW * idle; H.z -= 0.012 * shiftW * idle; H.y += 0.05 * Math.sin(clock * 0.41 + 1) * idle * free;
+      const idle = 1 - x.move, br = Math.sin(clock * 1.75), shiftW = Math.sin(clock * B0.idleRate);
+      W.x -= B0.idleBreath * br * idle; H.x += 0.014 * br * idle;
+      W.z += B0.idleSway * shiftW * idle; H.z -= 0.012 * shiftW * idle; H.y += 0.05 * Math.sin(clock * 0.41 + 1) * idle * free;
+      if(B0.armOut){ const o = B0.armOut * (1 - 0.6 * r) * free; P.armR.rotation.z += o; P.armL.rotation.z -= o; }
       P.armL.position.y += 0.007 * br * idle; P.armR.position.y += 0.007 * br * idle;
     }
     // 演技: 表情に合わせた体の角度へ、ゆっくり寄せる
@@ -106,7 +109,7 @@ export function createMotionNext(){
     if(haveLast && x.key !== key){
       bT = blendTime(key, x.key); bt = 0;
       for(const k of CH) off[k].copy(last[k]).multiply(q1.copy(P[k].quaternion).invert());
-      wOff.pending = true;
+      wOff.pending = pair.R.pending = pair.L.pending = true;
     } else { bt += dt; }
     key = x.key;
     wBlend = blendLeft(bt, bT);
@@ -207,6 +210,67 @@ export function createMotionNext(){
     wLast.p.copy(w.position); wLast.q.copy(w.quaternion); wLast.ok = true;
     P.waist.updateMatrixWorld(true);
   }
+  /* 左右の手に 1 本ずつ(盗賊)。どちらも逆手: 刃は小指の側。
+     x: { drawn, gp, gpL(型の位置、無ければ null), clip(型・スキルの途中か), victory, dt } */
+  const one2 = () => ({ p: V(), q: Q(), ok: false, op: V(), oq: Q(), pending: false, on: false });
+  const pair = { R: one2(), L: one2() };
+  const tp = V(), tq = Q(), sp0 = V(), sq0 = Q(), bl = V();
+  function aim(q, w6){                                                         // [刃 3, 幅 3] → 回転
+    b.set(w6[0], w6[1], w6[2]).normalize(); c.set(w6[3], w6[4], w6[5]).addScaledVector(b, -(w6[3] * b.x + w6[4] * b.y + w6[5] * b.z)).normalize();
+    d.crossVectors(c, b); return q.setFromRotationMatrix(m1.makeBasis(c, b, d));
+  }
+  function gripPair(x){
+    wristW.L = wristW.R = 0;
+    if(!P || !P.weapon || !P.offhandWeapon || !saved || !now) return;
+    const HO = cfg.hold, ST = cfg.stow, u = x.drawn, run = now.run * now.move, walk = now.move, s0 = now.s;
+    const dodge = now.key === 'dodge' || now.key === 'air' ? 1 : 0;
+    const low = Math.max(run, dodge, walk * 0.55);
+    for(const s of ['R', 'L']){
+      const w = s === 'R' ? P.weapon : P.offhandWeapon, S = s === 'R' ? 1 : -1, o = pair[s], sfx = s === 'R' ? '' : 'L';
+      const gp = s === 'R' ? x.gp : x.gpL;
+      let k = 1;                                                               // 腕を柄へ届かせる割合
+      if(x.clip && gp){ tp.fromArray(gp); tq.copy(w.quaternion); }
+      else if(x.clip){ tp.copy(w.position); tq.copy(w.quaternion); }           // この層の型が無い動き(必殺技など): 今の型の手に付いて行く
+      else {
+        const A = x.victory ? HO.victory : HO.guard;
+        tp.fromArray(A['gp' + sfx]); aim(tq, A['wep' + sfx]);
+        if(low > 0){
+          a.fromArray(HO.run['gp' + sfx]); a.z += S * s0 * (B0.holdWalk * walk + B0.holdRun * run);   // 腕は反対の脚と一緒に前へ
+          a.y += Math.abs(s0) * 0.03 * run;
+          tp.lerp(a, low); tq.slerp(aim(q2, HO.run['wep' + sfx]), low);
+        }
+        tp.y += 0.010 * Math.sin(clock * 1.75 + (s === 'R' ? 0 : 0.8)) * (1 - walk);
+      }
+      if(u < 0.999){
+        sp0.fromArray(ST['gp' + sfx]); aim(sq0, ST['wep' + sfx]);
+        const m = smooth(ST.reach, 1, u);
+        k = smooth(0.02, ST.reach, u);
+        tp.lerpVectors(sp0, tp, m); tp.x += S * ST.out * Math.sin(Math.PI * m) * 0.7; tp.z += ST.out * Math.sin(Math.PI * m) * 0.3;
+        tq.slerpQuaternions(sq0, q3.copy(tq), m);
+      }
+      // 切り替わりの慣性
+      if(o.pending && o.ok){ o.op.copy(o.p).sub(tp); o.oq.copy(o.q).multiply(q1.copy(tq).invert()); o.on = u > 0.999; }
+      o.pending = false;
+      if(wBlend > 0 && o.on && u > 0.999){ tp.addScaledVector(o.op, wBlend); tq.premultiply(q1.copy(I).slerp(o.oq, wBlend)); }
+      w.position.copy(tp); w.quaternion.copy(tq);
+      if(k > 0){
+        bl.set(0, -1, 0).applyQuaternion(tq).normalize();                      // 逆手: 手の筒の向き = 刃の逆
+        const h = V(), reach = ARM.upper + ARM.fore + 0.105, sh = P['arm' + s], qs = sh.quaternion.clone(), ex = P['elbow' + s].rotation.x;
+        for(let i = 0; i < 5; i++){
+          if(u > ST.reach){ h.copy(w.position).sub(sh.position); const over = h.length() - reach; if(over > 0) w.position.addScaledVector(h.normalize(), -over); }
+          arm(s, h.copy(w.position), bl, 1);
+          if(u <= ST.reach || miss.lengthSq() < 1e-5) break;
+          w.position.add(miss);
+        }
+        sh.quaternion.copy(qs); P['elbow' + s].rotation.x = ex;
+        arm(s, h.copy(w.position), bl, k);
+        last['arm' + s].copy(sh.quaternion); last['elbow' + s].copy(P['elbow' + s].quaternion);
+      }
+      o.p.copy(w.position); o.q.copy(w.quaternion); o.ok = true;
+    }
+    P.waist.updateMatrixWorld(true);
+  }
+
   /* 鞘の中の剣(root 基準)。rest = 休めの行列、tilt = 引き抜く向きへ鞘を傾ける回転、swing = 揺れる骨の今の回転 */
   const F = sheathFrame(), piv = V().fromArray(SHEATH.pivot);
   const seatRest = new THREE.Matrix4().makeBasis(V().fromArray(F.x), V().fromArray(F.y), V().fromArray(F.z)).setPosition(F.p[0], F.p[1], F.p[2]);
@@ -299,9 +363,11 @@ export function createMotionNext(){
     if(name === 'sheath'){ swingQ.copy(q3); S.out.q.slerp(tiltQ, sheathTilt(drawU)); }
     return S.out;
   }
+  /* 2 本持ちの手を放す(別の武器に持ち替えた時)。手首の向きと、切り替わりの慣性を残さない */
+  function releasePair(){ wristW.L = wristW.R = 0; for(const s of ['R', 'L']) pair[s].ok = pair[s].on = pair[s].pending = false; }
   function reset(){
-    begin(); P = null; haveLast = false; drawU = 1; gripped = false; swingQ.identity(); wLast.ok = false; wOff.on = wOff.pending = false; root.ok = false; key = ''; height = null; turnS = 0; shift.y = shift.z = 0; wristW.L = wristW.R = 0;
+    begin(); P = null; haveLast = false; drawU = 1; gripped = false; swingQ.identity(); wLast.ok = false; wOff.on = wOff.pending = false; for(const s of ['R', 'L']) pair[s].ok = pair[s].on = pair[s].pending = false; now = null; root.ok = false; key = ''; height = null; turnS = 0; shift.y = shift.z = 0; wristW.L = wristW.R = 0;
     for(const k of Object.keys(sim)) delete sim[k];
   }
-  return { begin, pose, grip, seat, get gripped(){ return gripped; }, shiftStep, auxBegin, aux, reset };
+  return { begin, pose, grip, gripPair, releasePair, seat, get gripped(){ return gripped; }, shiftStep, auxBegin, aux, reset };
 }

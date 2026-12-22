@@ -1,4 +1,4 @@
-/* CHARACTER-REBUILD-NEXT: 剣士の動きを固定の 60fps の時計で動かし、連続した画(コマの並び)と数値を残す。
+/* CHARACTER-REBUILD-NEXT: 剣士の動き(環境変数 CHAR=rogue で盗賊)を固定の 60fps の時計で動かし、連続した画(コマの並び)と数値を残す。
    開発サーバーを先に起動: npx vite --port 5173 --strictPort
      node tools/visual-capture/motion-strip.mjs <出力フォルダ> <名前> [場面,...] [--q='?dev=1&body=sheet&costume=next'] [--video]
    場面: idle walk run stop turn diag restart after stance combo dodge hit draw victory talk、攻撃の足 single(1 段)two(2 段)into(走り → 止まって攻撃)mid(振りの途中で移動)tap(1 段 → 一瞬だけ移動 → 1 段)wall(前へ進めない所で連撃)back4(4 段 → 構え → 走り)seqC(1 段 → 2 段 → 4 段 → 走り → 攻撃)、続けて見る seqA(歩き→走り→反転→横→止まる→再開)seqB(連撃→走り→攻撃)
@@ -18,6 +18,7 @@ const SC = {   // [フレーム数, 何フレームごとに撮るか, 向き(�
   draw: [44, 3, [35, 150]], restart: [40, 4, [90]], after: [70, 5, [35]], diag: [48, 6, [30]], mash: [120, 6, [35]], cut: [80, 5, [90]], cut2: [80, 5, [90]], cut3: [80, 5, [90]], script: [70, 5, [90]], single: [70, 5, [90]], two: [100, 5, [90]], into: [70, 5, [90]], mid: [70, 5, [90]], tap: [90, 5, [90]], wall: [130, 6, [90]], back4: [150, 6, [90]], seqC: [330, 15, [0, 45, 90]],
   seqA: [300, 15, [0, 45, 90]], seqB: [240, 15, [0, 45, 90]], victory: [50, 10, [20]], talk: [150, 15, [25]], sheathe: [54, 3, [35]], alt: [30, 15, [35, 150]],
 };
+for (const k of (LIST || '').split(',')) if (k.startsWith('clip-')) SC[k] = [34, 2, [35]];   // clip-<型の名前>
 const want = LIST ? LIST.split(',') : Object.keys(SC).filter(k => !k.startsWith('seq'));
 fs.mkdirSync(OUT, { recursive: true });
 const W = 260, H = 330;
@@ -34,11 +35,11 @@ async function scene(kind){
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await page.route('**://fonts.googleapis.com/**', r => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
   await page.route('**/__legacy-core-concatenated.js*', async route => { const r = await route.fetch();
-    await route.fulfill({ response: r, body: (await r.text()) + `\n;window.__vc = { state, THREE, get scene(){return scene;}, get renderer(){return renderer;}, get player(){return player;}, get G(){return vr2G;}, get P(){return playerMixerParts;}, attackInputDown, attackInputUp, syncCostumes, armWeaponNow, requestFaceShot, setTouch(x, y){ touchMove.x = x; touchMove.y = y; }, get enemies(){ return enemies; }, get guest(){return guestCompanion;} };` }); });
+    await route.fulfill({ response: r, body: (await r.text()) + `\n;window.__vc = { state, THREE, get scene(){return scene;}, get renderer(){return renderer;}, get player(){return player;}, get G(){return vr2G;}, get P(){return playerMixerParts;}, attackInputDown, attackInputUp, beginMove, syncCostumes, armWeaponNow, requestFaceShot, setTouch(x, y){ touchMove.x = x; touchMove.y = y; }, get enemies(){ return enemies; }, get guest(){return guestCompanion;} };` }); });
   await page.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }); });
   await page.goto((process.env.VC_BASE || 'http://localhost:5173/') + Q);
   await page.waitForFunction(() => document.getElementById('title-screen').style.display === 'flex', null, { timeout: 30000 });
-  for (const sel of ['#open-testmode-btn', '#testmode-rules-grid [data-test-rules="legacy"]', '.class-card[data-key="warrior"]', '#testmode-start-btn']) {
+  for (const sel of ['#open-testmode-btn', '#testmode-rules-grid [data-test-rules="legacy"]', `.class-card[data-key="${process.env.CHAR || 'warrior'}"]`, '#testmode-start-btn']) {
     await page.waitForSelector(sel, { state: 'attached', timeout: 15000 });
     await page.evaluate(s => document.querySelector(s).click(), sel);   // 小さい画面では比較の帯がボタンに重なるので、直接押す
   }
@@ -46,7 +47,8 @@ async function scene(kind){
   if (Q.includes('costume=next')) await page.waitForFunction(() => window.__costume.info().active === 'main', null, { timeout: 40000 });
   await page.waitForTimeout(1500);
   const out = await page.evaluate(async ([kind, sc, W, H, VIDEO, NUMS]) => {
-    const g = window.__vc, T = g.THREE, S = g.state, [N, EV, AZ] = sc;
+    const g0 = window.__vc, IV = g0.state.classDef.key === 'rogue' ? 24 : 33;   // 連撃の入力の間隔(コマ)。攻撃の間隔に合わせる
+    const g = g0, T = g.THREE, S = g.state, [N, EV, AZ] = sc;
     let t = performance.now(); const q = [];
     performance.now = () => t;
     window.requestAnimationFrame = cb => { q.push(cb); return q.length; };
@@ -65,15 +67,15 @@ async function scene(kind){
       const r = { };
       eu.setFromRotationMatrix(new T.Matrix4().multiplyMatrices(inv, g.P.waist.matrixWorld), 'YXZ'); r.yaw = eu.y; r.lean = eu.x;
       const sw = g.P.weapon; r.held = 0;
-      if (sw && ad.swordClone) { const M = sw.matrixWorld, o = new T.Vector3().setFromMatrixPosition(M), y = new T.Vector3().setFromMatrixColumn(M, 1).normalize();
-        for (const s of ['R', 'L']) { const h = ad.inst.bones['hand' + s]; if (!h) continue; h.getWorldPosition(v); const d = v.sub(o), a = d.dot(y); const u = Math.max(-.30, Math.min(.16, a)); r['g' + s] = d.addScaledVector(y, -u).length(); r['a' + s] = +a.toFixed(3); }
-        r.held = calm ? 0 : 1; r.tip = new T.Vector3(0, 1.09, 0).applyMatrix4(ad.swordClone.matrixWorld).y - S.pos.y; }   // 刃先の床からの高さ
+      if (sw && ad.swordClone) {
+        for (const s of ['R', 'L']) { const M = (s === 'L' && ad.offhandClone ? g.P.offhandWeapon : sw).matrixWorld, o = new T.Vector3().setFromMatrixPosition(M), y = new T.Vector3().setFromMatrixColumn(M, 1).normalize(); const h = ad.inst.bones['hand' + s]; if (!h) continue; h.getWorldPosition(v); const d = v.sub(o), a = d.dot(y); const u = Math.max(-.30, Math.min(.16, a)); r['g' + s] = d.addScaledVector(y, -u).length(); r['a' + s] = +a.toFixed(3); }
+        r.held = calm ? 0 : 1; r.tip = ad.offhandClone ? Math.min(new T.Vector3(.042, .362, 0).applyMatrix4(ad.swordClone.matrixWorld).y, new T.Vector3(0, .575, 0).applyMatrix4(ad.offhandClone.matrixWorld).y) - S.pos.y : new T.Vector3(0, 1.09, 0).applyMatrix4(ad.swordClone.matrixWorld).y - S.pos.y; }   // 刃先の床からの高さ
       r.f = ['L', 'R'].map(s => { const p = new T.Vector3(); B['ankle' + s].getWorldPosition(p); return [p.x, p.y - S.pos.y, p.z]; });
       // 足の裏: かかとの端・つま先の端・つま先の付け根のうち、床にある点の水平の動き(world)。pos / head / face = 体の位置・頭の高さ・向き
       const D = g.P.legDims; r.s = ['L', 'R'].map(s => [D.toeZ, D.toeZ * .6, D.heelZ].map(z => { const p = new T.Vector3(0, -D.soleBelow, z).applyMatrix4(g.P['ankle' + s].matrixWorld); return [p.x, p.y - S.pos.y, p.z]; }));
       { const w = new T.Vector3(); g.P.waist.getWorldPosition(w); const s = Math.sin(S.facing), c = Math.cos(S.facing), al = (x, z) => x * s + z * c; r.w = al(w.x, w.z); r.o = al(r.s[0][1][0], r.s[0][1][2]) - al(r.s[1][1][0], r.s[1][1][2]); }
       r.p = [S.pos.x, S.pos.z]; r.h = (B.head ? B.head.getWorldPosition(v).y : 0) - S.pos.y; r.face = g.player.rotation.y; r.cd = S.swinging ? 1 : 0;
-      if (g.G) { const G = g.G, F = G.feet; r.g = [+G.wl.toFixed(2), +!!G.eligible, +!!G.moving, +!!G.stopping, +G.speed.toFixed(1), ...['L', 'R'].flatMap(s => [+!!F[s].reachOut, +(F[s].peel || 0).toFixed(3), +(F[s].yaw || 0).toFixed(2), +(F[s].pitch || 0).toFixed(2)]), +S.dodging, +!!S.dodgeSlide, +(g.player ? g.player.rotation.y : 0).toFixed(2)]; }   // 足の層の状態(--nums の調べ用)
+      if (g.G) { const G = g.G, F = G.feet; r.g = [+(G.wl || 0).toFixed(2), +!!G.eligible, +!!G.moving, +!!G.stopping, +(G.speed || 0).toFixed(1), ...['L', 'R'].flatMap(s => [+!!F[s].reachOut, +(F[s].peel || 0).toFixed(3), +(F[s].yaw || 0).toFixed(2), +(F[s].pitch || 0).toFixed(2)]), +S.dodging, +!!S.dodgeSlide, +(g.player ? g.player.rotation.y : 0).toFixed(2)]; }   // 足の層の状態(--nums の調べ用)
       r.pl = ['L', 'R'].map(s => g.G && g.G.wl > .5 ? (g.G.feet[s].planted ? 1 : 0) : 1);
       r.b = [g.player.position.y - S.pos.y, g.P.waist.rotation.x, g.player.rotation.x, g.P.waist.position.y, g.player.scale.y].map(x => +x.toFixed(3));
       log.push(r);
@@ -107,22 +109,23 @@ async function scene(kind){
     if (kind === 'restart') { down('KeyW', 1); run(60); down('KeyW', 0); run(50); run(2, rec); down('KeyW', 1); run(N - 2, rec); down('KeyW', 0); }
     if (kind === 'after') { g.attackInputDown(); run(4, rec); g.attackInputUp(); run(18, rec); down('KeyW', 1); run(N - 22, rec); down('KeyW', 0); }   // 1 段振って、すぐ走り出す
     if (kind === 'seqA') { g.setTouch(0, -.45); run(70, rec); g.setTouch(0, 0); down('KeyW', 1); run(70, rec); down('KeyW', 0); down('KeyS', 1); run(50, rec); down('KeyS', 0); down('KeyD', 1); run(40, rec); down('KeyD', 0); run(30, rec); down('KeyW', 1); run(40, rec); down('KeyW', 0); }
-    if (kind === 'seqB') { for (let i = 0; i < 132; i++) { if (i % 33 === 1) g.attackInputDown(); if (i % 33 === 5) g.attackInputUp(); run(1, rec); } run(24, rec); down('KeyD', 1); run(30, rec); g.attackInputDown(); run(4, rec); g.attackInputUp(); run(24, rec); down('KeyD', 0); run(N - 214, rec); }
+    if (kind === 'seqB') { for (let i = 0; i < IV * 4; i++) { if (i % IV === 1) g.attackInputDown(); if (i % IV === 5) g.attackInputUp(); run(1, rec); } run(24, rec); down('KeyD', 1); run(30, rec); g.attackInputDown(); run(4, rec); g.attackInputUp(); run(24, rec); down('KeyD', 0); run(N - 82 - IV * 4, rec); }
     if (kind.startsWith('cut')) { down('KeyW', 1); run(12 + 5 * (+kind.slice(3) || 0), rec); g.attackInputDown(); run(4, rec); g.attackInputUp(); run(9, rec); down('KeyW', 0); run(N - 25 - 5 * (+kind.slice(3) || 0), rec); }   // 振りの途中で移動の入力を離す
     if (kind === 'script') { S.walkTo = { vx: 0, vz: -1.9 }; for (let i = 0; i < 40; i++) { S.pos.z -= 1.9 / 60; run(1, rec); } S.walkTo = null; run(N - 40, rec); }   // 演出の歩き(入力なしで体が進む)
-    if (kind === 'single' || kind === 'two' || kind === 'back4') { const n = { single: 1, two: 2, back4: 4 }[kind]; for (let i = 0; i < N; i++) { if (i < n * 33) { if (i % 33 === 1) g.attackInputDown(); if (i % 33 === 5) g.attackInputUp(); } if (kind === 'back4' && i === N - 1) break; run(1, rec); } }
+    if (kind === 'single' || kind === 'two' || kind === 'back4') { const n = { single: 1, two: 2, back4: 4 }[kind]; for (let i = 0; i < N; i++) { if (i < n * IV) { if (i % IV === 1) g.attackInputDown(); if (i % IV === 5) g.attackInputUp(); } if (kind === 'back4' && i === N - 1) break; run(1, rec); } }
     if (kind === 'into') { down('KeyW', 1); run(40); run(4, rec); down('KeyW', 0); run(2, rec); g.attackInputDown(); run(4, rec); g.attackInputUp(); run(N - 10, rec); }   // 走りから、止まりながら 1 段
     if (kind === 'mid') { g.attackInputDown(); run(4, rec); g.attackInputUp(); run(1, rec); down('KeyW', 1); run(N - 5, rec); down('KeyW', 0); }
     if (kind === 'tap') { g.attackInputDown(); run(4, rec); g.attackInputUp(); run(22, rec); down('KeyD', 1); run(6, rec); down('KeyD', 0); g.attackInputDown(); run(4, rec); g.attackInputUp(); run(N - 36, rec); }
     if (kind === 'wall') { const x = S.pos.x, z = S.pos.z, hold = n => { for (let i = 0; i < n; i++) { S.pos.x = x; S.pos.z = z; run(1, rec); } }; for (let k = 0; k < 4; k++) { g.attackInputDown(); hold(4); g.attackInputUp(); hold(28); } }   // 体を毎コマ同じ所へ戻す
     if (kind === 'seqC') { const tap = [1, 60, 93, 150, 183, 216, 249]; for (let i = 0; i < 300; i++) { if (tap.includes(i)) g.attackInputDown(); if (tap.includes(i - 4)) g.attackInputUp(); if (i === 290) down('KeyD', 1); run(1, rec); } run(14, rec); down('KeyD', 0); g.attackInputDown(); run(4, rec); g.attackInputUp(); run(12, rec); }
     if (kind === 'mash') { for (let i = 0; i < N; i++) { if (i % 4 === 1) g.attackInputDown(); if (i % 4 === 3) g.attackInputUp(); run(1, rec); } }   // 連打: 次の段が出るまでの間
-    if (kind === 'combo') { for (let i = 0; i < N; i++) { if (i % 33 === 1) g.attackInputDown(); if (i % 33 === 5) g.attackInputUp(); run(1, rec); } }
+    if (kind === 'combo') { for (let i = 0; i < N; i++) { if (i % IV === 1) g.attackInputDown(); if (i % IV === 5) g.attackInputUp(); run(1, rec); } }
     if (kind.startsWith('dodge')) { down('KeyW', 1); run(24 + 5 * (+kind.slice(5) || 0)); down('ShiftLeft', 1); run(2, rec); down('ShiftLeft', 0); run(26, rec); down('KeyW', 0); run(N - 28, rec); }
     if (kind === 'draw') { S.combatStanceT = 3; calmOff = true; g.armWeaponNow ? 0 : 0; for (let i = 0; i < N; i++) { S.combatStanceT = 3; if (i === 1) g.attackInputDown(); if (i === 4) g.attackInputUp(); run(1, rec); } }
-    if (kind === 'sheathe') { run(10); hold = false; S.combatStanceT = 0.05; run(N, rec); }   // 構え → 納刀(calm でないので剣を持って始まる)
+    if (kind === 'sheathe') { run(60); hold = false; S.combatStanceT = 0.05; run(N, rec); }   // 構え → 納刀(calm でないので剣を持って始まる)
     if (kind === 'victory') { S.dialogueActive = true; g.requestFaceShot('victory', 9); run(30); run(N, rec); }
     if (kind === 'talk') { S.dialogueActive = true; ['neutral', 'joy', 'surprise', 'anger', 'sadness', 'determination', 'closed', 'pain', 'joy', 'neutral'].forEach(e => { S.dialogueExpr = e; const n = rec.n || 0; run(34); S.dialogueExpr = e; rec.n = 0; run(1, rec); }); S.dialogueActive = false; }
+    if (kind.startsWith('clip-')) { const n = kind.slice(5); run(10); run(2, rec); S.swinging = true; S.swingLockFacing = S.facing; g.beginMove(n); run(N - 2, rec); }   // 1 つの型だけ(スキルの判定は出ない)
     if (kind === 'hit') { S.playerHitReactT = .20; run(N, rec); }
     const deg = 180 / Math.PI, rg = a => a.length ? Math.max(...a) - Math.min(...a) : 0, m = {};
     const Y = log.map(r => r.yaw), L = log.map(r => r.lean);
@@ -130,7 +133,7 @@ async function scene(kind){
     m.chestYaw = +(rg(Y) * deg).toFixed(1); m.lean = [+(Math.min(...L) * deg).toFixed(1), +(Math.max(...L) * deg).toFixed(1)];
     let j = 0; for (let i = 2; i < Y.length; i++) j = Math.max(j, Math.abs(Y[i] - 2 * Y[i - 1] + Y[i - 2]) * deg); m.jerk = +j.toFixed(1);
     for (const s of ['R', 'L']) { const a = log.filter(r => r.held && r['g' + s] != null).map(r => r['g' + s]); if (a.length) m['grip' + s] = [+Math.max(...a).toFixed(3), +(a.reduce((x, y) => x + y, 0) / a.length).toFixed(3)]; }
-    { const a = log.map(r => Math.max(r.gR || 0, r.gL || 0)); m.gripBad = a.map((x, i) => [i, +x.toFixed(2)]).filter(x => x[1] > .05).slice(0, 24).join(' '); } m.clips = S.moveClip;
+    { const a = log.map(r => Math.max(r.gR || 0, r.gL || 0)); m.gripBad = a.map((x, i) => [i, +x.toFixed(2)]).filter(x => x[1] > .05).slice(0, 24).join(' '); } m.clips = S.moveClip; m.idleOff = g.G.idleOff || null;   // 立っている時の足の位置(体から見た x・z。0 = 休め、1 = 構え)
     { let sum = 0, n = 0, mx = 0; const lo = Math.min(...log.flatMap(r => r.f.map(q => q[1])));   // 足が床にある間(両フレームとも足首が低い)の水平の動き
       for (let i = 1; i < log.length; i++) for (const s of [0, 1]) { const A = log[i - 1].f[s], C = log[i].f[s]; if (A[1] > lo + .025 || C[1] > lo + .025) continue; const v = Math.hypot(C[0] - A[0], C[2] - A[2]); sum += v; n++; mx = Math.max(mx, v); }
       m.slip = [+(sum / Math.max(1, n) * 60).toFixed(3), +mx.toFixed(3)]; }

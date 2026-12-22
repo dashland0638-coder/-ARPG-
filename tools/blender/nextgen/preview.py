@@ -101,11 +101,22 @@ if __name__ == '__main__':
     ap.add_argument('--aspect', type=float, default=.55)
     ap.add_argument('--cx', type=float, default=0)
     ap.add_argument('--head', action='store_true')
+    ap.add_argument('--char', default='warrior')
     a = ap.parse_args([x.replace('--y=', '--y=') for x in sys.argv[1:]])
     bpy.ops.wm.read_factory_settings(use_empty=True)
     setup()
-    import garment
-    P = garment.parts()
+    if a.char == 'rogue':
+        import rogue
+        P = rogue.parts()
+        for n, g in rogue.weapons().items():
+            s = .45 if n.endswith('dagger') else .62
+            P[n] = dict(geo=g.map(lambda V: V + [s, .2, 0]), mirror=False)
+        for n, t in rogue.MA.TABLE.items():
+            c = [((t[0] >> k) & 255) / 255 for k in (16, 8, 0)]
+            COL[n] = tuple(x ** 2.2 for x in c)
+    else:
+        import garment
+        P = garment.parts()
     if a.head:
         import headhair
         P.update(headhair.parts())

@@ -126,12 +126,12 @@ function prepareCostumeGltf(gltf){
 /* 1 体分の複製。material は全インスタンスで共有(描画の状態を増やさない)。
    LOD: body = LOD0(近景・顔確認モード)、lod1 = ゲームのカメラの距離の本体と輪郭線の殻、lod2 = 壁越しの影の粗い形。
    どれを見せるかは setCostumeLod() */
-export function instantiateCostume(entry, { weaponNode = null } = {}){
+export function instantiateCostume(entry, { weaponNode = null, offhandNode = null } = {}){
   const src = entry.gltf.scene;
   const root = cloneSkinned(src);
   root.name = 'costume:' + (entry.url.split('/').pop() || 'glb');
   root.updateMatrixWorld(true);
-  let body = null, lod1 = null, lod2 = null, weapon = null, faceMesh = null;
+  let body = null, lod1 = null, lod2 = null, weapon = null, offhand = null, faceMesh = null;
   root.traverse(o => {
     if(o.isSkinnedMesh){
       if(/_LOD1/.test(o.name)) lod1 = o;
@@ -140,14 +140,16 @@ export function instantiateCostume(entry, { weaponNode = null } = {}){
       else if(!body) body = o;
     }
     if(weaponNode && o.name === weaponNode) weapon = o;
+    if(offhandNode && o.name === offhandNode) offhand = o;
   });
   if(lod2) lod2.visible = false;   // 形だけ使う(壁越しの影の殻)
-  if(weapon && weapon.parent) weapon.parent.remove(weapon);   // 武器は別に扱う(レガシーの武器の枠へ入れる)
+  if(weapon && weapon.parent) weapon.parent.remove(weapon);
+  if(offhand && offhand.parent) offhand.parent.remove(offhand);   // 武器は別に扱う(レガシーの武器の枠へ入れる)
   const skeleton = body.skeleton;
   const bones = {};
   skeleton.bones.forEach(b => { bones[b.name] = b; });
   [body, lod1, lod2, faceMesh].forEach(m => { if(m) m.frustumCulled = false; });
-  const inst = { root, body, faceMesh, lod1, lod2, weapon, skeleton, bones, material: body.material, lod: -1 };
+  const inst = { root, body, faceMesh, lod1, lod2, weapon, offhand, skeleton, bones, material: body.material, lod: -1 };
   setCostumeLod(inst, lod1 ? 1 : 0);
   return inst;
 }

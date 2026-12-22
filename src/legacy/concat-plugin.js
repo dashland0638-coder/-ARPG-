@@ -62,7 +62,8 @@ import { telegraphLead, isTelegraphing, predictLeadPosition, canTurnAssist, assi
 import { meleeHitTest, surfaceDistance } from '../core/melee-hit.js';
 import { canEnemyStep, isStompableState, ENEMY_STEP_STAGGER, ENEMY_STEP_BOUNCE_VY } from '../core/enemy-step.js';
 import { clipFracAt, impactFrac, swingSfxDelay } from '../core/swing-timing.js';
-import { AGILE, ATTACK_STEP, attackFoot, attackLead, buildNextClips, nextGait, lungeOffRequested, phaseDistance, motionNextRequested, VICTORY_SWORD } from '../core/motion-next.js';   // CHARACTER-REBUILD-NEXT(比較用の姿だけ)
+import { AGILE, ATTACK_STEP, attackFoot, attackLead, buildNextClips, nextGait, lungeOffRequested, phaseDistance, motionNextRequested, VICTORY_SWORD } from '../core/motion-next.js';
+import { ROGUE_ARM, ROGUE_ATTACK_STEP, ROGUE_BODY, ROGUE_DODGE, ROGUE_HOLD, ROGUE_STOW, buildRogueClips, rogueClipName, rogueGait } from '../core/motion-next-rogue.js';   // CHARACTER-REBUILD-NEXT(比較用の姿だけ)
 import { createMotionNext } from '../render/motion-next.js';
 import { weaponSwingCue, scheduledSwingSfxDelay } from '../core/weapon-sfx.js';
 import { pickSoftLockTarget, holdsSoftLock, SOFT_LOCK_TURN_RATE } from '../core/soft-lock.js';
@@ -209,7 +210,7 @@ import {
 // Debug Motion Preview の行の組み立て(デバッグモード時のみ呼ばれる)
 import { motionDebugLines, motionStateLabel } from '../core/motion-preview.js';
 /* 体型(頭身)の比較プロトタイプ(CHARACTER-BODY-001 Phase 1。?dev=1 の顔確認モードだけ、18-face-preview.js) */
-import { BODY_PROTO_SPECS, BODY_LEGACY_475, BODY_STANDARD_KEY, makeBodyProtoRow, makeSwordsmanSheetRow, bodyMetrics, pickProtoPoseFrames } from '../core/body-proportion.js';
+import { BODY_PROTO_SPECS, BODY_LEGACY_475, BODY_STANDARD_KEY, makeBodyProtoRow, makeSheetRowFor, bodyMetrics, pickProtoPoseFrames } from '../core/body-proportion.js';
 /* 足首の角度の規則(CHARACTER-BODY-001 A。13-update-loop.js の updateFootPose・18-face-preview.js) */
 import { FOOT_POSE, footAnklePitch, heelLiftMaxAngle } from '../core/foot-pose.js';
 /* 接地の補正(CHARACTER-BODY-001 B。沈んだ足だけ脚の 2 関節 IK) */
@@ -367,7 +368,7 @@ import { simDeltaSeconds, simTimeScale } from '../core/sim-time.js';
 import {
   COSTUME_MAIN, COSTUME_LEGACY, MAIN_COSTUMES, defaultCostume, hasMainCostume, sanitizeCostumes,
   selectedCostume, activeCostume, toggledCostumes, costumeLabel, costumeAssetPath, costumeMarker,
-  REVIEW_COSTUMES, REVIEW_NEXT, reviewCostumeRequested, reviewCostumeDef, REVIEW_FACES, REVIEW_TEXFACES, REVIEW_MODELS, reviewModelRequested,
+  REVIEW_COSTUMES, REVIEW_NEXT, reviewCostumeRequested, reviewNextRequested, reviewCostumeDef, REVIEW_FACES, REVIEW_TEXFACES, REVIEW_MODELS, reviewModelRequested,
 } from '../core/character-costume.js';
 import { loadHybridHead, hybridHeadState, applyHybridHead } from '../render/hybrid-head.js';
 import { createPlateFace } from '../render/plate-face.js';

@@ -130,6 +130,15 @@ export const REVIEW_NEXT = Object.freeze({
     weaponKey: 'greatsword', weaponNode: 'weapon_sword', hipSword: true,
     budget: Object.freeze({ tris: 46500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 5, textureMax: 2048, bytes: 2_800_000 }),
   }),
+  // 盗賊: 左右の手に短い刃を 1 本ずつ(offhandNode = もう一方の手)。武器が 2 本なのでメッシュは 6
+  rogue: Object.freeze({
+    id: 'rogue_next', status: 'review', label: '盗賊・新世代(比較用)',
+    url: 'dev-review/rogue_next.glb', source: 'art/characters/thief/review/rogue_next.glb',
+    file: 'rogue_next.glb', commit: 'REBUILD-NEXT', bytes: 2090916,
+    version: 'ecb07b9e8762', design: 'next-rogue-01', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
+    weaponKey: 'dualblades', weaponNode: 'weapon_knife', offhandNode: 'weapon_dagger',
+    budget: Object.freeze({ tris: 46500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 6, textureMax: 2048, bytes: 2_800_000 }),
+  }),
 });
 
 /* ?dev=1&body=sheet&costume=next */
@@ -139,10 +148,10 @@ export function reviewNextRequested(search){
     return q.get('dev') === '1' && q.get('body') === 'sheet' && q.get('costume') === 'next';
   } catch(e){ return false; }
 }
-/* 作業用の GLB を剣士へ付ける URL なら、その登録(B = REVIEW_COSTUMES / E = REVIEW_NEXT)。どちらでもなければ null */
-export function reviewCostumeDef(search){
-  if(reviewNextRequested(search)) return REVIEW_NEXT.warrior;
-  return reviewCostumeRequested(search) ? REVIEW_COSTUMES.warrior : null;
+/* 作業用の GLB をその職へ付ける URL なら、その登録(B = REVIEW_COSTUMES / E = REVIEW_NEXT)。どちらでもなければ null */
+export function reviewCostumeDef(search, classKey = 'warrior'){
+  if(reviewNextRequested(search)) return REVIEW_NEXT[classKey] || null;
+  return reviewCostumeRequested(search) ? REVIEW_COSTUMES[classKey] || null : null;
 }
 
 /* ?dev=1&body=sheet&costume=review(この 3 つが揃った時だけ)。search: location.search */

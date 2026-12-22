@@ -25,8 +25,8 @@ await page.click(`#testmode-scenario-grid [data-scenario-key="${SCN}"]`);
 await page.click('#testmode-start-btn');
 await page.waitForFunction(() => window.__vc && window.__vc.player && window.__vc.guest, null, { timeout: 60000 });
 await page.waitForTimeout(2500);
-await page.evaluate(() => { const g = window.__vc, f = g.buildGuestFigure('warrior'); window.__fig = f; f.group.position.copy(g.player.position); f.group.rotation.y = g.player.rotation.y;
-  if (!f.group.parent) g.scene.add(f.group); });
+await page.evaluate(char => { const g = window.__vc, f = g.buildGuestFigure(char); window.__fig = f; f.group.position.copy(g.player.position); f.group.rotation.y = g.player.rotation.y;
+  if (!f.group.parent) g.scene.add(f.group); }, process.env.CHAR || 'warrior');
 if (KEY === 'E') await page.waitForFunction(() => { const g = window.__vc, c = window.__fig.group.userData.costume; g.syncCostumes(g.scene, g.camera); return c && c.mode === 'main'; }, null, { timeout: 30000 });
 const shot = (name, near) => page.evaluate(near => {
   const g = window.__vc, T = g.THREE, p = window.__fig.group, hid = [];

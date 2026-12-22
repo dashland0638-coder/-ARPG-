@@ -123,6 +123,9 @@ export const VICTORY_SWORD = Object.freeze({ gp: [0.10, 0.10, 0.36], wep: [0.56,
 /* 回避(0.2 秒の低い踏み切り)。前の脚を畳んで胸へ引き、後ろの脚で床を蹴り、胴を低く前へ。k = 0 → 1 → 0 */
 export const DODGE = Object.freeze({ waist: 0.62, head: -0.50, hipF: -1.25, kneeF: 1.55, hipB: 0.62, kneeB: 0.55 });
 
+/* 歩き・走りの上体と、立っている時の揺れ(職ごとの値。盗賊は core/motion-next-rogue.js) */
+export const BODY = Object.freeze({ lean: 0.05, runLean: 0.12, runLeanFree: 0.02, armRun: 0.42, armWalk: 0.10, elbowRun: 0.95, idleSway: 0.018, idleBreath: 0.020, idleRate: 0.62 });
+
 /* 切り替わりの慣性(秒): 切り替わった瞬間の姿勢の差を、この時間で 0 にする */
 export const BLEND = Object.freeze({ swing: 0.085, afterSwing: 0.26, dodge: 0.07, afterDodge: 0.24, air: 0.14, victory: 0.45, other: 0.22 });
 export function blendTime(from, to){

@@ -1068,8 +1068,10 @@
     const segs = Math.max(3, Math.min(TRAIL_SEGS, prof.segs));
 
     if(state.swinging){
-      P.weaponTip.getWorldPosition(_tipW);
-      P.weapon.getWorldPosition(_gripW3);
+      const trailWeapon = motionNextTrail() || P.weapon;   // 比較用の盗賊の 2 段目は、もう一方の手の刃
+      if(trailWeapon !== P.trailWeapon){ P.trailWeapon = trailWeapon; releaseTrailSamples(0); }
+      trailWeapon.localToWorld(_tipW.copy(P.weaponTip.position));
+      trailWeapon.getWorldPosition(_gripW3);
       const s = trailSpare.pop() || {tx:0, ty:0, tz:0, gx:0, gy:0, gz:0};
       s.tx = _tipW.x; s.ty = _tipW.y; s.tz = _tipW.z;
       s.gx = _gripW3.x; s.gy = _gripW3.y; s.gz = _gripW3.z;
@@ -1324,7 +1326,7 @@
     if(vr2G.rig === P) return;
     vr2G.rig = P;
     vr2G.w = 0; vr2G.wl = 0; vr2G.preZOk = false; vr2G.px = null; vr2G.pz = null;
-    vr2G.moving = false; vr2G.stopping = false; vr2G.swingStill = false;
+    vr2G.moving = false; vr2G.stopping = false; vr2G.swingStill = false; vr2G.idleOff = null;
     ['L', 'R'].forEach(sd => { const F = vr2G.feet[sd]; F.restOk = false; F.planted = true; F.t = -1; F.peel = 0; F.shownOk = false; });
   }
   /* 職の歩行の個性(CHARACTER-MOTION-REBUILD-001)。上位職の表があればそれ、無ければ基礎職。盗賊は null = 今のまま */
@@ -1408,7 +1410,7 @@
   }
   /* 立っている足を、つま先の付け根(かかとが上がっている時はつま先の先端)を支点に向き y1 へ回す(杭を動かす) */
   function vr2PivotFoot(F, D, y1, agile){
-    const tz = D.toeZ * (agile && (F.pitch || 0) > 0.12 ? 1 : 0.6), y0 = F.yaw;
+    const p = F.pitch || 0, tz = agile && p < -0.02 ? D.heelZ : D.toeZ * (agile && p > 0.12 ? 1 : 0.6), y0 = F.yaw;   // かかとで着いている間は、かかとを軸に回す
     F.anchor.x += tz * (Math.sin(y0) - Math.sin(y1)); F.anchor.z += tz * (Math.cos(y0) - Math.cos(y1));
     const y = F.cur.y; F.cur.copy(F.anchor); if(agile && F.peel) F.cur.y = y;
     F.yaw = y1;
@@ -1427,7 +1429,11 @@
       const f = legAnkleXYZ(a, b, leg.rotation.x, leg.rotation.z, knee.rotation.x);
       _gNow[sd].set(leg.position.x + f.x, leg.position.y + f.y - D.soleBelow, leg.position.z + f.z);
       player.localToWorld(_gNow[sd]); _gNowH[sd] = _gNow[sd].y - groundY; _gNow[sd].y = groundY;
-      if(walkPose && motionNext() && vr2G.idleOff && vr2G.idleOff[state.combatStanceT > 0 ? 1 : 0]){
+      const fixed = !state.swinging && state.combatStanceT > 0.5 ? motionNextRest(sd) : null;   // 比較用の盗賊: 構えの足は初めから決まった所(姿勢が混ざる途中の足を追うと、着く直前に滑る)
+      if(fixed){
+        const o = legAnkleXYZ(a, b, fixed[0], fixed[1], fixed[2]);
+        _gRest[sd].set(leg.position.x + o.x, 0, leg.position.z + o.z); player.localToWorld(_gRest[sd]); _gRest[sd].y = groundY;
+      } else if(walkPose && motionNext() && vr2G.idleOff && vr2G.idleOff[state.combatStanceT > 0 ? 1 : 0]){
         const o = vr2G.idleOff[state.combatStanceT > 0 ? 1 : 0][sd];   // 前に立っていた時の足の位置(止まってから置き直さない)
         _gRest[sd].set(o.x, 0, o.z); player.localToWorld(_gRest[sd]); _gRest[sd].y = groundY;
       } else if(walkPose){ _gRest[sd].set(leg.position.x, 0, leg.position.z); player.localToWorld(_gRest[sd]); _gRest[sd].y = groundY; }
@@ -1496,7 +1502,7 @@
     const g = vr2G.g || gaitParams(GAIT.walkSpeed, vr2GaitProfile());
     const settled = [];
     // 比較用の姿の、その場での通常攻撃: 足は据え、体が前へ出た分だけ前足 → 後ろ足の順に詰める(core/motion-next.js ATTACK_STEP)
-    const plan = agile && vr2G.swingStill && !state.usingAltWeapon && !state.dialogueActive ? ATTACK_STEP[state.moveClip] : null;
+    const plan = agile && vr2G.swingStill && !state.usingAltWeapon && !state.dialogueActive ? motionNextStep(state.moveClip) : null;
     if(plan && (!vr2G.planOn || state.swingT < vr2G.planT)){
       const f = state.swingLockFacing, along = (F) => (F.cur.x - state.pos.x) * Math.sin(f) + (F.cur.z - state.pos.z) * Math.cos(f);
       const L = vr2G.feet.L, R = vr2G.feet.R, A = state.attackLunge;
