@@ -2,7 +2,7 @@
 
 Human が **iPhone を見ながら上から順に** チェックするための手順書。新規開始から Chapter 1 の最後の酒場まで、本編（Test Mode ではない）で通す。
 
-- 判定の結果は §10 の **Content Ready 判定** で決める。Human がこの通しを終えるまで、Chapter 1 は **Content Ready ではない**（CODE READY = YES / CONTENT READY = HUMAN DEVICE CHECK REQUIRED）。
+- 判定の結果は §10 の **Content Ready 判定** で決める。**2026-12-22 の判定: CONTENT READY = YES**（Human の「実機問題なし」という全体の報告による。完走と項目ごとの結果の記録は無い。根拠と限界は `.ai/reports/CHAPTER-1-COMPLETION.md`）。第一章を大きく変えた時は、この手順でもう一度通す。
 - 各項目の元になった確認表: 洋館 CM-05 / CM-07、村 CV-02、幽霊船 CG-05（`.ai/reports/CHAPTER1-GHOSTSHIP-balance.md`）、時計塔 CT-05（`.ai/reports/CHAPTER1-CLOCKTOWER-balance.md` H-1〜H-12）、道 CR-02 / CR-03。物語の正本は [CHAPTER1_STORY.md](./CHAPTER1_STORY.md)。
 
 ---

@@ -236,4 +236,4 @@ R3-7（DEC-032、2026-11-22）で、旧道（名もなき街道、WORK 11 の短
 | CR-01 / CR-03 | §4-6 の道の数値（変更なし）と、時計塔 → 道 → 第一章の終わりの接続 | 実装済み（#62 / #63） |
 | CD-01 | `docs/SCENARIOS.md` / `docs/CHARACTERS.md` をこの文書に合わせる | 実施済み（#64。追補は CQ-01 / CD-01 の続き） |
 | GHOSTSHIP-REBUILD-002 | §2 の幽霊船の行、§4-1（弓師の噂）、§4-2（帰れない船）、§4-3（接続）、§5、§6（N-1/N-5 取り下げ・G-1） | 実装（`src/core/ghostship-map.js` / `ghostship-captain.js` / `src/legacy/parts/14-dungeon-ghostship.js`）。Human の実機確認待ち |
-| CQ-01 | 実機の通しプレイの手順と Content Ready の判定基準 | 手順は用意済み（#64）。**Human の実機プレイは未実施** |
+| CQ-01 | 実機の通しプレイの手順と Content Ready の判定基準 | Human の「実機問題なし」（全体の報告。完走と項目ごとの結果の記録は無い）を受けて **CONTENT READY = YES** と判定（2026-12-22、`.ai/reports/CHAPTER-1-COMPLETION.md`） |
