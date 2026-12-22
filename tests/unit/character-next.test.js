@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { REVIEW_NEXT, REVIEW_COSTUMES, MAIN_COSTUMES, reviewNextRequested, reviewCostumeDef, reviewModelRequested, reviewCostumeRequested } from '../../src/core/character-costume.js';
 import { ATLAS_FACE_EXPRESSIONS, ATLAS_FACE_COLS, atlasFaceOffset } from '../../src/core/atlas-face-spec.js';
 import { FACE_TEXTURE_EXPRESSIONS } from '../../src/core/face-texture-spec.js';
@@ -16,7 +17,16 @@ const R = REVIEW_NEXT.warrior;
 const buf = fs.readFileSync(path.join(root, R.source));
 const len = buf.readUInt32LE(12);
 const json = JSON.parse(buf.subarray(20, 20 + len).toString('utf8'));
-const bin = buf.subarray(20 + len + 8);
+const raw = buf.subarray(20 + len + 8);
+// 詰めた頂点・面(EXT_meshopt_compression)を、ゲームと同じ部品で展開する
+await MeshoptDecoder.ready;
+const bin = Buffer.alloc(json.bufferViews.reduce((n, v) => n + v.byteLength + 16, 0));
+{ let at = 0; json.bufferViews = json.bufferViews.map(v => {
+  const x = v.extensions && v.extensions.EXT_meshopt_compression, out = bin.subarray(at, at + v.byteLength);
+  if (x) { const t = new Uint8Array(v.byteLength); MeshoptDecoder.decodeGltfBuffer(t, x.count, x.byteStride, raw.subarray(x.byteOffset || 0, (x.byteOffset || 0) + x.byteLength), x.mode, x.filter); out.set(t); }
+  else out.set(raw.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength));
+  const r = { ...v, byteOffset: at }; at += (v.byteLength + 15) & ~15; return r;
+}); }
 const tris = m => m.primitives.reduce((n, p) => n + json.accessors[p.indices].count / 3, 0);
 const mesh = re => json.meshes.filter(m => re.test(m.name));
 
@@ -67,7 +77,8 @@ test('上限: 三角形(LOD0 / 1 / 2)・材質・メッシュ・テクスチャ�
   for (const im of json.images) {
     const v = json.bufferViews[im.bufferView], d = bin.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength);
     let w = 0, h = 0;   // JPEG の SOF
-    for (let i = 2; i < d.length;) {
+    if (d.toString('latin1', 0, 4) === 'RIFF' && d.toString('latin1', 12, 16) === 'VP8 ') { w = d.readUInt16LE(26) & 0x3fff; h = d.readUInt16LE(28) & 0x3fff; }   // WebP
+    else for (let i = 2; i < d.length;) {
       if (d[i] !== 0xff) break;
       if (d[i + 1] >= 0xc0 && d[i + 1] <= 0xc2) { h = d.readUInt16BE(i + 5); w = d.readUInt16BE(i + 7); break; }
       i += 2 + d.readUInt16BE(i + 2);

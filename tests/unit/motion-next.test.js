@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
-import { ACT, AGILE, ARM, ATTACK_STEP, BLEND, DRAW_PATH, HEIGHT_RATE, HILT, NEXT_AUX, STANCE_GP, VICTORY_SWORD, attackFoot, attackLead, blendLeft, blendTime, buildNextClips, easeHeight, hangAngle, motionNextRequested, nextGait, phaseDistance, settleShift, spring } from '../../src/core/motion-next.js';
+import { ACT, AGILE, ARM, ATTACK_STEP, BLEND, DRAW_PATH, HEIGHT_RATE, HILT, NEXT_AUX, STANCE_GP, VICTORY_SWORD, attackFoot, attackLead, blendLeft, blendTime, buildNextClips, easeHeight, hangAngle, lungeOffRequested, motionNextRequested, nextGait, phaseDistance, settleShift, spring } from '../../src/core/motion-next.js';
 import { createMotionNext } from '../../src/render/motion-next.js';
 import { RIG_AUX_BONES } from '../../src/core/character-rig.js';
 import { FACE_TEXTURE_EXPRESSIONS } from '../../src/core/face-texture-spec.js';
@@ -60,18 +60,30 @@ test('足運び: 位相を多めに進めるのは、体が遅くて加速が大
   for (let a = 0; a < 80; a += 5) assert.ok(phaseDistance(0.03, 1.8, a, dt) >= 0.03);
 });
 
-test('攻撃の足: 前足が着いてから後ろ足が離れ、振りの中で終わる。連撃は後ろの足が前へ出る', () => {
+test('攻撃の足: 1〜3 段目は構えの足に据え、前後を入れ替えない。最後の段だけ深く踏み込む', () => {
   for (const k of ['basic', 'basic2', 'basic3', 'basic4']) {
     const p = ATTACK_STEP[k], f = attackFoot(p, p.lead), b = attackFoot(p, p.lead === 'L' ? 'R' : 'L');
     assert.ok(f.front && !b.front && f.z > 0 && b.z < 0, k);
-    assert.ok(f.span[0] >= 0 && f.span[1] <= b.span[0] && b.span[1] < 1, k);
+    assert.ok(f.span[0] >= 0 && f.span[0] < b.span[0] && f.span[1] < b.span[1], k);   // 前足 → 後ろ足
     assert.ok(attackFoot(p, 'R').x > 0 && attackFoot(p, 'L').x < 0);
+    if (k !== 'basic4') { assert.ok(b.span[1] <= 0.5 && p.lift <= 0.05, k); assert.deepEqual([p.fwd, p.back, p.side], [ATTACK_STEP.basic.fwd, ATTACK_STEP.basic.back, ATTACK_STEP.basic.side]); }   // 振りの後半は据える
   }
+  assert.ok(ATTACK_STEP.basic4.fwd > ATTACK_STEP.basic.fwd + 0.2);
   const p = ATTACK_STEP.basic;
-  assert.equal(attackLead(p, false, 0, 0.5), p.lead);            // 最初の段は型の足
-  assert.equal(attackLead(p, true, -0.3, 0.4), 'L'); assert.equal(attackLead(p, true, 0.4, -0.3), 'R');
-  assert.equal(attackLead(p, true, 0.05, 0), p.lead);            // ほぼ並んでいる
+  assert.equal(attackLead(p, 0.4, -0.3), 'L'); assert.equal(attackLead(p, -0.3, 0.4), 'R');   // 前にある足が前のまま
+  assert.equal(attackLead(p, 0.05, 0), p.lead);                  // ほぼ並んでいる
   assert.equal(attackFoot(p, 'R', 'R').front, true);
+});
+
+test('攻撃の足: 体が出ない振り(壁・敵)では足踏みせず、足音と煙も出さない。lunge=0 は比較用の URL だけ', () => {
+  const s = read('src/legacy/parts/13-update-loop.js');
+  assert.match(s, /planMoved > ATTACK_STEP\.moved \|\| \(plan\.lift > 0\.05 && u > 0\.2\)\) && F\.anchor\.distanceTo\(_gLand\) > ATTACK_STEP\.min && \(O\.planted/);
+  assert.match(s, /air \? !vr2G\.feet\.L\.planted : back/);
+  assert.match(s, /!\(holdFeet && !vr2G\.stopping && vr2G\.planGap/);
+  assert.match(s, /!gaitMove && !\(vr2G\.swingStill && motionNext\(\)\)/);
+  assert.equal(lungeOffRequested('?dev=1&body=sheet&costume=next&lunge=0'), true);
+  for (const q of ['', '?lunge=0', '?dev=1&lunge=0', '?dev=1&body=sheet&costume=next', '?dev=1&body=sheet&costume=next&motion=old&lunge=0']) assert.equal(lungeOffRequested(q), false, q);
+  assert.match(read('src/legacy/parts/11-combat-actions.js'), /\(MOTION_NEXT_NO_LUNGE && motionNext\(\)\) \? 0/);
 });
 
 test('体の高さ: 1 フレームで跳ねない。止まれば目標に着く', () => {

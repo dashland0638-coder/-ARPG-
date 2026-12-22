@@ -469,7 +469,7 @@
        掛けると既存の間合いが変わってしまう。
        遠隔職(魔法使い・弓師)は踏み込む動作自体が噛み合わないので、
        ATTACK_LUNGE_BY_CLASS 側で 0 にしてある。 */
-    const lungeDist = state.job==='berserker' ? 0
+    const lungeDist = state.job==='berserker' || (MOTION_NEXT_NO_LUNGE && motionNext()) ? 0
       : (clsKey === 'wanderer' ? WANDERER_LUNGE : attackLungeDistance(clsKey));
     if(lungeDist > 0 && state.grounded){
       state.attackLunge = {

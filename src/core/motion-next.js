@@ -24,55 +24,55 @@ export function buildNextClips(st){
   const S = (o) => K(0, Object.assign({ gp: STANCE_GP.slice() }, st, o));   // 構えの表には柄の位置が無い(無いと、最初の区間で剣が動かず次のコマへ飛ぶ)
   return {
     basic: [
-      S({ e: 'smooth', push: -0.03 }),
-      K(0.20, { e: 'snap', push: 0.03, drop: 0.10, waist: [-0.12, 0.66, 0.12], gp: [0.29, 0.52, 0.24], wep: [0.36, 0.80, -0.48, -0.62, 0.55, 0.45],
+      S({ e: 'smooth', push: -0.01 }),
+      K(0.20, { e: 'snap', push: 0.01, drop: 0.10, waist: [-0.12, 0.66, 0.12], gp: [0.29, 0.52, 0.24], wep: [0.36, 0.80, -0.48, -0.62, 0.55, 0.45],
                 hipL: 0.10, hipR: -0.30, kneeL: 0.18, kneeR: 0.26 }),
-      K(0.33, { e: 'smooth', push: 0.18, drop: 0.13, waist: [0.16, 0.02, 0.0], gp: [0.10, 0.42, 0.47], wep: [0.22, 0.42, 0.88, -0.70, 0.62, -0.12],
+      K(0.33, { e: 'smooth', push: 0.06, drop: 0.13, waist: [0.16, 0.02, 0.0], gp: [0.10, 0.42, 0.47], wep: [0.22, 0.42, 0.88, -0.70, 0.62, -0.12],
                 hipL: -0.30, hipR: 0.24, kneeL: 0.40, kneeR: 0.12 }),
-      K(0.44, { e: 'settle', push: 0.25, drop: 0.17, waist: [0.28, -0.62, -0.14], gp: [-0.17, 0.12, 0.44], wep: [-0.56, -0.36, 0.75, -0.62, -0.42, -0.66],
+      K(0.44, { e: 'settle', push: 0.09, drop: 0.17, waist: [0.28, -0.62, -0.14], gp: [-0.17, 0.12, 0.44], wep: [-0.56, -0.36, 0.75, -0.62, -0.42, -0.66],
                 hipL: -0.42, hipR: 0.44, kneeL: 0.48, kneeR: 0.05 }),
-      K(0.68, { e: 'smooth', push: 0.23, drop: 0.13, waist: [0.30, -0.88, -0.18], gp: [-0.30, 0.07, 0.27], wep: [-0.82, -0.52, 0.22, -0.30, 0.02, -0.95],
+      K(0.68, { e: 'smooth', push: 0.08, drop: 0.13, waist: [0.30, -0.88, -0.18], gp: [-0.30, 0.07, 0.27], wep: [-0.82, -0.52, 0.22, -0.30, 0.02, -0.95],
                 hipL: -0.42, hipR: 0.44, kneeL: 0.46, kneeR: 0.06 }),
-      K(1.00, { push: 0.17, drop: 0.09, waist: [0.18, -0.50, -0.08], gp: [-0.20, 0.10, 0.34], wep: [-0.58, -0.46, 0.67, -0.40, 0.0, -0.90],
+      K(1.00, { push: 0.06, drop: 0.09, waist: [0.18, -0.50, -0.08], gp: [-0.20, 0.10, 0.34], wep: [-0.58, -0.46, 0.67, -0.40, 0.0, -0.90],
                 hipL: -0.34, hipR: 0.34, kneeL: 0.36, kneeR: 0.10 }),
     ],
     basic2: [
-      S({ e: 'smooth', push: 0.03, drop: 0.05 }),
-      K(0.15, { e: 'snap', push: 0.07, drop: 0.13, waist: [0.28, -0.74, -0.14], gp: [-0.27, 0.08, 0.30], wep: [-0.80, -0.46, 0.38, -0.40, 0.70, -0.55],
+      S({ e: 'smooth', push: 0.01, drop: 0.05 }),
+      K(0.15, { e: 'snap', push: 0.02, drop: 0.13, waist: [0.28, -0.74, -0.14], gp: [-0.27, 0.08, 0.30], wep: [-0.80, -0.46, 0.38, -0.40, 0.70, -0.55],
                 hipL: -0.26, hipR: 0.22, kneeL: 0.42, kneeR: 0.20 }),
-      K(0.34, { e: 'smooth', push: 0.21, drop: 0.05, waist: [0.02, 0.20, 0.06], gp: [0.05, 0.36, 0.50], wep: [0.10, 0.36, 0.93, 0.62, 0.70, -0.30],
+      K(0.34, { e: 'smooth', push: 0.07, drop: 0.05, waist: [0.02, 0.20, 0.06], gp: [0.05, 0.36, 0.50], wep: [0.10, 0.36, 0.93, 0.62, 0.70, -0.30],
                 hipL: 0.16, hipR: -0.30, kneeL: 0.12, kneeR: 0.34 }),
-      K(0.50, { e: 'settle', push: 0.23, drop: 0.02, waist: [-0.16, 0.78, 0.18], gp: [0.31, 0.56, 0.26], wep: [0.68, 0.66, 0.30, 0.36, 0.05, -0.92],
+      K(0.50, { e: 'settle', push: 0.08, drop: 0.02, waist: [-0.16, 0.78, 0.18], gp: [0.31, 0.56, 0.26], wep: [0.68, 0.66, 0.30, 0.36, 0.05, -0.92],
                 hipL: 0.32, hipR: -0.38, kneeL: 0.08, kneeR: 0.32 }),
-      K(0.74, { e: 'smooth', push: 0.21, drop: 0.02, waist: [-0.18, 0.92, 0.20], gp: [0.34, 0.58, 0.12], wep: [0.62, 0.75, -0.20, 0.10, -0.33, -0.93],
+      K(0.74, { e: 'smooth', push: 0.07, drop: 0.02, waist: [-0.18, 0.92, 0.20], gp: [0.34, 0.58, 0.12], wep: [0.62, 0.75, -0.20, 0.10, -0.33, -0.93],
                 hipL: 0.32, hipR: -0.38, kneeL: 0.08, kneeR: 0.32 }),
-      K(1.00, { push: 0.15, drop: 0.04, waist: [-0.04, 0.60, 0.12], gp: [0.30, 0.40, 0.22], wep: [0.70, 0.52, 0.20, 0.20, 0.10, -0.97],
+      K(1.00, { push: 0.05, drop: 0.04, waist: [-0.04, 0.60, 0.12], gp: [0.30, 0.40, 0.22], wep: [0.70, 0.52, 0.20, 0.20, 0.10, -0.97],
                 hipL: 0.24, hipR: -0.30, kneeL: 0.12, kneeR: 0.28 }),
     ],
     spin: [
-      S({ e: 'smooth', push: 0.02 }),
-      K(0.20, { e: 'snap', push: 0.03, drop: 0.12, waist: [0.04, 0.98, 0.06], gp: [0.37, 0.30, 0.14], wep: [0.80, 0.12, -0.58, -0.55, 0.15, -0.80],
+      S({ e: 'smooth', push: 0.01 }),
+      K(0.20, { e: 'snap', push: 0.01, drop: 0.12, waist: [0.04, 0.98, 0.06], gp: [0.37, 0.30, 0.14], wep: [0.80, 0.12, -0.58, -0.55, 0.15, -0.80],
                 hipL: 0.16, hipR: -0.32, kneeL: 0.22, kneeR: 0.36 }),
-      K(0.40, { e: 'smooth', push: 0.19, drop: 0.13, waist: [0.12, 0.12, 0.0], gp: [0.08, 0.25, 0.54], wep: [0.28, 0.04, 0.96, -0.96, 0.0, 0.28],
+      K(0.40, { e: 'smooth', push: 0.07, drop: 0.13, waist: [0.12, 0.12, 0.0], gp: [0.08, 0.25, 0.54], wep: [0.28, 0.04, 0.96, -0.96, 0.0, 0.28],
                 hipL: -0.26, hipR: 0.18, kneeL: 0.40, kneeR: 0.16 }),
-      K(0.55, { e: 'settle', push: 0.25, drop: 0.13, waist: [0.14, -0.76, -0.05], gp: [-0.26, 0.23, 0.43], wep: [-0.86, 0.0, 0.50, -0.50, 0.0, -0.86],
+      K(0.55, { e: 'settle', push: 0.09, drop: 0.13, waist: [0.14, -0.76, -0.05], gp: [-0.26, 0.23, 0.43], wep: [-0.86, 0.0, 0.50, -0.50, 0.0, -0.86],
                 hipL: -0.40, hipR: 0.38, kneeL: 0.44, kneeR: 0.08 }),
-      K(0.78, { e: 'smooth', push: 0.23, drop: 0.11, waist: [0.14, -1.06, -0.08], gp: [-0.38, 0.23, 0.17], wep: [-0.93, 0.05, -0.36, 0.36, 0.0, -0.93],
+      K(0.78, { e: 'smooth', push: 0.08, drop: 0.11, waist: [0.14, -1.06, -0.08], gp: [-0.38, 0.23, 0.17], wep: [-0.93, 0.05, -0.36, 0.36, 0.0, -0.93],
                 hipL: -0.40, hipR: 0.38, kneeL: 0.42, kneeR: 0.08 }),
-      K(1.00, { push: 0.17, drop: 0.08, waist: [0.10, -0.66, -0.04], gp: [-0.30, 0.20, 0.28], wep: [-0.86, -0.10, 0.50, -0.50, 0.0, -0.86],
+      K(1.00, { push: 0.06, drop: 0.08, waist: [0.10, -0.66, -0.04], gp: [-0.30, 0.20, 0.28], wep: [-0.86, -0.10, 0.50, -0.50, 0.0, -0.86],
                 hipL: -0.32, hipR: 0.30, kneeL: 0.34, kneeR: 0.12 }),
     ],
     skill2: [
-      S({ e: 'smooth', push: 0.00 }),
-      K(0.30, { e: 'snap', push: 0.07, lift: 0.14, waist: [-0.28, 0.14, 0.02], gp: [0.02, 0.92, 0.14], wep: [0.08, 0.40, -0.91, 0.02, 0.91, 0.40],
+      S({ e: 'smooth', push: 0.00, drop: 0.08 }),
+      K(0.30, { e: 'snap', push: 0.05, drop: 0.15, waist: [-0.28, 0.14, 0.02], gp: [0.02, 0.92, 0.14], wep: [0.08, 0.40, -0.91, 0.02, 0.91, 0.40],
                 hipL: -0.10, hipR: -0.36, kneeL: 0.16, kneeR: 0.62 }),
-      K(0.42, { e: 'smooth', push: 0.28, drop: 0.08, waist: [0.14, 0.04, 0.0], gp: [0.0, 0.64, 0.54], wep: [0.02, 0.58, 0.81, 0.0, 0.81, -0.58],
+      K(0.42, { e: 'smooth', push: 0.20, drop: 0.20, waist: [0.14, 0.04, 0.0], gp: [0.0, 0.64, 0.54], wep: [0.02, 0.58, 0.81, 0.0, 0.81, -0.58],
                 hipL: 0.24, hipR: -0.44, kneeL: 0.10, kneeR: 0.44 }),
-      K(0.52, { e: 'settle', push: 0.39, drop: 0.26, waist: [0.44, -0.04, 0.0], gp: [0.0, 0.10, 0.50], wep: [0.0, -0.42, 0.91, 0.0, -0.91, -0.42],
+      K(0.52, { e: 'settle', push: 0.28, drop: 0.26, waist: [0.44, -0.04, 0.0], gp: [0.0, 0.10, 0.50], wep: [0.0, -0.42, 0.91, 0.0, -0.91, -0.42],
                 hipL: 0.46, hipR: -0.44, kneeL: 0.10, kneeR: 0.60 }),
-      K(0.76, { e: 'smooth', push: 0.38, drop: 0.24, waist: [0.40, -0.05, 0.0], gp: [0.0, 0.08, 0.47], wep: [0.02, -0.46, 0.89, 0.0, -0.89, -0.46],
+      K(0.76, { e: 'smooth', push: 0.26, drop: 0.24, waist: [0.40, -0.05, 0.0], gp: [0.0, 0.08, 0.47], wep: [0.02, -0.46, 0.89, 0.0, -0.89, -0.46],
                 hipL: 0.46, hipR: -0.44, kneeL: 0.10, kneeR: 0.58 }),
-      K(1.00, { push: 0.27, drop: 0.13, waist: [0.24, -0.08, 0.0], gp: [0.04, 0.12, 0.43], wep: [0.22, -0.42, 0.88, 0.05, -0.90, -0.42],
+      K(1.00, { push: 0.12, drop: 0.13, waist: [0.24, -0.08, 0.0], gp: [0.04, 0.12, 0.43], wep: [0.22, -0.42, 0.88, 0.05, -0.90, -0.42],
                 hipL: 0.34, hipR: -0.34, kneeL: 0.14, kneeR: 0.44 }),
     ],
   };
@@ -142,27 +142,34 @@ export const AGILE = Object.freeze({
   leadMax: 0.45,
 });
 
-/* その場での通常攻撃の足運び。段ごとに踏み出す足が替わる(前の段の後ろ足が、次の段の踏み込みの足になる = 歩くように前へ出る)。
-   lead = 踏み込む足。fwd / back / side = 踏み込み(attackLunge)が終わった体の位置から見た、前足・後ろ足の置き場所(m)。
-   step = 前足が動く区間、gather = 後ろ足を寄せる区間(振りの長さに対する割合)。前足が着いてから後ろ足が離れる(両足は同時に浮かない)。
-   lift = 足を上げる高さ(m)。最後の段だけ深く踏み込む */
+/* その場での通常攻撃の足。足は構えの位置に据え、体が前へ出た分(attackLunge)だけ、振りの前半に「送り足」で詰める:
+   前足 → すぐ後ろ足。前後の足は入れ替えない(歩きに見えない)。振り抜きから次の段までは両足とも床に据える。体が出なければ足は動かない。
+   fwd / back / side = 体から見た前足・後ろ足の足首(m)。1〜3 段目は構えの足と同じ = 振り終わっても置き直しが要らない。
+   step / gather = 前足・後ろ足を運ぶ区間(振りの長さに対する割合)。lift = 足を上げる高さ(m)。最後の段だけ深く踏み込む */
+const PLANT = { lead: 'L', fwd: 0.10, back: -0.31, side: 0.305, step: Object.freeze([0.04, 0.32]), gather: Object.freeze([0.26, 0.50]), lift: 0.05 };
 export const ATTACK_STEP = Object.freeze({
-  basic:  Object.freeze({ lead: 'L', fwd: 0.27, back: -0.24, side: 0.19, step: Object.freeze([0.02, 0.44]), gather: Object.freeze([0.46, 0.86]), lift: 0.07 }),
-  basic2: Object.freeze({ lead: 'R', fwd: 0.27, back: -0.24, side: 0.18, step: Object.freeze([0.02, 0.46]), gather: Object.freeze([0.48, 0.88]), lift: 0.07 }),
-  basic3: Object.freeze({ lead: 'L', fwd: 0.27, back: -0.25, side: 0.21, step: Object.freeze([0.04, 0.46]), gather: Object.freeze([0.48, 0.86]), lift: 0.07 }),
-  basic4: Object.freeze({ lead: 'R', fwd: 0.40, back: -0.30, side: 0.20, step: Object.freeze([0.10, 0.50]), gather: Object.freeze([0.54, 0.88]), lift: 0.12 }),
-  hold: 0.26,            // 振り終わってから構えの足へ置き直し始めるまで(秒)。続けて振れば、そのまま次の踏み込みへつながる
+  basic:  Object.freeze(PLANT),
+  basic2: Object.freeze(PLANT),
+  basic3: Object.freeze(PLANT),
+  basic4: Object.freeze(Object.assign({}, PLANT, { fwd: 0.40, back: -0.32, step: Object.freeze([0.12, 0.50]), gather: Object.freeze([0.46, 0.72]), lift: 0.10 })),
+  moved: 0.03,           // 体がこれだけ前へ出てから足を運び始める(m。壁・敵に止められた振りでは足踏みしない)
+  min: 0.10,             // 置き場所との差がこれより小さければ、足を動かさない(m)
+  hold: 0.26,            // 振り終わってから構えの足へ置き直し始めるまで(秒)
 });
-/** 踏み込む足。連撃の途中は後ろにある足(歩くように前へ出る)、最初の段と、両足がほぼ並んでいる時は型の足。
- *  zL / zR = 体の向きに沿った、今の左右の足の前後の位置(m) */
-export function attackLead(plan, chained, zL, zR){
-  if(!chained || Math.abs(zL - zR) < 0.12) return plan.lead;
-  return zL < zR ? 'L' : 'R';
+/** 前足。今前にある足のまま。両足がほぼ並んでいる時は型の足。zL / zR = 体の向きに沿った、今の左右の足の前後の位置(m) */
+export function attackLead(plan, zL, zR){
+  if(Math.abs(zL - zR) < 0.08) return plan.lead;
+  return zL > zR ? 'L' : 'R';
 }
 /** 足 side の、その段での置き場所(体の向きで右 = x、前 = z、m)と動く区間 */
 export function attackFoot(plan, side, lead = plan.lead){
   const front = side === lead;
   return { front, x: side === 'R' ? plan.side : -plan.side, z: front ? plan.fwd : plan.back, span: front ? plan.step : plan.gather };
+}
+
+/* 比較用(判断の材料): ?dev=1&body=sheet&costume=next&lunge=0 = 通常攻撃で体を前へ出さない。間合いが変わるので、既定では使わない */
+export function lungeOffRequested(search){
+  try { return motionNextRequested(search) && new URLSearchParams(search || '').get('lunge') === '0'; } catch(e){ return false; }
 }
 
 /** 歩行の表(core/foot-gait.js gaitParams の結果)を、軽く速い足運びの値へ。歩く速さ(m/s)は変えない */

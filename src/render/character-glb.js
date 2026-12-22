@@ -43,13 +43,23 @@ const report = recordCostumeProblem;
 
 /* 1 回だけ読む。2 回目以降は同じ Promise を返す。expectId: GLB の節の extras.sf_costume がこの値でなければ失敗
    (別の衣装・古い書き出しを取り違えない) */
-export function loadCostumeAsset(url, { expectId = null } = {}){
+export function loadCostumeAsset(url, { expectId = null, meshopt = false } = {}){
   let e = _cache.get(url);
   if(e) return e.promise;
   e = { status: 'loading', gltf: null, error: null, ms: 0, promise: null, url, costumeId: null };
   const t0 = nowMs();
   e.promise = new Promise((resolve) => {
-    new GLTFLoader().load(url, (gltf) => {
+    const loader = new GLTFLoader();
+    // 頂点を詰めた GLB(tools/blender/nextgen/pack.py)だけ、展開の部品を読む(ほかの GLB・通常プレイでは読まない)
+    const ready = meshopt ? import('three/examples/jsm/libs/meshopt_decoder.module.js').then(m => { loader.setMeshoptDecoder(m.MeshoptDecoder); }) : null;
+    const fail = (err) => {
+      e.ms = nowMs() - t0;
+      e.status = 'error';
+      e.error = 'failed to load: ' + String(err && err.message || err);
+      report(url, e.error);
+      resolve(e);
+    };
+    const load = () => loader.load(url, (gltf) => {
       e.ms = nowMs() - t0;
       const problems = validateCostumeGltf(gltf, expectId);
       e.costumeId = costumeIdOf(gltf);
@@ -64,13 +74,8 @@ export function loadCostumeAsset(url, { expectId = null } = {}){
       e.gltf = gltf;
       e.status = 'ready';
       resolve(e);
-    }, undefined, (err) => {
-      e.ms = nowMs() - t0;
-      e.status = 'error';
-      e.error = 'failed to load: ' + String(err && err.message || err);
-      report(url, e.error);
-      resolve(e);
-    });
+    }, undefined, fail);
+    if(ready) ready.then(load, fail); else load();
   });
   _cache.set(url, e);
   return e.promise;

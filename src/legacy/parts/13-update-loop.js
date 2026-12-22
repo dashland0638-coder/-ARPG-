@@ -1455,7 +1455,9 @@
       // 立つ足は「骨盤の真下 = 立脚の landLead の所」から始める(立脚の初めから始めると、立つ間に体が離れて届かなくなる)。
       // もう片方の足は遊脚の途中から(今の位置から、残りの遊脚で着地点へ運ぶ。swing の u0)
       const pStance = g0.stance * g0.landLead;
-      vr2G.phi = back('L') <= back('R') ? (pStance + 0.5) % 1 : pStance;
+      // その場の攻撃の途中から歩き出す時は、宙にある足がそのまま遊脚を続ける(床へ落とさない)
+      const air = agile && vr2G.planGap < 0.05 && vr2G.feet.L.planted !== vr2G.feet.R.planted;
+      vr2G.phi = (air ? !vr2G.feet.L.planted : back('L') <= back('R')) ? (pStance + 0.5) % 1 : pStance;
       for(const sd of ['L','R']){ const F = vr2G.feet[sd]; if(!F.planted){ F.free = true; } }
     };
     if(stepping && !vr2G.stepPrev && vr2G.wl > 0.001) chooseLead();   // 止まる途中・置き直しの途中から、また歩き出す
@@ -1476,13 +1478,13 @@
     }
     const g = vr2G.g || gaitParams(GAIT.walkSpeed, vr2GaitProfile());
     const settled = [];
-    // 比較用の姿の、その場での通常攻撃: 前足で踏み込み、着いてから後ろ足を寄せる(core/motion-next.js ATTACK_STEP)
+    // 比較用の姿の、その場での通常攻撃: 足は据え、体が前へ出た分だけ前足 → 後ろ足の順に詰める(core/motion-next.js ATTACK_STEP)
     const plan = agile && vr2G.swingStill && !state.usingAltWeapon && !state.dialogueActive ? ATTACK_STEP[state.moveClip] : null;
     if(plan && (!vr2G.planOn || state.swingT < vr2G.planT)){
       const f = state.swingLockFacing, along = (F) => (F.cur.x - state.pos.x) * Math.sin(f) + (F.cur.z - state.pos.z) * Math.cos(f);
       const L = vr2G.feet.L, R = vr2G.feet.R, A = state.attackLunge;
-      vr2G.planLead = L.planted !== R.planted ? (L.planted ? 'R' : 'L')   // 歩きの途中で宙にある足が、そのまま踏み込む
-        : attackLead(plan, vr2G.planGap < 0.4, along(L), along(R));
+      vr2G.planLead = L.planted !== R.planted && !(vr2G.planGap < 0.4) ? (L.planted ? 'R' : 'L')   // 歩きの途中で宙にある足が、そのまま前足になる
+        : attackLead(plan, along(L), along(R));
       vr2G.planDue = A ? A.dist * lungeProgress(A.t, A.duration) : 0;
       for(const sd of ['L','R']) vr2G.feet[sd].stepped = false;
       vr2G.planX = state.pos.x; vr2G.planZ = state.pos.z;
@@ -1493,31 +1495,35 @@
     vr2G.holdT = state.swinging ? 0 : (vr2G.holdT === undefined ? 9 : vr2G.holdT) + dt;
     const holdFeet = agile && !state.swinging && vr2G.holdT < ATTACK_STEP.hold;
     let lungeGot = 1;   // 踏み込みのうち、体が実際に進めた割合(壁・敵に止められたら、その分前足を手前に置く)
-    if(plan && state.attackLunge){
-      const A = state.attackLunge, due = A.dist * lungeProgress(A.t, A.duration) - vr2G.planDue, f = state.swingLockFacing;
-      if(due > 0.06) lungeGot = Math.max(0, Math.min(1, ((state.pos.x - vr2G.planX) * Math.sin(f) + (state.pos.z - vr2G.planZ) * Math.cos(f)) / due));
+    let planMoved = 0;     // この段で体が前へ出た距離
+    if(plan){
+      const A = state.attackLunge, f = state.swingLockFacing, due = A ? A.dist * lungeProgress(A.t, A.duration) - vr2G.planDue : 0;
+      planMoved = (state.pos.x - vr2G.planX) * Math.sin(f) + (state.pos.z - vr2G.planZ) * Math.cos(f);
+      if(due > 0.06) lungeGot = Math.max(0, Math.min(1, planMoved / due));
     }
     for(const sd of ['L','R']){
       const F = vr2G.feet[sd], [leg] = legs[sd];
       if(plan && vr2G.eligible){
         const at = attackFoot(plan, sd, vr2G.planLead), u = Math.min(1, state.swingT), [a0, a1] = at.span, A = state.attackLunge;
         const O = vr2G.feet[sd === 'L' ? 'R' : 'L'];
-        // 後ろ足は、前足が着いてから。振りの途中から入った時(入力を途中で離した)は、上げた時からの時間で運ぶ
-        if(!F.stepped && (!F.planted || (u >= a0 && (at.front || (O.stepped && O.planted))))){ F.stepped = true; F.sw0 = u; F.sw1 = Math.max(a1, u + (a1 - a0) * 0.8); F.lift.copy(F.planted ? F.anchor : F.cur); F.h0 = F.planted ? (F.peel || 0) : Math.max(0, F.cur.y - groundY); F.lift.y = groundY; F.peel = 0; F.planted = false; F.landOk = false; F.free = false; }
+        const rest = A ? A.dist * (1 - lungeProgress(A.t, A.duration)) * lungeGot : 0, f = state.swingLockFacing, sn = Math.sin(f), cn = Math.cos(f), z = at.z + rest;
+        _gLand.set(state.pos.x + at.x * cn + z * sn, groundY, state.pos.z - at.x * sn + z * cn);   // この段が終わった時の体から見た置き場所
+        // 体が出て、置き場所から離れた足だけを運ぶ(壁・敵に止められた振りでは、最後の段の踏み込みのほかは据えたまま)。もう片方が着く頃から
+        const due = u >= a0 && (planMoved > ATTACK_STEP.moved || (plan.lift > 0.05 && u > 0.2)) && F.anchor.distanceTo(_gLand) > ATTACK_STEP.min && (O.planted || O.t > 0.75);
+        // 振りの途中から入った時(入力を途中で離した)は、上げた時からの時間で運ぶ
+        if(!F.stepped && (!F.planted || due)){ F.stepped = true; F.sw0 = u; F.sw1 = Math.max(a1, u + (a1 - a0) * 0.8); F.lift.copy(F.planted ? F.anchor : F.cur); F.h0 = F.planted ? (F.peel || 0) : Math.max(0, F.cur.y - groundY); F.lift.y = groundY; F.peel = 0; F.planted = false; F.landOk = false; F.free = false; }
         if(F.stepped && !F.planted){
-          const t = Math.min(1, (u - F.sw0) / (F.sw1 - F.sw0)), rest = A ? A.dist * (1 - lungeProgress(A.t, A.duration)) * lungeGot : 0;
-          const f = state.swingLockFacing, sn = Math.sin(f), cn = Math.cos(f), z = at.z + rest;
-          _gLand.set(state.pos.x + at.x * cn + z * sn, groundY, state.pos.z - at.x * sn + z * cn);
+          const t = Math.min(1, (u - F.sw0) / (F.sw1 - F.sw0));
           if(!F.landOk){ F.land.copy(_gLand); F.landOk = true; } else F.land.lerp(_gLand, Math.max(landFollow(t, 0.4), lungeGot < 0.7 ? 0.3 : 0));
           const d = Math.hypot(F.land.x - F.lift.x, F.land.z - F.lift.z);
           F.cur.lerpVectors(F.lift, F.land, swingEase((t - 0.10) / 0.72));
           F.cur.y = groundY + F.h0 * (1 - swingEase(t)) + swingHeight(t, Math.min(plan.lift + 0.05, plan.lift * 0.5 + d * 0.10));
           F.t = t; F.pitch = (F.pitch || 0) * Math.max(0, 1 - dt * 20);
-          if(t >= 1){ F.planted = true; F.h0 = 0; F.u0 = 0; F.anchor.copy(F.land); F.cur.copy(F.anchor); if(at.front) vr2Touchdown(F.anchor, plan.lift > 0.1 ? 1 : 0.3); }
+          if(t >= 1){ F.planted = true; F.h0 = 0; F.u0 = 0; F.anchor.copy(F.land); F.cur.copy(F.anchor); if(at.front && plan.lift > 0.05) vr2Touchdown(F.anchor, 1); }
         } else {
           // 立っている足。後ろ足は、前足が出るにつれてかかとを上げて床を押す
           F.cur.copy(F.anchor); if(F.peel) F.cur.y = groundY + F.peel;
-          F.pitch = at.front || F.stepped ? (F.pitch || 0) * Math.max(0, 1 - dt * 14) : GAIT.heelPitch * 1.3 * swingEase((u - 0.08) / 0.30);
+          F.pitch = at.front || F.stepped ? (F.pitch || 0) * Math.max(0, 1 - dt * 14) : GAIT.heelPitch * (plan.lift > 0.05 ? 1.3 : 0.6) * swingEase((u - 0.08) / 0.30) * (planMoved > ATTACK_STEP.moved ? 1 : 0);
         }
         F.liftPitch = F.pitch; settled.push(true); F.release = false;
         continue;
@@ -1558,7 +1564,7 @@
         const other = vr2G.feet[sd === 'L' ? 'R' : 'L'];
         // (待機の位置の杭で届かないのは、元の待機の姿勢の足が地面からわずかに浮いている時 = 魔法使いなど。置き直しても同じ所なので上げない)
         const farFromRest = F.anchor.distanceTo(_gRest[sd]) >= GAIT.settleDist;
-        if(F.planted && F.reachOut && farFromRest && !F.free && (other.planted || other.t > (agile ? 0.75 : 0.5) || (vr2G.stopping && !agile))){   // もう片方が着く直前なら一瞬両足が浮いてよい(走りからの止まり)
+        if(F.planted && F.reachOut && farFromRest && !F.free && !(holdFeet && !vr2G.stopping && vr2G.planGap < ATTACK_STEP.hold + 0.05) && (other.planted || other.t > (agile ? 0.75 : 0.5) || (vr2G.stopping && !agile))){   // もう片方が着く直前なら一瞬両足が浮いてよい(走りからの止まり)
           // 立っている足が届かなくなった(止まるまでに体が進んだ): 宙に浮かせたままにせず、持ち上げて置きに行く
           F.planted = false; F.free = true; F.lift.copy(F.anchor); F.h0 = F.peel || 0; F.peel = 0; F.t = 0; F.rate = 1 / settleDur(F);
         }
@@ -1660,7 +1666,7 @@
         if(agile && F.anchor.distanceTo(_gv) > 0.004) F.peel = Math.min(AGILE.peelMax, (F.peel || 0) + dt * AGILE.peel);   // 引きずらず、つま先から離す
         F.anchor.copy(_gv); F.cur.copy(_gv);
       }
-      else if(F.peel && F.planted && !stepping && !plan) F.peel = Math.max(0, F.peel - dt * AGILE.peel);   // 届く所に戻ったら床へ下ろす
+      else if(F.peel && F.planted && !stepping && (!plan || plan.lift > 0.05)) F.peel = Math.max(0, F.peel - dt * AGILE.peel);   // 届く所に戻ったら床へ下ろす
       vr2G.preZ[sd] = leg.rotation.z;   // 元の姿勢の股の開き(次のフレームの初めに戻す。下の updateLocomotion)
       leg.rotation.x += (r.hipX - leg.rotation.x) * w;
       leg.rotation.z += (r.hipZ - leg.rotation.z) * w;
@@ -1909,7 +1915,7 @@
        the floor, and its absence is a large part of why a walk reads as a
        slide even once the legs are moving. Fired on the phase crossing, so
        each puff lands under the foot that is actually planting. */
-    if(moving && state.grounded && !gaitMove){   // VR-2m1 の層は土煙・足音を実際の着地で出す(vr2Touchdown)
+    if(moving && state.grounded && !gaitMove && !(vr2G.swingStill && motionNext())){   // VR-2m1 の層は土煙・足音を実際の着地で出す(vr2Touchdown)。比較用の姿は、その場の攻撃で足音と煙を出さない(歩きに見える)
       const half = Math.floor(strideT / Math.PI);
       if(half !== lastStrideHalf){
         lastStrideHalf = half;

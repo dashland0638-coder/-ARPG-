@@ -1,5 +1,5 @@
 """Put a built GLB into the dev-only review slot (E) and write its size and version into REVIEW_NEXT.
-python install_review.py path/to/warrior_next.glb   (never touches public/)"""
+python install_review.py path/to/packed.glb (from pack.py)   (never touches public/)"""
 import hashlib, os, re, shutil, sys
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
 d = open(sys.argv[1], 'rb').read()

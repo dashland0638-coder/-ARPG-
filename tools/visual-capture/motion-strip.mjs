@@ -1,7 +1,7 @@
 /* CHARACTER-REBUILD-NEXT: 剣士の動きを固定の 60fps の時計で動かし、連続した画(コマの並び)と数値を残す。
    開発サーバーを先に起動: npx vite --port 5173 --strictPort
      node tools/visual-capture/motion-strip.mjs <出力フォルダ> <名前> [場面,...] [--q='?dev=1&body=sheet&costume=next'] [--video]
-   場面: idle walk run stop turn diag restart after stance combo dodge hit draw victory talk、続けて見る seqA(歩き→走り→反転→横→止まる→再開)seqB(連撃→走り→攻撃)
+   場面: idle walk run stop turn diag restart after stance combo dodge hit draw victory talk、攻撃の足 single(1 段)two(2 段)into(走り → 止まって攻撃)mid(振りの途中で移動)tap(1 段 → 一瞬だけ移動 → 1 段)wall(前へ進めない所で連撃)back4(4 段 → 構え → 走り)seqC(1 段 → 2 段 → 4 段 → 走り → 攻撃)、続けて見る seqA(歩き→走り→反転→横→止まる→再開)seqB(連撃→走り→攻撃)
    出力: <名前>-<場面>-<向き>.jpg(コマの並び)、--video なら <名前>-<場面>-<向き>/f0001.jpg、<名前>.json(計測)
    計測は GLB の骨と武器の、描画された位置で測る:
      gripR / gripL  剣が手にある間の、柄の線と手のひらの距離(m、最大と平均)
@@ -15,7 +15,7 @@ const VIDEO = args.includes('--video'), NUMS = args.includes('--nums');   // --n
 const SC = {   // [フレーム数, 何フレームごとに撮るか, 向き(度)]
   idle: [120, 20, [30]], walk: [72, 6, [90, 20]], run: [44, 4, [90, 20]], stop: [48, 6, [90]], turn: [48, 6, [30]],
   stance: [90, 18, [30, 90]], combo: [132, 6, [35, 120]], dodge: [48, 4, [90]], hit: [36, 4, [40]],
-  draw: [44, 3, [35, 150]], restart: [40, 4, [90]], after: [70, 5, [35]], diag: [48, 6, [30]], mash: [120, 6, [35]], cut: [80, 5, [90]], cut2: [80, 5, [90]], cut3: [80, 5, [90]], script: [70, 5, [90]],
+  draw: [44, 3, [35, 150]], restart: [40, 4, [90]], after: [70, 5, [35]], diag: [48, 6, [30]], mash: [120, 6, [35]], cut: [80, 5, [90]], cut2: [80, 5, [90]], cut3: [80, 5, [90]], script: [70, 5, [90]], single: [70, 5, [90]], two: [100, 5, [90]], into: [70, 5, [90]], mid: [70, 5, [90]], tap: [90, 5, [90]], wall: [130, 6, [90]], back4: [150, 6, [90]], seqC: [330, 15, [0, 45, 90]],
   seqA: [300, 15, [0, 45, 90]], seqB: [240, 15, [0, 45, 90]], victory: [50, 10, [20]], talk: [150, 15, [25]],
 };
 const want = LIST ? LIST.split(',') : Object.keys(SC).filter(k => !k.startsWith('seq'));
@@ -71,6 +71,7 @@ async function scene(kind){
       r.f = ['L', 'R'].map(s => { const p = new T.Vector3(); B['ankle' + s].getWorldPosition(p); return [p.x, p.y - S.pos.y, p.z]; });
       // 足の裏: かかとの端・つま先の端・つま先の付け根のうち、床にある点の水平の動き(world)。pos / head / face = 体の位置・頭の高さ・向き
       const D = g.P.legDims; r.s = ['L', 'R'].map(s => [D.toeZ, D.toeZ * .6, D.heelZ].map(z => { const p = new T.Vector3(0, -D.soleBelow, z).applyMatrix4(g.P['ankle' + s].matrixWorld); return [p.x, p.y - S.pos.y, p.z]; }));
+      { const w = new T.Vector3(); g.P.waist.getWorldPosition(w); const s = Math.sin(S.facing), c = Math.cos(S.facing), al = (x, z) => x * s + z * c; r.w = al(w.x, w.z); r.o = al(r.s[0][1][0], r.s[0][1][2]) - al(r.s[1][1][0], r.s[1][1][2]); }
       r.p = [S.pos.x, S.pos.z]; r.h = (B.head ? B.head.getWorldPosition(v).y : 0) - S.pos.y; r.face = g.player.rotation.y; r.cd = S.swinging ? 1 : 0;
       r.pl = ['L', 'R'].map(s => g.G && g.G.wl > .5 ? (g.G.feet[s].planted ? 1 : 0) : 1);
       r.b = [g.player.position.y - S.pos.y, g.P.waist.rotation.x, g.player.rotation.x, g.P.waist.position.y, g.player.scale.y].map(x => +x.toFixed(3));
@@ -107,6 +108,12 @@ async function scene(kind){
     if (kind === 'seqB') { for (let i = 0; i < 132; i++) { if (i % 33 === 1) g.attackInputDown(); if (i % 33 === 5) g.attackInputUp(); run(1, rec); } run(24, rec); down('KeyD', 1); run(30, rec); g.attackInputDown(); run(4, rec); g.attackInputUp(); run(24, rec); down('KeyD', 0); run(N - 214, rec); }
     if (kind.startsWith('cut')) { down('KeyW', 1); run(12 + 5 * (+kind.slice(3) || 0), rec); g.attackInputDown(); run(4, rec); g.attackInputUp(); run(9, rec); down('KeyW', 0); run(N - 25 - 5 * (+kind.slice(3) || 0), rec); }   // 振りの途中で移動の入力を離す
     if (kind === 'script') { S.walkTo = { vx: 0, vz: -1.9 }; for (let i = 0; i < 40; i++) { S.pos.z -= 1.9 / 60; run(1, rec); } S.walkTo = null; run(N - 40, rec); }   // 演出の歩き(入力なしで体が進む)
+    if (kind === 'single' || kind === 'two' || kind === 'back4') { const n = { single: 1, two: 2, back4: 4 }[kind]; for (let i = 0; i < N; i++) { if (i < n * 33) { if (i % 33 === 1) g.attackInputDown(); if (i % 33 === 5) g.attackInputUp(); } if (kind === 'back4' && i === N - 1) break; run(1, rec); } }
+    if (kind === 'into') { down('KeyW', 1); run(40); run(4, rec); down('KeyW', 0); run(2, rec); g.attackInputDown(); run(4, rec); g.attackInputUp(); run(N - 10, rec); }   // 走りから、止まりながら 1 段
+    if (kind === 'mid') { g.attackInputDown(); run(4, rec); g.attackInputUp(); run(1, rec); down('KeyW', 1); run(N - 5, rec); down('KeyW', 0); }
+    if (kind === 'tap') { g.attackInputDown(); run(4, rec); g.attackInputUp(); run(22, rec); down('KeyD', 1); run(6, rec); down('KeyD', 0); g.attackInputDown(); run(4, rec); g.attackInputUp(); run(N - 36, rec); }
+    if (kind === 'wall') { const x = S.pos.x, z = S.pos.z, hold = n => { for (let i = 0; i < n; i++) { S.pos.x = x; S.pos.z = z; run(1, rec); } }; for (let k = 0; k < 4; k++) { g.attackInputDown(); hold(4); g.attackInputUp(); hold(28); } }   // 体を毎コマ同じ所へ戻す
+    if (kind === 'seqC') { const tap = [1, 60, 93, 150, 183, 216, 249]; for (let i = 0; i < 300; i++) { if (tap.includes(i)) g.attackInputDown(); if (tap.includes(i - 4)) g.attackInputUp(); if (i === 290) down('KeyD', 1); run(1, rec); } run(14, rec); down('KeyD', 0); g.attackInputDown(); run(4, rec); g.attackInputUp(); run(12, rec); }
     if (kind === 'mash') { for (let i = 0; i < N; i++) { if (i % 4 === 1) g.attackInputDown(); if (i % 4 === 3) g.attackInputUp(); run(1, rec); } }   // 連打: 次の段が出るまでの間
     if (kind === 'combo') { for (let i = 0; i < N; i++) { if (i % 33 === 1) g.attackInputDown(); if (i % 33 === 5) g.attackInputUp(); run(1, rec); } }
     if (kind === 'dodge') { down('KeyW', 1); run(24); down('ShiftLeft', 1); run(2, rec); down('ShiftLeft', 0); run(26, rec); down('KeyW', 0); run(N - 28, rec); }
@@ -130,6 +137,10 @@ async function scene(kind){
         if (bst < 1e8) { sum += bst; n++; st[s]++; mx = Math.max(mx, bst); if (bst > .5) { over++; (m.slips = m.slips || []).push(i + 'LR'[s] + bst.toFixed(1)); } }
         if (log[i].pl[s] && !log[i - 1].pl[s]) td[s].push(i); }
       m.sole = { avg: +(sum / Math.max(1, n)).toFixed(3), max: +mx.toFixed(2), over05: +(over / Math.max(1, n)).toFixed(3) };
+      // 攻撃の足: 足のどちらかが動いているコマの割合(振り始め〜振り終わりの 0.25 秒後)、前後の足が入れ替わった回数、腰が後ろへ戻った距離の合計(m)
+      { let on = 0, mv = 0, cr = 0, bk = 0, tail = 0, sg = 0; for (let i = 1; i < log.length; i++) { tail = log[i].cd ? 15 : tail - 1; if (tail <= 0) continue; on++; if ([0, 1].some(s => Math.min(...[0, 1, 2].map(k => Math.hypot(log[i].s[s][k][0] - log[i - 1].s[s][k][0], log[i].s[s][k][2] - log[i - 1].s[s][k][2]))) > .004)) mv++; const o = log[i].o; if (Math.abs(o) > .08) { const g2 = Math.sign(o); if (sg && g2 !== sg) cr++; sg = g2; } bk += Math.max(0, log[i - 1].w - log[i].w); }
+        { let q = 0, at = 0; for (let i = 1; i < log.length; i++) for (const s of [0, 1]) { const A = Math.min(...log[i - 1].s[s].map(p => p[1])), B2 = Math.min(...log[i].s[s].map(p => p[1])); if (A - B2 > q) { q = A - B2; at = i; } } m.drop = [+q.toFixed(3), at]; }   // 足が 1 コマで落ちる高さの最大(m)
+        if (on) m.atk = { feetMove: +(mv / on).toFixed(2), cross: cr, back: +bk.toFixed(3) }; }
       const f = log.length - 1; m.contact = +((st[0] + st[1]) / 2 / f).toFixed(3); m.planted = +(log.reduce((a, r) => a + r.pl[0] + r.pl[1], 0) / 2 / log.length).toFixed(3);
       const dist = (i, j) => { let d = 0; for (let k = i + 1; k <= j; k++) d += Math.hypot(log[k].p[0] - log[k - 1].p[0], log[k].p[1] - log[k - 1].p[1]); return d; };
       m.speed = +(dist(0, f) / f * 60).toFixed(2); m.bob = +rg(log.map(r => r.h)).toFixed(3); m.dist = +dist(0, f).toFixed(2);

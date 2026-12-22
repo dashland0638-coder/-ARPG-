@@ -118,15 +118,16 @@ export const REVIEW_COSTUMES = Object.freeze({
 /* CHARACTER-REBUILD-010: 新世代の剣士(設定画から造形し直した体・髪・衣装 + 顔のテクスチャ)。比較の E。
    作り方は tools/blender/nextgen/。通常プレイ・出荷用 GLB・登録(MAIN_COSTUMES)には関わらない。
    atlasFace: 顔は 3×3 の表情の絵(1 枚)を持つ別メッシュ(render/atlas-face.js)
+   meshopt: 頂点を詰めた GLB(tools/blender/nextgen/pack.py)
    outline: 輪郭線の太さの倍率(形の陰影が細かいので、線はレガシーより細く) */
 export const REVIEW_NEXT = Object.freeze({
   warrior: Object.freeze({
     id: 'warrior_next', status: 'review', label: '剣士・新世代(比較用)',
     url: 'dev-review/warrior_next.glb', source: 'art/characters/warrior/review/warrior_next.glb',
-    file: 'warrior_next.glb', commit: 'REBUILD-NEXT', bytes: 4410852,
-    version: '39be6142b58b', design: 'next-012a', atlasFace: true, outline: 0.3, shading: 'atlasNext',
+    file: 'warrior_next.glb', commit: 'REBUILD-NEXT', bytes: 2562512,
+    version: '7454c192a4ab', design: 'next-012a', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
     weaponKey: 'greatsword', weaponNode: 'weapon_greatsword',
-    budget: Object.freeze({ tris: 46500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 5, textureMax: 2048, bytes: 4_600_000 }),
+    budget: Object.freeze({ tris: 46500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 5, textureMax: 2048, bytes: 2_800_000 }),
   }),
 });
 

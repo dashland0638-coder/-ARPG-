@@ -20,7 +20,7 @@
 
   /* CHARACTER-REBUILD-NEXT: 新しい剣士の動き(比較用の姿 E の、基本職の剣士だけ。判定・入力には触れない見た目の層)。
      ほかの姿・通常のプレイでは motionNext() が null を返し、呼ぶ側は今までどおり */
-  const MOTION_NEXT_ON = motionNextRequested(location.search);
+  const MOTION_NEXT_ON = motionNextRequested(location.search), MOTION_NEXT_NO_LUNGE = lungeOffRequested(location.search);
   var _motionNext = null; let _nextClips = null, _nextWeaponLocal = null;
   function motionNextLayer(){
     return MOTION_NEXT_ON ? (_motionNext || (_motionNext = createMotionNext())) : null;
@@ -85,7 +85,7 @@
 
   /* 新メインの GLB を読む(版の印つきの URL、衣装の名前を確かめる)。DESIGN-SOURCE-OF-TRUTH-001 */
   function loadMainCostume(def){
-    return loadCostumeAsset(costumeAssetUrl(costumeAssetPath(def)), { expectId: def.id });
+    return loadCostumeAsset(costumeAssetUrl(costumeAssetPath(def)), { expectId: def.id, meshopt: !!def.meshopt });
   }
 
   /* 起動時に先読み(新メインのある職だけ。読み終わる前はレガシーで表示される) */
