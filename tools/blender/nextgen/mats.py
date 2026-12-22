@@ -30,7 +30,7 @@ TABLE = {
     'gold': (0xa98450, 0x785a35, 0xd2b27c, None, .34, 1, .15, 'metal'),
     'gem': (0xa8322c, 0x7a1f1c, 0xa8322c, None, .2, 0, 0, 'skin'),
     'wrap': (0x3a2f2a, 0x2a2220, 0x5a4a40, None, .7, 0, .3, 'leather'),
-    'hair_dk': (0x54392c, 0x46302a, 0x54392c, None, .75, 0, .0, 'skin'),
+    'hair_dk': (0x62443a, 0x533a31, 0x62443a, None, .75, 0, .0, 'skin'),
 }
 
 

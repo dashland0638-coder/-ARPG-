@@ -63,6 +63,56 @@ def to_object(name, g, mats, boost=1.0, normals=None):
     return ob
 
 
+KEEP = 'keep'
+
+
+def keep_group(ob, sel):
+    """vertices the LOD reduction leaves alone (the jaw line where the painted face meets the skull, the ears)"""
+    ob.vertex_groups.new(name=KEEP).add([int(i) for i in sel], 1.0, 'REPLACE')
+
+
+def reduce(ob, ratio):
+    dm = ob.modifiers.new('d', 'DECIMATE')
+    dm.ratio = ratio
+    dm.use_symmetry = False
+    if KEEP in ob.vertex_groups:
+        dm.vertex_group = KEEP
+        dm.invert_vertex_group = True
+        dm.vertex_group_factor = 10.0
+    M.apply_modifiers(ob)
+    ob.data.validate(clean_customdata=False)                                # the reduction can leave a doubled facet
+
+
+def match_border(ob, face, tol=.0015):
+    """where the reduced body touches the painted face, take the face's normals: the two meshes must shade as one skin"""
+    from mathutils.kdtree import KDTree
+    fm, me = face.data, ob.data
+    n = np.zeros((len(fm.vertices), 3))
+    for l, c in zip(fm.loops, fm.corner_normals):
+        n[l.vertex_index] += c.vector[:]
+    n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
+    kd = KDTree(len(fm.vertices))
+    for v in fm.vertices:
+        kd.insert(v.co, v.index)
+    kd.balance()
+    head = ob.vertex_groups['head'].index
+    near = {}
+    for v in me.vertices:
+        if v.co[2] > 2.0 and any(g.group == head and g.weight > .99 for g in v.groups):
+            _, i, d = kd.find(v.co)
+            if d is not None and d < tol:
+                near[v.index] = i
+    cn = [tuple(c.vector) for c in me.corner_normals]
+    k = 0
+    for i, l in enumerate(me.loops):
+        q = near.get(l.vertex_index)
+        if q is not None and float(np.dot(cn[i], n[q])) > .2:                 # hair that only touches the brow looks elsewhere
+            cn[i] = tuple(n[q])
+            k += 1
+    me.normals_split_custom_set(cn)
+    return k
+
+
 def mirrored(ob, name):
     """the -x twin: same UVs, L / R bones swapped"""
     o = ob.copy()
@@ -330,6 +380,10 @@ def main():
     for k, p in parts.items():
         ob = to_object(k, p['geo'], mats, p['boost'], getattr(p['geo'], 'normals', None))
         W.assign(ob, p['rule'], spec['pos'])
+        if k == 'ear':
+            keep_group(ob, range(len(ob.data.vertices)))
+        if k == 'skull':                                                     # blender axes: z up, -y forward
+            keep_group(ob, [v.index for v in ob.data.vertices if v.co[2] < 2.36 and v.co[1] < -.02])
         tris[k] = M.triangles(ob) * (2 if p['mirror'] else 1)
         if k == 'face':
             face = ob
@@ -356,7 +410,9 @@ def main():
     # contact shade: warm, not black
     shade = k ** np.array([.62, .74, .80])
     base = np.clip(col * shade, 0, 1)
-    orm = np.concatenate([k, np.clip(rough[..., :1], .04, 1), np.clip(metal[..., :1], 0, 1) * .70], -1)
+    # skin keeps its shade in the colour only: the painted face has no occlusion map, and the seam under the jaw would show
+    kr = np.where(aow[..., :1] < .8, 1.0, k)
+    orm = np.concatenate([kr, np.clip(rough[..., :1], .04, 1), np.clip(metal[..., :1], 0, 1) * .70], -1)
     t_base = save(base, os.path.join(a.out, 'base.jpg'), 90)
     t_orm = save(half(orm), os.path.join(a.out, 'orm.jpg'), 88)
     t_nor = save(nor, os.path.join(a.out, 'normal.jpg'), 88)
@@ -394,10 +450,6 @@ def main():
             if n in ob.data.uv_layers:
                 ob.data.uv_layers.remove(ob.data.uv_layers[n])
     full = M.triangles(body)
-    if a.lod0 and full > a.lod0:
-        dm = body.modifiers.new('d', 'DECIMATE')
-        dm.ratio = a.lod0 / full
-        dm.use_symmetry = False
     lods = []
     for suffix, target, small in (('LOD1', a.lod1, .022), ('LOD2', a.lod2, .09)):
         lod = body.copy()
@@ -406,12 +458,19 @@ def main():
         lod.name = lod.data.name = f'{ID}_body_{suffix}'
         bpy.context.scene.collection.objects.link(lod)
         strip_small(lod, small)
-        dm = lod.modifiers.new('d', 'DECIMATE')
-        dm.ratio = min(1.0, target / M.triangles(lod))
-        M.apply_modifiers(lod)
+        if suffix == 'LOD2':                                                 # a far shadow: every triangle goes to the outline
+            lod.vertex_groups.remove(lod.vertex_groups[KEEP])
+        reduce(lod, min(1.0, target / M.triangles(lod)))
+        if suffix == 'LOD1':
+            log('jaw line', suffix, match_border(lod, face), 'corners')
         lod.data.name = lod.name
         lods.append(lod)
-    M.apply_modifiers(body)
+    if a.lod0 and full > a.lod0:                                             # after the copies: every LOD is cut from the full mesh
+        reduce(body, a.lod0 / full)
+    log('jaw line', match_border(body, face), 'corners')
+    for ob in (body, *lods):
+        if KEEP in ob.vertex_groups:
+            ob.vertex_groups.remove(ob.vertex_groups[KEEP])
     arm = RG.build_armature(spec)
     for ob in (body, face, *lods):
         RG.bind(ob, arm)

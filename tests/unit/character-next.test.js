@@ -63,6 +63,7 @@ test('上限: 三角形(LOD0 / 1 / 2)・材質・メッシュ・テクスチャ�
   assert.ok(json.materials.length <= B.materials);
   assert.ok(json.meshes.length <= B.meshes);
   assert.ok(buf.length <= B.bytes);
+  let big = 0;
   for (const im of json.images) {
     const v = json.bufferViews[im.bufferView], d = bin.subarray(v.byteOffset || 0, (v.byteOffset || 0) + v.byteLength);
     let w = 0, h = 0;   // JPEG の SOF
@@ -72,7 +73,9 @@ test('上限: 三角形(LOD0 / 1 / 2)・材質・メッシュ・テクスチャ�
       i += 2 + d.readUInt16BE(i + 2);
     }
     assert.ok(w > 0 && Math.max(w, h) <= B.textureMax, `${im.name} ${w}x${h}`);
+    big = Math.max(big, w, h);
   }
+  assert.equal(big, B.textureMax);   // 下書き(--draft、1024)を登録しない
 });
 
 test('顔: 別メッシュで、UV は最初の絵の枠(左上 1/3)の中だけ。表情はずらすだけ', () => {
@@ -99,4 +102,27 @@ test('表情の並びは絵を描くスクリプトと同じ 9 種。D と同じ
   const seen = new Set(ATLAS_FACE_EXPRESSIONS.map(e => atlasFaceOffset(e).map(v => Math.round(v * 3)).join()));
   assert.equal(seen.size, 9);
   assert.deepEqual(atlasFaceOffset('unknown'), [0, 0]);
+});
+
+const CT = { 5126: ['readFloatLE', 4, 1], 5122: ['readInt16LE', 2, 32767], 5120: ['readInt8', 1, 127] };
+const vec3 = i => {
+  const a = json.accessors[i], v = json.bufferViews[a.bufferView], [fn, size, max] = CT[a.componentType], st = v.byteStride || size * 3;
+  return Array.from({ length: a.count }, (_, k) => [0, 1, 2].map(c => bin[fn]((v.byteOffset || 0) + (a.byteOffset || 0) + k * st + c * size) / (a.normalized ? max : 1)));
+};
+
+test('顔と首側の境目: ゲームで見える本体(LOD0・LOD1)の法線が顔と揃っている(あごの線にギザギザの影が出ない)', () => {
+  const at = m => m.primitives[0].attributes, face = at(mesh(/face$/)[0]), P = vec3(face.POSITION), N = vec3(face.NORMAL);
+  for (const m of mesh(/_body/).filter(m => !/_LOD2/.test(m.name))) {
+    const bp = vec3(at(m).POSITION), bn = vec3(at(m).NORMAL);
+    let n = 0;
+    P.forEach((p, i) => {
+      if (p[1] > 2.33) return;                                                      // あごの線だけ(上は髪の下)
+      const near = bp.map((q, k) => [k, Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2])]).filter(x => x[1] < 0.0005);
+      if (!near.length) return;
+      n++;
+      const best = Math.max(...near.map(([k]) => (bn[k][0] * N[i][0] + bn[k][1] * N[i][1] + bn[k][2] * N[i][2]) / Math.hypot(...bn[k]) / Math.hypot(...N[i])));
+      assert.ok(best > Math.cos(8 * Math.PI / 180), `${m.name} ${p.map(x => x.toFixed(3))} ${(Math.acos(Math.min(1, best)) * 180 / Math.PI).toFixed(1)}`);
+    });
+    assert.ok(n >= 40, m.name + ' ' + n);
+  }
 });

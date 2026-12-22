@@ -123,8 +123,8 @@ export const REVIEW_NEXT = Object.freeze({
   warrior: Object.freeze({
     id: 'warrior_next', status: 'review', label: '剣士・新世代(比較用)',
     url: 'dev-review/warrior_next.glb', source: 'art/characters/warrior/review/warrior_next.glb',
-    file: 'warrior_next.glb', commit: 'REBUILD-NEXT', bytes: 4387168,
-    version: 'd4d9b788c26b', design: 'next-011a', atlasFace: true, outline: 0.3, shading: 'atlasNext',
+    file: 'warrior_next.glb', commit: 'REBUILD-NEXT', bytes: 4410852,
+    version: '39be6142b58b', design: 'next-012a', atlasFace: true, outline: 0.3, shading: 'atlasNext',
     weaponKey: 'greatsword', weaponNode: 'weapon_greatsword',
     budget: Object.freeze({ tris: 46500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 5, textureMax: 2048, bytes: 4_600_000 }),
   }),

@@ -1,7 +1,7 @@
 /* CHARACTER-REBUILD-NEXT: 剣士の動きを固定の 60fps の時計で動かし、連続した画(コマの並び)と数値を残す。
    開発サーバーを先に起動: npx vite --port 5173 --strictPort
      node tools/visual-capture/motion-strip.mjs <出力フォルダ> <名前> [場面,...] [--q='?dev=1&body=sheet&costume=next'] [--video]
-   場面: idle walk run stop turn stance combo dodge hit(既定は全部)
+   場面: idle walk run stop turn diag restart after stance combo dodge hit draw victory talk、続けて見る seqA(歩き→走り→反転→横→止まる→再開)seqB(連撃→走り→攻撃)
    出力: <名前>-<場面>-<向き>.jpg(コマの並び)、--video なら <名前>-<場面>-<向き>/f0001.jpg、<名前>.json(計測)
    計測は GLB の骨と武器の、描画された位置で測る:
      gripR / gripL  剣が手にある間の、柄の線と手のひらの距離(m、最大と平均)
@@ -11,13 +11,14 @@ import fs from 'fs';
 const args = process.argv.slice(2), pos = args.filter(a => !a.startsWith('--'));
 const [OUT, NAME, LIST] = pos;
 const Q = (args.find(a => a.startsWith('--q=')) || '--q=?dev=1&body=sheet&costume=next').slice(4);
-const VIDEO = args.includes('--video');
+const VIDEO = args.includes('--video'), NUMS = args.includes('--nums');   // --nums: 数値だけ(絵を撮らない)。DUMP=1 でコマごとの足も json へ
 const SC = {   // [フレーム数, 何フレームごとに撮るか, 向き(度)]
   idle: [120, 20, [30]], walk: [72, 6, [90, 20]], run: [44, 4, [90, 20]], stop: [48, 6, [90]], turn: [48, 6, [30]],
   stance: [90, 18, [30, 90]], combo: [132, 6, [35, 120]], dodge: [48, 4, [90]], hit: [36, 4, [40]],
-  draw: [44, 3, [35, 150]], victory: [50, 10, [20]], talk: [150, 15, [25]],
+  draw: [44, 3, [35, 150]], restart: [40, 4, [90]], after: [70, 5, [35]], diag: [48, 6, [30]], mash: [120, 6, [35]], cut: [80, 5, [90]], cut2: [80, 5, [90]], cut3: [80, 5, [90]], script: [70, 5, [90]],
+  seqA: [300, 15, [0, 45, 90]], seqB: [240, 15, [0, 45, 90]], victory: [50, 10, [20]], talk: [150, 15, [25]],
 };
-const want = LIST ? LIST.split(',') : Object.keys(SC);
+const want = LIST ? LIST.split(',') : Object.keys(SC).filter(k => !k.startsWith('seq'));
 fs.mkdirSync(OUT, { recursive: true });
 const W = 260, H = 330;
 const b = await chromium.launch({ executablePath: process.env.VC_CHROME || '/opt/pw-browsers/chromium', args: ['--headless', '--no-sandbox', '--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
@@ -33,7 +34,7 @@ async function scene(kind){
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await page.route('**://fonts.googleapis.com/**', r => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
   await page.route('**/__legacy-core-concatenated.js*', async route => { const r = await route.fetch();
-    await route.fulfill({ response: r, body: (await r.text()) + `\n;window.__vc = { state, THREE, get scene(){return scene;}, get renderer(){return renderer;}, get player(){return player;}, get P(){return playerMixerParts;}, attackInputDown, attackInputUp, syncCostumes, armWeaponNow, requestFaceShot, setTouch(x, y){ touchMove.x = x; touchMove.y = y; }, get enemies(){ return enemies; }, get guest(){return guestCompanion;} };` }); });
+    await route.fulfill({ response: r, body: (await r.text()) + `\n;window.__vc = { state, THREE, get scene(){return scene;}, get renderer(){return renderer;}, get player(){return player;}, get G(){return vr2G;}, get P(){return playerMixerParts;}, attackInputDown, attackInputUp, syncCostumes, armWeaponNow, requestFaceShot, setTouch(x, y){ touchMove.x = x; touchMove.y = y; }, get enemies(){ return enemies; }, get guest(){return guestCompanion;} };` }); });
   await page.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }); });
   await page.goto((process.env.VC_BASE || 'http://localhost:5173/') + Q);
   await page.waitForFunction(() => document.getElementById('title-screen').style.display === 'flex', null, { timeout: 30000 });
@@ -44,13 +45,13 @@ async function scene(kind){
   await page.waitForFunction(() => window.__vc && window.__vc.player && window.__vc.state.weapon, null, { timeout: 60000 });
   if (Q.includes('costume=next')) await page.waitForFunction(() => window.__costume.info().active === 'main', null, { timeout: 40000 });
   await page.waitForTimeout(1500);
-  const out = await page.evaluate(async ([kind, sc, W, H, VIDEO]) => {
+  const out = await page.evaluate(async ([kind, sc, W, H, VIDEO, NUMS]) => {
     const g = window.__vc, T = g.THREE, S = g.state, [N, EV, AZ] = sc;
     let t = performance.now(); const q = [];
     performance.now = () => t;
     window.requestAnimationFrame = cb => { q.push(cb); return q.length; };
     await new Promise(r => setTimeout(r, 120));
-    const calm = kind === 'idle' || kind === 'walk' || kind === 'run' || kind === 'stop' || kind === 'turn' || kind === 'talk' || kind === 'draw';
+    const calm = kind === 'idle' || kind === 'walk' || kind === 'run' || kind === 'stop' || kind === 'turn' || kind === 'talk' || kind === 'draw' || kind === 'restart' || kind === 'diag' || kind === 'script' || kind === 'seqA';
     const down = (k, on) => window.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code: k, key: k.replace('Key', '').toLowerCase(), bubbles: true }));
     const cam = new T.PerspectiveCamera(24, W / H, .05, 200), imgs = AZ.map(() => []), log = [];
     let calmOff = false;
@@ -68,6 +69,11 @@ async function scene(kind){
         for (const s of ['R', 'L']) { const h = ad.inst.bones['hand' + s]; if (!h) continue; h.getWorldPosition(v); const d = v.sub(o), a = d.dot(y); const u = Math.max(-.30, Math.min(.16, a)); r['g' + s] = d.addScaledVector(y, -u).length(); r['a' + s] = +a.toFixed(3); }
         r.held = calm ? 0 : 1; }
       r.f = ['L', 'R'].map(s => { const p = new T.Vector3(); B['ankle' + s].getWorldPosition(p); return [p.x, p.y - S.pos.y, p.z]; });
+      // 足の裏: かかとの端・つま先の端・つま先の付け根のうち、床にある点の水平の動き(world)。pos / head / face = 体の位置・頭の高さ・向き
+      const D = g.P.legDims; r.s = ['L', 'R'].map(s => [D.toeZ, D.toeZ * .6, D.heelZ].map(z => { const p = new T.Vector3(0, -D.soleBelow, z).applyMatrix4(g.P['ankle' + s].matrixWorld); return [p.x, p.y - S.pos.y, p.z]; }));
+      r.p = [S.pos.x, S.pos.z]; r.h = (B.head ? B.head.getWorldPosition(v).y : 0) - S.pos.y; r.face = g.player.rotation.y; r.cd = S.swinging ? 1 : 0;
+      r.pl = ['L', 'R'].map(s => g.G && g.G.wl > .5 ? (g.G.feet[s].planted ? 1 : 0) : 1);
+      r.b = [g.player.position.y - S.pos.y, g.P.waist.rotation.x, g.player.rotation.x, g.P.waist.position.y, g.player.scale.y].map(x => +x.toFixed(3));
       log.push(r);
     };
     const shoot = () => {
@@ -85,7 +91,7 @@ async function scene(kind){
       });
       hid.forEach(o => { o.visible = true; });
     };
-    const run = (n, rec) => { for (let i = 0; i < n; i++) { tick(); if (rec) { measure(); if ((rec.n = (rec.n || 0) + 1) % (VIDEO ? 2 : EV) === 1 || (VIDEO ? 2 : EV) === 1) shoot(); } } };
+    const run = (n, rec) => { for (let i = 0; i < n; i++) { tick(); if (rec) { measure(); if (!NUMS && (rec.n = (rec.n || 0) + 1) % (VIDEO ? 2 : EV) === 1 || (VIDEO ? 2 : EV) === 1) shoot(); } } };
     const rec = {};
     if (!calm) { g.armWeaponNow(S.weapon); run(70); (g.enemies || []).forEach(e => { if (e) e.dormant = true; }); }
     else run(40);
@@ -94,6 +100,14 @@ async function scene(kind){
     if (kind === 'run') { down('KeyW', 1); run(60); run(N, rec); down('KeyW', 0); }
     if (kind === 'stop') { down('KeyW', 1); run(60); run(4, rec); down('KeyW', 0); run(N - 4, rec); }
     if (kind === 'turn') { down('KeyD', 1); run(50); run(4, rec); down('KeyD', 0); down('KeyA', 1); run(N - 4, rec); down('KeyA', 0); }
+    if (kind === 'diag') { down('KeyW', 1); run(50); run(4, rec); down('KeyD', 1); down('KeyW', 0); run(N - 4, rec); down('KeyD', 0); }
+    if (kind === 'restart') { down('KeyW', 1); run(60); down('KeyW', 0); run(50); run(2, rec); down('KeyW', 1); run(N - 2, rec); down('KeyW', 0); }
+    if (kind === 'after') { g.attackInputDown(); run(4, rec); g.attackInputUp(); run(18, rec); down('KeyW', 1); run(N - 22, rec); down('KeyW', 0); }   // 1 段振って、すぐ走り出す
+    if (kind === 'seqA') { g.setTouch(0, -.45); run(70, rec); g.setTouch(0, 0); down('KeyW', 1); run(70, rec); down('KeyW', 0); down('KeyS', 1); run(50, rec); down('KeyS', 0); down('KeyD', 1); run(40, rec); down('KeyD', 0); run(30, rec); down('KeyW', 1); run(40, rec); down('KeyW', 0); }
+    if (kind === 'seqB') { for (let i = 0; i < 132; i++) { if (i % 33 === 1) g.attackInputDown(); if (i % 33 === 5) g.attackInputUp(); run(1, rec); } run(24, rec); down('KeyD', 1); run(30, rec); g.attackInputDown(); run(4, rec); g.attackInputUp(); run(24, rec); down('KeyD', 0); run(N - 214, rec); }
+    if (kind.startsWith('cut')) { down('KeyW', 1); run(12 + 5 * (+kind.slice(3) || 0), rec); g.attackInputDown(); run(4, rec); g.attackInputUp(); run(9, rec); down('KeyW', 0); run(N - 25 - 5 * (+kind.slice(3) || 0), rec); }   // 振りの途中で移動の入力を離す
+    if (kind === 'script') { S.walkTo = { vx: 0, vz: -1.9 }; for (let i = 0; i < 40; i++) { S.pos.z -= 1.9 / 60; run(1, rec); } S.walkTo = null; run(N - 40, rec); }   // 演出の歩き(入力なしで体が進む)
+    if (kind === 'mash') { for (let i = 0; i < N; i++) { if (i % 4 === 1) g.attackInputDown(); if (i % 4 === 3) g.attackInputUp(); run(1, rec); } }   // 連打: 次の段が出るまでの間
     if (kind === 'combo') { for (let i = 0; i < N; i++) { if (i % 33 === 1) g.attackInputDown(); if (i % 33 === 5) g.attackInputUp(); run(1, rec); } }
     if (kind === 'dodge') { down('KeyW', 1); run(24); down('ShiftLeft', 1); run(2, rec); down('ShiftLeft', 0); run(26, rec); down('KeyW', 0); run(N - 28, rec); }
     if (kind === 'draw') { S.combatStanceT = 3; calmOff = true; g.armWeaponNow ? 0 : 0; for (let i = 0; i < N; i++) { S.combatStanceT = 3; if (i === 1) g.attackInputDown(); if (i === 4) g.attackInputUp(); run(1, rec); } }
@@ -109,12 +123,30 @@ async function scene(kind){
     { let sum = 0, n = 0, mx = 0; const lo = Math.min(...log.flatMap(r => r.f.map(q => q[1])));   // 足が床にある間(両フレームとも足首が低い)の水平の動き
       for (let i = 1; i < log.length; i++) for (const s of [0, 1]) { const A = log[i - 1].f[s], C = log[i].f[s]; if (A[1] > lo + .025 || C[1] > lo + .025) continue; const v = Math.hypot(C[0] - A[0], C[2] - A[2]); sum += v; n++; mx = Math.max(mx, v); }
       m.slip = [+(sum / Math.max(1, n) * 60).toFixed(3), +mx.toFixed(3)]; }
-    return { imgs, m, az: AZ };
-  }, [kind, SC[kind], W, H, VIDEO]);
+    // 足の裏の滑り(m/s: 平均・最大)、床にいる割合、歩幅(両足 1 周期 m)、周期(秒)、頭の上下(m)、速さ
+    { let sum = 0, n = 0, mx = 0, over = 0; const st = [0, 0], td = [[], []];
+      for (let i = 1; i < log.length; i++) for (const s of [0, 1]) { let bst = 1e9;
+        for (const k of [0, 1, 2]) { const A = log[i - 1].s[s][k], C = log[i].s[s][k]; if (A[1] < .02 && C[1] < .02) bst = Math.min(bst, Math.hypot(C[0] - A[0], C[2] - A[2]) * 60); }
+        if (bst < 1e8) { sum += bst; n++; st[s]++; mx = Math.max(mx, bst); if (bst > .5) { over++; (m.slips = m.slips || []).push(i + 'LR'[s] + bst.toFixed(1)); } }
+        if (log[i].pl[s] && !log[i - 1].pl[s]) td[s].push(i); }
+      m.sole = { avg: +(sum / Math.max(1, n)).toFixed(3), max: +mx.toFixed(2), over05: +(over / Math.max(1, n)).toFixed(3) };
+      const f = log.length - 1; m.contact = +((st[0] + st[1]) / 2 / f).toFixed(3); m.planted = +(log.reduce((a, r) => a + r.pl[0] + r.pl[1], 0) / 2 / log.length).toFixed(3);
+      const dist = (i, j) => { let d = 0; for (let k = i + 1; k <= j; k++) d += Math.hypot(log[k].p[0] - log[k - 1].p[0], log[k].p[1] - log[k - 1].p[1]); return d; };
+      m.speed = +(dist(0, f) / f * 60).toFixed(2); m.bob = +rg(log.map(r => r.h)).toFixed(3); m.dist = +dist(0, f).toFixed(2);
+      m.hop = [0, 0]; for (let i = 1; i <= f; i++) { const q = Math.abs(log[i].h - log[i - 1].h); if (q > m.hop[0]) m.hop = [+q.toFixed(3), i]; }   // 頭の高さの 1 コマの変化の最大
+      const c = td.filter(a => a.length > 1).map(a => [(a[a.length - 1] - a[0]) / (a.length - 1), dist(a[0], a[a.length - 1]) / (a.length - 1)]);
+      if (c.length) { m.period = +(c.reduce((x, y) => x + y[0], 0) / c.length / 60).toFixed(3); m.stride = +(c.reduce((x, y) => x + y[1], 0) / c.length).toFixed(2); m.contactSec = +(m.period * m.planted).toFixed(3); }
+      m.firstStep = td.flat().length ? Math.min(...td.flat()) : -1; const last = td.flat().length ? Math.max(...td.flat()) : -1; m.lastStep = last; m.steps = td.flat().sort((x, y) => x - y);   // 着地したコマ
+      const fin = log[f].face, wr = x => Math.abs(Math.atan2(Math.sin(x), Math.cos(x))); let a = f; while (a > 0 && wr(log[a - 1].face - fin) < .087) a--; m.turned = a;
+      const LL = log.map(r => r.lean); let q = f; while (q > 0 && Math.abs(LL[q - 1] - LL[f]) < .035) q--; m.leanStill = q;
+      const tr = []; for (let i = 1; i < log.length; i++) if (log[i].cd && !log[i - 1].cd) tr.push(i); m.swings = tr; }
+    return { imgs, m, az: AZ, log: log.map(r => [...r.s.flat().map(q => +q[1].toFixed(3)), ...r.s.flatMap(q => [+q[0][0].toFixed(3), +q[0][2].toFixed(3)]), r.pl[0], r.pl[1], r.cd, +r.h.toFixed(3), +r.p[0].toFixed(3), +r.p[1].toFixed(3), r.b]) };
+  }, [kind, SC[kind], W, H, VIDEO, NUMS]);
   out.az.forEach((a, i) => {
     const d = `${OUT}/${NAME}-${kind}-${a}`; fs.rmSync(d, { recursive: true, force: true }); fs.mkdirSync(d);
     out.imgs[i].forEach((u, k) => fs.writeFileSync(`${d}/f${String(k + 1).padStart(4, '0')}.jpg`, Buffer.from(u.split(',')[1], 'base64')));
   });
+  if (process.env.DUMP) fs.writeFileSync(`${OUT}/${NAME}-${kind}.log.json`, JSON.stringify(out.log));
   await page.close(); console.log(kind, ((Date.now() - T0) / 1000).toFixed(0) + 's');
   if (errors.length) out.m.errors = errors.slice(0, 2);
   return out.m;

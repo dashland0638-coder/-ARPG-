@@ -62,7 +62,7 @@ import { telegraphLead, isTelegraphing, predictLeadPosition, canTurnAssist, assi
 import { meleeHitTest, surfaceDistance } from '../core/melee-hit.js';
 import { canEnemyStep, isStompableState, ENEMY_STEP_STAGGER, ENEMY_STEP_BOUNCE_VY } from '../core/enemy-step.js';
 import { clipFracAt, impactFrac, swingSfxDelay } from '../core/swing-timing.js';
-import { buildNextClips, nextGait, motionNextRequested, VICTORY_SWORD } from '../core/motion-next.js';   // CHARACTER-REBUILD-NEXT(比較用の姿だけ)
+import { AGILE, ATTACK_STEP, attackFoot, attackLead, buildNextClips, nextGait, phaseDistance, motionNextRequested, VICTORY_SWORD } from '../core/motion-next.js';   // CHARACTER-REBUILD-NEXT(比較用の姿だけ)
 import { createMotionNext } from '../render/motion-next.js';
 import { weaponSwingCue, scheduledSwingSfxDelay } from '../core/weapon-sfx.js';
 import { pickSoftLockTarget, holdsSoftLock, SOFT_LOCK_TURN_RATE } from '../core/soft-lock.js';
@@ -195,7 +195,7 @@ import {
 } from '../core/wanderer-style.js';   // 影の旅人の戦い方(WANDERER-RENEWAL-001、17-wanderer-style.js)
 import { ROAD_JOINER, ROAD_JOIN_AREA, roadSupportOptions, roadCompanions, recordRoadArea, roadJoinedFromArea, roadStartCamp, sanitizeRoadArea } from '../core/road-party.js';
 import { rogueBackAttackDamageMul } from '../core/rogue-back-attack.js';
-import { attackLungeDistance, lungeStep, lungeFinished } from '../core/attack-lunge.js';
+import { attackLungeDistance, lungeStep, lungeFinished, lungeProgress } from '../core/attack-lunge.js';
 import {
   airAttackKind, isRising, enemyWeightClass, isFlying, upliftFor, upliftOffset,
   uppercutStaggerMul, UPPERCUT_DMG_MUL, UPPERCUT_HEAVY_FLINCH, UPLIFT_DURATION, FLYER_DROP_TIME,

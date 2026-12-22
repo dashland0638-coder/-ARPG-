@@ -37,7 +37,7 @@
   }
   /* 転身・衣装の切り替えで外れた時は、覚えた姿勢・手首・揺れを捨てる */
   function motionNextBegin(){ if(_motionNext){ if(motionNext()) _motionNext.begin(); else _motionNext.reset(); } }
-  function motionNextShift(dt){ const M = motionNext(); if(M) M.shiftStep(_poseShift, !!state.swinging, dt); }
+  function motionNextShift(dt){ const M = motionNext(); if(M) M.shiftStep(_poseShift, !!state.swinging, dt, state.grounded && !state.dodging ? player.position.y - state.pos.y : null); }
   function motionNextGait(g){ return motionNext() ? nextGait(g) : g; }
   /* 上半身の演技: 勝利の寄り > 会話の表情(core/motion-next.js ACT) */
   function motionNextAct(){
@@ -55,7 +55,7 @@
       : (drawn === 1 && motionNextAct() === 'victory') ? 'victory' : 'loco';
     M.pose(playerMixerParts, {
       dt, key, run: vr2G.g ? vr2G.g.run : 0, move: gaitMoveK, s: Math.sin(strideT), drawn,
-      af: vr2G.ax * sx + vr2G.az * cx, al: vr2G.ax * cx - vr2G.az * sx,
+      af: vr2G.ax * sx + vr2G.az * cx, al: vr2G.ax * cx - vr2G.az * sx, turn: state.swinging ? 0 : wrapAngle(state.facing - visualFacing),
       dodgeK: (state.dodgeT || 0) / 0.2, act: motionNextAct(),
       hitT: state.playerHitReactT || 0, swinging: !!state.swinging, dead: state.hp <= 0,
     });

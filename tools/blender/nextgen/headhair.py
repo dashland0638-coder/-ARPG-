@@ -36,6 +36,23 @@ CC = to_world(C0)
 RX, RY, RZ = .1496 * K, .1584 * K, .1684 * K
 
 
+# FACE-PROPORTION (PR #174 round 2): measured with the head level, in units of eye line -> chin (sheet 1: portrait and front
+# head). Width of the face relative to the traced loft, by row: temples, cheek bones, mouth, jaw and chin each their own
+WIDTH = [(178, 1.0), (192, .95), (204, .895), (216, .875), (232, .865), (244, .865), (252, .86), (258, .845), (264, .815), (270, .78), (276, .76), (281, .78)]
+RISE = [(222, 0.0), (238, 1.9), (257, 1.9), (266, .6), (272, -.4), (277, -1.3), (281, -1.3)]     # px up: nose and mouth; the chin tip goes down
+
+
+def slim(P, rows):
+    """x of head vertices (wire px or metres alike: a factor), and the rise in px. The nose and the lips keep their width"""
+    k = interp([(r, w, w) for r, w in WIDTH], rows)[..., 0]
+    k = 1 - (1 - k) * smooth(NOSE_Z - .335, NOSE_Z - .25, P[:, 2])         # the back of the skull keeps its width
+    core = np.exp(-(P[:, 0] / .030) ** 2) * smooth(224, 236, rows) * smooth(268, 258, rows)
+    k = k + (.97 - k) * core
+    up = np.interp(rows, [r for r, _ in RISE], [u for _, u in RISE]) * smooth(NOSE_Z - .16, NOSE_Z - .06, P[:, 2])
+    up = np.where(up < 0, up * np.exp(-(P[:, 0] / .045) ** 2), up)
+    return k, up
+
+
 def face_obj():
     """sheet_face.Face with this model's adjustments"""
     import sheet_face as SF
@@ -44,7 +61,7 @@ def face_obj():
     SF.MID_HW = [(194, 0.0), (201, 13.0), (212, 11.0), (225, 9.5), (233, 9.5), (238, 9.5), (242, 9.5), (246, 8.0), (252, 15.0),
                  (256, 16.0), (260, 14.0), (265, 16.5), (270, 16.0), (274, 13.0), (277.5, 0.0)]
     SF.RELIEF = {'wing': ((7.0, 240.6), (2.6, 2.4), 2.0), 'nostril': ((4.4, 243.2), (2.0, 1.2), -1.4),
-                 'cheek': ((30.0, 231.0), (12.0, 9.0), 2.2), 'lower_cheek': ((26.0, 252.0), (10.0, 8.0), 2.0),
+                 'cheek': ((30.0, 231.0), (12.0, 9.0), 1.9), 'lower_cheek': ((26.0, 250.0), (10.0, 8.0), .5),
                  'socket': ((27.0, 209.0), (15.0, 8.0), -3.4), 'eye': ((30.0, 213.5), (12.0, 7.0), 2.8),
                  'brow': ((27.0, 197.5), (17.0, 4.5), 1.0), 'lipcorner': ((15.0, 256.6), (2.4, 2.4), -1.0)}
     SF.PARTING = {'row': 255.9, 'corner_row': 256.2, 'depth': .9, 'sigma': .9, 'half_w': 14.0}
@@ -103,8 +120,12 @@ def head():
     S = norm(np.stack([np.sin(np.radians(az)) * .85, np.full(len(P), .16), np.cos(np.radians(az))], 1))
     N = norm(N * (1 - k[:, None]) + S * k[:, None])
     W = to_world(P)
-    # a slimmer jaw and a smaller chin, as in the art's face crops (the ears and the cranium keep their width)
-    W[:, 0] *= 1 - .10 * smooth(236, 268, rows) * smooth(NOSE_Z - .26, NOSE_Z - .12, P[:, 2])
+    kx, up = slim(P, rows)
+    W[:, 0] *= kx
+    W[:, 1] += up * .002514 * K
+    W[:, 2] -= .010 * smooth(272, 281.5, rows) ** 1.5 * smooth(NOSE_Z - .14, NOSE_Z - .04, P[:, 2])     # the chin turns under
+    P = P.copy()
+    P[:, 0] *= kx                                                          # the painted features are placed on the real widths
     parts = []
     # the jaw's underside belongs to the skull: seen from the front it would lie over the chin's texture. Only the one
     # connected patch: single facets of the lips, nose and chin that look down stay on the face
@@ -137,7 +158,7 @@ def head():
             U = []
             for f in sel:
                 c = P[f].mean(0) - C0
-                k = int(np.argmax(np.abs(c)))
+                k = int(np.argmax(np.abs(c) * [1.7, .75, 1.0]))               # the side of the jaw is one piece: no seam beside the ear
                 o = [i for i in range(3) if i != k]
                 s = 7 * (k * 2 + (c[k] > 0))
                 U.append([(P[i, o[0]] + s, P[i, o[1]]) for i in f])
@@ -151,14 +172,15 @@ def head():
 def ear():
     """+x ear: a cupped shell with a rolled rim and lobe"""
     # outline in (back, up) metres about the ear centre, before scaling
-    rim = catmull([(-.018, .030), (-.004, .046), (.016, .047), (.030, .030), (.030, .006), (.018, -.018), (.006, -.040), (-.010, -.044), (-.017, -.026)], 15)
-    c = np.array([.1345, CHIN + (278 - 227.0) * .002514, NOSE_Z + (1251 - 1338.0) * .002514])
+    rim = catmull([(-.018, .030), (-.004, .046), (.016, .047), (.030, .030), (.029, .006), (.019, -.016), (.010, -.035), (-.003, -.043), (-.014, -.038), (-.019, -.020)], 18)
+    c = np.array([.1245, CHIN + (278 - 227.0) * .002514, NOSE_Z + (1251 - 1338.0) * .002514])
     st = []
     for k, (sc, out) in enumerate(((1.0, -.016), (1.04, .004), (1.0, .013), (.84, .012), (.66, .004), (.30, .002))):
         ring = []
         for b, u in rim:
-            tilt = .42 * (b + .02)                                         # the back edge stands off the head
-            ring.append(c + np.array([out + tilt, u * sc + .002 * (1 - sc), -b * sc]))
+            lobe = .30 + .70 * float(smooth(-.044, .004, u))
+            tilt = .64 * (b + .02) * lobe                                         # the back edge stands off the head
+            ring.append(c + np.array([out * (.45 + .55 * lobe) + tilt, u * sc + .002 * (1 - sc), -b * sc]))
         st.append(ring)
     P = np.array(st)
     g = cloth(P[::1], .002, 'skin', wrap=True, inner=None, hem=(0, 0, 0, 0), flip=True)
@@ -177,7 +199,7 @@ def surf(az, el):
     up = np.radians(np.maximum(el, 0))
     dn = np.maximum(-el, 0)
     back = (1 - np.cos(az)) / 2
-    k = interp([(0, 1, 1), (20, 1.0, 1.0), (40, .97, .93), (60, .93, .78), (90, .85, .58)], dn)
+    k = interp([(0, 1, 1), (20, .985, 1.0), (40, .935, .93), (60, .885, .78), (90, .80, .58)], dn)
     rh = np.cos(up) * (k[..., 0] * (1 - back) + k[..., 1] * back)
     y = CC[1] + RY * np.sin(up) * 1.02 - dn / 90 * .200
     return np.stack([CC[0] + RX * 1.02 * rh * np.sin(az), y, CC[2] + RZ * rh * np.cos(az)], -1)
@@ -284,12 +306,12 @@ def hair():
     L = []
     add = lambda *a, **k: L.append(lock(*a, **k))
     # --- nape and lower back (lowest tier first)
-    for i, a in enumerate((-152, -128, -106, 106, 128, 152, 180, -166, 166)):
+    for i, a in enumerate((-152, -136, -128, 128, 136, 152, 180, -166, 166)):
         add(a, -88 + 5 * (i % 3), .56, .026, .012, .002, .007, .024, bend=.006 * (-1) ** i, side=6 * (-1) ** i)
-    for i, a in enumerate((-172, -146, -118, -98, 98, 120, 146, 172)):
-        add(a, -62 + 6 * (i % 2), .48, .033, .015, .006, .010, .022 + .012 * (abs(a) < 125), bend=.010 * (-1) ** i, side=8 * (-1 if a > 0 else 1) * (-1) ** i)
+    for i, a in enumerate((-172, -148, -134, -127, 127, 134, 148, 172)):                # the first ones fall behind the ear
+        add(a, -62 + 6 * (i % 2), .48, .033, .015, .006, .010, .022 + .012 * (abs(a) < 128), bend=.010 * (-1) ** i, side=(5 if a > 0 else -5) if abs(a) < 130 else 8 * (-1 if a > 0 else 1) * (-1) ** i)
     # --- back tiers
-    for i, a in enumerate((-160, -132, -106, 108, 134, 160, 184)):
+    for i, a in enumerate((-160, -138, -121, 122, 138, 160, 184)):
         add(a, -36 + 7 * (i % 2), .36, .036, .018, .013, .013, .044 + .014 * (abs(a) < 120), bend=.013 * (-1) ** i, side=9 * (-1) ** i)
     for i, a in enumerate((-176, -148, -120, 122, 148, 172)):
         add(a, -10 + 8 * (i % 2), .24, .037, .019, .020, .015, .054 + .010 * (abs(a) < 130), bend=-.014 * (-1) ** i, side=10 * (-1) ** i)
@@ -297,7 +319,7 @@ def hair():
         add(a, 16 + 7 * (i % 2), .10, .036, .019, .026, .016, .056, bend=.014 * (-1) ** i, side=12 * (-1) ** i)
     # --- sides: tiers whose tips turn out (the silhouette of the front view)
     for s in (-1, 1):
-        for a, e, s0, w, fl, b, sd in ((86, -58, .52, .022, .020, .006, 6), (78, -40, .46, .027, .040, .010, 8), (92, -26, .40, .031, .056, .010, 10),
+        for a, e, s0, w, fl, b, sd in ((82, -48, .52, .021, .014, .006, 3), (76, -36, .46, .025, .026, .010, 5), (94, -12, .40, .031, .056, .010, 10),
                                        (84, -6, .30, .034, .066, .012, 8), (98, 10, .22, .034, .060, -.012, 12), (80, 24, .14, .034, .056, .012, 8),
                                        (72, 44, .06, .030, .046, .010, 14)):
             if s < 0:
@@ -306,20 +328,26 @@ def hair():
                 continue
             add(s * a, e, s0, w * 1.06, .018, .014 + .012 * (e > -10), .016, fl * 1.15, bend=s * b, side=s * sd)
     # --- in front of the ears
-    add(*img(344, 842), .30, .023, .012, .008, .010, .004, bend=-.012)
-    add(*img(884, 842), .30, .023, .012, .008, .010, .004, bend=.012)
-    add(*img(276, 775), .22, .029, .014, .010, .012, .018, bend=-.014)
-    add(*img(950, 765), .20, .029, .014, .011, .012, .016, bend=.014)
+    # they hang behind the eye: seen from the side the whole eye shows, as in the art
+    add(-58, -46, .30, .021, .012, .008, .010, .004, bend=-.012)
+    add(58, -46, .30, .021, .012, .008, .010, .004, bend=.012)
+    add(-71, -40, .22, .026, .014, .010, .012, .018, bend=-.014)
+    add(71, -40, .20, .026, .014, .011, .012, .016, bend=.014)
+    # --- short locks over and behind the ears (no bare under-hair shows from the side), and one under each temple
+    for s in (-1, 1):
+        add(s * 97, -11, .34, .030, .014, .009, .012, .014, bend=s * .008, side=s * 5)
+        add(s * 112, -26, .36, .031, .014, .008, .012, .018, bend=s * .008, side=s * 5)
+        add(s * 50, -8, .20, .026, .012, .004, .008, .004, bend=s * .006)
     # --- fringe: from the crown to between the eyes, parted over the +x brow
     # parted over the +x brow: the big locks sweep to -x, each with its own curve, and a little forehead shows at the parting
-    add(*img(318, 700), .08, .034, .019, .015, .016, .030, bend=-.034, side=-8)
-    add(*img(442, 700), .05, .033, .018, .018, .015, .024, bend=-.030, side=-6)
-    add(*img(530, 800), .02, .037, .019, .019, .013, .012, bend=-.020, side=-3)
-    add(*img(628, 760), .03, .028, .016, .017, .013, .010, bend=-.012, side=3)
+    add(*img(322, 690), .08, .033, .019, .011, .014, .024, bend=-.034, side=-8)
+    add(*img(446, 628), .05, .032, .018, .012, .013, .012, bend=-.030, side=-5)
+    add(*img(572, 704), .02, .029, .018, .013, .012, .004, bend=-.016, side=-1)
+    add(*img(636, 712), .03, .025, .016, .012, .012, .004, bend=-.012, side=1)
     add(*img(936, 634), .08, .030, .018, .019, .018, .034, bend=.036, side=9)
     add(*img(800, 600), .05, .026, .016, .020, .016, .024, bend=.030, side=9)
     add(*img(985, 690), .04, .034, .020, .021, .018, .044, bend=.034, side=10)
-    for X, Y in ((360, 640), (420, 610), (700, 440), (740, 470), (820, 520), (880, 640)):
+    for X, Y in ((360, 640), (420, 610), (700, 415), (740, 435), (870, 470), (905, 620)):
         add(*img(X, Y), .10, .030, .010, .001, .006, .002, bend=.006 if X > 612 else -.006)
     # --- the big lock swept across the fringe to -x, and the crown's top layer
     add(*img(330, 560), .02, .037, .018, .016, .014, .026, bend=-.020, side=-8)

@@ -8,7 +8,7 @@
      aux()    GLB の骨を合わせる直前: 胴の下半分・手首・揺れる骨の回転
    state には触らない(値は呼ぶ側が渡す) */
 import * as THREE from 'three';
-import { ACT, DODGE, ARM, HILT, DRAW_PATH, NEXT_AUX, blendTime, blendLeft, hangAngle, settleShift, spring } from '../core/motion-next.js';
+import { ACT, AGILE, DODGE, ARM, HILT, DRAW_PATH, NEXT_AUX, blendTime, blendLeft, easeHeight, hangAngle, settleShift, spring } from '../core/motion-next.js';
 
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -24,6 +24,7 @@ export function createMotionNext(){
   let key = '', bt = 1, bT = 0, clock = 0, hitPrev = 0, hitSide = 1, haveLast = false, wBlend = 1;
   const sp = { pitch: { x: 0, v: 0 }, roll: { x: 0, v: 0 }, hit: { x: 0, v: 0 }, hitYaw: { x: 0, v: 0 } };
   const shift = { x: 0, y: 0, z: 0 };
+  let turnS = 0;
   const act = { w: V(), h: V(), arm: V(), el: 0, sh: 0 };
   const miss = V(), gq = { R: Q(), L: Q(), eR: 0, eL: 0 };
   const wrist = { L: Q(), R: Q() }, wristW = { L: 0, R: 0 };
@@ -50,10 +51,10 @@ export function createMotionNext(){
     if(!x.swinging && x.key !== 'dodge' && !x.dead){
       const r = x.run * x.move, s = x.s;
       // 走り: 前傾・肩の回旋・腕の振りと肘(抜いていない時)。頭は前を向いたまま
-      const lean = 0.05 * x.move + (0.13 + 0.03 * free) * r, tw = s * (0.03 * x.move + 0.12 * r);
+      const lean = 0.05 * x.move + (0.12 + 0.02 * free) * r, tw = s * (0.03 * x.move + 0.09 * r);
       W.x += lean; W.y += tw;
       H.x -= lean * 0.75; H.y -= W.y * 0.45 * x.move;
-      const sw = s * (0.10 * x.move + 0.46 * r) * free;
+      const sw = s * (0.10 * x.move + 0.42 * r) * free;
       P.armL.rotation.x += -sw + 0.10 * r * free; P.armR.rotation.x += sw + 0.10 * r * free;
       P.elbowL.rotation.x -= (0.12 * x.move + (0.95 + 0.25 * s) * r) * free;
       P.elbowR.rotation.x -= (0.12 * x.move + (0.95 - 0.25 * s) * r) * free;
@@ -86,12 +87,16 @@ export function createMotionNext(){
     }
     // 振りの間: 胴が回っても、頭は相手の側に残る
     if(x.swinging){ q1.copy(P.waist.quaternion).invert(); q2.copy(I).slerp(q1, 0.5); P.headLookPivot.quaternion.premultiply(q2); }
-    // 加減速・曲がる時の上体(ばね)。止まる時は胴が前へ残ってから起きる
+    // 向き直り: 頭 → 胸 → 腰と足の順に回る
+    const tn = x.swinging || x.key === 'dodge' ? 0 : Math.max(-AGILE.leadMax, Math.min(AGILE.leadMax, (x.turn || 0) * AGILE.lead));
+    turnS += (tn - turnS) * (1 - Math.exp(-dt * 22));
+    W.y += turnS; H.y += turnS * 0.6;
+    // 加減速・曲がる時の上体(ばね)。止まる時は胴が前へ少し残り、揺れ戻さずに起きる
     const clampA = (v, m) => Math.max(-m, Math.min(m, v));
     const live = x.swinging || x.key === 'dodge' ? 0 : 1;
-    const pt = live * (x.af < 0 ? clampA(-x.af * 0.011, 0.17) : clampA(x.af * 0.006, 0.10));
-    spring(sp.pitch, pt, 13, 0.5, dt);
-    spring(sp.roll, live * clampA(-x.al * 0.010, 0.15), 12, 0.55, dt);
+    const pt = live * (x.af < 0 ? clampA(-x.af * 0.008, 0.12) : clampA(x.af * 0.006, 0.10));
+    spring(sp.pitch, pt, 17, 0.85, dt);
+    spring(sp.roll, live * clampA(-x.al * 0.010, 0.13), 16, 0.8, dt);
     if(x.hitT > hitPrev + 1e-4){ hitSide = -hitSide; sp.hit.v = -4.6; sp.hitYaw.v = 3.0 * hitSide; }
     hitPrev = x.hitT;
     spring(sp.hit, 0, 11, 0.55, dt); spring(sp.hitYaw, 0, 11, 0.6, dt);
@@ -216,9 +221,13 @@ export function createMotionNext(){
   }
 
   /* 踏み込み・沈み(05 の _poseShift)の戻りをなめらかに。v は書き換える */
-  function shiftStep(v, swinging, dt){
+  let height = null;
+  function shiftStep(v, swinging, dt, base = null){                           // base = 地面からの体の高さ(足す前)。空中・回避は null
     v.z = shift.z = settleShift(shift.z, v.z, swinging, dt);
     v.y = shift.y = settleShift(shift.y, v.y, swinging, dt);
+    if(base === null){ height = null; return; }
+    height = height === null ? base + v.y : easeHeight(height, base + v.y, Math.max(0, Math.min(0.1, dt)));
+    v.y = height - base;
   }
 
   /* 揺れる骨の回転。D = 親の骨の差分の行列(root 基準)、rootM = キャラクターの world。createPivotDriver.sync から 1 回ずつ */
@@ -277,7 +286,7 @@ export function createMotionNext(){
     return S.out;
   }
   function reset(){
-    begin(); P = null; haveLast = false; wLast.ok = false; wOff.on = wOff.pending = false; root.ok = false; key = ''; shift.y = shift.z = 0; wristW.L = wristW.R = 0;
+    begin(); P = null; haveLast = false; wLast.ok = false; wOff.on = wOff.pending = false; root.ok = false; key = ''; height = null; turnS = 0; shift.y = shift.z = 0; wristW.L = wristW.R = 0;
     for(const k of Object.keys(sim)) delete sim[k];
   }
   return { begin, pose, grip, shiftStep, auxBegin, aux, reset };

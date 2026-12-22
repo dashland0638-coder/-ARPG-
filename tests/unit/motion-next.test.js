@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
-import { ACT, ARM, BLEND, DRAW_PATH, HILT, NEXT_AUX, STANCE_GP, VICTORY_SWORD, blendLeft, blendTime, buildNextClips, hangAngle, motionNextRequested, nextGait, settleShift, spring } from '../../src/core/motion-next.js';
+import { ACT, AGILE, ARM, ATTACK_STEP, BLEND, DRAW_PATH, HEIGHT_RATE, HILT, NEXT_AUX, STANCE_GP, VICTORY_SWORD, attackFoot, attackLead, blendLeft, blendTime, buildNextClips, easeHeight, hangAngle, motionNextRequested, nextGait, phaseDistance, settleShift, spring } from '../../src/core/motion-next.js';
 import { createMotionNext } from '../../src/render/motion-next.js';
 import { RIG_AUX_BONES } from '../../src/core/character-rig.js';
 import { FACE_TEXTURE_EXPRESSIONS } from '../../src/core/face-texture-spec.js';
@@ -43,11 +43,63 @@ test('型: どのコマでも、剣を寄せる量は 12 cm まで(両手が柄�
   }
 });
 
-test('歩行: 歩く速さ・接地の決まりは変えず、走りほど脚が上がり歩幅が伸びる。元の表は書き換えない', () => {
-  const g = Object.freeze({ run: 1, stride: 1, stance: 0.5, lift: 0.1, bob: 0.02, crouch: 0.03, yaw: 0.1, speed: 6 });
+test('歩行: 速さは変えず、歩幅を詰めて歩数を増やし、上下と接地の時間を小さく。元の表は書き換えない', () => {
+  const g = Object.freeze({ run: 1, stride: 2.7, stance: 0.3, lift: 0.16, bob: 0.035, crouch: 0.03, yaw: 0.1, speed: 6 });
   const r = nextGait(g), w = nextGait(Object.assign({}, g, { run: 0 }));
   assert.equal(r.speed, 6);
-  assert.ok(r.stride > w.stride && w.stride > 1 && r.lift > w.lift && r.stance < g.stance);
+  for (const x of [r, w]) { assert.ok(x.stride < g.stride && x.stride > g.stride * 0.8); assert.ok(x.stance * x.stride < g.stance * g.stride); assert.ok(x.crouch <= g.crouch); }
+  assert.ok(r.bob < g.bob && r.lift > w.lift);
+});
+
+test('足運び: 位相を多めに進めるのは、体が遅くて加速が大きい間だけ。戻ることはない', () => {
+  const dt = 1 / 60;
+  assert.equal(phaseDistance(0.09, 5.4, 60, dt), 0.09);          // 定常の走り
+  assert.equal(phaseDistance(0.02, 1.2, 2, dt), 0.02);           // ゆっくり歩く
+  const d = phaseDistance(0.002, 0.1, 60, dt);
+  assert.ok(d > 0.002 && d <= AGILE.phaseSpeed * dt + 1e-9);
+  for (let a = 0; a < 80; a += 5) assert.ok(phaseDistance(0.03, 1.8, a, dt) >= 0.03);
+});
+
+test('攻撃の足: 前足が着いてから後ろ足が離れ、振りの中で終わる。連撃は後ろの足が前へ出る', () => {
+  for (const k of ['basic', 'basic2', 'basic3', 'basic4']) {
+    const p = ATTACK_STEP[k], f = attackFoot(p, p.lead), b = attackFoot(p, p.lead === 'L' ? 'R' : 'L');
+    assert.ok(f.front && !b.front && f.z > 0 && b.z < 0, k);
+    assert.ok(f.span[0] >= 0 && f.span[1] <= b.span[0] && b.span[1] < 1, k);
+    assert.ok(attackFoot(p, 'R').x > 0 && attackFoot(p, 'L').x < 0);
+  }
+  const p = ATTACK_STEP.basic;
+  assert.equal(attackLead(p, false, 0, 0.5), p.lead);            // 最初の段は型の足
+  assert.equal(attackLead(p, true, -0.3, 0.4), 'L'); assert.equal(attackLead(p, true, 0.4, -0.3), 'R');
+  assert.equal(attackLead(p, true, 0.05, 0), p.lead);            // ほぼ並んでいる
+  assert.equal(attackFoot(p, 'R', 'R').front, true);
+});
+
+test('体の高さ: 1 フレームで跳ねない。止まれば目標に着く', () => {
+  assert.ok(Math.abs(easeHeight(0, 0.3, 1 / 60) - HEIGHT_RATE.up / 60) < 1e-9);
+  assert.ok(Math.abs(easeHeight(0, -0.3, 1 / 60) + HEIGHT_RATE.down / 60) < 1e-9);
+  assert.equal(easeHeight(0.1, 0.11, 1 / 60), 0.11);
+  const M = createMotionNext(), v = { x: 0, y: 0, z: 0 };
+  M.shiftStep(v, false, 1 / 60, -0.08); assert.ok(Math.abs(v.y) < 1e-9);
+  v.y = 0; M.shiftStep(v, true, 1 / 60, 0.02); assert.ok(-0.08 + HEIGHT_RATE.up / 60 - (0.02 + v.y) < 1e-6 && 0.02 + v.y < -0.04);
+  v.y = 0; M.shiftStep(v, false, 1 / 60, null); v.y = 0; M.shiftStep(v, false, 1 / 60, 0.5); assert.ok(Math.abs(v.y) < 1e-9);   // 空中の後は、その高さから
+});
+
+test('比較用の姿でない時は、足運び・向き・土煙が今の値のまま(13-update-loop.js)', () => {
+  const s = read('src/legacy/parts/13-update-loop.js');
+  assert.match(s, /motionNext\(\) \? AGILE\.turnRate : 13/);
+  assert.match(s, /const agile = !!motionNext\(\);/);
+  assert.match(s, /const plan = agile && vr2G\.swingStill/);
+  assert.match(s, /if\(!motionNext\(\)\) spawnLandingDust\(_stepAt, 0\.26 \+ run \* 0\.22\);/);
+});
+
+test('レビューの指摘の再発防止: 演出の歩き・会話・宙の足・浮いた足の持ち越し(13-update-loop.js)', () => {
+  const s = read('src/legacy/parts/13-update-loop.js');
+  assert.match(s, /motionNext\(\) \? noInput && !state\.walkTo :/);                       // 入力なしで体が進む演出も歩く
+  assert.match(s, /!state\.dialogueActive \? ATTACK_STEP\[state\.moveClip\]/);             // 会話の間は swingT が止まる
+  assert.match(s, /if\(!F\.stepped && \(!F\.planted \|\| /);                               // 宙の足は古い杭へ戻さず、そのまま踏み込む
+  assert.match(s, /lungeProgress\(A\.t, A\.duration\) - vr2G\.planDue/);                    // 途中から入った分は「止められた」に数えない
+  const i = s.indexOf('function applyVr2GaitLayer'), body = s.slice(i, s.indexOf('updateFootPose(P, footPlantW, null)', i));
+  assert.equal((body.match(/F\.h0 = 0; F\.t = 0;|F\.h0 = 0; F\.lift\.copy/g) || []).length, 0);   // 離れる時は浮いた高さから
 });
 
 test('慣性: 1 → 0 で両端の速さは 0。振り始めは短い', () => {
