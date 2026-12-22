@@ -440,9 +440,11 @@
   function syncHipSword(ad){
     const bone = ad.inst.bones.sheath, M = motionNextLayer() || (ad.hipRest || (ad.hipRest = createMotionNext()));
     if(!bone) return;
-    let s = ad.swordClone, seat = null;
+    // 剣を隠している間(顔の確認画面)は、鞘に納めた別の剣を見せる
+    let s = ad.swordClone && ad.swordHost && ad.swordHost.visible !== false ? ad.swordClone : null, seat = null;
     if(s){
-      if(motionNext()) seat = M.seat();
+      if(ad.group !== player) seat = null;   // 支援・見本の姿は、主人公の抜刀・納刀に合わせない(剣は手に持つ)
+      else if(motionNext()) seat = M.gripped ? M.seat() : M.seat(1 - weaponBlend(state.weapon));
       else if(!state.usingAltWeapon && weaponBlend(state.weapon) > 0.5) seat = M.seat(0);   // 今の型で見る時(motion=old)は途中を作らず、半分で切り替える
     } else {
       if(!ad.swordSpare){
@@ -453,7 +455,7 @@
       s = ad.swordSpare; seat = M.seat(0);
     }
     if(ad.swordSpare) ad.swordSpare.visible = s === ad.swordSpare;
-    if(!seat){ s.position.set(0, 0, 0); s.quaternion.identity(); return; }
+    if(!seat){ s.position.set(0, 0, 0); s.quaternion.identity(); s.scale.set(1, 1, 1); return; }
     bone.updateWorldMatrix(true, false);
     _hipM.copy(bone.matrixWorld).multiply(_hipM2.copy(ad.driver.rest.sheath).invert()).multiply(seat.rest).multiply(_hipM2.makeTranslation(0, -seat.slide, 0));
     s.parent.updateWorldMatrix(true, false);

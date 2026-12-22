@@ -155,7 +155,7 @@ for (const C of CANDIDATES) {
     await page.route('**://fonts.googleapis.com/**', r => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
     await page.route('**/__legacy-core-concatenated.js*', async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + INJECT }); });
     try {
-      await page.goto(BASE + '?dev=1');
+      await page.goto(BASE + (process.env.VC_QUERY || '?dev=1'));
       await page.waitForFunction(() => document.getElementById('title-screen').style.display === 'flex', null, { timeout: 30000 });
       await page.click('#open-testmode-btn');
       await page.click('#testmode-rules-grid [data-test-rules="current"]');

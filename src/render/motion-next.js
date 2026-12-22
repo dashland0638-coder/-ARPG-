@@ -166,7 +166,7 @@ export function createMotionNext(){
     const w = P.weapon;
     if(x.twoHand && x.drawn > 0.999 && x.gp) w.position.set(x.gp[0], x.gp[1], x.gp[2]);
     const sheathed = x.twoHand && x.drawn < 0.999 && !!x.root && !!x.hand;
-    drawU = sheathed ? x.drawn : 1;
+    drawU = sheathed ? x.drawn : 1; gripped = true;
     if(sheathed) drawPath(x);
     const inSheath = sheathed && x.drawn <= DRAW.clear;                         // 刃が鞘の中: 剣は鞘の軸から動かさない
     // 切り替わりの慣性(剣)
@@ -177,7 +177,7 @@ export function createMotionNext(){
       const wl = smooth(0.01, DRAW.start, x.drawn), wr = smooth(DRAW.clear, 0.97, x.drawn);   // 抜く手が先、もう片方は構えの直前
       const blade = V().set(0, 1, 0).applyQuaternion(w.quaternion).normalize(), h = V();
       gq.R.copy(P.armR.quaternion); gq.L.copy(P.armL.quaternion); gq.eR = P.elbowR.rotation.x; gq.eL = P.elbowL.rotation.x;
-      const reach = ARM.upper + ARM.fore + 0.105;
+      const reach = ARM.upper + ARM.fore + 0.105, free = V().copy(w.position);
       if(!inSheath) for(let i = 0; i < 4; i++) for(const s of ['R', 'L']){      // 届かない分は剣を体へ寄せる
         if((s === 'R' ? wr : wl) < 0.5) continue;
         h.copy(w.position).addScaledVector(blade, HILT[s]).sub(P['arm' + s].position);
@@ -194,6 +194,7 @@ export function createMotionNext(){
         }
         if(!far) break;
       }
+      if(sheathed && !inSheath) w.position.lerp(free, 1 - smooth(DRAW.clear, DRAW.clear + 0.24, x.drawn));   // 鞘を出た直後に、体へ寄せる分が一度に効いて剣が跳ねないように
       P.armR.quaternion.copy(gq.R); P.armL.quaternion.copy(gq.L); P.elbowR.rotation.x = gq.eR; P.elbowL.rotation.x = gq.eL;
       if(inSheath){                                                             // もう片方の手は鞘口を押さえる
         const hold = smooth(0.01, DRAW.start, x.drawn) * (1 - smooth(0.46, DRAW.clear, x.drawn));
@@ -211,7 +212,7 @@ export function createMotionNext(){
   const seatRest = new THREE.Matrix4().makeBasis(V().fromArray(F.x), V().fromArray(F.y), V().fromArray(F.z)).setPosition(F.p[0], F.p[1], F.p[2]);
   const tiltQ = Q().setFromUnitVectors(V().fromArray(F.y).negate(), V().fromArray(DRAW.pull).normalize());
   const swingQ = Q(), qa = Q(), qb = Q(), m2 = new THREE.Matrix4(), m3 = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1);
-  let drawU = 1;
+  let drawU = 1, gripped = false;   // gripped: この姿で一度でも grip を通ったか(付け替えた直後の 1 コマは、まだ度合いを知らない)
   /* 鞘に沿って d だけ引き抜いた剣を、腰の座標系へ */
   function seated(u, rootM, pos, quat){
     qa.copy(swingQ).slerp(tiltQ, sheathTilt(u));
@@ -299,8 +300,8 @@ export function createMotionNext(){
     return S.out;
   }
   function reset(){
-    begin(); P = null; haveLast = false; drawU = 1; swingQ.identity(); wLast.ok = false; wOff.on = wOff.pending = false; root.ok = false; key = ''; height = null; turnS = 0; shift.y = shift.z = 0; wristW.L = wristW.R = 0;
+    begin(); P = null; haveLast = false; drawU = 1; gripped = false; swingQ.identity(); wLast.ok = false; wOff.on = wOff.pending = false; root.ok = false; key = ''; height = null; turnS = 0; shift.y = shift.z = 0; wristW.L = wristW.R = 0;
     for(const k of Object.keys(sim)) delete sim[k];
   }
-  return { begin, pose, grip, seat, shiftStep, auxBegin, aux, reset };
+  return { begin, pose, grip, seat, get gripped(){ return gripped; }, shiftStep, auxBegin, aux, reset };
 }

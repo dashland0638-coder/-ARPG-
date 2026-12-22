@@ -1315,6 +1315,7 @@
     F.lift.x += dx;   F.lift.z += dz;
     F.land.x += dx;   F.land.z += dz;
     F.restS.x += dx;  F.restS.z += dz;
+    if(F.shown){ F.shown.x += dx; F.shown.z += dz; }
   }
   const wrapAngle = x => { while(x > Math.PI) x -= Math.PI * 2; while(x < -Math.PI) x += Math.PI * 2; return x; };
   /* 体の組みが作り直されたら(職・上位職・影の旅人への切り替え)、前の組みの層の状態を捨てる
@@ -1374,7 +1375,9 @@
     const mi = state.moveInput, noInput = !mi || Math.hypot(mi.x || 0, mi.y || 0) <= 0.02;
     vr2G.swingStill = !!(state.swinging && noInput);
     // 比較用の姿: 入力したまま切り返して体が一瞬止まる所では、歩きを切らない(切ると足の順番が初めからになり、立っている足が滑る)
-    const through = motionNext() && vr2G.moving && !noInput && vr2G.speed > 0.02;
+    // 一瞬(0.15 秒)だけ。壁に押し付けた時・ごく遅い入力では普通に止まる
+    vr2G.slowT = vr2G.speed > GAIT.minSpeed ? 0 : (vr2G.slowT || 0) + dt;
+    const through = motionNext() && vr2G.moving && !noInput && vr2G.slowT < 0.15;
     vr2G.moving = vr2G.eligible && (vr2G.speed > GAIT.minSpeed || through) && !vr2G.swingStill;
     // 強い減速(入力を離した等): 歩幅の位相では遊脚が宙で止まるので、止まる所へ時間で置きに行く
     const along = vr2G.speed > 0.05 ? (vr2G.ax * vr2G.vx + vr2G.az * vr2G.vz) / vr2G.speed : 0;
@@ -1479,6 +1482,7 @@
       else if(!vr2G.stepPrev || vr2G.feet.L.planted !== vr2G.feet.R.planted){ vr2G.dirX = ux; vr2G.dirZ = uz; }
     }
     vr2G.stepPrev = stepping;
+    vr2G.walkGap = stepping ? 0 : (vr2G.walkGap === undefined ? 9 : vr2G.walkGap) + dt;   // 最後に歩いてからの時間
     const resumed = vr2G.eligible && !vr2G.eligPrev;   // 攻撃・回避・空中の後: 足の状態は古いので入り直す
     vr2G.eligPrev = vr2G.eligible;
     // 比較用の姿: 立ったまま姿勢が変わって足の置き場所が動いた(構え ↔ 待機)。滑らせず、今の所に据えてから 1 歩ずつ置き直す
@@ -1496,7 +1500,7 @@
     if(plan && (!vr2G.planOn || state.swingT < vr2G.planT)){
       const f = state.swingLockFacing, along = (F) => (F.cur.x - state.pos.x) * Math.sin(f) + (F.cur.z - state.pos.z) * Math.cos(f);
       const L = vr2G.feet.L, R = vr2G.feet.R, A = state.attackLunge;
-      vr2G.planLead = L.planted !== R.planted && !(vr2G.planGap < 0.4) ? (L.planted ? 'R' : 'L')   // 歩きの途中で宙にある足が、そのまま前足になる
+      vr2G.planLead = L.planted !== R.planted && vr2G.walkGap < 0.3 && !(vr2G.planGap < 0.4) ? (L.planted ? 'R' : 'L')   // 歩きの途中で宙にある足が、そのまま前足になる
         : attackLead(plan, along(L), along(R));
       vr2G.planDue = A ? A.dist * lungeProgress(A.t, A.duration) : 0;
       for(const sd of ['L','R']) vr2G.feet[sd].stepped = false;

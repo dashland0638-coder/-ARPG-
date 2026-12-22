@@ -254,3 +254,12 @@ test('抜刀: 刃は鞘の軸に沿って抜け、刃の大半が出るまで軸
   for (let i = 1; i < p.length; i++) assert.ok(p[i].distanceTo(p[i - 1]) < 0.10, `u=${(i / 60).toFixed(2)} ${p[i].distanceTo(p[i - 1]).toFixed(3)}`);
   assert.ok(Math.max(...far) < 0.05, 'grip ' + far.map(v => v.toFixed(2)).join(' '));
 });
+
+test('抜刀: 腰が振れていても、鞘を出る瞬間に剣が跳ねない', () => {
+  const hand = { p: [0.09, 0.16, 0.42], b: [0.2, 0.3, 0.9], e: [-0.9, 0, 0.2] };
+  for (const yaw of [-0.5, -0.2, 0, 0.3]) {
+    const at = u => { const P = parts(), m = createMotionNext(); m.begin(); m.pose(P, X({ drawn: u })); P.waist.rotation.y = yaw; P.group.updateMatrixWorld(true);
+      m.grip({ twoHand: true, drawn: u, gp: hand.p, dt: 1 / 60, hand, root: P.group }); P.group.updateMatrixWorld(true); return P.weapon.getWorldPosition(new THREE.Vector3()); };
+    assert.ok(at(DRAW.clear - 1e-4).distanceTo(at(DRAW.clear + 1e-4)) < 0.005, `yaw ${yaw}`);
+  }
+});
