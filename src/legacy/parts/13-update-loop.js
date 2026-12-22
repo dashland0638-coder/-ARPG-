@@ -1328,7 +1328,19 @@
   }
   /* 職の歩行の個性(CHARACTER-MOTION-REBUILD-001)。上位職の表があればそれ、無ければ基礎職。盗賊は null = 今のまま */
   function vr2GaitProfile(){
-    return gaitProfileFor(state.classDef && state.classDef.key, state.job);
+    const prof = gaitProfileFor(state.classDef && state.classDef.key, state.job);
+    /* CHARACTER-REBUILD-004-C K5: 設定画の体(?dev=1&body=sheet)は脚が長い(股〜足首 ×1.11)。歩幅(m)が同じだと
+       膝が曲がったまま小刻みに見えるので、職の歩幅を脚の長さの比で伸ばす。K8 で BUILD.warrior を切り替える時に
+       GAIT_PROFILES の剣士・戦騎士の stride へ書き込む */
+    const P = playerMixerParts, B = P && P.build;
+    if(!prof || !B || P.bodySource !== 'sheet') return prof;
+    const ref = BUILD[state.classDef.key] || BUILD.warrior;
+    const k = (B.thighLen + B.calfLen) / (ref.thighLen + ref.calfLen);
+    const c = vr2GaitProfile.cache;
+    if(c && c.prof === prof && c.k === k) return c.out;
+    const out = Object.freeze(Object.assign({}, prof, { stride: (prof.stride || 1) * k }));
+    vr2GaitProfile.cache = { prof, k, out };
+    return out;
   }
   function vr2GaitAdvance(dt, busy){
     const P = playerMixerParts;

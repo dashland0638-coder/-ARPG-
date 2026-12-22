@@ -539,6 +539,7 @@
     } else {
       playerMixerParts.weaponAura = null;
     }
+    weapon.userData.weaponKey = weaponKey;   // 新メイン衣装(20-character-costume.js)が自分の武器の形へ差し替えるかの判定
     return weapon;
   }
 
@@ -563,7 +564,7 @@
     const hipJoint = hipJointY(B);
     return {
       head: B.hipY + B.height + B.headGap, neck: B.hipY + B.height,
-      shoulder: B.hipY + B.height * 0.90, chest: B.hipY + B.height * 0.66, abdomen: B.hipY + B.height * 0.33,
+      shoulder: B.hipY + B.height * (B.shoulderFrac || 0.90), chest: B.hipY + B.height * 0.66, abdomen: B.hipY + B.height * 0.33,
       belt: B.hipY, hipJoint, crotch: B.hipY - B.pelvisDrop - B.pelvisH / 2,
       knee: hipJoint - B.thighLen, ankle: hipJoint - B.thighLen - B.calfLen, sole: 0,
     };
@@ -649,6 +650,14 @@
     return m;
   }
 
+  let sheetBodySuppressed = false;   // 顔確認モードの体型の比較(試作の行)の組み立ての間は true(18-face-preview.js)
+  function sheetBodyRequested(){
+    if(sheetBodySuppressed) return false;
+    try {
+      const q = new URLSearchParams(location.search);
+      return q.get('dev') === '1' && q.get('body') === 'sheet';
+    } catch(e){ return false; }
+  }
   function buildPlayer(classDef, gender){
     return withRoundGarments(classDef && classDef.charKey !== 'wanderer', () => buildPlayerParts(classDef, gender));
   }
@@ -660,8 +669,11 @@
     // 影の旅人(charKey)は classDef.key が剣士(kit)のままでも独立の BUILD.wanderer
     // (CHARACTER-VIS-002 T-0: 剣士の体格の改善に巻き込まない。値は同じ)
     const buildKey = classDef.charKey === 'wanderer' ? 'wanderer' : classDef.key;
-    const B = BUILD[buildKey] || BUILD.warrior;
-    checkBuild(buildKey, B);
+    /* CHARACTER-REBUILD-004-C K2: ?dev=1&body=sheet で剣士の系列(剣士・戦騎士)を設定画の体(makeSwordsmanSheetRow)で
+       組み立てる。BUILD.warrior は K8 まで今の行。新メイン衣装の GLB は今の体の骨格なので、この体では付けない(レガシーで見せる) */
+    const sheetBody = buildKey === 'warrior' && sheetBodyRequested();
+    const B = sheetBody ? makeSwordsmanSheetRow() : (BUILD[buildKey] || BUILD.warrior);
+    checkBuild(sheetBody ? 'warrior:sheet' : buildKey, B);
     /* CHARACTER-VIS-002 T-1(DEC-036): 4職だけが選ぶ頭・顔の改善(頭の下半分の丸い断面、
        角の目立たない目、頭へ埋まる首)。影の旅人(charKey)は既定のまま(DEC-034 の完成形、AD-3) */
     const softHead = classDef.charKey !== 'wanderer';
@@ -680,6 +692,7 @@
     playerMixerParts.anchors = A;
     const bodyR = B.chest;
     playerMixerParts.build = B;
+    playerMixerParts.bodySource = sheetBody ? 'sheet' : 'build';
 
     /* CHARACTER-VIS-001 T-4(Human Decision: 「肌の色黒くない？各職業で肌色を分けて
        欲しい」): 職ごとの肌色(候補値)。剣士 = アジア系の色白 / 魔法使い = イギリス系の
@@ -2100,7 +2113,7 @@
     const handL = new THREE.Mesh(new THREE.SphereGeometry(B.forearm*1.12,8,8), skinMat);
     const handR = new THREE.Mesh(new THREE.SphereGeometry(B.forearm*1.12,8,8), skinMat);
     handL.scale.set(1,1.12,0.82); handR.scale.set(1,1.12,0.82);
-    const shoulderY = HIP_Y + bodyH*0.90;
+    const shoulderY = HIP_Y + bodyH*(B.shoulderFrac || 0.90);
     [[armL,elbowL,handL,-1],[armR,elbowR,handR,1]].forEach(([sh,el,hand,s])=>{
       sh.position.set(s*(bodyR+B.shoulderOut), shoulderY, 0);
       const upper = new THREE.Mesh(upperGeo, clothMat);
@@ -2528,6 +2541,9 @@
     addOutline(group, playerMixerParts.outlineOpts);
     addXrayShell(group);   // visible through walls/terrain when they occlude the player
 
+    attachCostume(group, playerMixerParts, classDef);   // 新メイン衣装(Blender の GLB、CHARACTER-PIPELINE-001)の枠。表示は syncCostumes()
+    attachReviewFace(group, playerMixerParts, classDef);   // CHARACTER-REBUILD-006: ?dev=1&face=hybrid の時だけ頭を差し替える
+
     group.position.set(0,0,4);
     group.castShadow = true;
     scene.add(group);
@@ -2682,8 +2698,9 @@
      Material(P.roleMats)も本体が使い続けるので破棄しない */
   function disposePlayerPartTree(root, P){
     const keep = new Set(Object.values((P && P.roleMats) || {}));
+    detachCostume(root);   // 新メイン衣装(20-character-costume.js)。読み込みの控えと共有の物は下で飛ばす
     root.traverse(c=>{
-      if(!c.isMesh || c.userData.isOutline || c.userData.isXray) return;
+      if(!c.isMesh || c.userData.isOutline || c.userData.isXray || c.userData.costumeShared) return;
       if(c.geometry) c.geometry.dispose();
       if(c.userData.xrayGeometry) c.userData.xrayGeometry.dispose();   // DEC-039 の頭の壁越しの影の粗い形
       if(c.material && !keep.has(c.material)) c.material.dispose();

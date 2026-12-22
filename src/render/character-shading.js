@@ -12,6 +12,10 @@
    ・band     : 髪の上面の柔らかい光沢の帯(エンジェルリング。CHARACTER-REBUILD-001 W5)。面の向きがワールドの上から
                 斜め上(法線の上向きの成分 bandLo〜bandHi)の所に、素材の色に依らない明るさで足す。暗い髪色が
                 背面から黒い穴(一色の塊)に見えるのを防ぐ。光の明るさに合わせて弱める(暗所で光らない)
+   ・texBias  : 色のテクスチャを 1 段粗い mip から読む(焼き込んだ細かい汚れ・ノイズを、地形・敵の無地に近い
+                色の面へならす。形の陰影は法線・光から出るので消えない。CHARACTER-REBUILD-005 世界との質感の統一)
+   ・albedo   : 素材の色の [明るさの倍率, 彩度, ガンマ](暗く焼けた色を持ち上げ、地形・敵と同じ明るさの帯へ)。
+                [1, 1, 1] で元のまま
    THREE に依存しない(色は [r,g,b] の線形値)。unit テストで差し込みを確かめる */
 
 export const CHARACTER_SHADING_KEY = 'vr1-character-shading';
@@ -36,7 +40,27 @@ export const CHARACTER_SHADING = {
   // 光沢の帯は帽子の下から見える後頭部(法線が水平〜斜め上)にも掛かる範囲にする
   hair:    { hueKeep: 0.20, lift: 0.016, sss: [0, 0, 0],          sheen: [0.12, 0.12, 0.14], sheenPow: 2.2, envTint: 0,
              band: [0.075, 0.070, 0.068], bandLo: -0.30, bandHi: 0.70 },
+  // Blender の焼き込み(1 枚のアトラス: 肌・布・革・金属が 1 つの Material、CHARACTER-PIPELINE-001)。
+  // 素材の差は焼いた色・粗さ・金属度のテクスチャが持つので、ここは布寄りの弱い共通の値だけ。
+  // 金属の映り込みの強さは Material の envMapIntensity で抑える(envTint は金属専用の役割のまま)
+  atlas:   { hueKeep: 0.22, lift: 0.016, sss: [0.05, 0.015, 0.008], sheen: [0.06, 0.065, 0.07], sheenPow: 2.6, envTint: 0 },
+  // CHARACTER-REBUILD-005: 焼き込みの衣装(設定画準拠の作業用 GLB)を、地形・敵(無地の MeshStandardMaterial、
+  // 粗さ 0.8〜0.95)と同じ世界の質感へ。細かい汚れを 2 段の mip でならし、暗い色を持ち上げる
+  // Phase A round 2: mip の偏りは 1 段まで。偏りと色の整えは頭(模型の高さ 2.10〜2.18 m から上: 顔の線・眉・睫毛・唇・肌・髪)には掛けない。
+  // 粗さはシェーダーで下限を掛ける(GLB の粗さは map だけで factor は 1。Material の roughness では下限にならない)
+  atlasWorld: { hueKeep: 0.22, lift: 0.030, sss: [0.05, 0.015, 0.008], sheen: [0.07, 0.075, 0.08], sheenPow: 2.4, envTint: 0,
+                texBias: 1.0, biasFade: [2.10, 2.18], albedo: [1.25, 1.0, 0.88], roughMin: 0.82 },
+  // CHARACTER-REBUILD-010: 新世代の剣士。素材の差(布 = 粗い、革 = 鈍い艶、金具 = 金属、髪 = 帯の艶)を焼いた粗さ・金属度で
+  // 見せるので、粗さの下限は低く。顔の別メッシュ・首・耳(体のアトラス)の境目が出ないよう、同じ役割を両方に使う
+  atlasNext: { hueKeep: 0.28, lift: 0.034, sss: [0.09, 0.028, 0.014], sheen: [0.065, 0.065, 0.068], sheenPow: 2.6, envTint: 0, roughMin: 0.34,
+               albedo: [1.10, 1.0, 0.82], biasFade: [1e6, 2e6] },   // 暗い布・革だけを大きく持ち上げる(明るい肌は少し)。高さでは分けない
 };
+
+/* 世界に合わせる Material の値(色以外。焼き込みの衣装の材質へ書く): 法線の凹凸を弱め、映り込みを抑える。
+   粗さの下限は役割の roughMin(シェーダー側)で掛ける */
+export const WORLD_MATCH_SURFACE = { normalScale: 0.45, envMapIntensity: 0.45 };
+/* 新世代の剣士(atlasNext)の Material の値 */
+export const NEXT_SURFACE = { normalScale: 0.85, envMapIntensity: 0.55 };
 
 const FRAG_HEAD = [
   'uniform float csHueKeep;',
@@ -47,9 +71,35 @@ const FRAG_HEAD = [
   'uniform float csEnvTint;',
   'uniform vec3 csBand;',
   'uniform vec3 csBandRange;',
+  'uniform float csTexBias;',
+  'uniform vec3 csAlbedo;',
+  'uniform float csRoughMin;',
+  'uniform vec2 csBiasFade;',
+  'varying float csObjY;',
+].join('\n');
+
+// 頂点: 模型の空間の高さ(骨で動かす前の値)を渡す。頭だけ mip の偏りを外すため
+const VERT_HEAD = 'varying float csObjY;';
+const VERT_BEGIN = '#include <begin_vertex>\n  csObjY = position.y;';
+
+// 色のテクスチャ: csTexBias の mip の偏りで読み、[倍率, 彩度, ガンマ] で整える(既定 0 / [1,1,1] で元と同じ)
+const FRAG_MAP = [
+  'float csBody = 1.0 - smoothstep( csBiasFade.x, csBiasFade.y, csObjY );',   // 1 = 体、0 = 頭(顔・髪は焼いたまま)
+  '#ifdef USE_MAP',
+  '  diffuseColor *= texture2D( map, vMapUv, csTexBias * csBody );',
+  '#endif',
+  'if ( csAlbedo != vec3( 1.0 ) ) {',   // 既定値では何もしない(mediump の pow でも元と同じ値)
+  '  float csL0 = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );',
+  '  vec3 csG = max( mix( vec3( csL0 ), diffuseColor.rgb, csAlbedo.y ), 0.0 );',
+  '  csG = pow( csG, vec3( csAlbedo.z ) ) * csAlbedo.x;',
+  '  diffuseColor.rgb = mix( diffuseColor.rgb, csG, csBody );',
+  '}',
 ].join('\n');
 
 // 間接光の映り込みを、半球光の空の色(色 × 強さ)で染める。半球光が無い場面では弱めるだけ
+// 粗さの下限(既定 0 = 元と同じ)
+const FRAG_ROUGH = '#include <roughnessmap_fragment>\n  roughnessFactor = max( roughnessFactor, csRoughMin );';
+
 const FRAG_ENV = [
   '#include <lights_fragment_end>',
   '#if NUM_HEMI_LIGHTS > 0',
@@ -90,9 +140,17 @@ export function injectCharacterShading(fragmentShader){
     : (s.includes('#include <output_fragment>') ? '#include <output_fragment>' : null);
   if(!tailAt || !s.includes('#include <lights_fragment_end>') || !s.includes('void main()')) return null;
   s = s.replace('void main()', FRAG_HEAD + '\nvoid main()');
+  if(s.includes('#include <map_fragment>')) s = s.replace('#include <map_fragment>', FRAG_MAP);
+  if(s.includes('#include <roughnessmap_fragment>')) s = s.replace('#include <roughnessmap_fragment>', FRAG_ROUGH);
   s = s.replace('#include <lights_fragment_end>', FRAG_ENV);
   s = s.replace(tailAt, FRAG_TAIL + '\n' + tailAt);
   return s;
+}
+
+/* vertexShader へ高さの varying を足す(純粋関数)。差し込めない時は null(その時は fragment も触らない) */
+export function injectCharacterVertex(vertexShader){
+  if(!vertexShader.includes('#include <begin_vertex>') || !vertexShader.includes('void main()')) return null;
+  return vertexShader.replace('void main()', VERT_HEAD + '\nvoid main()').replace('#include <begin_vertex>', VERT_BEGIN);
 }
 
 /* Material に差し込みを付ける(1 回だけ)。uniform の入れ物は mat.userData.cs(値は setCharacterShading で) */
@@ -102,11 +160,15 @@ export function attachCharacterShading(mat, makeVec3){
     csHueKeep: { value: 0 }, csLift: { value: 0 }, csSss: { value: makeVec3(0, 0, 0) },
     csSheen: { value: makeVec3(0, 0, 0) }, csSheenPow: { value: 3 }, csEnvTint: { value: 0 },
     csBand: { value: makeVec3(0, 0, 0) }, csBandRange: { value: makeVec3(0.3, 0.8, 0) },
+    csTexBias: { value: 0 }, csAlbedo: { value: makeVec3(1, 1, 1) },
+    csRoughMin: { value: 0 }, csBiasFade: { value: { x: 9000, y: 10000, isVector2: true } },
   };
   Object.defineProperty(mat.userData, 'csUniforms', { value: u, enumerable: false, configurable: true });
   mat.onBeforeCompile = (shader) => {
-    const fs = injectCharacterShading(shader.fragmentShader);
+    const vs = injectCharacterVertex(shader.vertexShader);
+    const fs = vs && injectCharacterShading(shader.fragmentShader);
     if(!fs) return;
+    shader.vertexShader = vs;
     shader.fragmentShader = fs;
     Object.assign(shader.uniforms, u);
   };
@@ -129,6 +191,13 @@ export function setCharacterShading(mat, role){
   const bd = p.band || [0, 0, 0];
   u.csBand.value.set(bd[0], bd[1], bd[2]);
   u.csBandRange.value.set(p.bandLo ?? 0.3, p.bandHi ?? 0.8, 0);
+  u.csTexBias.value = p.texBias || 0;
+  const al = p.albedo || [1, 1, 1];
+  u.csAlbedo.value.set(al[0], al[1], al[2]);
+  u.csRoughMin.value = p.roughMin || 0;
+  const bf = p.biasFade || [9000, 10000];
+  u.csBiasFade.value.x = bf[0];
+  u.csBiasFade.value.y = bf[1];
   mat.userData.csRole = role;
   return true;
 }

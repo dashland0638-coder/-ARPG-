@@ -48,7 +48,8 @@ test.describe('顔の確認のプレビュー(CHARACTER-VIS-002 T-2R-2)', () => 
     // 画面の大きさ: 縦画面で、表示の領域が画面の縦の半分以上・ボタンは画面に収まる
     const stage = await page.locator('#face-preview .fp-stage').boundingBox();
     expect(stage && stage.height).toBeGreaterThan(844 * 0.5);
-    for (const b of await page.locator('#face-preview .fp-btn').all()) {
+    // 見えているボタン(表情の段は顔の骨のある姿の時だけ出る: review-costume-dev.spec.js)
+    for (const b of await page.locator('#face-preview .fp-btn:visible').all()) {
       const r = await b.boundingBox();
       expect(r && r.x >= 0 && r.x + r.width <= 390 && r.y + r.height <= 844).toBe(true);
     }

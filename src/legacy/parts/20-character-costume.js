@@ -1,0 +1,527 @@
+  /* =========================================================
+     CHARACTER-PIPELINE-001: 新メイン衣装(Blender で造形した GLB)をレガシーの姿へ載せる
+     (方式: .ai/decisions/DEC-055-character-pipeline.md / docs/CHARACTER_PIPELINE.md)
+
+     ・buildPlayer() はいつも通りレガシーの姿(リグ = ピボットの Group)を組む。末尾で attachCostume() が
+       その姿に「衣装の枠」(group.userData.costume)を付けるだけ。モーション・判定・タイミングのコードは触らない
+     ・syncCostumes(シーン, カメラ) を描画の直前に呼ぶ。枠ごとに今の衣装(core/character-costume.js activeCostume)を決め、
+         新メイン: GLB の複製をその姿の子に置き、骨をピボットの差分で動かす(render/character-glb.js createPivotDriver)。
+                   レガシーのメッシュは描画の層 31 へ移して見えなくする(消さない・作り直さない。戻せば元の層へ)
+         レガシー: GLB を外し、層を元へ戻す
+     ・武器: 衣装の武器(大剣)と同じ種類の武器を持っている時だけ、レガシーの武器の枠(P.weapon)の中身を GLB の剣に
+       差し替える。握りの位置・向き・収納は P.weapon をそのまま使う(updateGrip)。別の武器へ持ち替えたらレガシーの武器
+     ・上位職の転身中・影の旅人・GLB の読み込み前 / 失敗はいつもレガシー(壊れても元の姿で遊べる)
+     ・.visible ではなく層で隠す: ほかのコードが部位の .visible を切り替える(帽子・装飾 …)ので、戻した時に
+       その状態を壊さない。影の描画も層を見る(three の WebGLShadowMap)
+  ========================================================= */
+  const COSTUME_HIDE_LAYER = 31;
+  const COSTUME_HIDE_MASK = (1 << COSTUME_HIDE_LAYER) | 0;
+  const _costumeV3 = (x, y, z) => new THREE.Vector3(x, y, z);
+
+  function costumeAssetUrl(rel){
+    // (import.meta.env は Vite のもの。audio.js resolveAssetUrl と同じ規則)
+    const base = ((import.meta.env && import.meta.env.BASE_URL) || '/').replace(/\/$/, '');
+    return base + '/' + String(rel).replace(/^\//, '');
+  }
+
+  /* 新メインの GLB を読む(版の印つきの URL、衣装の名前を確かめる)。DESIGN-SOURCE-OF-TRUTH-001 */
+  function loadMainCostume(def){
+    return loadCostumeAsset(costumeAssetUrl(costumeAssetPath(def)), { expectId: def.id });
+  }
+
+  /* 起動時に先読み(新メインのある職だけ。読み終わる前はレガシーで表示される) */
+  function preloadMainCostumes(){
+    // 実機確認(?dev=1&body=sheet&costume=review): 出荷用 GLB は先読みせず、作業用 GLB だけ先に読む
+    const rd = reviewCostumeDef(location.search);
+    if(rd){ loadMainCostume(rd); return; }
+    // 比較の A / C(CHARACTER-REBUILD-006): 剣士はコードで組む姿なので、出荷用の剣士 GLB は読まない
+    const rm = reviewModel();
+    Object.keys(MAIN_COSTUMES).forEach(k => {
+      if(k === 'warrior' && reviewLegacyFace()) return;
+      if(hasMainCostume(k)) loadMainCostume(MAIN_COSTUMES[k]);
+    });
+  }
+
+  /* buildPlayer() の末尾: 衣装の枠を付ける(新メインの無い職・影の旅人には付けない) */
+  function attachCostume(group, P, classDef){
+    if(!group || !P || !classDef) return null;
+    const classKey = classDef.key;
+    if(classDef.charKey || !hasMainCostume(classKey)) return null;
+    // CHARACTER-REBUILD-004-G: ?dev=1&body=sheet&costume=review の時だけ、設定画の体の剣士へ作業用の GLB(実機確認)
+    //   ?costume=next は新世代の GLB(CHARACTER-REBUILD-010、比較の E)
+    const reviewDef = classKey === 'warrior' && P.bodySource === 'sheet' ? reviewCostumeDef(location.search) : null;
+    const review = !!reviewDef;
+    const def = reviewDef || MAIN_COSTUMES[classKey];
+    const ad = {
+      group, P, classKey, def, charKey: classDef.charKey || null,
+      job: state.job || null,          // 組み立てた時の上位職(顔確認モード・支援の姿)。主人公は state.job を毎回読む
+      url: costumeAssetUrl(costumeAssetPath(def)),
+      mode: COSTUME_LEGACY,
+      inst: null, driver: null, outline: null, outlineNear: null, xray: null, shadowProxy: null,
+      hidden: [],                       // [{o, mask}] 隠したレガシーのメッシュと元の層
+      body: [],                         // 組み立てた直後のレガシーの体のメッシュ(後から足された効果は隠さない)
+      forceLegacy: false,               // 顔確認モードの比較(試作の体型・前の版の頭)はレガシーで見せる
+      failed: null,                     // 複製・骨の対応に失敗した理由(以後この姿はレガシーのまま。毎フレーム再試行しない)
+      swordHost: null, swordClone: null, swordHidden: [], swordXray: [],
+      review, reviewHidden: [],          // 実機確認: 作業用 GLB が出るまで姿を隠す(古い姿を代わりに出さない)
+    };
+    // K2: 設定画の体(?dev=1&body=sheet)には今の GLB の骨格が合わない(K0 で拒否される)ので、初めからレガシーで見せる
+    if(P.bodySource === 'sheet' && !review) ad.forceLegacy = true;
+    // CHARACTER-REBUILD-006: 比較の A(本番の姿)・C(A の姿 + 顔を作り直した頭)はレガシーで見せる
+    if(classKey === 'warrior' && reviewLegacyFace()) ad.forceLegacy = true;
+    group.userData.costume = ad;
+    group.traverse(o => { if(o.isMesh && !costumeKeepSubtree(ad, o)) ad.body.push(o); });
+    if(!(classKey === 'warrior' && reviewLegacyFace())) loadMainCostume(def);   // A / C は剣士の GLB を読まない
+    return ad;
+  }
+
+  /* 姿を捨てる時: 新メインを外し、複製の骨(Skeleton の骨テクスチャ)を解放する。geometry / Material は
+     読み込みの控え(全インスタンス共有)なので解放しない(costumeShared の印 → disposePlayerPartTree が飛ばす) */
+  function detachCostume(group){
+    const ad = group && group.userData && group.userData.costume;
+    if(!ad) return;
+    disableMainCostume(ad);
+    if(ad.inst && ad.inst.skeleton) ad.inst.skeleton.dispose();   // 殻(輪郭線・X 線・影の代役)も同じ Skeleton を使う
+    if(ad.plateFace && typeof ad.plateFace.dispose === 'function') ad.plateFace.dispose();   // 顔のテクスチャ(D、007)・板の顔(A / C)の GPU 資源とまばたきの timer
+    ad.plateFace = null;
+    ad.inst = null; ad.driver = null; ad.face = ad.expr = null; ad.outline = ad.outlineNear = ad.xray = ad.shadowProxy = null;
+    ad.body.length = 0;
+    group.userData.costume = null;
+  }
+
+  /* 描画の直前に 1 回。root(シーン)の直下の姿だけを見る(主人公・支援の姿・顔確認モードの姿はシーン直下に置かれる)。
+     cam: そのシーンを描くカメラ(画面に映る大きさで LOD を選ぶ) */
+  function syncCostumes(root, cam, rend){
+    if(!root) return;
+    if(root === scene) clearShadowProxies();   // 影の描画が無いフレームでも、捨てた姿の代役を持ち続けない
+    withShadowProxies(rend || (root === scene ? renderer : null));   // 影の代役(LOD2)を影の描画の間だけ見せる
+    const ch = root.children;
+    for(let i = 0; i < ch.length; i++){
+      const ad = ch[i].userData && ch[i].userData.costume;
+      if(ad) syncCostume(ad, root, cam);
+    }
+    if(root === scene) markCostume();   // このフレームで決めた衣装を印にする(1 フレーム遅れない)
+  }
+
+  /* 画面の高さに対する姿の高さ(足元 → 頭の上)。カメラが無ければ 0(= ゲームの距離の LOD) */
+  const _costumeLo = new THREE.Vector3(), _costumeHi = new THREE.Vector3();
+  function costumeScreenFrac(ad, cam){
+    if(!cam) return 0;
+    const top = (ad.P.build && ad.P.build.stature) || 2.54;
+    _costumeLo.set(0, 0, 0).applyMatrix4(ad.group.matrixWorld).project(cam);
+    _costumeHi.set(0, top, 0).applyMatrix4(ad.group.matrixWorld).project(cam);
+    return Math.abs(_costumeHi.y - _costumeLo.y) * 0.5;
+  }
+
+  function costumeWanted(ad){
+    if(ad.review){
+      // 実機確認: 選択・セーブに関係なく作業用 GLB。読めるまで・失敗したら出さない(syncCostume が姿を隠す)
+      const st = costumeAssetState(ad.url);
+      return (!ad.failed && st && st.status === 'ready') ? COSTUME_MAIN : COSTUME_LEGACY;
+    }
+    if(ad.failed || ad.forceLegacy) return COSTUME_LEGACY;
+    const job = (ad.group === player) ? (state.job || null) : ad.job;
+    const st = costumeAssetState(ad.url);
+    return activeCostume({
+      costumes: state.costumes, classKey: ad.classKey, job, charKey: ad.charKey,
+      assetReady: !!(st && st.status === 'ready'),
+    });
+  }
+
+  function syncCostume(ad, root, cam){
+    if(ad.plateFace) syncPlateExpression(ad);   // 板の顔(A / C)・顔のテクスチャ(D)の自動の表情(テストモードだけにある)
+    const want = costumeWanted(ad);
+    if(want !== ad.mode){
+      if(want === COSTUME_MAIN){ if(!enableMainCostume(ad)) return; }
+      else disableMainCostume(ad);
+    }
+    if(ad.review && ad.mode !== COSTUME_MAIN){ reviewHideAll(ad); return; }
+    if(ad.mode !== COSTUME_MAIN) return;
+    // 層を毎フレーム置き直す(ほかのコードが層 0 を足しても、新メインの間はレガシーを出さない)
+    for(let i = 0; i < ad.hidden.length; i++) ad.hidden[i].o.layers.mask = COSTUME_HIDE_MASK;
+    syncCostumeWeapon(ad);
+    for(let i = 0; i < ad.swordHidden.length; i++) ad.swordHidden[i].o.layers.mask = COSTUME_HIDE_MASK;
+    // 輪郭線の幅(レガシーの主人公の暗い線と同じ値)と、壁越しの影はゲームのシーンだけ
+    const om = skinnedOutlineMaterial();
+    om.uniforms.uWidth.value = ((root === scene && dotOn()) ? PLAYER_OUTLINE_WIDTH.dot : PLAYER_OUTLINE_WIDTH.normal) * (ad.def.outline || 1);
+    // 壁越しの影は、ゲームのシーンだけ(顔確認モードは X 線シェルを隠す約束: 18-face-preview.js)
+    const xv = root === scene;
+    if(ad.xray) ad.xray.visible = xv;
+    for(let i = 0; i < ad.swordXray.length; i++) ad.swordXray[i].visible = xv;
+    ad.driver.sync();
+    if(ad.face) syncCostumeExpression(ad);
+    if(ad.shadowProxy) registerShadowProxy(ad.shadowProxy);
+    // LOD: ゲームのカメラの距離は LOD1、近景(会話の寄り・顔確認モード)は LOD0
+    const lod = setCostumeLod(ad.inst, pickCostumeLod(ad.inst.lod, costumeScreenFrac(ad, cam)));
+    ad.outline.visible = lod !== 0;
+    ad.outlineNear.visible = lod === 0;
+  }
+
+  /* 表情(Phase C): 手で選んだ表情(顔確認モード・イベント)が無ければ、主人公は戦闘の構え = 決意、被弾 = 苦痛(一時)。
+     攻撃・移動・当たりには触らない(顔の骨を動かすだけ) */
+  function syncCostumeExpression(ad){
+    const now = performance.now();
+    const dt = Math.min(0.1, Math.max(0, (now - (ad.exprT || now)) / 1000));
+    ad.exprT = now;
+    if(ad.exprManual) ad.expr.set(ad.exprManual);
+    else if(ad.group === player && dialogueExprNow() && ALL_EXPRESSIONS.includes(state.dialogueExpr)) ad.expr.set(state.dialogueExpr);   // 台詞の表情(008。顔の骨の表情に無い名前は使わない)
+    else if(ad.group === player){
+      const hp = state.hp;
+      if(ad.exprHp != null && hp < ad.exprHp) ad.expr.set('pain', { hold: 0.55 });
+      ad.exprHp = hp;
+      ad.expr.set(!state.dialogueActive && (state.combatStanceT || 0) > 0 ? 'determination' : 'neutral');   // 戦闘の構え = 決意(会話の間は通常。FINALIZATION-002)
+    }
+    ad.face.apply(ad.expr.step(dt));
+  }
+  /* 板の顔・顔のテクスチャ(A / C / D)の表情。顔の骨(B)の syncCostumeExpression と同じ決まり(docs/CHARACTER_EXPRESSION_SPEC.md §3):
+     一時(hold)> 手で選んだ表情 > 台詞の表情 > 主人公の自動(被弾 = 苦痛 0.55 秒、戦闘の構え = 決意、他 = 通常)。
+     支援の姿・顔確認モードの姿は、手で選んだ表情だけ(自動は主人公だけ) */
+  /* 台詞の表情(008)。会話が終わったら捨てる(renderDialogueLine を通らない会話へ持ち越さない) */
+  function dialogueExprNow(){
+    if(!state.dialogueActive){ state.dialogueExpr = null; return null; }
+    return state.dialogueExpr || null;
+  }
+  function syncPlateExpression(ad){
+    const now = performance.now();
+    let want = null;
+    if(ad.group === player){
+      const hp = state.hp;
+      if(ad.exprHp != null && hp < ad.exprHp) ad.plateHold = { expr: 'pain', until: now + 550 };
+      ad.exprHp = hp;
+    }
+    if(ad.plateHold && now < ad.plateHold.until) want = ad.plateHold.expr;
+    else {
+      ad.plateHold = null;
+      if(ad.exprManual) want = ad.exprManual;
+      /* 会話の間(開始・終了も)は通常、台詞に表情があればそれ(FINALIZATION-002 の決まり)。戦闘の構えの決意は会話の外だけ */
+      else if(ad.group === player){
+        const line = dialogueExprNow();   // 会話の外では捨てる(持ち越さない)
+        want = state.dialogueActive ? (line || 'neutral') : (state.combatStanceT || 0) > 0 ? 'determination' : 'neutral';
+      }
+    }
+    if(want && want !== ad.plateFace.cur) ad.plateFace.set(want);   // 同じ表情を毎フレーム当て直さない
+  }
+  /* 表情を選ぶ(null = 自動へ戻す)。hold 秒だけの一時的な表情は { hold }。顔の骨の無い姿は false */
+  function setCostumeExpression(group, expr, opts){
+    const ad = group && group.userData && group.userData.costume;
+    if(ad && ad.plateFace){   // 板の顔(A / C、006)・顔のテクスチャ(D、007)
+      if(opts && opts.hold){ ad.plateHold = { expr, until: performance.now() + opts.hold * 1000 }; return ad.plateFace.set(expr, opts); }
+      ad.exprManual = expr || null;
+      return ad.plateFace.set(expr || 'neutral', opts);
+    }
+    if(!ad || !ad.expr) return false;
+    if(opts && opts.hold) return ad.expr.set(expr, opts);
+    ad.exprManual = expr || null;
+    if(!expr) return true;
+    const ok = ad.expr.set(expr);
+    // instant: 遷移を飛ばしてすぐ当てる(表情一覧の撮影用。ゲームでは使わない)
+    if(ok && opts && opts.instant && ad.face){ ad.expr.step(1); ad.face.apply(ad.expr.pose); }
+    return ok;
+  }
+
+  /* 共有の Material(全インスタンスで 1 つ)を 1 回だけ整える */
+  //   world: 設定画準拠の作業用 GLB(実機確認)は、地形・敵と同じ世界の質感へ(CHARACTER-REBUILD-005)
+  //   role: 役割を直接指定する時(新世代の GLB: 素材ごとの粗さ・法線を焼いたまま使う)
+  function prepareCostumeMaterial(mat, world, role){
+    if(!mat || mat.userData.costumePrepared) return;
+    mat.userData.costumePrepared = true;
+    const env = characterEnvMap();
+    if(role){
+      if(env){ mat.envMap = env; mat.envMapIntensity = NEXT_SURFACE.envMapIntensity; }
+      attachCharacterShading(mat, _costumeV3);
+      setCharacterShading(mat, role);
+      if(mat.normalScale) mat.normalScale.multiplyScalar(NEXT_SURFACE.normalScale);
+      mat.needsUpdate = true;
+      return;
+    }
+    if(env){ mat.envMap = env; mat.envMapIntensity = world ? WORLD_MATCH_SURFACE.envMapIntensity : 0.75; }
+    attachCharacterShading(mat, _costumeV3);
+    setCharacterShading(mat, world ? 'atlasWorld' : 'atlas');
+    if(world){
+      if(mat.normalScale) mat.normalScale.multiplyScalar(WORLD_MATCH_SURFACE.normalScale);
+    }
+    mat.needsUpdate = true;
+  }
+
+  function costumeKeepSubtree(ad, o){
+    const P = ad.P;
+    for(let n = o; n && n !== ad.group; n = n.parent){
+      if(n === (ad.inst && ad.inst.root) || n === P.weapon || n === P.offhandWeapon || n === P.ring) return true;
+    }
+    return false;
+  }
+
+  /* 実機確認: 作業用 GLB が出せない間(読み込み中・失敗)は、姿(レガシーの体と武器)を全部隠す */
+  //   毎フレーム見直す(読み込みの間・失敗の後に足されたメッシュ = 武器の持ち替えなども隠す)
+  function reviewHideAll(ad){
+    ad.group.traverse(o => {
+      if(!o.isMesh || o.layers.mask === COSTUME_HIDE_MASK) return;
+      ad.reviewHidden.push({ o, mask: o.layers.mask });
+      o.layers.mask = COSTUME_HIDE_MASK;
+    });
+  }
+  function reviewShowAll(ad){
+    ad.reviewHidden.forEach(h => { h.o.layers.mask = h.mask; });
+    ad.reviewHidden.length = 0;
+  }
+
+  function enableMainCostume(ad){
+    const st = costumeAssetState(ad.url);
+    if(!st || st.status !== 'ready') return false;
+    if(!ad.inst){
+      try{
+        ad.inst = instantiateCostume(st, { weaponNode: ad.def.weaponNode });
+        prepareCostumeMaterial(ad.inst.material, ad.review, ad.def.shading);
+        // CHARACTER-REBUILD-010: 顔が表情の絵を持つ別メッシュの GLB(表情の入口は板の顔・顔テクスチャと同じ plateFace)
+        if(ad.def.atlasFace){
+          if(!ad.inst.faceMesh) throw new Error('the face mesh is missing');
+          ad.plateFace = createAtlasFace(ad.inst.faceMesh);
+          prepareCostumeMaterial(ad.inst.faceMesh.material, ad.review, ad.def.shading);
+        }
+        const pivots = {};
+        RIG_BONES.forEach(b => { if(b.legacy) pivots[b.name] = ad.P[b.legacy]; });
+        const missing = RIG_BONES.filter(b => b.legacy && !pivots[b.name]).map(b => b.name);
+        if(missing.length) throw new Error('legacy pivots missing: ' + missing.join(','));
+        ad.driver = createPivotDriver(ad.inst, pivots, ad.group);
+        // CHARACTER-REBUILD-005 Phase C: 顔の骨がある GLB だけ表情を出す(無ければ null = これまで通り)
+        ad.face = createFaceDriver(ad.inst);
+        ad.expr = ad.face ? createExpressionState(ad.job || state.job || ad.classKey, ad.face.unit) : null;
+        // K0(CHARACTER-REBUILD-004-C): GLB の骨格がこの体の行と合わなければ付けない(裂けた姿を黙って出さない)
+        if(ad.P.build){
+          const bad = rigRestMismatch(ad.driver.restPos, ad.P.build);
+          if(bad.length) throw new Error('rest pose does not match the body: ' +
+            bad.map(m => m.bone + ' ' + m.d.toFixed(3) + 'm').join(', '));
+        }
+        // 殻は軽い形(輪郭だけなので細部は要らない)。壁越しの影 = LOD2。輪郭線:
+        //   ゲームの距離 = LOD2 の殻、近景(本体 LOD0)= LOD1 の殻(髪の房の輪郭を残す)。syncCostume で LOD と一緒に切り替える
+        // 殻を視線の奥へ下げる量はレガシーの 2 倍: 間引いた LOD の殻が袖と胴の隙間から楔の形で見えた(顔確認モードの撮影)
+        const oo = { width: PLAYER_OUTLINE_WIDTH.normal, push: PLAYER_OUTLINE_PUSH * 2 };
+        const farSrc = ad.inst.lod2 || ad.inst.lod1 || ad.inst.body;
+        ad.outline = makeSkinnedOutline(farSrc, ad.inst.skeleton, oo);
+        ad.outlineNear = makeSkinnedOutline(ad.inst.lod1 || ad.inst.body, ad.inst.skeleton, oo);
+        ad.xray = makeSkinnedXray(farSrc, ad.inst.skeleton);
+        ad.inst.body.parent.add(ad.outline);
+        ad.inst.body.parent.add(ad.outlineNear);
+        ad.inst.body.parent.add(ad.xray);
+        // 影: 本体の LOD の代わりに LOD2 の代役が落とす(影はぼけるので粗い形で足りる。三角形を減らす)
+        if(ad.inst.lod2){
+          ad.inst.body.castShadow = false;
+          if(ad.inst.lod1) ad.inst.lod1.castShadow = false;
+          ad.shadowProxy = makeSkinnedShadowProxy(ad.inst.lod2, ad.inst.skeleton);
+          ad.inst.body.parent.add(ad.shadowProxy);
+        }
+        ad.inst.body.userData.costumeBody = true;
+        // 共有の geometry / Material(読み込みの控え)を、レガシーの片付け(disposePlayerPartTree)が解放しない印
+        ad.inst.root.traverse(o => { if(o.isMesh) o.userData.costumeShared = true; });
+      }catch(err){
+        console.error('[costume] could not attach the main costume ' + ad.url +
+          (ad.review ? '; review mode: nothing shown in its place' : '; showing the legacy body instead'), err);
+        if(ad.plateFace && ad.def.atlasFace){ ad.plateFace.dispose(); ad.plateFace = null; }
+        if(ad.inst && ad.inst.skeleton) ad.inst.skeleton.dispose();   // 途中まで作った複製の骨テクスチャ(殻も同じ Skeleton)
+        ad.inst = null; ad.driver = null; ad.face = ad.expr = null; ad.outline = ad.outlineNear = ad.xray = ad.shadowProxy = null;
+        ad.failed = String(err && err.message || err);
+        recordCostumeProblem(ad.url, 'attach failed: ' + ad.failed, { log: false });   // 問題の記録(帯・E2E が読む)
+        return false;
+      }
+    }
+    if(ad.review) reviewShowAll(ad);   // 付け終わってから(失敗した時はレガシーの姿を 1 フレームも出さない)
+    ad.group.add(ad.inst.root);
+    // レガシーの体(武器・オフハンド・足元の輪の外)を層 31 へ
+    ad.hidden.length = 0;
+    ad.body.forEach(o => {
+      if(!o.parent || costumeKeepSubtree(ad, o)) return;   // 外された部品・後から武器の枠へ移ったものは触らない
+      ad.hidden.push({ o, mask: o.layers.mask });
+      o.layers.mask = COSTUME_HIDE_MASK;
+    });
+    ad.mode = COSTUME_MAIN;
+    return true;
+  }
+
+  function disableMainCostume(ad){
+    releaseCostumeSword(ad);
+    ad.hidden.forEach(h => { h.o.layers.mask = h.mask; });
+    ad.hidden.length = 0;
+    if(ad.inst && ad.inst.root.parent) ad.inst.root.parent.remove(ad.inst.root);
+    ad.mode = COSTUME_LEGACY;
+  }
+
+  /* レガシーの武器の枠(P.weapon)が衣装の武器と同じ種類なら、中身を GLB の剣へ。持ち替え(P.weapon の作り直し)を見張る */
+  function syncCostumeWeapon(ad){
+    const host = ad.P.weapon || null;
+    if(host === ad.swordHost) return;
+    releaseCostumeSword(ad);
+    ad.swordHost = host;
+    if(!host || !ad.inst || !ad.inst.weapon || host.userData.weaponKey !== ad.def.weaponKey) return;
+    const sword = ad.inst.weapon.clone();
+    sword.position.set(0, 0, 0); sword.rotation.set(0, 0, 0); sword.scale.set(1, 1, 1);
+    sword.name = 'costume-weapon';
+    sword.traverse(o => { if(o.isMesh){ o.castShadow = true; o.receiveShadow = false; o.userData.costumeWeapon = true; o.userData.costumeShared = true; } });
+    // レガシーの武器のメッシュを隠す(特別な武器のオーラ = P.weaponAura と、魔法などの効果 noOutline は残す)
+    host.traverse(o => {
+      if(!o.isMesh) return;
+      for(let n = o; n && n !== host; n = n.parent){ if(n === ad.P.weaponAura || n.userData.noOutline) return; }
+      ad.swordHidden.push({ o, mask: o.layers.mask });
+      o.layers.mask = COSTUME_HIDE_MASK;
+    });
+    host.add(sword);
+    addOutline(sword, ad.P.outlineOpts || { always: true });
+    if(ad.def.outline){   // 体の輪郭線と同じ倍率で剣の暗い線も細くする(材質はこの剣だけの複製)
+      sword.traverse(o => {
+        if(o.userData.outlineKind !== 'dark' || !o.material.uniforms) return;
+        if(!ad.swordLine){ ad.swordLine = o.material.clone(); ad.swordLine.uniforms.uWidth.value *= ad.def.outline; }
+        o.material = ad.swordLine;
+      });
+    }
+    addXrayShell(sword);
+    sword.traverse(o => { if(o.userData.isXray) ad.swordXray.push(o); });
+    ad.swordClone = sword;
+  }
+
+  function releaseCostumeSword(ad){
+    ad.swordHidden.forEach(h => { h.o.layers.mask = h.mask; });
+    ad.swordHidden.length = 0;
+    if(ad.swordClone && ad.swordClone.parent) ad.swordClone.parent.remove(ad.swordClone);
+    ad.swordClone = null;
+    if(ad.swordLine){ ad.swordLine.dispose(); ad.swordLine = null; }
+    ad.swordXray.length = 0;
+    ad.swordHost = null;
+  }
+
+  /* 設定メニューの切り替え(今の職の 新メイン ↔ レガシー)。セーブへ純追加の項目で残る */
+  function toggleCurrentCostume(){
+    const ck = state.classDef && state.classDef.key;
+    if(!ck || !hasMainCostume(ck)) return false;
+    state.costumes = toggledCostumes(state.costumes, ck);
+    saveGame();
+    return true;
+  }
+  function currentCostumeLabel(){
+    const cd = state.classDef;
+    if(!cd || cd.charKey || !hasMainCostume(cd.key)) return 'レガシー';
+    return costumeLabel(selectedCostume(state.costumes, cd.key));
+  }
+
+  /* 検証用(E2E・性能計測。?dev=1 の時だけ window.__costume で公開) */
+  function costumeDebugInfo(){
+    const ad = player && player.userData && player.userData.costume;
+    const out = { active: ad ? ad.mode : COSTUME_LEGACY, attached: !!ad, selected: null, asset: null, stats: null,
+                  hidden: 0, sword: false, failed: null, bones: null };
+    if(state.classDef) out.selected = selectedCostume(state.costumes, state.classDef.key);
+    if(!ad) return out;
+    const st = costumeAssetState(ad.url);
+    out.asset = st ? { status: st.status, ms: Math.round(st.ms), error: st.error, url: ad.url } : null;
+    out.stats = costumeStats(st);
+    out.hidden = ad.hidden.length;
+    out.sword = !!ad.swordClone;
+    out.lod = ad.inst ? ad.inst.lod : null;
+    out.failed = ad.failed || null;
+    out.review = ad.review ? { file: ad.def.file, commit: ad.def.commit, version: ad.def.version, hidden: ad.reviewHidden.length } : null;
+    out.face = ad.face ? { bones: ad.face.names.slice(), unit: +ad.face.unit.toFixed(4), expression: ad.expr.cur, target: ad.expr.target } : null;
+    out.plateFace = ad.plateFace ? { expression: ad.plateFace.cur } : null;   // CHARACTER-REBUILD-006: 板の顔の表情(A / C)
+    if(ad.inst && ad.mode === COSTUME_MAIN){
+      out.bones = {};
+      const v = new THREE.Vector3();
+      ad.group.updateMatrixWorld(true);
+      const inv = new THREE.Matrix4().copy(ad.group.matrixWorld).invert();
+      Object.keys(ad.inst.bones).forEach(k => {
+        ad.inst.bones[k].getWorldPosition(v).applyMatrix4(inv);
+        out.bones[k] = [+v.x.toFixed(4), +v.y.toFixed(4), +v.z.toFixed(4)];
+      });
+      out.pivots = {};
+      RIG_BONES.forEach(b => {
+        const pv = b.legacy && ad.P[b.legacy];
+        if(!pv) return;
+        pv.getWorldPosition(v).applyMatrix4(inv);
+        out.pivots[b.name] = [+v.x.toFixed(4), +v.y.toFixed(4), +v.z.toFixed(4)];
+      });
+    }
+    return out;
+  }
+  if(DEV_UI){
+    window.__costume = {
+      info: costumeDebugInfo,
+      toggle: toggleCurrentCostume,
+      set(id){ const ck = state.classDef && state.classDef.key; if(!ck) return false;
+               state.costumes = sanitizeCostumes(Object.assign({}, state.costumes, { [ck]: id })); return true; },
+      ready(){ return loadMainCostume(MAIN_COSTUMES.warrior).then(e => e.status); },
+      problems: costumeAssetProblems,
+      expression(expr, opts){ return setCostumeExpression(player, expr, opts); },
+      faceShot(kind, seconds){ return typeof requestFaceShot === 'function' ? requestFaceShot(kind, seconds) : false; },   // 008: 顔の寄り(D / E だけ)
+      // 比較用(同じ場面で前後を撮る): 作業用 GLB の質感を、世界に合わせる前(atlas)/ 後(atlasWorld)へ切り替える
+      world(on){
+        const ad = player && player.userData && player.userData.costume;
+        const mat = ad && ad.inst && ad.inst.material;
+        if(!mat || !ad.review || ad.def.shading) return false;
+        if(!mat.userData.worldBase) mat.userData.worldBase = { ns: mat.normalScale ? mat.normalScale.x : 1, env: mat.envMapIntensity };
+        const wb = mat.userData.worldBase, k = on ? 1 : 1 / WORLD_MATCH_SURFACE.normalScale;
+        if(on !== (mat.userData.csRole === 'atlasWorld')){
+          if(mat.normalScale) mat.normalScale.setScalar(wb.ns * (on ? 1 : k));
+          mat.envMapIntensity = on ? WORLD_MATCH_SURFACE.envMapIntensity : 0.75;
+          setCharacterShading(mat, on ? 'atlasWorld' : 'atlas');
+        }
+        return mat.userData.csRole;
+      },
+    };
+  }
+
+  /* 表示中の衣装の印: <html data-costume="main:<id>:<design>:<version>" | "legacy">。通常プレイとテストモードの両方で
+     書く(E2E が両方で読み、同じ版が出ていることを確かめる)。開発用 UI(?dev=1)では、新メインを選んでいるのに
+     読み込み・取り付けに失敗してレガシーを出している時、画面の上に帯で知らせる(黙って旧い姿へ戻さない) */
+  var _costumeMarkPrev = null, _costumeBanner = null;   // var: syncCostumes がこの行より先に走る(連結順)ので TDZ を避ける
+  function markCostume(){
+    const ad = player && player.userData && player.userData.costume;
+    const mark = ad ? costumeMarker(ad.mode, ad.def) : COSTUME_LEGACY;
+    if(mark !== _costumeMarkPrev){
+      document.documentElement.dataset.costume = mark;
+      _costumeMarkPrev = mark;
+    }
+    if(!DEV_UI) return;
+    if(ad && ad.review){ if(reviewModel() === 'E') reviewFaceFrame(); markReviewCostume(ad); return; }
+    if(reviewLegacyFace()){ reviewFaceFrame(); markReviewModel(); return; }
+    let msg = '';
+    if(ad && ad.mode !== COSTUME_MAIN && selectedCostume(state.costumes, ad.classKey) === COSTUME_MAIN){
+      const st = costumeAssetState(ad.url);
+      if(ad.failed) msg = 'costume attach failed: ' + ad.url + ' — ' + ad.failed;
+      else if(st && st.status === 'error') msg = 'costume load failed: ' + ad.url + ' — ' + st.error;
+    }
+    if(msg && !_costumeBanner){
+      _costumeBanner = document.createElement('div');
+      _costumeBanner.id = 'costume-error';
+      _costumeBanner.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;padding:6px 10px;'
+        + 'background:#a01818;color:#fff;font:12px/1.4 monospace;pointer-events:none;white-space:pre-wrap';
+      document.body.appendChild(_costumeBanner);
+    }
+    if(_costumeBanner){
+      _costumeBanner.textContent = msg ? '[DEV] ' + msg + ' (legacy body shown)' : '';
+      _costumeBanner.style.display = msg ? 'block' : 'none';
+    }
+  }
+  /* 実機確認の帯: 使っている GLB(ファイル名・commit・版)・読み込みの状態と時間・FPS。失敗は赤 */
+  var _reviewBadge = null, _reviewBadgeT = 0;
+  function markReviewCostume(ad){
+    const now = performance.now();
+    if(_reviewBadge && now - _reviewBadgeT < 500) return;
+    _reviewBadgeT = now;
+    if(!_reviewBadge){
+      _reviewBadge = document.createElement('div');
+      _reviewBadge.id = 'review-costume';
+      _reviewBadge.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;padding:3px 8px;'
+        + 'font:11px/1.35 monospace;pointer-events:none;white-space:pre-wrap;color:#fff';
+      document.body.appendChild(_reviewBadge);
+    }
+    const st = costumeAssetState(ad.url), d = ad.def;
+    const err = ad.failed ? 'attach failed: ' + ad.failed : (st && st.status === 'error' ? st.error : null);
+    const status = err ? 'ERROR' : ad.mode === COSTUME_MAIN ? 'OK' : 'loading';
+    const ps = (typeof perfStats === 'function') ? perfStats() : null;
+    const info = renderer && renderer.info ? renderer.info.render : null;
+    const lines = ['[REVIEW] ' + d.file + ' · commit ' + d.commit + ' · v ' + d.version + ' · ' + status +
+      (st && st.ms ? ' · load ' + Math.round(st.ms) + 'ms' : '') +
+      (ad.inst ? ' · LOD' + ad.inst.lod : '') +
+      (ps && ps.fps ? ' · ' + ps.fps.toFixed(0) + 'fps' : '') +
+      (info ? ' · ' + info.calls + ' draws · ' + (info.triangles / 1000).toFixed(1) + 'k tris' : '')];
+    if(err) lines.push(ad.url + ' — ' + err + ' (nothing shown in its place)');
+    _reviewBadge.textContent = lines.join('\n');
+    _reviewBadge.style.background = err ? '#a01818' : 'rgba(20,40,70,0.78)';
+    document.documentElement.dataset.reviewCostume = status;
+  }
+  preloadMainCostumes();

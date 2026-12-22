@@ -110,7 +110,8 @@ export const BODY_PROTO_SPECS = Object.freeze({
 });
 export const BODY_PROTO_KEYS = Object.freeze(Object.keys(BODY_PROTO_SPECS));
 
-const SHOULDER_FRAC = 0.90;   // buildPlayer: shoulderY = hipY + height × 0.90
+const SHOULDER_FRAC = 0.90;   // buildPlayer: shoulderY = hipY + height × (B.shoulderFrac || 0.90)
+const shoulderFracOf = B => B.shoulderFrac || SHOULDER_FRAC;
 const HIP_PIVOT_ABOVE_BELT = 0.03;   // buildPlayer: 股関節 = hipY + 0.03 - hipJointDrop
 const round4 = v => Math.round(v * 1e4) / 1e4;
 
@@ -178,6 +179,64 @@ export function makeBodyStandardRow(classKey){
   return makeBodyProtoRow(base, BODY_PROTO_SPECS[BODY_STANDARD_KEY], BODY_LEGACY_475.warrior);
 }
 
+/* CHARACTER-REBUILD-004-C K1(DEC-058 / DEC-059 E-10 = A): 剣士の設定画(swordsman-sheet-3.png)の体を測った値。
+   枠 B(足の裏 0、髪の塊の上端 = 2.64 m)、m。tools/blender/rebuild/sheet_body.py の出力
+   (.ai/reports/img/CHARACTER-REBUILD-004/sheet-body.json の drawn.row_inputs)の写し。単体テストが一致を確かめる。
+   頭頂・頭蓋・顎の定義は .ai/reports/CHARACTER-REBUILD-004-C-body-skeleton-plan.md §2 */
+export const SWORDSMAN_SHEET_BODY = Object.freeze({
+  stature_skull_top: 2.6017,
+  headR: 0.1947,
+  hairR: 0.233,
+  chin: 2.2124,
+  collar: 2.1088,
+  belt_hipY: 1.5727,
+  shoulder_joint: 2.0015,
+  elbow: 1.5642,
+  wrist: 1.3028,
+  hip_joint: 1.2844,
+  crotch: 1.2168,
+  knee: 0.7871,
+  chest_half: 0.1928,
+  shoulder_joint_x: 0.2711,
+  upper_r: 0.0542,
+  forearm_r: 0.0542,
+  neck_r: 0.0602,
+  pelvis_half_visible: 0.3012,
+  thigh_r: 0.1205,
+  calf_r: 0.0964,
+  stanceW: 0.1687,
+});
+
+/** 剣士の設定画の体の行(BUILD 互換)。動きの係数などは今の剣士の行(5.0 頭身)のまま、体の寸法だけを設定画にする。
+    BUILD.warrior はまだこれにしない(K8: 新しい GLB の出荷と同じ変更で切り替える)。?dev=1&body=sheet で使う(K2) */
+export function makeSwordsmanSheetRow(){
+  const D = SWORDSMAN_SHEET_BODY;
+  const base = makeBodyStandardRow('warrior');
+  const hipY = D.belt_hipY;
+  const headY = D.stature_skull_top - D.headR;
+  const height = D.collar - hipY;                       // 胴の上端 = 肩の上(襟)の目盛り
+  const drop = hipY + HIP_PIVOT_ABOVE_BELT - D.hip_joint;
+  const pelvisH = hipY - D.crotch;                      // 骨盤: ベルトから股下まで
+  const row = Object.assign({}, base, {
+    stature: D.stature_skull_top, headR: D.headR, hairR: D.hairR,
+    headGap: headY - D.collar, height, hipY,
+    shoulderFrac: (D.shoulder_joint - hipY) / height,
+    hipJointDrop: drop,
+    thighLen: D.hip_joint - D.knee,
+    upperLen: D.shoulder_joint - D.elbow,
+    foreLen: D.elbow - D.wrist,
+    chest: D.chest_half, shoulderOut: D.shoulder_joint_x - D.chest_half,
+    hipR: D.pelvis_half_visible / 1.10,
+    pelvisH, pelvisDrop: pelvisH / 2,
+    thigh: D.thigh_r, calf: D.calf_r, upper: D.upper_r, forearm: D.forearm_r, neck: D.neck_r,
+    stanceW: D.stanceW,
+  });
+  for(const key of Object.keys(row)) if(typeof row[key] === 'number') row[key] = round4(row[key]);
+  row.calfLen = round4(row.hipY - row.hipJointDrop - row.thighLen);
+  row.height = round4(row.stature - row.hipY - row.headGap - row.headR);
+  return row;
+}
+
 /** checkBuild(06-player-enemy.js)と同じ条件。破れている項目の配列(空 = 整合) */
 export function bodyRowProblems(B){
   const EPS = 0.001, bad = [];
@@ -195,7 +254,7 @@ export function bodyMetrics(B){
   const drop = B.hipJointDrop || 0;
   const crotch = B.hipY - B.pelvisDrop - B.pelvisH / 2;   // 骨盤の下端 = 見える股下
   const hipJoint = B.hipY + HIP_PIVOT_ABOVE_BELT - drop;
-  const shoulderY = B.hipY + B.height * SHOULDER_FRAC;
+  const shoulderY = B.hipY + B.height * shoulderFracOf(B);
   const chin = S - 2 * B.headR;
   return {
     heads: S / (2 * B.headR),

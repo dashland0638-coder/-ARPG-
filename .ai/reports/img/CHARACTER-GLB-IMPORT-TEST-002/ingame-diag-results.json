@@ -1,0 +1,374 @@
+{
+ "game": {
+  "label": "game",
+  "glb": null,
+  "status": "ready",
+  "info": {
+   "active": "main",
+   "failed": null
+  },
+  "modes": [
+   "base",
+   "nooutline",
+   "nosheen",
+   "plain",
+   "flat",
+   "normal"
+  ],
+  "diag": {
+   "base": {
+    "meshes": 4,
+    "shells": 2,
+    "shown": [
+     "warrior_main_body_LOD1"
+    ],
+    "outlineMaterialVisible": true,
+    "shellsVisible": [
+     "costume-outline"
+    ]
+   },
+   "nooutline": {
+    "meshes": 4,
+    "shells": 2,
+    "shown": [
+     "warrior_main_body_LOD1"
+    ],
+    "outlineMaterialVisible": false,
+    "shellsVisible": [
+     "costume-outline"
+    ]
+   },
+   "nosheen": {
+    "meshes": 4,
+    "shells": 2,
+    "shown": [
+     "warrior_main_body_LOD1"
+    ],
+    "outlineMaterialVisible": true,
+    "shellsVisible": [
+     "costume-outline"
+    ]
+   },
+   "plain": {
+    "meshes": 4,
+    "shells": 2,
+    "shown": [
+     "warrior_main_body_LOD1"
+    ],
+    "outlineMaterialVisible": false,
+    "shellsVisible": [
+     "costume-outline"
+    ]
+   },
+   "flat": {
+    "meshes": 4,
+    "shells": 2,
+    "shown": [
+     "warrior_main_body_LOD1"
+    ],
+    "outlineMaterialVisible": true,
+    "shellsVisible": [
+     "costume-outline"
+    ]
+   },
+   "normal": {
+    "meshes": 4,
+    "shells": 2,
+    "shown": [
+     "warrior_main_body_LOD1"
+    ],
+    "outlineMaterialVisible": true,
+    "shellsVisible": [
+     "costume-outline"
+    ]
+   }
+  },
+  "errors": [],
+  "outline": {
+   "silhouette_px": 9414,
+   "interior_px": 3715,
+   "outline_on_rim_px": 2071,
+   "outline_inside_px": 60,
+   "outline_inside_pct_of_interior": 1.6
+  }
+ },
+ "A": {
+  "label": "A",
+  "glb": "art/characters/warrior/external/trials/trial_A.glb",
+  "status": "ready",
+  "info": {
+   "active": "main",
+   "failed": null
+  },
+  "modes": [
+   "base",
+   "nooutline",
+   "nosheen",
+   "plain",
+   "flat",
+   "normal"
+  ],
+  "diag": {
+   "base": {
+    "meshes": 4,
+    "shells": 2,
+    "shown": [
+     "warrior_main_body_LOD1"
+    ],
+    "outlineMaterialVisible": true,
+    "shellsVisible": [
+     "costume-outline"
+    ]
+   },
+   "nooutline": {
+    "meshes": 4,
+    "shells": 2,
+    "shown": [
+     "warrior_main_body_LOD1"
+    ],
+    "outlineMaterialVisible": false,
+    "shellsVisible": [
+     "costume-outline"
+    ]
+   },
+   "nosheen": {
+    "meshes": 4,
+    "shells": 2,
+    "shown": [
+     "warrior_main_body_LOD1"
+    ],
+    "outlineMaterialVisible": true,
+    "shellsVisible": [
+     "costume-outline"
+    ]
+   },
+   "plain": {
+    "meshes": 4,
+    "shells": 2,
+    "shown": [
+     "warrior_main_body_LOD1"
+    ],
+    "outlineMaterialVisible": false,
+    "shellsVisible": [
+     "costume-outline"
+    ]
+   },
+   "flat": {
+    "meshes": 4,
+    "shells": 2,
+    "shown": [
+     "warrior_main_body_LOD1"
+    ],
+    "outlineMaterialVisible": true,
+    "shellsVisible": [
+     "costume-outline"
+    ]
+   },
+   "normal": {
+    "meshes": 4,
+    "shells": 2,
+    "shown": [
+     "warrior_main_body_LOD1"
+    ],
+    "outlineMaterialVisible": true,
+    "shellsVisible": [
+     "costume-outline"
+    ]
+   }
+  },
+  "errors": [],
+  "outline": {
+   "silhouette_px": 9544,
+   "interior_px": 4168,
+   "outline_on_rim_px": 1912,
+   "outline_inside_px": 320,
+   "outline_inside_pct_of_interior": 7.7
+  }
+ },
+ "B": {
+  "label": "B",
+  "glb": "art/characters/warrior/external/trials/trial_B.glb",
+  "status": "ready",
+  "info": {
+   "active": "main",
+   "failed": null
+  },
+  "modes": [
+   "base",
+   "nooutline",
+   "nosheen",
+   "plain",
+   "flat",
+   "normal"
+  ],
+  "diag": {
+   "base": {
+    "meshes": 4,
+    "shells": 2,
+    "shown": [
+     "warrior_main_body_LOD1"
+    ],
+    "outlineMaterialVisible": true,
+    "shellsVisible": [
+     "costume-outline"
+    ]
+   },
+   "nooutline": {
+    "meshes": 4,
+    "shells": 2,
+    "shown": [
+     "warrior_main_body_LOD1"
+    ],
+    "outlineMaterialVisible": false,
+    "shellsVisible": [
+     "costume-outline"
+    ]
+   },
+   "nosheen": {
+    "meshes": 4,
+    "shells": 2,
+    "shown": [
+     "warrior_main_body_LOD1"
+    ],
+    "outlineMaterialVisible": true,
+    "shellsVisible": [
+     "costume-outline"
+    ]
+   },
+   "plain": {
+    "meshes": 4,
+    "shells": 2,
+    "shown": [
+     "warrior_main_body_LOD1"
+    ],
+    "outlineMaterialVisible": false,
+    "shellsVisible": [
+     "costume-outline"
+    ]
+   },
+   "flat": {
+    "meshes": 4,
+    "shells": 2,
+    "shown": [
+     "warrior_main_body_LOD1"
+    ],
+    "outlineMaterialVisible": true,
+    "shellsVisible": [
+     "costume-outline"
+    ]
+   },
+   "normal": {
+    "meshes": 4,
+    "shells": 2,
+    "shown": [
+     "warrior_main_body_LOD1"
+    ],
+    "outlineMaterialVisible": true,
+    "shellsVisible": [
+     "costume-outline"
+    ]
+   }
+  },
+  "errors": [],
+  "outline": {
+   "silhouette_px": 8867,
+   "interior_px": 3839,
+   "outline_on_rim_px": 3384,
+   "outline_inside_px": 1557,
+   "outline_inside_pct_of_interior": 40.6
+  }
+ },
+ "C": {
+  "label": "C",
+  "glb": "art/characters/warrior/external/trials/trial_C.glb",
+  "status": "ready",
+  "info": {
+   "active": "main",
+   "failed": null
+  },
+  "modes": [
+   "base",
+   "nooutline",
+   "nosheen",
+   "plain",
+   "flat",
+   "normal"
+  ],
+  "diag": {
+   "base": {
+    "meshes": 4,
+    "shells": 2,
+    "shown": [
+     "warrior_main_body_LOD1"
+    ],
+    "outlineMaterialVisible": true,
+    "shellsVisible": [
+     "costume-outline"
+    ]
+   },
+   "nooutline": {
+    "meshes": 4,
+    "shells": 2,
+    "shown": [
+     "warrior_main_body_LOD1"
+    ],
+    "outlineMaterialVisible": false,
+    "shellsVisible": [
+     "costume-outline"
+    ]
+   },
+   "nosheen": {
+    "meshes": 4,
+    "shells": 2,
+    "shown": [
+     "warrior_main_body_LOD1"
+    ],
+    "outlineMaterialVisible": true,
+    "shellsVisible": [
+     "costume-outline"
+    ]
+   },
+   "plain": {
+    "meshes": 4,
+    "shells": 2,
+    "shown": [
+     "warrior_main_body_LOD1"
+    ],
+    "outlineMaterialVisible": false,
+    "shellsVisible": [
+     "costume-outline"
+    ]
+   },
+   "flat": {
+    "meshes": 4,
+    "shells": 2,
+    "shown": [
+     "warrior_main_body_LOD1"
+    ],
+    "outlineMaterialVisible": true,
+    "shellsVisible": [
+     "costume-outline"
+    ]
+   },
+   "normal": {
+    "meshes": 4,
+    "shells": 2,
+    "shown": [
+     "warrior_main_body_LOD1"
+    ],
+    "outlineMaterialVisible": true,
+    "shellsVisible": [
+     "costume-outline"
+    ]
+   }
+  },
+  "errors": [],
+  "outline": {
+   "silhouette_px": 7513,
+   "interior_px": 970,
+   "outline_on_rim_px": 3699,
+   "outline_inside_px": 169,
+   "outline_inside_pct_of_interior": 17.4
+  }
+ }
+}

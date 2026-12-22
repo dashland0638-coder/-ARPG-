@@ -20,7 +20,10 @@ const PROBE = `
     count: Object.assign({}, walkTalkCount), party: walkTalkParty(), pos: [state.pos.x, state.pos.y, state.pos.z], phase: typeof gsFlags !== 'undefined' ? gsFlags.phase : null, dlg: state.dialogueActive}; },
   go(x, z, y){ state.pos.set(x, y === undefined ? state.pos.y : y, z); state.yVel = 0; state.grounded = true; lastSolid = state.pos.clone(); state.vel.set(0, 0, 0);
     camera.position.copy(state.pos).add(getCamOffset()); return true; },
-  clearFoes(){ enemies.forEach(e=>{ if(!e.dead){ e.dead = true; e.triggered = false; if(e.group) e.group.visible = false; } }); combatIntensity = 0; return true; },
+  /* 倒した敵は respawnT が尽きると湧き直す(07-ai-combat.js)。ここで dead にしただけだと respawnT は 0 のままで、次のフレームに
+     元の位置へ湧き直し、近く(8 以内)の敵で戦闘の緊張が上がって掛け合いが止まる(描画の遅い CI で 90 秒の待ちを使い切った)。
+     湧き直さないよう respawnT も十分大きくする */
+  clearFoes(){ enemies.forEach(e=>{ if(!e.dead){ e.dead = true; e.triggered = false; e.respawnT = 1e9; if(e.group) e.group.visible = false; } }); combatIntensity = 0; return true; },
   invuln(){ state.invuln = 1e9; return true; },
   dialogue(on){ state.dialogueActive = !!on; return true; },
   relaunch(key){ buildWorld('tavern'); launchScenarioNow(key); return true; },

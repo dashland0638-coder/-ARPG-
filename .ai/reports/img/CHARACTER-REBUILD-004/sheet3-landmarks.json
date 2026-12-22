@@ -1,0 +1,381 @@
+{
+ "sheet": "art/characters/_concept/swordsman-sheet-3.png",
+ "printed_spec": {
+  "body": {
+   "head_units": 5.0,
+   "total_height": 1.0,
+   "shoulder_width": 0.36,
+   "torso_length_heads": 1.56,
+   "leg_length_heads": 2.08,
+   "hand_length_heads": 0.76
+  },
+  "head": {
+   "head_height": 1.0,
+   "face_width": 0.82,
+   "eye_width": 0.26,
+   "eye_gap": 0.1,
+   "nose_height": 0.22,
+   "mouth_height": 0.16,
+   "jaw_height": 0.24
+  },
+  "3d_guide": {
+   "tris": [
+    23000,
+    32000
+   ],
+   "textures": "2K base / 1K small",
+   "materials": [
+    4,
+    6
+   ],
+   "bones": "existing rig compatible (60-72 assumed)",
+   "format": "GLB (glTF 2.0)",
+   "name": "char_swordsman_v2.glb"
+  }
+ },
+ "views": {
+  "front": {
+   "px_per_m_A": 153.81,
+   "px_per_m_B": 144.34,
+   "landmarks": {
+    "hair_top": {
+     "px": 84,
+     "A_chin_m": 2.477,
+     "B_total_m": 2.64,
+     "heads_from_top": 0.0,
+     "model_m": 2.6396
+    },
+    "chin": {
+     "px": 152,
+     "A_chin_m": 2.035,
+     "B_total_m": 2.168,
+     "heads_from_top": 1.0,
+     "model_m": 2.035
+    },
+    "hood_collar_top": {
+     "px": 148,
+     "A_chin_m": 2.061,
+     "B_total_m": 2.196,
+     "heads_from_top": 0.94,
+     "model_m": 2.08
+    },
+    "cape_shoulder_top": {
+     "px": 172,
+     "A_chin_m": 1.905,
+     "B_total_m": 2.03,
+     "heads_from_top": 1.29,
+     "model_m": 2.025
+    },
+    "harness_ring": {
+     "px": 200,
+     "A_chin_m": 1.723,
+     "B_total_m": 1.836,
+     "heads_from_top": 1.71,
+     "model_m": 1.64
+    },
+    "belt_upper": {
+     "px": 236,
+     "A_chin_m": 1.489,
+     "B_total_m": 1.587,
+     "heads_from_top": 2.24,
+     "model_m": 1.33
+    },
+    "belt_lower": {
+     "px": 249,
+     "A_chin_m": 1.404,
+     "B_total_m": 1.496,
+     "heads_from_top": 2.43,
+     "model_m": 1.16
+    },
+    "cape_hem_over_arm": {
+     "px": 255,
+     "A_chin_m": 1.365,
+     "B_total_m": 1.455,
+     "heads_from_top": 2.51,
+     "model_m": 1.33
+    },
+    "glove_cuff_top": {
+     "px": 265,
+     "A_chin_m": 1.3,
+     "B_total_m": 1.386,
+     "heads_from_top": 2.66,
+     "model_m": 1.163
+    },
+    "fingertip": {
+     "px": 306,
+     "A_chin_m": 1.034,
+     "B_total_m": 1.102,
+     "heads_from_top": 3.26,
+     "model_m": null
+    },
+    "midcoat_front_hem": {
+     "px": 350,
+     "A_chin_m": 0.748,
+     "B_total_m": 0.797,
+     "heads_from_top": 3.91,
+     "model_m": 0.7
+    },
+    "legs_seen_apart": {
+     "px": 352,
+     "A_chin_m": 0.735,
+     "B_total_m": 0.783,
+     "heads_from_top": 3.94,
+     "model_m": 0.7
+    },
+    "pants_widest": {
+     "px": 372,
+     "A_chin_m": 0.605,
+     "B_total_m": 0.644,
+     "heads_from_top": 4.24,
+     "model_m": 0.56
+    },
+    "mantle_front_tip": {
+     "px": 378,
+     "A_chin_m": 0.566,
+     "B_total_m": 0.603,
+     "heads_from_top": 4.32,
+     "model_m": 0.54
+    },
+    "pant_cuff_top": {
+     "px": 385,
+     "A_chin_m": 0.52,
+     "B_total_m": 0.554,
+     "heads_from_top": 4.43,
+     "model_m": 0.44
+    },
+    "pant_cuff_bottom": {
+     "px": 398,
+     "A_chin_m": 0.436,
+     "B_total_m": 0.464,
+     "heads_from_top": 4.62,
+     "model_m": 0.385
+    },
+    "boot_top": {
+     "px": 410,
+     "A_chin_m": 0.358,
+     "B_total_m": 0.381,
+     "heads_from_top": 4.79,
+     "model_m": 0.4
+    },
+    "sole": {
+     "px": 465,
+     "A_chin_m": 0.0,
+     "B_total_m": 0.0,
+     "heads_from_top": 5.6,
+     "model_m": 0.0
+    }
+   }
+  },
+  "side": {
+   "px_per_m_A": 154.79,
+   "px_per_m_B": 144.34,
+   "landmarks": {
+    "hair_top": {
+     "px": 84,
+     "A_chin_m": 2.461,
+     "B_total_m": 2.64,
+     "heads_from_top": 0.0,
+     "model_m": 2.6396
+    },
+    "chin": {
+     "px": 150,
+     "A_chin_m": 2.035,
+     "B_total_m": 2.182,
+     "heads_from_top": 1.0,
+     "model_m": 2.035
+    },
+    "cape_hem_over_arm": {
+     "px": 255,
+     "A_chin_m": 1.357,
+     "B_total_m": 1.455,
+     "heads_from_top": 2.59,
+     "model_m": 1.33
+    },
+    "belt_upper": {
+     "px": 236,
+     "A_chin_m": 1.479,
+     "B_total_m": 1.587,
+     "heads_from_top": 2.3,
+     "model_m": 1.33
+    },
+    "glove_cuff_top": {
+     "px": 265,
+     "A_chin_m": 1.292,
+     "B_total_m": 1.386,
+     "heads_from_top": 2.74,
+     "model_m": 1.163
+    },
+    "fingertip": {
+     "px": 305,
+     "A_chin_m": 1.034,
+     "B_total_m": 1.108,
+     "heads_from_top": 3.35,
+     "model_m": null
+    },
+    "midcoat_back_hem": {
+     "px": 360,
+     "A_chin_m": 0.678,
+     "B_total_m": 0.727,
+     "heads_from_top": 4.18,
+     "model_m": 0.74
+    },
+    "mantle_back_hem": {
+     "px": 374,
+     "A_chin_m": 0.588,
+     "B_total_m": 0.63,
+     "heads_from_top": 4.39,
+     "model_m": 0.62
+    },
+    "pant_cuff_top": {
+     "px": 385,
+     "A_chin_m": 0.517,
+     "B_total_m": 0.554,
+     "heads_from_top": 4.56,
+     "model_m": 0.44
+    },
+    "pant_cuff_bottom": {
+     "px": 398,
+     "A_chin_m": 0.433,
+     "B_total_m": 0.464,
+     "heads_from_top": 4.76,
+     "model_m": 0.385
+    },
+    "boot_top": {
+     "px": 410,
+     "A_chin_m": 0.355,
+     "B_total_m": 0.381,
+     "heads_from_top": 4.94,
+     "model_m": 0.4
+    },
+    "sole": {
+     "px": 465,
+     "A_chin_m": 0.0,
+     "B_total_m": 0.0,
+     "heads_from_top": 5.77,
+     "model_m": 0.0
+    }
+   }
+  },
+  "back": {
+   "px_per_m_A": 154.3,
+   "px_per_m_B": 145.1,
+   "landmarks": {
+    "hair_top": {
+     "px": 82,
+     "A_chin_m": 2.482,
+     "B_total_m": 2.64,
+     "heads_from_top": 0.0,
+     "model_m": 2.6396
+    },
+    "hood_point": {
+     "px": 189,
+     "A_chin_m": 1.789,
+     "B_total_m": 1.902,
+     "heads_from_top": 1.55,
+     "model_m": 1.585
+    },
+    "cape_hem_over_arm": {
+     "px": 248,
+     "A_chin_m": 1.406,
+     "B_total_m": 1.496,
+     "heads_from_top": 2.41,
+     "model_m": 1.33
+    },
+    "belt_back": {
+     "px": 250,
+     "A_chin_m": 1.393,
+     "B_total_m": 1.482,
+     "heads_from_top": 2.43,
+     "model_m": 1.33
+    },
+    "back_pouch_top": {
+     "px": 255,
+     "A_chin_m": 1.361,
+     "B_total_m": 1.447,
+     "heads_from_top": 2.51,
+     "model_m": 1.31
+    },
+    "back_pouch_bottom": {
+     "px": 295,
+     "A_chin_m": 1.102,
+     "B_total_m": 1.172,
+     "heads_from_top": 3.09,
+     "model_m": 1.2
+    },
+    "midcoat_back_hem": {
+     "px": 364,
+     "A_chin_m": 0.655,
+     "B_total_m": 0.696,
+     "heads_from_top": 4.09,
+     "model_m": 0.74
+    },
+    "mantle_side_tail": {
+     "px": 379,
+     "A_chin_m": 0.557,
+     "B_total_m": 0.593,
+     "heads_from_top": 4.3,
+     "model_m": 0.77
+    },
+    "pant_cuff_top": {
+     "px": 387,
+     "A_chin_m": 0.506,
+     "B_total_m": 0.538,
+     "heads_from_top": 4.42,
+     "model_m": 0.44
+    },
+    "pant_cuff_bottom": {
+     "px": 398,
+     "A_chin_m": 0.434,
+     "B_total_m": 0.462,
+     "heads_from_top": 4.58,
+     "model_m": 0.385
+    },
+    "boot_top": {
+     "px": 410,
+     "A_chin_m": 0.356,
+     "B_total_m": 0.379,
+     "heads_from_top": 4.75,
+     "model_m": 0.4
+    },
+    "sole": {
+     "px": 465,
+     "A_chin_m": 0.0,
+     "B_total_m": 0.0,
+     "heads_from_top": 5.55,
+     "model_m": 0.0
+    }
+   }
+  }
+ },
+ "game_joints": {
+  "ankle": 0.08,
+  "knee": 0.5823,
+  "hip": 1.1572,
+  "waist": 1.3272,
+  "hand": 1.1022,
+  "elbow": 1.5078,
+  "shoulder": 1.9255,
+  "chin": 2.035,
+  "head top": 2.6396
+ },
+ "head_units": {
+  "printed": 5.0,
+  "costume_front_with_hair": 5.6,
+  "mannequin": 5.84,
+  "game_chin_measure": 4.37
+ },
+ "head_height_m": {
+  "game": 0.605,
+  "sheet_A_chin": 0.442,
+  "sheet_B_total": 0.471
+ },
+ "mannequin_B_total_m": {
+  "head_top": 2.64,
+  "chin": 2.188,
+  "shoulder": 2.045,
+  "wrist": 1.213,
+  "crotch": 1.284,
+  "knee": 0.832,
+  "sole": 0.0
+ }
+}

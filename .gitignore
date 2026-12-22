@@ -23,3 +23,21 @@ shard-times/
 merged.json
 e2e-durations.json
 !scripts/ci/e2e-durations.json
+
+# Blender の制作(CHARACTER-PIPELINE-001): 自動の控え・Python のキャッシュ
+*.blend1
+*.blend2
+__pycache__/
+
+# CHARACTER-GLB-IMPORT-TEST-001: trial GLBs are rebuilt by tools/blender/external/build_trial.py (not adopted assets)
+art/characters/warrior/external/trials/
+
+# CHARACTER-REBUILD-002: work output of build_character.py (ships only with --ship)
+art/characters/*/rebuild/
+art/characters/*/next/
+
+# costume-gate raw outputs (contact sheets, gate.json/md and diag-sheet.jpg are kept)
+.ai/reports/img/CHARACTER-REBUILD-003/gate/*/shots/
+.ai/reports/img/CHARACTER-REBUILD-003/gate/*/pose/
+.ai/reports/img/CHARACTER-REBUILD-003/gate/*/diag/*.png
+.ai/reports/img/CHARACTER-REBUILD-003/gate/*/tools.log

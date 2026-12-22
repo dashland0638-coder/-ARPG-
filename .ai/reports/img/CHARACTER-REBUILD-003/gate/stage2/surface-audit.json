@@ -1,0 +1,211 @@
+{
+ "warrior_main.glb": {
+  "file": "art/characters/warrior/rebuild/warrior_main.glb",
+  "bytes": 2421364,
+  "meshes": {
+   "warrior_main_body": {
+    "tris": 28428,
+    "verts": 20391,
+    "area_m2": 23.207,
+    "non_manifold_edges": 0,
+    "boundary_edges": 11268,
+    "duplicate_faces": 0,
+    "coincident_verts": 5757,
+    "self_intersect_pairs": 24810,
+    "slivers": 829,
+    "sliver_pct": 2.92,
+    "dihedral_median_deg": 3.6,
+    "dihedral_p90_deg": 16.0,
+    "folds_gt60": 105,
+    "folds_per_m2": 4.5,
+    "inward_pct": 25.21,
+    "flat_shaded_polys": 0,
+    "loop_normals_against_face": 55,
+    "hard_edge_verts": 0,
+    "uv_layers": [
+     "UVMap"
+    ],
+    "uv_zero_area_faces": 36,
+    "uv_spread": [
+     0.005,
+     0.995,
+     0.005,
+     0.994
+    ],
+    "vertex_colors": [],
+    "materials": [
+     "SF_Atlas_warrior_main"
+    ],
+    "area_by_z_m2": {
+     "0.0": 1.306,
+     "0.5": 1.575,
+     "1.0": 5.464,
+     "1.5": 5.976,
+     "2.0": 6.09,
+     "2.5": 2.796
+    },
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "det": 1.0
+   },
+   "warrior_main_body_LOD1": {
+    "tris": 9091,
+    "verts": 8273,
+    "area_m2": 23.099,
+    "non_manifold_edges": 0,
+    "boundary_edges": 6423,
+    "duplicate_faces": 0,
+    "coincident_verts": 3396,
+    "self_intersect_pairs": 15144,
+    "slivers": 510,
+    "sliver_pct": 5.61,
+    "dihedral_median_deg": 8.2,
+    "dihedral_p90_deg": 22.7,
+    "folds_gt60": 99,
+    "folds_per_m2": 4.3,
+    "inward_pct": 25.69,
+    "flat_shaded_polys": 0,
+    "loop_normals_against_face": 267,
+    "hard_edge_verts": 0,
+    "uv_layers": [
+     "UVMap"
+    ],
+    "uv_zero_area_faces": 34,
+    "uv_spread": [
+     0.005,
+     0.995,
+     0.005,
+     0.994
+    ],
+    "vertex_colors": [],
+    "materials": [
+     "SF_Atlas_warrior_main"
+    ],
+    "area_by_z_m2": {
+     "0.0": 1.241,
+     "0.5": 1.498,
+     "1.0": 5.622,
+     "1.5": 5.784,
+     "2.0": 6.2,
+     "2.5": 2.754
+    },
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "det": 1.0
+   },
+   "warrior_main_body_LOD2": {
+    "tris": 3408,
+    "verts": 3945,
+    "area_m2": 22.755,
+    "non_manifold_edges": 0,
+    "boundary_edges": 3570,
+    "duplicate_faces": 0,
+    "coincident_verts": 2008,
+    "self_intersect_pairs": 9230,
+    "slivers": 239,
+    "sliver_pct": 7.01,
+    "dihedral_median_deg": 14.7,
+    "dihedral_p90_deg": 37.6,
+    "folds_gt60": 110,
+    "folds_per_m2": 4.8,
+    "inward_pct": 25.59,
+    "flat_shaded_polys": 2,
+    "loop_normals_against_face": 505,
+    "hard_edge_verts": 0,
+    "uv_layers": [
+     "UVMap"
+    ],
+    "uv_zero_area_faces": 34,
+    "uv_spread": [
+     0.005,
+     0.995,
+     0.005,
+     0.994
+    ],
+    "vertex_colors": [],
+    "materials": [
+     "SF_Atlas_warrior_main"
+    ],
+    "area_by_z_m2": {
+     "0.0": 1.215,
+     "0.5": 1.519,
+     "1.0": 5.805,
+     "1.5": 5.712,
+     "2.0": 5.882,
+     "2.5": 2.621
+    },
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "det": 1.0
+   },
+   "weapon_greatsword": {
+    "tris": 1306,
+    "verts": 1488,
+    "area_m2": 0.6,
+    "non_manifold_edges": 0,
+    "boundary_edges": 1260,
+    "duplicate_faces": 0,
+    "coincident_verts": 822,
+    "self_intersect_pairs": 758,
+    "slivers": 251,
+    "sliver_pct": 19.22,
+    "dihedral_median_deg": 2.6,
+    "dihedral_p90_deg": 34.8,
+    "folds_gt60": 0,
+    "folds_per_m2": 0.0,
+    "inward_pct": 9.49,
+    "flat_shaded_polys": 194,
+    "loop_normals_against_face": 0,
+    "hard_edge_verts": 0,
+    "uv_layers": [
+     "UVMap"
+    ],
+    "uv_zero_area_faces": 0,
+    "uv_spread": [
+     0.023,
+     0.993,
+     0.005,
+     0.993
+    ],
+    "vertex_colors": [],
+    "materials": [
+     "SF_Atlas_warrior_main"
+    ],
+    "area_by_z_m2": {
+     "-0.5": 0.012,
+     "0.0": 0.235,
+     "0.5": 0.164,
+     "1.0": 0.136,
+     "1.5": 0.053
+    },
+    "scale": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "det": 1.0
+   }
+  },
+  "outline_far_LOD2_over_LOD1": {
+   "shell_verts": 3945,
+   "shell_outside_pct": 76.96,
+   "shell_outside_beyond_push_pct": 0.0,
+   "outside_p90_mm": 19.0
+  },
+  "outline_near_LOD1_over_LOD0": {
+   "shell_verts": 8273,
+   "shell_outside_pct": 78.54,
+   "shell_outside_beyond_push_pct": 0.0,
+   "outside_p90_mm": 16.2
+  }
+ }
+}

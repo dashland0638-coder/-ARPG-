@@ -1,0 +1,5 @@
+[cloth-selftest] inside: (0, 192, 0.0, 15) inflated: (121, 192, 0.0397, 12) longer: (0, 256, 0.0, 79) reversed outer: (0, 192, 0.0, 22) in wall: (0, 192, 0.0, 41) through: (82, 192, 0.0042, 46)
+[cloth-selftest] open front: under (0, 128, 0.0, 28) {'covered': 0} pushed out at the edges (16, 128, 0.0108, 28)
+[cloth-selftest] outer radius at 1.7 (top->bottom, bottom->top): [0.2624, 0.2624]
+[cloth-selftest] coarse 10-gon outer: inside (0, 96, 0.0, 0) through (96, 96, 0.0149, 0)
+[cloth-selftest] PASS

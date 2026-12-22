@@ -25,6 +25,7 @@
 
   function warriorFaceEnabled(){
     if(!WARRIOR_TEXFACE_ON) return false;
+    if(reviewModel()) return false;   // 比較(?dev=1 の A〜E、21-review-face.js)は、比べるモデルの顔をそのまま見る
     try { return new URLSearchParams(location.search).get('face') !== 'legacy'; } catch(e){ return true; }
   }
   function warriorFaceUrl(){
@@ -126,6 +127,7 @@
   var _victoryTok = 0, _victoryShot = null;
   /* real: 本物のボス撃破の時だけ true(開発用の結果画面の見本は false = 待たずに出す) */
   function withVictoryFace(then, real){
+    if(reviewFaceShots()) return reviewVictoryFace(then);   // 比較の D / E
     /* 主人公に剣士の顔がある時だけ。それ以外はすぐ(従来どおり) */
     if(!real || !warriorFaceOf(player)) return then();
     /* 寄りの 1.2 秒は入力を止める(会話の間と同じ分岐を通す)。洋館の再会・村の後日談の後は入力が戻った
