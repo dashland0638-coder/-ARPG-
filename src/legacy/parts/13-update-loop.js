@@ -1509,7 +1509,7 @@
         const rest = A ? A.dist * (1 - lungeProgress(A.t, A.duration)) * lungeGot : 0, f = state.swingLockFacing, sn = Math.sin(f), cn = Math.cos(f), z = at.z + rest;
         _gLand.set(state.pos.x + at.x * cn + z * sn, groundY, state.pos.z - at.x * sn + z * cn);   // この段が終わった時の体から見た置き場所
         // 体が出て、置き場所から離れた足だけを運ぶ(壁・敵に止められた振りでは、最後の段の踏み込みのほかは据えたまま)。もう片方が着く頃から
-        const due = u >= a0 && (planMoved > ATTACK_STEP.moved || (plan.lift > 0.05 && u > 0.2)) && F.anchor.distanceTo(_gLand) > ATTACK_STEP.min && (O.planted || O.t > 0.75);
+        const due = u >= a0 && (planMoved > ATTACK_STEP.moved || (plan.lift > 0.05 && u > 0.2)) && F.anchor.distanceTo(_gLand) > ATTACK_STEP.min && (O.planted || (O.stepped && O.t > 0.75));
         // 振りの途中から入った時(入力を途中で離した)は、上げた時からの時間で運ぶ
         if(!F.stepped && (!F.planted || due)){ F.stepped = true; F.sw0 = u; F.sw1 = Math.max(a1, u + (a1 - a0) * 0.8); F.lift.copy(F.planted ? F.anchor : F.cur); F.h0 = F.planted ? (F.peel || 0) : Math.max(0, F.cur.y - groundY); F.lift.y = groundY; F.peel = 0; F.planted = false; F.landOk = false; F.free = false; }
         if(F.stepped && !F.planted){
@@ -1666,7 +1666,7 @@
         if(agile && F.anchor.distanceTo(_gv) > 0.004) F.peel = Math.min(AGILE.peelMax, (F.peel || 0) + dt * AGILE.peel);   // 引きずらず、つま先から離す
         F.anchor.copy(_gv); F.cur.copy(_gv);
       }
-      else if(F.peel && F.planted && !stepping && (!plan || plan.lift > 0.05)) F.peel = Math.max(0, F.peel - dt * AGILE.peel);   // 届く所に戻ったら床へ下ろす
+      else if(F.peel && F.planted && !stepping && (!plan || plan.lift > 0.05 || planMoved <= ATTACK_STEP.moved)) F.peel = Math.max(0, F.peel - dt * AGILE.peel);   // 届く所に戻ったら床へ下ろす
       vr2G.preZ[sd] = leg.rotation.z;   // 元の姿勢の股の開き(次のフレームの初めに戻す。下の updateLocomotion)
       leg.rotation.x += (r.hipX - leg.rotation.x) * w;
       leg.rotation.z += (r.hipZ - leg.rotation.z) * w;
