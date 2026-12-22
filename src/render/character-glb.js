@@ -22,7 +22,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { RIG_BONES, RIG_FACE_BONES, checkRigJoints } from '../core/character-rig.js';
+import { RIG_BONES, RIG_FACE_BONES, RIG_AUX_BONES, checkRigJoints } from '../core/character-rig.js';
 
 const _cache = new Map();   // url -> { status: 'loading'|'ready'|'error', gltf, error, ms, promise }
 
@@ -166,8 +166,9 @@ export function pickCostumeLod(current, screenFrac){
 
 /* 骨をレガシーのピボットの差分で動かす。pivots: { 骨の名前: Object3D }(RIG_BONES の legacy)。
    rootObj: プレイヤーの Group(GLB の root はその子) */
-export function createPivotDriver(inst, pivots, rootObj){
-  const order = RIG_BONES.filter(b => inst.bones[b.name]);
+export function createPivotDriver(inst, pivots, rootObj, motion = null){
+  // motion(任意、CHARACTER-REBUILD-NEXT render/motion-next.js): 手首と揺れる骨の回転を返す。無ければ親に付いて動くだけ
+  const order = RIG_BONES.concat(RIG_AUX_BONES).filter(b => inst.bones[b.name]);
   // 休めの姿勢(GLB の root 基準 = rootObj 基準)。instantiate 直後の matrixWorld は root 基準
   inst.root.updateMatrixWorld(true);
   const rootInv0 = new THREE.Matrix4().copy(inst.root.matrixWorld).invert();
@@ -186,6 +187,13 @@ export function createPivotDriver(inst, pivots, rootObj){
   const I = new THREE.Matrix4();
   const restPos = {};
   for(const b of order){ const p = new THREE.Vector3().setFromMatrixPosition(rest[b.name]); restPos[b.name] = [p.x, p.y, p.z]; }
+  const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), va = new THREE.Vector3(), aux = new THREE.Matrix4(), unp = new THREE.Matrix4();
+  const one = new THREE.Vector3(1, 1, 1);
+  // 差分 D に「点 p を中心とした回転 q」を足す
+  const turnAbout = (M, p, q) => {
+    aux.compose(va.set(p[0], p[1], p[2]), q, one).multiply(unp.makeTranslation(-p[0], -p[1], -p[2]));
+    M.multiply(aux);
+  };
   return {
     order: order.map(b => b.name),
     rest,
@@ -193,6 +201,7 @@ export function createPivotDriver(inst, pivots, rootObj){
     sync(){
       rootObj.updateMatrixWorld(true);
       rootInv.copy(rootObj.matrixWorld).invert();
+      if(motion) motion.auxBegin(rootObj.matrixWorld, performance.now());
       for(const b of order){
         const bone = inst.bones[b.name];
         const pv = b.legacy ? pivots[b.name] : null;
@@ -201,6 +210,16 @@ export function createPivotDriver(inst, pivots, rootObj){
           D[b.name].multiplyMatrices(rootInv, pv.matrixWorld).multiply(restPosInv[b.name]);
         } else {
           D[b.name].copy(b.parent && D[b.parent] ? D[b.parent] : I);
+          if(b.name === 'spine' && D.waist){
+            // 腹は胸の半分だけ回る(腰から胸へ少しずつひねれる)
+            qa.identity().slerp(qb.setFromRotationMatrix(D.waist), 0.5);
+            const p = restPos.spine;
+            va.set(p[0], p[1], p[2]).applyMatrix4(D.waist);
+            D.spine.compose(va, qa, one).multiply(unp.makeTranslation(-p[0], -p[1], -p[2]));
+          } else if(motion){
+            const t = motion.aux(b.name, restPos[b.name], D[b.name], rootObj.matrixWorld);
+            if(t) turnAbout(D[b.name], t.p, t.q);
+          }
         }
         // 世界の行列 = rootObj × D × 休め
         Wd[b.name].multiplyMatrices(rootObj.matrixWorld, D[b.name]).multiply(rest[b.name]);

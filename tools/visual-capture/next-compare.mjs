@@ -11,7 +11,7 @@ const model = REVIEW_MODELS.find(m => m.key === KEY);
 if (!OUT || !model) throw new Error('usage: next-compare.mjs OUT A|B|C|D|E');
 fs.mkdirSync(OUT, { recursive: true });
 const W = 720, H = 900;
-const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
+const b = await chromium.launch({ executablePath: process.env.VC_CHROME || '/opt/pw-browsers/chromium', args: ['--headless', '--no-sandbox', '--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
 const page = await b.newPage({ viewport: { width: W, height: H } });
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));

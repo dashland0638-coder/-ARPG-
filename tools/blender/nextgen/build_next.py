@@ -77,7 +77,7 @@ def mirrored(ob, name):
     me.flip_normals()
     swap = {}
     for g in o.vertex_groups:
-        if g.name[-1] in 'LR' and g.name[:-1] in ('hip', 'knee', 'ankle', 'shoulder', 'elbow', 'hand'):
+        if g.name[-1] in 'LR' and g.name[:-1] in ('hip', 'knee', 'ankle', 'shoulder', 'elbow', 'hand', 'cape'):
             swap[g.name] = g.name[:-1] + ('R' if g.name[-1] == 'L' else 'L')
     for g in o.vertex_groups:
         if g.name in swap:
@@ -189,7 +189,7 @@ def spread_arms(objs, on):
             REST[ob.name] = co.copy()
             co = co.reshape(-1, 3)
             for v in me.vertices:
-                w = sum(g.weight for g in v.groups if names[g.group].startswith(('shoulder', 'elbow')))
+                w = sum(g.weight for g in v.groups if names[g.group].startswith(('shoulder', 'elbow', 'hand', 'cape')))
                 if w > 0:
                     co[v.index, 0] += (.45 if co[v.index, 0] > 0 else -.45) * w
             me.vertices.foreach_set('co', co.ravel())
@@ -199,6 +199,14 @@ def spread_arms(objs, on):
 
 
 REST = {}
+
+# aux bones (three coords), the same list as src/core/character-rig.js RIG_AUX_BONES (tests/unit/character-next.test.js compares)
+AUX = [('spine', 'root', (0.0, 1.5727, 0.0)),
+       ('clothFL', 'hipL', (-.10, 1.50, .13)), ('clothFR', 'hipR', (.10, 1.50, .13)),
+       ('clothBL', 'hipL', (-.10, 1.50, -.14)), ('clothBR', 'hipR', (.10, 1.50, -.14)),
+       ('capeL', 'shoulderL', (-.30, 1.86, 0.0)), ('capeR', 'shoulderR', (.30, 1.86, 0.0)),
+       ('hood', 'waist', (0.0, 2.08, -.16)), ('sheath', 'root', (.20, 1.45, .20)),
+       ('hairF', 'head', (0.0, 2.56, .09)), ('hairB', 'head', (0.0, 2.46, -.06)), ('ahoge', 'head', (.05, 2.60, .06))]
 
 
 def bake_ao(objs, size, samples):
@@ -292,6 +300,7 @@ def main():
     ap.add_argument('--tile', type=int, default=640)
     ap.add_argument('--draft', action='store_true', help='1024 atlas, few AO samples')
     ap.add_argument('--out', default=os.path.join(ROOT, 'art/characters/warrior/next'))
+    ap.add_argument('--lod0', type=int, default=42000)
     ap.add_argument('--lod1', type=int, default=18000)
     ap.add_argument('--lod2', type=int, default=4500)
     a = ap.parse_args()
@@ -303,6 +312,12 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     spec = RG.load_spec('warrior_sheet')
+    for n, par, pos in AUX:
+        spec['bones'].append(dict(name=n, parent=par, legacy=None, socket=False, head=pos))
+        spec['pos'][n] = pos
+    for b in spec['bones']:
+        if b['name'] in ('handL', 'handR'):                                  # the wrists bend: the glove hangs on them
+            b['socket'] = False
     mats = {k: MA.build(k) for k in MA.TABLE}
     mats['face'] = mats['skin'].copy()
     mats['face'].name = 'N_face'
@@ -378,10 +393,16 @@ def main():
         for n in ('puv', 'pdim'):
             if n in ob.data.uv_layers:
                 ob.data.uv_layers.remove(ob.data.uv_layers[n])
+    full = M.triangles(body)
+    if a.lod0 and full > a.lod0:
+        dm = body.modifiers.new('d', 'DECIMATE')
+        dm.ratio = a.lod0 / full
+        dm.use_symmetry = False
     lods = []
     for suffix, target, small in (('LOD1', a.lod1, .022), ('LOD2', a.lod2, .09)):
         lod = body.copy()
         lod.data = body.data.copy()
+        lod.modifiers.clear()
         lod.name = lod.data.name = f'{ID}_body_{suffix}'
         bpy.context.scene.collection.objects.link(lod)
         strip_small(lod, small)
@@ -390,6 +411,7 @@ def main():
         M.apply_modifiers(lod)
         lod.data.name = lod.name
         lods.append(lod)
+    M.apply_modifiers(body)
     arm = RG.build_armature(spec)
     for ob in (body, face, *lods):
         RG.bind(ob, arm)

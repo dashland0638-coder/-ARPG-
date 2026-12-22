@@ -62,6 +62,8 @@ import { telegraphLead, isTelegraphing, predictLeadPosition, canTurnAssist, assi
 import { meleeHitTest, surfaceDistance } from '../core/melee-hit.js';
 import { canEnemyStep, isStompableState, ENEMY_STEP_STAGGER, ENEMY_STEP_BOUNCE_VY } from '../core/enemy-step.js';
 import { clipFracAt, impactFrac, swingSfxDelay } from '../core/swing-timing.js';
+import { buildNextClips, nextGait, motionNextRequested, VICTORY_SWORD } from '../core/motion-next.js';   // CHARACTER-REBUILD-NEXT(比較用の姿だけ)
+import { createMotionNext } from '../render/motion-next.js';
 import { weaponSwingCue, scheduledSwingSfxDelay } from '../core/weapon-sfx.js';
 import { pickSoftLockTarget, holdsSoftLock, SOFT_LOCK_TURN_RATE } from '../core/soft-lock.js';
 import { archerDistanceBonusMul } from '../core/archer-distance.js';

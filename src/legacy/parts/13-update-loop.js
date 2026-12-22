@@ -1377,7 +1377,7 @@
     vr2G.stopping = vr2G.moving && along < -GAIT.stopDecel && vr2G.speed < GAIT.stopSpeed;
     if(!vr2G.moving){ vr2G.ax *= Math.max(0, 1 - dt * 10); vr2G.az *= Math.max(0, 1 - dt * 10); }
     if(vr2G.moving){
-      vr2G.g = gaitParams(vr2G.speed, vr2GaitProfile());   // CHARACTER-MOTION-REBUILD-001: 職ごとの歩幅・沈み・上下(core/foot-gait.js GAIT_PROFILES)
+      vr2G.g = motionNextGait(gaitParams(vr2G.speed, vr2GaitProfile()));   // CHARACTER-MOTION-REBUILD-001: 職ごとの歩幅・沈み・上下(core/foot-gait.js GAIT_PROFILES)
       vr2G.phi = advancePhase(vr2G.phi, Math.hypot(dx, dz), vr2G.g.stride);
     }
     return vr2G;
@@ -1433,7 +1433,7 @@
     const settleDur = (F) => {
       const d = Math.hypot(F.restS.x - F.cur.x, F.restS.z - F.cur.z);
       F.sLift = Math.min(GAIT.liftWalk * 1.6, GAIT.settleLift + d * 0.16);
-      if(state.swinging) F.sLift = Math.max(F.sLift, 0.06);   // 振りの間の速い 1 歩: 低いと地面の近くを運ぶ時間が長い
+      if(state.swinging) F.sLift = Math.max(F.sLift, motionNext() ? 0.13 : 0.06);   // 振りの間の速い 1 歩: 低いと地面の近くを運ぶ時間が長い
       F.sDist = d;
       return state.swinging ? GAIT.swingSettleTime + d * 0.10 : GAIT.settleTime + d * 0.25;
     };
@@ -1800,6 +1800,7 @@
   }
 
   function updateLocomotion(dt, moveSpeed){
+    motionNextBegin();   // 前のフレームで比較用の動きの層が書いた分を戻す
     const P = playerMixerParts;
     const moving = state.grounded && moveSpeed > 0.35;   // m/s
     const busy = state.swinging || state.skillAnim
@@ -2073,6 +2074,7 @@
     // dt と moving は非戦闘Idle(Exploration/Social)のクロスフェードが使う。
     // 攻撃・スキル・必殺技の分岐は従来どおりで、引数は見ていない
     applyCombatPose(dt, moving);   // an attack or a charge overrides the walk cycle
+    motionNextShift(dt);   // CHARACTER-REBUILD-NEXT: 踏み込みの戻り(比較用の姿だけ)。足の接地の計算より先に決める
     applyJumpArmLayer(dt);         // 跳躍・着地の腕(CHARACTER-POSE-001 P2)。待機・構えの重ね合わせの後に足す
     applyStanceElbowLayer(dt, moving);   // 戦闘待機の肘の向き(CHARACTER-POSE-001 P3 試作)。静止中の構えだけ
     updateLookRig(dt, moving);   // 視線 → 頭 → 体幹 の配分(core/look-rig.js)。
@@ -2097,7 +2099,9 @@
     updateFootPose(playerMixerParts, footPlantW, footGroundY);
     applyPoseShift();    // the lunge and the sink that give a blow its weight
     applyVr2GaitLayer(dt, moving && !vr2G.swingStill);   // VR-2m1: 歩行・走行の接地(8 職、影の旅人以外)。体の位置が全部決まった後に脚を解く
+    motionNextPose(dt, moving);   // CHARACTER-REBUILD-NEXT: 比較用の姿だけ(それ以外は何もしない)
     updateGrip();        // the weapon lands on wherever the hand ended up
+    motionNextGrip(dt);
     updateBowDraw();     // and the string on wherever the drawing hand ended up
     updateBladeTrail(dt);
     /* Debug Motion Preview の Visual Freeze(05-rendering-rig.js)。

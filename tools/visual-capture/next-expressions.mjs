@@ -4,7 +4,7 @@ import { chromium } from 'playwright';
 import fs from 'fs';
 const OUT = process.argv[2];
 if (!OUT) throw new Error('usage: next-expressions.mjs OUT.png');
-const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
+const b = await chromium.launch({ executablePath: process.env.VC_CHROME || '/opt/pw-browsers/chromium', args: ['--headless', '--no-sandbox', '--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
 const p = await b.newPage({ viewport: { width: 900, height: 900 } });
 await p.route('**://fonts.googleapis.com/**', r => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
 await p.goto((process.env.VC_BASE || 'http://localhost:5173/') + '?dev=1&body=sheet&costume=next&fp=expressions');

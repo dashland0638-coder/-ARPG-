@@ -1,0 +1,167 @@
+// CHARACTER-REBUILD-NEXT: 新しい剣士の動きの層(core/motion-next.js、render/motion-next.js)。
+// 判定・入力の時間に触らないこと、型の柄の位置に両手が届くこと、慣性・ばねがフレームレートで変わらないことを守る。
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import * as THREE from 'three';
+import { ACT, ARM, BLEND, DRAW_PATH, HILT, NEXT_AUX, STANCE_GP, VICTORY_SWORD, blendLeft, blendTime, buildNextClips, hangAngle, motionNextRequested, nextGait, settleShift, spring } from '../../src/core/motion-next.js';
+import { createMotionNext } from '../../src/render/motion-next.js';
+import { RIG_AUX_BONES } from '../../src/core/character-rig.js';
+import { FACE_TEXTURE_EXPRESSIONS } from '../../src/core/face-texture-spec.js';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const read = p => fs.readFileSync(path.join(root, p), 'utf8');
+const STANCE = { waist: [0.1, 0.1, 0], wep: [0.1, -0.7, 0.7, 1, 0, 0], drop: 0.05, hipL: 0, hipR: 0, kneeL: 0.1, kneeR: 0.1 };
+const clips = buildNextClips(STANCE);
+
+test('URL: 比較用の姿の時だけ。motion=old は今の型', () => {
+  const q = '?dev=1&body=sheet&costume=next';
+  assert.equal(motionNextRequested(q), true);
+  for (const s of ['', undefined, '?costume=next', '?dev=1&costume=next', '?body=sheet&costume=next', '?dev=1&body=sheet&costume=review', q + '&motion=old']) assert.equal(motionNextRequested(s), false, String(s));
+});
+
+test('型: 4 段とも 0 で構えから始まり、時刻は単調、1 で終わる', () => {
+  assert.deepEqual(Object.keys(clips).sort(), ['basic', 'basic2', 'skill2', 'spin']);
+  for (const [n, c] of Object.entries(clips)) {
+    assert.equal(c[0].t, 0); assert.equal(c.at(-1).t, 1);
+    assert.deepEqual(c[0].gp, [...STANCE_GP], n);   // 実物の構えの表(STANCE.warrior)にも gp は無い
+    for (let i = 1; i < c.length; i++) assert.ok(c[i].t > c[i - 1].t, n);
+    for (const k of c) { assert.equal(k.grip, 'BOTH'); assert.equal(k.gp.length, 3); assert.equal(k.wep.length, 6); }
+  }
+});
+
+test('型: どのコマでも、剣を寄せる量は 12 cm まで(両手が柄に届く)', () => {
+  const reach = ARM.upper + ARM.fore + 0.105, sh = { R: ARM.shoulderX, L: -ARM.shoulderX };
+  for (const [n, c] of Object.entries(clips)) for (const k of c) {
+    const b = new THREE.Vector3(k.wep[0], k.wep[1], k.wep[2]).normalize();
+    for (const s of ['R', 'L']) {
+      const h = new THREE.Vector3(...k.gp).addScaledVector(b, HILT[s]).sub(new THREE.Vector3(sh[s], 2.0015 - 1.5727, 0));
+      assert.ok(h.length() - reach < 0.12, `${n} t=${k.t} ${s} ${(h.length() - reach).toFixed(3)}`);
+    }
+  }
+});
+
+test('歩行: 歩く速さ・接地の決まりは変えず、走りほど脚が上がり歩幅が伸びる。元の表は書き換えない', () => {
+  const g = Object.freeze({ run: 1, stride: 1, stance: 0.5, lift: 0.1, bob: 0.02, crouch: 0.03, yaw: 0.1, speed: 6 });
+  const r = nextGait(g), w = nextGait(Object.assign({}, g, { run: 0 }));
+  assert.equal(r.speed, 6);
+  assert.ok(r.stride > w.stride && w.stride > 1 && r.lift > w.lift && r.stance < g.stance);
+});
+
+test('慣性: 1 → 0 で両端の速さは 0。振り始めは短い', () => {
+  assert.equal(blendLeft(0, 0.2), 1); assert.equal(blendLeft(0.2, 0.2), 0); assert.equal(blendLeft(0, 0), 0);
+  let p = 1; for (let t = 0; t <= 0.2; t += 0.01) { const v = blendLeft(t, 0.2); assert.ok(v <= p + 1e-9); p = v; }
+  assert.ok(1 - blendLeft(0.002, 0.2) < 0.001);
+  assert.equal(blendTime('idle', 'swing1'), BLEND.swing); assert.equal(blendTime('swing1', 'stance'), BLEND.afterSwing);
+  assert.equal(blendTime('stance', 'dodge'), BLEND.dodge);
+});
+
+test('ばね・踏み込みの戻り: 30 / 60 / 120 fps でほぼ同じ', () => {
+  const run = fps => { const s = { x: 0, v: 0 }; let p = 0.5; for (let i = 0; i < fps * 0.3; i++) { spring(s, 1, 12, 0.5, 1 / fps); p = settleShift(p, 0, false, 1 / fps); } return [s.x, p]; };
+  const [a, b, c] = [30, 60, 120].map(run);
+  for (const i of [0, 1]) { assert.ok(Math.abs(a[i] - c[i]) < 0.03); assert.ok(Math.abs(b[i] - c[i]) < 0.03); }
+  assert.equal(settleShift(0.1, 0.4, true, 1 / 60), 0.4);   // 踏み込みは遅れない
+});
+
+test('踏み込み: 目標が 0 をまたぐ時は飛ばない', () => {
+  assert.ok(Math.abs(settleShift(-0.05, 0.05, true, 1 / 60) + 0.05) < 0.04);
+});
+
+test('実物の構えの表に gp が無いこと(柄の初めの位置は STANCE_GP が持つ)', () => {
+  const s = read('src/legacy/parts/05-rendering-rig.js'), i = s.indexOf('const STANCE = {');
+  assert.ok(!/\bgp:/.test(s.slice(i, s.indexOf('const STANCE_UPPER_ARMS'))));
+});
+
+test('揺れる骨: core の表・リグの一覧・Blender の一覧が同じ', () => {
+  const names = RIG_AUX_BONES.map(b => b.name);
+  assert.deepEqual(names.filter(n => n !== 'spine').sort(), Object.keys(NEXT_AUX).sort());
+  const py = read('tools/blender/nextgen/build_next.py').match(/^AUX = \[([\s\S]*?)\]\n/m)[1];
+  const got = [...py.matchAll(/\('(\w+)', '(\w+)', \(/g)].map(m => [m[1], m[2]]);
+  assert.deepEqual(got, RIG_AUX_BONES.map(b => [b.name, b.parent]));
+  assert.ok(hangAngle(0.5, 'front') < 0 && hangAngle(-0.5, 'front') === 0 && hangAngle(-0.5, 'back') > 0);
+});
+
+test('演技: 9 表情すべてに体の角度があり、大きすぎない', () => {
+  for (const e of [...FACE_TEXTURE_EXPRESSIONS, 'victory']) assert.ok(ACT[e], e);
+  for (const [n, a] of Object.entries(ACT)) for (const v of [...a.w, ...a.h]) assert.ok(Math.abs(v) <= 0.25, n);
+  assert.ok(VICTORY_SWORD.wep[1] < 0);
+  for (let i = 1; i < DRAW_PATH.length; i++) assert.ok(DRAW_PATH[i].u > DRAW_PATH[i - 1].u);
+});
+
+function parts() {
+  const o = (parent, x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); if (parent) parent.add(g); return g; };
+  const P = {}; P.group = o(null, 0, 0, 0); P.waist = o(P.group, 0, 1.5727, 0); P.headLookPivot = o(P.waist, 0, 0.7, 0); P.weapon = o(P.waist, 0, 0.1, 0.4);
+  for (const [s, k] of [['L', -1], ['R', 1]]) {
+    P['arm' + s] = o(P.waist, ARM.shoulderX * k, 0.4288, 0); P['elbow' + s] = o(P['arm' + s], 0, -ARM.upper, 0);
+    P['leg' + s] = o(P.group, 0.1687 * k, 1.2844, 0); P['knee' + s] = o(P['leg' + s], 0, -0.4973, 0); P['ankle' + s] = o(P['knee' + s], 0, -0.6, 0);
+  }
+  return P;
+}
+const X = o => Object.assign({ dt: 1 / 60, key: 'stance', run: 0, move: 0, s: 0, drawn: 1, af: 0, al: 0, hitT: 0, swinging: false, dead: false, dodgeK: 0, act: 'neutral' }, o);
+const palm = (P, m, s) => {
+  P.group.updateMatrixWorld(true);
+  const w = m.aux('hand' + s, [0, 0, 0], new THREE.Matrix4(), new THREE.Matrix4());
+  const q = P['elbow' + s].getWorldQuaternion(new THREE.Quaternion()).multiply(w.q);
+  return P['elbow' + s].localToWorld(new THREE.Vector3(0, -ARM.fore, 0)).add(new THREE.Vector3(ARM.palm[0] * (s === 'R' ? 1 : -1), ARM.palm[1], ARM.palm[2]).applyQuaternion(q));
+};
+
+test('腕: どの段のどのコマでも、両方の手のひらが柄の上(3 cm 以内)にある', () => {
+  const bad = [];
+  for (const [n, c] of Object.entries(clips)) for (const k of c) {
+    const P = parts(), m = createMotionNext();
+    m.begin(); m.pose(P, X({ key: 'swing', swinging: true }));
+    const b = new THREE.Vector3(k.wep[0], k.wep[1], k.wep[2]).normalize();
+    P.weapon.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b);
+    m.grip({ twoHand: true, drawn: 1, gp: k.gp, dt: 1 / 60 });
+    for (const s of ['R', 'L']) {
+      const want = P.weapon.localToWorld(new THREE.Vector3(0, HILT[s], 0));
+      const got = palm(P, m, s), d = got.distanceTo(want);
+      if (!(d < 0.03)) bad.push(`${n} t=${k.t} ${s} ${d.toFixed(3)}`);
+    }
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('層は自分が書いた分を次のフレームの初めに全部戻す(ゲーム側の姿勢に残らない)', () => {
+  const P = parts(), m = createMotionNext();
+  const snap = () => ['waist', 'armL', 'armR', 'elbowL', 'elbowR', 'headLookPivot', 'legL', 'legR', 'kneeL', 'kneeR', 'weapon'].map(k => [...P[k].position.toArray(), P[k].rotation.x, P[k].rotation.y, P[k].rotation.z]);
+  const before = snap();
+  for (const o of [{ key: 'run', run: 1, move: 1, s: 0.7, drawn: 0, af: 9 }, { key: 'dodge', dodgeK: 0.5 }, { act: 'joy', drawn: 0 }, { hitT: 0.2 }]) {
+    m.begin(); m.pose(P, X(o)); m.grip({ twoHand: true, drawn: o.drawn ?? 1, gp: [0, 0.1, 0.4], dt: 1 / 60, hand: { p: [0, 0.1, 0.4], b: [0, 0, 1], e: [1, 0, 0] }, stow: { p: [0, 0.3, -0.2], b: [0, -1, 0], e: [1, 0, 0] } });
+    assert.notDeepEqual(snap(), before);
+    m.begin(); assert.deepEqual(snap(), before);
+  }
+});
+
+test('ゲーム側: 層は比較用の剣士だけ。判定・入力・無敵の値へ書き込まない', () => {
+  for (const f of ['src/core/motion-next.js', 'src/render/motion-next.js']) assert.ok(!/\bstate\.\w+\s*(=|\+=|-=)[^=]/.test(read(f)), f);
+  const c = read('src/legacy/parts/20-character-costume.js');
+  const block = c.slice(c.indexOf('MOTION_NEXT_ON'));
+  assert.match(block, /motionNextRequested\(location\.search\)/);
+  assert.match(block, /'warrior_next'/);
+  assert.ok(!/\bstate\.(swing|dodgeT|iframes|attack|combo|hp|pos)\w*\s*(=|\+=|-=)[^=]/.test(block));
+});
+
+test('回避: 前の脚は途中で入れ替わらない', () => {
+  const P = parts(), m = createMotionNext(), hip = [];
+  for (let i = 0; i < 12; i++) { m.begin(); m.pose(P, X({ key: 'dodge', dodgeK: 1 - i / 12, s: Math.sin(0.5 + i * 0.8) })); hip.push(P.legR.rotation.x); }
+  assert.ok(hip.every(v => v <= 1e-9), hip.map(v => v.toFixed(2)).join(' '));
+});
+
+test('揺れる骨: 一定の速さで進む間、上限に張り付かない', () => {
+  for (const [name, A] of Object.entries(NEXT_AUX)) {
+    const m = createMotionNext(), M = new THREE.Matrix4(), D = new THREE.Matrix4(); let ang = 0;
+    for (let i = 0; i < 180; i++) { M.setPosition(0, 0, i * 5 / 60); m.auxBegin(M, 1000 + i * 1000 / 60); const r = m.aux(name, [0, 1, 0], D, M); ang = 2 * Math.acos(Math.min(1, Math.abs(r.q.w))); }
+    assert.ok(ang < A.max * 0.98, `${name} ${ang.toFixed(2)} / ${A.max}`);
+  }
+});
+
+test('reset: 手首の角度と前の姿を捨てる', () => {
+  const P = parts(), m = createMotionNext();
+  m.begin(); m.pose(P, X({})); m.grip({ twoHand: true, drawn: 1, gp: [0, 0.1, 0.4], dt: 1 / 60 });
+  assert.ok(m.aux('handR', [0, 0, 0], new THREE.Matrix4(), new THREE.Matrix4()));
+  m.reset();
+  assert.equal(m.aux('handR', [0, 0, 0], new THREE.Matrix4(), new THREE.Matrix4()), null);
+});

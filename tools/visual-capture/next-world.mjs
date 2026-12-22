@@ -7,7 +7,7 @@ const [OUT, KEY, SCN = 'road'] = process.argv.slice(2);
 const model = REVIEW_MODELS.find(m => m.key === KEY);
 if (!OUT || !model) throw new Error('usage: next-world.mjs OUT A|E [scenario]');
 fs.mkdirSync(OUT, { recursive: true });
-const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
+const b = await chromium.launch({ executablePath: process.env.VC_CHROME || '/opt/pw-browsers/chromium', args: ['--headless', '--no-sandbox', '--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
 const page = await b.newPage({ viewport: { width: 1000, height: 625 } });
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));

@@ -817,25 +817,53 @@ def sleeve_rule(p, P):
     e = float(smooth(el[1] + .10, el[1] - .07, p[1])) * .55
     w = {'shoulder' + s: 1 - e, 'elbow' + s: e}
     k = float(smooth(sh[1] - .12, sh[1] + .05, p[1]) * smooth(abs(sh[0]) + .02, abs(sh[0]) - .10, abs(p[0]))) * .75
-    w = {b: v * (1 - k) for b, v in w.items()}
+    c = float(smooth(1.82, 1.52, p[1])) * .55                    # the bell swings on its own bone
+    w = {b: v * (1 - k) * (1 - c) for b, v in w.items()}
     w['waist'] = k
+    w['cape' + s] = (1 - k) * c
     return w
 
 
 def skirt_rule(p, P):
-    # the panels hang on the pelvis at the belt and go with the thigh of their side from there down: with less than this the
-    # trousers of the trailing leg come through the coat's tail in a run
+    # belt: pelvis. Below: four cloth bones (front / back, left / right) that are children of the thighs, so a panel never lags
+    # behind the leg under it; the game swings them on top of that (src/core/motion-next.js)
     y = P['waist'][1]
-    wt = float(smooth(y - .10, y + .04, p[1]))
-    k = float(smooth(y - .10, y - .42, p[1])) * .90
+    wt = float(smooth(y - .06, y + .06, p[1]))
+    k = float(smooth(y - .06, y - .40, p[1])) * .94
     r = float(smooth(-.09, .09, p[0]))
-    return {b: v for b, v in {'waist': wt, 'root': (1 - wt) * (1 - k), 'hipL': (1 - wt) * k * (1 - r), 'hipR': (1 - wt) * k * r}.items() if v > 0}
+    f = float(smooth(-.07, .09, p[2]))
+    w = {'spine': wt, 'root': (1 - wt) * (1 - k)}
+    for b, q in (('clothFL', f * (1 - r)), ('clothFR', f * r), ('clothBL', (1 - f) * (1 - r)), ('clothBR', (1 - f) * r)):
+        w[b] = (1 - wt) * k * q
+    return {b: v for b, v in w.items() if v > 0}
 
 
 def hood_rule(p, P):
     s = 'L' if p[0] < 0 else 'R'
     k = float(smooth(.17, .28, abs(p[0])) * smooth(2.13, 2.05, p[1])) * .22
-    return {'waist': 1 - k, 'shoulder' + s: k}
+    h = float(smooth(-.04, -.22, p[2])) * .70
+    return {'waist': (1 - k) * (1 - h), 'shoulder' + s: k * (1 - h), 'hood': h}
+
+
+def spined(rule):
+    """the belly turns half as far as the chest: what a rule gives to the pelvis / chest round the belt goes to the spine bone"""
+    def f(p, P):
+        w = dict(rule(p, P))
+        y = P['waist'][1]
+        k = float(smooth(y - .12, y + .02, p[1]) * smooth(y + .34, y + .08, p[1]))
+        for b in ('root', 'waist'):
+            if b in w:
+                w['spine'] = w.get('spine', 0) + w[b] * k
+                w[b] *= 1 - k
+        return w
+    return f
+
+
+def hand_rule(p, P):
+    """forearm to the wrist, the hand from there on"""
+    s = 'L' if p[0] < 0 else 'R'
+    k = float(smooth(1.428, 1.392, p[1]))
+    return {'elbow' + s: 1 - k, 'hand' + s: k}
 
 
 def parts():
@@ -849,24 +877,24 @@ def parts():
     ho = hood()
     sk = skirts()
     torso = merged(tu, ja, ja.mirror())
-    put('tunic', tu, W.torso(.35), .8)
-    put('jacket', merged(ja, ja.mirror()), W.torso(.45), 1.0)
+    put('tunic', tu, spined(W.torso(.35)), .8)
+    put('jacket', merged(ja, ja.mirror()), spined(W.torso(.45)), 1.0)
     put('sleeve', sl, sleeve_rule, 1.0, True)
     put('shoulder', shoulder_layers(sl), sleeve_rule, 1.0, True)
     put('forearm', forearm(), W.arm(), .8, True)
-    put('glove', glove(), W.arm(), 1.1, True)
+    put('glove', glove(), hand_rule, 1.1, True)
     put('collar', collar(), collar_rule, 1.0)
     put('hood', ho, hood_rule, 1.0)
     put('neck', neck(), W.neck(), .8)
-    put('chest', chest(merged(torso)), W.torso(.35), 1.15)
-    put('lapel', lapel(torso), W.torso(.35), 1.1)
+    put('chest', chest(merged(torso)), spined(W.torso(.35)), 1.15)
+    put('lapel', lapel(torso), spined(W.torso(.35)), 1.1)
     base = merged(tu)
-    put('belts', belts(base), W.torso(.0), 1.15)
+    put('belts', belts(base), spined(W.torso(.0)), 1.15)
     put('skirts', sk, skirt_rule, .85)
     put('hanging', hanging(merged(tu)), skirt_rule, 1.1)
     hip = merged(tu, sk)
-    put('pouches', pouches(hip), lambda p, P: {'root': 1.0}, 1.1)
-    put('scabbard', scabbard(), lambda p, P: {'root': 1.0}, 1.0)
+    put('pouches', pouches(hip), lambda p, P: {'spine': .4, 'root': .6}, 1.1)
+    put('scabbard', scabbard(), lambda p, P: {'sheath': 1.0}, 1.0)
     put('pants', pants_leg(), W.leg(), .7, True)
     put('shin', shin(), W.leg(), .7, True)
     put('boot', boot(), W.shin_to_foot(), 1.0, True)

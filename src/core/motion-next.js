@@ -1,0 +1,188 @@
+/* CHARACTER-REBUILD-NEXT: 新しい剣士の動き(比較用の姿だけ。?dev=1&body=sheet&costume=next)の表と式。three / state に依存しない。
+
+   見た目だけの層: 判定・入力・コンボ・クールダウン・無敵時間・移動の速さは読むだけで、書かない。
+     1. 通常攻撃 4 段の型(NEXT_CLIPS): 剣の柄の位置(gp)と刃の向き(wep)を先に決め、腕は両手が柄に届くように解く。
+        長さ(dur)と刃が届く時刻は今の型(05-rendering-rig.js CLIPS.warrior)と同じ
+     2. 歩き・走りの表(nextGait)と、走り・加減速・曲がる時の上体
+     3. 揺れる骨(NEXT_AUX): 裾・袖・フード・髪・鞘
+   座標: 体の +Z が前、+Y が上、+X が骨の名前の R の側。gp と wep は腰(waist)の座標系 */
+/* 剣の柄の上で両手が握る所(剣の原点 = 握りの中心、刃の向きが +)。R が鍔の側 */
+export const HILT = Object.freeze({ R: 0.045, L: -0.125 });
+
+/* 腕(設定画の体、m)。手首は手袋の付け根。palm = 手首から見た、握った手の中心(R の側。L は x を反転) */
+export const ARM = Object.freeze({ upper: 0.4373, fore: 0.1542, wristY: 1.410, shoulderX: 0.2711, palm: Object.freeze([-0.022, -0.127, 0.004]), wristMax: 1.0 });
+
+/* 構えの時に updateGrip が置く柄の位置(腰の座標系) */
+export const STANCE_GP = Object.freeze([0.10, 0.14, 0.38]);
+
+const K = (t, o) => Object.freeze(Object.assign({ t, grip: 'BOTH' }, o));
+
+/* 1 段目の振り下ろしは R の肩から L の腰へ、2 段目はそこから斬り上げ、3 段目は横薙ぎ、4 段目は踏み込んで真上から。
+   踏み込む足は段ごとに入れ替わる。最後のフレームは構えではなく「戻りの途中」で、構えへは切り替わりの慣性(BLEND)が運ぶ。
+   st = 構え(STANCE.warrior)のフレーム */
+export function buildNextClips(st){
+  const S = (o) => K(0, Object.assign({ gp: STANCE_GP.slice() }, st, o));   // 構えの表には柄の位置が無い(無いと、最初の区間で剣が動かず次のコマへ飛ぶ)
+  return {
+    basic: [
+      S({ e: 'smooth', push: -0.06 }),
+      K(0.20, { e: 'snap', push: 0.06, drop: 0.15, waist: [-0.12, 0.66, 0.12], gp: [0.29, 0.52, 0.24], wep: [0.36, 0.80, -0.48, -0.62, 0.55, 0.45],
+                hipL: 0.10, hipR: -0.30, kneeL: 0.18, kneeR: 0.26 }),
+      K(0.33, { e: 'smooth', push: 0.32, drop: 0.20, waist: [0.16, 0.02, 0.0], gp: [0.10, 0.42, 0.47], wep: [0.22, 0.42, 0.88, -0.70, 0.62, -0.12],
+                hipL: -0.30, hipR: 0.24, kneeL: 0.40, kneeR: 0.12 }),
+      K(0.44, { e: 'settle', push: 0.46, drop: 0.25, waist: [0.36, -0.62, -0.14], gp: [-0.17, 0.12, 0.44], wep: [-0.56, -0.36, 0.75, -0.62, -0.42, -0.66],
+                hipL: -0.42, hipR: 0.44, kneeL: 0.48, kneeR: 0.05 }),
+      K(0.68, { e: 'smooth', push: 0.42, drop: 0.20, waist: [0.40, -0.92, -0.18], gp: [-0.30, 0.07, 0.27], wep: [-0.82, -0.52, 0.22, -0.30, 0.02, -0.95],
+                hipL: -0.42, hipR: 0.44, kneeL: 0.46, kneeR: 0.06 }),
+      K(1.00, { push: 0.30, drop: 0.13, waist: [0.28, -0.62, -0.10], gp: [-0.20, 0.10, 0.34], wep: [-0.58, -0.46, 0.67, -0.40, 0.0, -0.90],
+                hipL: -0.34, hipR: 0.34, kneeL: 0.36, kneeR: 0.10 }),
+    ],
+    basic2: [
+      S({ e: 'smooth', push: 0.06, drop: 0.08 }),
+      K(0.15, { e: 'snap', push: 0.12, drop: 0.20, waist: [0.28, -0.74, -0.14], gp: [-0.27, 0.08, 0.30], wep: [-0.80, -0.46, 0.38, -0.40, 0.70, -0.55],
+                hipL: -0.26, hipR: 0.22, kneeL: 0.42, kneeR: 0.20 }),
+      K(0.34, { e: 'smooth', push: 0.38, drop: 0.08, waist: [0.02, 0.20, 0.06], gp: [0.05, 0.36, 0.50], wep: [0.10, 0.36, 0.93, 0.62, 0.70, -0.30],
+                hipL: 0.16, hipR: -0.30, kneeL: 0.12, kneeR: 0.34 }),
+      K(0.50, { e: 'settle', push: 0.42, drop: 0.03, waist: [-0.16, 0.78, 0.18], gp: [0.31, 0.56, 0.26], wep: [0.68, 0.66, 0.30, 0.36, 0.05, -0.92],
+                hipL: 0.32, hipR: -0.38, kneeL: 0.08, kneeR: 0.32 }),
+      K(0.74, { e: 'smooth', push: 0.38, drop: 0.03, waist: [-0.18, 0.92, 0.20], gp: [0.34, 0.58, 0.12], wep: [0.62, 0.75, -0.20, 0.10, -0.33, -0.93],
+                hipL: 0.32, hipR: -0.38, kneeL: 0.08, kneeR: 0.32 }),
+      K(1.00, { push: 0.28, drop: 0.06, waist: [-0.04, 0.60, 0.12], gp: [0.30, 0.40, 0.22], wep: [0.70, 0.52, 0.20, 0.20, 0.10, -0.97],
+                hipL: 0.24, hipR: -0.30, kneeL: 0.12, kneeR: 0.28 }),
+    ],
+    spin: [
+      S({ e: 'smooth', push: 0.04 }),
+      K(0.20, { e: 'snap', push: 0.06, drop: 0.18, waist: [0.04, 0.98, 0.06], gp: [0.37, 0.30, 0.14], wep: [0.80, 0.12, -0.58, -0.55, 0.15, -0.80],
+                hipL: 0.16, hipR: -0.32, kneeL: 0.22, kneeR: 0.36 }),
+      K(0.40, { e: 'smooth', push: 0.34, drop: 0.20, waist: [0.12, 0.12, 0.0], gp: [0.08, 0.25, 0.54], wep: [0.28, 0.04, 0.96, -0.96, 0.0, 0.28],
+                hipL: -0.26, hipR: 0.18, kneeL: 0.40, kneeR: 0.16 }),
+      K(0.55, { e: 'settle', push: 0.46, drop: 0.20, waist: [0.14, -0.76, -0.05], gp: [-0.26, 0.23, 0.43], wep: [-0.86, 0.0, 0.50, -0.50, 0.0, -0.86],
+                hipL: -0.40, hipR: 0.38, kneeL: 0.44, kneeR: 0.08 }),
+      K(0.78, { e: 'smooth', push: 0.42, drop: 0.16, waist: [0.14, -1.06, -0.08], gp: [-0.38, 0.23, 0.17], wep: [-0.93, 0.05, -0.36, 0.36, 0.0, -0.93],
+                hipL: -0.40, hipR: 0.38, kneeL: 0.42, kneeR: 0.08 }),
+      K(1.00, { push: 0.30, drop: 0.12, waist: [0.10, -0.66, -0.04], gp: [-0.30, 0.20, 0.28], wep: [-0.86, -0.10, 0.50, -0.50, 0.0, -0.86],
+                hipL: -0.32, hipR: 0.30, kneeL: 0.34, kneeR: 0.12 }),
+    ],
+    skill2: [
+      S({ e: 'smooth', push: 0.0 }),
+      K(0.30, { e: 'snap', push: 0.10, lift: 0.14, waist: [-0.28, 0.14, 0.02], gp: [0.02, 0.92, 0.14], wep: [0.08, 0.40, -0.91, 0.02, 0.91, 0.40],
+                hipL: -0.10, hipR: -0.36, kneeL: 0.16, kneeR: 0.62 }),
+      K(0.42, { e: 'smooth', push: 0.40, drop: 0.10, waist: [0.14, 0.04, 0.0], gp: [0.0, 0.64, 0.54], wep: [0.02, 0.58, 0.81, 0.0, 0.81, -0.58],
+                hipL: 0.24, hipR: -0.44, kneeL: 0.10, kneeR: 0.44 }),
+      K(0.52, { e: 'settle', push: 0.56, drop: 0.31, waist: [0.50, -0.04, 0.0], gp: [0.0, 0.10, 0.50], wep: [0.0, -0.42, 0.91, 0.0, -0.91, -0.42],
+                hipL: 0.46, hipR: -0.44, kneeL: 0.10, kneeR: 0.60 }),
+      K(0.76, { e: 'smooth', push: 0.54, drop: 0.29, waist: [0.47, -0.05, 0.0], gp: [0.0, 0.08, 0.47], wep: [0.02, -0.46, 0.89, 0.0, -0.89, -0.46],
+                hipL: 0.46, hipR: -0.44, kneeL: 0.10, kneeR: 0.58 }),
+      K(1.00, { push: 0.38, drop: 0.16, waist: [0.30, -0.08, 0.0], gp: [0.04, 0.12, 0.43], wep: [0.22, -0.42, 0.88, 0.05, -0.90, -0.42],
+                hipL: 0.34, hipR: -0.34, kneeL: 0.14, kneeR: 0.44 }),
+    ],
+  };
+}
+
+/* 背中 ↔ 手の剣の通り道(u: 0 = 背中 → 1 = 手)。真っすぐ混ぜると剣が胴を通るので、柄を肩の上へ引き抜き、
+   刃を頭の後ろから上へ回して前へ下ろす。p = 柄の位置、b = 刃の向き(どちらも腰の座標系) */
+export const DRAW_PATH = Object.freeze([
+  Object.freeze({ u: 0.34, p: [0.27, 0.82, -0.18], b: [-0.20, -0.72, -0.66] }),
+  Object.freeze({ u: 0.52, p: [0.30, 0.80, -0.02], b: [0.22, 0.25, -0.94] }),
+  Object.freeze({ u: 0.72, p: [0.27, 0.62, 0.24], b: [0.34, 0.88, 0.32] }),
+]);
+
+/* 上半身の演技: 表情に合わせて足す角度(rad)。w = 腰 [前後, 左右の回旋, 傾き]、h = 頭、arm / el = R の腕と肘(剣を持たない時の手ぶり)、
+   sh = 肩の上がり(m)。会話は台詞の表情(state.dialogueExpr)、勝利は victory */
+export const ACT = Object.freeze({
+  neutral:       { w: [0, 0, 0],          h: [0, 0, 0],           arm: [0, 0, 0],       el: 0,     sh: 0 },
+  joy:           { w: [-0.06, 0.05, 0.02], h: [-0.05, 0.02, -0.07], arm: [-0.25, 0, 0.10], el: -1.05, sh: 0.012 },
+  surprise:      { w: [-0.13, 0, 0],      h: [-0.05, 0, 0],       arm: [-0.30, 0, 0.22], el: -0.85, sh: 0.024 },
+  anger:         { w: [0.12, -0.08, 0],   h: [-0.02, 0.04, 0],    arm: [0.12, 0, 0.12], el: -0.90, sh: 0.016 },
+  sadness:       { w: [0.10, 0.04, 0],    h: [0.20, -0.06, 0.05], arm: [0, 0, -0.03],   el: -0.10, sh: -0.014 },
+  determination: { w: [-0.03, -0.06, 0],  h: [0.05, 0.03, 0],     arm: [-0.38, 0, -0.10], el: -1.75, sh: 0.004 },
+  closed:        { w: [0.04, 0, 0],       h: [0.12, 0, 0],        arm: [0, 0, 0],       el: 0,     sh: -0.006 },
+  damage:        { w: [0.16, 0.10, 0.05], h: [0.10, 0, 0.06],     arm: [-0.20, 0, -0.25], el: -1.35, sh: 0.012 },
+  pain:          { w: [0.16, 0.10, 0.05], h: [0.10, 0, 0.06],     arm: [-0.20, 0, -0.25], el: -1.35, sh: 0.012 },
+  victory:       { w: [-0.08, 0.04, 0],   h: [-0.02, 0, -0.04],   arm: [-0.45, 0, 0.05], el: -2.05, sh: 0.012 },
+});
+/* 勝利で剣を抜いている時: 切っ先を下へ、両手を柄の上へ重ねて立つ */
+export const VICTORY_SWORD = Object.freeze({ gp: [0, 0.30, 0.40], wep: [0, -1, 0.10, 1, 0, 0] });
+
+/* 回避(0.2 秒の低い踏み切り)。前の脚を畳んで胸へ引き、後ろの脚で床を蹴り、胴を低く前へ。k = 0 → 1 → 0 */
+export const DODGE = Object.freeze({ waist: 0.62, head: -0.50, hipF: -1.25, kneeF: 1.55, hipB: 0.62, kneeB: 0.55 });
+
+/* 切り替わりの慣性(秒): 切り替わった瞬間の姿勢の差を、この時間で 0 にする */
+export const BLEND = Object.freeze({ swing: 0.085, afterSwing: 0.40, dodge: 0.07, afterDodge: 0.24, air: 0.14, victory: 0.45, other: 0.22 });
+export function blendTime(from, to){
+  if(to.startsWith('swing')) return BLEND.swing;
+  if(from.startsWith('swing')) return BLEND.afterSwing;
+  if(to === 'victory' || from === 'victory') return BLEND.victory;
+  if(to === 'dodge') return BLEND.dodge;
+  if(from === 'dodge') return BLEND.afterDodge;
+  if(to === 'air' || from === 'air') return BLEND.air;
+  return BLEND.other;
+}
+/** 残りの割合(1 → 0)。始めと終わりの速さが 0(跳ねない) */
+export function blendLeft(t, T){
+  if(!(T > 0) || t >= T) return 0;
+  const k = Math.max(0, t / T);
+  return 1 - k * k * k * (k * (k * 6 - 15) + 10);
+}
+
+/** 歩行の表(core/foot-gait.js gaitParams の結果)を、走りほど脚を上げ・歩幅を広げた値へ。歩く速さ(m/s)は変えない */
+export function nextGait(g){
+  const r = g.run;
+  const mix = (a, b) => a + (b - a) * r;
+  return Object.assign({}, g, {
+    stride: g.stride * mix(1.06, 1.16),
+    stance: g.stance * mix(1.0, 0.88),
+    lift: g.lift * mix(1.15, 1.95),
+    bob: g.bob * mix(1.15, 1.55),
+    crouch: g.crouch * mix(1.0, 1.0) + 0.02 * r,
+    yaw: g.yaw * mix(1.15, 1.35),
+  });
+}
+
+/** 踏み込み(push)・沈み(drop / lift)の戻り: 振りの間は型のとおり、終わったら時間で戻す(1 段ごとに元の場所へ跳ね戻らない) */
+export function settleShift(cur, target, swinging, dt){
+  if(swinging && target * cur >= 0 && Math.abs(target) >= Math.abs(cur)) return target;   // 向きが逆の時は飛ばずに寄せる
+  const rate = swinging ? 22 : 7.5;
+  const v = target + (cur - target) * Math.exp(-rate * Math.max(0, dt));
+  return Math.abs(v - target) < 1e-4 ? target : v;
+}
+
+/** ばね(減衰つき)を 1 フレーム進める。s = { x, v }、w = 固有の速さ(rad/s)、z = 減衰比 */
+export function spring(s, target, w, z, dt){
+  let left = Math.min(0.1, Math.max(0, dt));
+  while(left > 1e-6){
+    const h = Math.min(1 / 120, left); left -= h;
+    s.v += (w * w * (target - s.x) - 2 * z * w * s.v) * h;
+    s.x += s.v * h;
+  }
+  return s.x;
+}
+
+/* 揺れる骨。dir = 骨から先への休めの向き、len(m)、w / z = ばね、drag = 空気の抵抗(進むと後ろへなびく)、max = 角度の上限(rad)。
+   hang: 裾。太腿の骨の子なので、太腿が離れる側では太腿に付いて行かず垂れる(front = 前の裾、back = 後ろの裾) */
+export const NEXT_AUX = Object.freeze({
+  clothFL: { dir: [0, -1, 0.1], len: 0.55, w: 10, z: 0.34, drag: 1.2, max: 0.75, hang: 'front' },
+  clothFR: { dir: [0, -1, 0.1], len: 0.55, w: 10, z: 0.34, drag: 1.2, max: 0.75, hang: 'front' },
+  clothBL: { dir: [0, -1, -0.1], len: 0.65, w: 8.5, z: 0.32, drag: 3.4, max: 0.95, hang: 'back' },
+  clothBR: { dir: [0, -1, -0.1], len: 0.65, w: 8.5, z: 0.32, drag: 3.4, max: 0.95, hang: 'back' },
+  capeL: { dir: [0, -1, 0], len: 0.38, w: 11, z: 0.36, drag: 2.2, max: 0.45 },
+  capeR: { dir: [0, -1, 0], len: 0.38, w: 11, z: 0.36, drag: 2.2, max: 0.45 },
+  hood: { dir: [0, -0.7, -0.7], len: 0.22, w: 15, z: 0.38, drag: 1.0, max: 0.30 },
+  sheath: { dir: [0.3, -0.85, -0.25], len: 0.6, w: 13, z: 0.30, drag: 0.8, max: 0.28 },
+  hairF: { dir: [0, -0.9, 0.4], len: 0.16, w: 19, z: 0.34, drag: 3.0, max: 0.26 },
+  hairB: { dir: [0, -0.8, -0.6], len: 0.20, w: 17, z: 0.34, drag: 3.0, max: 0.34 },
+  ahoge: { dir: [-0.4, 0.9, 0], len: 0.14, w: 21, z: 0.20, drag: 4.0, max: 0.55 },
+});
+
+/** 裾の、太腿の骨に対する前後の角度(rad、+ = 後ろへ)。hip = 太腿の前後(+ = 後ろ)。side = 'front' | 'back' */
+export function hangAngle(hip, side){
+  if(side === 'front') return hip > 0 ? -hip * 0.9 : 0;
+  return hip < 0 ? -hip * 0.9 : 0;
+}
+
+/* ?dev=1&body=sheet&costume=next&motion=old: 新しい姿のまま、動きだけ今の型(改善前後の比較用) */
+export function motionNextRequested(search){
+  try {
+    const q = new URLSearchParams(search || '');
+    return q.get('dev') === '1' && q.get('body') === 'sheet' && q.get('costume') === 'next' && q.get('motion') !== 'old';
+  } catch(e){ return false; }
+}

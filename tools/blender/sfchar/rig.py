@@ -39,7 +39,7 @@ def _tail(name, P):
         'handL': (x, y - 0.10, z), 'handR': (x, y - 0.10, z),
         'head': (x, y + 0.30, z),
         'eyes': (x, y, z + 0.22),
-    }[name]
+    }.get(name, (x, y + 0.10, z))         # aux bones (spine, cloth, hair: src/core/character-rig.js RIG_AUX_BONES)
 
 
 def build_armature(spec, name='SF_Humanoid_L1'):

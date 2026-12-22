@@ -4623,7 +4623,7 @@
        係数が古いままで脱力姿勢が一瞬だけ出てしまう */
     stepRelaxedBlends(dt, moving);
     if(state.swinging){
-      const clip = lib[state.moveClip] || lib.basic;
+      const clip = motionNextClip(state.moveClip) || lib[state.moveClip] || lib.basic;
       const isBasicCombo = /^(basic|altBasic)/.test(state.moveClip);
       // 静→動のメリハリ(戦騎士のみ): クリップに渡すt自体をゆがめて
       // 溜め→急加速の配分に振る。JOB_SWING_AMPLIFYと同じくbasic系

@@ -54,6 +54,18 @@ export const RIG_BONE_NAMES = Object.freeze(RIG_BONES.map(b => b.name));
    休めの位置からの差分で動かす。無い GLB はこれまで通り(表情は出ない) */
 export const RIG_FACE_BONES = Object.freeze(['browL', 'browR', 'lidL', 'lidR', 'mouthL', 'mouthR', 'jaw']);
 
+/* CHARACTER-REBUILD-NEXT: 任意の骨(胴の下半分・裾・袖・フード・鞘・髪)。ピボットは持たず、親の差分の上へ
+   core/motion-next.js の揺れを足す。無い GLB はこれまで通り。位置は GLB の休めの位置を使う */
+export const RIG_AUX_BONES = Object.freeze([
+  { name: 'spine',   parent: 'root' },
+  { name: 'clothFL', parent: 'hipL' },  { name: 'clothFR', parent: 'hipR' },
+  { name: 'clothBL', parent: 'hipL' },  { name: 'clothBR', parent: 'hipR' },
+  { name: 'capeL',   parent: 'shoulderL' }, { name: 'capeR', parent: 'shoulderR' },
+  { name: 'hood',    parent: 'waist' }, { name: 'sheath', parent: 'root' },
+  { name: 'hairF',   parent: 'head' },  { name: 'hairB',  parent: 'head' }, { name: 'ahoge', parent: 'head' },
+]);
+const RIG_AUX_NAMES = RIG_AUX_BONES.map(b => b.name);
+
 /* 変形に使う骨(ソケット以外)。GLB の skin の joints はこの順で全部を含む */
 export const RIG_DEFORM_BONES = Object.freeze(RIG_BONES.filter(b => !b.socket).map(b => b.name));
 
@@ -139,7 +151,7 @@ export function rigRestMismatch(rest, B, tol = 0.01){
 export function checkRigJoints(jointNames){
   const have = new Set(jointNames);
   const missing = RIG_DEFORM_BONES.filter(n => !have.has(n));
-  const extra = jointNames.filter(n => !RIG_BONE_NAMES.includes(n) && !RIG_FACE_BONES.includes(n));
+  const extra = jointNames.filter(n => !RIG_BONE_NAMES.includes(n) && !RIG_FACE_BONES.includes(n) && !RIG_AUX_NAMES.includes(n));
   const face = RIG_FACE_BONES.filter(n => have.has(n));
   return { ok: missing.length === 0 && extra.length === 0, missing, extra, face };
 }

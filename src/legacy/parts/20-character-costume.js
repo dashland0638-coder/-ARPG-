@@ -18,6 +18,65 @@
   const COSTUME_HIDE_MASK = (1 << COSTUME_HIDE_LAYER) | 0;
   const _costumeV3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
+  /* CHARACTER-REBUILD-NEXT: 新しい剣士の動き(比較用の姿 E の、基本職の剣士だけ。判定・入力には触れない見た目の層)。
+     ほかの姿・通常のプレイでは motionNext() が null を返し、呼ぶ側は今までどおり */
+  const MOTION_NEXT_ON = motionNextRequested(location.search);
+  var _motionNext = null; let _nextClips = null, _nextWeaponLocal = null;
+  function motionNextLayer(){
+    return MOTION_NEXT_ON ? (_motionNext || (_motionNext = createMotionNext())) : null;
+  }
+  function motionNext(){
+    if(!MOTION_NEXT_ON || !player || state.job || !state.classDef || state.classDef.key !== 'warrior' || state.classDef.charKey) return null;
+    const ad = player.userData.costume;
+    return (ad && ad.mode === COSTUME_MAIN && ad.def.id === 'warrior_next') ? motionNextLayer() : null;
+  }
+  function motionNextClip(name){
+    if(state.usingAltWeapon || !motionNext()) return null;
+    if(!_nextClips) _nextClips = buildNextClips(STANCE.warrior);
+    return _nextClips[name === 'basic3' ? 'spin' : name === 'basic4' ? 'skill2' : name] || null;
+  }
+  /* 転身・衣装の切り替えで外れた時は、覚えた姿勢・手首・揺れを捨てる */
+  function motionNextBegin(){ if(_motionNext){ if(motionNext()) _motionNext.begin(); else _motionNext.reset(); } }
+  function motionNextShift(dt){ const M = motionNext(); if(M) M.shiftStep(_poseShift, !!state.swinging, dt); }
+  function motionNextGait(g){ return motionNext() ? nextGait(g) : g; }
+  /* 上半身の演技: 勝利の寄り > 会話の表情(core/motion-next.js ACT) */
+  function motionNextAct(){
+    if(faceShotWanted() === 'victory') return 'victory';
+    return state.dialogueActive ? (state.dialogueExpr || 'neutral') : 'neutral';
+  }
+  const _nextSwing = { n: 0, t: 0 };   // 同じ型を続けて振り直したことを、進みが戻ったことで知る
+  function motionNextPose(dt, moving){
+    const M = motionNext(); if(!M) return;
+    if(state.swinging && state.swingT < _nextSwing.t) _nextSwing.n++;
+    _nextSwing.t = state.swinging ? state.swingT : 0;
+    const drawn = state.usingAltWeapon ? 1 : 1 - weaponBlend(state.weapon), f = state.facing, sx = Math.sin(f), cx = Math.cos(f);
+    const key = state.swinging ? 'swing:' + state.moveClip + ':' + _nextSwing.n : state.dodging ? 'dodge' : !state.grounded ? 'air'
+      : (state.skillAnim || state.skillCharging || state.ultAiming) ? 'skill'
+      : (drawn === 1 && motionNextAct() === 'victory') ? 'victory' : 'loco';
+    M.pose(playerMixerParts, {
+      dt, key, run: vr2G.g ? vr2G.g.run : 0, move: gaitMoveK, s: Math.sin(strideT), drawn,
+      af: vr2G.ax * sx + vr2G.az * cx, al: vr2G.ax * cx - vr2G.az * sx,
+      dodgeK: (state.dodgeT || 0) / 0.2, act: motionNextAct(),
+      hitT: state.playerHitReactT || 0, swinging: !!state.swinging, dead: state.hp <= 0,
+    });
+  }
+  function motionNextGrip(dt){
+    const M = motionNext(); if(!M) return;
+    const P = playerMixerParts, twoHand = P.gripSide === 'BOTH' && !state.usingAltWeapon;
+    const drawn = state.usingAltWeapon ? 1 : 1 - weaponBlend(state.weapon), sock = P.weaponSockets && P.weaponSockets.main;
+    const x = { dt, twoHand, drawn, gp: null, stow: null, hand: null };
+    if(state.swinging && twoHand){ const c = motionNextClip(state.moveClip); if(c) x.gp = sampleClip(c, clipFracAt(Math.min(1, state.swingT), null)).gp || null; }
+    if(twoHand && drawn === 1 && P.weapon && motionNextAct() === 'victory'){ x.gp = VICTORY_SWORD.gp; aimWeapon(P.weapon, VICTORY_SWORD.wep); }
+    if(twoHand && drawn > 0 && drawn < 1 && sock && P.weaponAimedWep){
+      const v = _nextWeaponLocal || (_nextWeaponLocal = new THREE.Vector3());
+      socketLocal(P, sock, v);
+      const w = sock.wep, h = P.weaponAimedWep;
+      x.stow = { p: [v.x, v.y, v.z], b: w.slice(0, 3), e: w.slice(3, 6) };
+      x.hand = { p: [0.09, 0.16, 0.42], b: h.slice(0, 3), e: h.slice(3, 6) };
+    }
+    M.grip(x);
+  }
+
   function costumeAssetUrl(rel){
     // (import.meta.env は Vite のもの。audio.js resolveAssetUrl と同じ規則)
     const base = ((import.meta.env && import.meta.env.BASE_URL) || '/').replace(/\/$/, '');
@@ -282,7 +341,7 @@
         RIG_BONES.forEach(b => { if(b.legacy) pivots[b.name] = ad.P[b.legacy]; });
         const missing = RIG_BONES.filter(b => b.legacy && !pivots[b.name]).map(b => b.name);
         if(missing.length) throw new Error('legacy pivots missing: ' + missing.join(','));
-        ad.driver = createPivotDriver(ad.inst, pivots, ad.group);
+        ad.driver = createPivotDriver(ad.inst, pivots, ad.group, ad.group === player ? motionNextLayer() : null);
         // CHARACTER-REBUILD-005 Phase C: 顔の骨がある GLB だけ表情を出す(無ければ null = これまで通り)
         ad.face = createFaceDriver(ad.inst);
         ad.expr = ad.face ? createExpressionState(ad.job || state.job || ad.classKey, ad.face.unit) : null;
