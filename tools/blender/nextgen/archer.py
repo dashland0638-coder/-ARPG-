@@ -190,7 +190,7 @@ def pants():
     def slim(V):
         V = V.copy()
         a = np.degrees(np.arctan2(V[:, 0], V[:, 2]))                                # round the body: 0 front, 90 the outside, 180 behind
-        k = (.30 * smooth(20, 52, a) + .22 * smooth(80, 125, a)) * smooth(1.52, 1.40, V[:, 1]) * smooth(.60, .70, V[:, 1])
+        k = (.30 * smooth(20, 52, a) + .38 * smooth(80, 125, a)) * smooth(1.52, 1.40, V[:, 1]) * smooth(.60, .70, V[:, 1])
         cx = np.interp(V[:, 1], [.90, 1.34], [.158, .125])
         V[:, 0] -= (V[:, 0] - cx) * k
         V[:, 2] -= (V[:, 2] - .004) * k
@@ -231,7 +231,7 @@ def _tongue(az, top, tip, w, notch):
     a = az + u[None] * (w * (.55 + .45 * np.sin(np.pi * np.minimum(1, v * 1.2) * .62)))
     lo = np.interp(u * side, [-1, -.35, .15, 1], [tip + notch, tip + .11, tip, tip + .30])
     y = top * (1 - v) + lo[None] * v
-    P = body_grid(CONE, a, y, .026 + .062 * v + .008 * np.sin(3 * u[None] + 4 * v) * v)
+    P = body_grid(CONE, a, y, .036 + .086 * v + .008 * np.sin(3 * u[None] + 4 * v) * v)
     return cloth(P, .007, 'orange', 'lining', inner='full', hem=(1, 1, 0, 1))
 
 
