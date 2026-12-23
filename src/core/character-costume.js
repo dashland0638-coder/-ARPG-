@@ -179,8 +179,8 @@ export const REVIEW_JOBS = Object.freeze({
   battleKnight: Object.freeze({
     id: 'warknight_next', status: 'review', label: '戦騎士・新世代', job: 'battleKnight', classKey: 'warrior', look: 'warknight',
     url: 'dev-review/warknight_next.glb', source: 'art/characters/warknight/review/warknight_next.glb',
-    file: 'warknight_next.glb', commit: 'REBUILD-NEXT', bytes: 2575016,
-    version: '562d2de720c3', design: 'next-warknight-01', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
+    file: 'warknight_next.glb', commit: 'REBUILD-NEXT', bytes: 2473004,
+    version: '44eaf9f1f0a6', design: 'next-warknight-01', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
     weaponKey: 'greatsword', weaponNode: 'weapon_sword', offhandNode: 'weapon_shield', offhandOut: 0.046, shield: true, hipSword: true,
     lining: Object.freeze([0.035, 0.050, 0.150]),   // 外套とフードの裏の紺(線形)
     budget: Object.freeze({ tris: 46500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 6, textureMax: 2048, bytes: 2_800_000 }),
