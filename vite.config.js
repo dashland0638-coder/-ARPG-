@@ -43,10 +43,6 @@ const REVIEW_ASSETS = [
   { route: 'dev-review/warrior_wm4_sheet.glb', file: 'art/characters/warrior/review/warrior_wm4_sheet.glb' },
   { route: 'dev-review/warrior_hybrid_head.glb', file: 'art/characters/warrior/hybrid/warrior_hybrid_head.glb' },   // CHARACTER-REBUILD-006 C
   { route: 'dev-review/warrior_texface_head.glb', file: 'art/characters/warrior/texface/warrior_texface_head.glb' },   // CHARACTER-REBUILD-007 D
-  { route: 'dev-review/warrior_next.glb', file: 'art/characters/warrior/review/warrior_next.glb' },   // CHARACTER-REBUILD-010 E
-  { route: 'dev-review/rogue_next.glb', file: 'art/characters/thief/review/rogue_next.glb' },   // CHARACTER-REBUILD-NEXT 盗賊
-  { route: 'dev-review/archer_next.glb', file: 'art/characters/archer/review/archer_next.glb' },   // CHARACTER-REBUILD-NEXT 弓師
-  { route: 'dev-review/mage_next.glb', file: 'art/characters/mage/review/mage_next.glb' },   // CHARACTER-REBUILD-NEXT 魔法使い
 ];
 function devReviewAssets(enabled) {
   return {

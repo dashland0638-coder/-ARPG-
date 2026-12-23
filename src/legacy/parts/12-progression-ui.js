@@ -2062,6 +2062,14 @@
   // 掛け合いの最後まで送り終えた瞬間(advanceDialogue参照)に呼ばれ、
   // ここで初めてstate.jobを実際に書き換える ―― 台詞を読ませてから
   // 効果を反映するので、トーストだけだった頃より転身の重みが出る
+  /* 主人公の体を今の職・今の見た目の決まりで組み直す(位置と向きはそのまま。交代の時と同じ手順) */
+  function rebuildPlayerBody(){
+    const at = player.position.clone(), ry = player.rotation.y;
+    detachCostume(player); scene.remove(player);
+    playerMixerParts = {};
+    player = buildPlayer(state.classDef, selectedGender);
+    player.position.copy(at); player.rotation.y = ry;
+  }
   function applyPendingJobPromotion(){
     const key = state.pendingJobPromotionKey;
     state.pendingJobPromotionKey = null;
@@ -2069,9 +2077,9 @@
     if(!uj || uj.key !== key || state.job) return;   // 念のための二重発火防止
     state.job = uj.key;
     recomputeStats();
-    // 比較用の新しい盗賊・弓師(?dev=1&costume=next)は基礎職だけの姿。転身したら外し、今の体に戻す(武器を作り直す前に)
+    // 新しい姿(REVIEW_NEXT)は基礎職だけ。体の寸法も違うので、転身したら上位職の体で組み直す(交代の時と同じ手順)
     const rc = player && player.userData.costume;
-    if(rc && rc.review && rc.classKey !== 'warrior') detachCostume(player);
+    if(rc && rc.next) rebuildPlayerBody();
     // 武器の見た目そのもの(戦騎士の細身の長剣・バーサーカーの両手斧・
     // 鷹の目の大弓、#39系)はbuildWeaponMesh()内でstate.jobを見て分岐
     // させているため、転身の瞬間にstate.jobを書き換えただけでは反映

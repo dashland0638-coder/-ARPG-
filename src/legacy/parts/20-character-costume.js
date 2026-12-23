@@ -15,6 +15,7 @@
        その状態を壊さない。影の描画も層を見る(three の WebGLShadowMap)
   ========================================================= */
   const COSTUME_HIDE_LAYER = 31;
+  const NEXT_WAIT_MS = 6000;   // 新しい姿の読み込みを、姿を隠して待つ上限
   const COSTUME_HIDE_MASK = (1 << COSTUME_HIDE_LAYER) | 0;
   const _costumeV3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -76,7 +77,7 @@
   function motionNextTrail(){ return motionNext() && motionNextClass().pair && !state.usingAltWeapon && state.moveClip === 'basic2' ? playerMixerParts.offhandWeapon : null; }
   /* 上半身の演技: 勝利の寄り > 会話の表情(core/motion-next.js ACT) */
   function motionNextAct(){
-    if(faceShotWanted() === 'victory') return 'victory';
+    if(faceShotWanted() === 'victory' || victoryFaceActive()) return 'victory';
     return state.dialogueActive ? (state.dialogueExpr || 'neutral') : 'neutral';
   }
   const _nextSwing = { n: 0, t: 0 };   // 同じ型を続けて振り直したことを、進みが戻ったことで知る
@@ -196,17 +197,28 @@
     return loadCostumeAsset(costumeAssetUrl(costumeAssetPath(def)), { expectId: def.id, meshopt: !!def.meshopt });
   }
 
+  /* セーブの主人公の職(無ければ剣士)。先読みに使うだけ */
+  function savedClassKey(){
+    try { const k = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}').selectedClass; return REVIEW_NEXT[k] ? k : 'warrior'; } catch(e){ return 'warrior'; }
+  }
+
   /* 起動時に先読み(新メインのある職だけ。読み終わる前はレガシーで表示される) */
   function preloadMainCostumes(){
     // 実機確認(?dev=1&body=sheet&costume=review): 出荷用 GLB は先読みせず、作業用 GLB だけ先に読む
-    const rd = reviewCostumeDef(location.search);
-    if(rd){ loadMainCostume(rd); return; }   // (ほかの職の作業用 GLB は、その姿を組む時に読む)
+    const rd = reviewCostumeDef(location.search, savedClassKey());
+    if(rd){ loadMainCostume(rd); return; }   // 続きの主人公の分だけ(ほかの職は、その姿を組む時に読む)
     // 比較の A / C(CHARACTER-REBUILD-006): 剣士はコードで組む姿なので、出荷用の剣士 GLB は読まない
     if(!mainCostumeRequested(location.search)) return;   // 新メインは ?dev=1&costume=main の時だけ(DEC-067 N-42)
     Object.keys(MAIN_COSTUMES).forEach(k => {
       if(k === 'warrior' && reviewLegacyFace()) return;
       if(hasMainCostume(k)) loadMainCostume(MAIN_COSTUMES[k]);
     });
+  }
+
+  /* 新しい姿の GLB を読めなかった職(比較の URL を除く)。以後その職は今までの体で組む */
+  function nextLookBroken(classKey){
+    const d = reviewModel() ? null : REVIEW_NEXT[classKey], st = d && costumeAssetState(costumeAssetUrl(costumeAssetPath(d)));
+    return !!(st && st.status === 'error');
   }
 
   /* buildPlayer() の末尾: 衣装の枠を付ける(新メインの無い職・影の旅人には付けない) */
@@ -231,6 +243,9 @@
       forceLegacy: false,               // 顔確認モードの比較(試作の体型・前の版の頭)はレガシーで見せる
       failed: null,                     // 複製・骨の対応に失敗した理由(以後この姿はレガシーのまま。毎フレーム再試行しない)
       swordHost: null, swordClone: null, swordHidden: [], swordXray: [],
+      next: !!reviewDef && reviewDef === REVIEW_NEXT[classKey],   // 採用した新しい姿(通常プレイ)
+      strict: !!reviewDef && !!reviewModel(),   // 比較(B / E の URL)の間は、読めなくても古い姿を代わりに出さない
+      since: performance.now(),
       review, reviewHidden: [],          // 実機確認: 作業用 GLB が出るまで姿を隠す(古い姿を代わりに出さない)
     };
     // K2: 設定画の体(?dev=1&body=sheet)には今の GLB の骨格が合わない(K0 で拒否される)ので、初めからレガシーで見せる
@@ -239,7 +254,10 @@
     if(classKey === 'warrior' && reviewLegacyFace()) ad.forceLegacy = true;
     group.userData.costume = ad;
     group.traverse(o => { if(o.isMesh && !costumeKeepSubtree(ad, o)) ad.body.push(o); });
-    if(!(classKey === 'warrior' && reviewLegacyFace())) loadMainCostume(def);   // A / C は剣士の GLB を読まない
+    if(!(classKey === 'warrior' && reviewLegacyFace())) loadMainCostume(def).then(st => {   // A / C は剣士の GLB を読まない
+      // 新しい姿が読めなかった: 主人公を今までの体で組み直す(設定画の寸法のまま古い部品を出さない)
+      if(st.status === 'error' && ad.next && !ad.strict && group === player && !state.job) rebuildPlayerBody();
+    });
     return ad;
   }
 
@@ -303,7 +321,13 @@
       if(want === COSTUME_MAIN){ if(!enableMainCostume(ad)) return; }
       else disableMainCostume(ad);
     }
-    if(ad.review && ad.mode !== COSTUME_MAIN){ reviewHideAll(ad); return; }
+    if(ad.review && ad.mode !== COSTUME_MAIN){
+      // 読み込みの間は姿を隠す(古い姿が一瞬見えて入れ替わらない)。通常プレイでは、失敗・NEXT_WAIT_MS を超えた時は今までの姿で遊べる
+      const st = costumeAssetState(ad.url), broken = ad.failed || !st || st.status === 'error';
+      if(ad.strict || (!broken && performance.now() - ad.since < NEXT_WAIT_MS)) reviewHideAll(ad);
+      else if(ad.reviewHidden.length) reviewShowAll(ad);
+      return;
+    }
     if(ad.mode !== COSTUME_MAIN) return;
     // 層を毎フレーム置き直す(ほかのコードが層 0 を足しても、新メインの間はレガシーを出さない)
     for(let i = 0; i < ad.hidden.length; i++) ad.hidden[i].o.layers.mask = COSTUME_HIDE_MASK;
@@ -485,7 +509,7 @@
         ad.inst.root.traverse(o => { if(o.isMesh) o.userData.costumeShared = true; });
       }catch(err){
         console.error('[costume] could not attach the main costume ' + ad.url +
-          (ad.review ? '; review mode: nothing shown in its place' : '; showing the legacy body instead'), err);
+          (ad.strict ? '; review mode: nothing shown in its place' : '; showing the legacy body instead'), err);
         if(ad.plateFace && ad.def.atlasFace){ ad.plateFace.dispose(); ad.plateFace = null; }
         if(ad.inst && ad.inst.skeleton) ad.inst.skeleton.dispose();   // 途中まで作った複製の骨テクスチャ(殻も同じ Skeleton)
         ad.inst = null; ad.driver = null; ad.face = ad.expr = null; ad.outline = ad.outlineNear = ad.xray = ad.shadowProxy = null;
@@ -635,7 +659,8 @@
     out.sword = !!ad.swordClone;
     out.lod = ad.inst ? ad.inst.lod : null;
     out.failed = ad.failed || null;
-    out.review = ad.review ? { file: ad.def.file, commit: ad.def.commit, version: ad.def.version, hidden: ad.reviewHidden.length } : null;
+    out.next = ad.next;
+    out.review = ad.strict ? { file: ad.def.file, commit: ad.def.commit, version: ad.def.version, hidden: ad.reviewHidden.length } : null;
     out.face = ad.face ? { bones: ad.face.names.slice(), unit: +ad.face.unit.toFixed(4), expression: ad.expr.cur, target: ad.expr.target } : null;
     out.plateFace = ad.plateFace ? { expression: ad.plateFace.cur } : null;   // CHARACTER-REBUILD-006: 板の顔の表情(A / C)
     if(ad.inst && ad.mode === COSTUME_MAIN){
@@ -696,10 +721,10 @@
       _costumeMarkPrev = mark;
     }
     if(!DEV_UI) return;
-    if(ad && ad.review){ if(reviewModel() === 'E') reviewFaceFrame(); markReviewCostume(ad); return; }
+    if(ad && ad.strict){ if(reviewModel() === 'E') reviewFaceFrame(); markReviewCostume(ad); return; }
     if(reviewLegacyFace()){ reviewFaceFrame(); markReviewModel(); return; }
     let msg = '';
-    if(ad && ad.mode !== COSTUME_MAIN && selectedCostume(state.costumes, ad.classKey) === COSTUME_MAIN){
+    if(ad && ad.mode !== COSTUME_MAIN && (ad.next || selectedCostume(state.costumes, ad.classKey) === COSTUME_MAIN)){
       const st = costumeAssetState(ad.url);
       if(ad.failed) msg = 'costume attach failed: ' + ad.url + ' — ' + ad.failed;
       else if(st && st.status === 'error') msg = 'costume load failed: ' + ad.url + ' — ' + st.error;

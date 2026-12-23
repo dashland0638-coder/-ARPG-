@@ -90,12 +90,20 @@
   }
 
   function warriorFaceOf(group){
-    const f = group && group.userData && group.userData.warriorFace;
+    const f = group && group.userData && group.userData.warriorFace, ad = group && group.userData && group.userData.costume;
+    if(ad && ad.mode === COSTUME_MAIN) return null;   // 新しい姿の顔は 20-character-costume.js が動かす(この頭は隠れている)
     return f && f.drv ? f : null;
+  }
+
+  /* 新しい姿(4 職)の顔が出ているか */
+  function nextFaceOf(group){
+    const ad = group && group.userData && group.userData.costume;
+    return ad && ad.next && ad.mode === COSTUME_MAIN && ad.plateFace ? ad : null;
   }
 
   /* 表情を一時的に当てる(秒)。剣士の顔の無い姿は false */
   function holdWarriorExpression(group, expr, seconds){
+    if(nextFaceOf(group)) return setCostumeExpression(group, expr, { hold: seconds });
     const f = warriorFaceOf(group);
     if(!f || !FACE_TEXTURE_EXPRESSIONS.includes(expr)) return false;
     f.hold = { expr, until: performance.now() + seconds * 1000 };
@@ -129,7 +137,7 @@
   function withVictoryFace(then, real){
     if(reviewFaceShots()) return reviewVictoryFace(then);   // 比較の D / E
     /* 主人公に剣士の顔がある時だけ。それ以外はすぐ(従来どおり) */
-    if(!real || !warriorFaceOf(player)) return then();
+    if(!real || !(warriorFaceOf(player) || nextFaceOf(player))) return then();
     /* 寄りの 1.2 秒は入力を止める(会話の間と同じ分岐を通す)。洋館の再会・村の後日談の後は入力が戻った
        状態で結果画面へ来るので、ここで止めて、結果画面を出す直前に元へ戻す(結果画面の扱いは従来のまま) */
     const prevDlg = state.dialogueActive;
@@ -185,7 +193,7 @@
     if(performance.now() >= _victoryShot.until || !player || !state.started){ endVictoryShot(); return; }
     if(_victoryShot.started || sceneShot) return;
     _victoryShot.started = true;
-    const f = warriorFaceOf(player), P = playerMixerParts;
+    const f = warriorFaceOf(player) || nextFaceOf(player), P = playerMixerParts;
     if(!f || !P || !P.head) return;
     P.head.getWorldPosition(_vfHead);
     const y0 = state.pos.y || 0;

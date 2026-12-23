@@ -7,7 +7,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { REVIEW_NEXT, REVIEW_COSTUMES, MAIN_COSTUMES, reviewNextRequested, reviewCostumeDef, reviewModelRequested, reviewCostumeRequested } from '../../src/core/character-costume.js';
+import { REVIEW_NEXT, REVIEW_COSTUMES, MAIN_COSTUMES, reviewNextRequested, nextLookOn, reviewCostumeDef, reviewModelRequested, reviewCostumeRequested } from '../../src/core/character-costume.js';
 import { ATLAS_FACE_EXPRESSIONS, ATLAS_FACE_COLS, atlasFaceOffset } from '../../src/core/atlas-face-spec.js';
 import { FACE_TEXTURE_EXPRESSIONS } from '../../src/core/face-texture-spec.js';
 import { checkRigJoints } from '../../src/core/character-rig.js';
@@ -38,22 +38,32 @@ test(KEY + ': 版 = sha256 の先頭 12 桁、サイズ・ファイル名・衣�
   assert.ok(json.nodes.some(n => n.extras && n.extras.sf_costume === R.id));
 });
 
-test(KEY + ': 本番の資産・登録と分かれている', () => {
-  assert.ok(R.url.startsWith('dev-review/'));
-  assert.equal(fs.existsSync(path.join(root, 'public', R.url)), false);
+test(KEY + ': 通常プレイの資産(public/)。古い新メインの登録とは別', () => {
+  assert.equal(R.source, 'public/' + R.url);
+  assert.ok(fs.existsSync(path.join(root, R.source)));
   assert.ok(!Object.values(MAIN_COSTUMES).some(m => m.id === R.id || m.url === R.url));
   assert.notEqual(REVIEW_COSTUMES.warrior.id, R.id);
 });
 
-test(KEY + ': URL: dev=1・body=sheet・costume=next が揃った時だけ E', () => {
+test(KEY + ': 通常プレイと ?dev=1 はいつも新しい姿。?dev=1 の時だけ、ほかの姿を選ぶ URL で外せる', () => {
+  for (const s of ['', undefined, '?dev=1', '?dev=1&body=sheet&costume=next', '?dev=1&costume=next', '?costume=old', '?body=sheet', '?face=hybrid']) {
+    assert.equal(nextLookOn(s), true, String(s));
+    assert.equal(reviewCostumeDef(s, KEY), R, String(s));
+  }
+  for (const s of ['?dev=1&costume=old', '?dev=1&costume=legacy', '?dev=1&costume=main', '?dev=1&body=sheet&costume=review', '?dev=1&face=hybrid', '?dev=1&face=texture', '?dev=1&body=sheet']) {
+    assert.equal(nextLookOn(s), false, s);
+    assert.notEqual(reviewCostumeDef(s, KEY), R, s);
+  }
+});
+
+test(KEY + ': 比較の帯・切り替えの URL(E)は dev=1・body=sheet・costume=next が揃った時だけ', () => {
   const q = '?dev=1&body=sheet&costume=next';
   assert.equal(reviewNextRequested(q), true);
   assert.equal(reviewCostumeRequested(q), false);
-  assert.equal(reviewCostumeDef(q, KEY), R);
   assert.equal(reviewModelRequested(q), 'E');
-  for (const s of ['', '?costume=next', '?body=sheet&costume=next', '?dev=1&costume=next', undefined]) {
+  for (const s of ['', '?costume=next', '?body=sheet&costume=next', '?dev=1&costume=next', '?dev=1', undefined]) {
     assert.equal(reviewNextRequested(s), false, String(s));
-    assert.equal(reviewCostumeDef(s, KEY), null, String(s));
+    assert.equal(reviewModelRequested(s), null, String(s));
   }
   assert.equal(reviewCostumeDef('?dev=1&body=sheet&costume=review'), REVIEW_COSTUMES.warrior);
 });
@@ -140,7 +150,7 @@ test(KEY + ': 顔と首側の境目: ゲームで見える本体(LOD0・LOD1)の
 });
 }
 
-test('比較用の職は剣士・盗賊・弓師・魔法使いだけ。ほかの職は今の姿のまま', () => {
+test('新しい姿の職は剣士・盗賊・弓師・魔法使いだけ。ほかの職は今の姿のまま', () => {
   const q = '?dev=1&body=sheet&costume=next';
   assert.deepEqual(Object.keys(REVIEW_NEXT).sort(), ['archer', 'mage', 'rogue', 'warrior']);
   for (const k of ['wanderer']) assert.equal(reviewCostumeDef(q, k), null, k);

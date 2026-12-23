@@ -16,10 +16,11 @@ const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 const STANCE = { waist: [0.1, 0.1, 0], wep: [0.1, -0.7, 0.7, 1, 0, 0], drop: 0.05, hipL: 0, hipR: 0, kneeL: 0.1, kneeR: 0.1 };
 const clips = buildNextClips(STANCE);
 
-test('URL: 比較用の姿の時だけ。motion=old は今の型', () => {
+test('URL: 新しい姿の時はいつも新しい動き。?dev=1 の motion=old・ほかの姿では以前の型', () => {
   const q = '?dev=1&body=sheet&costume=next';
   assert.equal(motionNextRequested(q), true);
-  for (const s of ['', undefined, '?costume=next', '?dev=1&costume=next', '?body=sheet&costume=next', '?dev=1&body=sheet&costume=review', q + '&motion=old']) assert.equal(motionNextRequested(s), false, String(s));
+  for (const s of ['', undefined, '?dev=1', '?dev=1&costume=next', '?motion=old']) assert.equal(motionNextRequested(s), true, String(s));
+  for (const s of ['?dev=1&costume=old', '?dev=1&body=sheet&costume=review', '?dev=1&motion=old', q + '&motion=old']) assert.equal(motionNextRequested(s), false, String(s));
 });
 
 test('型: 4 段とも 0 で構えから始まり、時刻は単調、1 で終わる', () => {
@@ -75,14 +76,14 @@ test('攻撃の足: 1〜3 段目は構えの足に据え、前後を入れ替え
   assert.equal(attackFoot(p, 'R', 'R').front, true);
 });
 
-test('攻撃の足: 体が出ない振り(壁・敵)では足踏みせず、足音と煙も出さない。lunge=0 は比較用の URL だけ', () => {
+test('攻撃の足: 体が出ない振り(壁・敵)では足踏みせず、足音と煙も出さない。lunge=0 は ?dev=1 だけ', () => {
   const s = read('src/legacy/parts/13-update-loop.js');
   assert.match(s, /\(plan\.quick \|\| planMoved > ATTACK_STEP\.moved \|\| \(plan\.lift > 0\.05 && u > 0\.2\)\) && F\.anchor\.distanceTo\(_gLand\) > \(plan\.min \|\| ATTACK_STEP\.min\) && \(O\.planted \|\| \(O\.stepped && O\.t > 0\.75\)\)/);
   assert.match(s, /air \? !vr2G\.feet\.L\.planted : back/);
   assert.match(s, /!\(holdFeet && !vr2G\.stopping && vr2G\.planGap/);
   assert.match(s, /!gaitMove && !\(vr2G\.swingStill && motionNext\(\)\)/);
   assert.equal(lungeOffRequested('?dev=1&body=sheet&costume=next&lunge=0'), true);
-  for (const q of ['', '?lunge=0', '?dev=1&lunge=0', '?dev=1&body=sheet&costume=next', '?dev=1&body=sheet&costume=next&motion=old&lunge=0']) assert.equal(lungeOffRequested(q), false, q);
+  for (const q of ['', '?lunge=0', '?dev=1&costume=old&lunge=0', '?dev=1&body=sheet&costume=next', '?dev=1&body=sheet&costume=next&motion=old&lunge=0']) assert.equal(lungeOffRequested(q), false, q);
   assert.match(read('src/legacy/parts/11-combat-actions.js'), /\(MOTION_NEXT_NO_LUNGE && motionNext\(\)\) \? 0/);
 });
 

@@ -369,7 +369,7 @@ test.describe('CHAPTER-1-FINALIZATION-002: 勝利の顔・壁・会話の表情'
   });
 });
 
-/* CHARACTER-REBUILD-010 / NEXT: E = 新世代の剣士・盗賊・弓師・魔法使い(?dev=1&body=sheet&costume=next)。通常プレイ・A〜D は変えない */
+/* CHARACTER-REBUILD-010 / NEXT: E = 新世代の剣士・盗賊・弓師・魔法使い(?dev=1&body=sheet&costume=next)。通常プレイにも同じ GLB を使う(costume-source-of-truth.spec.js) */
 test.describe('CHARACTER-REBUILD-010: E(新世代)', () => {
   const E = REVIEW_NEXT.warrior;
   const Q = '?dev=1&body=sheet&costume=next';
@@ -427,7 +427,7 @@ test.describe('CHARACTER-REBUILD-010: E(新世代)', () => {
 
   test('E: GLB が読めなければ赤い帯。旧い姿を代わりに出さない', async ({ page }) => {
     test.setTimeout(90_000);
-    await page.route('**/dev-review/**', route => route.fulfill({ status: 404, body: 'missing' }));
+    await page.route('**/warrior_next.glb*', route => route.fulfill({ status: 404, body: 'missing' }));
     await start(page, Q);
     await expect(page.locator('html')).toHaveAttribute('data-review-costume', 'ERROR', { timeout: 30_000 });
     await expect(page.locator('#review-costume')).toContainText('nothing shown in its place');
@@ -493,7 +493,7 @@ test.describe('CHARACTER-REBUILD-010: E(新世代)', () => {
     expect(errors).toEqual([]);
   });
 
-  test('dev=1 の無い costume=next は何も変えない(E の資産を読まない)', async ({ page }) => {
+  test('dev=1 の無い costume=next は何も変えない(比較の帯・切り替えは出ない)', async ({ page }) => {
     test.setTimeout(90_000);
     const req = [];
     page.on('request', r => { if (r.url().includes('dev-review/')) req.push(r.url()); });

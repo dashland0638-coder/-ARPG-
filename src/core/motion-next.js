@@ -6,6 +6,7 @@
      2. 歩き・走りの表(nextGait)と、走り・加減速・曲がる時の上体
      3. 揺れる骨(NEXT_AUX): 裾・袖・フード・髪・鞘
    座標: 体の +Z が前、+Y が上、+X が骨の名前の R の側。gp と wep は腰(waist)の座標系 */
+import { nextLookOn } from './character-costume.js';
 /* 剣の柄の上で両手が握る所(剣の原点 = 握りの中心、刃の向きが +)。左腰の剣を抜く手(骨の名前では L = 絵の右手)が鍔の側 */
 export const HILT = Object.freeze({ L: 0.045, R: -0.125 });
 
@@ -191,7 +192,7 @@ export function attackFoot(plan, side, lead = plan.lead){
 
 /* 比較用(判断の材料): ?dev=1&body=sheet&costume=next&lunge=0 = 通常攻撃で体を前へ出さない。間合いが変わるので、既定では使わない */
 export function lungeOffRequested(search){
-  try { return motionNextRequested(search) && new URLSearchParams(search || '').get('lunge') === '0'; } catch(e){ return false; }
+  try { const q = new URLSearchParams(search || ''); return q.get('dev') === '1' && q.get('lunge') === '0' && motionNextRequested(search); } catch(e){ return false; }
 }
 
 /** 歩行の表(core/foot-gait.js gaitParams の結果)を、軽く速い足運びの値へ。歩く速さ(m/s)は変えない */
@@ -264,10 +265,10 @@ export function hangAngle(hip, side){
   return hip < 0 ? -hip * 0.9 : 0;
 }
 
-/* ?dev=1&body=sheet&costume=next&motion=old: 新しい姿のまま、動きだけ今の型(改善前後の比較用) */
+/* 新しい姿の時はいつも新しい動き。?dev=1&motion=old: 新しい姿のまま、動きだけ今の型(改善前後の比較用) */
 export function motionNextRequested(search){
   try {
     const q = new URLSearchParams(search || '');
-    return q.get('dev') === '1' && q.get('body') === 'sheet' && q.get('costume') === 'next' && q.get('motion') !== 'old';
-  } catch(e){ return false; }
+    return nextLookOn(search) && !(q.get('dev') === '1' && q.get('motion') === 'old');
+  } catch(e){ return true; }
 }

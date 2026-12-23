@@ -128,9 +128,9 @@ test('構えの弾み: 沈む側だけ・3 cm まで(足は床に着いたまま
   for (let t = 0; t < 2; t += 0.01) { const y = rogueBounce(t); assert.ok(y >= 0 && y <= 0.03); }
 });
 
-test('ゲーム側: 盗賊の体・2 本目の武器は、比較用の姿の時だけ', () => {
+test('ゲーム側: 盗賊の体・2 本目の武器は、新しい姿(基礎職)の時だけ', () => {
   const rd = f => fs.readFileSync(new URL('../../src/legacy/parts/' + f, import.meta.url), 'utf8');
-  assert.match(rd('06-player-enemy.js'), /\(buildKey === 'rogue' \|\| buildKey === 'archer' \|\| buildKey === 'mage'\) && !state\.job && reviewNextRequested\(location\.search\)/);
+  assert.match(rd('06-player-enemy.js'), /const nextBody = !state\.job && !sheetBodySuppressed && !devHeadCompare && !!REVIEW_NEXT\[buildKey\] && nextLookOn\(location\.search\)/);
   assert.match(rd('13-update-loop.js'), /motionNextTrail\(\) \|\| P\.weapon/);
 });
 

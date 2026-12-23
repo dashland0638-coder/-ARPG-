@@ -96,8 +96,7 @@ export function toggledCostumes(costumes, classKey){
 }
 
 /* 新メインを使う URL か(?dev=1&costume=main)。剣士の新メイン(CHARACTER-PIPELINE-001)は顔が未承認なので、
-   main へ入れても、通常プレイと ?dev=1 だけのテストモードは今の姿のまま(読み込みも、設定の「衣装」の行も出さない)。
-   Human の判断(2026-12-23、DEC-067 N-42) */
+   通常プレイには出さない(通常プレイの姿は REVIEW_NEXT)。設定の「衣装」の行もこの URL だけ(DEC-067 N-42) */
 export function mainCostumeRequested(search){
   try {
     const q = new URLSearchParams(search || '');
@@ -126,14 +125,15 @@ export const REVIEW_COSTUMES = Object.freeze({
 });
 
 /* CHARACTER-REBUILD-010: 新世代の剣士(設定画から造形し直した体・髪・衣装 + 顔のテクスチャ)。比較の E。
-   作り方は tools/blender/nextgen/。通常プレイ・出荷用 GLB・登録(MAIN_COSTUMES)には関わらない。
+   作り方は tools/blender/nextgen/。Human が 4 職とも採用し(2026-12-23、DEC-067 N-42)、通常プレイの姿になった
+   (nextLookOn)。基礎職だけ: 上位職・影の旅人は今までの姿。名前の REVIEW_ は比較の時からのまま。
    atlasFace: 顔は 3×3 の表情の絵(1 枚)を持つ別メッシュ(render/atlas-face.js)
    meshopt: 頂点を詰めた GLB(tools/blender/nextgen/pack.py)
    outline: 輪郭線の太さの倍率(形の陰影が細かいので、線はレガシーより細く) */
 export const REVIEW_NEXT = Object.freeze({
   warrior: Object.freeze({
-    id: 'warrior_next', status: 'review', label: '剣士・新世代(比較用)',
-    url: 'dev-review/warrior_next.glb', source: 'art/characters/warrior/review/warrior_next.glb',
+    id: 'warrior_next', status: 'ready', label: '剣士・新世代',
+    url: 'models/characters/warrior/warrior_next.glb', source: 'public/models/characters/warrior/warrior_next.glb',
     file: 'warrior_next.glb', commit: 'REBUILD-NEXT', bytes: 2182192,
     version: '996d259a211f', design: 'next-014b', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
     // 見た目は左腰の剣(抜いて使う)。weaponKey は差し替える先のゲームの武器の種類のまま(判定・性能は大剣)
@@ -142,8 +142,8 @@ export const REVIEW_NEXT = Object.freeze({
   }),
   // 盗賊: 左右の手に短い刃を 1 本ずつ(offhandNode = もう一方の手)。武器が 2 本なのでメッシュは 6
   rogue: Object.freeze({
-    id: 'rogue_next', status: 'review', label: '盗賊・新世代(比較用)',
-    url: 'dev-review/rogue_next.glb', source: 'art/characters/thief/review/rogue_next.glb',
+    id: 'rogue_next', status: 'ready', label: '盗賊・新世代',
+    url: 'models/characters/rogue/rogue_next.glb', source: 'public/models/characters/rogue/rogue_next.glb',
     file: 'rogue_next.glb', commit: 'REBUILD-NEXT', bytes: 2090916,
     version: 'ecb07b9e8762', design: 'next-rogue-01', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
     weaponKey: 'dualblades', weaponNode: 'weapon_knife', offhandNode: 'weapon_dagger',
@@ -151,8 +151,8 @@ export const REVIEW_NEXT = Object.freeze({
   }),
   // 弓師: 弓(weaponNode)と、番える矢(arrowNode)。弦は今のゲームの 2 本の線を使う
   archer: Object.freeze({
-    id: 'archer_next', status: 'review', label: '弓師・新世代(比較用)',
-    url: 'dev-review/archer_next.glb', source: 'art/characters/archer/review/archer_next.glb',
+    id: 'archer_next', status: 'ready', label: '弓師・新世代',
+    url: 'models/characters/archer/archer_next.glb', source: 'public/models/characters/archer/archer_next.glb',
     file: 'archer_next.glb', commit: 'REBUILD-NEXT', bytes: 2537812,
     version: '2eaf3441f410', design: 'next-archer-01', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
     weaponKey: 'shortbow', weaponNode: 'weapon_bow', arrowNode: 'weapon_arrow',
@@ -160,8 +160,8 @@ export const REVIEW_NEXT = Object.freeze({
   }),
   // 魔法使い: 背より長い杖(片手)。武器は 1 本
   mage: Object.freeze({
-    id: 'mage_next', status: 'review', label: '魔法使い・新世代(比較用)',
-    url: 'dev-review/mage_next.glb', source: 'art/characters/mage/review/mage_next.glb',
+    id: 'mage_next', status: 'ready', label: '魔法使い・新世代',
+    url: 'models/characters/mage/mage_next.glb', source: 'public/models/characters/mage/mage_next.glb',
     file: 'mage_next.glb', commit: 'REBUILD-NEXT', bytes: 2249096,
     version: 'b0ead2f7f391', design: 'next-mage-01', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
     weaponKey: 'staff', weaponNode: 'weapon_staff',
@@ -178,9 +178,21 @@ export function reviewNextRequested(search){
     return q.get('dev') === '1' && q.get('body') === 'sheet' && q.get('costume') === 'next';
   } catch(e){ return false; }
 }
+/* 採用した新しい姿(REVIEW_NEXT)を出すか。通常プレイはいつも true。?dev=1 の時だけ、ほかの姿を選ぶ URL で外せる:
+   costume=old(今までの姿)/ legacy・review・main、face=hybrid・texture(比較の A〜D)、body=sheet だけ(体の確認) */
+export function nextLookOn(search){
+  try {
+    const q = new URLSearchParams(search || '');
+    if(q.get('dev') !== '1') return true;
+    const c = q.get('costume');
+    if(c && c !== 'next') return false;
+    if(q.get('face') === 'hybrid' || q.get('face') === 'texture') return false;
+    return !(q.get('body') === 'sheet' && c !== 'next');
+  } catch(e){ return true; }
+}
 /* 作業用の GLB をその職へ付ける URL なら、その登録(B = REVIEW_COSTUMES / E = REVIEW_NEXT)。どちらでもなければ null */
 export function reviewCostumeDef(search, classKey = 'warrior'){
-  if(reviewNextRequested(search)) return REVIEW_NEXT[classKey] || null;
+  if(nextLookOn(search)) return REVIEW_NEXT[classKey] || null;
   return reviewCostumeRequested(search) ? REVIEW_COSTUMES[classKey] || null : null;
 }
 
