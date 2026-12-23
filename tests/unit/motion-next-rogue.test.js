@@ -130,7 +130,7 @@ test('構えの弾み: 沈む側だけ・3 cm まで(足は床に着いたまま
 
 test('ゲーム側: 盗賊の体・2 本目の武器は、新しい姿(基礎職)の時だけ', () => {
   const rd = f => fs.readFileSync(new URL('../../src/legacy/parts/' + f, import.meta.url), 'utf8');
-  assert.match(rd('06-player-enemy.js'), /const nextBody = !state\.job && !sheetBodySuppressed && !devHeadCompare && !!REVIEW_NEXT\[buildKey\] && nextLookOn\(location\.search\)/);
+  assert.match(rd('06-player-enemy.js'), /const nextBody = \(!state\.job \|\| !!jobLook\) && !sheetBodySuppressed && !devHeadCompare && \(!!jobLook \|\| !!REVIEW_NEXT\[buildKey\]\) && nextLookOn\(location\.search\)/);
   assert.match(rd('13-update-loop.js'), /motionNextTrail\(\) \|\| P\.weapon/);
 });
 

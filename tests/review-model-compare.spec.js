@@ -13,7 +13,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { watchErrors, openGame, dismissIntroDialogue } from './helpers.js';
-import { REVIEW_FACES, REVIEW_TEXFACES, REVIEW_NEXT } from '../src/core/character-costume.js';
+import { REVIEW_FACES, REVIEW_JOBS, REVIEW_TEXFACES, REVIEW_NEXT } from '../src/core/character-costume.js';
 
 const F = REVIEW_FACES.warrior;
 const D = REVIEW_TEXFACES.warrior;
@@ -28,7 +28,7 @@ const SEED = {
   scenarioClears: {}, clearedScenarios: {}, routeCombosSeen: {},
 };
 
-async function start(page, query, seed = SEED) {
+async function expose(page) {
   await page.route('**/__legacy-core-concatenated.js*', async route => {
     const r = await route.fetch();
     const body = await r.text();
@@ -37,11 +37,27 @@ async function start(page, query, seed = SEED) {
       talk(lines){ state.dialogueActive = true; state.dialogueBoss = null; state.dialogueKind = 'shadowGuide'; state.dialogueIndex = 0;
         state.dialogueLines = lines; renderDialogueLine(lines[0]); document.getElementById('dialogue-overlay').classList.add('active'); } };` });
   });
+}
+
+async function start(page, query, seed = SEED) {
+  await expose(page);
   await page.addInitScript(save => localStorage.setItem('soulforge_save_v1', JSON.stringify(save)), seed);
   await openGame(page, { dev: false, base: '/' + query });
   await page.click('#cc-continue-btn');
   await expect(page.locator('#hud')).toHaveClass(/active/);
   await dismissIntroDialogue(page);
+}
+
+/* テストモード(旧成長のルール)で、剣士の上位職 = 戦騎士から始める。上位職は第一章の通常プレイには無い */
+async function startKnight(page, query) {
+  await expose(page);
+  await openGame(page, { dev: false, base: '/' + query });
+  await page.click('#open-testmode-btn');
+  await page.click('#testmode-rules-grid [data-test-rules="legacy"]');
+  await page.click('.class-card[data-key="warrior"]');
+  await page.locator('#testmode-job-grid .testmode-job-card').nth(1).click();
+  await page.click('#testmode-start-btn');
+  await expect(page.locator('#hud')).toHaveClass(/active/);
 }
 
 /* 姿の中で、ゲームのカメラ(層 0)に写るメッシュの数 */
@@ -490,6 +506,42 @@ test.describe('CHARACTER-REBUILD-010: E(新世代)', () => {
     });
     expect(me).toMatchObject({ id: R.id, mode: 'main', staff: true, src: 'sheet' });
     expect(Math.abs(me.foot)).toBeLessThan(0.02);
+    expect(errors).toEqual([]);
+  });
+
+  // CHARACTER-REBUILD-NEXT: 戦騎士(剣士の上位職)。採用前なので、この URL の時だけ
+  test('E 戦騎士: 新世代の GLB を読み、剣は左腰の鞘、盾は左の前腕。通常プレイの体は写らない', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = watchErrors(page), R = REVIEW_JOBS.battleKnight;
+    await startKnight(page, Q);
+    await expect(page.locator('html')).toHaveAttribute('data-review-costume', 'OK', { timeout: 40_000 });
+    await expect(page.locator('#review-costume')).toContainText('v ' + R.version);
+    await page.waitForTimeout(800);
+    const look = () => page.evaluate(() => {
+      const g = /** @type {any} */ (window).__game, ad = g.player.userData.costume, P = g.parts;
+      g.player.updateMatrixWorld(true);
+      const at = /** @param {any} o */ o => { const m = o.matrixWorld.elements; return g.player.worldToLocal(o.position.clone().set(m[12], m[13], m[14])); };
+      const s = P.shield && at(P.shield), h = ad.inst.bones.handR ? at(ad.inst.bones.handR) : at(P.elbowR);
+      let shown = false; if (P.shield) P.shield.traverse(/** @param {any} o */ o => { if (o.isMesh && o.visible && (o.layers.mask & 1)) shown = true; });
+      return { id: ad.def.id, mode: ad.mode, job: g.state.job, src: P.bodySource, shown, left: s ? s.x : 0, hand: s ? s.distanceTo(h) : 9 };
+    });
+    const me = await look();
+    expect(me).toMatchObject({ id: R.id, mode: 'main', job: 'battleKnight', src: 'sheet', shown: true });
+    expect(me.left).toBeGreaterThan(0.25);
+    expect(me.hand).toBeLessThan(0.2);
+    expect(errors).toEqual([]);
+  });
+
+  test('戦騎士: 比較の URL でなければ今の姿のまま。新しい GLB は読まない', async ({ page }) => {
+    test.setTimeout(90_000);
+    const req = [], errors = watchErrors(page);
+    page.on('request', r => { if (r.url().includes('warknight_next')) req.push(r.url()); });
+    await startKnight(page, '?dev=1');
+    await page.waitForTimeout(2500);
+    const me = await page.evaluate(() => { const g = /** @type {any} */ (window).__game; return { job: g.state.job, shield: !!g.parts.shield, src: g.parts.bodySource, next: !!(g.player.userData.costume && /_next$/.test(g.player.userData.costume.def.id)) }; });
+    expect(me).toMatchObject({ job: 'battleKnight', shield: false, next: false });
+    expect(me.src).not.toBe('sheet');
+    expect(req).toEqual([]);
     expect(errors).toEqual([]);
   });
 

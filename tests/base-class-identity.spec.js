@@ -383,8 +383,8 @@ async function spawnDummyFacing(page, targetFacing, { tolerance = 0.65, maxAttem
 test('盗賊(rogue): Back Attack ―― 敵の背後から攻撃するとBonusが発生する(Phase 3)', async ({ page }) => {
   // Dummyの向きは出現のたびに一様ランダムなため、狙った向きが出るまで
   // 出し直す(spawnDummyFacing)。既定の45秒では出し直し回数によっては
-  // 足りないことがあるため、余裕を持たせる
-  test.setTimeout(180_000);
+  // 足りないことがあるため、余裕を持たせる(CI の遅い機械では 180 秒でも足りない回があった)
+  test.setTimeout(300_000);
   const errors = watchErrors(page);
   await openGame(page);
   await enterTestMode(page, 'rogue');
@@ -418,7 +418,7 @@ test('盗賊(rogue): Back Attack ―― 敵の背後から攻撃するとBonus�
 });
 
 test('盗賊(rogue): Back Attack ―― 敵の正面から攻撃してもBonusは発生しない(Phase 3)', async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
   const errors = watchErrors(page);
   await openGame(page);
   await enterTestMode(page, 'rogue');
