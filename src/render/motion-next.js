@@ -612,10 +612,16 @@ export function createMotionNext(cfg = {}){
     }
     S.out.q.copy(q3); S.out.p = restPos;
     S.out.pre = A.follow && sim[A.follow] ? sim[A.follow].out : null;            // 束ね髪の先: 根元の骨の揺れに乗ってから、さらに遅れて曲がる
-    if(A.hang) (S.tot || (S.tot = Q())).setFromRotationMatrix(parentD).multiply(q3);   // 体の付け根から見た裾の向き
-    if(A.under && sim[A.under[0]] && sim[A.under[1]] && sim[A.under[0]].tot && sim[A.under[1]].tot){   // 外套の下の鞘: 自分では揺れず、覆っている裾と一緒に動く(布を抜けない)
-      q3.copy(sim[A.under[0]].tot).slerp(sim[A.under[1]].tot, A.under[2]).premultiply(q2.setFromRotationMatrix(parentD).invert());
-      S.out.q.copy(q3);
+    if(A.hang) (S.par || (S.par = new THREE.Matrix4())).copy(parentD);
+    if(A.under){   // 外套の下の鞘: 自分では揺れず、覆っている布の点 at(裾の近く)が動いた先を向く(布と同じ骨の重みで動かすので、布を抜けない)
+      const U = A.under; let rest = 1; d.set(0, 0, 0);
+      for(const n in U.by){
+        const o = sim[n]; if(!o || !o.par || !o.out.p) continue;
+        const w = U.by[n], r = o.out.p; rest -= w;
+        d.addScaledVector(e.set(U.at[0] - r[0], U.at[1] - r[1], U.at[2] - r[2]).applyQuaternion(o.out.q).add(a.fromArray(r)).applyMatrix4(o.par), w);
+      }
+      d.addScaledVector(e.fromArray(U.at).applyMatrix4(parentD), rest).applyMatrix4(m1.copy(parentD).invert()).sub(a.fromArray(restPos)).normalize();
+      q3.setFromUnitVectors(e.fromArray(U.at).sub(a).normalize(), d); S.out.q.copy(q3);
     }
     if(name === 'sheath'){ swingQ.copy(q3); S.out.q.slerp(tiltQ, sheathTilt(drawU)); }
     return S.out;

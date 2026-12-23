@@ -116,19 +116,24 @@ test('揺れる布の表は GLB の骨の名前と同じ。動きの表は状態
   assert.ok(!/\bstate\.\w+\s*(=|\+=|-=)[^=]/.test(rd('src/core/motion-next-warknight.js')));
 });
 
-test('鞘は自分では揺れず、覆っている左の裾の前後の向きの間に入る(外套を抜けない)', () => {
+test('鞘は自分では揺れず、覆っている左(+x)の裾の点を追う(外套を抜けない)', () => {
   const m = createMotionNext({ arm: ARM, dodge: KNIGHT_DODGE, body: KNIGHT_BODY, hold: KNIGHT_HOLD, aux: KNIGHT_AUX, sheath: KNIGHT_SHEATH, draw: KNIGHT_DRAW });
-  const root = new THREE.Matrix4(), I = new THREE.Matrix4();
-  for(const lift of [-0.7, 0.6]){                                    // 左の脚を前へ / 後ろへ
+  const root = new THREE.Matrix4(), I = new THREE.Matrix4(), U = KNIGHT_AUX.sheath.under, at = new THREE.Vector3(...U.at);
+  assert.ok(U.at[0] > 0 && KNIGHT_SHEATH.b[0] > 0); assert.deepEqual(Object.keys(U.by), ['clothFR', 'clothBR']);   // この骨組みの R は +x = 体の左
+  for(const lift of [-0.7, 0, 0.6]){                                 // 左の脚を前へ / そのまま / 後ろへ
     m.reset();
-    const D = new THREE.Matrix4().makeRotationX(lift), P = parts(); P.legL.rotation.x = P.legR.rotation.x = lift;
-    let f, b, q;
+    const pv = [0.1687, 1.2844, 0], D = new THREE.Matrix4().makeTranslation(...pv).multiply(new THREE.Matrix4().makeRotationX(lift)).multiply(new THREE.Matrix4().makeTranslation(...pv.map(v => -v)));
+    const P = parts(), rest = { clothFR: [0.1, 1.5, 0.13], clothBR: [0.1, 1.5, -0.14] }, q = {};
     for(let i = 0; i < 120; i++){
-      m.begin(); m.pose(P, { s: 0, move: 0, run: 0, key: 'idle', dt: 1 / 60 }); P.legL.rotation.x = P.legR.rotation.x = lift;
-      m.auxBegin(root, 1000 + i * 16.7);
-      f = m.aux('clothFL', [0.1, 1.5, 0.13], D, root).q.clone(); b = m.aux('clothBL', [0.1, 1.5, -0.14], D, root).q.clone(); q = m.aux('sheath', KNIGHT_SHEATH.pivot, I, root).q.clone();
+      m.begin(); m.pose(P, X({})); P.legL.rotation.x = P.legR.rotation.x = lift; m.auxBegin(root, 1000 + i * 16.7);
+      for(const n in rest) q[n] = m.aux(n, rest[n], D, root).q.clone();
+      q.s = m.aux('sheath', KNIGHT_SHEATH.pivot, I, root).q.clone();
     }
-    const dq = new THREE.Quaternion().setFromRotationMatrix(D), F = dq.clone().multiply(f), B = dq.clone().multiply(b), gap = F.angleTo(B);
-    assert.ok(Math.abs(q.angleTo(F) + q.angleTo(B) - gap) < 1e-3, `鞘は前後の裾の間: ${q.angleTo(F)} + ${q.angleTo(B)} / ${gap}`);
+    const cloth = new THREE.Vector3(); let left = 1;
+    for(const n in U.by){ const r = new THREE.Vector3(...rest[n]); cloth.addScaledVector(at.clone().sub(r).applyQuaternion(q[n]).add(r).applyMatrix4(D), U.by[n]); left -= U.by[n]; }
+    cloth.addScaledVector(at, left);
+    const v = new THREE.Vector3(...KNIGHT_SHEATH.pivot), dir = at.clone().sub(v).applyQuaternion(q.s).normalize();
+    assert.ok(dir.angleTo(cloth.sub(v).normalize()) < 1e-3, `lift ${lift}`);
+    if(lift > 0) assert.ok(q.s.angleTo(new THREE.Quaternion()) > 0.05, `脚と一緒に動く: ${lift}`);
   }
 });

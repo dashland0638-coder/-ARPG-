@@ -181,7 +181,7 @@ export const REVIEW_JOBS = Object.freeze({
     url: 'dev-review/warknight_next.glb', source: 'art/characters/warknight/review/warknight_next.glb',
     file: 'warknight_next.glb', commit: 'REBUILD-NEXT', bytes: 2472128,
     version: 'f775ecd7bf3a', design: 'next-warknight-01', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
-    weaponKey: 'greatsword', weaponNode: 'weapon_sword', offhandNode: 'weapon_shield', offhandOut: 0.046, shield: true, hipSword: true,
+    weaponKey: 'greatsword', weaponNode: 'weapon_sword', offhandNode: 'weapon_shield', offhandOut: 0.056, shield: true, hipSword: true,
     lining: Object.freeze([0.035, 0.050, 0.150]),   // 外套とフードの裏の紺(線形)
     budget: Object.freeze({ tris: 46500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 6, textureMax: 2048, bytes: 2_800_000 }),
   }),

@@ -20,8 +20,8 @@ const H = (gp, wep, sp, sw) => Object.freeze({ gp: Object.freeze(gp), wep: Objec
 /* 剣と盾の持ち方。guard = 構え(盾の側の肩を前へ、剣は腰に引いて剣先を前へ)、carry = 休め(盾は左の前腕の外側)、run = 走る、dodge = 盾を前に出して詰める、
    victory = 勝利、aim = この表の型が無い動き(溜め・狙い) */
 export const KNIGHT_HOLD = Object.freeze({
-  guard:   Object.assign({ waistY: -0.46 }, H([-0.380, 0.040, 0.130], [0.13, 0.36, 0.92, 0.0, -0.92, 0.36], [0.150, 0.115, 0.470], [0.03, 0.99, -0.10, 0.20, 0.09, 0.97])),
-  carry:   H([-0.400, -0.130, 0.080], [-0.10, -0.30, 0.95, 0.0, 0.95, 0.30], [0.490, -0.200, 0.080], [0.31, 0.95, 0.04, 0.93, -0.31, 0.18]),
+  guard:   Object.assign({ waistY: -0.46 }, H([-0.380, 0.040, 0.130], [0.13, 0.36, 0.92, 0.0, -0.92, 0.36], [0.150, 0.075, 0.470], [0.03, 0.99, -0.10, 0.20, 0.09, 0.97])),
+  carry:   H([-0.400, -0.130, 0.080], [-0.10, -0.30, 0.95, 0.0, 0.95, 0.30], [0.515, -0.190, 0.080], [0.12, 0.99, 0.04, 0.96, -0.12, 0.18]),
   run:     H([-0.400, -0.060, 0.100], [-0.16, -0.12, 0.98, 0.0, 0.98, 0.12], [0.485, 0.010, 0.250], [0.12, 0.98, 0.16, 0.88, -0.17, 0.42]),
   dodge:   H([-0.390, 0.000, -0.020], [0.06, 0.10, 0.99, 0.0, 0.99, -0.10], [0.100, 0.200, 0.520], [0.0, 0.97, -0.24, 0.05, 0.22, 0.97]),
   victory: H([-0.300, 0.230, 0.330], [-0.10, 0.98, 0.17, 0.98, 0.10, 0.0], [0.490, -0.180, 0.100], [0.31, 0.95, 0.05, 0.92, -0.31, 0.24]),
@@ -129,12 +129,12 @@ export const KNIGHT_AGILE = Object.freeze(Object.assign({}, AGILE, { turnRate: 1
 export const KNIGHT_AUX = Object.freeze({
   clothFL: Object.freeze({ dir: [0, -1, 0.1], len: 0.62, w: 12.0, z: 0.60, drag: 0.9, max: 0.34, hang: 'front', inner: 0.03 }),
   clothFR: Object.freeze({ dir: [0, -1, 0.1], len: 0.62, w: 12.0, z: 0.60, drag: 0.9, max: 0.34, hang: 'front', inner: 0.03 }),
-  clothBL: Object.freeze({ knee: 0.25, dir: [0, -1, -0.1], len: 0.75, w: 7.8, z: 0.38, drag: 2.4, max: 0.80, hang: 'back', inner: 0.02 }),
-  clothBR: Object.freeze({ knee: 0.25, dir: [0, -1, -0.1], len: 0.75, w: 7.8, z: 0.38, drag: 2.4, max: 0.80, hang: 'back', inner: 0.02 }),
+  clothBL: Object.freeze({ knee: 0.25, dir: [0, -1, -0.1], len: 0.75, w: 9.0, z: 0.50, drag: 2.4, max: 0.50, hang: 'back', inner: 0.02 }),
+  clothBR: Object.freeze({ knee: 0.25, dir: [0, -1, -0.1], len: 0.75, w: 9.0, z: 0.50, drag: 2.4, max: 0.50, hang: 'back', inner: 0.02 }),
   capeL: Object.freeze({ dir: [0, -1, 0], len: 0.38, w: 12, z: 0.45, drag: 1.4, max: 0.32 }),
   capeR: Object.freeze({ dir: [0, -1, 0], len: 0.38, w: 12, z: 0.45, drag: 1.4, max: 0.32 }),
   hood: Object.freeze({ dir: [0, -0.7, -0.7], len: 0.22, w: 16, z: 0.45, drag: 0.6, max: 0.14 }),
-  sheath: Object.freeze({ dir: [0.3, -0.88, -0.30], len: 0.8, w: 11, z: 0.36, drag: 0.6, max: 0.24, under: Object.freeze(['clothFL', 'clothBL', 0.6]) }),
+  sheath: Object.freeze({ dir: [0.3, -0.88, -0.30], len: 0.8, w: 11, z: 0.36, drag: 0.6, max: 0.24, under: Object.freeze({ at: Object.freeze([0.486, 0.600, -0.086]), by: Object.freeze({ clothFR: 0.08, clothBR: 0.62 }) }) }),
 });
 
 /** 歩行の表: 歩幅は普通で、接地が長く、足を低く置く。上下は小さい。移動の速さ(m/s)は変えない */
