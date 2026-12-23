@@ -4344,6 +4344,7 @@
   function updateBowDraw(){
     const P = playerMixerParts;
     if(!P.bowString || !P.weapon || !P.handR || !player) return;
+    if(motionNextBowOn()) return;   // CHARACTER-REBUILD-NEXT: 比較用の弓師は、弦と矢を motionNextGrip が置いた
     /* 背中へ収納している間は必ず番えていない状態(仕様「収納中は
        bowDraw = 0 を保証」)。弦の取り付け点は引き手のワールド座標から
        導いているので、弓だけが背中へ移ると弦が身体を横切って伸びる ――

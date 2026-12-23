@@ -369,7 +369,7 @@ test.describe('CHAPTER-1-FINALIZATION-002: 勝利の顔・壁・会話の表情'
   });
 });
 
-/* CHARACTER-REBUILD-010 / NEXT: E = 新世代の剣士・盗賊(?dev=1&body=sheet&costume=next)。通常プレイ・A〜D は変えない */
+/* CHARACTER-REBUILD-010 / NEXT: E = 新世代の剣士・盗賊・弓師(?dev=1&body=sheet&costume=next)。通常プレイ・A〜D は変えない */
 test.describe('CHARACTER-REBUILD-010: E(新世代)', () => {
   const E = REVIEW_NEXT.warrior;
   const Q = '?dev=1&body=sheet&costume=next';
@@ -455,6 +455,22 @@ test.describe('CHARACTER-REBUILD-010: E(新世代)', () => {
     await page.evaluate(() => { const g = /** @type {any} */ (window).__game; g.fig = g.guestFigure('rogue'); });
     await expect.poll(() => page.evaluate(src => { const g = /** @type {any} */ (window).__game; g.sync(); return eval('(' + src + ')')(g.fig.group); }, shown.toString()), { timeout: 20_000 })
       .toEqual({ n: 0, id: R.id, mode: 'main' });
+    expect(errors).toEqual([]);
+  });
+
+  // CHARACTER-REBUILD-NEXT: 弓師。弓は絵の左手、番える矢は弓の枠の中。弦は今のゲームの線を張り直す
+  test('E 弓師: 新世代の GLB を読み、弓と矢が替わり、弦 2 本は新しい弓の先まで届いて写る', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = watchErrors(page), R = REVIEW_NEXT.archer;
+    await start(page, Q, { ...SEED, selectedClass: 'archer', playerName: '弓師', scenarioClears: { mansion: 1, duskvillage: 1, ghostship: 1 } });
+    await expect(page.locator('html')).toHaveAttribute('data-review-costume', 'OK', { timeout: 40_000 });
+    await expect(page.locator('#review-costume')).toContainText('v ' + R.version);
+    const me = await page.evaluate(() => {
+      const g = /** @type {any} */ (window).__game, ad = g.player.userData.costume, P = g.parts;
+      return { id: ad.def.id, mode: ad.mode, bow: !!ad.swordClone, arrow: !!ad.arrowClone, src: P.bodySource, tip: P.bowTipUp.y,
+        strings: P.bowSegs.filter(/** @param {any} o */ o => o.visible && (o.layers.mask & 1)).length };
+    });
+    expect(me).toEqual({ id: R.id, mode: 'main', bow: true, arrow: true, src: 'sheet', tip: 0.765, strings: 2 });
     expect(errors).toEqual([]);
   });
 

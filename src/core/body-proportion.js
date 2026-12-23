@@ -219,9 +219,16 @@ export const ROGUE_SHEET_BODY = Object.freeze(Object.assign({}, SWORDSMAN_SHEET_
 }));
 export function makeRogueSheetRow(){ return makeSheetRow('rogue', ROGUE_SHEET_BODY); }
 
+/* CHARACTER-REBUILD-NEXT 弓師: 設定画(メイン 9 人の図の弓師)から測った体。靴底〜顎・膝・股下・ベルトの高さの比は剣士の測定値と一致する。
+   上半身が軽く、肩と胸の幅だけが剣士より狭い(絵の肩掛けの下の腕の付け根) */
+export const ARCHER_SHEET_BODY = Object.freeze(Object.assign({}, SWORDSMAN_SHEET_BODY, {
+  shoulder_joint_x: 0.2350, chest_half: 0.1740, upper_r: 0.0490, forearm_r: 0.0480,
+}));
+export function makeArcherSheetRow(){ return makeSheetRow('archer', ARCHER_SHEET_BODY); }
+
 /** 設定画の体で組む職 → 行(?dev=1&body=sheet)。無い職は null(今の BUILD のまま) */
 export function makeSheetRowFor(classKey){
-  return classKey === 'warrior' ? makeSwordsmanSheetRow() : classKey === 'rogue' ? makeRogueSheetRow() : null;
+  return classKey === 'warrior' ? makeSwordsmanSheetRow() : classKey === 'rogue' ? makeRogueSheetRow() : classKey === 'archer' ? makeArcherSheetRow() : null;
 }
 
 function makeSheetRow(classKey, D){

@@ -45,6 +45,7 @@ const REVIEW_ASSETS = [
   { route: 'dev-review/warrior_texface_head.glb', file: 'art/characters/warrior/texface/warrior_texface_head.glb' },   // CHARACTER-REBUILD-007 D
   { route: 'dev-review/warrior_next.glb', file: 'art/characters/warrior/review/warrior_next.glb' },   // CHARACTER-REBUILD-010 E
   { route: 'dev-review/rogue_next.glb', file: 'art/characters/thief/review/rogue_next.glb' },   // CHARACTER-REBUILD-NEXT 盗賊
+  { route: 'dev-review/archer_next.glb', file: 'art/characters/archer/review/archer_next.glb' },   // CHARACTER-REBUILD-NEXT 弓師
 ];
 function devReviewAssets(enabled) {
   return {

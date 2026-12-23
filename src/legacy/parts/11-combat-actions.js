@@ -938,6 +938,7 @@
     if(cls==='mage' && state.job!=='archmage' && !opts.pierce){
       proj.impactAoeRadius = MAGE_IMPACT_AOE_RADIUS;
     }
+    motionNextArrow(proj);
     projectiles.push(proj);
     /* Attack Snapshot(WORK 4)。写し身が「直前の一撃」を1回だけ返せるよう、
        撃った形だけを控えておく ―― 記録するのは種類・位置・向き・威力の4つで、
@@ -1013,6 +1014,10 @@
     if(node && player && weaponBlend(state.weapon) > 0.02){
       const safe = state.pos.clone(); safe.y += 1.1; return safe;
     }
+    if(node && player && motionNextBowOn()){   // CHARACTER-REBUILD-NEXT: 比較用の弓師は構えが違うので、矢の出る所は今の弓師の構えの値のまま(当たり方を変えない)
+      const o = ARCHER_ORIGIN, sn = Math.sin(player.rotation.y), cn = Math.cos(player.rotation.y);   // 今の弓と同じく、見えている体の向きで
+      return new THREE.Vector3(state.pos.x + o[0]*cn + o[2]*sn, state.pos.y + o[1], state.pos.z - o[0]*sn + o[2]*cn);
+    }
     if(node && player){
       player.updateMatrixWorld(true);
       node.getWorldPosition(_muzzle);
@@ -1037,6 +1042,7 @@
       hitR: opts.hitR != null ? opts.hitR : 1.15, dmg,
       homing: !!opts.homing, homingTurn: opts.homingTurn || 3.2, homingRange: opts.homingRange || 14,
     });
+    motionNextArrow(projectiles[projectiles.length - 1]);
   }
 
   function castSkill2(){

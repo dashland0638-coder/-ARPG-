@@ -1,4 +1,4 @@
-/* CHARACTER-REBUILD-NEXT: 剣士の動き(環境変数 CHAR=rogue で盗賊)を固定の 60fps の時計で動かし、連続した画(コマの並び)と数値を残す。
+/* CHARACTER-REBUILD-NEXT: 剣士の動き(環境変数 CHAR=rogue / archer で盗賊・弓師)を固定の 60fps の時計で動かし、連続した画(コマの並び)と数値を残す。
    開発サーバーを先に起動: npx vite --port 5173 --strictPort
      node tools/visual-capture/motion-strip.mjs <出力フォルダ> <名前> [場面,...] [--q='?dev=1&body=sheet&costume=next'] [--video]
    場面: idle walk run stop turn diag restart after stance combo dodge hit draw victory talk、攻撃の足 single(1 段)two(2 段)into(走り → 止まって攻撃)mid(振りの途中で移動)tap(1 段 → 一瞬だけ移動 → 1 段)wall(前へ進めない所で連撃)back4(4 段 → 構え → 走り)seqC(1 段 → 2 段 → 4 段 → 走り → 攻撃)、続けて見る seqA(歩き→走り→反転→横→止まる→再開)seqB(連撃→走り→攻撃)
@@ -14,7 +14,7 @@ const Q = (args.find(a => a.startsWith('--q=')) || '--q=?dev=1&body=sheet&costum
 const VIDEO = args.includes('--video'), NUMS = args.includes('--nums');   // --nums: 数値だけ(絵を撮らない)。DUMP=1 でコマごとの足も json へ
 const SC = {   // [フレーム数, 何フレームごとに撮るか, 向き(度)]
   idle: [120, 20, [30]], walk: [72, 6, [90, 20]], run: [44, 4, [90, 20]], stop: [48, 6, [90]], turn: [48, 6, [30]],
-  stance: [90, 18, [30, 90]], combo: [132, 6, [35, 120]], dodge: [48, 4, [90]], dodge1: [48, 4, [90]], dodge2: [48, 4, [90]], dodge3: [48, 4, [90]], dodge4: [48, 4, [90]], dodge5: [48, 4, [90]], turn1: [48, 6, [30]], turn2: [48, 6, [30]], turn3: [48, 6, [30]], turn4: [48, 6, [30]], hit: [36, 4, [40]],
+  stance: [90, 18, [30, 90]], combo: [132, +(process.env.EV || 6), [35, 120]], dodge: [48, 4, [90]], dodge1: [48, 4, [90]], dodge2: [48, 4, [90]], dodge3: [48, 4, [90]], dodge4: [48, 4, [90]], dodge5: [48, 4, [90]], turn1: [48, 6, [30]], turn2: [48, 6, [30]], turn3: [48, 6, [30]], turn4: [48, 6, [30]], hit: [36, 4, [40]],
   draw: [44, 3, [35, 150]], restart: [40, 4, [90]], after: [70, 5, [35]], diag: [48, 6, [30]], mash: [120, 6, [35]], cut: [80, 5, [90]], cut2: [80, 5, [90]], cut3: [80, 5, [90]], script: [70, 5, [90]], single: [70, 5, [90]], two: [100, 5, [90]], into: [70, 5, [90]], mid: [70, 5, [90]], tap: [90, 5, [90]], wall: [130, 6, [90]], back4: [150, 6, [90]], seqC: [330, 15, [0, 45, 90]],
   seqA: [300, 15, [0, 45, 90]], seqB: [240, 15, [0, 45, 90]], victory: [50, 10, [20]], talk: [150, 15, [25]], sheathe: [54, 3, [35]], alt: [30, 15, [35, 150]],
 };
@@ -47,7 +47,7 @@ async function scene(kind){
   if (Q.includes('costume=next')) await page.waitForFunction(() => window.__costume.info().active === 'main', null, { timeout: 40000 });
   await page.waitForTimeout(1500);
   const out = await page.evaluate(async ([kind, sc, W, H, VIDEO, NUMS]) => {
-    const g0 = window.__vc, IV = g0.state.classDef.key === 'rogue' ? 24 : 33;   // 連撃の入力の間隔(コマ)。攻撃の間隔に合わせる
+    const g0 = window.__vc, IV = g0.state.classDef.key !== 'warrior' ? 24 : 33;   // 連撃の入力の間隔(コマ)。攻撃の間隔に合わせる
     const g = g0, T = g.THREE, S = g.state, [N, EV, AZ] = sc;
     let t = performance.now(); const q = [];
     performance.now = () => t;

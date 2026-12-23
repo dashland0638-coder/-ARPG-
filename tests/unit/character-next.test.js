@@ -14,7 +14,7 @@ import { checkRigJoints } from '../../src/core/character-rig.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 await MeshoptDecoder.ready;
-for (const KEY of ['warrior', 'rogue']) {
+for (const KEY of ['warrior', 'rogue', 'archer']) {
 const R = REVIEW_NEXT[KEY];
 const buf = fs.readFileSync(path.join(root, R.source));
 const len = buf.readUInt32LE(12);
@@ -140,9 +140,9 @@ test(KEY + ': 顔と首側の境目: ゲームで見える本体(LOD0・LOD1)の
 });
 }
 
-test('比較用の職は剣士と盗賊だけ。ほかの職は今の姿のまま', () => {
+test('比較用の職は剣士・盗賊・弓師だけ。ほかの職は今の姿のまま', () => {
   const q = '?dev=1&body=sheet&costume=next';
-  assert.deepEqual(Object.keys(REVIEW_NEXT).sort(), ['rogue', 'warrior']);
-  for (const k of ['archer', 'mage', 'wanderer']) assert.equal(reviewCostumeDef(q, k), null, k);
-  assert.equal(MAIN_COSTUMES.rogue.url, null);   // 本番の登録は空のまま
+  assert.deepEqual(Object.keys(REVIEW_NEXT).sort(), ['archer', 'rogue', 'warrior']);
+  for (const k of ['mage', 'wanderer']) assert.equal(reviewCostumeDef(q, k), null, k);
+  assert.equal(MAIN_COSTUMES.rogue.url, null); assert.equal(MAIN_COSTUMES.archer.url, null);   // 本番の登録は空のまま
 });

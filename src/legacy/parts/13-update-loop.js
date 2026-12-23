@@ -2380,6 +2380,7 @@
     sparks.push({bits, glow:null, mat, pool:dustPool, t:0, life:0.42});
   }
 
+  const _shownArrow = new THREE.Vector3();
   function updateProjectiles(dt){
     /* 命中の処理(dealDamageToEnemy)の先で、ボス撃破 → endCombatPresentation()
        が飛翔体を全部片づけて projectiles を新しい空配列へ差し替えることがある。
@@ -2434,7 +2435,7 @@
         if(p.vfxStep >= vfxQuality(qualityIdx).projectileTrailStep){
           p.vfxStep = 0;
           const pm = p.mesh.material;
-          combatVfx.trail(p.mesh.position, p.dir, p.vfxColor || (pm && pm.color ? pm.color.getHex() : 0xffb070), p.vfxTrail || 'streak');
+          combatVfx.trail(p.shownAt ? p.shownAt(_shownArrow) : p.mesh.position, p.dir, p.vfxColor || (pm && pm.color ? pm.color.getHex() : 0xffb070), p.vfxTrail || 'streak');
         }
       }
 

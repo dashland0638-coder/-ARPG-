@@ -139,6 +139,15 @@ export const REVIEW_NEXT = Object.freeze({
     weaponKey: 'dualblades', weaponNode: 'weapon_knife', offhandNode: 'weapon_dagger',
     budget: Object.freeze({ tris: 46500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 6, textureMax: 2048, bytes: 2_800_000 }),
   }),
+  // 弓師: 弓(weaponNode)と、番える矢(arrowNode)。弦は今のゲームの 2 本の線を使う
+  archer: Object.freeze({
+    id: 'archer_next', status: 'review', label: '弓師・新世代(比較用)',
+    url: 'dev-review/archer_next.glb', source: 'art/characters/archer/review/archer_next.glb',
+    file: 'archer_next.glb', commit: 'REBUILD-NEXT', bytes: 2432992,
+    version: '4954ef015c1d', design: 'next-archer-01', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
+    weaponKey: 'shortbow', weaponNode: 'weapon_bow', arrowNode: 'weapon_arrow',
+    budget: Object.freeze({ tris: 46500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 6, textureMax: 2048, bytes: 2_800_000 }),
+  }),
 });
 
 /* ?dev=1&body=sheet&costume=next */

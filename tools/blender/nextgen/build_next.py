@@ -259,6 +259,9 @@ def spread_arms(objs, on):
             co = co.reshape(-1, 3)
             for v in me.vertices:
                 w = sum(g.weight for g in v.groups if names[g.group].startswith(('shoulder', 'elbow', 'hand', 'cape')))
+                if w > 0 and hasattr(CHAR_MODULE, 'SPREAD_Z'):               # under a cape the shoulder stays: the sleeve's top must not come out through the cloth
+                    z = min(1.0, max(0.0, (CHAR_MODULE.SPREAD_Z[0] - co[v.index, 2]) / (CHAR_MODULE.SPREAD_Z[0] - CHAR_MODULE.SPREAD_Z[1])))
+                    w *= z * z * (3 - 2 * z)
                 if w > 0:
                     co[v.index, 0] += (.45 if co[v.index, 0] > 0 else -.45) * w
             me.vertices.foreach_set('co', co.ravel())
@@ -368,9 +371,9 @@ def main():
     ap.add_argument('--size', type=int, default=2048)
     ap.add_argument('--tile', type=int, default=640)
     ap.add_argument('--draft', action='store_true', help='1024 atlas, few AO samples')
-    ap.add_argument('--char', default='warrior', choices=('warrior', 'rogue'))
+    ap.add_argument('--char', default='warrior', choices=('warrior', 'rogue', 'archer'))
     ap.add_argument('--out')
-    ap.add_argument('--lod0', type=int, default=42000)
+    ap.add_argument('--lod0', type=int, default=42000)   # archer: 41000 (the arrow and the long bow take the rest of the budget)
     ap.add_argument('--lod1', type=int, default=18000)
     ap.add_argument('--lod2', type=int, default=4500)
     a = ap.parse_args()

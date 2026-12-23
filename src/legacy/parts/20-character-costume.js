@@ -26,6 +26,8 @@
     warrior: { cfg: {}, clips: () => buildNextClips(STANCE.warrior), name: n => n === 'basic3' ? 'spin' : n === 'basic4' ? 'skill2' : n, gait: nextGait, step: ATTACK_STEP },
     rogue: { cfg: { arm: ROGUE_ARM, dodge: ROGUE_DODGE, body: ROGUE_BODY, hold: ROGUE_HOLD, stow: ROGUE_STOW }, pair: true,
              clips: () => buildRogueClips(STANCE.rogue), name: rogueClipName, gait: rogueGait, step: ROGUE_ATTACK_STEP, agile: ROGUE_AGILE, bounce: rogueBounce },
+    archer: { cfg: { arm: ARCHER_ARM, dodge: ARCHER_DODGE, body: ARCHER_BODY, hold: ARCHER_HOLD }, bow: true, rest: ARCHER_REST,
+              clips: () => buildArcherClips(STANCE.archer), name: archerClipName, gait: archerGait, step: ARCHER_ATTACK_STEP, agile: ARCHER_AGILE },
   };
   var _motionNext = null; const _nextLayers = {}, _nextClips = {};
   function motionNextClass(){ return state.classDef && NEXT_CLASS[state.classDef.key] || null; }
@@ -62,7 +64,9 @@
   function motionNextGait(g){ return motionNext() ? motionNextClass().gait(g) : g; }
   function motionNextStep(clip){ return motionNextClass().step[clip]; }   // その場での通常攻撃の足(motionNext() の時だけ呼ぶ)
   function motionNextRest(sd){   // 構えの脚 [股の前後, 股の開き, 膝](左右の手に 1 本ずつ持つ職だけ)
-    if(!motionNext() || !motionNextClass().pair || state.usingAltWeapon) return null;
+    if(!motionNext() || state.usingAltWeapon) return null;
+    const C = motionNextClass(); if(C.rest) return C.rest[sd];
+    if(!C.pair) return null;
     const s = STANCE[state.classDef.key]; return sd === 'L' ? [s.hipL, s.hipLz, s.kneeL] : [s.hipR, s.hipRz, s.kneeR];
   }
   function motionNextTrail(){ return motionNext() && motionNextClass().pair && !state.usingAltWeapon && state.moveClip === 'basic2' ? playerMixerParts.offhandWeapon : null; }
@@ -72,6 +76,37 @@
     return state.dialogueActive ? (state.dialogueExpr || 'neutral') : 'neutral';
   }
   const _nextSwing = { n: 0, t: 0 };   // 同じ型を続けて振り直したことを、進みが戻ったことで知る
+  /* 弓: 今の構え・型の腰のひねり(骨の L の手が弓)を、設定画の弓を持つ手(R)の半身へ替える差。この表の型の間は 0(型が腰を決める) */
+  function motionNextFlip(drawn){
+    const C = motionNextClass(); if(!C.bow || state.usingAltWeapon) return 0;
+    if(state.swinging) return motionNextClip(state.moveClip) ? 0 : -2 * playerMixerParts.waist.rotation.y;
+    if(state.ultAiming || state.skillCharging) return ARCHER_HOLD.aim.waistY - playerMixerParts.waist.rotation.y;
+    const rel = STANCE_RELAXED.archer.waist[1], now = rel + (STANCE.archer.waist[1] - rel) * drawn;
+    return -0.12 + (ARCHER_HOLD.guard.waistY + 0.12) * drawn - now;
+  }
+  /* 弓の弦と矢を、層の決めた所へ置く(core/motion-next-archer.js)。新しい弓を持っていない間は何もしない */
+  function motionNextBow(out){
+    const P = playerMixerParts, ad = player.userData.costume, A = ad && ad.arrowClone;
+    if(P.bowString) P.bowString.position.copy(out.nock);
+    if(P.bowSegs && P.bowTipUp){
+      const n = out.nock;
+      fitSegment(P.bowSegs[0], P.bowTipUp.x, P.bowTipUp.y, P.bowTipUp.z, n.x, n.y, n.z);
+      fitSegment(P.bowSegs[1], P.bowTipDown.x, P.bowTipDown.y, P.bowTipDown.z, n.x, n.y, n.z);
+    }
+    if(A){ A.visible = out.arrow.visible; A.position.copy(out.arrow.p); A.quaternion.copy(out.arrow.q); }
+  }
+  function motionNextBowOn(){ return !!(motionNext() && motionNextClass().bow && !state.usingAltWeapon); }   // 弦・矢はこの層が置く(updateBowDraw は休む)
+  /* 矢の絵だけを弓の高さから出す(p.mesh.position = 当たりの位置はそのまま。描く直前に行列だけずらす) */
+  function motionNextArrow(p){
+    if(!motionNextBowOn()) return;
+    const from = p.mesh.position.clone(), rx = Math.cos(state.facing), rz = -Math.sin(state.facing);
+    p.shownAt = (out) => {
+      const o = arrowShowOffset(Math.hypot(p.mesh.position.x - from.x, p.mesh.position.z - from.z));
+      return out.copy(p.mesh.position).add({ x: rx * o[0], y: o[1], z: rz * o[0] });
+    };
+    const v = new THREE.Vector3();
+    p.mesh.onBeforeRender = () => { p.shownAt(v); const m = p.mesh.matrixWorld.elements; m[12] = v.x; m[13] = v.y; m[14] = v.z; };
+  }
   function motionNextPose(dt, moving){
     const M = motionNext(); if(!M) return;
     if(state.swinging && state.swingT < _nextSwing.t) _nextSwing.n++;
@@ -84,7 +119,7 @@
       dt, key, run: vr2G.g ? vr2G.g.run : 0, move: gaitMoveK, s: Math.sin(strideT), drawn,
       af: vr2G.ax * sx + vr2G.az * cx, al: vr2G.ax * cx - vr2G.az * sx, turn: state.swinging ? 0 : wrapAngle(state.facing - visualFacing),
       dodgeK: (state.dodgeT || 0) / 0.2, act: motionNextAct(),
-      hitT: state.playerHitReactT || 0, swinging: !!state.swinging, dead: state.hp <= 0,
+      hitT: state.playerHitReactT || 0, swinging: !!state.swinging, dead: state.hp <= 0, flip: motionNextFlip(drawn),
     });
   }
   function motionNextGrip(dt){
@@ -93,6 +128,14 @@
       if(state.usingAltWeapon){ M.releasePair(); return; }
       const c = state.swinging ? motionNextClip(state.moveClip) : null, p = c ? sampleClip(c, clipFracAt(Math.min(1, state.swingT), null)) : null;
       M.gripPair({ dt, drawn: 1 - weaponBlend(state.weapon), gp: p && p.gp, gpL: p && p.gpL, clip: !!(state.swinging || state.skillAnim || state.skillCharging || state.ultAiming), victory: motionNextAct() === 'victory' });
+      return;
+    }
+    if(motionNextClass().bow){
+      if(state.usingAltWeapon){ M.releasePair(); return; }
+      const c = state.swinging ? motionNextClip(state.moveClip) : null, p = c ? sampleClip(c, clipFracAt(Math.min(1, state.swingT), null)) : null;
+      const out = M.gripBow({ dt, drawn: 1 - weaponBlend(state.weapon), clip: p, aim: !p && !!(state.swinging || state.skillCharging || state.ultAiming),
+                              draw: playerMixerParts.bowDraw || 0, victory: motionNextAct() === 'victory', act: ACT[motionNextAct()] });
+      if(out) motionNextBow(out);
       return;
     }
     const P = playerMixerParts, twoHand = P.gripSide === 'BOTH' && !state.usingAltWeapon;
@@ -360,7 +403,7 @@
     if(!st || st.status !== 'ready') return false;
     if(!ad.inst){
       try{
-        ad.inst = instantiateCostume(st, { weaponNode: ad.def.weaponNode, offhandNode: ad.def.offhandNode });
+        ad.inst = instantiateCostume(st, { weaponNode: ad.def.weaponNode, offhandNode: ad.def.offhandNode || ad.def.arrowNode });
         prepareCostumeMaterial(ad.inst.material, ad.review, ad.def.shading);
         // CHARACTER-REBUILD-010: 顔が表情の絵を持つ別メッシュの GLB(表情の入口は板の顔・顔テクスチャと同じ plateFace)
         if(ad.def.atlasFace){
@@ -443,7 +486,21 @@
     ad.swordHost = host;
     if(!host || !ad.inst || !ad.inst.weapon || host.userData.weaponKey !== ad.def.weaponKey) return;
     ad.swordClone = dressCostumeWeapon(ad, host, ad.inst.weapon);
-    if(ad.inst.offhand && ad.P.offhandWeapon) ad.offhandClone = dressCostumeWeapon(ad, ad.P.offhandWeapon, ad.inst.offhand);
+    if(ad.def.arrowNode && ad.inst.offhand) dressCostumeBow(ad, host);
+    else if(ad.inst.offhand && ad.P.offhandWeapon) ad.offhandClone = dressCostumeWeapon(ad, ad.P.offhandWeapon, ad.inst.offhand);
+  }
+  /* 弓: 番える矢を弓の枠へ足し、弦(2 本の線)は今のものを新しい弓の先へ張り直す */
+  function dressCostumeBow(ad, host){
+    const a = ad.arrowClone = ad.inst.offhand.clone(), P = ad.P;
+    a.position.set(0, 0, 0); a.quaternion.identity(); a.scale.set(1, 1, 1); a.name = 'costume-arrow'; a.visible = false;
+    a.traverse(o => { if(o.isMesh){ o.castShadow = true; o.receiveShadow = false; o.userData.costumeWeapon = o.userData.costumeShared = true; } });
+    host.add(a);
+    ad.bowTips = { up: P.bowTipUp, down: P.bowTipDown };
+    P.bowTipUp = { x: BOW.tip.x, y: BOW.tip.y, z: 0 }; P.bowTipDown = { x: BOW.tip.x, y: -BOW.tip.y, z: 0 };
+    (P.bowSegs || []).forEach(m => {
+      const i = ad.swordHidden.findIndex(h => h.o === m); if(i >= 0){ m.layers.mask = ad.swordHidden[i].mask; ad.swordHidden.splice(i, 1); }
+      fitSegment(m, BOW.tip.x, m === P.bowSegs[0] ? BOW.tip.y : -BOW.tip.y, 0, BOW.brace, 0, 0);
+    });
   }
   function dressCostumeWeapon(ad, host, node){
     const sword = node.clone();
@@ -506,6 +563,8 @@
     ad.swordClone = null;
     if(ad.offhandClone && ad.offhandClone.parent) ad.offhandClone.parent.remove(ad.offhandClone);
     ad.offhandClone = null;
+    if(ad.arrowClone){ if(ad.arrowClone.parent) ad.arrowClone.parent.remove(ad.arrowClone); ad.arrowClone = null; }
+    if(ad.bowTips){ if(ad.P.weapon === ad.swordHost){ ad.P.bowTipUp = ad.bowTips.up; ad.P.bowTipDown = ad.bowTips.down; } ad.bowTips = null; }
     if(ad.swordLine){ ad.swordLine.dispose(); ad.swordLine = null; }
     ad.swordXray.length = 0;
     ad.swordHost = null;
