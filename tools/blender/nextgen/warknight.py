@@ -408,8 +408,8 @@ def coat():
     L['r1'] = pan(-86, -53, (-66, -40), 1.655, [(-86, .880), (-64, .840), (-53, .790)], .036, 'white', 9, 13, 'navy', fold=.014, ph=.6)
     L['r2'] = pan(-122, -73, (-116, -55), 1.655, [(-122, .640), (-98, .705), (-73, .615)], .056, 'white', 13, 14, 'navy', fold=.024, curl=side(-92, 30, .085), ph=.2)
     # left (+x): the front panel that crosses the middle, the wide long one over it
-    L['l1'] = pan(-1, 33, (-13, 34), 1.655, [(-1, .800), (33, .855)], .042, 'white', 11, 13, 'navy', fold=.014, ph=1.6)
-    L['l2'] = pan(20, 108, (20, 108), 1.655, [(20, .545), (45, .570), (72, .560), (92, .520), (108, .560)], .062, 'white', 21, 15, 'navy', fold=.026, curl=side(86, 34, .055), ph=.1)
+    L['l1'] = pan(-1, 33, (-13, 34), 1.655, [(-1, .800), (33, .855)], .046, 'white', 11, 13, 'navy', fold=.014, ph=1.6, curl=lambda a: .034)
+    L['l2'] = pan(20, 108, (20, 108), 1.655, [(20, .545), (45, .570), (72, .560), (92, .520), (108, .560)], .062, 'white', 21, 15, 'navy', fold=.026, curl=lambda a: np.maximum(side(86, 34, .055)(a), .034 * smooth(70, 45, a)), ph=.1)
     for k, c in L.items():
         g.merge(c)
         g.merge(AR.band(c.P, .030, .0050, 'trim', side='bottom', inner=None))
@@ -695,9 +695,9 @@ def middle_rule(p, P):
 
 def thigh(V):
     """the trousers' thigh is slimmer where the coat covers it: a lifted knee stays behind the front panels"""
-    k = 1 - .20 * smooth(.80, .98, V[:, 1])
+    k = 1 - .20 * smooth(.70, .88, V[:, 1])
     o = V.copy()
-    o[:, 0], o[:, 2] = .150 + (V[:, 0] - .150) * k, (V[:, 2] - .004) * k + .004 - .012 * smooth(.80, .98, V[:, 1])
+    o[:, 0], o[:, 2] = .150 + (V[:, 0] - .150) * k, (V[:, 2] - .004) * k + .004 - .014 * smooth(.70, .88, V[:, 1])
     return o
 
 

@@ -127,8 +127,8 @@ export const KNIGHT_AGILE = Object.freeze(Object.assign({}, AGILE, { turnRate: 1
 
 /* 布は厚く重い(揺れが小さく、遅い) */
 export const KNIGHT_AUX = Object.freeze({
-  clothFL: Object.freeze({ dir: [0, -1, 0.1], len: 0.62, w: 9.0, z: 0.42, drag: 0.9, max: 0.65, hang: 'front', inner: 0.03 }),
-  clothFR: Object.freeze({ dir: [0, -1, 0.1], len: 0.62, w: 9.0, z: 0.42, drag: 0.9, max: 0.65, hang: 'front', inner: 0.03 }),
+  clothFL: Object.freeze({ dir: [0, -1, 0.1], len: 0.62, w: 12.0, z: 0.60, drag: 0.9, max: 0.34, hang: 'front', inner: 0.03 }),
+  clothFR: Object.freeze({ dir: [0, -1, 0.1], len: 0.62, w: 12.0, z: 0.60, drag: 0.9, max: 0.34, hang: 'front', inner: 0.03 }),
   clothBL: Object.freeze({ knee: 0.25, dir: [0, -1, -0.1], len: 0.75, w: 7.8, z: 0.38, drag: 2.4, max: 0.80, hang: 'back', inner: 0.02 }),
   clothBR: Object.freeze({ knee: 0.25, dir: [0, -1, -0.1], len: 0.75, w: 7.8, z: 0.38, drag: 2.4, max: 0.80, hang: 'back', inner: 0.02 }),
   capeL: Object.freeze({ dir: [0, -1, 0], len: 0.38, w: 12, z: 0.45, drag: 1.4, max: 0.32 }),
