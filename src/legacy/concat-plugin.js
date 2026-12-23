@@ -369,7 +369,7 @@ import { simDeltaSeconds, simTimeScale } from '../core/sim-time.js';
 /* Blender 製キャラクター(CHARACTER-PIPELINE-001)。衣装の登録・選び方と、GLB をレガシーのリグへ載せる仕組み */
 import {
   COSTUME_MAIN, COSTUME_LEGACY, MAIN_COSTUMES, defaultCostume, hasMainCostume, sanitizeCostumes,
-  selectedCostume, activeCostume, toggledCostumes, costumeLabel, costumeAssetPath, costumeMarker,
+  selectedCostume, activeCostume, toggledCostumes, mainCostumeRequested, costumeLabel, costumeAssetPath, costumeMarker,
   REVIEW_COSTUMES, REVIEW_NEXT, reviewCostumeRequested, reviewNextRequested, reviewCostumeDef, REVIEW_FACES, REVIEW_TEXFACES, REVIEW_MODELS, reviewModelRequested,
 } from '../core/character-costume.js';
 import { loadHybridHead, hybridHeadState, applyHybridHead } from '../render/hybrid-head.js';

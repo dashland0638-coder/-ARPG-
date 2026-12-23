@@ -110,7 +110,7 @@ test.describe('CHARACTER-PIPELINE-001 剣士の新メイン衣装(Blender GLB)',
     test.setTimeout(120_000);
     const errors = watchErrors(page);
     await withProbe(page);
-    await openGame(page);
+    await openGame(page, { query: '&costume=main' });   // 新メインはこの URL だけ(DEC-067 N-42)
     await startWarriorTestMode(page);
     await page.waitForTimeout(800);
     const r = await expectBonesOnPivots(page, '待機');
@@ -142,7 +142,7 @@ test.describe('CHARACTER-PIPELINE-001 剣士の新メイン衣装(Blender GLB)',
     test.setTimeout(150_000);
     const errors = watchErrors(page);
     await withProbe(page);
-    await openGame(page);
+    await openGame(page, { query: '&costume=main' });   // 新メインはこの URL だけ(DEC-067 N-42)
     await startWarriorTestMode(page);
     await page.waitForTimeout(800);
     const rest = await expectBonesOnPivots(page, '待機');
@@ -196,7 +196,7 @@ test.describe('CHARACTER-PIPELINE-001 剣士の新メイン衣装(Blender GLB)',
     const errors = watchErrors(page);
     await withProbe(page);
     await seedSave(page, {});   // costumes の無い旧セーブ
-    await openGame(page);
+    await openGame(page, { query: '&costume=main' });   // 新メインはこの URL だけ(DEC-067 N-42)
     await page.click('#cc-continue-btn');
     await expect(page.locator('#hud')).toHaveClass(/active/);
     await dismissIntroDialogue(page);
@@ -232,7 +232,7 @@ test.describe('CHARACTER-PIPELINE-001 剣士の新メイン衣装(Blender GLB)',
     test.setTimeout(90_000);
     const errors = watchErrors(page);
     await withProbe(page);
-    await openGame(page);
+    await openGame(page, { query: '&costume=main' });   // 新メインはこの URL だけ(DEC-067 N-42)
     await startWarriorTestMode(page, { upperJob: true });
     await page.waitForTimeout(800);
     expect(await page.evaluate(() => window.__cp.job())).toBe('battleKnight');

@@ -95,6 +95,16 @@ export function toggledCostumes(costumes, classKey){
   return next;
 }
 
+/* 新メインを使う URL か(?dev=1&costume=main)。剣士の新メイン(CHARACTER-PIPELINE-001)は顔が未承認なので、
+   main へ入れても、通常プレイと ?dev=1 だけのテストモードは今の姿のまま(読み込みも、設定の「衣装」の行も出さない)。
+   Human の判断(2026-12-23、DEC-067 N-42) */
+export function mainCostumeRequested(search){
+  try {
+    const q = new URLSearchParams(search || '');
+    return q.get('dev') === '1' && q.get('costume') === 'main';
+  } catch(e){ return false; }
+}
+
 export function costumeLabel(id){
   return id === COSTUME_MAIN ? '新メイン' : 'レガシー';
 }

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import {
   COSTUME_MAIN, COSTUME_LEGACY, COSTUME_CLASS_KEYS, MAIN_COSTUMES, defaultCostume, hasMainCostume,
   sanitizeCostumes, selectedCostume, activeCostume, toggledCostumes, costumeLabel,
-  costumeAssetPath, costumeMarker,
+  costumeAssetPath, costumeMarker, mainCostumeRequested,
 } from '../../src/core/character-costume.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -81,4 +81,9 @@ test('costumeAssetPath / costumeMarker: 版つき URL と、表示中の衣装�
   assert.equal(costumeMarker(COSTUME_MAIN, def), `main:${def.id}:${def.design}:${def.version}`);
   assert.equal(costumeMarker(COSTUME_LEGACY, def), COSTUME_LEGACY);
   assert.equal(costumeMarker(COSTUME_MAIN, null), COSTUME_LEGACY);
+});
+
+test('mainCostumeRequested: 新メインは ?dev=1&costume=main だけ(通常プレイ・?dev=1 だけは今の姿。DEC-067 N-42)', () => {
+  assert.equal(mainCostumeRequested('?dev=1&costume=main'), true);
+  for (const q of ['', '?dev=1', '?costume=main', '?dev=0&costume=main', '?dev=1&body=sheet&costume=next', '?dev=1&costume=legacy', null]) assert.equal(mainCostumeRequested(q), false, String(q));
 });

@@ -141,7 +141,7 @@ test.describe('描画の量の予算(4基礎職・上位4職)', () => {
     test(`${j.name}: 描画メッシュ・三角形・Material が T-0 の記録値を超えない`, async ({ page }) => {
       test.setTimeout(90_000);
       const errors = watchErrors(page);
-      await openGame(page);
+      await openGame(page, { query: j.costume === 'main' ? '&costume=main' : '' });
       await page.click('#open-testmode-btn');
       await page.click('#testmode-rules-grid [data-test-rules="legacy"]');
       await page.click(`.class-card[data-key="${j.key}"]`);

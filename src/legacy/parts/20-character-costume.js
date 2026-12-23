@@ -202,7 +202,7 @@
     const rd = reviewCostumeDef(location.search);
     if(rd){ loadMainCostume(rd); return; }   // (ほかの職の作業用 GLB は、その姿を組む時に読む)
     // 比較の A / C(CHARACTER-REBUILD-006): 剣士はコードで組む姿なので、出荷用の剣士 GLB は読まない
-    const rm = reviewModel();
+    if(!mainCostumeRequested(location.search)) return;   // 新メインは ?dev=1&costume=main の時だけ(DEC-067 N-42)
     Object.keys(MAIN_COSTUMES).forEach(k => {
       if(k === 'warrior' && reviewLegacyFace()) return;
       if(hasMainCostume(k)) loadMainCostume(MAIN_COSTUMES[k]);
@@ -217,7 +217,8 @@
     //   ?costume=next は新世代の GLB(CHARACTER-REBUILD-010、比較の E)
     const reviewDef = P.bodySource === 'sheet' ? reviewCostumeDef(location.search, classKey) : null;
     const review = !!reviewDef;
-    if(classDef.charKey || (!review && !hasMainCostume(classKey))) return null;
+    // 新メインは ?dev=1&costume=main の時だけ(DEC-067 N-42)。reviewModel() = 比較の A / C / D はレガシーのまま枠だけ使う
+    if(classDef.charKey || (!review && !(hasMainCostume(classKey) && (mainCostumeRequested(location.search) || reviewModel())))) return null;
     const def = reviewDef || MAIN_COSTUMES[classKey];
     const ad = {
       group, P, classKey, def, charKey: classDef.charKey || null,
@@ -609,7 +610,7 @@
   /* 設定メニューの切り替え(今の職の 新メイン ↔ レガシー)。セーブへ純追加の項目で残る */
   function toggleCurrentCostume(){
     const ck = state.classDef && state.classDef.key;
-    if(!ck || !hasMainCostume(ck)) return false;
+    if(!ck || !hasMainCostume(ck) || !mainCostumeRequested(location.search)) return false;
     state.costumes = toggledCostumes(state.costumes, ck);
     saveGame();
     return true;

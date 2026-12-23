@@ -268,6 +268,7 @@
     });
     /* 衣装(CHARACTER-PIPELINE-001): 今の職の 新メイン(Blender の GLB) ↔ レガシー(今までの姿)。見た目だけで、
        モーション・判定・数値は変わらない。上位職の転身中・新メインの無い職はレガシーのまま(押しても選択だけ残る) */
+    if(mainCostumeRequested(location.search)) document.getElementById('set-costume-row').style.display = '';   // 通常は出さない(DEC-067 N-42)
     document.getElementById('set-costume').addEventListener('click', ()=>{
       toggleCurrentCostume();
       refreshSettingLabels();

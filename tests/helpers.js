@@ -37,11 +37,11 @@ function watchErrors(page) {
  */
 /* base: 開く URL の土台。既定は開発サーバー(baseURL)。公開用のビルド(vite preview)を開く時は
    PROD_BASE を渡す(tests/production-build.spec.js) */
-async function openGame(page, { dev = true, base = '/' } = {}) {
+async function openGame(page, { dev = true, base = '/', query = '' } = {}) {
   await page.route('**://fonts.googleapis.com/**', route =>
     route.fulfill({ status: 200, contentType: 'text/css', body: '' })
   );
-  await page.goto(base + (dev ? '?dev=1' : ''));
+  await page.goto(base + (dev ? '?dev=1' + query : ''));   // query: '&costume=main' など
   await page.waitForFunction(
     () => document.getElementById('title-screen').style.display === 'flex',
     { timeout: 15_000 }

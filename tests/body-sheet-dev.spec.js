@@ -10,7 +10,6 @@
 import { test, expect } from '@playwright/test';
 import { watchErrors, openGame, dismissIntroDialogue } from './helpers.js';
 import { SWORDSMAN_SHEET_BODY as D, makeSwordsmanSheetRow } from '../src/core/body-proportion.js';
-import { MAIN_COSTUMES, COSTUME_MAIN, costumeMarker } from '../src/core/character-costume.js';
 
 const SEED = {
   v: 2, selectedClass: 'warrior', selectedGender: 'male', selectedPersonality: 'cautious',
@@ -109,11 +108,11 @@ test.describe('CHARACTER-REBUILD-004-C K2: 設定画の体(?dev=1&body=sheet)', 
     expect(errors).toEqual([]);
   });
 
-  test('?dev=1 が無ければ body=sheet は効かない(今の BUILD.warrior と新メイン衣装)', async ({ page }) => {
+  test('?dev=1 が無ければ body=sheet は効かない(今の BUILD.warrior と今の姿)', async ({ page }) => {
     test.setTimeout(90_000);
     const errors = watchErrors(page);
     await start(page, '?body=sheet');
-    await page.waitForFunction(m => document.documentElement.dataset.costume === m, costumeMarker(COSTUME_MAIN, MAIN_COSTUMES.warrior), { timeout: 20_000 });
+    await page.waitForFunction(m => document.documentElement.dataset.costume === m, 'legacy', { timeout: 20_000 });
     const r = await pivots(page);
     expect(r.source).toBe('build');
     expect(r.build.stature).toBe(2.54);

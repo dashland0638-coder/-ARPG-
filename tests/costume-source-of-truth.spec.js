@@ -4,7 +4,7 @@
  * ・<html data-costume> に表示中の衣装の印(main:<id>:<design>:<version>)が出る。version は出荷 GLB の sha256 の先頭
  *   (tests/unit/character-glb-asset.test.js が GLB と version の一致を確かめる)
  * ・GLB の URL は ?v=<version> つき(GLB を更新したら URL が変わり、ブラウザの HTTP キャッシュが古い GLB を返さない)
- * ・通常プレイ(?dev=1 無し)とテストモード(?dev=1)で同じ印
+ * ・新メインを出すのは ?dev=1&costume=main だけ。通常プレイと ?dev=1 だけの時は今の姿で、GLB を読まない(DEC-067 N-42)
  * ・キャッシュ無効でも同じ印
  * ・GLB の読み込みに失敗したら黙ってレガシーにしない: console.error で失敗した URL を出し、開発時は画面上部に赤い帯を出す
  */
@@ -37,7 +37,7 @@ async function continueAsWarrior(page, { dev }) {
     if (!r.url().includes('/warrior_main.glb') || r.status() !== 200) return;
     try { glbRequests.hashes.push(createHash('sha256').update(await r.body()).digest('hex')); } catch { /* aborted */ }
   });
-  await openGame(page, { dev });
+  await openGame(page, { dev, query: '&costume=main' });
   await page.click('#cc-continue-btn');
   await expect(page.locator('#hud')).toHaveClass(/active/);
   await dismissIntroDialogue(page);
@@ -46,8 +46,28 @@ async function continueAsWarrior(page, { dev }) {
 const marker = page => page.evaluate(() => document.documentElement.dataset.costume);
 
 test.describe('CHARACTER-REBUILD-004-B 表示される衣装 = 承認された最新の GLB', () => {
-  for (const dev of [false, true]) {
-    test(`${dev ? 'テストモード(?dev=1)' : '通常プレイ'}: 版つき URL の GLB を読み、印が ${MARK}`, async ({ page }) => {
+  for (const [name, url] of [['通常プレイ', '/'], ['?dev=1 だけ', '/?dev=1'], ['?costume=main だけ(dev 無し)', '/?costume=main']]) {
+    test(`${name}: 今の姿のまま(新メインの GLB を読まず、設定に「衣装」を出さない)`, async ({ page }) => {
+      test.setTimeout(90_000);
+      const errors = watchErrors(page), glb = [];
+      page.on('request', r => { if (/\/warrior_[a-z0-9_]+\.glb/.test(r.url()) && !r.url().includes('warrior_texface_head')) glb.push(r.url()); });
+      await page.addInitScript(save => localStorage.setItem('soulforge_save_v1', JSON.stringify(save)), { ...SEED, costumes: { warrior: 'main' } });
+      await openGame(page, { dev: false, base: url });
+      await page.click('#cc-continue-btn');
+      await expect(page.locator('#hud')).toHaveClass(/active/);
+      await dismissIntroDialogue(page);
+      await page.waitForFunction(() => document.documentElement.dataset.costume === 'legacy', null, { timeout: 20_000 });
+      await page.waitForTimeout(1500);
+      expect(await marker(page)).toBe('legacy');
+      expect(glb).toEqual([]);
+      await expect(page.locator('#set-costume-row')).toHaveCSS('display', 'none');
+      expect(errors).toEqual([]);
+    });
+  }
+
+  {
+    const dev = true;
+    test(`テストモード(?dev=1&costume=main): 版つき URL の GLB を読み、印が ${MARK}`, async ({ page }) => {
       test.setTimeout(90_000);
       const errors = watchErrors(page);
       const reqs = await continueAsWarrior(page, { dev });
@@ -71,7 +91,7 @@ test.describe('CHARACTER-REBUILD-004-B 表示される衣装 = 承認された�
     await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
     const fromCache = [];
     page.on('response', r => { if (r.url().includes('/warrior_main.glb') && r.status() === 304) fromCache.push(r.url()); });
-    const reqs = await continueAsWarrior(page, { dev: false });
+    const reqs = await continueAsWarrior(page, { dev: true });
     await page.waitForFunction(m => document.documentElement.dataset.costume === m, MARK, { timeout: 20_000 });
     expect(reqs.length).toBeGreaterThan(0);
     expect(fromCache, 'キャッシュ無効なので 304 は無い').toEqual([]);
@@ -91,17 +111,6 @@ test.describe('CHARACTER-REBUILD-004-B 表示される衣装 = 承認された�
     expect(await marker(page), '表示はレガシー(印で分かる)').toBe('legacy');
     expect(errors.some(e => e.includes('[costume]') && e.includes('warrior_main.glb')), errors.join('\n')).toBe(true);
     expect(await page.evaluate(() => window.__costume.problems().length)).toBeGreaterThan(0);
-  });
-
-  test('通常プレイで失敗しても赤い帯は出ない(印と console.error だけ)', async ({ page }) => {
-    test.setTimeout(90_000);
-    const errors = watchErrors(page);
-    await page.route('**/warrior_main.glb*', route => route.abort());
-    await continueAsWarrior(page, { dev: false });
-    await page.waitForFunction(() => document.documentElement.dataset.costume === 'legacy', null, { timeout: 20_000 });
-    await page.waitForTimeout(1500);
-    expect(await page.locator('#costume-error').count()).toBe(0);
-    expect(errors.some(e => e.includes('[costume]') && e.includes('warrior_main.glb')), errors.join('\n')).toBe(true);
   });
 
   test('取り付けの失敗も黙らない: 記録・console.error・開発時の赤い帯', async ({ page }) => {
