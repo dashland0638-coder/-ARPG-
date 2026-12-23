@@ -157,7 +157,7 @@ def tabard(under):
         q = cloth(P, th, mat, lining, inner=2, hem=(1, 1, 0, 1))
         q.P = P
         return q
-    t = hang(.012, .020, .100, .236, 1.655, .615, 'tabard', .020, .066, lining='violet')
+    t = hang(.012, .020, .100, .236, 1.655, .615, 'tabard', .028, .066, lining='violet')
     g.merge(t)
     N = grid_normals(t.P)
     for side in ('left', 'right'):                                              # brass piping
@@ -176,7 +176,7 @@ def tabard(under):
     g.merge(sweep(np.array([f.at(-.018, .016), f.at(0, -.016), f.at(.018, .016)]), f.n, strap_profile(.0050, .0014), 'brass'))
     # the dark bands beside it, their studs
     for x0, x1, w0, y1, ys in ((-.092, -.160, .056, .800, (1.50, 1.36, 1.16)), (.114, .190, .056, .900, (1.52, 1.38, 1.24))):
-        d = hang(x0, x1, w0, w0 * 1.2, 1.640, y1, 'dark', .010, 0, n=4, m=14)
+        d = hang(x0, x1, w0, w0 * 1.2, 1.640, y1, 'dark', .016, 0, n=4, m=14)
         g.merge(d)
         Nd = grid_normals(d.P)
         for yy in ys:
@@ -587,10 +587,15 @@ def coat_rule(p, P):
 
 
 def middle_rule(p, P):
-    """the tabard hangs between the thighs: half with each, never torn between them"""
+    """the front middle of the skirt and the cloth over it hang between the thighs: half with each leg in the middle, with its own leg
+    at the side. One rule for both, so the skirt never comes through the tabard"""
     w = skirt_rule(p, P)
-    k = w.pop('clothFL', 0) + w.pop('clothFR', 0) + w.pop('clothBL', 0) + w.pop('clothBR', 0)
-    w['clothFL'] = w['clothFR'] = k * .5
+    k = float(smooth(.20, .07, abs(p[0]))) * float(smooth(.0, .10, p[2]))
+    for n in ('hip', 'knee', 'clothF', 'clothB'):
+        a, b = w.get(n + 'L', 0), w.get(n + 'R', 0)
+        if a or b:
+            m = (a + b) / 2
+            w[n + 'L'], w[n + 'R'] = a + (m - a) * k, b + (m - b) * k
     return w
 
 
@@ -630,7 +635,7 @@ def parts():
     put('vest', ve, tor, .9)
     put('bodice', bodice(merged(sh)), tor, 1.25)
     pl = pleats()
-    put('pleats', pl, skirt_rule, .7)
+    put('pleats', pl, middle_rule, .7)
     put('tabard', tabard(merged(pl)), middle_rule, 1.0)
     put('coat', co, coat_rule, .85)
     put('sleeveL', _sleeve(-1), sleeve_rule, .9)

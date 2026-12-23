@@ -328,7 +328,7 @@
         if(second) dealDamageToEnemy(second, Math.round(dmg * (variant.chainMul||0.6)), false);
         // 稲妻の折れ線: 杖の先 → 最初の的 → 飛び移った的(見た目だけ。判定は上のまま)
         if(combatVfx){
-          const from = projectileOrigin(), tp = target.group.position;
+          const from = motionNextOrb() || projectileOrigin(), tp = target.group.position;
           combatVfx.boltLine(from, {x:tp.x, y:tp.y + 1, z:tp.z}, 0x8ac8ff);
           if(second){ const sp = second.group.position; combatVfx.boltLine({x:tp.x, y:tp.y + 1, z:tp.z}, {x:sp.x, y:sp.y + 1, z:sp.z}, 0x8ac8ff); }
         }
@@ -2428,7 +2428,7 @@
         }
       }
       p.mesh.position.addScaledVector(p.dir, p.speed*dt);
-      if(p.light) p.light.position.copy(p.mesh.position);   // borrowed from the pool, not a child of the mesh - see spawnProjectileSingle()
+      if(p.light){ if(p.shownAt) p.shownAt(p.light.position); else p.light.position.copy(p.mesh.position); }   // borrowed from the pool, not a child of the mesh - see spawnProjectileSingle()
       p.life -= dt;
       /* 飛翔体の尾(EFFECT-REBUILD-001): 魔弾は漂う魔力の粒、矢は射線に残る細い筋、鷹の目は長く鋭い筋。
          敵の弾も同じ筋で「どこから飛んで来るか」を残す。画質で間引く(VFX_QUALITY.projectileTrailStep)。見た目だけ */
@@ -3026,7 +3026,7 @@
     const origin = projectileOrigin();
     _castDir.set(Math.sin(state.facing), 0, Math.cos(state.facing));
     const power = styleKey === 'finish' ? 1.5 : (styleKey === 3 ? 1.2 : 1);
-    if(state.classDef.key === 'mage') combatVfx.cast(origin, _castDir, prof.trail.color, state.job === 'archmage' ? 'rune' : 'gather', power);
+    if(state.classDef.key === 'mage') combatVfx.cast(motionNextOrb() || origin, _castDir, prof.trail.color, state.job === 'archmage' ? 'rune' : 'gather', power);
     else if(state.classDef.key === 'archer') combatVfx.cast(origin, null, prof.trail.color, 'gather', 0.6 * power);
   }
   /* 範囲スキルの属性の弾け。radius は判定の半径(輪はその内側だけ) */

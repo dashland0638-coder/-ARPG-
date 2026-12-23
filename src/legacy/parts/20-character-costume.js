@@ -21,6 +21,8 @@
   /* CHARACTER-REBUILD-NEXT: 新しい剣士の動き(比較用の姿 E の、基本職の剣士だけ。判定・入力には触れない見た目の層)。
      ほかの姿・通常のプレイでは motionNext() が null を返し、呼ぶ側は今までどおり */
   const MOTION_NEXT_ON = motionNextRequested(location.search), MOTION_NEXT_NO_LUNGE = lungeOffRequested(location.search);
+  const _mageSwing = { t: 0, n: '', name: '' };   // 魔法使い: 振り始めに決めた型(振り終わったら捨てる)
+  const _mageLast = { clip: null, t: 0 };         // 魔法使い: 最後に描いた型と経過(弾は、今までと同じく最後に描いた杖の先から出る)
   /* 職ごとの表(core/motion-next.js = 剣士、core/motion-next-rogue.js = 盗賊)。層は職ごとに 1 つ */
   const NEXT_CLASS = {
     warrior: { cfg: {}, clips: () => buildNextClips(STANCE.warrior), name: n => n === 'basic3' ? 'spin' : n === 'basic4' ? 'skill2' : n, gait: nextGait, step: ATTACK_STEP },
@@ -29,7 +31,7 @@
     archer: { cfg: { arm: ARCHER_ARM, dodge: ARCHER_DODGE, body: ARCHER_BODY, hold: ARCHER_HOLD, aux: ARCHER_AUX }, bow: true, rest: ARCHER_REST,
               clips: () => buildArcherClips(STANCE.archer), name: archerClipName, gait: archerGait, step: ARCHER_ATTACK_STEP, agile: ARCHER_AGILE },
     mage: { cfg: { arm: MAGE_ARM, dodge: MAGE_DODGE, body: MAGE_BODY, hold: MAGE_HOLD, aux: MAGE_AUX }, staff: true, rest: MAGE_REST,
-            clips: () => buildMageClips(STANCE.mage), name: n => mageClipName(n, state.skillAnim && state.skillAnim.type), gait: mageGait, step: MAGE_ATTACK_STEP, agile: MAGE_AGILE },
+            clips: () => buildMageClips(STANCE.mage), name: n => state.swinging ? mageSwingClip(_mageSwing, n, state.swingT * (state.swingDur || 0.28), state.skillAnim) : mageClipName(n), gait: mageGait, step: MAGE_ATTACK_STEP, agile: MAGE_AGILE },
   };
   var _motionNext = null; const _nextLayers = {}, _nextClips = {};
   function motionNextClass(){ return state.classDef && NEXT_CLASS[state.classDef.key] || null; }
@@ -115,23 +117,30 @@
     const v = new THREE.Vector3();
     p.mesh.onBeforeRender = () => { p.shownAt(v); const m = p.mesh.matrixWorld.elements; m[12] = v.x; m[13] = v.y; m[14] = v.z; };
   }
+  /* 見た目だけの玉の位置(発射の粒・稲妻の始まり)。新しい杖を持っていない時は null = 今までの所 */
+  function motionNextOrb(){
+    const w = playerMixerParts.weapon;
+    if(!w || state.usingAltWeapon || !motionNext() || !motionNextClass().staff) return null;
+    player.updateMatrixWorld(true); return w.localToWorld(new THREE.Vector3(0, STAFF.orb, 0));
+  }
   /* 魔弾の絵だけを新しい杖の玉から出し、飛ぶうちに当たりの線へ寄せる(当たりの位置 = p.mesh.position はそのまま) */
   function motionNextBolt(p){
-    const w = playerMixerParts.weapon; if(!w) return;
-    const from = p.mesh.position.clone(), off = new THREE.Vector3(0, STAFF.orb, 0);
-    player.updateMatrixWorld(true); w.localToWorld(off).sub(from);
+    const off = motionNextOrb(); if(!off) return;
+    const from = p.mesh.position.clone(); off.sub(from);
     p.shownAt = (out) => out.copy(p.mesh.position).addScaledVector(off, boltShown(Math.hypot(p.mesh.position.x - from.x, p.mesh.position.z - from.z)));
     const v = new THREE.Vector3();
     p.mesh.onBeforeRender = () => { p.shownAt(v); const m = p.mesh.matrixWorld.elements; m[12] = v.x; m[13] = v.y; m[14] = v.z; };
   }
   function motionNextPose(dt, moving){
+    _mageLast.clip = state.swinging ? state.moveClip : null; _mageLast.t = state.swinging ? state.swingT * (state.swingDur || 0.28) : 0;
+    if(!state.swinging) _mageSwing.name = '';
     const M = motionNext(); if(!M) return;
     if(state.swinging && state.swingT < _nextSwing.t) _nextSwing.n++;
     _nextSwing.t = state.swinging ? state.swingT : 0;
     const drawn = state.usingAltWeapon ? 1 : 1 - weaponBlend(state.weapon), f = state.facing, sx = Math.sin(f), cx = Math.cos(f);
     const key = state.swinging ? 'swing:' + state.moveClip + ':' + _nextSwing.n : state.dodging ? 'dodge' : !state.grounded ? 'air'
       : (state.skillAnim || state.skillCharging || state.ultAiming) ? 'skill'
-      : (drawn === 1 && motionNextAct() === 'victory') ? 'victory' : 'loco';
+      : ((drawn === 1 || motionNextClass().staff) && motionNextAct() === 'victory') ? 'victory' : 'loco';
     M.pose(playerMixerParts, {
       dt, key, run: vr2G.g ? vr2G.g.run : 0, move: gaitMoveK, s: Math.sin(strideT), c: Math.cos(strideT), drawn,
       af: vr2G.ax * sx + vr2G.az * cx, al: vr2G.ax * cx - vr2G.az * sx, turn: state.swinging ? 0 : wrapAngle(state.facing - visualFacing),

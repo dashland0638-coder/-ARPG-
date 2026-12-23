@@ -7,7 +7,7 @@ import { AGILE, ATTACK_STEP, nextGait } from '../../src/core/motion-next.js';
 import { ROGUE_AGILE } from '../../src/core/motion-next-rogue.js';
 import { archerGait } from '../../src/core/motion-next-archer.js';
 import { GAIT_PROFILES, gaitParams } from '../../src/core/foot-gait.js';
-import { MAGE_AGILE, MAGE_ARM as ARM, MAGE_ATTACK_STEP, MAGE_AUX, MAGE_BODY, MAGE_DODGE, MAGE_HOLD, MAGE_ORIGIN, MAGE_REST, STAFF, boltShown, buildMageClips, mageClipName, mageGait, mageOrigin, staffStep, staffWep } from '../../src/core/motion-next-mage.js';
+import { MAGE_AGILE, MAGE_ARM as ARM, MAGE_ATTACK_STEP, MAGE_AUX, MAGE_BODY, MAGE_DODGE, MAGE_HOLD, MAGE_ORIGIN, MAGE_REST, STAFF, boltShown, buildMageClips, mageClipName, mageGait, mageOrigin, mageSwingClip, staffStep, staffWep } from '../../src/core/motion-next-mage.js';
 import { REVIEW_NEXT } from '../../src/core/character-costume.js';
 import { createMotionNext } from '../../src/render/motion-next.js';
 import { bodyRowProblems, makeSheetRowFor } from '../../src/core/body-proportion.js';
@@ -124,4 +124,24 @@ test('杖の手の袖の袋: 前腕に付き、腕をどこへ向けても下へ
     const v = new THREE.Vector3(0, -0.1, -1).normalize().applyQuaternion(a.q).applyMatrix4(D);
     assert.ok(v.y < -0.9, `${tilt} ${v.toArray()}`);
   }
+});
+
+test('型は振り始めに 1 度だけ決まる: 幻影歩法が先に終わっても、退いている間に攻撃しても、途中で替わらない', () => {
+  const run = (m, anim, frames, n = 'basic') => Array.from({ length: frames }, (_, i) => { const a = anim(i / 60); return mageSwingClip(m, n, i / 60, a); });
+  const m = { t: 0, n: '', name: '' };
+  assert.deepEqual([...new Set(run(m, t => t < 0.26 ? { type: 'retreat', t } : null, 18))], ['retreat']);                 // 技 0.26 秒、型 0.30 秒
+  assert.deepEqual([...new Set(run(m, t => t < 0.13 ? { type: 'retreat', t: t + 0.13 } : null, 18))], ['basic']);          // 退いている途中の攻撃
+  assert.deepEqual([...new Set(run(m, t => ({ type: 'dash', t }), 18))], ['basic']);
+  assert.equal(mageSwingClip(m, 'basic4', 0.3, null), 'finish');
+});
+
+test('体のずれ(push / lift / drop)は全部のコマに有り、型の途中で跳ばない', () => {
+  for (const [n, c] of Object.entries(clips)) for (const k of c) for (const ch of ['push', 'lift', 'drop']) assert.ok(Number.isFinite(k[ch]), `${n} ${k.t} ${ch}`);
+});
+
+test('振りの途中の弾は、今の型の杖の先から出る(構えの値へ戻さない)。型の終わりは構えへ戻る', () => {
+  assert.ok(mageOrigin(0, 'skill2', 0.25)[1] > 2.7);                                // 観測の灯で掲げている間
+  assert.ok(mageOrigin(0.9, 'basic', 0.13)[2] > 1.5);                               // 型が先、溜めは後
+  assert.deepEqual(mageOrigin(0, 'basic', 0), [...MAGE_ORIGIN]); assert.deepEqual(mageOrigin(0, 'retreat', 0.1), [...MAGE_ORIGIN]);
+  for (const c of ['basic', 'basic4', 'skill2', 'dash', 'spin', 'barrier']) assert.ok(Math.hypot(...mageOrigin(0, c, 9).map((v, i) => v - MAGE_ORIGIN[i])) < 0.06, c);
 });
