@@ -54,11 +54,27 @@ const P = (gp, axis, hand, o) => Object.freeze(Object.assign({ gp: Object.freeze
 export const MAGE_HOLD = Object.freeze({
   carry:   P([0.450, 0.290, 0.350], [0.120, 0.992, 0.000], [-0.300, -0.140, 0.070], { plant: true }),    // 休め: 設定画の立ち方
   walk:    P([0.500, 0.200, 0.360], [-0.110, 0.990, 0.020], [-0.310, -0.120, 0.080], { plant: true }),    // 歩き: 1 周期に 1 回、杖をつく
-  run:     P([0.450, -0.010, 0.170], [-0.230, 0.550, 0.800], [-0.310, -0.040, 0.130]),                   // 走り・回避: 玉を前に、石突を後ろの外へ流す
-  guard:   P([0.320, 0.060, 0.400], [-0.270, 0.680, 0.680], [-0.190, 0.140, 0.330], { waistY: -0.26 }),  // 構え: 玉を相手へ向け、空いた手を胸の前に
+  run:     P([0.530, 0.010, 0.270], [-0.420, 0.550, 0.720], [-0.310, -0.040, 0.130]),                   // 走り・回避: 玉を前に、石突を後ろの外へ流す
+  guard:   P([0.470, 0.070, 0.420], [-0.460, 0.660, 0.590], [-0.190, 0.140, 0.330], { waistY: -0.26 }),  // 構え: 玉を相手へ向け、空いた手を胸の前に
   aim:     P([0.420, 0.360, 0.400], [0.060, 0.985, 0.120], [-0.330, 0.330, 0.330], { waistY: -0.10 }),  // 溜め・必殺技の狙い: 杖を立てて掲げる
   victory: P([0.450, 0.290, 0.350], [0.120, 0.992, 0.000], [-0.310, 0.790, 0.330], { plant: true, blade: Object.freeze([0.30, 0.94, 0.05]) }),     // 勝利: 杖をついたまま、帽子のつばに手を添える
 });
+
+/* 外套の広がり(体の中心を軸にした楕円。腰の高さ → 裾。m)。杖の柄はこの外を通す */
+export const COAT = Object.freeze({ top: 1.62, hem: 0.42, rx: Object.freeze([0.27, 0.72]), rz: Object.freeze([0.25, 0.53]) });
+/** 杖の柄が外套に入る深さの一番大きい所と、そこから外へ出すずれ。hand = 手(床から y)、a = 杖の軸(玉の側)、sleeve = 外套との間に垂れる袖の厚み(m)。入っていなければ null */
+export function staffInCoat(hand, a, sleeve = 0){
+  let best = null;
+  for(let s = 0.20; s <= -STAFF.foot; s += 0.09){
+    const x = hand[0] - a[0] * s, y = hand[1] - a[1] * s, z = hand[2] - a[2] * s;
+    if(y > COAT.top || y < COAT.hem - 0.06) continue;
+    const k = Math.min(1, (COAT.top - y) / (COAT.top - COAT.hem)); let rx = COAT.rx[0] + (COAT.rx[1] - COAT.rx[0]) * k; const rz = COAT.rz[0] + (COAT.rz[1] - COAT.rz[0]) * k;
+    const g = sleeve * Math.max(0, 1 - Math.abs(y - 1.30) / 0.40);
+    const r = Math.hypot(x / (rx += g), z / rz), u = Math.max(r, 0.25), d = Math.hypot(x, z) * (1 / u - 1);
+    if(r < 1 && (!best || d / s > best.d / best.s)) best = { s, d, dx: x * (1 / u - 1), dz: z * (1 / u - 1) };
+  }
+  return best;
+}
 
 /* 歩く杖: 1 周期の半分は石突が床に着いたまま(体の進みの分だけ後ろへ下がる)、残りで前へ運ぶ。
    u = 杖が着いてからの割合(0..1)、stride = 1 周期の歩幅(m) → 石突の [前後 z, 高さ y](休めの位置からのずれ、m) */
@@ -140,7 +156,7 @@ export function buildMageClips(st){
     // 魔導障壁: 杖を体の前に斜めに立て、両手で支える。窓が終わるまで保つ
     barrier: [
       S({ e: 'snap', both: 0.5, waist: [0.05, -0.12, 0], gp: [0.260, 0.260, 0.450], wep: staffWep(0.10, 0.97, 0.20) }),
-      ...[0.12, 0.78].map(t => F(t, { e: t < 0.5 ? 'smooth' : 'settle', both: 1, shaft: -0.40, drop: 0.08, waist: [0.08, -0.06, 0], gp: [0.190, 0.400, 0.480], wep: staffWep(0.42, 0.90, 0.08), hand: [-0.140, 0.120, 0.430], hipL: 0.20, hipR: -0.20, kneeL: 0.22, kneeR: 0.20 })),
+      ...[0.12, 0.78].map(t => F(t, { e: t < 0.5 ? 'smooth' : 'settle', both: 1, shaft: -0.40, drop: 0.08, waist: [0.08, -0.06, 0], gp: [0.230, 0.300, 0.500], wep: staffWep(0.62, 0.78, 0.08), hand: [-0.140, 0.120, 0.430], hipL: 0.20, hipR: -0.20, kneeL: 0.22, kneeR: 0.20 })),
       F(1.00, Object.assign({ push: 0 }, back)),
     ],
     // メテオフォール: 沈んで集め(〜0.14)、伸び上がって掲げ(0.30)、0.46 で振り下ろす(core/ult-clips.js の接触と同じ割合)
@@ -194,7 +210,7 @@ export const MAGE_AUX = Object.freeze({
   clothBR: Object.freeze({ dir: [0, -1, -0.1], len: 0.85, w: 8.0, z: 0.36, drag: 2.8, max: 0.80, hang: 'back', inner: 0.02 }),
   hood: Object.freeze({ dir: [0, -0.7, -0.7], len: 0.22, w: 18, z: 0.45, drag: 0.5, max: 0.08 }),
   capeL: Object.freeze({ dir: [0, -1, 0], len: 0.45, w: 10, z: 0.36, drag: 1.8, max: 0.40 }),
-  capeR: Object.freeze({ dir: [0, -0.10, -1], len: 0.50, w: 8.5, z: 0.36, drag: 2.4, max: 1.25, fall: 0.92 }),   // 杖の手の袖の袋(前腕の骨に付く)
+  capeR: Object.freeze({ dir: [0, -0.10, -1], len: 0.50, w: 11, z: 0.42, drag: 2.0, max: 1.50, fall: 0.92, side: -0.20 }),   // 杖の手の袖の袋(前腕の骨に付く)
 });
 /* 回避: 低く潜らず、裾を引いて軽く跳ぶ */
 export const MAGE_DODGE = Object.freeze({ waist: 0.34, head: -0.26, hipF: -0.80, kneeF: 1.10, hipB: 0.48, kneeB: 0.60 });

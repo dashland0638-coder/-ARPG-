@@ -95,9 +95,9 @@ def coat():
     g = Geo()
     bump = lambda c, w, h: lambda az: h * np.exp(-((az - c) / w) ** 2)
     hemL = [(28, .700), (44, .695), (56, .640), (72, .510), (90, .400), (104, .375), (120, .440), (142, .500), (165, .450), (186, .430)]
-    a = _panel(31, 184, (26, 184), 1.665, hemL, .046, 'white', 35, 17, 'violet', curl=bump(98, 26, .040), ph=.4)
+    a = _panel(31, 189, (26, 188), 1.665, hemL, .046, 'white', 35, 17, 'violet', curl=bump(98, 26, .040), ph=.4)
     hemR = [(174, .430), (196, .455), (218, .500), (240, .440), (257, .375), (270, .400), (288, .510), (304, .640), (316, .695), (332, .700)]
-    b = _panel(177, 329, (176, 334), 1.665, hemR, .050, 'white', 35, 17, 'violet', curl=bump(262, 26, .045), ph=1.7)
+    b = _panel(171, 329, (172, 334), 1.665, hemR, .050, 'white', 35, 17, 'violet', curl=bump(262, 26, .045), ph=1.7)
     for q, ks in ((a, (1, 2)), (b, (-2, -3))):
         g.merge(q)
         g.merge(AR.band(q.P, .030, .0050, 'trim', side='bottom'))
@@ -221,7 +221,7 @@ def _sleeve(s):
     lim = .158 + .012 * smooth(1.85, 1.5, yy)[:, None]
     x = P[..., 0] * s
     P[..., 0] = s * np.where((x < lim) & (yy[:, None] < 2.03), lim - (lim - x) * .25, x)
-    g = cloth(P, .011, 'white', 'violet' if s > 0 else 'lining', wrap=True, inner=9 if s > 0 else 6, hem=(0, 0, 0, 1))
+    g = cloth(P, .016, 'white', 'violet' if s > 0 else 'lining', wrap=True, inner=7 if s > 0 else 6, hem=(0, 0, 0, 1))
     Q = np.concatenate([P, P[:, :1]], 1)
     g.merge(AR.band(Q, .026, .0050, 'trim', side='bottom'))
     g.P = P
@@ -432,13 +432,13 @@ def _brim(az, t):
     a = R(az)
     s, c = np.sin(a), np.cos(a)
     back = (1 - c) / 2
-    rx = .150 + (.490 - .150) * t
+    rx = .150 + (.530 - .150) * t
     rf, rb = .166 + (.390 - .166) * t, .166 + (.430 - .166) * t
     x = rx * s
     z = BRIM[1] + np.where(c > 0, rf, rb) * c
     y = BRIM[0] - .018 * back
     t = np.maximum(t, 0)
-    y = y - (.330 * np.abs(s) ** 2.0) * (np.maximum(t - .10, 0) / .90) ** 1.45 + (.030 * np.maximum(c, 0) ** 2) * t - (.105 * np.maximum(-c, 0) ** 1.6) * t ** 1.4
+    y = y - (.315 * np.abs(s) ** 2.0) * (np.maximum(t - .10, 0) / .90) ** 1.45 + (.030 * np.maximum(c, 0) ** 2) * t - (.105 * np.maximum(-c, 0) ** 1.6) * t ** 1.4
     y = y + .012 * t ** 2 * np.sin(3 * a + .8) + .008 * t ** 2 * np.sin(5 * a)
     return np.stack([x, y, z], -1)
 
@@ -590,8 +590,8 @@ def coat_rule(p, P):
 
 def middle_rule(p, P):
     """the front middle of the skirt and the cloth over it hang between the thighs: half with each leg in the middle, with its own leg
-    at the side. One rule for both, so the skirt never comes through the tabard"""
-    w = skirt_rule(p, P)
+    at the side. One rule for both, so the skirt never comes through the tabard; behind, the coat's rule, so it never comes through the coat"""
+    w = coat_rule(p, P)
     k = float(smooth(.20, .07, abs(p[0]))) * float(smooth(.0, .10, p[2]))
     for n in ('hip', 'knee', 'clothF', 'clothB'):
         a, b = w.get(n + 'L', 0), w.get(n + 'R', 0)

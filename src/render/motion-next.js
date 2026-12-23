@@ -9,7 +9,7 @@
    state には触らない(値は呼ぶ側が渡す) */
 import * as THREE from 'three';
 import { BOW, RELOAD, nockAt, reloadHand } from '../core/motion-next-archer.js';
-import { staffStep, STAFF } from '../core/motion-next-mage.js';
+import { staffInCoat, staffStep, STAFF } from '../core/motion-next-mage.js';
 import { ACT, AGILE, DODGE as DODGE_SWORD, ARM as ARM_SWORD, BODY as BODY_SWORD, HILT, DRAW, SHEATH, NEXT_AUX, blendTime, blendLeft, drawSlide, easeHeight, hangAngle, settleShift, sheathFrame, sheathTilt, spring } from '../core/motion-next.js';
 
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
@@ -379,6 +379,7 @@ export function createMotionNext(cfg = {}){
     up.subVectors(p, a).normalize(); wd.set(1, 0, 0).addScaledVector(up, -up.x).normalize();
     d.crossVectors(wd, up); q.setFromRotationMatrix(m1.makeBasis(wd, up, d));
   }
+  const staffPole = V(); let tuck = 0;
   function gripStaff(x){
     wristW.L = wristW.R = 0;
     if(!P || !P.weapon || !saved || !now) return;
@@ -409,13 +410,22 @@ export function createMotionNext(cfg = {}){
     if(o.pending && o.ok){ o.op.copy(o.p).sub(bp); o.oq.copy(o.q).multiply(q1.copy(bq).invert()); o.on = true; fr.op.copy(fr.p).sub(ht); }
     o.pending = false;
     if(wBlend > 0 && o.on){ bp.addScaledVector(o.op, wBlend); bq.premultiply(q1.copy(I).slerp(o.oq, wBlend)); ht.addScaledVector(fr.op, wBlend); }
+    tuck += ((busy ? 0 : Math.max(low, u * (1 - walk))) - tuck) * (1 - Math.exp(-(x.dt || 0) * 14));   // 構え・走り: 肘を体へ寄せ、袖を柄と外套の間に垂らす
+    // 柄は外套の外を通す(手を軸に杖を傾ける)。石突を床に着けている間は、着く所が決まっているので触らない
+    const free = busy ? 1 : Math.max(low, u * (1 - walk) * (x.victory ? 0 : 1));
+    for(let i = 0; i < 3 && free > 0.01; i++){
+      const ax = V().set(0, 1, 0).applyQuaternion(bq), C1 = staffInCoat([bp.x, bp.y + P.waist.position.y, bp.z], [ax.x, ax.y, ax.z], busy ? 0 : 0.18);
+      if(!C1) break;
+      const to = V().copy(ax).multiplyScalar(-C1.s).add(V().set(C1.dx * free, 0, C1.dz * free)).normalize().negate();
+      bq.premultiply(q1.setFromUnitVectors(ax, to));
+    }
     o.p.copy(bp); o.q.copy(bq); o.ok = true; fr.p.copy(ht);
     // 腰の座標系へ
     w.position.copy(bp).applyQuaternion(wi); w.quaternion.copy(bq).premultiply(wi);
     const ax = V().set(0, 1, 0).applyQuaternion(w.quaternion), reach = ARM.upper + ARM.fore + 0.105;
     for(let i = 0; i < 4; i++){                                                // 届かない分は杖を体へ寄せる
       hp.copy(w.position).sub(P.armR.position); const over = hp.length() - reach; if(over > 0) w.position.addScaledVector(hp.normalize(), -over);
-      arm('R', hp.copy(w.position), ax, 1);
+      arm('R', hp.copy(w.position), ax, 1, staffPole.set(0.55 - 0.90 * tuck, -0.75, -0.45));
       if(miss.lengthSq() < 1e-5) break;
       w.position.add(miss);
     }
@@ -487,7 +497,7 @@ export function createMotionNext(cfg = {}){
     // 休めの先端の向き(裾は垂れる分を足す)
     b.fromArray(A.dir).normalize();
     let h = 0;
-    if(A.fall){ m1.multiplyMatrices(rootM, parentD); ax1.set(0, -1, 0).applyQuaternion(q1.setFromRotationMatrix(m1).invert()); ax1.lerp(b, 1 - A.fall).normalize(); }   // 布の袋: 腕の向きによらず下へ垂れる
+    if(A.fall){ m1.copy(parentD); ax1.set(A.side || 0, -1, 0).normalize().applyQuaternion(q1.setFromRotationMatrix(m1).invert()); ax1.lerp(b, 1 - A.fall).normalize(); }   // 布の袋: 腕の向きによらず下へ垂れる
     if(A.hang && P){
       const leg = name.endsWith('L') ? P.legL : P.legR;
       h = hangAngle(leg.rotation.x, A.hang);

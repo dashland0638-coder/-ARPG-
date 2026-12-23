@@ -7,7 +7,7 @@ import { AGILE, ATTACK_STEP, nextGait } from '../../src/core/motion-next.js';
 import { ROGUE_AGILE } from '../../src/core/motion-next-rogue.js';
 import { archerGait } from '../../src/core/motion-next-archer.js';
 import { GAIT_PROFILES, gaitParams } from '../../src/core/foot-gait.js';
-import { MAGE_AGILE, MAGE_ARM as ARM, MAGE_ATTACK_STEP, MAGE_AUX, MAGE_BODY, MAGE_DODGE, MAGE_HOLD, MAGE_ORIGIN, MAGE_REST, STAFF, boltShown, buildMageClips, mageClipName, mageGait, mageOrigin, mageSwingClip, staffStep, staffWep } from '../../src/core/motion-next-mage.js';
+import { MAGE_AGILE, MAGE_ARM as ARM, MAGE_ATTACK_STEP, MAGE_AUX, MAGE_BODY, MAGE_DODGE, MAGE_HOLD, MAGE_ORIGIN, MAGE_REST, STAFF, boltShown, buildMageClips, mageClipName, mageGait, mageOrigin, mageSwingClip, staffInCoat, staffStep, staffWep } from '../../src/core/motion-next-mage.js';
 import { REVIEW_NEXT } from '../../src/core/character-costume.js';
 import { createMotionNext } from '../../src/render/motion-next.js';
 import { bodyRowProblems, makeSheetRowFor } from '../../src/core/body-proportion.js';
@@ -122,7 +122,7 @@ test('杖の手の袖の袋: 前腕に付き、腕をどこへ向けても下へ
     const P = parts(), m = createMotionNext({ arm: ARM, dodge: MAGE_DODGE, body: MAGE_BODY, hold: MAGE_HOLD, aux: MAGE_AUX }), D = new THREE.Matrix4().makeRotationX(tilt); let a;
     for (let i = 0; i < 90; i++) { m.begin(); m.pose(P, X({})); m.auxBegin(root, 1000 + i * 16.7); a = m.aux('capeR', p, D, root); }
     const v = new THREE.Vector3(0, -0.1, -1).normalize().applyQuaternion(a.q).applyMatrix4(D);
-    assert.ok(v.y < -0.9, `${tilt} ${v.toArray()}`);
+    assert.ok(v.y < -0.85, `${tilt} ${v.toArray()}`);
   }
 });
 
@@ -145,4 +145,16 @@ test('振りの途中の弾は、今の型の杖の先から出る(構えの値�
   assert.deepEqual(mageOrigin(0, 'basic', 0), [...MAGE_ORIGIN]); assert.deepEqual(mageOrigin(0, 'retreat', 0.1), [...MAGE_ORIGIN]);
   assert.ok(mageOrigin(0, 'ultMage', 0.2)[1] > 2.6); assert.deepEqual(mageOrigin(0, 'ult', 0.2), mageOrigin(0, 'ultMage', 0.2));
   for (const c of ['basic', 'basic4', 'skill2', 'dash', 'spin', 'barrier', 'ultMage']) assert.ok(Math.hypot(...mageOrigin(0, c, 9).map((v, i) => v - MAGE_ORIGIN[i])) < 0.06, c);
+});
+
+test('杖の柄は、どの型・構え・走りでも外套の中へ入らない(石突を床に着けている間を除く)', () => {
+  assert.equal(staffInCoat([0.9, 2, 0.4], [0, 1, 0]), null); assert.ok(staffInCoat([0.4, 2, 0.2], [0, 1, 0]).d > 0.05);
+  const deep = P => { P.group.updateMatrixWorld(true); const h = P.weapon.getWorldPosition(new THREE.Vector3()), a = new THREE.Vector3(0, 1, 0).applyQuaternion(P.weapon.getWorldQuaternion(new THREE.Quaternion())), c = staffInCoat([h.x, h.y, h.z], [a.x, a.y, a.z]); return c ? c.d : 0; };
+  for (const [n, c] of Object.entries(clips)) for (const k of c) {
+    const P = parts(), m = layer(); drive(P, m, { key: 'swing', swinging: true }, { clip: k, drawn: 1, ground: 0 });
+    assert.ok(deep(P) < 0.03, `${n} ${k.t} ${deep(P).toFixed(3)}`);
+  }
+  for (const [o, g] of [[{}, { drawn: 1 }], [{ run: 1, move: 1 }, { drawn: 0 }], [{ key: 'dodge' }, { drawn: 1 }], [{ key: 'skill' }, { drawn: 1, aim: true }]]) {
+    const P = parts(), m = layer(); drive(P, m, o, { clip: null, ground: 0, ...g }); assert.ok(deep(P) < 0.03, JSON.stringify(o) + deep(P).toFixed(3));
+  }
 });
