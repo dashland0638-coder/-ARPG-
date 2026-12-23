@@ -170,7 +170,7 @@ test.describe('CHARACTER-REBUILD-004-G: 実機確認用の作業用剣士', () =
     await expect(page.locator('html')).not.toHaveAttribute('data-expression-sheet', 'ready');
     // 閉じた後: 向き・寄り・表情・描画の大きさが一覧を出す前のまま
     const after = await page.evaluate(() => { const f = window.__facePreview; const c = f.renderer.domElement;
-      return { view: f.view, zoom: f.zoom, yaw: f.yawOffset, expr: f.expr || 'neutral', w: c.width, want: Math.round(f.stage.clientWidth * f.renderer.getPixelRatio()) }; });
+      return { view: f.view, zoom: f.zoom, yaw: f.yawOffset, expr: f.expr || 'neutral', w: c.width, want: Math.floor(f.stage.clientWidth * f.renderer.getPixelRatio()) }; });
     expect({ view: after.view, zoom: after.zoom, yaw: after.yaw, expr: after.expr }).toEqual(before);
     expect(after.w).toBe(after.want);
     // 一覧を出したまま他のボタン(向き)を押すと、一覧を閉じてから効く
