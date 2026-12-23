@@ -111,12 +111,12 @@ export const ROGUE_STOW = Object.freeze({
 
 /* 足: 剣士は据えて振る。盗賊は 1 段ごとに両足を小さく速く踏み替える(quick = 体が前へ出なくても足を運ぶ。前後の足は入れ替えない)。
    hop = 足を上げる高さ(m)。1 段目 前へ小さく差し込む → 2 段目 半歩引いて返す → 3 段目 横へ開いて腰を回す → 4 段目 低く深く踏み込む */
-const PLANT = Object.freeze({ lead: 'L', quick: true, min: 0.05, hold: 0.14, hop: 0.11, fwd: 0.36, back: -0.24, side: 0.235, step: Object.freeze([0.00, 0.28]), gather: Object.freeze([0.20, 0.46]), lift: 0.045 });
+const PLANT = Object.freeze({ lead: 'L', quick: true, min: 0.05, hold: 0.26, hop: 0.11, fwd: 0.36, back: -0.24, side: 0.235, step: Object.freeze([0.00, 0.28]), gather: Object.freeze([0.20, 0.46]), lift: 0.045 });
 export const ROGUE_ATTACK_STEP = Object.freeze(Object.assign({}, ATTACK_STEP, {
   basic: PLANT,
   basic2: Object.freeze(Object.assign({}, PLANT, { fwd: 0.10, back: -0.36, side: 0.215 })),
-  basic3: Object.freeze(Object.assign({}, PLANT, { fwd: 0.27, back: -0.17, side: 0.320 })),
-  basic4: Object.freeze(Object.assign({}, PLANT, { fwd: 0.46, back: -0.42, side: 0.255, step: Object.freeze([0.04, 0.40]), gather: Object.freeze([0.34, 0.64]), lift: 0.08 })),
+  basic3: Object.freeze(Object.assign({}, PLANT, { fwd: 0.27, back: -0.17, side: 0.320, gather: Object.freeze([0.16, 0.36]) })),
+  basic4: Object.freeze(Object.assign({}, PLANT, { fwd: 0.46, back: -0.42, side: 0.255, step: Object.freeze([0.00, 0.26]), gather: Object.freeze([0.24, 0.50]), lift: 0.08 })),
 }));
 
 /* 上体・回避 */
