@@ -209,10 +209,11 @@ export function nextGait(g){
 }
 
 /** 位相を進める距離(m)。加速が大きい間は、体が遅くても足を運ぶ(speed・accel = 体の速さと加速の大きさ) */
-export function phaseDistance(dist, speed, accel, dt){
-  if(!(accel > AGILE.phaseAccel) || speed >= AGILE.phaseSpeed) return dist;
-  const k = Math.min(1, (accel - AGILE.phaseAccel) / AGILE.phaseAccel);
-  return Math.max(dist, dist + (AGILE.phaseSpeed * dt - dist) * k);
+export function phaseDistance(dist, speed, accel, dt, A = AGILE, stride = 0){
+  const V = A.phaseCycle ? Math.min(A.phaseSpeed, stride / A.phaseCycle) : A.phaseSpeed;   // 歩幅の小さい間に足が 1 コマで飛ばないように、1 周期の時間を下限で止める
+  if(!(accel > A.phaseAccel) || speed >= V) return dist;
+  const k = Math.min(1, (accel - A.phaseAccel) / A.phaseAccel);
+  return Math.max(dist, dist + (V * dt - dist) * k);
 }
 
 /** 踏み込み(push)・沈み(drop / lift)の戻り: 振りの間は型のとおり、終わったら時間で戻す(1 段ごとに元の場所へ跳ね戻らない) */

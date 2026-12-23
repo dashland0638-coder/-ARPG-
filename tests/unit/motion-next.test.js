@@ -77,7 +77,7 @@ test('攻撃の足: 1〜3 段目は構えの足に据え、前後を入れ替え
 
 test('攻撃の足: 体が出ない振り(壁・敵)では足踏みせず、足音と煙も出さない。lunge=0 は比較用の URL だけ', () => {
   const s = read('src/legacy/parts/13-update-loop.js');
-  assert.match(s, /planMoved > ATTACK_STEP\.moved \|\| \(plan\.lift > 0\.05 && u > 0\.2\)\) && F\.anchor\.distanceTo\(_gLand\) > ATTACK_STEP\.min && \(O\.planted \|\| \(O\.stepped && O\.t > 0\.75\)\)/);
+  assert.match(s, /\(plan\.quick \|\| planMoved > ATTACK_STEP\.moved \|\| \(plan\.lift > 0\.05 && u > 0\.2\)\) && F\.anchor\.distanceTo\(_gLand\) > \(plan\.min \|\| ATTACK_STEP\.min\) && \(O\.planted \|\| \(O\.stepped && O\.t > 0\.75\)\)/);
   assert.match(s, /air \? !vr2G\.feet\.L\.planted : back/);
   assert.match(s, /!\(holdFeet && !vr2G\.stopping && vr2G\.planGap/);
   assert.match(s, /!gaitMove && !\(vr2G\.swingStill && motionNext\(\)\)/);
@@ -98,7 +98,7 @@ test('体の高さ: 1 フレームで跳ねない。止まれば目標に着く'
 
 test('比較用の姿でない時は、足運び・向き・土煙が今の値のまま(13-update-loop.js)', () => {
   const s = read('src/legacy/parts/13-update-loop.js');
-  assert.match(s, /motionNext\(\) \? AGILE\.turnRate : 13/);
+  assert.match(s, /motionNext\(\) \? motionNextAgile\(\)\.turnRate : 13/);
   assert.match(s, /const agile = !!motionNext\(\);/);
   assert.match(s, /const plan = agile && vr2G\.swingStill/);
   assert.match(s, /if\(!motionNext\(\)\) spawnLandingDust\(_stepAt, 0\.26 \+ run \* 0\.22\);/);

@@ -25,7 +25,7 @@
   const NEXT_CLASS = {
     warrior: { cfg: {}, clips: () => buildNextClips(STANCE.warrior), name: n => n === 'basic3' ? 'spin' : n === 'basic4' ? 'skill2' : n, gait: nextGait, step: ATTACK_STEP },
     rogue: { cfg: { arm: ROGUE_ARM, dodge: ROGUE_DODGE, body: ROGUE_BODY, hold: ROGUE_HOLD, stow: ROGUE_STOW }, pair: true,
-             clips: () => buildRogueClips(STANCE.rogue), name: rogueClipName, gait: rogueGait, step: ROGUE_ATTACK_STEP },
+             clips: () => buildRogueClips(STANCE.rogue), name: rogueClipName, gait: rogueGait, step: ROGUE_ATTACK_STEP, agile: ROGUE_AGILE, bounce: rogueBounce },
   };
   var _motionNext = null; const _nextLayers = {}, _nextClips = {};
   function motionNextClass(){ return state.classDef && NEXT_CLASS[state.classDef.key] || null; }
@@ -48,7 +48,16 @@
   }
   /* 転身・衣装の切り替えで外れた時は、覚えた姿勢・手首・揺れを捨てる */
   function motionNextBegin(){ if(_motionNext){ if(motionNext()) _motionNext.begin(); else _motionNext.reset(); } }
-  function motionNextShift(dt){ const M = motionNext(); if(M) M.shiftStep(_poseShift, !!state.swinging, dt, state.grounded && !state.dodging ? player.position.y - state.pos.y : null); }
+  function motionNextAgile(){ const C = motionNextClass(); return C && C.agile || AGILE; }
+  /* 構えて立っている間の、つま先での小さな弾み(職の表に有る時だけ)。沈む側だけ = 足は床に着いたまま */
+  const _nextBounce = { t: 0, k: 0 };
+  function motionNextBounce(dt){
+    const B = motionNextClass().bounce; if(!B) return;
+    const on = (state.combatStanceT || 0) > 0 && !state.swinging && !state.dodging && state.grounded && !vr2G.moving && !state.usingAltWeapon && !state.dialogueActive;
+    _nextBounce.t += dt; _nextBounce.k += ((on ? 1 : 0) - _nextBounce.k) * (1 - Math.exp(-dt * 9));
+    _poseShift.y -= B(_nextBounce.t) * _nextBounce.k;
+  }
+  function motionNextShift(dt){ const M = motionNext(); if(M) motionNextBounce(dt); if(M) M.shiftStep(_poseShift, !!state.swinging, dt, state.grounded && !state.dodging ? player.position.y - state.pos.y : null); }
   function motionNextGait(g){ return motionNext() ? motionNextClass().gait(g) : g; }
   function motionNextStep(clip){ return motionNextClass().step[clip]; }   // その場での通常攻撃の足(motionNext() の時だけ呼ぶ)
   function motionNextRest(sd){   // 構えの脚 [股の前後, 股の開き, 膝](左右の手に 1 本ずつ持つ職だけ)

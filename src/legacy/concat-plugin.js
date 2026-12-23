@@ -63,7 +63,7 @@ import { meleeHitTest, surfaceDistance } from '../core/melee-hit.js';
 import { canEnemyStep, isStompableState, ENEMY_STEP_STAGGER, ENEMY_STEP_BOUNCE_VY } from '../core/enemy-step.js';
 import { clipFracAt, impactFrac, swingSfxDelay } from '../core/swing-timing.js';
 import { AGILE, ATTACK_STEP, attackFoot, attackLead, buildNextClips, nextGait, lungeOffRequested, phaseDistance, motionNextRequested, VICTORY_SWORD } from '../core/motion-next.js';
-import { ROGUE_ARM, ROGUE_ATTACK_STEP, ROGUE_BODY, ROGUE_DODGE, ROGUE_HOLD, ROGUE_STOW, buildRogueClips, rogueClipName, rogueGait } from '../core/motion-next-rogue.js';   // CHARACTER-REBUILD-NEXT(比較用の姿だけ)
+import { ROGUE_ARM, ROGUE_ATTACK_STEP, ROGUE_BODY, ROGUE_DODGE, ROGUE_HOLD, ROGUE_STOW, buildRogueClips, rogueClipName, rogueGait, ROGUE_AGILE, rogueBounce } from '../core/motion-next-rogue.js';   // CHARACTER-REBUILD-NEXT(比較用の姿だけ)
 import { createMotionNext } from '../render/motion-next.js';
 import { weaponSwingCue, scheduledSwingSfxDelay } from '../core/weapon-sfx.js';
 import { pickSoftLockTarget, holdsSoftLock, SOFT_LOCK_TURN_RATE } from '../core/soft-lock.js';

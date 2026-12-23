@@ -632,14 +632,15 @@
   }
 
   // styleKey: 1/2/3(進行度) または 'finish'(フィニッシュ、段数はクラスで違う) または
-  // 'dodge'(回避攻撃)。段が進むほど色・明るさ・大きさが積み上がって見えるようにし、
-  // 「今どの段にいるか」を一目で読めるようにする。フィニッシュだけ白く大きく光る。
+  // 'dodge'(回避攻撃)。段が進むほど色・明るさが積み上がって見えるようにし、
+  // 「今どの段にいるか」を一目で読めるようにする。フィニッシュだけ白く光る。
+  // 大きさはどの段も渡された間合い・角度のまま(= 当たる範囲。敵の体がこの扇に触れれば当たる。core/melee-hit.js)。
   const SWING_VFX_STYLE = {
-    1:{color:null, peak:0.40, scale:1.00, mirror:false},
-    2:{color:null, peak:0.54, scale:1.10, mirror:true},
-    3:{color:0xffd9a0, peak:0.66, scale:1.20, mirror:false},
-    finish:{color:0xffffff, peak:0.90, scale:1.40, mirror:true},
-    dodge:{color:0x8fe0ff, peak:0.70, scale:1.15, mirror:false},
+    1:{color:null, peak:0.40},
+    2:{color:null, peak:0.54},
+    3:{color:0xffd9a0, peak:0.66},
+    finish:{color:0xffffff, peak:0.90},
+    dodge:{color:0x8fe0ff, peak:0.70},
   };
   function spawnMeleeSwingVFX(range, angleMax, colorHex, styleKey){
     if(!player) return;
@@ -658,9 +659,8 @@
     entry.mat.color.setHex(st.color!=null ? st.color : look ? look.color : (colorHex||0xffffff));
     entry.peak = look && st.color==null ? Math.min(0.9, st.peak * look.peakMul) : st.peak;
     entry.mat.opacity = entry.peak;
-    entry.baseScale = st.scale;
-    entry.mesh.scale.set(st.scale, st.scale, st.mirror ? -st.scale : st.scale);
-    entry.mesh.userData.mirror = st.mirror;
+    entry.facing = state.facing;   // 判定と同じ向き(meleeHitCheck)
+    entry.mesh.userData.noOutline = entry.mesh.userData.noWorldSurface = true;
     entry.range = range;
     entry.t = 0;
     // 0.2s was barely two frames of visible arc at speed. The hit itself is
@@ -668,27 +668,27 @@
     // moment before it starts to go. フィニッシュはさらに長く見せる。
     entry.life = styleKey==='finish' ? 0.58 : look ? look.life : 0.46;
     entry.hold = styleKey==='finish' ? 0.20 : look ? look.hold : 0.14;
-    player.add(entry.mesh);   // child of the player: tracks position and locked facing
+    scene.add(entry.mesh);   // 体の子にしない: 攻撃の沈み・踏み込み・傾きで判定の範囲からずれる
     seatSwingOnFloor(entry);
     activeSwings.push(entry);
   }
 
-  /* 扇を床に置く。プレイヤーの体は攻撃の沈み・歩きの上下で動くので、その分を打ち消して床の高さに留める
-     (そのまま子に付けておくと、腰を落とした瞬間に床の下へ隠れる)。坂では床に沿って傾ける。見た目だけ */
+  /* 扇を床に置く。原点は判定と同じ state.pos、向きは振った時の向き。坂では床に沿って傾ける。見た目だけ */
   const SWING_FAN_LIFT = 0.15;   // 洋館の床は 0.08、敷物・文字盤は 0.12 までに張ってある。同じ高さだとちらついて欠ける
+  const _fanQ = new THREE.Quaternion(), _fanE = new THREE.Euler();
   function seatSwingOnFloor(s){
-    if(!player) return;
     const p = state.pos, floor = vfxFloorAt(p.x, p.z, p.y);
     const y0 = state.grounded ? Math.max(p.y, floor) : floor;   // 台の上(床の計算に無い足場)では足元の高さ
-    const reach = s.range, sin = Math.sin(player.rotation.y), cos = Math.cos(player.rotation.y);
+    const reach = s.range, sin = Math.sin(s.facing), cos = Math.cos(s.facing);
     const onSlab = groundSlabs.length > 0 && Math.abs(y0 - floor) < 0.3;
     const at = onSlab ? swingFanPlane(y0, reach, side => {
       const lx = side * reach / 2;
       return groundYAt(p.x + sin*reach + cos*lx, p.z + cos*reach - sin*lx, y0 + reach*0.5);
     }) : swingFanPlane(y0, 0);
-    s.mesh.position.set(0, at.y + SWING_FAN_LIFT - player.position.y, 0);
-    s.mesh.rotation.set(Math.PI/2 - at.pitch, at.roll, 0);
+    s.mesh.position.set(p.x, at.y + SWING_FAN_LIFT, p.z);
+    s.mesh.quaternion.setFromAxisAngle(_gUpFan, s.facing).multiply(_fanQ.setFromEuler(_fanE.set(Math.PI/2 - at.pitch, at.roll, 0)));
   }
+  const _gUpFan = new THREE.Vector3(0, 1, 0);
 
   function updateSwingVFX(dt){
     for(let i=activeSwings.length-1;i>=0;i--){
@@ -700,10 +700,6 @@
       const hold = (s.hold || 0) / s.life;
       const f = k <= hold ? 1 : 1 - (k - hold) / (1 - hold);
       s.mat.opacity = s.peak * f * f;
-      // and it swells slightly as it goes, which reads as the blow expanding
-      const base = s.baseScale || 1;
-      s.mesh.scale.setScalar(base * (1 + (1 - f) * 0.12));
-      s.mesh.scale.z *= (s.mesh.userData.mirror ? -1 : 1);
       seatSwingOnFloor(s);
       if(k >= 1){
         if(s.mesh.parent) s.mesh.parent.remove(s.mesh);

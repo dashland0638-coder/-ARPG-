@@ -4,8 +4,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as THREE from 'three';
-import { ATTACK_STEP } from '../../src/core/motion-next.js';
-import { ROGUE_ARM as ARM, ROGUE_ATTACK_STEP, ROGUE_BODY, ROGUE_DODGE, ROGUE_HOLD, ROGUE_STOW, buildRogueClips, rogueClipName, rogueGait } from '../../src/core/motion-next-rogue.js';
+import { AGILE, ATTACK_STEP, nextGait, phaseDistance } from '../../src/core/motion-next.js';
+import { GAIT_PROFILES, gaitParams } from '../../src/core/foot-gait.js';
+import { ROGUE_ARM as ARM, ROGUE_ATTACK_STEP, ROGUE_BODY, ROGUE_DODGE, ROGUE_HOLD, ROGUE_STOW, buildRogueClips, rogueClipName, ROGUE_AGILE, rogueBounce, rogueGait } from '../../src/core/motion-next-rogue.js';
 import { createMotionNext } from '../../src/render/motion-next.js';
 import { makeSheetRowFor } from '../../src/core/body-proportion.js';
 import { rigRestPositions } from '../../src/core/character-rig.js';
@@ -89,19 +90,42 @@ test('抜く・収める: 2 本とも途中で飛ばない。収めた所は腰�
   assert.ok(ROGUE_STOW.gp[2] < 0);
 });
 
-test('足: 1〜3 段目は構えの足に据え、最後の段だけ低く深く踏み込む。剣士の表は書き換えない', () => {
-  const S = ROGUE_ATTACK_STEP;
-  for (const k of ['basic', 'basic2', 'basic3']) assert.equal(S[k], S.basic);
-  assert.ok(S.basic4.fwd > S.basic.fwd * 2 && S.basic4.lead === S.basic.lead);
+test('足: 1 段ごとに小さく踏み替え、最後の段だけ低く深く踏み込む。前後の足は入れ替えない。剣士の表は書き換えない', () => {
+  const S = ROGUE_ATTACK_STEP, K = ['basic', 'basic2', 'basic3', 'basic4'];
+  for (let i = 0; i < 4; i++) {
+    const a = S[K[i]], b = S[K[(i + 1) % 4]];
+    assert.ok(a.quick && a.lead === 'L' && a.fwd > a.back);
+    assert.ok(Math.hypot(a.fwd - b.fwd, a.side - b.side) > a.min, K[i]);        // 次の段で前足が動く
+    assert.ok(a.gather[1] < 0.7 && a.step[1] <= 0.4);                            // 振りの前半で踏み終える
+  }
+  assert.ok(S.basic4.fwd > S.basic.fwd * 1.4);
   assert.equal(S.hold, ATTACK_STEP.hold);
-  assert.notEqual(ATTACK_STEP.basic, S.basic);
+  for (const k of K) assert.equal(ATTACK_STEP[k].quick, undefined);
 });
 
-test('歩行の表: 速さは変えず、上下を小さくする。渡した表は書き換えない', () => {
-  for (const run of [0, 0.5, 1]) {
-    const g = Object.freeze({ run, stride: 2, stance: 0.4, lift: 0.1, bob: 0.03, crouch: 0.02, yaw: 0.1 }), r = rogueGait(g);
-    assert.ok(r.stride > g.stride && r.stance < g.stance && r.bob < g.bob && r.lift > g.lift);
+test('歩行: 剣士より 1 歩が短く(1 秒の歩数が多く)、上下が小さく、接地が短い。速さは変えない', () => {
+  const cad = (g, v) => v / g.stride;
+  for (const v of [1.5, 2.4, 3.4, 5.4, 7.6]) {
+    const base = gaitParams(v, null), r = rogueGait(Object.freeze(base)), w = nextGait(gaitParams(v, GAIT_PROFILES.warrior));
+    assert.ok(r.stride < w.stride && cad(r, v) > cad(w, v), `${v} ${r.stride} ${w.stride}`);
+    assert.ok(r.stance * r.stride / v < w.stance * w.stride / v, `接地 ${v}`);
+    assert.ok(r.bob < w.bob && r.stance < base.stance);
+    assert.equal(r.run, base.run);
   }
+});
+
+test('身軽さ: 向き直り・置き直しが剣士より速い。剣士の値は書き換えない。遅い間も 1 周期の下限より速く足を回さない', () => {
+  const A = ROGUE_AGILE;
+  assert.ok(A.turnRate > AGILE.turnRate && A.settleTime < AGILE.settleTime && A.phaseSpeed > AGILE.phaseSpeed);
+  for (const k of ['phaseCycle', 'snapRest', 'clear']) assert.equal(AGILE[k], undefined);
+  const dt = 1 / 60;
+  assert.ok(phaseDistance(0.005, 0.3, 60, dt, A, 0.4) <= 0.4 / A.phaseCycle * dt + 1e-9);
+  assert.equal(phaseDistance(0.12, 7.6, 60, dt, A, 2.7), 0.12);
+  assert.equal(phaseDistance(0.002, 0.1, 60, dt), phaseDistance(0.002, 0.1, 60, dt, AGILE, 0.4));
+});
+
+test('構えの弾み: 沈む側だけ・3 cm まで(足は床に着いたまま)', () => {
+  for (let t = 0; t < 2; t += 0.01) { const y = rogueBounce(t); assert.ok(y >= 0 && y <= 0.03); }
 });
 
 test('ゲーム側: 盗賊の体・2 本目の武器は、比較用の姿の時だけ', () => {

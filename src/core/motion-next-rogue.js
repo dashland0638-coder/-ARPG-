@@ -109,32 +109,39 @@ export const ROGUE_STOW = Object.freeze({
   out: 0.16,     // 手と腰の間を回す、外への膨らみ(m)
 });
 
-/* 足: 構えの足に据え、体が出た分だけ小さく速く送る(前足 → 後ろ足)。最後の段だけ低く深く踏み込む */
-const PLANT = Object.freeze({ lead: 'L', fwd: 0.16, back: -0.36, side: 0.255, step: Object.freeze([0.02, 0.34]), gather: Object.freeze([0.24, 0.54]), lift: 0.045 });
+/* 足: 剣士は据えて振る。盗賊は 1 段ごとに両足を小さく速く踏み替える(quick = 体が前へ出なくても足を運ぶ。前後の足は入れ替えない)。
+   1 段目 前へ小さく差し込む → 2 段目 足を寄せて軽く立つ → 3 段目 横へ開いて腰を回す → 4 段目 低く深く踏み込む */
+const PLANT = Object.freeze({ lead: 'L', quick: true, min: 0.05, fwd: 0.27, back: -0.33, side: 0.240, step: Object.freeze([0.00, 0.26]), gather: Object.freeze([0.18, 0.42]), lift: 0.045 });
 export const ROGUE_ATTACK_STEP = Object.freeze(Object.assign({}, ATTACK_STEP, {
-  basic: PLANT, basic2: PLANT, basic3: PLANT,
-  basic4: Object.freeze(Object.assign({}, PLANT, { fwd: 0.42, back: -0.40, step: Object.freeze([0.04, 0.44]), gather: Object.freeze([0.40, 0.72]), lift: 0.08 })),
+  basic: PLANT,
+  basic2: Object.freeze(Object.assign({}, PLANT, { fwd: 0.13, back: -0.20, side: 0.215 })),
+  basic3: Object.freeze(Object.assign({}, PLANT, { fwd: 0.17, back: -0.33, side: 0.300 })),
+  basic4: Object.freeze(Object.assign({}, PLANT, { fwd: 0.42, back: -0.40, side: 0.255, step: Object.freeze([0.04, 0.40]), gather: Object.freeze([0.34, 0.64]), lift: 0.08 })),
 }));
 
 /* 上体・回避 */
 export const ROGUE_BODY = Object.freeze({
-  lean: 0.05, runLean: 0.17, runLeanFree: 0.03, armRun: 0.34, armWalk: 0.08, elbowRun: 0.80,
+  lean: 0.05, runLean: 0.17, runLeanFree: 0.03, armRun: 0.26, armWalk: 0.07, elbowRun: 0.95,
   idleSway: 0.026, idleBreath: 0.016, idleRate: 0.95,          // 重心を細かく移す
   armOut: 0.15,                                                 // 立ち・歩きで、腕を腰の小物入れの外へ開く
-  holdRun: 0.17, holdWalk: 0.05,                                // 走り・歩きで手が前後に振れる幅(m)
+  holdRun: 0.12, holdWalk: 0.04,                                 // 走り・歩きで手が前後に振れる幅(m)
 });
 export const ROGUE_DODGE = Object.freeze({ waist: 0.52, head: -0.42, hipF: -1.15, kneeF: 1.70, hipB: 0.80, kneeB: 0.40 });
-export const ROGUE_AGILE = AGILE;
+/* 身軽さ: 剣士(AGILE)より向き直り・踏み出し・置き直しが速い。移動の速さ・入力の応答は同じ(見た目だけ) */
+export const ROGUE_AGILE = Object.freeze(Object.assign({}, AGILE, { turnRate: 30, phaseSpeed: 4.4, phaseCycle: 0.30, snapRest: true, peel: 2.4, clear: 0.010, clearMax: 0.07, settleTime: 0.100, settleDist: 0.13, settleRest: 22 }));
+/** 構えて立つ間の弾み(m、沈む側)。1 秒に約 2 回、つま先で軽く */
+export function rogueBounce(t){ return 0.013 * (1 - Math.cos(t * Math.PI * 2 * 1.9)); }
 
-/** 歩行の表: つま先寄りの低い重心。歩幅は広いまま、上下と足音を小さく */
+/** 歩行の表: 細かい足捌き。剣士より歩幅を詰め、歩数を増やす(走り: 剣士は毎秒 約 4.4 歩、盗賊は 約 6 歩)。
+    足は低く、接地は短く、上下は小さく。移動の速さ(m/s)は変えない */
 export function rogueGait(g){
   const r = g.run, mix = (a, b) => a + (b - a) * r;
   return Object.assign({}, g, {
-    stride: g.stride * mix(1.20, 1.34),                       // 脚が長い設定画の体の分(×1.11)を含む。走りは大きく静かに
-    stance: g.stance * mix(0.88, 0.76),
-    lift: g.lift * mix(1.05, 1.45),
-    bob: g.bob * mix(0.70, 0.75),
+    stride: g.stride * mix(0.70, 1.02),
+    stance: g.stance * mix(0.88, 0.80),
+    lift: g.lift * mix(1.00, 1.05),
+    bob: g.bob * 0.55,
     crouch: g.crouch + mix(0.020, 0.030),
-    yaw: g.yaw * mix(1.25, 1.35),
+    yaw: g.yaw * mix(1.00, 1.05),
   });
 }
