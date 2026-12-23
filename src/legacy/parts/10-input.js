@@ -210,6 +210,9 @@
       setMenuTab('adventure');   // UI-002-F: 開いた時は常に「冒険」(キャラクター情報・セーブ等)
       document.getElementById('menu-overlay').classList.add('active');
       try{ refreshMenuStats(); }catch(err){ console.error('refreshMenuStats failed:', err); }
+      // 衣装の表示は今の職で決まる(起動時の表示はまだ職が無い。CHARACTER-PIPELINE-001)
+      const costumeBtn = document.getElementById('set-costume');
+      if(costumeBtn) costumeBtn.textContent = currentCostumeLabel();
     } else if(name==='appraisal'){
       resetAllocDraft();   // always open with a clean draft matching what's committed
       document.getElementById('appraisal-overlay').classList.add('active');
@@ -480,7 +483,7 @@
        全部止め、BGM の状態を空にする(効果音・音量設定・AudioContext はそのまま)。
        次に「はじめる」「つづきから」で入ると、finishEnteringGame の buildWorld がその時点の BGM を鳴らす */
     stopBgm();
-    if(player){ scene.remove(player); player=null; }
+    if(player){ detachCostume(player); scene.remove(player); player=null; }
     if(companion){ scene.remove(companion.group); companion=null; }
   }
 
@@ -629,44 +632,64 @@
   }
 
   // styleKey: 1/2/3(進行度) または 'finish'(フィニッシュ、段数はクラスで違う) または
-  // 'dodge'(回避攻撃)。段が進むほど色・明るさ・大きさが積み上がって見えるようにし、
-  // 「今どの段にいるか」を一目で読めるようにする。フィニッシュだけ白く大きく光る。
+  // 'dodge'(回避攻撃)。段が進むほど色・明るさが積み上がって見えるようにし、
+  // 「今どの段にいるか」を一目で読めるようにする。フィニッシュだけ白く光る。
+  // 大きさはどの段も渡された間合い・角度のまま(= 当たる範囲。敵の体がこの扇に触れれば当たる。core/melee-hit.js)。
   const SWING_VFX_STYLE = {
-    1:{color:null, peak:0.40, scale:1.00, mirror:false},
-    2:{color:null, peak:0.54, scale:1.10, mirror:true},
-    3:{color:0xffd9a0, peak:0.66, scale:1.20, mirror:false},
-    finish:{color:0xffffff, peak:0.90, scale:1.40, mirror:true},
-    dodge:{color:0x8fe0ff, peak:0.70, scale:1.15, mirror:false},
+    1:{color:null, peak:0.40},
+    2:{color:null, peak:0.54},
+    3:{color:0xffd9a0, peak:0.66},
+    finish:{color:0xffffff, peak:0.90},
+    dodge:{color:0x8fe0ff, peak:0.70},
   };
   function spawnMeleeSwingVFX(range, angleMax, colorHex, styleKey){
     if(!player) return;
     const geo = swingGeometryFor(range, angleMax);
     let entry = swingPool.pop();
     if(!entry){
-      const mat = new THREE.MeshBasicMaterial({transparent:true, side:THREE.DoubleSide, depthWrite:false});
+      const mat = new THREE.MeshBasicMaterial({transparent:true, side:THREE.DoubleSide, depthWrite:false,
+                                               polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2});
       entry = {mesh:new THREE.Mesh(geo, mat), mat};
     }
     entry.mesh.geometry = geo;
     entry.mesh.material = entry.mat;   // reuse the pooled material, never a new one
     const st = SWING_VFX_STYLE[styleKey] || SWING_VFX_STYLE[1];
-    entry.mat.color.setHex(st.color!=null ? st.color : (colorHex||0xffffff));
-    entry.peak = st.peak;
+    // 職ごとの見え方は、衣装の縁の色で出す扇だけ(段・技で決まった色はそのまま)
+    const look = colorHex === state.classDef.trim ? swingFanLook(state.classDef.key, state.job) : null;
+    entry.mat.color.setHex(st.color!=null ? st.color : look ? look.color : (colorHex||0xffffff));
+    entry.peak = look && st.color==null ? Math.min(0.9, st.peak * look.peakMul) : st.peak;
     entry.mat.opacity = entry.peak;
-    entry.mesh.rotation.x = Math.PI/2;   // lay flat, opening toward local +Z
-    entry.mesh.rotation.z = 0;
-    entry.baseScale = st.scale;
-    entry.mesh.scale.set(st.scale, st.scale, st.mirror ? -st.scale : st.scale);
-    entry.mesh.userData.mirror = st.mirror;
-    entry.mesh.position.set(0, 0.08, 0);
+    entry.facing = state.facing;   // 判定と同じ向き・同じ原点(meleeHitCheck)。判定はこの瞬間の 1 回だけなので、その後に体が動いても扇は動かさない
+    entry.at = { x: state.pos.x, y: state.pos.y, z: state.pos.z, grounded: state.grounded };
+    entry.mesh.userData.noOutline = entry.mesh.userData.noWorldSurface = true;
+    entry.range = range;
     entry.t = 0;
     // 0.2s was barely two frames of visible arc at speed. The hit itself is
     // the thing the player needs to read, so it holds at full strength for a
     // moment before it starts to go. フィニッシュはさらに長く見せる。
-    entry.life = styleKey==='finish' ? 0.58 : 0.46;
-    entry.hold = styleKey==='finish' ? 0.20 : 0.14;
-    player.add(entry.mesh);   // child of the player: tracks position and locked facing
+    entry.life = styleKey==='finish' ? 0.58 : look ? look.life : 0.46;
+    entry.hold = styleKey==='finish' ? 0.20 : look ? look.hold : 0.14;
+    scene.add(entry.mesh);   // 体の子にしない: 攻撃の沈み・踏み込み・傾きで判定の範囲からずれる
+    seatSwingOnFloor(entry);
     activeSwings.push(entry);
   }
+
+  /* 扇を床に置く。原点・向きは振った瞬間のもの(判定と同じ)。坂では床に沿って傾ける。見た目だけ */
+  const SWING_FAN_LIFT = 0.15;   // 洋館の床は 0.08、敷物・文字盤は 0.12 までに張ってある。同じ高さだとちらついて欠ける
+  const _fanQ = new THREE.Quaternion(), _fanE = new THREE.Euler();
+  function seatSwingOnFloor(s){
+    const p = s.at, floor = vfxFloorAt(p.x, p.z, p.y);
+    const y0 = p.grounded ? Math.max(p.y, floor) : floor;   // 台の上(床の計算に無い足場)では足元の高さ
+    const reach = s.range, sin = Math.sin(s.facing), cos = Math.cos(s.facing);
+    const onSlab = groundSlabs.length > 0 && Math.abs(y0 - floor) < 0.3;
+    const at = onSlab ? swingFanPlane(y0, reach, side => {
+      const lx = side * reach / 2;
+      return groundYAt(p.x + sin*reach + cos*lx, p.z + cos*reach - sin*lx, y0 + reach*0.5);
+    }) : swingFanPlane(y0, 0);
+    s.mesh.position.set(p.x, at.y + SWING_FAN_LIFT, p.z);
+    s.mesh.quaternion.setFromAxisAngle(_gUpFan, s.facing).multiply(_fanQ.setFromEuler(_fanE.set(Math.PI/2 - at.pitch, at.roll, 0)));
+  }
+  const _gUpFan = new THREE.Vector3(0, 1, 0);
 
   function updateSwingVFX(dt){
     for(let i=activeSwings.length-1;i>=0;i--){
@@ -678,10 +701,7 @@
       const hold = (s.hold || 0) / s.life;
       const f = k <= hold ? 1 : 1 - (k - hold) / (1 - hold);
       s.mat.opacity = s.peak * f * f;
-      // and it swells slightly as it goes, which reads as the blow expanding
-      const base = s.baseScale || 1;
-      s.mesh.scale.setScalar(base * (1 + (1 - f) * 0.12));
-      s.mesh.scale.z *= (s.mesh.userData.mirror ? -1 : 1);
+      seatSwingOnFloor(s);
       if(k >= 1){
         if(s.mesh.parent) s.mesh.parent.remove(s.mesh);
         if(swingPool.length < 8) swingPool.push(s);

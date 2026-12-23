@@ -52,7 +52,9 @@ test('BUILD.wanderer は独立の行で、値は DEC-034 完成時のまま(剣�
 });
 
 test('加入後(buildPlayer)と加入前(buildRoadTravelerFigure)がどちらも BUILD.wanderer を使う', () => {
-  assert.match(player, /const buildKey = classDef\.charKey === 'wanderer' \? 'wanderer' : classDef\.key;\n\s*const B = BUILD\[buildKey\] \|\| BUILD\.warrior;/);
+  // CHARACTER-REBUILD-004-C K2: 設定画の体は、REVIEW_NEXT の 4 基礎職と ?dev=1&body=sheet の 'warrior' だけ。影の旅人は BUILD.wanderer のまま
+  // (buildKey の行から B の行まで、間はコメントの行だけ)
+  assert.match(player, /const buildKey = classDef\.charKey === 'wanderer' \? 'wanderer' : classDef\.key;\n(?:\s*\/\*(?:(?!\*\/)[^;])*\*\/\n)?(?:\s*\/\*(?:(?!\*\/)[^;])*\*\/\n)?\s*const nextBody = [^;]*!!REVIEW_NEXT\[buildKey\] && nextLookOn\(location\.search\) && !nextLookBroken\(buildKey\);\n\s*const sheetBody = nextBody \|\| \(sheetBodyRequested\(\) && buildKey === 'warrior'\);\n\s*const B = sheetBody \? makeSheetRowFor\(buildKey\) : \(BUILD\[buildKey\] \|\| BUILD\.warrior\);/);
   const fig = road.slice(road.indexOf('function buildRoadTravelerFigure('), road.indexOf('function buildRoadTravelerFigure(') + 400);
   assert.match(fig, /const B = BUILD\.wanderer;/);
   assert.doesNotMatch(fig, /BUILD\.warrior/);

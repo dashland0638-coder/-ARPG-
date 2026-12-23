@@ -80,12 +80,12 @@ const room = page => page.textContent('#minimap-room');
    北を向いたカメラでは画面の左(A)が東(x が増える方)、右(D)が西になる */
 test.describe('宵待ちの村: 探索の道筋', () => {
   test('広場から北へ歩いても、閂の門で止まり商店街へ入れない', async ({ page }) => {
-    test.setTimeout(400_000);
+    test.setTimeout(600_000);
     const errors = watchErrors(page);
     await openGame(page);
     await enterAt(page, 'plaza');
     await expect(page.locator('#minimap-room')).toHaveText('中央広場');
-    const crossed = await hold(page, 'KeyW', 25_000, async () => (await room(page)) === '商店街');
+    const crossed = await hold(page, 'KeyW', 50_000, async () => (await room(page)) === '商店街');
     expect(crossed, '広場から商店街へ抜けてはいけない').toBe(false);
     await expect(page.locator('#minimap-room')).toHaveText('中央広場');
     expect(await page.textContent('#msg-log') || '').not.toContain('閂を外した');
@@ -93,38 +93,38 @@ test.describe('宵待ちの村: 探索の道筋', () => {
   });
 
   test('商店街から南へ歩くと閂が外れ、広場へ抜けられる(近道)', async ({ page }) => {
-    test.setTimeout(400_000);
+    test.setTimeout(600_000);
     const errors = watchErrors(page);
     await openGame(page);
     await enterAt(page, 'market');
     await expect(page.locator('#minimap-room')).toHaveText('商店街');
-    const opened = await hold(page, 'KeyS', 60_000, async () =>
+    const opened = await hold(page, 'KeyS', 120_000, async () =>
       (await page.textContent('#msg-log') || '').includes('閂を外した'));
     expect(opened, '閂を外せる').toBe(true);
-    const back = await hold(page, 'KeyS', 40_000, async () => (await room(page)) === '中央広場');
+    const back = await hold(page, 'KeyS', 80_000, async () => (await room(page)) === '中央広場');
     expect(back, '閂を外した後は広場へ抜けられる').toBe(true);
     expect(errors).toEqual([]);
   });
 
   test('裏通りから西へ歩くと、商店街の東の口から商店街に入れる', async ({ page }) => {
-    test.setTimeout(400_000);
+    test.setTimeout(600_000);
     const errors = watchErrors(page);
     await openGame(page);
     await enterAt(page, 'alley');
     await expect(page.locator('#minimap-room')).toHaveText('裏通り');
-    const intoMarket = await hold(page, 'KeyD', 60_000, async () => (await room(page)) === '商店街');
+    const intoMarket = await hold(page, 'KeyD', 120_000, async () => (await room(page)) === '商店街');
     expect(intoMarket, '裏通りから商店街へ入れる').toBe(true);
     expect(errors).toEqual([]);
   });
 
   test('水門の門扉の東の脇を北へ歩いても、村の奥へ抜けられない', async ({ page }) => {
-    test.setTimeout(400_000);
+    test.setTimeout(600_000);
     const errors = watchErrors(page);
     await openGame(page);
     await enterAt(page, 'sluice');
     await expect(page.locator('#minimap-room')).toHaveText('水門');
     await hold(page, 'KeyA', 8_000);   // 東の脇(以前の抜け道)へ
-    const through = await hold(page, 'KeyW', 25_000, async () => (await room(page)) === '村の奥');
+    const through = await hold(page, 'KeyW', 50_000, async () => (await room(page)) === '村の奥');
     expect(through, '水門が上がるまで村の奥へ抜けてはいけない').toBe(false);
     expect(errors).toEqual([]);
   });

@@ -1,0 +1,18 @@
+{
+ "model": "A",
+ "scene": {
+  "calls": 289,
+  "tris": 37262
+ },
+ "figure": {
+  "calls": 257,
+  "tris": 33812
+ },
+ "textures": 26,
+ "geometries": 88,
+ "heapMB": 81,
+ "asset": null,
+ "stats": null,
+ "lod": null,
+ "errors": []
+}

@@ -2057,6 +2057,10 @@
 #face-preview .fp-stage canvas{ display:block; width:100%; height:100%; }
 #face-preview .fp-controls{ padding:6px; display:flex; flex-direction:column; gap:6px; }
 #face-preview .fp-row{ display:flex; flex-wrap:wrap; gap:5px; }
+#face-preview .fp-row[hidden]{ display:none; }   /* 表情の段: 顔の骨のある姿の時だけ(CHARACTER-REBUILD-005 Phase C) */
+#face-preview .fp-sheet{ position:absolute; inset:0; overflow:auto; background:#30353f; -webkit-overflow-scrolling:touch; }
+#face-preview .fp-sheet-head{ position:sticky; top:0; background:#30353f; padding:2px 6px; font-size:12px; color:#ccc; }
+#face-preview .fp-sheet canvas{ display:block; height:auto; }
 #face-preview .fp-jobs .fp-btn{ flex:1 1 calc(25% - 5px); }
 #face-preview .fp-views .fp-btn{ flex:1 1 calc(20% - 5px); }
 #face-preview .fp-btn{

@@ -69,6 +69,7 @@ async function breakAndReadExecuteButton(page) {
     expect(await attackUntilBreak(page), '体幹を削り切っても処刑の窓が開かない').toBe(true);
     snap = await attackBtn(page).evaluate(el => {
       if (!el.classList.contains('is-execute')) return null;
+      el.getAnimations().filter(x => x instanceof CSSTransition).forEach(x => x.finish());   // 色の切り替わり(CSS transition)の途中ではなく、変わった後の色を読む
       const r = el.getBoundingClientRect();
       const cs = getComputedStyle(el);
       return {

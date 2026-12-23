@@ -246,12 +246,14 @@ test.describe('森の洋館の通常敵3種', () => {
     /* 観察の回数は実時間で数えるが、溜め(0.85 秒)→ 突進はゲーム内の時間で進む。猟犬は 6m 以内に
        入るまで歩き回るので、溜めの始まりは run によって遅い。遅い CI では 26 回目にやっと TELEGRAPH
        が出て、DASH を見る前に打ち切られた run があった(PR #76)。溜めを見てから突進までを
-       見届けられるよう、溜めを見た後は最大 10 回まで延ばす(要求は変えない) */
-    let houndRounds = 26;
+       見届けられるよう、溜めを見た後は最大 10 回まで延ばす(要求は変えない)。
+       猟犬は約 6.1m 先に出る。遅い CI では最初の 3 歩でほとんど近づけず、6m の外のまま 26 回が終わる run が
+       あった(PR #174)。溜めを見るまでは回数を増やし、10 回ごとに少しだけ(3 回まで)近づく */
+    let houndRounds = 110;
     for(let i = 0; i < houndRounds; i++){
-      await watchRound(page, hound, i < 3 ? 220 : 0);
+      await watchRound(page, hound, i < 3 || (i % 10 === 0 && i <= 30) ? 220 : 0);
       if(has(hound.ai, 'TELEGRAPH') && has(hound.ai, 'DASH')) break;
-      if(has(hound.ai, 'TELEGRAPH') && houndRounds === 26) houndRounds = Math.max(26, i + 11);
+      if(has(hound.ai, 'TELEGRAPH') && houndRounds === 110) houndRounds = Math.max(26, i + 11);
     }
     console.log('猟犬 AI State:', Array.from(hound.ai).join(' / '));
     console.log('猟犬 Punish  :', Array.from(hound.punish).join(' / '));

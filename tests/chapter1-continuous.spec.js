@@ -163,9 +163,9 @@ test.describe('第一章 5 段の通し(本編)', () => {
       expect(boss, `${key}: ボスがいる`).toBeTruthy();
       const s = await until(x => x.result, 300_000, `${key}: 結果画面`);
       expect(s.clears[key], `${key}: クリアが記録される`).toBe((clearsBefore[key] || 0) + 1);
-      /* 勝利の顔(CHARACTER-REBUILD-009): 主人公が剣士の段(洋館)だけ、結果画面の前に寄る。他の段は寄らない */
+      /* 勝利の顔(CHARACTER-REBUILD-009): 主人公が新しい姿の 4 職(DEC-067 N-42)の段で、結果画面の前に寄る。道の結末は影の旅人なので寄らない */
       const shots = await page.evaluate(k => /** @type {any} */ (window).__c1.shots.filter(x => x.sc === k), key);
-      expect(shots.map(x => x.v), `${key}: 勝利の顔の寄り`).toEqual(CAST[key].cls === 'warrior' ? ['victory'] : []);
+      expect(shots.map(x => x.v), `${key}: 勝利の顔の寄り`).toEqual(key !== 'road' ? ['victory'] : []);
       return s;
     }
 

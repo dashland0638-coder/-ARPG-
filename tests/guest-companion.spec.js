@@ -13,7 +13,7 @@ import { watchErrors, openGame } from './helpers.js';
 // standing still could never wear it down).
 test.describe('guest companion (2部制 #41)', () => {
   test('a guest chosen in test mode fights a training dummy without the player attacking', async ({ page }) => {
-    test.setTimeout(90_000);
+    test.setTimeout(120_000);
     const errors = watchErrors(page);
     await openGame(page);
 
@@ -29,7 +29,9 @@ test.describe('guest companion (2部制 #41)', () => {
     // units of pure +Z. camYaw is Math.PI there, and per inputToWorldDir()
     // (10-input.js) that makes plain W (iy=-1 -> camF*1) resolve to +Z.
     await page.keyboard.down('KeyW');
-    await page.waitForTimeout(2200);
+    /* 支援が狙うのは 8.5 以内の敵。1.5 以上近づく必要がある。描画の遅い CI では 2.2 秒で 0.9 しか
+       進まず届かないことがあったので長く歩く(速い環境でも約 4、カカシの手前で止まる) */
+    await page.waitForTimeout(4800);
     await page.keyboard.up('KeyW');
 
     // Now just wait - the player never attacks. If the guest is following,
@@ -41,7 +43,7 @@ test.describe('guest companion (2部制 #41)', () => {
     // one. Ally hits render in a distinct blue (#9fe8ff, vs. the player's
     // own default color) - check for that color specifically, so this
     // can't be satisfied by some other stray popup.
-    await expect(page.locator('.dmg-pop')).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator('.dmg-pop')).toBeVisible({ timeout: 45_000 });
     const popup = await page.evaluate(() => {
       const el = document.querySelector('.dmg-pop');
       return el ? { text: el.textContent, color: el.style.color } : null;

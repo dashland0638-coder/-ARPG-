@@ -35,7 +35,8 @@ async function headYawDeg(page) {
 /* 押している間、パネルの TARGET を読み続ける。パネルの書き換えはゲーム内時間で
    0.5 秒に 1 回(14-hud-boot.js updateMotionPanel)。自動テストではゲーム内時間が
    実時間の 1/4 で進む(core/sim-time.js AUTOMATION_TIME_SCALE)ので、実時間では
-   約 2 秒に 1 回になる。押し始めの skipMs は前の状態が残っているので数えない */
+   約 2 秒に 1 回になる。押し始めの skipMs は前の状態が残っているので数えない
+   (描画の遅い CI では 3 秒を過ぎても押す前の表示が残っていたので 6〜7 秒にした。2026-12-23) */
 async function sampleTargetsWhile(page, key, ms, skipMs) {
   const seen = [];
   const heads = [];
@@ -80,7 +81,7 @@ test.describe('Look Rig の見る相手(CH1-COMP W1-1)', () => {
 
     /* 2. 歩いている間 → 仲間を見ない。支援は斜め後ろを付いてくるので、
        以前はここで頭が上限(38°)まで後ろへ振り向いたままだった */
-    const walk = await sampleTargetsWhile(page, 'KeyA', 12000, 3000);
+    const walk = await sampleTargetsWhile(page, 'KeyA', 18000, 7000);
     expect(walk.seen.length, '歩いている間に TARGET を読めていること').toBeGreaterThan(4);
     for (const v of walk.seen) expect(['scan', 'linger'], `歩行中の TARGET: ${walk.seen.join(',')}`).toContain(v);
     // linger(0.45 秒)が切れた後は、見回し(目の可動域の内側)なので頭はほぼ正面
@@ -92,7 +93,7 @@ test.describe('Look Rig の見る相手(CH1-COMP W1-1)', () => {
     await expect.poll(() => panelValue(page, 'TARGET'), { timeout: 30_000, intervals: [600] }).toBe('ally');
 
     // 4. 攻撃中(振り中・戦闘態勢)→ 仲間には落ちない(見えている敵がいれば敵)
-    const attack = await sampleTargetsWhile(page, 'KeyJ', 9000, 3000);
+    const attack = await sampleTargetsWhile(page, 'KeyJ', 14000, 6000);
     expect(attack.seen.length).toBeGreaterThan(2);
     for (const v of attack.seen) expect(v, `攻撃中の TARGET: ${attack.seen.join(',')}`).not.toBe('ally');
     // 訓練場のカカシは見えているので、攻撃中は少なくとも 1 回は敵を見る(敵を見る処理が生きている)

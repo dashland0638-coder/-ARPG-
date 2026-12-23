@@ -35,11 +35,13 @@ export default defineConfig({
     baseURL: 'http://localhost:5173/',
     headless: true,
     viewport: { width: 1280, height: 800 },
-    /* 描画の解像度だけを半分にする(CSS の寸法・座標・レイアウトは viewport のまま。CI-001)。
+    /* 描画の解像度だけを 0.35 倍にする(CSS の寸法・座標・レイアウトは viewport のまま。CI-001)。
        GPU の無い CI / コンテナでは WebGL を SwiftShader(CPU)で描くため、1280×800 では 2〜5fps しか
        出ず、描画が CPU を使い切ってページの応答(クリック・DOM の更新)まで遅れていた。
        ゲームは renderer.setPixelRatio(devicePixelRatio) で描画解像度だけが下がり、判定・UI は変わらない */
-    deviceScaleFactor: 0.5,
+    /* 0.5 → 0.35(2026-12-23、DEC-067 N-42): 新しい姿の 2 人は GPU の無い環境で描くのが重く、0.5 では 1 フレーム
+       76 → 122 ms に延びて、時間に関わるテストが run ごとに違う所で落ちた。0.35 で 81 ms(以前の体の 0.5 と同じくらい) */
+    deviceScaleFactor: 0.35,
     launchOptions: {
       args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'],
     },

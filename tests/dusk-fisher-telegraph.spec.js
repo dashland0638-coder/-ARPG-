@@ -72,6 +72,8 @@ async function enterArenaWithFisher(page) {
 }
 
 const events = page => page.evaluate(() => window.__pb.events);
+// 記録の時刻は 1/1000 秒に丸めてあるので、差も同じ桁で比べる(7.02 - 6.22 が 0.7999… になり、ちょうど 0.8 秒が落ちていた)
+const gap = (from, to) => +(to.t - from.t).toFixed(3);
 const melee = ev => ev.filter(e => e.kind === 'arena' && e.text.startsWith('FISHER MELEE'));
 const nets = ev => ev.filter(e => e.kind === 'arena' && e.text.startsWith('MEMORY NET'));
 const summarize = ev => ev.map(e => `${e.t} ${e.kind} ${e.text}`).join('\n');
@@ -111,8 +113,8 @@ test.describe('記憶漁師: 近接の予兆と網の輪(W2-MB1)', () => {
     expect(pairs.filter(([, e]) => e.text.endsWith('HIT')).length, summary).toBeGreaterThanOrEqual(2);
     for (const [w, e] of pairs) {
       if (e.text.endsWith('CANCEL')) continue;
-      expect(e.t - w.t, summary).toBeGreaterThanOrEqual(0.45);
-      expect(e.t - w.t, summary).toBeLessThanOrEqual(0.8);
+      expect(gap(w, e), summary).toBeGreaterThanOrEqual(0.45);
+      expect(gap(w, e), summary).toBeLessThanOrEqual(0.8);
     }
 
     // --- 2. 26 は判定(HIT)の時だけ。溜めの間には出ない
@@ -144,8 +146,8 @@ test.describe('記憶漁師: 近接の予兆と網の輪(W2-MB1)', () => {
     const t37 = ev.filter(e => e.kind === 'hit' && e.text === '37').map(e => e.t);
     for (let i = 0; i + 2 < n.length; i += 3) {
       const [, a, b] = n.slice(i, i + 3);
-      expect(b.t - a.t, summary).toBeGreaterThanOrEqual(0.8);
-      expect(b.t - a.t, summary).toBeLessThanOrEqual(1.3);
+      expect(gap(a, b), summary).toBeGreaterThanOrEqual(0.8);
+      expect(gap(a, b), summary).toBeLessThanOrEqual(1.3);
       expect(t37.filter(t => t > a.t + 0.05 && t < b.t - 0.05), `据わっている間に 37 が出ない\n${summary}`).toEqual([]);
     }
     const burstTimes = n.filter(e => e.text.endsWith('BURST')).map(e => e.t);

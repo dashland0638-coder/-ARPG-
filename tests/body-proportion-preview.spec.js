@@ -56,7 +56,7 @@ test.describe('体型の比較プロトタイプ(CHARACTER-BODY-001 Phase 1)', (
     test.setTimeout(240_000);
     const errors = watchErrors(page);
     await expose(page);
-    await openGame(page);
+    await openGame(page, { query: '&costume=old' });   // 以前の体で確かめる(新しい姿の確認は review-*.spec.js)
     const before = await gameSnapshot(page);
     const build0 = await buildSnapshot(page);
     await page.click('#open-face-preview-btn');
@@ -219,7 +219,7 @@ test.describe('体型の比較プロトタイプ(CHARACTER-BODY-001 Phase 1)', (
     test('体型の情報の行は表示の領域を削らない(Review Minor-3)', async ({ page }) => {
       test.setTimeout(120_000);
       const errors = watchErrors(page);
-      await openGame(page);
+      await openGame(page, { query: '&costume=old' });   // 以前の体で確かめる(新しい姿の確認は review-*.spec.js)
       await page.click('#open-face-preview-btn');
       const w0 = (await page.locator('#face-preview .fp-stage').boundingBox())?.width || 0;
       await page.click('#face-preview [data-fp-body="current"]');

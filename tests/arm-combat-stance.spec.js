@@ -29,7 +29,7 @@ async function boot(page, key, upper) {
     body = body.replace(a, a + '      window.__simT = (window.__simT || 0) + dt;\n');
     await route.fulfill({ response: r, body: `${body}\n;window.__game = { state, THREE, armWeaponNow, updateGrip, stanceElbowPre, stanceElbowK, get parts(){ return playerMixerParts; }, get player(){ return player; } };` });
   });
-  await openGame(page);
+  await openGame(page, { query: '&costume=old' });   // 以前の体の部品を測る(通常プレイの新しい姿は DEC-067 N-42)
   await page.click('#open-testmode-btn');
   await page.click('#testmode-rules-grid [data-test-rules="legacy"]');
   await page.click(`.class-card[data-key="${key}"]`);

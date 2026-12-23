@@ -118,7 +118,9 @@ for (const [label, viewport, hasTouch] of [['1280×800', { width: 1280, height: 
       // 増える(通常の URL では出ない)。本番の設定の 12 項目は変わらない
       await page.click('#menu-overlay [data-menu-tab="settings"]');
       await expect(page.locator('#menu-overlay [data-menu-tab="settings"]')).toHaveClass(/active/);
-      await expect(page.locator('#menu-overlay .menu-setting-btn:not(#set-bgm-stage):not(#set-face-preview)')).toHaveCount(12);
+      // 「衣装」(CHARACTER-PIPELINE-001)は ?dev=1&costume=main の時だけ見える(DEC-067 N-42)
+      await expect(page.locator('#menu-overlay .menu-setting-btn:not(#set-bgm-stage):not(#set-face-preview):not(#set-costume)')).toHaveCount(12);
+      await expect(page.locator('#set-costume')).toBeHidden();
       await expect(page.locator('#set-camfollow')).toBeVisible();
       await expect(page.locator('#set-bgm-stage')).toBeVisible();
       await expect(page.locator('#set-face-preview')).toBeVisible();

@@ -17,10 +17,11 @@ const PROBE = `
 ;window.__wf = {
   shots: [],
   info(){
-    const P = playerMixerParts, f = player && player.userData.warriorFace;
+    const P = playerMixerParts, nx = nextFaceOf(player), f = nx ? { drv: nx.plateFace } : player && player.userData.warriorFace;
     const head = P && P.head;
     return {
       status: document.documentElement.dataset.warriorFace || null,
+      next: !!nx,   // 採用した新しい姿の顔(DEC-067 N-42)
       cls: state.classDef && state.classDef.key,
       applied: !!(f && f.drv),
       expr: f && f.drv ? f.drv.cur : null,
@@ -35,6 +36,7 @@ const PROBE = `
       dlg: !!state.dialogueActive,
       guest: state.guestClassKey || null,
       // 支援の剣士の姿(buildGuestFigure も buildPlayer で組む): 顔のテクスチャが付き、表情は通常のまま
+
       guestFaces: (_warriorFaceFigs || []).filter(x => x.group !== player && x.group.parent && x.drv).map(x => x.drv.cur),
     };
   },
@@ -73,18 +75,21 @@ const drain = async page => {
 };
 
 test.describe('剣士の顔(D 方式、CHARACTER-REBUILD-009)', () => {
-  test('通常プレイ: 顔のテクスチャに替わり、表情が決まりどおりに替わって戻る', async ({ page }) => {
+  for (const old of [false, true]) test(`${old ? '以前の姿(?dev=1&costume=old)' : '通常プレイ(新しい姿)'}: 顔のテクスチャに替わり、表情が決まりどおりに替わって戻る`, async ({ page }) => {
     test.setTimeout(180_000);
     const errors = watchErrors(page);
     await probe(page);
-    await openGame(page, { dev: false });
+    await openGame(page, { dev: old, query: '&costume=old' });
     await page.click('#cc-start-btn');
     await expect(page.locator('#hud')).toHaveClass(/active/);
     await dismissIntroDialogue(page);
     await page.waitForFunction(() => /** @type {any} */ (window).__wf && window.__wf.info().applied, null, { timeout: 60_000 });
     const i0 = await W(page, 'info');
-    expect(i0).toMatchObject({ status: 'ready', cls: 'warrior', applied: true, hasUv: true, map: true, platesVisible: false, mouthVisible: false });
-    expect(i0.headTris, 'UV 付きの頭(4,256 三角形)').toBe(4256);
+    expect(i0).toMatchObject({ cls: 'warrior', applied: true, next: !old });
+    if (old) {
+      expect(i0).toMatchObject({ status: 'ready', hasUv: true, map: true, platesVisible: false, mouthVisible: false });
+      expect(i0.headTris, 'UV 付きの頭(4,256 三角形)').toBe(4256);
+    }
     expect(i0.expr).toBe('neutral');
     // 被弾 = 苦痛、0.55 秒の後に通常へ戻る
     await W(page, 'hurt');
@@ -104,22 +109,23 @@ test.describe('剣士の顔(D 方式、CHARACTER-REBUILD-009)', () => {
     await drain(page);
     await W(page, 'stance', false);
     await expect.poll(async () => (await W(page, 'info')).expr, { timeout: 5_000 }).toBe('neutral');
-    expect(await page.evaluate(() => /** @type {any} */ (window).__warriorFace === undefined), '開発用の口は通常プレイに無い').toBe(true);
+    if (!old) expect(await page.evaluate(() => /** @type {any} */ (window).__warriorFace === undefined), '開発用の口は通常プレイに無い').toBe(true);
     expect(errors).toEqual([]);
   });
 
-  test('ボス撃破: 結果画面の前に 1.2 秒、顔の寄り + 喜び。その後に結果画面、寄りは外れる', async ({ page }) => {
-    test.setTimeout(240_000);
+  for (const [classKey, scenario, waypoint] of [['warrior', 'mansion', 'bosshall'], ['mage', 'duskvillage', 'boss']]) test(`ボス撃破(${classKey}): 結果画面の前に 1.2 秒、顔の寄り + 喜び。その後に結果画面、寄りは外れる`, async ({ page }) => {
+    test.setTimeout(480_000);
     const errors = watchErrors(page);
     await probe(page);
     await openGame(page);
-    await startTestMode(page, { classKey: 'warrior', scenario: 'mansion', waypoint: 'bosshall' });
+    await startTestMode(page, { classKey, scenario, waypoint });
     await expect(page.locator('#hud')).toHaveClass(/active/);
     await page.waitForFunction(() => /** @type {any} */ (window).__wf && window.__wf.info().applied, null, { timeout: 60_000 });
     await drain(page);
     await expect.poll(() => W(page, 'killBoss'), { timeout: 60_000 }).not.toBeNull();
-    // 撃破の後の会話・演出を送りながら、勝利の寄りと結果画面を待つ
-    const end = Date.now() + 120_000;
+    /* 撃破の後の会話・演出を送りながら、勝利の寄りと結果画面を待つ。出た時点で抜ける。上限 300 秒: 描画が約 2fps だと
+       村の撃破後の演出だけで 96 秒かかり、CI では 120 秒を超えた(2026-12-23) */
+    const end = Date.now() + 300_000;
     let sawJoy = false, sawSceneFace = false;
     while (Date.now() < end) {
       const i = await W(page, 'info');
@@ -147,11 +153,11 @@ test.describe('剣士の顔(D 方式、CHARACTER-REBUILD-009)', () => {
     expect(errors).toEqual([]);
   });
 
-  test('剣士でない主人公(魔法使い)は顔を替えず、勝利の寄りも無い。?face=legacy で今までの顔に戻せる', async ({ page }) => {
-    test.setTimeout(240_000);
+  test('以前の姿(?dev=1&costume=old): 剣士でない主人公(魔法使い)は顔を替えず、勝利の寄りも無い。?face=legacy で今までの顔に戻せる', async ({ page }) => {
+    test.setTimeout(480_000);
     const errors = watchErrors(page);
     await probe(page);
-    await openGame(page);
+    await openGame(page, { query: '&costume=old' });
     await startTestMode(page, { classKey: 'mage', scenario: 'duskvillage', waypoint: 'boss' });   // 村は魔法使いが主人公(第一章の顔ぶれ)
     await expect(page.locator('#hud')).toHaveClass(/active/);
     await page.waitForFunction(() => /** @type {any} */ (window).__wf);
@@ -163,7 +169,7 @@ test.describe('剣士の顔(D 方式、CHARACTER-REBUILD-009)', () => {
     await expect.poll(async () => (await W(page, 'info')).guestFaces, { timeout: 30_000 }).toEqual(['neutral']);
     await drain(page);
     await expect.poll(() => W(page, 'killBoss'), { timeout: 60_000 }).not.toBeNull();
-    const end = Date.now() + 120_000;
+    const end = Date.now() + 300_000;
     while (Date.now() < end && !(await W(page, 'info')).result) {
       if (await page.evaluate(() => document.getElementById('dialogue-overlay').classList.contains('active'))) {
         await page.evaluate(() => document.getElementById('dialogue-overlay').click());
@@ -173,8 +179,8 @@ test.describe('剣士の顔(D 方式、CHARACTER-REBUILD-009)', () => {
     expect((await W(page, 'info')).result).toBe(true);
     expect(await page.evaluate(() => window.__wf.shots.length), '剣士でなければ寄らない').toBe(0);
 
-    // 戻し方: ?face=legacy(通常プレイ)
-    await page.goto('/?face=legacy');
+    // 戻し方: ?face=legacy(以前の姿)
+    await page.goto('/?dev=1&costume=old&face=legacy');
     await page.click('#cc-start-btn');
     await expect(page.locator('#hud')).toHaveClass(/active/);
     await page.waitForFunction(() => /** @type {any} */ (window).__wf && window.__wf.info().cls === 'warrior');

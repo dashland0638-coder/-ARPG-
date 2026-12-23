@@ -165,3 +165,109 @@ test('顔確認モード: 比較の行は組み立ての間だけ差し替えて
   // 本番の組み立て(buildPlayer)は BODY_PROTO を参照しない
   assert.ok(!/BODY_PROTO|makeBodyProtoRow/.test(player));
 });
+
+/* CHARACTER-REBUILD-004-C K1(DEC-058 / DEC-059 E-10 = A): 剣士の設定画の体の行 */
+const out_heads = () => JSON.parse(read('.ai/reports/img/CHARACTER-REBUILD-004/sheet-body.json')).drawn.heads['game_DEC-040 (skull)'];
+import { SWORDSMAN_SHEET_BODY, makeSwordsmanSheetRow } from '../../src/core/body-proportion.js';
+import { rigRestPositions } from '../../src/core/character-rig.js';
+
+test('K1: 設定画の測った値(SWORDSMAN_SHEET_BODY)が sheet_body.py の出力と一致する', () => {
+  const out = JSON.parse(read('.ai/reports/img/CHARACTER-REBUILD-004/sheet-body.json')).drawn;
+  for (const [k, v] of Object.entries(SWORDSMAN_SHEET_BODY)) {
+    assert.ok(typeof out.row_inputs[k] === 'number', `${k} が出力にある`);
+    assert.ok(Math.abs(out.row_inputs[k] - v) < 1e-4, `${k}: ${v} = ${out.row_inputs[k]}(測り直したら写し直す)`);
+  }
+  // 定義(DEC-059 の条件 4・5): 頭頂 = 髪の塊の上端 2.64、アホ毛は数えない、頭蓋は頭頂より下、顎
+  assert.equal(out.joints.hair_mass_top, 2.64);
+  assert.ok(out.joints.ahoge_top > 2.64);
+  assert.ok(out.skull_top < 2.64 && out.skull_top > SWORDSMAN_SHEET_BODY.chin);
+  assert.ok(Math.abs(out.heads['by_head_top (定義)'] - 2.64 / (2.64 - out.joints.chin)) < 1e-9);
+});
+
+test('K1: 設定画の行の関節が設定画の関節と一致し、整合の条件を満たす', () => {
+  const D = SWORDSMAN_SHEET_BODY, B = makeSwordsmanSheetRow();
+  assert.deepEqual(bodyRowProblems(B), []);
+  const P = rigRestPositions(B), e = 0.002;
+  const want = {
+    hipL: [-D.stanceW, D.hip_joint], kneeL: [-D.stanceW, D.knee], waist: [0, D.belt_hipY],
+    shoulderL: [-D.shoulder_joint_x, D.shoulder_joint], elbowL: [-D.shoulder_joint_x, D.elbow],
+    handL: [-D.shoulder_joint_x, D.wrist - 0.02], head: [0, D.stature_skull_top - D.headR],
+  };
+  for (const [k, [x, y]] of Object.entries(want)) {
+    assert.ok(Math.abs(P[k][0] - x) < e && Math.abs(P[k][1] - y) < e, `${k}: ${P[k]} ≈ ${x}, ${y}`);
+  }
+  assert.equal(P.ankleL[1], 0.08, '足首のピボットは残す');
+  const M = bodyMetrics(B);
+  assert.ok(Math.abs(B.stature - 2 * B.headR - D.chin) < e, '顎 = 頭蓋の頂 − 頭の直径');
+  assert.ok(Math.abs(M.crotch - D.crotch) < e, '骨盤の下端 = 股下');
+  assert.ok(Math.abs(B.hipY + B.height + B.headGap + B.hairR - 2.64) < 0.003, '髪の塊の上端 ≈ 2.64(身長は維持)');
+  assert.ok(Math.abs(M.heads - out_heads()) < 0.01, `ゲームの数え方(頭蓋)= sheet_body.py の値: ${M.heads}`);
+});
+
+test('K1: 今の剣士の行と BUILD.warrior は変えない(K8 で切り替える)', () => {
+  const W = makeBodyStandardRow('warrior');
+  assert.equal(W.shoulderFrac, undefined);
+  assert.equal(buildRow('warrior').shoulderFrac, undefined);
+  assert.ok(Math.abs(rigRestPositions(W).shoulderL[1] - (W.hipY + W.height * 0.90)) < 1e-9);
+  assert.ok(Math.abs(bodyMetrics(W).shoulderY - (W.hipY + W.height * 0.90)) < 1e-9);
+});
+
+/* K5: 設定画の体(脚が長い)の立脚の膝の曲げ(平均)が今の体と同じ程度(歩行の IK の式で計算。歩幅はゲームの
+   vr2GaitProfile と同じ倍率)。ゲームの中の測り(ヘッドレスのフレームレートで ±4° ぶれる)の代わりに、決まった式で確かめる。
+   立脚は届く上限(reach)で膝の下限が決まるので、歩幅を伸ばしても伸ばさなくても値はほぼ同じ(差 0.2° 以下)。
+   歩幅を伸ばす効果は立脚の膝ではなく、歩数(テンポ)と遊脚に出る。簡略の式(骨盤の上下・かかとの傾き・構えの腰の落とし・
+   股の横の位置を入れない)で、歩き・走りの立脚はほぼ届く上限にある */
+import { gaitParams, gaitProfileFor, solveLegXYZ } from '../../src/core/foot-gait.js';
+
+function stanceKneeDeg(B, prof, v){
+  const g = gaitParams(v, prof);
+  const hip = B.hipY + 0.03 - (B.hipJointDrop || 0);
+  const knee = hip - B.thighLen;
+  const a = B.thighLen, b = knee - 0.08;              // 足首のピボット 0.08(ANKLE_PIVOT_Y)
+  const span = g.stride * g.stance;                   // 立脚の間に体が進む距離
+  let sum = 0, n = 0;
+  for (let i = 0; i <= 20; i++) {
+    const z = span * (g.landLead - i / 20);           // 着地(前)→ 蹴り出し(後ろ)
+    sum += solveLegXYZ(a, b, 0, -(hip - 0.08 - g.crouch), z, g.reach).knee; n++;
+  }
+  return sum / n * 180 / Math.PI;
+}
+
+test('K5: 2 つの体の脚の形(太腿とすねの比・長さ)で、立脚の膝の曲げ(平均、簡略の式)は ±2° 以内', () => {
+  const W = buildRow('warrior'), S = makeSwordsmanSheetRow();
+  const k = (S.thighLen + S.calfLen) / (W.thighLen + W.calfLen);
+  for (const job of [null, 'battleKnight']) {
+    const prof = gaitProfileFor('warrior', job);
+    const scaled = Object.assign({}, prof, { stride: prof.stride * k });
+    for (const v of [1.5, 3.0, 5.0]) {
+      const now = stanceKneeDeg(W, prof, v), sheet = stanceKneeDeg(S, scaled, v), plain = stanceKneeDeg(S, prof, v);
+      assert.ok(Math.abs(sheet - now) < 2, `${job || 'warrior'} ${v} m/s: 設定画 ${sheet.toFixed(1)}° / 今 ${now.toFixed(1)}°(伸ばさない ${plain.toFixed(1)}°)`);
+    }
+  }
+});
+
+import { ROGUE_SHEET_BODY, makeSheetRowFor } from '../../src/core/body-proportion.js';
+test('NEXT 盗賊: 設定画の行は整合の条件を満たし、脚と頭は剣士と同じ・肩幅だけ狭い。Blender の骨の表と一致。本番の行は変えない', () => {
+  const W = makeSwordsmanSheetRow(), R = makeSheetRowFor('rogue'), P = rigRestPositions(R), Q = rigRestPositions(W);
+  assert.deepEqual(bodyRowProblems(R), []);
+  for (const k of ['hipL', 'kneeL', 'ankleL', 'head']) assert.ok(Math.hypot(...P[k].map((v, i) => v - Q[k][i])) < 0.002, k);
+  assert.ok(P.shoulderR[0] < Q.shoulderR[0]);
+  assert.ok(Math.abs(P.shoulderR[0] - ROGUE_SHEET_BODY.shoulder_joint_x) < 0.002);
+  const spec = JSON.parse(read('tools/blender/specs/rig_rogue_sheet.json')).bones.filter(b => P[b.name]);
+  assert.ok(spec.length >= 15);
+  for (const b of spec) assert.ok(Math.hypot(...P[b.name].map((x, i) => x - b.head[i])) < 0.002, 'spec ' + b.name);
+  assert.equal(makeSheetRowFor('wanderer'), null);
+  assert.equal(buildRow('rogue').shoulderFrac, undefined);
+});
+
+import { ARCHER_SHEET_BODY } from '../../src/core/body-proportion.js';
+test('NEXT 弓師: 設定画の行は整合の条件を満たし、脚と頭は剣士と同じ。Blender の骨の表と一致。本番の行は変えない', () => {
+  const W = makeSwordsmanSheetRow(), R = makeSheetRowFor('archer'), P = rigRestPositions(R), Q = rigRestPositions(W);
+  assert.deepEqual(bodyRowProblems(R), []);
+  for (const k of ['hipL', 'kneeL', 'ankleL', 'head']) assert.ok(Math.hypot(...P[k].map((v, i) => v - Q[k][i])) < 0.002, k);
+  assert.ok(Math.abs(P.shoulderR[0] - ARCHER_SHEET_BODY.shoulder_joint_x) < 0.002);
+  const spec = JSON.parse(read('tools/blender/specs/rig_archer_sheet.json')).bones.filter(b => P[b.name]);
+  assert.ok(spec.length >= 15);
+  for (const b of spec) assert.ok(Math.hypot(...P[b.name].map((x, i) => x - b.head[i])) < 0.002, 'spec ' + b.name);
+  assert.equal(buildRow('archer').shoulderFrac, undefined);
+});

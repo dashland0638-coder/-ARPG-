@@ -2027,9 +2027,13 @@
     player.traverse(o=>{
       if(!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.geometry || !o.geometry.attributes.position) return;
       if(!(o.userData.castShadowDefault !== undefined ? o.userData.castShadowDefault : o.castShadow)) return;
+      if(!(o.layers.mask & 1)) return;   // 新しい姿(20-character-costume.js)の間は隠れている以前の体
       list.push(o); sig += o.id * 7 + o.geometry.id;
     });
-    return {list, sig: list.length + ':' + sig};
+    // 新しい姿の体は骨で曲がる 1 つの形: 影の代役(粗い形)を使う
+    const ad = player.userData.costume, skin = ad && ad.mode === COSTUME_MAIN && ad.shadowProxy || null;
+    if(skin) sig += skin.id * 7;
+    return {list, skin, sig: list.length + ':' + sig};
   }
   /* A-1: 二つ目の影の形を作り直す。主人公の作りが替わった時(主人公の入れ替え・武器の持ち替え・転職)だけ */
   function road2EchoRebuild(E, C){
@@ -2044,6 +2048,19 @@
       local.push({pos: arr, stride, off, count: pos.count, index: g.index ? g.index.array : null, v0: nv});
       nv += pos.count; ni += g.index ? g.index.count : pos.count;
     });
+    // 骨で曲がる体: 骨を部品として記録し(E.parts の後ろ)、頂点ごとに 4 本までの骨の重みで動かす
+    let skin = null;
+    if(C.skin){
+      const g = C.skin.geometry, P = g.attributes.position, I = g.attributes.skinIndex, W = g.attributes.skinWeight, c = P.count;
+      skin = {v0: nv, count: c, pos: new Float32Array(c * 3), bi: new Uint16Array(c * 4), bw: new Float32Array(c * 4), index: g.index.array, first: parts.length,
+        pre: C.skin.skeleton.boneInverses.map(b=> new THREE.Matrix4().multiplyMatrices(b, C.skin.bindMatrix)), mats: C.skin.skeleton.bones.map(()=> new THREE.Matrix4())};
+      for(let i=0;i<c;i++){
+        skin.pos[i*3] = P.getX(i); skin.pos[i*3+1] = P.getY(i); skin.pos[i*3+2] = P.getZ(i);
+        const w = [W.getX(i), W.getY(i), W.getZ(i), W.getW(i)], s = w[0] + w[1] + w[2] + w[3] || 1;
+        [I.getX(i), I.getY(i), I.getZ(i), I.getW(i)].forEach((b, k)=>{ skin.bi[i*4+k] = b; skin.bw[i*4+k] = w[k] / s; });
+      }
+      nv += c; ni += g.index.count;
+    }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nv * 3), 3).setUsage(THREE.DynamicDrawUsage));
     const idx = new (nv > 65535 ? Uint32Array : Uint16Array)(ni);
@@ -2052,10 +2069,11 @@
       if(L.index){ for(let i=0;i<L.index.length;i++) idx[k++] = L.index[i] + L.v0; }
       else { for(let i=0;i<L.count;i++) idx[k++] = i + L.v0; }
     });
+    if(skin) for(let i=0;i<skin.index.length;i++) idx[k++] = skin.index[i] + skin.v0;
     geo.setIndex(new THREE.BufferAttribute(idx, 1));
     E.mesh.geometry.dispose();
     E.mesh.geometry = geo;
-    E.src = player; E.sig = C.sig; E.parts = parts; E.local = local; E.hist = []; E.pool = []; E.frame = null;
+    E.src = player; E.sig = C.sig; E.parts = skin ? parts.concat(C.skin.skeleton.bones) : parts; E.local = local; E.skin = skin; E.hist = []; E.pool = []; E.frame = null;
   }
 
   /* 段階的な伏線(DEC-031): 二つ目の影が足元の影から離れて見えた時、主人公が短く反応する
@@ -2122,7 +2140,7 @@
     road2EchoNotice(E, zone, f);
     // 0.45 秒前の姿の頂点を世界の位置へ(部品ごとに、その時の行列を掛ける)
     const out = E.mesh.geometry.attributes.position.array;
-    for(let i=0;i<n;i++){
+    for(let i=0;i<E.local.length;i++){
       const L = E.local[i], e = f.m, o = i * 16, a = L.pos, st = L.stride;
       let w = L.v0 * 3;
       for(let j=0;j<L.count;j++){
@@ -2130,6 +2148,20 @@
         out[w++] = e[o]*x + e[o+4]*y + e[o+8]*z + e[o+12];
         out[w++] = e[o+1]*x + e[o+5]*y + e[o+9]*z + e[o+13];
         out[w++] = e[o+2]*x + e[o+6]*y + e[o+10]*z + e[o+14];
+      }
+    }
+    const K = E.skin;
+    if(K){
+      for(let b=0;b<K.mats.length;b++) K.mats[b].fromArray(f.m, (K.first + b) * 16).multiply(K.pre[b]);
+      let w = K.v0 * 3;
+      for(let i=0;i<K.count;i++){
+        const x = K.pos[i*3], y = K.pos[i*3+1], z = K.pos[i*3+2]; let ox = 0, oy = 0, oz = 0;
+        for(let q=i*4;q<i*4+4;q++){
+          const s = K.bw[q]; if(!s) continue;
+          const e = K.mats[K.bi[q]].elements;
+          ox += s * (e[0]*x + e[4]*y + e[8]*z + e[12]); oy += s * (e[1]*x + e[5]*y + e[9]*z + e[13]); oz += s * (e[2]*x + e[6]*y + e[10]*z + e[14]);
+        }
+        out[w++] = ox; out[w++] = oy; out[w++] = oz;
       }
     }
     E.mesh.geometry.attributes.position.needsUpdate = true;

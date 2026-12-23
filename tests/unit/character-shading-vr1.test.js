@@ -5,12 +5,13 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {
   CHARACTER_SHADING, CHARACTER_SHADING_KEY, injectCharacterShading,
-  attachCharacterShading, setCharacterShading,
+  attachCharacterShading, setCharacterLining, setCharacterShading, WORLD_MATCH_SURFACE, injectCharacterVertex,
 } from '../../src/render/character-shading.js';
 import { PLAYER_FINISH_VR1, VR1_PALETTE_KEYS, isVr1PaletteKey, PLAYER_PALETTE, vr1RoleFinish } from '../../src/render/player-palette.js';
 
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const standardFrag = THREE.ShaderLib.standard.fragmentShader;
+const standardVert = THREE.ShaderLib.standard.vertexShader;
 
 test('three の MeshStandardMaterial の fragmentShader へ差し込める(最後の段・光の段・uniform)', () => {
   const fs = injectCharacterShading(standardFrag);
@@ -45,9 +46,10 @@ test('attach は 1 回だけ。プログラムは全素材で共有(cache key)�
   assert.equal(m.userData.csUniforms, u, '2 回目は同じ入れ物');
   assert.equal(m.customProgramCacheKey(), CHARACTER_SHADING_KEY);
   assert.ok(!Object.keys(m.userData).includes('csUniforms'), 'userData の複製・JSON に入らない');
-  const shader = { fragmentShader: standardFrag, uniforms: {} };
+  const shader = { vertexShader: standardVert, fragmentShader: standardFrag, uniforms: {} };
   m.onBeforeCompile(shader);
   assert.ok(shader.fragmentShader.includes('csSheen'));
+  assert.ok(shader.vertexShader.includes('csObjY = position.y;'), '頂点にも高さの varying が入る(fragment と対)');
   assert.equal(shader.uniforms.csLift, u.csLift, 'uniform は Material の入れ物と同じもの');
 });
 
@@ -102,4 +104,51 @@ test('W5: 髪だけ上面の光沢の帯(エンジェルリング)を持つ。�
   }
   const fs = injectCharacterShading(standardFrag);
   assert.ok(fs.includes('viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 )'), '帯はワールドの上に対する面の向きで決める(カメラが回っても頭の上面に残る)');
+});
+
+test('REBUILD-005: 世界に合わせる役割(atlasWorld。新世代の atlasNext は次の行で確かめる)だけが色の mip の偏りと色の整えを持つ。他の役割は元のまま', () => {
+  const m = attachCharacterShading(new THREE.MeshStandardMaterial(), v3);
+  const u = m.userData.csUniforms;
+  for (const role of Object.keys(CHARACTER_SHADING).filter(r => r !== 'atlasWorld' && r !== 'atlasNext')) {
+    setCharacterShading(m, role);
+    assert.equal(u.csTexBias.value, 0, role);
+    assert.deepEqual([u.csAlbedo.value.x, u.csAlbedo.value.y, u.csAlbedo.value.z], [1, 1, 1], role);
+    assert.equal(u.csRoughMin.value, 0, role);
+  }
+  // CHARACTER-REBUILD-010 E: 色の細かさは焼いたまま(偏り 0)、暗い布だけを持ち上げ、粗さの差(革・金具の艶)を残す低い下限
+  setCharacterShading(m, 'atlasNext');
+  assert.equal(u.csTexBias.value, 0);
+  assert.ok(u.csAlbedo.value.x >= 1 && u.csAlbedo.value.z < 1);
+  assert.ok(u.csRoughMin.value > 0 && u.csRoughMin.value < 0.5);
+  setCharacterShading(m, 'atlasWorld');
+  assert.ok(u.csTexBias.value > 0 && u.csTexBias.value <= 1, '細かい汚れをならす。島の小さいアトラスなので 1 段まで(Phase A review R1)');
+  assert.ok(u.csBiasFade.value.x < u.csBiasFade.value.y && u.csBiasFade.value.y <= 2.2, '頭(顎 2.212 m から上)には偏りを掛けない');
+  assert.ok(u.csRoughMin.value >= 0.8, '粗さの下限は地形・敵の粗さ(0.8〜0.95)');
+  assert.ok(u.csAlbedo.value.x > 1 && u.csAlbedo.value.z < 1, '暗い焼き込みの色を持ち上げる');
+  const fs = injectCharacterShading(standardFrag);
+  assert.ok(fs.includes('texture2D( map, vMapUv, csTexBias * csBody )'), '色のテクスチャは偏りつきで読む(頭は 0)');
+  assert.ok(fs.includes('roughnessFactor = max( roughnessFactor, csRoughMin );'), '粗さの下限は map を掛けた後に');
+  assert.ok(fs.includes('if ( csAlbedo != vec3( 1.0 ) )'), '既定値では色を整える計算を飛ばす');
+  assert.ok(fs.includes('diffuseColor.rgb = mix( diffuseColor.rgb, csG, csBody );'), '色の整えも頭には掛けない');
+  assert.ok(!fs.includes('#include <map_fragment>'), '標準の読み込みは置き換わる(2 回掛けない)');
+  assert.ok(WORLD_MATCH_SURFACE.normalScale > 0 && WORLD_MATCH_SURFACE.normalScale < 1);
+});
+
+test('REBUILD-005: 置き換える three の段の中身を固定する(three を上げた時に気付く)', () => {
+  const chunk = THREE.ShaderChunk;
+  assert.equal(chunk.map_fragment.replace(/\s+/g, ' ').trim(), '#ifdef USE_MAP diffuseColor *= texture2D( map, vMapUv ); #endif',
+    'map_fragment が変わったら FRAG_MAP を見直す');
+  assert.ok(chunk.roughnessmap_fragment.includes('float roughnessFactor = roughness;'), 'roughnessFactor の名前が変わったら FRAG_ROUGH を見直す');
+  assert.ok(standardVert.includes('#include <begin_vertex>'));
+  assert.equal(injectCharacterVertex('void main(){}'), null, 'begin_vertex の無い頂点には入れない');
+});
+
+test('布の裏の色: 呼んだ素材だけが両面になる。呼ばない素材は今までどおり(値は無効、面は片側、色は変わらない)', () => {
+  const a = attachCharacterShading(new THREE.MeshStandardMaterial(), v3), b = attachCharacterShading(new THREE.MeshStandardMaterial(), v3);
+  assert.equal(setCharacterLining(a, [0.1, 0.05, 0.2], THREE.DoubleSide), true);
+  assert.equal(a.side, THREE.DoubleSide); assert.deepEqual(a.userData.csUniforms.csLining.value.toArray(), [0.1, 0.05, 0.2]);
+  assert.equal(b.side, THREE.FrontSide); assert.ok(b.userData.csUniforms.csLining.value.x < 0);
+  assert.equal(setCharacterLining(b, null, THREE.DoubleSide), false); assert.equal(b.side, THREE.FrontSide);
+  const fs = injectCharacterShading(standardFrag), i = fs.indexOf('csLining.r >= 0.0');
+  assert.ok(fs.lastIndexOf('#ifdef DOUBLE_SIDED', i) > 0 && fs.indexOf('#endif', i) > i);
 });

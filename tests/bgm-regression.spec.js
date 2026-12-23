@@ -119,24 +119,31 @@ test.describe('酒場 BGM の再生インスタンス(MUSIC-BGM-REGRESSION-001)'
         expect((await live(page)).map(v => v.url), '会話の間は剣士の段だけ').toEqual([FILE.swordsman]);
         await page.evaluate(() => document.getElementById('dialogue-overlay').click());
       }
-      await page.waitForTimeout(400);
+      await page.waitForFunction(() => window.__game.hero === 'mage', null, { timeout: 400, polling: 50 }).catch(() => {});   // 交代したらすぐ次へ(クロスフェードは 2 秒)
     }
     expect(await page.evaluate(() => window.__game.hero)).toBe('mage');
-    await expect.poll(async () => (await voices(page)).filter(v => v.url === FILE.mage).length, { timeout: 20_000 }).toBe(1);
+    /* 魔法使いの段が鳴り始めたら、クロスフェードの途中(2 秒以内)でタイトルへ戻る。戻る直前は 2 つ(上がる魔法使い・
+       下がる剣士)が鳴っている。CI では 1 往復に 1 秒以上かかることがあるので、見る・戻るをページの中で続けて行う */
+    const mid = await (await page.waitForFunction(mageUrl => {
+      const V = window.__bgm.voices;
+      if (!V.some(e => e.started.url === mageUrl)) return null;
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true }));
+      document.getElementById('menu-title').click();
+      const asked = document.getElementById('confirm-overlay').classList.contains('active');
+      const urls = V.filter(e => e.gain && !e.gain.__off && !e.ended).map(e => e.started.url).sort();
+      document.getElementById('confirm-ok').click();
+      return { asked, urls };
+    }, FILE.mage, { timeout: 20_000, polling: 'raf' })).jsonValue();
+    expect(mid, 'クロスフェードの途中').toEqual({ asked: true, urls: [FILE.swordsman, FILE.mage].sort() });
+    // 鳴り始めの位置(記録は残るので、短いクロスフェードの確認の後に見る)
     const all = await voices(page);
+    expect(all.filter(v => v.url === FILE.mage), '魔法使いの段は 1 つだけ').toHaveLength(1);
     const sw = all.filter(v => v.url === FILE.swordsman).pop(), mg = all.find(v => v.url === FILE.mage);
     // 同じ位置から(剣士の段が鳴らしている位置)
     const period = PERIOD_TO - PERIOD_FROM;
     const pos = ((mg.when - (sw.when - sw.offset)) % period + period) % period;
     expect(Math.abs(mg.offset - pos)).toBeLessThan(0.01);
     expect(mg.offset).toBeGreaterThan(0.5);
-
-    // クロスフェードの途中(2 秒以内)でタイトルへ戻る。戻る直前は 2 つ(上がる魔法使い・下がる剣士)が鳴っている
-    const t0 = Date.now();
-    await page.keyboard.press('Escape');
-    await page.evaluate(() => document.getElementById('menu-title').click());
-    expect((await live(page)).map(v => v.url).sort(), `クロスフェードの途中(魔法使いの段が見つかってから約 ${Date.now() - t0} ms)`).toEqual([FILE.swordsman, FILE.mage].sort());
-    await page.evaluate(() => document.getElementById('confirm-ok').click());
     await expect(page.locator('#title-screen')).toBeVisible();
     await expect.poll(async () => (await live(page)).length, { message: 'タイトルへ戻ると全部止まり、出力から外れる', timeout: 2_000 }).toBe(0);
     const stopped = await voices(page);

@@ -1,0 +1,16 @@
+{
+  "version": "v001-baseline",
+  "note": "Unmodified copy of the hand-off scene (variant F placeholder). Reference for before/after.",
+  "createdAt": "2026-12-10T03:59:09+00:00",
+  "gitHead": "08f6d99",
+  "parent": "art/characters/warrior/head/warrior_main_head_handoff.blend",
+  "parentSha256": "340ad311d15e22ab6fa2ddf181b1457f395571305e565780781b3e2a81c22584",
+  "sha256": "6c8aa3634af8dff887e9326b00955425e49c03949bab58db51607432733d5bf4",
+  "prepared": [
+    "BrowL -> HEAD_EDIT",
+    "BrowR -> HEAD_EDIT",
+    "Mouth -> HEAD_EDIT",
+    "FACE_CHECK cameras / lights",
+    "Head region vertex groups (selection aid; removed by package)"
+  ]
+}

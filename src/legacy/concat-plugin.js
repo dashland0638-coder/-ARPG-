@@ -62,8 +62,13 @@ import { telegraphLead, isTelegraphing, predictLeadPosition, canTurnAssist, assi
 import { meleeHitTest, surfaceDistance } from '../core/melee-hit.js';
 import { canEnemyStep, isStompableState, ENEMY_STEP_STAGGER, ENEMY_STEP_BOUNCE_VY } from '../core/enemy-step.js';
 import { clipFracAt, impactFrac, swingSfxDelay } from '../core/swing-timing.js';
+import { ACT, AGILE, ATTACK_STEP, attackFoot, attackLead, buildNextClips, nextGait, lungeOffRequested, phaseDistance, motionNextRequested, SHEATH, VICTORY_SWORD } from '../core/motion-next.js';
+import { ROGUE_ARM, ROGUE_ATTACK_STEP, ROGUE_BODY, ROGUE_DODGE, ROGUE_HOLD, ROGUE_STOW, buildRogueClips, rogueClipName, rogueGait, ROGUE_AGILE, rogueBounce } from '../core/motion-next-rogue.js';   // CHARACTER-REBUILD-NEXT(比較用の姿だけ)
+import { ARCHER_AGILE, ARCHER_ARM, ARCHER_ATTACK_STEP, ARCHER_AUX, ARCHER_BODY, ARCHER_DODGE, ARCHER_HOLD, archerOrigin, arrowShowOffset, ARCHER_REST, BOW, archerClipName, archerGait, buildArcherClips } from '../core/motion-next-archer.js';
+import { createMotionNext } from '../render/motion-next.js';
 import { weaponSwingCue, scheduledSwingSfxDelay } from '../core/weapon-sfx.js';
 import { pickSoftLockTarget, holdsSoftLock, SOFT_LOCK_TURN_RATE } from '../core/soft-lock.js';
+import { MAGE_AGILE, MAGE_ARM, MAGE_ATTACK_STEP, MAGE_AUX, MAGE_BODY, MAGE_DODGE, MAGE_HOLD, MAGE_REST, STAFF, boltShown, buildMageClips, mageClipName, mageGait, mageOrigin, mageSwingClip } from '../core/motion-next-mage.js';
 import { archerDistanceBonusMul } from '../core/archer-distance.js';
 import { MAGE_IMPACT_AOE_RADIUS, mageImpactAoeDamage } from '../core/mage-impact-aoe.js';
 import { DUSK_ENTRY, DUSK_ROOMS, duskRoomById, duskRoomAt, duskAmbienceZoneFor, DUSK_SLUICE_Z, DUSK_SLUICE_BLOCKS, DUSK_FLOOR_Y, duskFloorYAt } from '../core/dusk-village-map.js';
@@ -193,7 +198,7 @@ import {
 } from '../core/wanderer-style.js';   // 影の旅人の戦い方(WANDERER-RENEWAL-001、17-wanderer-style.js)
 import { ROAD_JOINER, ROAD_JOIN_AREA, roadSupportOptions, roadCompanions, recordRoadArea, roadJoinedFromArea, roadStartCamp, sanitizeRoadArea } from '../core/road-party.js';
 import { rogueBackAttackDamageMul } from '../core/rogue-back-attack.js';
-import { attackLungeDistance, lungeStep, lungeFinished } from '../core/attack-lunge.js';
+import { attackLungeDistance, lungeStep, lungeFinished, lungeProgress } from '../core/attack-lunge.js';
 import {
   airAttackKind, isRising, enemyWeightClass, isFlying, upliftFor, upliftOffset,
   uppercutStaggerMul, UPPERCUT_DMG_MUL, UPPERCUT_HEAVY_FLINCH, UPLIFT_DURATION, FLYER_DROP_TIME,
@@ -207,7 +212,7 @@ import {
 // Debug Motion Preview の行の組み立て(デバッグモード時のみ呼ばれる)
 import { motionDebugLines, motionStateLabel } from '../core/motion-preview.js';
 /* 体型(頭身)の比較プロトタイプ(CHARACTER-BODY-001 Phase 1。?dev=1 の顔確認モードだけ、18-face-preview.js) */
-import { BODY_PROTO_SPECS, BODY_LEGACY_475, BODY_STANDARD_KEY, makeBodyProtoRow, bodyMetrics, pickProtoPoseFrames } from '../core/body-proportion.js';
+import { BODY_PROTO_SPECS, BODY_LEGACY_475, BODY_STANDARD_KEY, makeBodyProtoRow, makeSheetRowFor, bodyMetrics, pickProtoPoseFrames } from '../core/body-proportion.js';
 /* 足首の角度の規則(CHARACTER-BODY-001 A。13-update-loop.js の updateFootPose・18-face-preview.js) */
 import { FOOT_POSE, footAnklePitch, heelLiftMaxAngle } from '../core/foot-pose.js';
 /* 接地の補正(CHARACTER-BODY-001 B。沈んだ足だけ脚の 2 関節 IK) */
@@ -291,11 +296,7 @@ import { makeTrapezoidBox, makeWedge, makePlate, makePrism, makeLoft } from '../
    支援AI・VFX・足元リングも読むため変えず、プレイヤーの服の色だけをこの表から取る */
 import { PLAYER_FINISH, WEAPON_FINISH, paletteKeyFor, resolvePalette, PLAYER_FINISH_VR1, isVr1PaletteKey, vr1RoleFinish } from '../render/player-palette.js';
 /* VISUAL-REBUILD-001 VR-1: キャラクターの素材の見え方(MeshStandardMaterial への小さな差し込み) */
-import { attachCharacterShading, setCharacterShading } from '../render/character-shading.js';
-/* 剣士の顔(D 方式 = 顔テクスチャ、CHARACTER-REBUILD-009。22-warrior-face.js) */
-import { loadHybridHead, hybridHeadState, applyHybridHead } from '../render/hybrid-head.js';
-import { createFaceTexture } from '../render/face-texture.js';
-import { FACE_TEXTURE_EXPRESSIONS } from '../core/face-texture-spec.js';
+import { attachCharacterShading, setCharacterLining, setCharacterShading, WORLD_MATCH_SURFACE, NEXT_SURFACE } from '../render/character-shading.js';
 /* ENEMY-VISUAL-UNIFY-001: 敵・ボスの素材・面取り */
 import { applyFoeVisual } from '../render/foe-shading.js';
 /* ROAD-ENEMY-DESIGN-001: 敵の造形の部品(背骨に沿った形・刃・角・溶接) */
@@ -305,7 +306,7 @@ import { atmosphereFor, particleOpacity, mistOpacity } from '../core/location-at
 import { applyWorldSurface, setWorldSurface, setWorldSurfaceTime, attachWaterSurface } from '../render/world-surface.js';
 import { makeParticleField, makeGroundMist, makeContactShadows, setContactShadow, commitContactShadows, CONTACT_MAX, makeLightShafts, shaftMaterials } from '../render/atmosphere-fx.js';
 // 戦闘・環境エフェクト(EFFECT-REBUILD-001)。表は core、形と動きは render
-import { resolveImpact, classVfx, skillElement, telegraphLook, telegraphReleased, telegraphTierFor, villageRingTier, vfxQuality } from '../core/vfx-profiles.js';
+import { resolveImpact, classVfx, skillElement, telegraphLook, telegraphReleased, telegraphTierFor, villageRingTier, vfxQuality, swingFanPlane, swingFanLook } from '../core/vfx-profiles.js';
 import { createCombatVfx } from '../render/combat-vfx.js';
 /* VISUAL-REBUILD-001 VR-2a: 剣士の系列の体の断面(12〜14 点・6〜9 段) */
 import { vr2Sections, roundSection } from '../core/body-shape-vr2.js';
@@ -365,6 +366,24 @@ import {
 } from '../core/combat-hud-visibility.js';
 import { ndcToScreen, placeAnchoredPrompt } from '../core/combat-prompt-layout.js';
 import { simDeltaSeconds, simTimeScale } from '../core/sim-time.js';
+/* Blender 製キャラクター(CHARACTER-PIPELINE-001)。衣装の登録・選び方と、GLB をレガシーのリグへ載せる仕組み */
+import {
+  COSTUME_MAIN, COSTUME_LEGACY, MAIN_COSTUMES, defaultCostume, hasMainCostume, sanitizeCostumes,
+  selectedCostume, activeCostume, toggledCostumes, mainCostumeRequested, costumeLabel, costumeAssetPath, costumeMarker,
+  REVIEW_COSTUMES, REVIEW_NEXT, reviewCostumeRequested, reviewNextRequested, nextLookOn, reviewCostumeDef, REVIEW_FACES, REVIEW_TEXFACES, REVIEW_MODELS, reviewModelRequested,
+} from '../core/character-costume.js';
+import { loadHybridHead, hybridHeadState, applyHybridHead } from '../render/hybrid-head.js';
+import { createPlateFace } from '../render/plate-face.js';
+import { createFaceTexture } from '../render/face-texture.js';
+import { createAtlasFace } from '../render/atlas-face.js';
+import { FACE_TEXTURE_EXPRESSIONS, FACE_TEXTURE_LABELS } from '../core/face-texture-spec.js';
+import { RIG_BONES, rigRestMismatch } from '../core/character-rig.js';
+import { EXPRESSIONS, ALL_EXPRESSIONS, EXPRESSION_LABELS, createExpressionState } from '../core/character-expression.js';
+import {
+  loadCostumeAsset, costumeAssetState, instantiateCostume, setCostumeLod, pickCostumeLod, createPivotDriver, createFaceDriver,
+  makeSkinnedOutline, makeSkinnedXray, makeSkinnedShadowProxy, registerShadowProxy, clearShadowProxies, withShadowProxies, skinnedOutlineMaterial, costumeStats,
+  costumeAssetProblems, recordCostumeProblem,
+} from '../render/character-glb.js';
 
 `;
 

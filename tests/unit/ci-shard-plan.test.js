@@ -207,11 +207,11 @@ test('test.yml: 失敗を隠さない(continue-on-error・retry の上書き・s
   assert.match(y, /npm run build/);
 });
 
-test('playwright.config.js: CI-001 の前提(1 worker・解像度 0.5・SwiftShader・timeout 45s・retry なし)を保つ', () => {
+test('playwright.config.js: CI-001 の前提(1 worker・解像度 0.35・SwiftShader・timeout 45s・retry なし)を保つ', () => {
   const c = fs.readFileSync(path.join(ROOT, 'playwright.config.js'), 'utf8');
   assert.match(c, /workers: 1,/);
   assert.match(c, /fullyParallel: false/);
-  assert.match(c, /deviceScaleFactor: 0\.5/);
+  assert.match(c, /deviceScaleFactor: 0\.35,/);   // AD-004(2026-12-23 に 0.5 から)
   assert.match(c, /--use-gl=swiftshader/);
   assert.match(c, /timeout: 45_000/);
   assert.doesNotMatch(c, /retries:/);

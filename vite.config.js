@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import legacyConcat from './src/legacy/concat-plugin.js';
 import pkg from './package.json' with { type: 'json' };
 import { execSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 /* 公開時の commit(短い SHA)。メニューのバージョン表記と dist/version.json に入れ、
@@ -35,6 +36,40 @@ const PREVIEW = process.env.PREVIEW_PR
   : null;
 const BUILD_ID = IS_BUILD ? buildId() : 'dev';
 
+/* CHARACTER-REBUILD-004-G: 作業用の剣士 GLB(実機確認)。public/ には置かず(本番の資産へコピーしない)、
+   PR のプレビュー(PREVIEW)の build と、手元の開発サーバーの時だけ dev-review/ に出す。
+   main の公開版の dist には入らない。読み込みは ?dev=1&body=sheet&costume=review の時だけ(character-costume.js) */
+const REVIEW_ASSETS = [
+  { route: 'dev-review/warrior_wm4_sheet.glb', file: 'art/characters/warrior/review/warrior_wm4_sheet.glb' },
+  { route: 'dev-review/warrior_hybrid_head.glb', file: 'art/characters/warrior/hybrid/warrior_hybrid_head.glb' },   // CHARACTER-REBUILD-006 C
+  { route: 'dev-review/warrior_texface_head.glb', file: 'art/characters/warrior/texface/warrior_texface_head.glb' },   // CHARACTER-REBUILD-007 D
+];
+function devReviewAssets(enabled) {
+  return {
+    name: 'soulforge-dev-review-assets',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const path = (req.url || '').split('?')[0].replace(/^\/+/, '');
+        const a = REVIEW_ASSETS.find(x => x.route === path);
+        if (!a) return next();
+        try {
+          const buf = readFileSync(fileURLToPath(new URL(a.file, import.meta.url)));
+          res.setHeader('Content-Type', 'model/gltf-binary');
+          res.setHeader('Cache-Control', 'no-store');
+          res.end(buf);
+        } catch (e) { res.statusCode = 404; res.end('missing ' + a.file); }
+      });
+    },
+    generateBundle() {
+      if (!enabled) return;
+      for (const a of REVIEW_ASSETS) {
+        this.emitFile({ type: 'asset', fileName: a.route,
+          source: readFileSync(fileURLToPath(new URL(a.file, import.meta.url))) });
+      }
+    },
+  };
+}
+
 // GitHub Pages serves a project site (not a user/org site or custom domain)
 // from a /<repo-name>/ subpath, so every asset URL needs that prefix baked
 // in at build time. Local dev (`npm run dev`) always serves from /, so this
@@ -42,7 +77,7 @@ const BUILD_ID = IS_BUILD ? buildId() : 'dev';
 const REPO_NAME = '-ARPG-';
 
 export default defineConfig({
-  plugins: [legacyConcat(), versionFile(BUILD_ID)],
+  plugins: [legacyConcat(), versionFile(BUILD_ID), devReviewAssets(!!PREVIEW)],
   // メニュー下端のバージョン表記に使う。package.json を唯一の出所にして
   // 手書きの版番号が二重管理にならないようにしている
   define: {

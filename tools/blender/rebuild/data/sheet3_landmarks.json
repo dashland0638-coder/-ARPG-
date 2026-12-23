@@ -1,0 +1,234 @@
+{
+ "sheet": "art/characters/_concept/swordsman-sheet-3.png",
+ "title": "剣士 Swordsman - キャラクターデザイン設定資料 v1.0 - / 全身三面図(基準モデル)",
+ "read_by": "rows read by eye off 2.4x-4x zooms with a 5 px grid (CHARACTER-REBUILD-004 step 2); tolerance +-3 px (+-2 cm at 154 px/m). Rows are full-resolution sheet pixels, y down.",
+ "hidden": "legs_seen_apart is where the mid coat ends and the two pant legs show apart, not the crotch (hidden by the coat; the mannequin gives the crotch). Joints under the clothes (shoulder, elbow, hip, knee, ankle) are not drawn and are not read; the table gives the garment and body features that are visible",
+ "printed_spec": {
+  "body": {
+   "head_units": 5.0,
+   "total_height": 1.0,
+   "shoulder_width": 0.36,
+   "torso_length_heads": 1.56,
+   "leg_length_heads": 2.08,
+   "hand_length_heads": 0.76
+  },
+  "head": {
+   "head_height": 1.0,
+   "face_width": 0.82,
+   "eye_width": 0.26,
+   "eye_gap": 0.1,
+   "nose_height": 0.22,
+   "mouth_height": 0.16,
+   "jaw_height": 0.24
+  },
+  "3d_guide": {
+   "tris": [
+    23000,
+    32000
+   ],
+   "textures": "2K base / 1K small",
+   "materials": [
+    4,
+    6
+   ],
+   "bones": "existing rig compatible (60-72 assumed)",
+   "format": "GLB (glTF 2.0)",
+   "name": "char_swordsman_v2.glb"
+  }
+ },
+ "mannequin": {
+  "note": "the grey body-type figures at the bottom right (y 870-990); very small, +-1 px = +-1 %",
+  "head_top": 874,
+  "chin": 893,
+  "shoulder": 899,
+  "wrist": 934,
+  "crotch": 931,
+  "knee": 950,
+  "sole": 985
+ },
+ "views": {
+  "front": {
+   "hair_top": 84,
+   "chin": 152,
+   "hood_collar_top": 148,
+   "cape_shoulder_top": 172,
+   "harness_ring": 200,
+   "belt_upper": 236,
+   "belt_lower": 249,
+   "cape_hem_over_arm": 255,
+   "glove_cuff_top": 265,
+   "fingertip": 306,
+   "midcoat_front_hem": 350,
+   "legs_seen_apart": 352,
+   "pants_widest": 372,
+   "mantle_front_tip": 378,
+   "pant_cuff_top": 385,
+   "pant_cuff_bottom": 398,
+   "boot_top": 410,
+   "sole": 465,
+   "hair_mass_top": 91.5,
+   "eye_line": 129.0
+  },
+  "side": {
+   "hair_top": 84,
+   "chin": 150,
+   "cape_hem_over_arm": 255,
+   "belt_upper": 236,
+   "glove_cuff_top": 265,
+   "fingertip": 305,
+   "midcoat_back_hem": 360,
+   "mantle_back_hem": 374,
+   "pant_cuff_top": 385,
+   "pant_cuff_bottom": 398,
+   "boot_top": 410,
+   "sole": 465
+  },
+  "back": {
+   "hair_top": 82,
+   "hood_point": 189,
+   "cape_hem_over_arm": 248,
+   "belt_back": 250,
+   "back_pouch_top": 255,
+   "back_pouch_bottom": 295,
+   "midcoat_back_hem": 364,
+   "mantle_side_tail": 379,
+   "pant_cuff_top": 387,
+   "pant_cuff_bottom": 398,
+   "boot_top": 410,
+   "sole": 465
+  }
+ },
+ "corrections": [
+  "Reviewer round 1 (CHARACTER-REBUILD-004 steps 1-3): re-read at 4x with a 5 px grid: front fingertip 300->306, back hood_point 200->189, back midcoat_back_hem 350->364 (350 is the stud row), back mantle_side_tail 365->379, side midcoat_back_hem 355->360, side mantle_back_hem 368->374",
+  "Reviewer round 2: side fingertip 300->305 (the fist's lower edge 304-305)",
+  {
+   "view": "front",
+   "key": "hair_mass_top",
+   "row": 91.5,
+   "note": "CHARACTER-REBUILD-004-C review: hair_top 84 is the top of the thin ahoge loop (84-90, dark gap inside); the hair mass starts at 91-92. The ruler steps 1-5 (60.5 px) equal hair_mass_top -> chin"
+  }
+ ],
+ "mannequin_v2": {
+  "note": "CHARACTER-REBUILD-004-C re-read (DEC-058): the grey body-type figures at 7x zoom with a 5 px grid. shoulder_tick / crotch / knee / ankle_tick on the side and back figures are the sheet's own tick marks on their rulers (the front figure's red lines mark shoulder_tick and crotch). shoulder_joint, elbow, wrist, fingertip are read off the front / back figures (the joint narrowing). ankle_tick is the shoe top, not the ankle joint. +-1 px = +-0.9 % of the height. Rows are full-resolution sheet pixels, y down.",
+  "views": {
+   "front": {
+    "top": 874.3,
+    "chin": 893.4,
+    "shoulder_tick": 897.7,
+    "shoulder_joint": 902.0,
+    "elbow": 920.3,
+    "wrist": 931.0,
+    "fingertip": 940.3,
+    "crotch": 934.5,
+    "knee": 952.4,
+    "ankle_tick": 974.6,
+    "sole": 984.6,
+    "waist_narrow": 916.0
+   },
+   "side": {
+    "top": 874.6,
+    "chin": 893.1,
+    "shoulder_tick": 897.4,
+    "crotch": 934.6,
+    "knee": 952.4,
+    "ankle_tick": 973.1,
+    "sole": 985.3
+   },
+   "back": {
+    "top": 874.9,
+    "elbow": 920.0,
+    "wrist": 931.0,
+    "crotch": 934.6,
+    "knee": 952.4,
+    "ankle_tick": 972.4,
+    "sole": 985.3
+   }
+  },
+  "front_widths_px": {
+   "note": "runs brighter than 110 (grey body on the dark ground) per row, front mannequin; +-1 px. shoulder = outer edges of the upper arms at the shoulder; the others are the body / one leg",
+   "rows": {
+    "shoulder_outer": {
+     "row": 903,
+     "px": 26
+    },
+    "waist": {
+     "row": 922,
+     "px": 18
+    },
+    "hip": {
+     "row": 930,
+     "px": 22
+    },
+    "thigh_one": {
+     "row": 942,
+     "px": 10
+    },
+    "knee_one": {
+     "row": 952,
+     "px": 7
+    },
+    "calf_one": {
+     "row": 958,
+     "px": 8
+    },
+    "ankle_one": {
+     "row": 970,
+     "px": 5
+    },
+    "leg_centres_at_crotch": {
+     "row": 936,
+     "px": 14,
+     "note": "centre to centre of the two thigh runs (1232-1242, 1246-1256)"
+    },
+    "leg_centres_at_ankle": {
+     "row": 970,
+     "px": 21,
+     "note": "centre to centre of the two ankle runs (1232-1236, 1253-1257): the legs stand angled outward"
+    },
+    "neck": {
+     "row": 894,
+     "px": 5
+    },
+    "chest": {
+     "row": 910,
+     "px": 16
+    },
+    "arm_centres_at_shoulder": {
+     "row": 908,
+     "px": 22.5,
+     "note": "centre to centre of the two upper-arm runs (1231-1234, 1253-1257)"
+    },
+    "upper_arm_one": {
+     "row": 910,
+     "px": 4.5
+    },
+    "forearm_one": {
+     "row": 926,
+     "px": 4.5
+    },
+    "crotch_row_outer": {
+     "row": 936,
+     "px": 25,
+     "note": "outer edges of both thighs at the crotch (1232-1256): wider than the hip row"
+    }
+   }
+  }
+ },
+ "head_reference": {
+  "note": "CHARACTER-REBUILD-004-C (DEC-059 condition 5): the bald heads of 頭部の造形基準 (front, x 905-1045). The eye line sits at eye_frac of the skull height above the chin; with the dressed figure's eye line and chin this gives the skull top under the hair (an estimate: +-0.02 in eye_frac = +-3 px)",
+  "bald_front": {
+   "skull_top": 521.0,
+   "brow": 583.0,
+   "eye_line": 594.0,
+   "nose_tip": 613.0,
+   "mouth": 623.6,
+   "chin": 640.6
+  },
+  "hair_panel_front": {
+   "ahoge_top": 525.8,
+   "hair_mass_top": 536.5,
+   "eye_line": 587.8,
+   "chin": 624.2
+  }
+ }
+}

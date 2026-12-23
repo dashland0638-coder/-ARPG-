@@ -26,9 +26,11 @@ const PROBE = `
     yaw(){ return state.camYaw; },
     turn(y){ state.camYaw = y; },
     walk(on){ touchMove.x = 0; touchMove.y = on ? 1 : 0; },
-    /* 一定時間、毎フレームのカメラの移動量の最大を測る(プレイヤーは止まっている前提) */
-    jumpMax(ms){ return new Promise(res=>{ let max = 0, last = camera.position.clone(); const t0 = performance.now();
-      const f = ()=>{ const d = camera.position.distanceTo(last); if(d > max) max = d; last.copy(camera.position);
+    /* 一定時間、毎フレームのカメラの移動量の最大を測る(プレイヤーは止まっている前提)。
+       描画が 5fps を切る CI では 1 フレームが上限の 50ms ぶん進み、同じ速さでも 1 フレームの移動が大きく出る
+       (2026-12-23 に 1.08m)。40ms を超えて進んだフレームは 40ms ぶんに直して比べる(それ以下はそのまま) */
+    jumpMax(ms){ return new Promise(res=>{ let max = 0, last = camera.position.clone(), mt = mechTime; const t0 = performance.now();
+      const f = ()=>{ const d = camera.position.distanceTo(last) * 0.04 / Math.max(0.04, mechTime - mt); mt = mechTime; if(d > max) max = d; last.copy(camera.position);
         if(performance.now() - t0 < ms) requestAnimationFrame(f); else res(max); }; requestAnimationFrame(f); }); },
     /* カメラが壁の箱(当たり判定)の中にいるか(めり込み) */
     inWall(){ const x = camera.position.x, z = camera.position.z;

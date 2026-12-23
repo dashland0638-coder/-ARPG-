@@ -1,0 +1,413 @@
+{
+  "file": "public/models/characters/warrior/warrior_main.glb",
+  "bytes": 2790584,
+  "meshes": [
+    {
+      "name": "warrior_main_body",
+      "tris": 28592,
+      "primitives": [
+        {
+          "material": 0,
+          "tris": 28592,
+          "verts": 23198,
+          "attributes": [
+            "JOINTS_0",
+            "NORMAL",
+            "POSITION",
+            "TEXCOORD_0",
+            "WEIGHTS_0"
+          ],
+          "min": [
+            -0.454902321100235,
+            0,
+            -0.4024260938167572
+          ],
+          "max": [
+            0.44600000977516174,
+            2.6396231651306152,
+            0.27221599221229553
+          ],
+          "targets": 0
+        }
+      ],
+      "targetNames": []
+    },
+    {
+      "name": "warrior_main_body_LOD1",
+      "tris": 9111,
+      "primitives": [
+        {
+          "material": 0,
+          "tris": 9111,
+          "verts": 9862,
+          "attributes": [
+            "JOINTS_0",
+            "NORMAL",
+            "POSITION",
+            "TEXCOORD_0",
+            "WEIGHTS_0"
+          ],
+          "min": [
+            -0.45490291714668274,
+            0.0002948615001514554,
+            -0.40224000811576843
+          ],
+          "max": [
+            0.4440000355243683,
+            2.6374781131744385,
+            0.27127575874328613
+          ],
+          "targets": 0
+        }
+      ],
+      "targetNames": []
+    },
+    {
+      "name": "warrior_main_body_LOD2",
+      "tris": 3382,
+      "primitives": [
+        {
+          "material": 0,
+          "tris": 3382,
+          "verts": 4672,
+          "attributes": [
+            "JOINTS_0",
+            "NORMAL",
+            "POSITION",
+            "TEXCOORD_0",
+            "WEIGHTS_0"
+          ],
+          "min": [
+            -0.4577336013317108,
+            0.0002948628971353173,
+            -0.4030868113040924
+          ],
+          "max": [
+            0.4454305171966553,
+            2.6372976303100586,
+            0.2706488370895386
+          ],
+          "targets": 0
+        }
+      ],
+      "targetNames": []
+    },
+    {
+      "name": "weapon_greatsword",
+      "tris": 1306,
+      "primitives": [
+        {
+          "material": 0,
+          "tris": 1306,
+          "verts": 1488,
+          "attributes": [
+            "NORMAL",
+            "POSITION",
+            "TEXCOORD_0"
+          ],
+          "min": [
+            -0.2741421163082123,
+            -0.2980000078678131,
+            -0.05000000074505806
+          ],
+          "max": [
+            0.2741421163082123,
+            1.5777990818023682,
+            0.05000000074505806
+          ],
+          "targets": 0
+        }
+      ],
+      "targetNames": []
+    }
+  ],
+  "materials": [
+    "SF_Atlas_warrior_main"
+  ],
+  "textures": [
+    {
+      "name": "emit",
+      "mime": "image/jpeg",
+      "format": "jpeg",
+      "w": 1024,
+      "h": 1024,
+      "bytes": 20445
+    },
+    {
+      "name": "normal",
+      "mime": "image/jpeg",
+      "format": "jpeg",
+      "w": 1024,
+      "h": 1024,
+      "bytes": 104300
+    },
+    {
+      "name": "base",
+      "mime": "image/jpeg",
+      "format": "jpeg",
+      "w": 1024,
+      "h": 1024,
+      "bytes": 158386
+    },
+    {
+      "name": "orm",
+      "mime": "image/jpeg",
+      "format": "jpeg",
+      "w": 1024,
+      "h": 1024,
+      "bytes": 234271
+    }
+  ],
+  "skins": [
+    {
+      "name": "SF_Humanoid_L1",
+      "joints": [
+        "root",
+        "hipL",
+        "kneeL",
+        "ankleL",
+        "hipR",
+        "kneeR",
+        "ankleR",
+        "waist",
+        "head",
+        "eyes",
+        "shoulderL",
+        "elbowL",
+        "handL",
+        "shoulderR",
+        "elbowR",
+        "handR"
+      ]
+    }
+  ],
+  "nodes": [
+    "ankleL",
+    "kneeL",
+    "hipL",
+    "ankleR",
+    "kneeR",
+    "hipR",
+    "eyes",
+    "head",
+    "handL",
+    "elbowL",
+    "shoulderL",
+    "handR",
+    "elbowR",
+    "shoulderR",
+    "waist",
+    "root",
+    "warrior_main_body",
+    "warrior_main_body_LOD1",
+    "warrior_main_body_LOD2",
+    "SF_Humanoid_L1",
+    "weapon_greatsword"
+  ],
+  "tris": 42391,
+  "meshNodes": [
+    {
+      "name": "warrior_main_body",
+      "mesh": "warrior_main_body",
+      "skinned": true
+    },
+    {
+      "name": "warrior_main_body_LOD1",
+      "mesh": "warrior_main_body_LOD1",
+      "skinned": true
+    },
+    {
+      "name": "warrior_main_body_LOD2",
+      "mesh": "warrior_main_body_LOD2",
+      "skinned": true
+    },
+    {
+      "name": "weapon_greatsword",
+      "mesh": "weapon_greatsword",
+      "skinned": false
+    }
+  ],
+  "parts": {
+    "Head": 3072,
+    "EyeL": 360,
+    "BrowL": 96,
+    "EarL": 176,
+    "EyeR": 360,
+    "BrowR": 96,
+    "EarR": 176,
+    "Mouth": 84,
+    "HairCap": 936,
+    "HairCrown": 168,
+    "Crown_0": 96,
+    "Crown_1": 96,
+    "Crown_2": 96,
+    "Crown_3": 96,
+    "Tuft_0": 96,
+    "Tuft_1": 96,
+    "Tuft_2": 96,
+    "Tuft_3": 96,
+    "Tuft_4": 96,
+    "Fringe_0": 96,
+    "Fringe_1": 96,
+    "Fringe_2": 96,
+    "Fringe_3": 96,
+    "Fringe_4": 96,
+    "Fringe_5": 96,
+    "Fringe_6": 96,
+    "Side_R0": 96,
+    "Side_L0": 96,
+    "Side_R1": 96,
+    "Side_L1": 96,
+    "Side_R2": 96,
+    "Side_L2": 96,
+    "Back_0": 96,
+    "Back_1": 96,
+    "Back_2": 96,
+    "Back_3": 96,
+    "Back_4": 96,
+    "Back_5": 96,
+    "Nape_0": 96,
+    "Nape_1": 96,
+    "Nape_2": 96,
+    "Nape_3": 96,
+    "Neck": 96,
+    "InnerTorso": 192,
+    "ChestBib": 108,
+    "MockNeck": 84,
+    "InnerZip": 32,
+    "UnderLayer": 256,
+    "JacketBody": 2624,
+    "PlacketL": 108,
+    "PlacketR": 108,
+    "ZipPull": 16,
+    "HemBand": 164,
+    "HemCord0": 30,
+    "CordStopper0": 72,
+    "HemCord1": 30,
+    "CordStopper1": 72,
+    "JacketPocketL": 76,
+    "PocketFlapL": 112,
+    "JacketPocketR": 76,
+    "PocketFlapR": 108,
+    "FunnelCollar": 336,
+    "CollarRim": 132,
+    "HoodDown": 476,
+    "HoodLining": 48,
+    "Mantle": 568,
+    "MantleStrap": 84,
+    "Pauldron0": 200,
+    "Pauldron1": 200,
+    "PauldronRivet": 24,
+    "SleeveL": 780,
+    "ShoulderSeamL": 140,
+    "RibCuffL": 144,
+    "ElbowPanelL": 92,
+    "SleeveR": 780,
+    "ShoulderSeamR": 140,
+    "RibCuffR": 144,
+    "ElbowPanelR": 92,
+    "SleevePocket": 148,
+    "SleeveZip": 16,
+    "PalmL": 80,
+    "FingersL": 180,
+    "ThumbL": 80,
+    "GloveCuffL": 40,
+    "GloveTabL": 16,
+    "KnuckleL": 100,
+    "PalmR": 80,
+    "FingersR": 180,
+    "ThumbR": 80,
+    "GloveCuffR": 40,
+    "GloveTabR": 16,
+    "KnuckleR": 100,
+    "PantsSeat": 480,
+    "PantsLegL": 784,
+    "PantCuffL": 240,
+    "KneePanelL": 196,
+    "CargoPocketL": 172,
+    "CargoFlapL": 108,
+    "CargoSnapL": 24,
+    "HemToggleL": 20,
+    "HemStopperL": 24,
+    "PantsLegR": 784,
+    "PantCuffR": 240,
+    "KneePanelR": 196,
+    "CargoPocketR": 172,
+    "CargoFlapR": 108,
+    "CargoSnapR": 24,
+    "HemToggleR": 20,
+    "HemStopperR": 24,
+    "Belt": 288,
+    "BeltBuckle": 224,
+    "HipRig": 320,
+    "RigBuckle": 48,
+    "PouchR0": 320,
+    "PouchR0Flap": 64,
+    "PouchR0Snap": 32,
+    "PouchR1": 320,
+    "PouchR1Flap": 64,
+    "PouchR1Snap": 32,
+    "PouchBack": 224,
+    "PouchBackFlap": 64,
+    "PouchBackSnap": 32,
+    "SwordFrog": 36,
+    "FrogRing": 156,
+    "Harness": 312,
+    "HarnessBuckle": 28,
+    "HarnessRing": 156,
+    "MountPlate": 100,
+    "SockL": 72,
+    "SockR": 72,
+    "BootShaftL": 560,
+    "BootCollarL": 112,
+    "BootFootL": 196,
+    "BootPanelL": 32,
+    "BootMidsoleL": 144,
+    "BootSoleL": 144,
+    "Lug0L": 16,
+    "Lug1L": 16,
+    "Lug2L": 16,
+    "Lug3L": 16,
+    "Lug4L": 16,
+    "BootToeL": 140,
+    "LacesL": 80,
+    "Hook0aL": 20,
+    "Hook0bL": 20,
+    "Hook1aL": 20,
+    "Hook1bL": 20,
+    "BootStrapL": 76,
+    "BootBuckleL": 48,
+    "BootShaftR": 560,
+    "BootCollarR": 112,
+    "BootFootR": 196,
+    "BootPanelR": 32,
+    "BootMidsoleR": 144,
+    "BootSoleR": 144,
+    "Lug0R": 16,
+    "Lug1R": 16,
+    "Lug2R": 16,
+    "Lug3R": 16,
+    "Lug4R": 16,
+    "BootToeR": 140,
+    "LacesR": 80,
+    "Hook0aR": 20,
+    "Hook0bR": 20,
+    "Hook1aR": 20,
+    "Hook1bR": 20,
+    "BootStrapR": 76,
+    "BootBuckleR": 48,
+    "Earring": 132,
+    "SwordBlade": 306,
+    "SwordGuard": 368,
+    "SwordGemF": 16,
+    "SwordGemB": 16,
+    "SwordCollar": 88,
+    "SwordGrip": 320,
+    "SwordPommel": 192
+  },
+  "uvUsage": 0.24719840566645296,
+  "buildSeconds": 32.9,
+  "blender": "5.3.1",
+  "problems": [],
+  "headSource": "procedural:F"
+}

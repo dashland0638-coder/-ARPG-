@@ -147,6 +147,7 @@
     updateWorldAtmosphere(atmFrameDt());   // 場所の空気(粒子・霧・接地の影。GAME-VISUAL-REBUILD-001)
     updateFoeLightPad();   // 敵の点光源の数を据え置く(撃破・湧き直しでシェーダを作り直さない。05b-render-warmup.js)
     if(renderWarmupPending) runRenderWarmup();   // 世界を作った後の最初の描画の前に、シェーダと後から出る敵の形を用意する(05b-render-warmup.js)
+    syncCostumes(scene, camera);   // 新メイン衣装(GLB)の骨をレガシーのピボットへ合わせる(20-character-costume.js)
     if(dotOn()){
       resizeDotRenderTarget(dotScale());
       dotBlitQuad.material.uniforms.levels.value = DOT_STEPS[dotIdx].levels;
@@ -4343,6 +4344,7 @@
   function updateBowDraw(){
     const P = playerMixerParts;
     if(!P.bowString || !P.weapon || !P.handR || !player) return;
+    if(motionNextBowOn()) return;   // CHARACTER-REBUILD-NEXT: 比較用の弓師は、弦と矢を motionNextGrip が置いた
     /* 背中へ収納している間は必ず番えていない状態(仕様「収納中は
        bowDraw = 0 を保証」)。弦の取り付け点は引き手のワールド座標から
        導いているので、弓だけが背中へ移ると弦が身体を横切って伸びる ――
@@ -4353,7 +4355,8 @@
     P.weapon.worldToLocal(_drawHand);          // into the bow's own frame
     // the nock travels from its resting place to wherever the hand is,
     // clamped so an odd pose cannot stretch the bow into a spike
-    const rest = 0.05;
+    const next = player.userData.costume && player.userData.costume.arrowClone;   // CHARACTER-REBUILD-NEXT: 比較用の弓のまま今の動き(?motion=old)で見る時
+    const rest = next ? BOW.brace : 0.05;
     const x = rest + (Math.max(rest, Math.min(0.52, _drawHand.x)) - rest) * d;
     const y = Math.max(-0.16, Math.min(0.16, _drawHand.y)) * d;
     const z = Math.max(-0.20, Math.min(0.20, _drawHand.z)) * d;
@@ -4383,6 +4386,7 @@
       P.nockArrow.visible = d > 0.12;
       P.nockArrow.position.set(x, y, z);
     }
+    if(next){ next.visible = d > 0.12; next.position.set(x, y, z + BOW.side); next.quaternion.identity(); }
   }
 
 
@@ -4622,7 +4626,7 @@
        係数が古いままで脱力姿勢が一瞬だけ出てしまう */
     stepRelaxedBlends(dt, moving);
     if(state.swinging){
-      const clip = lib[state.moveClip] || lib.basic;
+      const clip = motionNextClip(state.moveClip) || lib[state.moveClip] || lib.basic;
       const isBasicCombo = /^(basic|altBasic)/.test(state.moveClip);
       // 静→動のメリハリ(戦騎士のみ): クリップに渡すt自体をゆがめて
       // 溜め→急加速の配分に振る。JOB_SWING_AMPLIFYと同じくbasic系
@@ -4924,6 +4928,7 @@
       const mats = new Set();
       player.traverseVisible(o=>{
         if(!o.isMesh || !o.geometry) return;
+        if(!o.layers.isEnabled(0)) return;   // 描画の層から外したメッシュ(新メイン衣装の間のレガシーの体)は描かれない
         total++;
         const g = o.geometry;
         tris += g.index ? g.index.count/3 : (g.attributes.position ? g.attributes.position.count/3 : 0);

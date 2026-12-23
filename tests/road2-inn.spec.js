@@ -197,7 +197,7 @@ test('R1-01 出発・掛け合い・R1-04 壁の影: 二つ目の影だけ 0.45 
   await expect.poll(async () => { const c = await R('banter'); if (c && !shown.includes(c.text)) shown.push(c.text); return shown; }, { timeout: 40_000 })
     .toEqual(['弓師「……静かですね」', '盗賊「宿場ってのは、もっとうるさいもんだ」']);
   await wb;
-  await expect.poll(() => R('banter'), { timeout: 15_000 }).toBeNull();
+  await expect.poll(() => R('banter'), { timeout: 40_000 }).toBeNull();
   // A-1: 通りの中ほど(R1-04 の帯)で会話
   await R('go', 1100, 39, Math.PI);
   const w1 = R('walk', [[1100, 46]], 60);

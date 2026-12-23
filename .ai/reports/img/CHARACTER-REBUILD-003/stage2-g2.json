@@ -1,0 +1,100 @@
+{
+ "glb": "art/characters/warrior/rebuild/warrior_main.glb",
+ "widths_front": {
+  "shoulder": 0.951,
+  "chest": 0.862,
+  "waist": 0.953,
+  "hip": 0.754,
+  "hem": 0.775,
+  "thigh": 0.818,
+  "knee": 0.871,
+  "calf": 0.48,
+  "ankle": 0.46
+ },
+ "depths_side": {
+  "shoulder": 0.784,
+  "chest": 0.599,
+  "waist": 0.429,
+  "hip": 0.46,
+  "hem": 0.486,
+  "thigh": 0.505,
+  "knee": 0.536,
+  "calf": 0.274,
+  "ankle": 0.429
+ },
+ "sheets": {
+  "sheet3": {
+   "ratio_over_candidate_front": {
+    "shoulder": 0.59,
+    "chest": 0.91,
+    "waist": 1.0,
+    "hip": 1.28,
+    "hem": 0.98,
+    "thigh": 1.0,
+    "knee": 1.05,
+    "calf": 1.08,
+    "ankle": 1.44
+   },
+   "ratio_over_candidate_side": {
+    "shoulder": 0.57,
+    "chest": 0.66,
+    "waist": 1.13,
+    "hip": 1.16,
+    "hem": 1.12,
+    "thigh": 1.16,
+    "knee": 1.16,
+    "calf": 0.69,
+    "ankle": 0.78
+   }
+  },
+  "sheet1": {
+   "ratio_over_candidate_front": {
+    "shoulder": 0.52,
+    "chest": 0.83,
+    "waist": 0.92,
+    "hip": 1.22,
+    "hem": 0.96,
+    "thigh": 0.97,
+    "knee": 1.0,
+    "calf": 1.09,
+    "ankle": 1.44
+   },
+   "ratio_over_candidate_side": {
+    "shoulder": 0.54,
+    "chest": 0.66,
+    "waist": 1.14,
+    "hip": 1.15,
+    "hem": 1.15,
+    "thigh": 1.2,
+    "knee": 1.12,
+    "calf": 0.83,
+    "ankle": 0.98
+   }
+  },
+  "sheet2": {
+   "ratio_over_candidate_front": {
+    "shoulder": 0.56,
+    "chest": 0.85,
+    "waist": 0.93,
+    "hip": 1.19,
+    "hem": 1.03,
+    "thigh": 1.01,
+    "knee": 0.94,
+    "calf": 1.24,
+    "ankle": 1.45
+   },
+   "ratio_over_candidate_side": {
+    "shoulder": 0.51,
+    "chest": 0.62,
+    "waist": 1.04,
+    "hip": 0.97,
+    "hem": 1.0,
+    "thigh": 0.89,
+    "knee": 0.59,
+    "calf": 0.91,
+    "ankle": 0.85
+   }
+  }
+ },
+ "note": "sheet widths include arms, hands, pouches and the sword; candidate widths are the body mesh"
+}

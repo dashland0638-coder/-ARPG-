@@ -16,6 +16,7 @@ const OUT = process.argv[2] || 'visual-locations-out';
 const FILTER = (process.argv[3] || '').split(',').filter(Boolean);
 const BASE = process.env.VC_BASE || 'http://localhost:5173/';
 const W = 844, H = 390;
+const DSF = +(process.env.VC_DSF || 1), NEAR = !!process.env.VC_NEAR;   // VC_NEAR=1: 主人公へ寄った絵(前・後ろ)も撮る。VC_QUERY='?dev=1&body=sheet&costume=next' で比較用の姿
 const WAIT = +(process.env.VC_WAIT || 5000);
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -41,7 +42,7 @@ for (const [sc, wp] of SHOTS) {
   const id = sc + (wp ? ':' + wp : '');
   if (FILTER.length && !FILTER.some(f => f === sc || f === id || (f === sc + ':' && !wp))) continue;
   const tag = `${sc}-${wp || 'start'}`;
-  const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+  const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: DSF });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.route('**://fonts.googleapis.com/**', r => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
@@ -51,7 +52,7 @@ for (const [sc, wp] of SHOTS) {
     await route.fulfill({ response: r, body: body + `\n;window.__vc = { state, THREE, get scene(){return scene;}, get renderer(){return renderer;}, get camera(){return camera;}, get player(){return player;}, get enemies(){return enemies;}, armWeaponNow, attackInputDown, attackInputUp, returnToTownNow, get world(){return currentWorldKey;} };` });
   });
   try {
-    await page.goto(BASE + '?dev=1');
+    await page.goto(BASE + (process.env.VC_QUERY || '?dev=1'));
     await page.waitForFunction(() => document.getElementById('title-screen').style.display === 'flex', null, { timeout: 30000 });
     await page.click('#open-testmode-btn');
     await page.click('#testmode-rules-grid [data-test-rules="current"]');
@@ -66,6 +67,7 @@ for (const [sc, wp] of SHOTS) {
     } else {
       await page.click('.class-card[data-key="warrior"]');
     }
+    if (process.env.VC_CLASS) await page.click(`.class-card[data-key="${process.env.VC_CLASS}"]`);   // 第一章の決まった主人公の代わりに、この職で入る
     await page.click('#testmode-start-btn');
     await page.waitForFunction(() => window.__vc && window.__vc.player && window.__vc.world, null, { timeout: 90000 });
     // 酒場: テストモードから直接は入れないので、訓練場から本編と同じ帰還の処理で戻る
@@ -79,13 +81,22 @@ for (const [sc, wp] of SHOTS) {
     }
     await page.waitForTimeout(800);
     const yaw0 = await page.evaluate(() => window.__vc.state.camYaw);
-    for (let k = 0; k < 4; k++) {
+    for (let k = 0; k < (NEAR ? 1 : 4); k++) {
       await page.evaluate(y => { window.__vc.state.camYaw = y; }, yaw0 + k * Math.PI / 2);
       await page.waitForTimeout(k === 0 ? 300 : 1400);
       await page.screenshot({ path: `${OUT}/${tag}-cam${k}.png` });
     }
     await page.evaluate(y => { window.__vc.state.camYaw = y; }, yaw0);
     await page.waitForTimeout(1200);
+    if (NEAR) for (const [n, az] of [['front', 0.6], ['back', 2.7]]) {
+      const url = await page.evaluate(az => {
+        const g = window.__vc, T = g.THREE, p = g.player.position, a = g.player.rotation.y + az, c = new T.PerspectiveCamera(30, 844 / 390, 0.1, 300);
+        c.layers.mask = g.camera.layers.mask;
+        c.position.set(p.x + Math.sin(a) * 5.6, p.y + 2.1, p.z + Math.cos(a) * 5.6); c.lookAt(p.x, p.y + 1.5, p.z); c.updateMatrixWorld(true);
+        g.renderer.render(g.scene, c); return g.renderer.domElement.toDataURL('image/png');
+      }, az);
+      fs.writeFileSync(`${OUT}/${tag}-near-${n}.png`, Buffer.from(url.split(',')[1], 'base64'));
+    }
     const m = await page.evaluate(async () => {
       const g = window.__vc, r = g.renderer;
       let frames = 0; const t0 = performance.now();

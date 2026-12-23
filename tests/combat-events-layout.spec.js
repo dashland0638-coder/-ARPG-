@@ -256,11 +256,13 @@ for (const vp of [
       // 844×390: ログに 4 行以上(Arena の出現)。最新 3 行だけ見える(行は 6.5 秒で消えるので続けて出す)
       if (vp.touch) {
         await page.click('#arena-toggle-btn');
-        for (let i = 0; i < 5; i++) {
-          await page.locator('#arena-roster button', { hasText: 'Dummy' }).click();
-          await page.waitForTimeout(100);
-        }
-        await page.click('#arena-toggle-btn');
+        await expect(page.locator('#arena-roster button', { hasText: 'Dummy' })).toBeVisible();
+        // 5 回をページの中で続けて押す(1 回ずつ往復すると、遅い CI では最初の行が消えてから最後の行が出る)
+        await page.evaluate(() => {
+          const b = [...document.querySelectorAll('#arena-roster button')].find(x => x.textContent.includes('Dummy'));
+          for (let i = 0; i < 5; i++) /** @type {HTMLElement} */ (b).click();
+          document.getElementById('arena-toggle-btn').click();
+        });
         await expect.poll(() => page.locator('#msg-log .msg-log-line').count(), { timeout: 5_000 }).toBeGreaterThanOrEqual(4);
       }
 

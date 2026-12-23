@@ -1,0 +1,5 @@
+# Blender 5.3 as a Python module (headless; same API as the Blender GUI's bundled Python).
+# Python 3.13 is required by this bpy release.
+bpy==5.3.1
+numpy
+pillow
