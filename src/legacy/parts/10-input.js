@@ -659,7 +659,8 @@
     entry.mat.color.setHex(st.color!=null ? st.color : look ? look.color : (colorHex||0xffffff));
     entry.peak = look && st.color==null ? Math.min(0.9, st.peak * look.peakMul) : st.peak;
     entry.mat.opacity = entry.peak;
-    entry.facing = state.facing;   // 判定と同じ向き(meleeHitCheck)
+    entry.facing = state.facing;   // 判定と同じ向き・同じ原点(meleeHitCheck)。判定はこの瞬間の 1 回だけなので、その後に体が動いても扇は動かさない
+    entry.at = { x: state.pos.x, y: state.pos.y, z: state.pos.z, grounded: state.grounded };
     entry.mesh.userData.noOutline = entry.mesh.userData.noWorldSurface = true;
     entry.range = range;
     entry.t = 0;
@@ -673,12 +674,12 @@
     activeSwings.push(entry);
   }
 
-  /* 扇を床に置く。原点は判定と同じ state.pos、向きは振った時の向き。坂では床に沿って傾ける。見た目だけ */
+  /* 扇を床に置く。原点・向きは振った瞬間のもの(判定と同じ)。坂では床に沿って傾ける。見た目だけ */
   const SWING_FAN_LIFT = 0.15;   // 洋館の床は 0.08、敷物・文字盤は 0.12 までに張ってある。同じ高さだとちらついて欠ける
   const _fanQ = new THREE.Quaternion(), _fanE = new THREE.Euler();
   function seatSwingOnFloor(s){
-    const p = state.pos, floor = vfxFloorAt(p.x, p.z, p.y);
-    const y0 = state.grounded ? Math.max(p.y, floor) : floor;   // 台の上(床の計算に無い足場)では足元の高さ
+    const p = s.at, floor = vfxFloorAt(p.x, p.z, p.y);
+    const y0 = p.grounded ? Math.max(p.y, floor) : floor;   // 台の上(床の計算に無い足場)では足元の高さ
     const reach = s.range, sin = Math.sin(s.facing), cos = Math.cos(s.facing);
     const onSlab = groundSlabs.length > 0 && Math.abs(y0 - floor) < 0.3;
     const at = onSlab ? swingFanPlane(y0, reach, side => {

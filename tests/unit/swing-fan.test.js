@@ -17,11 +17,13 @@ test('段差・床の無い所では傾けない', () => {
   for (const h of [3, null, undefined, NaN]) assert.deepEqual(swingFanPlane(0, 2, s => (s === 0 ? h : 0)), { y: 0, pitch: 0, roll: 0 });
 });
 const SRC = f => readFileSync(new URL('../../src/legacy/parts/' + f, import.meta.url), 'utf8');
-test('扇は体の子にせず、出した時と毎フレーム、判定の原点(state.pos)の床へ置き直す', () => {
+test('扇は体の子にせず、出した時と毎フレーム、振った瞬間の原点(判定と同じ state.pos)の床へ置き直す', () => {
   const s = SRC('10-input.js');
   assert.equal((s.match(/seatSwingOnFloor\((entry|s)\);/g) || []).length, 2);
   assert.match(s, /s\.mesh\.position\.set\(p\.x, at\.y \+ SWING_FAN_LIFT, p\.z\)/);
   assert.match(s, /entry\.facing = state\.facing;/);
+  assert.match(s, /entry\.at = \{ x: state\.pos\.x, y: state\.pos\.y, z: state\.pos\.z/);
+  assert.match(s, /const p = s\.at,/);
 });
 test('扇の大きさ = 当たる範囲: 段ごとの拡大・膨らみを持たず、描く値と判定の値が同じ', () => {
   const s = SRC('10-input.js');

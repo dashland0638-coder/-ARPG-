@@ -98,7 +98,7 @@ test('足: 1 段ごとに小さく踏み替え、最後の段だけ低く深く�
     assert.ok(Math.hypot(a.fwd - b.fwd, a.side - b.side) > a.min, K[i]);        // 次の段で前足が動く
     assert.ok(a.gather[1] < 0.7 && a.step[1] <= 0.4);                            // 振りの前半で踏み終える
   }
-  assert.ok(S.basic4.fwd > S.basic.fwd * 1.4);
+  assert.ok(S.basic4.fwd > Math.max(S.basic.fwd, S.basic2.fwd, S.basic3.fwd));
   assert.equal(S.hold, ATTACK_STEP.hold);
   for (const k of K) assert.equal(ATTACK_STEP[k].quick, undefined);
 });

@@ -53,7 +53,8 @@
   const _nextBounce = { t: 0, k: 0 };
   function motionNextBounce(dt){
     const B = motionNextClass().bounce; if(!B) return;
-    const on = (state.combatStanceT || 0) > 0 && !state.swinging && !state.dodging && state.grounded && !vr2G.moving && !state.usingAltWeapon && !state.dialogueActive;
+    const on = (state.combatStanceT || 0) > 0 && !state.swinging && !state.dodging && state.grounded && !vr2G.moving && !state.usingAltWeapon && !state.dialogueActive
+      && !state.skillCharging && !state.ultAiming && !state.skillAnim && !state.paralyzed;
     _nextBounce.t += dt; _nextBounce.k += ((on ? 1 : 0) - _nextBounce.k) * (1 - Math.exp(-dt * 9));
     _poseShift.y -= B(_nextBounce.t) * _nextBounce.k;
   }

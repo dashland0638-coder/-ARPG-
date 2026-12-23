@@ -30,31 +30,31 @@ export function buildRogueClips(st){
       S({ e: 'smooth' }),
       K(0.14, { e: 'snap', push: -0.03, drop: 0.15, waist: [0.10, 0.82, -0.12], gp: [0.38, 0.27, -0.02], wep: [0.62, -0.22, -0.75, 0.62, 0.0, 0.78],
                 gpL: [-0.14, 0.25, 0.34], wepL: [-0.76, -0.50, 0.02, 0.1, 0, 0.99], hipL: -0.26, hipR: 0.22, kneeL: 0.30, kneeR: 0.24 }),
-      K(0.32, { e: 'smooth', push: 0.08, drop: 0.15, waist: [0.22, 0.02, 0.04], gp: [0.16, 0.31, 0.53], wep: [0.42, -0.16, 0.89, -0.90, 0.0, 0.42],
+      K(0.32, { e: 'smooth', push: 0.15, drop: 0.15, waist: [0.22, 0.02, 0.04], gp: [0.16, 0.31, 0.53], wep: [0.42, -0.16, 0.89, -0.90, 0.0, 0.42],
                 gpL: [-0.22, 0.16, 0.26], wepL: [-0.72, -0.60, -0.20, 0.1, 0, 0.99], hipL: -0.34, hipR: 0.30, kneeL: 0.36, kneeR: 0.12 }),
-      K(0.52, { e: 'settle', push: 0.12, drop: 0.12, waist: [0.22, -0.72, 0.13], gp: [-0.20, 0.27, 0.42], wep: [-0.62, -0.22, 0.75, -0.75, 0.0, -0.62],
+      K(0.52, { e: 'settle', push: 0.18, drop: 0.13, waist: [0.22, -0.72, 0.13], gp: [-0.20, 0.27, 0.42], wep: [-0.62, -0.22, 0.75, -0.75, 0.0, -0.62],
                 gpL: [-0.32, 0.07, 0.08], wepL: [-0.45, -0.62, -0.62, 0.5, 0, 0.85], hipL: -0.36, hipR: 0.32, kneeL: 0.36, kneeR: 0.10 }),
-      K(1.00, { push: 0.06, drop: 0.09, waist: [0.16, -0.66, 0.06], gp: [-0.10, 0.20, 0.36], wep: [-0.50, -0.45, 0.70, -0.80, 0.0, -0.58],
+      K(1.00, { push: 0.13, drop: 0.10, waist: [0.16, -0.66, 0.06], gp: [-0.10, 0.20, 0.36], wep: [-0.50, -0.45, 0.70, -0.80, 0.0, -0.58],
                 gpL: [-0.35, 0.12, 0.02], wepL: [-0.50, -0.45, -0.74, 0.6, 0, 0.80], hipL: -0.30, hipR: 0.28, kneeL: 0.30, kneeR: 0.12 }),
     ],
     basic2: [
       S({ e: 'smooth' }),
       K(0.12, { e: 'snap', push: 0.02, drop: 0.18, waist: [0.24, -0.84, 0.14], gp: [0.02, 0.18, 0.38], wep: [0.10, -0.80, 0.50, -0.90, 0.0, 0.2],
                 gpL: [-0.38, 0.24, -0.02], wepL: [-0.62, -0.12, -0.77, -0.62, 0, 0.78], hipL: -0.26, hipR: 0.24, kneeL: 0.32, kneeR: 0.18 }),
-      K(0.32, { e: 'smooth', push: 0.06, drop: 0.10, waist: [0.12, 0.04, 0.0], gp: [0.24, 0.10, 0.24], wep: [0.40, -0.75, -0.40, 0.7, 0.0, 0.7],
+      K(0.32, { e: 'smooth', push: -0.05, drop: 0.11, waist: [0.12, 0.04, 0.0], gp: [0.24, 0.10, 0.24], wep: [0.40, -0.75, -0.40, 0.7, 0.0, 0.7],
                 gpL: [-0.14, 0.33, 0.53], wepL: [-0.40, 0.02, 0.92, 0.92, 0, 0.40], hipL: -0.30, hipR: 0.26, kneeL: 0.30, kneeR: 0.14 }),
-      K(0.52, { e: 'settle', push: 0.07, drop: 0.05, waist: [0.02, 0.80, -0.14], gp: [0.32, 0.04, 0.06], wep: [0.42, -0.62, -0.66, 0.8, 0.0, 0.5],
+      K(0.52, { e: 'settle', push: -0.06, drop: 0.06, waist: [0.02, 0.80, -0.14], gp: [0.32, 0.04, 0.06], wep: [0.42, -0.62, -0.66, 0.8, 0.0, 0.5],
                 gpL: [0.18, 0.36, 0.42], wepL: [0.66, 0.16, 0.73, 0.73, 0, -0.66], hipL: -0.30, hipR: 0.26, kneeL: 0.28, kneeR: 0.14 }),
-      K(1.00, { push: 0.06, drop: 0.08, waist: [0.12, 0.58, -0.06], gp: [0.32, 0.08, 0.06], wep: [0.45, -0.55, -0.70, 0.8, 0.0, 0.5],
+      K(1.00, { push: -0.03, drop: 0.09, waist: [0.12, 0.58, -0.06], gp: [0.32, 0.08, 0.06], wep: [0.45, -0.55, -0.70, 0.8, 0.0, 0.5],
                 gpL: [0.08, 0.28, 0.40], wepL: [0.40, -0.10, 0.90, 0.9, 0, -0.40], hipL: -0.26, hipR: 0.24, kneeL: 0.26, kneeR: 0.14 }),
     ],
     spin: [   // 3 段目・双刃旋風: 胸の前で交差 → 腰を切りながら両手を外へ開く
       S({ e: 'smooth' }),
       K(0.20, { e: 'snap', push: -0.02, drop: 0.20, waist: [0.36, 0.92, 0.0], gp: [-0.10, 0.34, 0.33], wep: [-0.86, -0.30, 0.10, 0.1, 0.0, 0.99],
                 gpL: [0.10, 0.20, 0.36], wepL: [0.86, -0.34, 0.10, 0.1, 0, 0.99], hipL: -0.30, hipR: 0.24, kneeL: 0.40, kneeR: 0.30 }),
-      K(0.38, { e: 'smooth', push: 0.05, drop: 0.14, waist: [0.16, 0.16, 0.0], gp: [0.17, 0.35, 0.51], wep: [-0.20, 0.0, 0.98, 0.98, 0.0, 0.20],
+      K(0.38, { e: 'smooth', push: 0.08, drop: 0.16, waist: [0.16, 0.16, 0.0], gp: [0.17, 0.35, 0.51], wep: [-0.20, 0.0, 0.98, 0.98, 0.0, 0.20],
                 gpL: [-0.17, 0.27, 0.51], wepL: [0.20, -0.06, 0.98, -0.98, 0, 0.20], hipL: -0.34, hipR: 0.30, kneeL: 0.34, kneeR: 0.16 }),
-      K(0.58, { e: 'settle', push: 0.08, drop: 0.06, waist: [-0.06, -0.86, 0.0], gp: [0.50, 0.36, 0.24], wep: [0.86, 0.08, 0.50, 0.50, 0.0, -0.86],
+      K(0.58, { e: 'settle', push: 0.12, drop: 0.09, waist: [-0.06, -0.86, 0.0], gp: [0.50, 0.36, 0.24], wep: [0.86, 0.08, 0.50, 0.50, 0.0, -0.86],
                 gpL: [-0.50, 0.24, 0.20], wepL: [-0.86, -0.10, 0.50, -0.50, 0, -0.86], hipL: -0.32, hipR: 0.30, kneeL: 0.28, kneeR: 0.12 }),
       K(1.00, { push: 0.06, drop: 0.09, waist: [0.08, -0.52, 0.0], gp: [0.42, 0.20, 0.16], wep: [0.80, -0.36, -0.10, 0.1, 0.0, 0.99],
                 gpL: [-0.42, 0.14, 0.14], wepL: [-0.80, -0.40, -0.10, 0.1, 0, 0.99], hipL: -0.28, hipR: 0.26, kneeL: 0.28, kneeR: 0.16 }),
@@ -110,13 +110,13 @@ export const ROGUE_STOW = Object.freeze({
 });
 
 /* 足: 剣士は据えて振る。盗賊は 1 段ごとに両足を小さく速く踏み替える(quick = 体が前へ出なくても足を運ぶ。前後の足は入れ替えない)。
-   1 段目 前へ小さく差し込む → 2 段目 足を寄せて軽く立つ → 3 段目 横へ開いて腰を回す → 4 段目 低く深く踏み込む */
-const PLANT = Object.freeze({ lead: 'L', quick: true, min: 0.05, fwd: 0.27, back: -0.33, side: 0.240, step: Object.freeze([0.00, 0.26]), gather: Object.freeze([0.18, 0.42]), lift: 0.045 });
+   hop = 足を上げる高さ(m)。1 段目 前へ小さく差し込む → 2 段目 半歩引いて返す → 3 段目 横へ開いて腰を回す → 4 段目 低く深く踏み込む */
+const PLANT = Object.freeze({ lead: 'L', quick: true, min: 0.05, hold: 0.14, hop: 0.11, fwd: 0.36, back: -0.24, side: 0.235, step: Object.freeze([0.00, 0.28]), gather: Object.freeze([0.20, 0.46]), lift: 0.045 });
 export const ROGUE_ATTACK_STEP = Object.freeze(Object.assign({}, ATTACK_STEP, {
   basic: PLANT,
-  basic2: Object.freeze(Object.assign({}, PLANT, { fwd: 0.13, back: -0.20, side: 0.215 })),
-  basic3: Object.freeze(Object.assign({}, PLANT, { fwd: 0.17, back: -0.33, side: 0.300 })),
-  basic4: Object.freeze(Object.assign({}, PLANT, { fwd: 0.42, back: -0.40, side: 0.255, step: Object.freeze([0.04, 0.40]), gather: Object.freeze([0.34, 0.64]), lift: 0.08 })),
+  basic2: Object.freeze(Object.assign({}, PLANT, { fwd: 0.10, back: -0.36, side: 0.215 })),
+  basic3: Object.freeze(Object.assign({}, PLANT, { fwd: 0.27, back: -0.17, side: 0.320 })),
+  basic4: Object.freeze(Object.assign({}, PLANT, { fwd: 0.46, back: -0.42, side: 0.255, step: Object.freeze([0.04, 0.40]), gather: Object.freeze([0.34, 0.64]), lift: 0.08 })),
 }));
 
 /* 上体・回避 */
@@ -132,13 +132,13 @@ export const ROGUE_AGILE = Object.freeze(Object.assign({}, AGILE, { turnRate: 30
 /** 構えて立つ間の弾み(m、沈む側)。1 秒に約 2 回、つま先で軽く */
 export function rogueBounce(t){ return 0.013 * (1 - Math.cos(t * Math.PI * 2 * 1.9)); }
 
-/** 歩行の表: 細かい足捌き。剣士より歩幅を詰め、歩数を増やす(走り: 剣士は毎秒 約 4.4 歩、盗賊は 約 6 歩)。
+/** 歩行の表: 細かい足捌き。剣士より歩幅を詰め、歩数を増やす(走り: 剣士は毎秒 約 4.4 歩、盗賊は 約 7 歩)。
     足は低く、接地は短く、上下は小さく。移動の速さ(m/s)は変えない */
 export function rogueGait(g){
   const r = g.run, mix = (a, b) => a + (b - a) * r;
   return Object.assign({}, g, {
-    stride: g.stride * mix(0.70, 1.02),
-    stance: g.stance * mix(0.88, 0.80),
+    stride: g.stride * mix(0.70, 0.88),
+    stance: g.stance * mix(0.88, 0.90),
     lift: g.lift * mix(1.00, 1.05),
     bob: g.bob * 0.55,
     crouch: g.crouch + mix(0.020, 0.030),

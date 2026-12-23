@@ -1474,7 +1474,7 @@
     const clearFloor = (F) => {
       if(!AG.clear || dt <= 0 || !F.shownOk) return;
       const v = Math.hypot(F.cur.x - F.shown.x, F.cur.z - F.shown.z) / dt;
-      F.cur.y = Math.max(F.cur.y, groundY + Math.min(AG.clearMax, v * AG.clear));
+      F.cur.y = Math.max(F.cur.y, groundY + Math.min(AG.clearMax, v * AG.clear) * Math.min(1, (1 - F.t) * 6));   // 着く所では 0 へ絞る(ストンと落とさない)
     };
     let want = vr2G.eligible ? 1 : 0;
     const chooseLead = () => {
@@ -1525,7 +1525,8 @@
     vr2G.planOn = !!plan; vr2G.planT = plan ? state.swingT : 0;
     // 振りの後の一瞬は足を踏み込んだ所に残す。この層の時間で数える(state.postSwingT は会話・演出の間は進まない)
     vr2G.holdT = state.swinging ? 0 : (vr2G.holdT === undefined ? 9 : vr2G.holdT) + dt;
-    const holdFeet = agile && !state.swinging && vr2G.holdT < ATTACK_STEP.hold;
+    // 身軽な職は、その場で振った後だけ・短く据える(走りながら振って止まる時は、すぐ体の下へ足を出す)
+    const quickPlan = agile && motionNextStep('basic').hold, holdFeet = agile && !state.swinging && vr2G.holdT < (quickPlan || ATTACK_STEP.hold) && !(quickPlan && vr2G.planGap > vr2G.holdT + 0.05);
     let lungeGot = 1;   // 踏み込みのうち、体が実際に進めた割合(壁・敵に止められたら、その分前足を手前に置く)
     let planMoved = 0;     // この段で体が前へ出た距離
     if(plan){
@@ -1549,7 +1550,7 @@
           if(!F.landOk){ F.land.copy(_gLand); F.landOk = true; } else F.land.lerp(_gLand, Math.max(landFollow(t, 0.4), lungeGot < 0.7 ? 0.3 : 0));
           const d = Math.hypot(F.land.x - F.lift.x, F.land.z - F.lift.z);
           F.cur.lerpVectors(F.lift, F.land, swingEase((t - 0.10) / 0.72));
-          F.cur.y = groundY + F.h0 * (1 - swingEase(t)) + swingHeight(t, Math.min(plan.lift + 0.05, plan.lift * 0.5 + d * 0.10));
+          F.cur.y = groundY + F.h0 * (1 - swingEase(t)) + swingHeight(t, plan.hop ? Math.min(plan.hop, 0.05 + d * 0.25) : Math.min(plan.lift + 0.05, plan.lift * 0.5 + d * 0.10));
           F.t = t; F.pitch = (F.pitch || 0) * Math.max(0, 1 - dt * 20);
           if(t >= 1){ F.planted = true; F.h0 = 0; F.u0 = 0; F.anchor.copy(F.land); F.cur.copy(F.anchor); if(at.front && plan.lift > 0.05) vr2Touchdown(F.anchor, 1); }
         } else {
@@ -1589,10 +1590,10 @@
           if(!F.landOk){ F.land.copy(_gLand); F.landOk = true; } else F.land.lerp(_gLand, state.swinging || agile ? landFollow(uu, g.landLock) : 1);
           F.cur.lerpVectors(F.lift, F.land, swingEase(uu));
           F.cur.y = groundY + (F.h0 || 0) * (1 - swingEase(uu)) + swingHeight(uu, g.lift);
-          clearFloor(F);
           // 遊脚: 離れた時の傾き → 着地の前につま先を少し上げる(かかとから着く)
           F.pitch = F.liftPitch + (GAIT.landPitch - F.liftPitch) * swingEase(uu);
           F.t = uu;
+          clearFloor(F);
         }
       } else {
         // 止まる・置き直す: 時間で進める遊脚。着地点 = 待機の位置。足の裏は平らへ戻す
