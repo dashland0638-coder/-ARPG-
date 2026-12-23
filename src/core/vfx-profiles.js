@@ -259,6 +259,26 @@ export function slashSpanScale(halfAngle){
   return h >= CRESCENT_HALF_ARC ? 1 : Math.tan(h) / Math.tan(CRESCENT_HALF_ARC);
 }
 
+/* 振りの扇の色・濃さ(倍)・長さ(秒)を職で替える。無い職は今までどおり(衣装の縁の色・0.46 秒)。
+   盗賊: 衣装の縁の暗い紫は暗い床に溶けて見えないので、刃の軌跡と同じ淡い緑にし、少し長く残す(転身後は今までどおり) */
+const SWING_FAN_LOOK = Object.freeze({
+  rogue: Object.freeze({ color: CLASS_VFX.rogue.trail.color, peakMul: 1.4, hold: 0.22, life: 0.54 }),
+});
+export function swingFanLook(classKey, job){ return (!job && SWING_FAN_LOOK[classKey]) || null; }
+
+/* 近接の振りの扇(攻撃範囲の表示)を床へ置く。扇はプレイヤーの子なので、攻撃の沈み・踏み込みで体が下がると
+   一緒に床の下へ隠れていた。床の高さと坂の傾きから、毎フレーム置き直す(見た目だけ。判定には使わない)。
+   y0 = 足元の床、ahead(s) = 足元から前へ reach・横へ s·reach/2 の床の高さ(null = 床が無い・段差で分からない)
+   返り値: { y = 扇の原点の床の高さ, pitch = 前の上り(rad), roll = +X 側の上り(rad) } */
+const SWING_FAN_MAX_SLOPE = 0.7;   // これより急な差は坂ではなく段差・壁。傾けない
+export function swingFanPlane(y0, reach, ahead){
+  const flat = { y: y0, pitch: 0, roll: 0 };
+  if(!(reach > 0)) return flat;
+  const c = ahead(0), l = ahead(-1), r = ahead(1);
+  if(![c, l, r].every(h => Number.isFinite(h) && Math.abs(h - y0) <= reach * SWING_FAN_MAX_SLOPE)) return flat;
+  return { y: y0, pitch: Math.atan((c - y0) / reach), roll: Math.atan((r - l) / reach) };
+}
+
 /* 村の足元の輪の段階。水鏡の影・分身と、それと同じ色で描くボスの近接(dusk-enemies.js RING_COLORS: bossMelee = mirror)は
    同じ「通常」に揃える ―― 段階の見た目(内側の縁・縁の火花・確定の明滅・着弾)で本体を教えない(Review R1 Critical-1)。
    それ以外(泡沫など)は敵の段階のまま */

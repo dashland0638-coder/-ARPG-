@@ -646,29 +646,48 @@
     const geo = swingGeometryFor(range, angleMax);
     let entry = swingPool.pop();
     if(!entry){
-      const mat = new THREE.MeshBasicMaterial({transparent:true, side:THREE.DoubleSide, depthWrite:false});
+      const mat = new THREE.MeshBasicMaterial({transparent:true, side:THREE.DoubleSide, depthWrite:false,
+                                               polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2});
       entry = {mesh:new THREE.Mesh(geo, mat), mat};
     }
     entry.mesh.geometry = geo;
     entry.mesh.material = entry.mat;   // reuse the pooled material, never a new one
     const st = SWING_VFX_STYLE[styleKey] || SWING_VFX_STYLE[1];
-    entry.mat.color.setHex(st.color!=null ? st.color : (colorHex||0xffffff));
-    entry.peak = st.peak;
+    // 職ごとの見え方は、衣装の縁の色で出す扇だけ(段・技で決まった色はそのまま)
+    const look = colorHex === state.classDef.trim ? swingFanLook(state.classDef.key, state.job) : null;
+    entry.mat.color.setHex(st.color!=null ? st.color : look ? look.color : (colorHex||0xffffff));
+    entry.peak = look && st.color==null ? Math.min(0.9, st.peak * look.peakMul) : st.peak;
     entry.mat.opacity = entry.peak;
-    entry.mesh.rotation.x = Math.PI/2;   // lay flat, opening toward local +Z
-    entry.mesh.rotation.z = 0;
     entry.baseScale = st.scale;
     entry.mesh.scale.set(st.scale, st.scale, st.mirror ? -st.scale : st.scale);
     entry.mesh.userData.mirror = st.mirror;
-    entry.mesh.position.set(0, 0.08, 0);
+    entry.range = range;
     entry.t = 0;
     // 0.2s was barely two frames of visible arc at speed. The hit itself is
     // the thing the player needs to read, so it holds at full strength for a
     // moment before it starts to go. フィニッシュはさらに長く見せる。
-    entry.life = styleKey==='finish' ? 0.58 : 0.46;
-    entry.hold = styleKey==='finish' ? 0.20 : 0.14;
+    entry.life = styleKey==='finish' ? 0.58 : look ? look.life : 0.46;
+    entry.hold = styleKey==='finish' ? 0.20 : look ? look.hold : 0.14;
     player.add(entry.mesh);   // child of the player: tracks position and locked facing
+    seatSwingOnFloor(entry);
     activeSwings.push(entry);
+  }
+
+  /* 扇を床に置く。プレイヤーの体は攻撃の沈み・歩きの上下で動くので、その分を打ち消して床の高さに留める
+     (そのまま子に付けておくと、腰を落とした瞬間に床の下へ隠れる)。坂では床に沿って傾ける。見た目だけ */
+  const SWING_FAN_LIFT = 0.15;   // 洋館の床は 0.08、敷物・文字盤は 0.12 までに張ってある。同じ高さだとちらついて欠ける
+  function seatSwingOnFloor(s){
+    if(!player) return;
+    const p = state.pos, floor = vfxFloorAt(p.x, p.z, p.y);
+    const y0 = state.grounded ? Math.max(p.y, floor) : floor;   // 台の上(床の計算に無い足場)では足元の高さ
+    const reach = s.range, sin = Math.sin(player.rotation.y), cos = Math.cos(player.rotation.y);
+    const onSlab = groundSlabs.length > 0 && Math.abs(y0 - floor) < 0.3;
+    const at = onSlab ? swingFanPlane(y0, reach, side => {
+      const lx = side * reach / 2;
+      return groundYAt(p.x + sin*reach + cos*lx, p.z + cos*reach - sin*lx, y0 + reach*0.5);
+    }) : swingFanPlane(y0, 0);
+    s.mesh.position.set(0, at.y + SWING_FAN_LIFT - player.position.y, 0);
+    s.mesh.rotation.set(Math.PI/2 - at.pitch, at.roll, 0);
   }
 
   function updateSwingVFX(dt){
@@ -685,6 +704,7 @@
       const base = s.baseScale || 1;
       s.mesh.scale.setScalar(base * (1 + (1 - f) * 0.12));
       s.mesh.scale.z *= (s.mesh.userData.mirror ? -1 : 1);
+      seatSwingOnFloor(s);
       if(k >= 1){
         if(s.mesh.parent) s.mesh.parent.remove(s.mesh);
         if(swingPool.length < 8) swingPool.push(s);
