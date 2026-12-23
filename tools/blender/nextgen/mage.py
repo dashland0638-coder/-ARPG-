@@ -127,7 +127,8 @@ def pleats():
     A = R(az)[None]
     v = ((1.70 - ys) / 1.20)[:, None]
     y = np.repeat(ys[:, None], len(az), 1) - .045 * v ** 4 * (crease(7.5 * A + .4) - .3)
-    P = push(body_grid(PLEAT, np.repeat(az[None], len(ys), 0), y), .003 + .046 * v ** .8 * (crease(7.5 * A + .4) - .5), True)
+    far = smooth(46, 78, np.degrees(np.abs((A + math.pi) % (2 * math.pi) - math.pi)))      # under the coat: held in, or it comes through when she turns
+    P = push(body_grid(PLEAT, np.repeat(az[None], len(ys), 0), y), .003 + .046 * v ** .8 * (crease(7.5 * A + .4) - .5) * (1 - .6 * far) - .060 * far * smooth(0, .25, v), True)
     return cloth(P, .009, 'pleat', 'lining', wrap=True, inner=5, hem=(0, 0, 0, 1))
 
 
@@ -190,6 +191,9 @@ def tabard(under):
 
 # ------------------------------------------------------------------------------------------------ arms
 
+LINING = []                                   # (the lining's points, the outer cloth's points they follow)
+
+
 def _sleeve(s):
     """the coat's wide sleeve. s = -1 (right arm): a bell to the wrist. s = +1 (the arm with the staff): the same cut, with a deep
     bag behind the forearm: with the forearm raised it hangs down to the hip"""
@@ -220,8 +224,9 @@ def _sleeve(s):
     P[..., 0] = s * np.where((x < lim) & (yy[:, None] < 2.03), lim - (lim - x) * .25, x)
     g = cloth(P, .011, 'white', 'violet' if s > 0 else 'lining', wrap=True, inner=2, hem=(0, 0, 0, 1))
     k = np.linspace(1, 0, 9)[:, None]                                          # the lining: further from the outer cloth the nearer it is to the bending elbow
-    g.merge(cloth(push(P[-9:], -(.013 + .030 * smooth(0, .6, k)) * np.ones(len(az)), True),
-                  .002, 'violet' if s > 0 else 'lining', wrap=True, flip=True, inner=None, hem=(0, 0, 0, 0)))
+    L = push(P[-9:], -(.013 + .017 * smooth(0, .6, k)) * np.ones(len(az)), True)
+    g.merge(cloth(L, .002, 'violet' if s > 0 else 'lining', wrap=True, flip=True, inner=None, hem=(0, 0, 0, 0)))
+    LINING.append((L.reshape(-1, 3), P[-9:].reshape(-1, 3)))
     Q = np.concatenate([P, P[:, :1]], 1)
     g.merge(AR.band(Q, .026, .0050, 'trim', side='bottom'))
     g.P = P
@@ -567,6 +572,11 @@ def weapons():
 
 def sleeve_rule(p, P):
     """the wide sleeve: with the upper arm, its lower half with the forearm; the hem trails a little (cape bone)"""
+    for q, o in LINING:                                                        # the lining moves with the outer cloth in front of it
+        d = np.abs(q - p).max(1)
+        if d.min() < 2e-4:
+            p = o[int(d.argmin())]
+            break
     s = 'L' if p[0] < 0 else 'R'
     sh, el = P['shoulder' + s], P['elbow' + s]
     e = float(smooth(el[1] + .13, el[1] - .09, p[1])) * .94
