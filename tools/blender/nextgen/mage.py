@@ -91,35 +91,32 @@ def _panel(az0, az1, top_az, top, bot, off, mat, n, m, lining, fold=.026, freq=4
 
 
 def coat():
-    """the white coat below the belt: one half each side, wide open in front, longer behind, points at the sides, lined with violet"""
+    """the white coat below the belt: one cloth, wide open in front, longer behind, points at the sides, lined with violet"""
     g = Geo()
-    bump = lambda c, w, h: lambda az: h * np.exp(-((az - c) / w) ** 2)
-    hemL = [(28, .700), (44, .695), (56, .640), (72, .510), (90, .400), (104, .375), (120, .440), (142, .500), (165, .450), (186, .430)]
-    a = _panel(31, 189, (26, 188), 1.665, hemL, .046, 'white', 35, 17, 'violet', curl=bump(98, 26, .040), ph=.4)
-    hemR = [(174, .430), (196, .455), (218, .500), (240, .440), (257, .375), (270, .400), (288, .510), (304, .640), (316, .695), (332, .700)]
-    b = _panel(171, 329, (172, 334), 1.665, hemR, .050, 'white', 35, 17, 'violet', curl=bump(262, 26, .045), ph=1.7)
-    for q, ks in ((a, (1, 2)), (b, (-2, -3))):
-        g.merge(q)
-        g.merge(AR.band(q.P, .030, .0050, 'trim', side='bottom'))
+    bump = lambda az: .040 * np.exp(-((az - 98) / 26) ** 2) + .045 * np.exp(-((az - 262) / 26) ** 2)
+    hem = [(28, .700), (44, .695), (56, .640), (72, .510), (90, .400), (104, .375), (120, .440), (142, .500), (165, .450), (182, .432), (200, .462),
+           (218, .500), (240, .440), (257, .375), (270, .400), (288, .510), (304, .640), (316, .695), (332, .700)]
+    c = _panel(31, 329, (26, 334), 1.665, hem, .048, 'white', 67, 17, 'violet', curl=bump, ph=.4)      # one cloth all the way round the back
+    g.merge(c)
+    g.merge(AR.band(c.P, .030, .0050, 'trim', side='bottom'))
+    N = grid_normals(c.P)
+    for s, ks in ((1, (1, 2)), (-1, (-2, -3))):
         # the brass corner stitched on each front corner, and the small diamond above it
-        N = grid_normals(q.P)
-        s = 1 if q is a else -1
-        o, nn = q.P[-2, ks[1]], N[-2, ks[1]]
+        o, nn = c.P[-2, ks[1]], N[-2, ks[1]]
         f = Frame(o + nn * .0055, nn)
         g.merge(pad([(x * s, y) for x, y in ((.026, -.010), (.004, .002), (.008, .032), (-.004, .008), (-.030, .010), (-.008, -.006))][::s], .003, .001, 'brass', f, False, 1))
-        o, nn = q.P[-5, ks[1] + (2 if s > 0 else -2)], N[-5, ks[1] + (2 if s > 0 else -2)]
+        o, nn = c.P[-5, ks[1] + (2 if s > 0 else -2)], N[-5, ks[1] + (2 if s > 0 else -2)]
         g.merge(pad([(.013, 0), (0, .026), (-.013, 0), (0, -.026)], .003, .001, 'violet', Frame(o + nn * .0045, nn), False, 1))
     # the long point on the right: an embroidered violet field framed in brass
-    N = grid_normals(b.P)
-    j = int(np.argmin(np.abs(np.degrees(np.arctan2(b.P[-1, :, 0], b.P[-1, :, 2])) % 360 - 258)))
+    j = int(np.argmin(np.abs(np.degrees(np.arctan2(c.P[-1, :, 0], c.P[-1, :, 2])) % 360 - 258)))
     for i0, L in ((-3, 1.0),):
-        o, nn = b.P[i0, j], N[i0, j]
+        o, nn = c.P[i0, j], N[i0, j]
         f = Frame(o + nn * .006, nn)
         q = np.array([(-.056, .088), (-.060, -.030), (-.010, -.092), (.052, -.040), (.058, .070), (.004, .128)])
         g.merge(pad(q, .004, .0015, 'violet', f, False, 2))
         g.merge(ring_loop(q, .0032, 'brass', f, .004, n=4))
-        for c in ([(-.040, .000), (-.012, -.056), (.000, .010), (.020, -.046), (.040, .020)], [(-.030, .050), (.002, .092), (.034, .050)]):
-            g.merge(sweep(catmull(np.array([f.at(x, y, .004) for x, y in c]), 10), nn, strap_profile(.0056, .0014), 'brass'))
+        for e in ([(-.040, .000), (-.012, -.056), (.000, .010), (.020, -.046), (.040, .020)], [(-.030, .050), (.002, .092), (.034, .050)]):
+            g.merge(sweep(catmull(np.array([f.at(x, y, .004) for x, y in e]), 10), nn, strap_profile(.0056, .0014), 'brass'))
     return g
 
 
@@ -221,7 +218,10 @@ def _sleeve(s):
     lim = .158 + .012 * smooth(1.85, 1.5, yy)[:, None]
     x = P[..., 0] * s
     P[..., 0] = s * np.where((x < lim) & (yy[:, None] < 2.03), lim - (lim - x) * .25, x)
-    g = cloth(P, .016, 'white', 'violet' if s > 0 else 'lining', wrap=True, inner=7 if s > 0 else 6, hem=(0, 0, 0, 1))
+    g = cloth(P, .011, 'white', 'violet' if s > 0 else 'lining', wrap=True, inner=2, hem=(0, 0, 0, 1))
+    k = np.linspace(1, 0, 9)[:, None]                                          # the lining: further from the outer cloth the nearer it is to the bending elbow
+    g.merge(cloth(push(P[-9:], -(.013 + .030 * smooth(0, .6, k)) * np.ones(len(az)), True),
+                  .002, 'violet' if s > 0 else 'lining', wrap=True, flip=True, inner=None, hem=(0, 0, 0, 0)))
     Q = np.concatenate([P, P[:, :1]], 1)
     g.merge(AR.band(Q, .026, .0050, 'trim', side='bottom'))
     g.P = P
