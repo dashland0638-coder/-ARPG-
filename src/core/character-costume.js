@@ -178,7 +178,7 @@ export const REVIEW_JOBS = Object.freeze({
   // 戦騎士: 左腰の長剣(片手)と、左の前腕の盾(offhandNode。見た目だけで、防御の性能は無い。offhandOut = 袖が面を突き抜けない分だけ前へ、m)
   battleKnight: Object.freeze({
     id: 'warknight_next', status: 'review', label: '戦騎士・新世代', job: 'battleKnight', classKey: 'warrior', look: 'warknight',
-    url: 'dev-review/warknight_next.glb', source: 'art/characters/warknight/next/warknight_next.glb',
+    url: 'dev-review/warknight_next.glb', source: 'art/characters/warknight/review/warknight_next.glb',
     file: 'warknight_next.glb', commit: 'REBUILD-NEXT', bytes: 2575016,
     version: '562d2de720c3', design: 'next-warknight-01', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
     weaponKey: 'greatsword', weaponNode: 'weapon_sword', offhandNode: 'weapon_shield', offhandOut: 0.028, shield: true, hipSword: true,

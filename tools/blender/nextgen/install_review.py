@@ -5,7 +5,7 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 d = open(sys.argv[1], 'rb').read()
 who = sys.argv[2] if len(sys.argv) > 2 else 'warrior'
 JOB = {'warknight': 'review'}.get(who)         # an upper job that is not adopted yet: kept out of public/, served to previews only (REVIEW_JOBS)
-out = os.path.join(ROOT, 'art/characters', who, 'next') if JOB else os.path.join(ROOT, 'public/models/characters', who)
+out = os.path.join(ROOT, 'art/characters', who, 'review') if JOB else os.path.join(ROOT, 'public/models/characters', who)
 os.makedirs(out, exist_ok=True)
 shutil.copyfile(sys.argv[1], os.path.join(out, who + '_next.glb'))
 p = os.path.join(ROOT, 'src/core/character-costume.js')
