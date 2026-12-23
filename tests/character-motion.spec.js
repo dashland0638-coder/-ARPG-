@@ -487,7 +487,7 @@ test.describe('CHARACTER-VIS-001 T-2 体格(第3版)', () => {
     test(`${classKey}: 5.0頭身・全高・手とベルト・肩幅と腰幅の比`, async ({ page }) => {
       test.setTimeout(120_000);
       const errors = watchErrors(page);
-      await openGame(page);
+      await openGame(page, { query: '&costume=old' });   // 以前の体の寸法(新しい姿の寸法は character-next.test.js)
       await enterTestMode(page, classKey, false);
       await openMotionPanel(page);
       expect(await panelValue(page, 'STATE')).toBe('EXPLORATION');
