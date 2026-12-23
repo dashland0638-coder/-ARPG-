@@ -122,7 +122,7 @@ export function buildArcherClips(st){
       S({ e: 'smooth', waist: [0.02, -0.5, 0], gp: [0.30, 0.20, 0.42], wep: bowWep(-0.35, 0.3), draw: 0, hand: [-0.32, 0.30, 0.10] }),
       K(0.30, { e: 'snap', push: 0.02, drop: 0.08, waist: [-0.12, -0.80, -0.06], gp: [0.42, 0.36, 0.42], wep: bowWep(-0.60, 0.2), draw: 0, hand: [-0.34, 0.80, -0.26], hipL: 0.22, hipR: -0.22, kneeL: 0.18, kneeR: 0.18 }),
       K(0.52, { e: 'settle', push: 0.14, drop: 0.12, waist: [0.28, 0.30, 0.04], gp: [0.50, 0.14, 0.10], wep: bowWep(-0.80, 0.4), draw: 0, hand: [-0.12, 0.42, 0.62], hipL: 0.26, hipR: -0.27, kneeL: 0.18, kneeR: 0.26 }),
-      K(1.00, { push: 0.06, drop: 0.07, waist: [0.18, 0.06, 0], gp: [0.40, 0.14, 0.30], wep: bowWep(-0.50, 0.4), draw: 0, hand: [-0.10, 0.10, 0.46], hipL: 0.20, hipR: -0.24, kneeL: 0.14, kneeR: 0.20 }),
+      K(1.00, { push: 0.06, drop: 0.07, waist: [0.18, -0.06, 0], gp: [0.28, 0.18, 0.50], wep: bowWep(-0.10, 0.1), draw: 0, hand: [-0.10, 0.10, 0.46], hipL: 0.20, hipR: -0.24, kneeL: 0.14, kneeR: 0.20 }),
     ],
     // 受け: 弓を体の前に横に掲げ、両手で支える。窓が終わるまで保つ
     barrier: [
