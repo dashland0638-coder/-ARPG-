@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {
   CHARACTER_SHADING, CHARACTER_SHADING_KEY, injectCharacterShading,
-  attachCharacterShading, setCharacterShading, WORLD_MATCH_SURFACE, injectCharacterVertex,
+  attachCharacterShading, setCharacterLining, setCharacterShading, WORLD_MATCH_SURFACE, injectCharacterVertex,
 } from '../../src/render/character-shading.js';
 import { PLAYER_FINISH_VR1, VR1_PALETTE_KEYS, isVr1PaletteKey, PLAYER_PALETTE, vr1RoleFinish } from '../../src/render/player-palette.js';
 
@@ -141,4 +141,14 @@ test('REBUILD-005: 置き換える three の段の中身を固定する(three �
   assert.ok(chunk.roughnessmap_fragment.includes('float roughnessFactor = roughness;'), 'roughnessFactor の名前が変わったら FRAG_ROUGH を見直す');
   assert.ok(standardVert.includes('#include <begin_vertex>'));
   assert.equal(injectCharacterVertex('void main(){}'), null, 'begin_vertex の無い頂点には入れない');
+});
+
+test('布の裏の色: 呼んだ素材だけが両面になる。呼ばない素材は今までどおり(値は無効、面は片側、色は変わらない)', () => {
+  const a = attachCharacterShading(new THREE.MeshStandardMaterial(), v3), b = attachCharacterShading(new THREE.MeshStandardMaterial(), v3);
+  assert.equal(setCharacterLining(a, [0.1, 0.05, 0.2], THREE.DoubleSide), true);
+  assert.equal(a.side, THREE.DoubleSide); assert.deepEqual(a.userData.csUniforms.csLining.value.toArray(), [0.1, 0.05, 0.2]);
+  assert.equal(b.side, THREE.FrontSide); assert.ok(b.userData.csUniforms.csLining.value.x < 0);
+  assert.equal(setCharacterLining(b, null, THREE.DoubleSide), false); assert.equal(b.side, THREE.FrontSide);
+  const fs = injectCharacterShading(standardFrag), i = fs.indexOf('csLining.r >= 0.0');
+  assert.ok(fs.lastIndexOf('#ifdef DOUBLE_SIDED', i) > 0 && fs.indexOf('#endif', i) > i);
 });

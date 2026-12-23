@@ -85,7 +85,7 @@ def _panel(az0, az1, top_az, top, bot, off, mat, n, m, lining, fold=.026, freq=4
     d = (off - .010) * smooth(0, .2, v[:, None]) + .010 + (curl(az) if curl else 0) * v[:, None] ** 2.4
     d = d + fold * smooth(.05, .8, v[:, None]) * (1.7 * crease(freq * R(az) + ph + .5 * v[:, None]) - 1.1 + .5 * np.sin(2.3 * freq * R(az) + 2 * ph))
     P = body_grid(table, az, y, d)
-    g = cloth(P, th, mat, lining, inner='full', hem=(1, 1, 0, 1))
+    g = cloth(P, th, mat, lining, inner='full' if lining else None, hem=(1, 1, 0, 1))
     g.P = P
     return g
 
@@ -96,7 +96,7 @@ def coat():
     bump = lambda az: .040 * np.exp(-((az - 98) / 26) ** 2) + .045 * np.exp(-((az - 262) / 26) ** 2)
     hem = [(28, .700), (44, .695), (56, .640), (72, .510), (90, .400), (104, .375), (120, .440), (142, .500), (165, .450), (182, .432), (200, .462),
            (218, .500), (240, .440), (257, .375), (270, .400), (288, .510), (304, .640), (316, .695), (332, .700)]
-    c = _panel(31, 329, (26, 334), 1.665, hem, .048, 'white', 67, 17, 'violet', curl=bump, ph=.4)      # one cloth all the way round the back
+    c = _panel(31, 329, (26, 334), 1.665, hem, .048, 'white', 67, 17, None, curl=bump, ph=.4)      # one cloth all the way round the back
     g.merge(c)
     g.merge(AR.band(c.P, .030, .0050, 'trim', side='bottom'))
     N = grid_normals(c.P)
@@ -191,9 +191,6 @@ def tabard(under):
 
 # ------------------------------------------------------------------------------------------------ arms
 
-LINING = []                                   # (the lining's points, the outer cloth's points they follow)
-
-
 def _sleeve(s):
     """the coat's wide sleeve. s = -1 (right arm): a bell to the wrist. s = +1 (the arm with the staff): the same cut, with a deep
     bag behind the forearm: with the forearm raised it hangs down to the hip"""
@@ -222,11 +219,7 @@ def _sleeve(s):
     lim = .158 + .012 * smooth(1.85, 1.5, yy)[:, None]
     x = P[..., 0] * s
     P[..., 0] = s * np.where((x < lim) & (yy[:, None] < 2.03), lim - (lim - x) * .25, x)
-    g = cloth(P, .011, 'white', 'violet' if s > 0 else 'lining', wrap=True, inner=2, hem=(0, 0, 0, 1))
-    k = np.linspace(1, 0, 9)[:, None]                                          # the lining: further from the outer cloth the nearer it is to the bending elbow
-    L = push(P[-9:], -(.013 + .017 * smooth(0, .6, k)) * np.ones(len(az)), True)
-    g.merge(cloth(L, .002, 'violet' if s > 0 else 'lining', wrap=True, flip=True, inner=None, hem=(0, 0, 0, 0)))
-    LINING.append((L.reshape(-1, 3), P[-9:].reshape(-1, 3)))
+    g = cloth(P, .011, 'white', wrap=True, inner=None, hem=(0, 0, 0, 1))        # no lining of its own: the game paints the back of the cloth (REVIEW_NEXT.mage.lining)
     Q = np.concatenate([P, P[:, :1]], 1)
     g.merge(AR.band(Q, .026, .0050, 'trim', side='bottom'))
     g.P = P
@@ -572,11 +565,6 @@ def weapons():
 
 def sleeve_rule(p, P):
     """the wide sleeve: with the upper arm, its lower half with the forearm; the hem trails a little (cape bone)"""
-    for q, o in LINING:                                                        # the lining moves with the outer cloth in front of it
-        d = np.abs(q - p).max(1)
-        if d.min() < 2e-4:
-            p = o[int(d.argmin())]
-            break
     s = 'L' if p[0] < 0 else 'R'
     sh, el = P['shoulder' + s], P['elbow' + s]
     e = float(smooth(el[1] + .13, el[1] - .09, p[1])) * .94

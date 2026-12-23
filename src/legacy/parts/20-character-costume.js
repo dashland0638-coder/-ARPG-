@@ -390,7 +390,7 @@
   /* 共有の Material(全インスタンスで 1 つ)を 1 回だけ整える */
   //   world: 設定画準拠の作業用 GLB(実機確認)は、地形・敵と同じ世界の質感へ(CHARACTER-REBUILD-005)
   //   role: 役割を直接指定する時(新世代の GLB: 素材ごとの粗さ・法線を焼いたまま使う)
-  function prepareCostumeMaterial(mat, world, role){
+  function prepareCostumeMaterial(mat, world, role, lining){
     if(!mat || mat.userData.costumePrepared) return;
     mat.userData.costumePrepared = true;
     const env = characterEnvMap();
@@ -398,6 +398,7 @@
       if(env){ mat.envMap = env; mat.envMapIntensity = NEXT_SURFACE.envMapIntensity; }
       attachCharacterShading(mat, _costumeV3);
       setCharacterShading(mat, role);
+      if(lining) setCharacterLining(mat, lining, THREE.DoubleSide);
       if(mat.normalScale) mat.normalScale.multiplyScalar(NEXT_SURFACE.normalScale);
       mat.needsUpdate = true;
       return;
@@ -439,7 +440,7 @@
     if(!ad.inst){
       try{
         ad.inst = instantiateCostume(st, { weaponNode: ad.def.weaponNode, offhandNode: ad.def.offhandNode || ad.def.arrowNode });
-        prepareCostumeMaterial(ad.inst.material, ad.review, ad.def.shading);
+        prepareCostumeMaterial(ad.inst.material, ad.review, ad.def.shading, ad.def.lining);
         // CHARACTER-REBUILD-010: 顔が表情の絵を持つ別メッシュの GLB(表情の入口は板の顔・顔テクスチャと同じ plateFace)
         if(ad.def.atlasFace){
           if(!ad.inst.faceMesh) throw new Error('the face mesh is missing');

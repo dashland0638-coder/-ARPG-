@@ -296,7 +296,7 @@ import { makeTrapezoidBox, makeWedge, makePlate, makePrism, makeLoft } from '../
    支援AI・VFX・足元リングも読むため変えず、プレイヤーの服の色だけをこの表から取る */
 import { PLAYER_FINISH, WEAPON_FINISH, paletteKeyFor, resolvePalette, PLAYER_FINISH_VR1, isVr1PaletteKey, vr1RoleFinish } from '../render/player-palette.js';
 /* VISUAL-REBUILD-001 VR-1: キャラクターの素材の見え方(MeshStandardMaterial への小さな差し込み) */
-import { attachCharacterShading, setCharacterShading, WORLD_MATCH_SURFACE, NEXT_SURFACE } from '../render/character-shading.js';
+import { attachCharacterShading, setCharacterLining, setCharacterShading, WORLD_MATCH_SURFACE, NEXT_SURFACE } from '../render/character-shading.js';
 /* ENEMY-VISUAL-UNIFY-001: 敵・ボスの素材・面取り */
 import { applyFoeVisual } from '../render/foe-shading.js';
 /* ROAD-ENEMY-DESIGN-001: 敵の造形の部品(背骨に沿った形・刃・角・溶接) */

@@ -75,6 +75,7 @@ const FRAG_HEAD = [
   'uniform vec3 csAlbedo;',
   'uniform float csRoughMin;',
   'uniform vec2 csBiasFade;',
+  'uniform vec3 csLining;',
   'varying float csObjY;',
 ].join('\n');
 
@@ -94,6 +95,9 @@ const FRAG_MAP = [
   '  csG = pow( csG, vec3( csAlbedo.z ) ) * csAlbedo.x;',
   '  diffuseColor.rgb = mix( diffuseColor.rgb, csG, csBody );',
   '}',
+  '#ifdef DOUBLE_SIDED',
+  'if ( ! gl_FrontFacing && csLining.r >= 0.0 ) diffuseColor.rgb = csLining;',   // 布の裏(setCharacterLining を呼んだ素材だけ)
+  '#endif',
 ].join('\n');
 
 // 間接光の映り込みを、半球光の空の色(色 × 強さ)で染める。半球光が無い場面では弱めるだけ
@@ -161,6 +165,7 @@ export function attachCharacterShading(mat, makeVec3){
     csSheen: { value: makeVec3(0, 0, 0) }, csSheenPow: { value: 3 }, csEnvTint: { value: 0 },
     csBand: { value: makeVec3(0, 0, 0) }, csBandRange: { value: makeVec3(0.3, 0.8, 0) },
     csTexBias: { value: 0 }, csAlbedo: { value: makeVec3(1, 1, 1) },
+    csLining: { value: makeVec3(-1, -1, -1) },
     csRoughMin: { value: 0 }, csBiasFade: { value: { x: 9000, y: 10000, isVector2: true } },
   };
   Object.defineProperty(mat.userData, 'csUniforms', { value: u, enumerable: false, configurable: true });
@@ -175,6 +180,14 @@ export function attachCharacterShading(mat, makeVec3){
   mat.customProgramCacheKey = () => CHARACTER_SHADING_KEY;
   mat.needsUpdate = true;
   return mat;
+}
+
+/* 布の裏側をこの色で描く(両面)。裏地を別の面にすると、曲がった時に表と互いに突き抜けるので、面は 1 枚にする。rgb = 線形の 0..1 */
+export function setCharacterLining(mat, rgb, doubleSide){
+  const u = mat && mat.userData && mat.userData.csUniforms;
+  if(!u || !rgb) return false;
+  u.csLining.value.set(rgb[0], rgb[1], rgb[2]); mat.side = doubleSide; mat.needsUpdate = true;
+  return true;
 }
 
 /* 役割の値を uniform へ書く。差し込みの無い Material には何もしない */
