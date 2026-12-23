@@ -2847,9 +2847,15 @@
     // ため、素直に上書きでよい)
     const uj = upperJobFor(classDef.key);
     if(uj && state.job === uj.key){
-      weapon.scale.setScalar(1.32);
-      if(P.offhandWeapon) P.offhandWeapon.scale.setScalar(1.32);
+      sizeJobWeapon(P);
     }
+  }
+
+  /* 上位職の武器は一回り(1.32 倍)大きい。新しい姿(REVIEW_JOBS)の主武器は GLB の剣が載っているので枠は等倍のまま、軌跡の長さだけを同じにする */
+  function sizeJobWeapon(P){
+    const nd = player && player.userData.costume, next = !!(nd && nd.def.job && nd.def.job === state.job) && !state.usingAltWeapon;
+    if(!next){ [P.weapon, P.offhandWeapon].forEach(w => { if(w) w.scale.setScalar(1.32); }); return; }
+    if(P.weapon && P.weaponTip && !P.weaponTip.userData.jobTip){ P.weaponTip.position.y *= 1.32; P.weaponTip.userData.jobTip = true; }
   }
 
   /* =========================================================
@@ -2910,7 +2916,7 @@
     if(!uj || uj.key !== state.job) return;
     /* CHARACTER-REBUILD-NEXT: 上位職の新しい姿には、今までの体に足す装飾と武器の拡大(1.32 倍)を掛けない。軌跡の長さだけは同じにする */
     const nd = player.userData.costume;
-    if(nd && nd.def.job === state.job){ if(P.weapon && P.weaponTip && !P.weaponTip.userData.jobTip){ P.weaponTip.position.y *= 1.32; P.weaponTip.userData.jobTip = true; } return; }
+    if(nd && nd.def.job === state.job){ sizeJobWeapon(P); return; }
     // W6: 上位職の装飾の衣装も丸い断面(影の旅人以外。終わりで戻す)
     const garmentPrev = garmentRound; garmentRound = !!P.vr1Build;
     try {   // 途中で例外が出ても、敵・NPC の衣装を丸い断面のまま作らないよう必ず戻す
@@ -2968,8 +2974,7 @@
     // にする(資料 3.優先順位: シルエット>人体比率>ポーズ>武器)。
     // scaleを掛けるだけなので、GRIP_OFFSET/aimWeapon()等の既存の武器配置
     // ロジックには一切触れない
-    if(P.weapon) P.weapon.scale.setScalar(1.32);
-    if(P.offhandWeapon) P.offhandWeapon.scale.setScalar(1.32);
+    sizeJobWeapon(P);
 
     if(uj.key === 'battleKnight'){
       /* CHARACTER-VIS-001 T-4 Step 6(Human: 上位職4職デザイン案「戦騎士」):

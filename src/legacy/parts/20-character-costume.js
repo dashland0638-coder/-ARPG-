@@ -671,7 +671,7 @@
      ほかの武器を持っている間は、剣は鞘に納めたまま見せる(鞘だけにならない) */
   const _hipM = new THREE.Matrix4(), _hipM2 = new THREE.Matrix4();
   function syncHipSword(ad){
-    const bone = ad.inst.bones.sheath, M = motionNextLayer() || (ad.hipRest || (ad.hipRest = createMotionNext(ad.def.look ? NEXT_CLASS[ad.def.look].cfg : {})));
+    const bone = ad.inst.bones.sheath, M = (ad.group === player && motionNextLayer()) || (ad.hipRest || (ad.hipRest = createMotionNext(ad.def.look ? NEXT_CLASS[ad.def.look].cfg : {})));
     if(!bone) return;
     // 剣を隠している間(顔の確認画面)は、鞘に納めた別の剣を見せる
     let s = ad.swordClone && ad.swordHost && ad.swordHost.visible !== false ? ad.swordClone : null, seat = null;

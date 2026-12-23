@@ -40,8 +40,8 @@ COLOURS = {
     'leather': (0x5b483c, 0x44352c, 0x8a6f5b, 0xa98a62, .52, 0, .35, 'leather'),
     'leather_dk': (0x393234, 0x2b2628, 0x5f5453, None, .54, 0, .35, 'leather'),
     'boot_cap': (0x51433a, 0x3d322b, 0x7a6554, None, .44, 0, .30, 'leather'),
-    'hair': (0xad937a, 0x7f6852, 0xe2cdb2, None, .58, 0, .5, 'hair'),
-    'hair_dk': (0x7d6753, 0x6c5846, 0x7d6753, None, .75, 0, .0, 'skin'),
+    'hair': (0xa67f66, 0x6f513d, 0xdebc9f, None, .58, 0, .5, 'hair'),
+    'hair_dk': (0x735742, 0x5f4735, 0x735742, None, .75, 0, .0, 'skin'),
     'steel': (0xa9adb4, 0x83888f, 0xdde1e6, None, .30, 1, .15, 'metal'),
     'gilt': (0xb08d5c, 0x84673f, 0xdcbf8d, None, .32, 1, .15, 'metal'),
     'field': (0x46496a, 0x373a57, 0x62668c, None, .50, 0, .30, 'leather'),            # the shield's face

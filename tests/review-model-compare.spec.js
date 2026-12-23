@@ -33,7 +33,8 @@ async function expose(page) {
     const r = await route.fetch();
     const body = await r.text();
     await route.fulfill({ response: r, body: `${body}\n;window.__game = { get player(){ return player; }, get state(){ return state; }, get camera(){ return camera; },
-      get walls(){ return walls; }, get parts(){ return playerMixerParts; }, guestFigure(k){ return buildGuestFigure(k); }, sync(){ syncCostumes(scene, camera); }, victory(){ window.__vdone = 0; state.dialogueActive = true; withVictoryFace(() => { window.__vdone = performance.now(); }); return performance.now(); },
+      get walls(){ return walls; }, get parts(){ return playerMixerParts; }, setAlt(on){ state.usingAltWeapon = on; swapPlayerWeaponVisual(); },
+      promote(j){ state.job = null; rebuildPlayerBody(); state.pendingJobPromotionKey = j; applyPendingJobPromotion(); }, guestFigure(k){ return buildGuestFigure(k); }, sync(){ syncCostumes(scene, camera); }, victory(){ window.__vdone = 0; state.dialogueActive = true; withVictoryFace(() => { window.__vdone = performance.now(); }); return performance.now(); },
       talk(lines){ state.dialogueActive = true; state.dialogueBoss = null; state.dialogueKind = 'shadowGuide'; state.dialogueIndex = 0;
         state.dialogueLines = lines; renderDialogueLine(lines[0]); document.getElementById('dialogue-overlay').classList.add('active'); } };` });
   });
@@ -529,6 +530,20 @@ test.describe('CHARACTER-REBUILD-010: E(新世代)', () => {
     expect(me).toMatchObject({ id: R.id, mode: 'main', job: 'battleKnight', src: 'sheet', shown: true });
     expect(me.left).toBeGreaterThan(0.25);
     expect(me.hand).toBeLessThan(0.2);
+    // 転身した時・別の武器から戻した時も、剣は等倍(以前の上位職の武器の 1.32 倍を掛けない)、軌跡の長さは同じ。盾は持ったまま
+    const size = () => page.evaluate(() => { const P = /** @type {any} */ (window).__game.parts; return [P.weapon.scale.x, P.weaponTip.position.y, !!P.shield]; });
+    const first = await size();
+    expect(first[0]).toBe(1);
+    await page.evaluate(() => /** @type {any} */ (window).__game.setAlt(true));
+    await page.waitForTimeout(300);
+    expect((await size())[2]).toBe(true);
+    await page.evaluate(() => /** @type {any} */ (window).__game.setAlt(false));
+    await page.waitForTimeout(300);
+    expect(await size()).toEqual(first);
+    await page.evaluate(() => /** @type {any} */ (window).__game.promote('battleKnight'));
+    await expect.poll(async () => (await look()).id, { timeout: 20_000 }).toBe(R.id);
+    await page.waitForTimeout(500);
+    expect(await size()).toEqual(first);
     expect(errors).toEqual([]);
   });
 
