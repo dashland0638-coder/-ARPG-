@@ -15,7 +15,7 @@
        その状態を壊さない。影の描画も層を見る(three の WebGLShadowMap)
   ========================================================= */
   const COSTUME_HIDE_LAYER = 31;
-  const NEXT_WAIT_MS = 6000;   // 新しい姿の読み込みを、姿を隠して待つ上限
+  const NEXT_WAIT_MS = 2500;   // 新しい姿の読み込みを、姿を隠して待つ上限
   const COSTUME_HIDE_MASK = (1 << COSTUME_HIDE_LAYER) | 0;
   const _costumeV3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
@@ -197,9 +197,12 @@
     return loadCostumeAsset(costumeAssetUrl(costumeAssetPath(def)), { expectId: def.id, meshopt: !!def.meshopt });
   }
 
-  /* セーブの主人公の職(無ければ剣士)。先読みに使うだけ */
+  /* セーブの主人公の職(セーブが無ければ剣士、上位職・影の旅人は新しい姿が無いので null)。先読みに使うだけ */
   function savedClassKey(){
-    try { const k = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}').selectedClass; return REVIEW_NEXT[k] ? k : 'warrior'; } catch(e){ return 'warrior'; }
+    try {
+      const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+      return !d ? 'warrior' : !d.job && REVIEW_NEXT[d.selectedClass] ? d.selectedClass : null;
+    } catch(e){ return 'warrior'; }
   }
 
   /* 起動時に先読み(新メインのある職だけ。読み終わる前はレガシーで表示される) */
@@ -215,10 +218,25 @@
     });
   }
 
-  /* 新しい姿の GLB を読めなかった職(比較の URL を除く)。以後その職は今までの体で組む */
-  function nextLookBroken(classKey){
-    const d = reviewModel() ? null : REVIEW_NEXT[classKey], st = d && costumeAssetState(costumeAssetUrl(costumeAssetPath(d)));
-    return !!(st && st.status === 'error');
+  /* 新しい姿を出せなかった職(読み込み・骨の対応の失敗。比較の URL を除く)。以後その職は今までの体で組む */
+  const _nextBroken = new Set();
+  function nextLookBroken(classKey){ return _nextBroken.has(classKey); }
+  /* 出せなかった姿を、今までの体で組み直す(設定画の寸法のまま古い部品を出さない)。毎フレームの同期の外で呼ぶ */
+  function giveUpNextLook(ad){
+    if(ad.gaveUp || ad.strict || !ad.next) return;
+    ad.gaveUp = true; _nextBroken.add(ad.classKey);
+    setTimeout(()=>{
+      if(ad.group === player && !state.job) rebuildPlayerBody();
+      else if(guestCompanion && ad.group === guestCompanion.group) syncAlliesToState();
+    }, 0);
+  }
+  /* 主人公の姿が出た後に、章で次に主人公になる職の GLB を通信の控えへ入れておく(交代の時に待たせない。画像の展開はしない) */
+  var _nextFetched = false;
+  function prefetchNextCast(classKey){
+    if(_nextFetched) return;
+    _nextFetched = true;
+    const i = CHAPTER_CAST.findIndex(c => c && c.classKey === classKey), n = i >= 0 && CHAPTER_CAST[i + 1], d = n && !n.charKey && REVIEW_NEXT[n.classKey];
+    if(d) setTimeout(()=>{ fetch(costumeAssetUrl(costumeAssetPath(d)), { priority: 'low' }).then(r => r.blob()).catch(()=>{}); }, 4000);
   }
 
   /* buildPlayer() の末尾: 衣装の枠を付ける(新メインの無い職・影の旅人には付けない) */
@@ -255,8 +273,8 @@
     group.userData.costume = ad;
     group.traverse(o => { if(o.isMesh && !costumeKeepSubtree(ad, o)) ad.body.push(o); });
     if(!(classKey === 'warrior' && reviewLegacyFace())) loadMainCostume(def).then(st => {   // A / C は剣士の GLB を読まない
-      // 新しい姿が読めなかった: 主人公を今までの体で組み直す(設定画の寸法のまま古い部品を出さない)
-      if(st.status === 'error' && ad.next && !ad.strict && group === player && !state.job) rebuildPlayerBody();
+      if(st.status === 'error') giveUpNextLook(ad);
+      else if(ad.next && !ad.strict && group === player) prefetchNextCast(classKey);
     });
     return ad;
   }
@@ -326,6 +344,7 @@
       const st = costumeAssetState(ad.url), broken = ad.failed || !st || st.status === 'error';
       if(ad.strict || (!broken && performance.now() - ad.since < NEXT_WAIT_MS)) reviewHideAll(ad);
       else if(ad.reviewHidden.length) reviewShowAll(ad);
+      if(broken) giveUpNextLook(ad);
       return;
     }
     if(ad.mode !== COSTUME_MAIN) return;
@@ -563,11 +582,27 @@
       fitSegment(m, BOW.tip.x, m === P.bowSegs[0] ? BOW.tip.y : -BOW.tip.y, 0, BOW.brace, 0, 0);
     });
   }
+  /* 武器の輪郭線・壁越しの影の殻だけに使う粗い形(tools/blender/nextgen/shell_lod.mjs)。頂点は武器と共有し、面の並びだけ別。
+     1 キャラクター 35,000 三角形の上限(DEC-048 E-2)を守るため。無い武器は null(武器と同じ形の殻)。GLB ごとに 1 度だけ作る */
+  const _shellGeos = new WeakMap();
+  function costumeShellGeometry(node){
+    const b64 = node.isMesh && node.userData.sf_shell;
+    if(!b64) return null;
+    let g = _shellGeos.get(node.geometry);
+    if(!g){
+      g = new THREE.BufferGeometry();
+      for(const k in node.geometry.attributes) g.setAttribute(k, node.geometry.attributes[k]);
+      g.setIndex(new THREE.BufferAttribute(new Uint16Array(Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer), 1));
+      _shellGeos.set(node.geometry, g);
+    }
+    return g;
+  }
   function dressCostumeWeapon(ad, host, node){
     const sword = node.clone();
     sword.position.set(0, 0, 0); sword.rotation.set(0, 0, 0); sword.scale.set(1, 1, 1);
     sword.name = 'costume-weapon';
     sword.traverse(o => { if(o.isMesh){ o.castShadow = true; o.receiveShadow = false; o.userData.costumeWeapon = true; o.userData.costumeShared = true; } });
+    const shellGeo = costumeShellGeometry(node);
     // レガシーの武器のメッシュを隠す(特別な武器のオーラ = P.weaponAura と、魔法などの効果 noOutline は残す)
     host.traverse(o => {
       if(!o.isMesh) return;
@@ -585,6 +620,7 @@
       });
     }
     addXrayShell(sword);
+    if(shellGeo) sword.traverse(o => { if(o.userData.isOutline || o.userData.isXray) o.geometry = shellGeo; });
     sword.traverse(o => { if(o.userData.isXray) ad.swordXray.push(o); });
     return sword;
   }

@@ -1001,6 +1001,7 @@
     if(typeof hideUltMarker === 'function') hideUltMarker();
   }
 
+  const ALT_ORIGIN = { archer: [0.05, 1.33, 0.72], mage: [0.08, 1.41, 1.36] };
   function projectileOrigin(){
     const P = playerMixerParts;
     const cls = state.classDef.key;
@@ -1013,6 +1014,10 @@
        止めるのではなく位置を安全側へ倒す */
     if(node && player && weaponBlend(state.weapon) > 0.02){
       const safe = state.pos.clone(); safe.y += 1.1; return safe;
+    }
+    if(node && player && state.usingAltWeapon && P.bodySource === 'sheet'){   // サブ武器(弩・魔法剣)も、出る所は以前の体の構えの位置(実測。右・上・前、m)
+      const o = cls === 'mage' ? ALT_ORIGIN.mage : ALT_ORIGIN.archer, sn = Math.sin(state.facing), cn = Math.cos(state.facing);
+      return new THREE.Vector3(state.pos.x + o[0]*cn + o[2]*sn, state.pos.y + o[1], state.pos.z - o[0]*sn + o[2]*cn);
     }
     if(node && player && (cls === 'archer' || cls === 'mage') && P.bodySource === 'sheet' && !state.usingAltWeapon){   // CHARACTER-REBUILD-NEXT: 比較用の体は寸法も構えも違うので、矢・魔弾の出る所は今の弓師・魔法使いの値のまま(当たり方を変えない)
       const o = cls === 'mage' ? mageOrigin(state.skillChargeT || 0, _mageLast.clip, _mageLast.t) : archerOrigin(state.swinging ? state.moveClip : null, state.swingT * (state.swingDur || 0.28), state.skillChargeT || 0);

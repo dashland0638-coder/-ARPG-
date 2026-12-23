@@ -122,6 +122,11 @@ const BUDGET = [
      T-0 の記録値のまま測る。新メインはゲームのカメラの距離で LOD1(本体)+ LOD2(輪郭線・壁越しの影・影の代役)+ 剣で、
      描画 7 回・三角形の上限 35,000(E-2 = A)の内。本体 = GLB の本体 + 剣、Material = アトラス + 足元の輪 */
   {key:'warrior', job:null, costume:'main', name:'剣士(新メイン衣装)', body:3, total:8, tris:35000, mats:2},
+  /* 採用した新しい姿(通常プレイ、DEC-067 N-42)。?dev=1 だけで出る */
+  {key:'warrior', job:null, costume:'next', name:'剣士(新しい姿)', body:4, total:8, tris:35000, mats:3},
+  {key:'mage',    job:null, costume:'next', name:'魔法使い(新しい姿)', body:4, total:8, tris:35000, mats:3},
+  {key:'archer',  job:null, costume:'next', name:'弓師(新しい姿)', body:6, total:10, tris:35000, mats:4},
+  {key:'rogue',   job:null, costume:'next', name:'盗賊(新しい姿)', body:5, total:11, tris:35000, mats:3},
 ];
 const WANDERER = {
   mesh: {body:82, total:322, tris:15508, mats:16},
@@ -141,7 +146,7 @@ test.describe('描画の量の予算(4基礎職・上位4職)', () => {
     test(`${j.name}: 描画メッシュ・三角形・Material が T-0 の記録値を超えない`, async ({ page }) => {
       test.setTimeout(90_000);
       const errors = watchErrors(page);
-      await openGame(page, { query: j.costume === 'main' ? '&costume=main' : '' });
+      await openGame(page, { query: j.costume === 'next' ? '' : j.costume === 'main' ? '&costume=main' : '&costume=old' });
       await page.click('#open-testmode-btn');
       await page.click('#testmode-rules-grid [data-test-rules="legacy"]');
       await page.click(`.class-card[data-key="${j.key}"]`);
@@ -155,8 +160,12 @@ test.describe('描画の量の予算(4基礎職・上位4職)', () => {
       }, { timeout: 20_000 });
       await page.waitForTimeout(700);
       // 衣装(CHARACTER-PIPELINE-001): 行に costume が無ければレガシー衣装(T-0 の記録値はレガシーの姿の値)
-      expect(await page.evaluate(() => window.__costume.ready())).toBe('ready');
-      await page.evaluate(id => window.__costume.set(id), j.costume || 'legacy');
+      if (j.costume === 'main') {
+        expect(await page.evaluate(() => window.__costume.ready())).toBe('ready');
+        await page.evaluate(() => window.__costume.set('main'));
+      }
+      await expect.poll(() => page.evaluate(() => document.documentElement.dataset.costume || 'legacy'), { timeout: 30_000 })
+        .toMatch(j.costume === 'next' ? new RegExp(`^main:${j.key}_next:`) : j.costume === 'main' ? /^main:/ : /^legacy$/);
       await page.waitForTimeout(300);
       if (j.costume === 'main' && !j.job) expect((await page.evaluate(() => window.__costume.info())).active).toBe('main');
       const m = await readMesh(page);

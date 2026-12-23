@@ -108,10 +108,12 @@ test.describe('CHARACTER-REBUILD-004-C K2: 設定画の体(?dev=1&body=sheet)', 
     expect(errors).toEqual([]);
   });
 
-  test('?dev=1 が無ければ body=sheet は効かない(今の BUILD.warrior と今の姿)', async ({ page }) => {
+  test('?dev=1 が無ければ body=sheet は効かない(通常プレイの新しい姿のまま。DEC-067 N-42)。?dev=1&costume=old は以前の体', async ({ page }) => {
     test.setTimeout(90_000);
     const errors = watchErrors(page);
     await start(page, '?body=sheet');
+    await page.waitForFunction(m => document.documentElement.dataset.costume.startsWith(m), 'main:warrior_next', { timeout: 30_000 });
+    await start(page, '?dev=1&costume=old');
     await page.waitForFunction(m => document.documentElement.dataset.costume === m, 'legacy', { timeout: 20_000 });
     const r = await pivots(page);
     expect(r.source).toBe('build');
@@ -125,7 +127,7 @@ test.describe('CHARACTER-REBUILD-004-C K2: 設定画の体(?dev=1&body=sheet)', 
     await start(page, '?dev=1&body=sheet');
     const s = await motion(page);
     const other = await browser.newPage(), otherErrors = watchErrors(other);
-    await start(other, '?dev=1');
+    await start(other, '?dev=1&costume=old');
     const c = await motion(other);
     await other.close();
     expect(otherErrors, '比べる側(今の体)').toEqual([]);
@@ -151,7 +153,7 @@ test.describe('CHARACTER-REBUILD-004-C K2: 設定画の体(?dev=1&body=sheet)', 
     expect(r.k).toBeGreaterThan(1.05);
     for (const key of Object.keys(r.base)) if (key !== 'stride') expect(r.now[key], key).toBe(r.base[key]);
     const other = await page.context().browser().newPage(), otherErrors = watchErrors(other);
-    await start(other, '?dev=1');
+    await start(other, '?dev=1&costume=old');
     const c = await other.evaluate(() => { const g = /** @type {any} */ (window).__game;
       return { stride: g.vr2GaitProfile().stride, base: g.gaitProfileFor('warrior', g.state.job).stride,
         range: g.state.classDef.meleeRange * g.attackRangeMul(), spd: g.state.classDef.spd }; });
@@ -241,7 +243,7 @@ test.describe('CHARACTER-REBUILD-004-C K4: 剣士・戦騎士の背中の武器�
       const errors = watchErrors(page);
       const res = {};
       const cmp = await browser.newPage(), cmpErrors = watchErrors(cmp);
-      for (const [tag, q, pg] of [['sheet', '?dev=1&body=sheet', page], ['current', '?dev=1', cmp]]) {
+      for (const [tag, q, pg] of [['sheet', '?dev=1&body=sheet', page], ['current', '?dev=1&costume=old', cmp]]) {
         await startTestMode(pg, q, job);
         const src = await pg.evaluate(() => /** @type {any} */ (window).__game.parts.bodySource);
         res[tag] = { src, stow: await stowClearance(pg), motion: await motion(pg), slide: await footSlide(pg) };

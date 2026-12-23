@@ -24,7 +24,7 @@ test.describe('足首(CHARACTER-BODY-001 A)', () => {
     test.setTimeout(240_000);
     const errors = watchErrors(page);
     await expose(page);
-    await openGame(page);
+    await openGame(page, { query: '&costume=old' });   // 以前の体の部品を測る(通常プレイの新しい姿は DEC-067 N-42)
     await page.click('#open-face-preview-btn');
     for (const job of ['warrior', 'mage', 'archer', 'rogue']) {
       await page.locator(`#face-preview [data-fp-job="${job}"]`).click();
@@ -82,7 +82,7 @@ test.describe('足首(CHARACTER-BODY-001 A)', () => {
     test.setTimeout(120_000);
     const errors = watchErrors(page);
     await expose(page);
-    await openGame(page);
+    await openGame(page, { query: '&costume=old' });   // 以前の体の部品を測る(通常プレイの新しい姿は DEC-067 N-42)
     await page.click('#open-testmode-btn');
     await page.click('.class-card[data-key="rogue"]');
     await page.click('#testmode-start-btn');
@@ -105,7 +105,7 @@ test.describe('足首(CHARACTER-BODY-001 A)', () => {
     test.setTimeout(120_000);
     const errors = watchErrors(page);
     await expose(page);
-    await openGame(page);
+    await openGame(page, { query: '&costume=old' });   // 以前の体の部品を測る(通常プレイの新しい姿は DEC-067 N-42)
     await page.click('#open-testmode-btn');
     await page.click('.class-card[data-key="warrior"]');
     await page.click('#testmode-start-btn');
@@ -129,7 +129,7 @@ test.describe('足首(CHARACTER-BODY-001 A)', () => {
     test.setTimeout(240_000);
     const errors = watchErrors(page);
     await expose(page);
-    await openGame(page);
+    await openGame(page, { query: '&costume=old' });   // 以前の体の部品を測る(通常プレイの新しい姿は DEC-067 N-42)
     await page.click('#open-face-preview-btn');
     for (const job of ['warrior', 'mage', 'archer', 'rogue']) {
       await page.locator(`#face-preview [data-fp-job="${job}"]`).click();
@@ -189,7 +189,7 @@ test.describe('足首(CHARACTER-BODY-001 A)', () => {
     test.setTimeout(150_000);
     const errors = watchErrors(page);
     await expose(page);
-    await openGame(page);
+    await openGame(page, { query: '&costume=old' });   // 以前の体の部品を測る(通常プレイの新しい姿は DEC-067 N-42)
     await page.click('#open-testmode-btn');
     await page.click('#testmode-rules-grid [data-test-rules="legacy"]');
     await page.click('.class-card[data-key="rogue"]');

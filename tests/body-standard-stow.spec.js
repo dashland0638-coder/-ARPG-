@@ -21,7 +21,7 @@ for (const j of JOBS) {
       const r = await route.fetch(); const body = await r.text();
       await route.fulfill({ response: r, body: `${body}\n;window.__game = { state, get parts(){ return playerMixerParts; }, get player(){ return player; }, get camera(){ return camera; } };` });
     });
-    await openGame(page);
+    await openGame(page, { query: '&costume=old' });   // 以前の体の部品を測る(通常プレイの新しい姿は DEC-067 N-42)
     await page.click('#open-testmode-btn');
     await page.click('#testmode-rules-grid [data-test-rules="legacy"]');
     await page.click(`.class-card[data-key="${j.key}"]`);

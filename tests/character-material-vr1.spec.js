@@ -38,7 +38,7 @@ async function startTestMode(page, key, job){
     const res = await route.fetch();
     await route.fulfill({ response: res, body: (await res.text()) + PROBE });
   });
-  await openGame(page);
+  await openGame(page, { query: '&costume=old' });   // 以前の体の部品を測る(通常プレイの新しい姿は DEC-067 N-42)
   await page.click('#open-testmode-btn');
   await page.click('#testmode-rules-grid [data-test-rules="legacy"]');
   await page.click(`.class-card[data-key="${key}"]`);

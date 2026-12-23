@@ -2064,11 +2064,15 @@
   // 効果を反映するので、トーストだけだった頃より転身の重みが出る
   /* 主人公の体を今の職・今の見た目の決まりで組み直す(位置と向きはそのまま。交代の時と同じ手順) */
   function rebuildPlayerBody(){
-    const at = player.position.clone(), ry = player.rotation.y;
-    detachCostume(player); scene.remove(player);
+    const old = player, oldParts = playerMixerParts, alt = state.usingAltWeapon;
+    detachCostume(old); scene.remove(old);
     playerMixerParts = {};
+    state.usingAltWeapon = false;   // 腕の基準は主武器の構えから作る(resetArmBasesFromStance の約束)
     player = buildPlayer(state.classDef, selectedGender);
-    player.position.copy(at); player.rotation.y = ry;
+    player.position.copy(old.position); player.rotation.y = old.rotation.y;
+    if(alt){ state.usingAltWeapon = true; swapPlayerWeaponVisual(); }
+    disposePlayerPartTree(old, oldParts);
+    Object.values(oldParts.roleMats || {}).forEach(m => m && m.dispose && m.dispose());
   }
   function applyPendingJobPromotion(){
     const key = state.pendingJobPromotionKey;
