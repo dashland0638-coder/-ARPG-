@@ -148,7 +148,8 @@ test('振りの途中の弾は、今の型の杖の先から出る(構えの値�
 });
 
 test('杖の柄は、どの型・構え・走りでも外套の中へ入らない(石突を床に着けている間を除く)', () => {
-  assert.equal(staffInCoat([0.9, 2, 0.4], [0, 1, 0]), null); assert.ok(staffInCoat([0.4, 2, 0.2], [0, 1, 0]).d > 0.05);
+  assert.equal(staffInCoat([0.9, 2, 0.4], [0, 1, 0]), null); assert.equal(staffInCoat([0.45, 1.8, 0.62], [0, 1, 0]), null); assert.ok(staffInCoat([0.45, 1.8, 0.62], [0, 1, 0], 0, [0.35, 0, 0]).dx > 0.05);   // 裾が前へ開くと、杖は横へ逃げる
+  assert.ok(staffInCoat([0.4, 2, 0.2], [0, 1, 0]).d > 0.05);
   const deep = P => { P.group.updateMatrixWorld(true); const h = P.weapon.getWorldPosition(new THREE.Vector3()), a = new THREE.Vector3(0, 1, 0).applyQuaternion(P.weapon.getWorldQuaternion(new THREE.Quaternion())), c = staffInCoat([h.x, h.y, h.z], [a.x, a.y, a.z]); return c ? c.d : 0; };
   for (const [n, c] of Object.entries(clips)) for (const k of c) {
     const P = parts(), m = layer(); drive(P, m, { key: 'swing', swinging: true }, { clip: k, drawn: 1, ground: 0 });

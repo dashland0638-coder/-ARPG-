@@ -68,10 +68,10 @@ export function staffInCoat(hand, a, sleeve = 0, open = [0, 0, 0]){
   for(let s = 0.20; s <= -STAFF.foot; s += 0.09){
     const x = hand[0] - a[0] * s, y = hand[1] - a[1] * s, z = hand[2] - a[2] * s;
     if(y > COAT.top || y < COAT.hem - 0.06) continue;
-    const k = Math.min(1, (COAT.top - y) / (COAT.top - COAT.hem)); let rx = COAT.rx[0] + (COAT.rx[1] - COAT.rx[0]) * k + (open[2] || 0) * k; const rz = COAT.rz[0] + (COAT.rz[1] - COAT.rz[0]) * k + (z > 0 ? open[0] : open[1]) * k;
+    const k = Math.min(1, (COAT.top - y) / (COAT.top - COAT.hem)); let rx = COAT.rx[0] + (COAT.rx[1] - COAT.rx[0]) * k + (open[2] || 0) * k; const rz = COAT.rz[0] + (COAT.rz[1] - COAT.rz[0]) * k, zs = z > 0 ? Math.max(0, z - open[0] * k) : Math.min(0, z + open[1] * k);   // 裾が前後へ開いた分は、形ごとずらして見る
     const g = sleeve * Math.max(0, 1 - Math.abs(y - 1.30) / 0.40);
-    const r = Math.hypot(x / (rx += g), z / rz), u = Math.max(r, 0.25), d = Math.hypot(x, z) * (1 / u - 1);
-    if(r < 1 && (!best || d / s > best.d / best.s)) best = { s, d, dx: x * (1 / u - 1), dz: z * (1 / u - 1) };
+    const r = Math.hypot(x / (rx += g), zs / rz), u = Math.max(r, 0.25), d = Math.hypot(x, zs) * (1 / u - 1);
+    if(r < 1 && (!best || d / s > best.d / best.s)) best = { s, d, dx: x * (1 / u - 1), dz: zs * (1 / u - 1) };
   }
   return best;
 }
