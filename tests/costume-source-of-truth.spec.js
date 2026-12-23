@@ -107,7 +107,7 @@ test.describe('CHARACTER-REBUILD-004-B 表示される衣装 = 承認された�
   test('取り付けの失敗も黙らない: 記録・console.error・開発時の赤い帯', async ({ page }) => {
     test.setTimeout(90_000);
     const errors = watchErrors(page);
-    const NEEDLE = 'ad.driver = createPivotDriver(ad.inst, pivots, ad.group, ad.group === player ? motionNextLayer() : null);';
+    const NEEDLE = 'ad.driver = createPivotDriver(ad.inst, pivots, ad.group, ad.group === player ? motionNextLayer() : null, ad.def.follow);';
     await page.route('**/__legacy-core-concatenated.js*', async route => {
       const res = await route.fetch();
       const body = await res.text();
