@@ -379,7 +379,7 @@ export function createMotionNext(cfg = {}){
     up.subVectors(p, a).normalize(); wd.set(1, 0, 0).addScaledVector(up, -up.x).normalize();
     d.crossVectors(wd, up); q.setFromRotationMatrix(m1.makeBasis(wd, up, d));
   }
-  const staffPole = V(); let tuck = 0;
+  const staffPole = V(); let tuck = 0, lowK = 0;
   function gripStaff(x){
     wristW.L = wristW.R = 0;
     if(!P || !P.weapon || !saved || !now) return;
@@ -413,11 +413,12 @@ export function createMotionNext(cfg = {}){
     tuck += ((busy ? 0 : Math.max(low, u * (1 - walk))) - tuck) * (1 - Math.exp(-(x.dt || 0) * 14));   // 構え・走り: 肘を体へ寄せ、袖を柄と外套の間に垂らす
     // 柄は外套の外を通す(手を軸に杖を傾ける)。石突を床に着けている間は、着く所が決まっているので触らない
     // 切り替わりの途中(走り → 止まる等)は、着く所が決まるまで同じ補正を残す
-    const free = busy ? 1 : Math.max(low, u * (1 - walk) * (x.victory ? 0 : 1), wBlend);
+    const free = busy ? 1 : Math.max(low, (1 - walk) * (x.victory ? 0 : 1), wBlend), gap = Math.max(low, u * (1 - walk));
+    lowK += (low - lowK) * (1 - Math.exp(-(x.dt || 0) * 14));
     const hf = Math.min(P.legL.rotation.x, P.legR.rotation.x), hb = Math.max(P.legL.rotation.x, P.legR.rotation.x);   // 脚が押し出す裾の分
     const open = [0.06 + 0.45 * Math.max(0, -Math.sin(hf)), 0.06 + 0.45 * Math.max(0, Math.sin(hb))];
     for(let i = 0; i < 4 && free > 0.01; i++){
-      const ax = V().set(0, 1, 0).applyQuaternion(bq), C1 = staffInCoat([bp.x, bp.y + P.waist.position.y, bp.z], [ax.x, ax.y, ax.z], busy ? 0.03 : 0.18, open);
+      const ax = V().set(0, 1, 0).applyQuaternion(bq), C1 = staffInCoat([bp.x, bp.y + P.waist.position.y, bp.z], [ax.x, ax.y, ax.z], busy ? 0.03 : 0.18 * gap + 0.06 * low, open);
       if(!C1) break;
       const to = V().copy(ax).multiplyScalar(-C1.s).add(V().set(C1.dx * free, 0, C1.dz * free)).normalize().negate();
       bq.premultiply(q1.setFromUnitVectors(ax, to));
@@ -500,7 +501,7 @@ export function createMotionNext(cfg = {}){
     // 休めの先端の向き(裾は垂れる分を足す)
     b.fromArray(A.dir).normalize();
     let h = 0;
-    if(A.fall){ m1.copy(parentD); ax1.set(A.side || 0, -1, 0).normalize().applyQuaternion(q1.setFromRotationMatrix(m1).invert()); ax1.lerp(b, 1 - A.fall).normalize(); }   // 布の袋: 腕の向きによらず下へ垂れる
+    if(A.fall){ m1.copy(parentD); ax1.set((A.side || 0) - (A.sideRun || 0) * lowK, -1, 0).normalize().applyQuaternion(q1.setFromRotationMatrix(m1).invert()); ax1.lerp(b, 1 - A.fall).normalize(); }   // 布の袋: 腕の向きによらず下へ垂れる
     if(A.hang && P){
       const leg = name.endsWith('L') ? P.legL : P.legR;
       h = hangAngle(leg.rotation.x, A.hang);

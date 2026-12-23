@@ -210,7 +210,7 @@ export const MAGE_AUX = Object.freeze({
   clothBR: Object.freeze({ knee: 0.30, dir: [0, -1, -0.1], len: 0.85, w: 8.0, z: 0.36, drag: 2.8, max: 0.80, hang: 'back', inner: 0.02 }),
   hood: Object.freeze({ dir: [0, -0.7, -0.7], len: 0.22, w: 18, z: 0.45, drag: 0.5, max: 0.08 }),
   capeL: Object.freeze({ dir: [0, -1, 0], len: 0.45, w: 10, z: 0.36, drag: 1.8, max: 0.40 }),
-  capeR: Object.freeze({ dir: [0, -0.10, -1], len: 0.50, w: 11, z: 0.42, drag: 2.0, max: 1.50, fall: 0.92, side: 0.02 }),   // 杖の手の袖の袋(前腕の骨に付く)
+  capeR: Object.freeze({ dir: [0, -0.10, -1], len: 0.50, w: 11, z: 0.42, drag: 2.0, max: 1.50, fall: 0.92, side: 0.02, sideRun: 0.22 }),   // 杖の手の袖の袋(前腕の骨に付く)
 });
 /* 回避: 低く潜らず、裾を引いて軽く跳ぶ */
 export const MAGE_DODGE = Object.freeze({ waist: 0.34, head: -0.26, hipF: -0.80, kneeF: 1.10, hipB: 0.48, kneeB: 0.60 });

@@ -567,9 +567,9 @@ def sleeve_rule(p, P):
     """the wide sleeve: with the upper arm, its lower half with the forearm; the hem trails a little (cape bone)"""
     s = 'L' if p[0] < 0 else 'R'
     sh, el = P['shoulder' + s], P['elbow' + s]
-    e = float(smooth(el[1] + .13, el[1] - .09, p[1])) * .94
+    e = float(smooth(el[1] + .13, el[1] - .09, p[1])) * (.94 if s == 'R' else 1.0)
     k = float(smooth(sh[1] - .12, sh[1] + .05, p[1]) * smooth(abs(sh[0]) + .02, abs(sh[0]) - .09, abs(p[0]))) * .75
-    c = float(smooth(1.90, 1.66, p[1])) * .16 * (1 - e)
+    c = float(smooth(1.90, 1.66, p[1])) * .10 * (1 - e)
     if s == 'R':                                                               # the bag of the staff arm hangs from the forearm (its own bone, src: follow capeR -> elbowR)
         f = float(smooth(-.12, -.34, p[2])) * float(smooth(1.86, 1.70, p[1]))
         return {'shoulderR': (1 - e) * (1 - k) * (1 - f), 'elbowR': e * (1 - k) * (1 - f), 'waist': k * (1 - f), 'capeR': f}
