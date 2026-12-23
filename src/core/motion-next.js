@@ -86,12 +86,12 @@ export const SHEATH = Object.freeze({
   origin: 0.225, guard: 0.335, throat: 0.350, pivot: Object.freeze([0.20, 1.45, 0.20]),
 });
 /** 鞘に納まった剣の軸(root 基準): y = 刃の向き、x = 刃の幅、z = 面、p = 両手の中心 */
-export function sheathFrame(){
+export function sheathFrame(SHEATH_ = SHEATH){
   const sub = (p, q) => p.map((v, i) => v - q[i]), dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
   const unit = p => { const l = Math.hypot(...p); return p.map(v => v / l); };
-  const y = unit(sub(SHEATH.b, SHEATH.a)), f = SHEATH.face, k = dot(y, f);
+  const y = unit(sub(SHEATH_.b, SHEATH_.a)), f = SHEATH_.face, k = dot(y, f);
   const z = unit(f.map((v, i) => v - y[i] * k)), x = [y[1] * z[2] - y[2] * z[1], y[2] * z[0] - y[0] * z[2], y[0] * z[1] - y[1] * z[0]];
-  return { x, y, z, p: SHEATH.a.map((v, i) => v + y[i] * SHEATH.origin) };
+  return { x, y, z, p: SHEATH_.a.map((v, i) => v + y[i] * SHEATH_.origin) };
 }
 
 /* 抜刀・納刀(u: 0 = 鞘の中 → 1 = 構え。時間は今の型と同じ)。絵の左腰の剣を、体の反対側の手で抜く:
@@ -99,7 +99,7 @@ export function sheathFrame(){
      〜 clear   鞘の軸に沿って slide だけ引き抜く(刃は鞘から出ない向きにぶれない)
      〜 1       外から前へ回して構えへ。もう片方の手が柄頭の側を握る */
 export const DRAW = Object.freeze({ start: 0.14, clear: 0.62, slide: 0.84, pull: Object.freeze([-0.60, 0.55, 0.58]) });
-export function drawSlide(u){ return DRAW.slide * ramp(DRAW.start, DRAW.clear, u); }
+export function drawSlide(u, D = DRAW){ return D.slide * ramp(D.start, D.clear, u); }
 /** 鞘の傾き(0..1) */
 export function sheathTilt(u){ return ramp(0, 0.42, u) * (1 - ramp(0.66, 1, u)); }
 function ramp(a, b, x){ const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }

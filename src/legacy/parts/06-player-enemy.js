@@ -672,9 +672,11 @@
     /* CHARACTER-REBUILD-004-C K2: ?dev=1&body=sheet で剣士の系列(剣士・戦騎士)を設定画の体(makeSheetRowFor)で
        組み立てる(盗賊・弓師・魔法使いは比較用の新しい姿 costume=next の時だけ)。BUILD.warrior は K8 まで今の行。新メイン衣装の GLB は今の体の骨格なので、この体では付けない(レガシーで見せる) */
     /* 新しい姿(REVIEW_NEXT、通常プレイ)の 4 基礎職も設定画の体。上位職・影の旅人・顔確認モードの比較(試作の体型・前の頭)は今の行 */
-    const nextBody = !state.job && !sheetBodySuppressed && !devHeadCompare && !!REVIEW_NEXT[buildKey] && nextLookOn(location.search) && !nextLookBroken(buildKey);
+    const jobLook = state.job && REVIEW_JOBS[state.job] && REVIEW_JOBS[state.job].classKey === buildKey && jobLookOn(location.search, state.job) ? REVIEW_JOBS[state.job].look : null;   // 上位職の新しい姿(戦騎士)
+    const lookKey = jobLook || buildKey;
+    const nextBody = (!state.job || !!jobLook) && !sheetBodySuppressed && !devHeadCompare && (!!jobLook || !!REVIEW_NEXT[buildKey]) && nextLookOn(location.search) && !nextLookBroken(lookKey);
     const sheetBody = nextBody || (sheetBodyRequested() && buildKey === 'warrior');
-    const B = sheetBody ? makeSheetRowFor(buildKey) : (BUILD[buildKey] || BUILD.warrior);
+    const B = sheetBody ? makeSheetRowFor(lookKey) : (BUILD[buildKey] || BUILD.warrior);
     checkBuild(sheetBody ? buildKey + ':sheet' : buildKey, B);
     /* CHARACTER-VIS-002 T-1(DEC-036): 4職だけが選ぶ頭・顔の改善(頭の下半分の丸い断面、
        角の目立たない目、頭へ埋まる首)。影の旅人(charKey)は既定のまま(DEC-034 の完成形、AD-3) */
@@ -2906,6 +2908,9 @@
     if(!player || !P.waist || !P.build || !state.job) return;
     const uj = upperJobFor(state.classDef.key);
     if(!uj || uj.key !== state.job) return;
+    /* CHARACTER-REBUILD-NEXT: 上位職の新しい姿には、今までの体に足す装飾と武器の拡大(1.32 倍)を掛けない。軌跡の長さだけは同じにする */
+    const nd = player.userData.costume;
+    if(nd && nd.def.job === state.job){ if(P.weapon && P.weaponTip && !P.weaponTip.userData.jobTip){ P.weaponTip.position.y *= 1.32; P.weaponTip.userData.jobTip = true; } return; }
     // W6: 上位職の装飾の衣装も丸い断面(影の旅人以外。終わりで戻す)
     const garmentPrev = garmentRound; garmentRound = !!P.vr1Build;
     try {   // 途中で例外が出ても、敵・NPC の衣装を丸い断面のまま作らないよう必ず戻す

@@ -1,4 +1,4 @@
-/* CHARACTER-REBUILD-NEXT: 剣士の動き(環境変数 CHAR=rogue / archer / mage で盗賊・弓師・魔法使い)を固定の 60fps の時計で動かし、連続した画(コマの並び)と数値を残す。
+/* CHARACTER-REBUILD-NEXT: 剣士の動き(環境変数 CHAR=rogue / archer / mage で盗賊・弓師・魔法使い、JOB=1 でその上位職)を固定の 60fps の時計で動かし、連続した画(コマの並び)と数値を残す。
    開発サーバーを先に起動: npx vite --port 5173 --strictPort
      node tools/visual-capture/motion-strip.mjs <出力フォルダ> <名前> [場面,...] [--q='?dev=1&body=sheet&costume=next'] [--video]
    場面: idle walk run stop turn diag restart after stance combo dodge hit draw victory talk、攻撃の足 single(1 段)two(2 段)into(走り → 止まって攻撃)mid(振りの途中で移動)tap(1 段 → 一瞬だけ移動 → 1 段)wall(前へ進めない所で連撃)back4(4 段 → 構え → 走り)seqC(1 段 → 2 段 → 4 段 → 走り → 攻撃)、続けて見る seqA(歩き→走り→反転→横→止まる→再開)seqB(連撃→走り→攻撃)
@@ -40,7 +40,7 @@ async function scene(kind){
   await page.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }); });
   await page.goto((process.env.VC_BASE || 'http://localhost:5173/') + Q);
   await page.waitForFunction(() => document.getElementById('title-screen').style.display === 'flex', null, { timeout: 30000 });
-  for (const sel of ['#open-testmode-btn', '#testmode-rules-grid [data-test-rules="legacy"]', `.class-card[data-key="${process.env.CHAR || 'warrior'}"]`, '#testmode-start-btn']) {
+  for (const sel of ['#open-testmode-btn', '#testmode-rules-grid [data-test-rules="legacy"]', `.class-card[data-key="${process.env.CHAR || 'warrior'}"]`, ...(process.env.JOB ? ['#testmode-job-grid .testmode-job-card:nth-child(2)'] : []), '#testmode-start-btn']) {
     await page.waitForSelector(sel, { state: 'attached', timeout: 15000 });
     await page.evaluate(s => document.querySelector(s).click(), sel);   // 小さい画面では比較の帯がボタンに重なるので、直接押す
   }
@@ -69,8 +69,8 @@ async function scene(kind){
       eu.setFromRotationMatrix(new T.Matrix4().multiplyMatrices(inv, g.P.waist.matrixWorld), 'YXZ'); r.yaw = eu.y; r.lean = eu.x;
       const sw = g.P.weapon; r.held = 0;
       if (sw && ad.swordClone) {
-        for (const s of ['R', 'L']) { const M = (s === 'L' && ad.offhandClone ? g.P.offhandWeapon : sw).matrixWorld, o = new T.Vector3().setFromMatrixPosition(M), y = new T.Vector3().setFromMatrixColumn(M, 1).normalize(); const h = ad.inst.bones['hand' + s]; if (!h) continue; h.getWorldPosition(v); const d = v.sub(o), a = d.dot(y); const u = Math.max(-.30, Math.min(.16, a)); r['g' + s] = d.addScaledVector(y, -u).length(); r['a' + s] = +a.toFixed(3); }
-        r.held = calm ? 0 : 1; r.tip = ad.offhandClone ? Math.min(new T.Vector3(.042, .362, 0).applyMatrix4(ad.swordClone.matrixWorld).y, new T.Vector3(0, .575, 0).applyMatrix4(ad.offhandClone.matrixWorld).y) - S.pos.y : new T.Vector3(0, 1.09, 0).applyMatrix4(ad.swordClone.matrixWorld).y - S.pos.y; }   // 刃先の床からの高さ
+        for (const s of ['R', 'L']) { const sh = g.P.shield, M = (sh ? (s === 'R' ? sh : sw) : s === 'L' && ad.offhandClone ? g.P.offhandWeapon : sw).matrixWorld, o = new T.Vector3().setFromMatrixPosition(M), y = new T.Vector3().setFromMatrixColumn(M, sh && s === 'R' ? 0 : 1).normalize(); const h = ad.inst.bones['hand' + s]; if (!h) continue; h.getWorldPosition(v); const d = v.sub(o), a = d.dot(y); const u = Math.max(-.30, Math.min(.16, a)); r['g' + s] = d.addScaledVector(y, -u).length(); r['a' + s] = +a.toFixed(3); }
+        r.held = calm ? 0 : 1; r.tip = g.P.shield ? new T.Vector3(0, 1.31, 0).applyMatrix4(ad.swordClone.matrixWorld).y - S.pos.y : ad.offhandClone ? Math.min(new T.Vector3(.042, .362, 0).applyMatrix4(ad.swordClone.matrixWorld).y, new T.Vector3(0, .575, 0).applyMatrix4(ad.offhandClone.matrixWorld).y) - S.pos.y : new T.Vector3(0, 1.09, 0).applyMatrix4(ad.swordClone.matrixWorld).y - S.pos.y; }   // 刃先の床からの高さ
       r.f = ['L', 'R'].map(s => { const p = new T.Vector3(); B['ankle' + s].getWorldPosition(p); return [p.x, p.y - S.pos.y, p.z]; });
       // 足の裏: かかとの端・つま先の端・つま先の付け根のうち、床にある点の水平の動き(world)。pos / head / face = 体の位置・頭の高さ・向き
       const D = g.P.legDims; r.s = ['L', 'R'].map(s => [D.toeZ, D.toeZ * .6, D.heelZ].map(z => { const p = new T.Vector3(0, -D.soleBelow, z).applyMatrix4(g.P['ankle' + s].matrixWorld); return [p.x, p.y - S.pos.y, p.z]; }));

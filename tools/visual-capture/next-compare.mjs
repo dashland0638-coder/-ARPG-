@@ -26,6 +26,7 @@ await page.waitForFunction(() => document.getElementById('title-screen').style.d
 await page.click('#open-testmode-btn');
 await page.click('#testmode-rules-grid [data-test-rules="legacy"]');
 await page.click('.class-card[data-key="' + CHAR + '"]');
+if (process.env.JOB) await page.click('#testmode-job-grid .testmode-job-card:nth-child(2)');   // JOB=1: その上位職
 await page.click('#testmode-start-btn');
 await page.waitForFunction(() => window.__vc && window.__vc.player && window.__vc.state.weapon, null, { timeout: 60000 });
 if (KEY === 'E' || (KEY === 'B' && CHAR === 'warrior')) await page.waitForFunction(() => window.__costume.info().active === 'main', null, { timeout: 40000 })

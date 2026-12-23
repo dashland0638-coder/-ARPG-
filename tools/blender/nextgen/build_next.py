@@ -371,7 +371,7 @@ def main():
     ap.add_argument('--size', type=int, default=2048)
     ap.add_argument('--tile', type=int, default=640)
     ap.add_argument('--draft', action='store_true', help='1024 atlas, few AO samples')
-    ap.add_argument('--char', default='warrior', choices=('warrior', 'rogue', 'archer', 'mage'))
+    ap.add_argument('--char', default='warrior', choices=('warrior', 'rogue', 'archer', 'mage', 'warknight'))
     ap.add_argument('--out')
     ap.add_argument('--lod0', type=int, default=42000)   # archer: 41000 (the arrow and the long bow take the rest of the budget)
     ap.add_argument('--lod1', type=int, default=18000)
