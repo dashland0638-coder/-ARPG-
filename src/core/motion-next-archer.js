@@ -7,7 +7,7 @@
 import { ATTACK_STEP, AGILE, BODY } from './motion-next.js';
 
 /* 腕(設定画の弓師の体、m) */
-export const ARCHER_ARM = Object.freeze({ upper: 0.4373, fore: 0.1542, wristY: 1.4350, shoulderX: 0.2350, shoulderY: 0.4288, palm: Object.freeze([-0.022, -0.127, 0.004]), wristMax: 1.0 });
+export const ARCHER_ARM = Object.freeze({ upper: 0.4373, fore: 0.1542, wristY: 1.4350, shoulderX: 0.2350, shoulderY: 0.4288, palm: Object.freeze([0.000, -0.168, 0.004]), wristMax: 1.0 });
 
 /* 弓(弓の座標系、m)。tip = 弦の付く所(tools/blender/nextgen/archer.py STRING と同じ値)、brace = 張っただけの弦の位置、
    draw = 目いっぱい引いた時に弦が下がる長さ、side = 矢を番える側(握りの横)へのずれ */
@@ -47,7 +47,7 @@ export function arrowShowOffset(d){
 export const ARCHER_HOLD = Object.freeze({
   carry:   P([0.500, -0.060, 0.150], [0.40, 0.88, -0.25, -0.90, 0.42, 0.04], { free: Object.freeze([-0.330, -0.150, 0.060]) }),           // 休め: 設定画の持ち方(下の弓幹は脚の前)
   run:     P([0.500, -0.050, 0.110], [0.12, -0.12, 0.98, -0.25, 0.93, 0.15], { free: Object.freeze([-0.315, -0.080, 0.110]) }),          // 走る: 弓を下げ、体の横に寝かせる
-  guard:   P([-0.020, 0.200, 0.590], [-0.42, 0.79, 0.45, 0.0, 0.50, -0.87], { root: true, draw: 0.10, waistY: -0.42 }),                   // 構え: 番えて、矢先を下げて待つ
+  guard:   P([-0.020, 0.200, 0.590], [-0.60, 0.78, 0.17, 0.0, 0.21, -0.98], { root: true, draw: 0.10, waistY: -0.42 }),                   // 構え: 番えて、矢先を下げて待つ
   aim:     P([-0.130, 0.600, 0.790], [-0.12, 0.99, 0.0, 0.0, 0.0, -1.0], { root: true, waistY: -1.08 }),                                 // 狙い(この表の型が無い動き: 溜め・必殺技の構え)
   victory: P([0.450, 0.120, 0.230], [0.14, 0.99, -0.06, -0.99, 0.14, 0.0], { free: Object.freeze([-0.285, 0.020, 0.140]) }),
 });
@@ -101,20 +101,20 @@ export function buildArcherClips(st){
     // 1 段目: 弓を立てた基本の一射
     basic: shot(S, { t: [0.12, 0.30], cant: 0.12, yaw: -1.08, lean: 0.02, drop: 0.03, draw: 1.0, roll: 0.42, legs: [0.20, -0.18, 0.12, 0.10] }),
     // 2 段目・返し矢: 弓を少し寝かせ、浅く引いて素早く
-    basic2: shot(S, { t: [0.12, 0.28], cant: 0.34, yaw: -0.98, lean: 0.10, tilt: 0.05, drop: 0.06, draw: 0.82, roll: 0.30, gp: [-0.115, 0.545, 0.780], legs: [0.22, -0.20, 0.20, 0.18] }),
+    basic2: shot(S, { t: [0.12, 0.28], cant: 0.34, yaw: -0.94, lean: 0.10, tilt: 0, drop: 0.06, draw: 0.82, roll: 0.30, gp: [-0.115, 0.545, 0.780], legs: [0.22, -0.20, 0.20, 0.18] }),
     // 3 段目: 腰を切って構え直し、低く速い一射
     spin: shot(S, { t: [0.16, 0.28], cant: -0.10, yaw: -1.20, lean: 0.05, tilt: -0.06, drop: 0.09, draw: 1.0, roll: 0.50, gp: [-0.130, 0.570, 0.780], legs: [0.26, -0.24, 0.28, 0.24] }),
     // 4 段目・三本の扇: 弓を大きく寝かせ、深く据えて強く引く
-    volley: shot(S, { t: [0.16, 0.30], cant: 0.48, yaw: -1.16, lean: 0.12, tilt: 0.08, drop: 0.13, draw: 1.0, roll: 0.36, push: -0.02, gp: [-0.125, 0.530, 0.780], legs: [0.34, -0.30, 0.34, 0.30] }),
+    volley: shot(S, { t: [0.16, 0.30], cant: 0.48, yaw: -1.00, lean: 0.12, tilt: 0, drop: 0.13, draw: 1.0, roll: 0.36, push: -0.02, gp: [-0.125, 0.530, 0.780], legs: [0.34, -0.30, 0.34, 0.30] }),
     // 五月雨射ち
-    retreat: shot(S, { t: [0.20, 0.36], cant: 0.42, yaw: -1.14, lean: 0.06, tilt: 0.06, drop: 0.10, draw: 1.0, roll: 0.40, push: -0.10, gp: [-0.125, 0.560, 0.780], legs: [0.20, -0.34, 0.24, 0.34] }),
+    retreat: shot(S, { t: [0.20, 0.36], cant: 0.42, yaw: -0.98, lean: 0.06, tilt: 0, drop: 0.10, draw: 1.0, roll: 0.40, push: -0.10, gp: [-0.125, 0.560, 0.780], legs: [0.20, -0.34, 0.24, 0.34] }),
     // 三連射: 退きながら 2 回引く
     dash: [   // reload = 次の矢を番える速さ(倍)
-      S({ reload: 3.2, e: 'snap', draw: 0.6, waist: [0, -0.9, 0], gp: [-0.02, 0.52, 0.70], wep: bowWep(0.2, 0.1) }),
-      K(0.12, { reload: 3.2, e: 'snap', push: -0.08, drop: 0.08, waist: [0.0, -1.08, 0], gp: aim, wep: bowWep(0.2), draw: 1, hipL: 0.10, hipR: -0.30, kneeL: 0.20, kneeR: 0.30 }),
-      K(0.26, { reload: 3.2, e: 'settle', push: -0.14, drop: 0.08, waist: [-0.03, -1.14, 0], gp: [-0.03, 0.60, 0.80], wep: bowWep(0.2, 0, 0.12), draw: 0, hipL: 0.14, hipR: -0.32, kneeL: 0.22, kneeR: 0.32 }),
-      K(0.52, { reload: 3.2, e: 'smooth', push: -0.20, drop: 0.08, waist: [0.0, -1.08, 0], gp: aim, wep: bowWep(0.3), draw: 0.9, hipL: 0.10, hipR: -0.30, kneeL: 0.20, kneeR: 0.30 }),
-      K(0.62, { reload: 3.2, e: 'settle', push: -0.22, drop: 0.08, waist: [-0.03, -1.14, 0], gp: [-0.03, 0.60, 0.80], wep: bowWep(0.3, 0, 0.12), draw: 0, hipL: 0.14, hipR: -0.32, kneeL: 0.22, kneeR: 0.32 }),
+      S({ reload: 3.2, e: 'snap', draw: 0.6, waist: [0.02, -0.8, 0], gp: [-0.02, 0.52, 0.70], wep: bowWep(0.2, 0.1) }),
+      K(0.12, { reload: 3.2, e: 'snap', push: -0.08, drop: 0.08, waist: [0.04, -0.94, 0], gp: aim, wep: bowWep(0.2), draw: 1, hipL: 0.10, hipR: -0.30, kneeL: 0.20, kneeR: 0.30 }),
+      K(0.26, { reload: 3.2, e: 'settle', push: -0.14, drop: 0.08, waist: [0.02, -0.98, 0], gp: [-0.03, 0.60, 0.80], wep: bowWep(0.2, 0, 0.12), draw: 0, hipL: 0.14, hipR: -0.32, kneeL: 0.22, kneeR: 0.32 }),
+      K(0.52, { reload: 3.2, e: 'smooth', push: -0.20, drop: 0.08, waist: [0.04, -0.94, 0], gp: aim, wep: bowWep(0.3), draw: 0.9, hipL: 0.10, hipR: -0.30, kneeL: 0.20, kneeR: 0.30 }),
+      K(0.62, { reload: 3.2, e: 'settle', push: -0.22, drop: 0.08, waist: [0.02, -0.98, 0], gp: [-0.03, 0.60, 0.80], wep: bowWep(0.3, 0, 0.12), draw: 0, hipL: 0.14, hipR: -0.32, kneeL: 0.22, kneeR: 0.32 }),
       K(1.00, { reload: 1, push: -0.08, drop: 0.05, waist: [0.02, -0.80, 0], gp: [0.05, 0.42, 0.66], wep: bowWep(0.35, 0.1, 0.3), draw: 0, hipL: 0.12, hipR: -0.20, kneeL: 0.14, kneeR: 0.18 }),
     ],
     // 爆弾投擲: 弓を左へ開き、右手で上から投げる。hand = 弦から離した手の位置(root)

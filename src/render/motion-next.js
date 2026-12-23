@@ -343,7 +343,8 @@ export function createMotionNext(cfg = {}){
     const attach = nocked * (1 - Math.min(1, late * B.hOff.length() / 0.12));
     // 手の筒の向き: 弦の上では弓の軸、離れている時は前
     c.set(0.10, 0.10, 1).normalize(); bl.copy(c).lerp(ax, smooth(0.2, 0.9, nocked)).normalize();
-    pole.set(-0.55, -0.75, -0.45).lerp(mv.set(-0.75, 0.10 - 0.25 * (1 - d), -0.65), Math.max(on, own ? 0.6 : 0));
+    // 引く腕の肘は体の右の外へ。後ろへ向けると腕の線とほぼ重なって上へ回り、広い袖が顔に掛かる
+    pole.set(-0.55, -0.75, -0.45).lerp(mv.set(-0.80, -0.10 - 0.20 * (1 - d), 0.35), Math.max(on, own ? 0.6 : 0));
     const blade = bl.clone(), pl = pole.clone(), hh = ht.clone();
     arm('L', hh, blade, 1, pl); ht.add(miss);
     B.hand.copy(ht); B.handOk = true; B.on = nocked;
