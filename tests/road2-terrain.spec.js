@@ -132,7 +132,7 @@ const PATHS = [
 ];
 
 test('道（新）: 坂・境を歩いて、足が浮かない・震えない・踏み外さない', async ({ page }) => {
-  test.setTimeout(1_200_000);
+  test.setTimeout(1_500_000);
   const errors = watchErrors(page);
   await page.route('**/__legacy-core-concatenated.js*', async route => {
     const res = await route.fetch();

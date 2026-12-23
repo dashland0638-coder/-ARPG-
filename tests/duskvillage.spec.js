@@ -18,14 +18,6 @@
 import { test, expect } from '@playwright/test';
 import { openGame, watchErrors, startTestMode, disableCameraAutoFollow } from './helpers.js';
 
-// 場所名が変わらない区間(広い部屋の中での位置取り)向けの、時間指定の歩き
-async function walkFor(page, key, ms) {
-  await page.keyboard.down(key);
-  await page.waitForTimeout(ms);
-  await page.keyboard.up(key);
-  await page.waitForTimeout(200);
-}
-
 /* キーは押しっぱなしにしたまま場所名だけを見に行き、着いた瞬間に離す。
    押す→待つ→離すを繰り返すと毎回加速し直すぶん遅くなる。着いた時点で
    抜けるので、通る場合の所要時間は上限を伸ばしても変わらない。
@@ -50,7 +42,7 @@ async function walkUntilRoom(page, keys, expected, maxMs = 180_000) {
 
 test.describe('宵待ちの村 (正式マップ)', () => {
   test('森から村の入口まで歩けて、入った所で最初の違和感が起きる', async ({ page }) => {
-    test.setTimeout(420_000);
+    test.setTimeout(600_000);
     const errors = watchErrors(page);
     await openGame(page);
 
@@ -78,8 +70,11 @@ test.describe('宵待ちの村 (正式マップ)', () => {
        確かめて終える(台詞の中身は playDuskEntranceScene の担当)。
        ここから先(中央広場まで歩く)も同じ理由で E2E からは外してある ――
        部屋の連結は tests/unit/dusk-village-map.test.js が固定している */
-    await walkFor(page, 'KeyW', 4000);   // 部屋の縁で止まらず、中へ一歩入る
-    await expect(page.locator('#dialogue-overlay')).toHaveClass(/active/, { timeout: 120_000 });
+    /* 演出は部屋の縁から 1.2 入った所で始まる。時間を決めて歩くと、描画の遅い CI では 1.2 に届かず
+       始まらないことがあった(2026-12-23)。始まるまで歩き続ける(演出の間は移動の入力は効かない) */
+    await page.keyboard.down('KeyW');
+    try { await expect(page.locator('#dialogue-overlay')).toHaveClass(/active/, { timeout: 150_000 }); }
+    finally { await page.keyboard.up('KeyW'); }
     await expect(page.locator('#dialogue-name')).toHaveText('魔法使い', { timeout: 60_000 });
     await page.screenshot({ path: 'test-results/dusk-03-entrance-scene.png' });
 

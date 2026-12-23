@@ -1424,6 +1424,12 @@
       P.weapon.getWorldPosition(w);
       out.gripY = w.y;
       if(P.weaponTip){ P.weaponTip.getWorldPosition(w); out.tipY = w.y; }
+      /* 新しい剣士は、見えている剣が左腰の鞘にある(P.weapon は隠した以前の大剣)。納めている間は鞘の先を測る */
+      const ad = player && player.userData.costume, bone = ad && ad.def.hipSword && ad.inst.bones.sheath;
+      if(bone && ws.phase === 'stowed'){
+        w.fromArray(SHEATH.b).applyMatrix4(new THREE.Matrix4().copy(ad.driver.rest.sheath).invert());
+        out.tipY = bone.localToWorld(w).y;
+      }
     }
     return out;
   }

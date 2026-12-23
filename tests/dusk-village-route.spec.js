@@ -80,7 +80,7 @@ const room = page => page.textContent('#minimap-room');
    北を向いたカメラでは画面の左(A)が東(x が増える方)、右(D)が西になる */
 test.describe('宵待ちの村: 探索の道筋', () => {
   test('広場から北へ歩いても、閂の門で止まり商店街へ入れない', async ({ page }) => {
-    test.setTimeout(400_000);
+    test.setTimeout(600_000);
     const errors = watchErrors(page);
     await openGame(page);
     await enterAt(page, 'plaza');
@@ -93,7 +93,7 @@ test.describe('宵待ちの村: 探索の道筋', () => {
   });
 
   test('商店街から南へ歩くと閂が外れ、広場へ抜けられる(近道)', async ({ page }) => {
-    test.setTimeout(400_000);
+    test.setTimeout(600_000);
     const errors = watchErrors(page);
     await openGame(page);
     await enterAt(page, 'market');
@@ -107,7 +107,7 @@ test.describe('宵待ちの村: 探索の道筋', () => {
   });
 
   test('裏通りから西へ歩くと、商店街の東の口から商店街に入れる', async ({ page }) => {
-    test.setTimeout(400_000);
+    test.setTimeout(600_000);
     const errors = watchErrors(page);
     await openGame(page);
     await enterAt(page, 'alley');
@@ -118,7 +118,7 @@ test.describe('宵待ちの村: 探索の道筋', () => {
   });
 
   test('水門の門扉の東の脇を北へ歩いても、村の奥へ抜けられない', async ({ page }) => {
-    test.setTimeout(400_000);
+    test.setTimeout(600_000);
     const errors = watchErrors(page);
     await openGame(page);
     await enterAt(page, 'sluice');
