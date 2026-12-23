@@ -413,12 +413,14 @@ export function createMotionNext(cfg = {}){
     tuck += ((busy ? 0 : Math.max(low, u * (1 - walk))) - tuck) * (1 - Math.exp(-(x.dt || 0) * 14));   // 構え・走り: 肘を体へ寄せ、袖を柄と外套の間に垂らす
     // 柄は外套の外を通す(手を軸に杖を傾ける)。石突を床に着けている間は、着く所が決まっているので触らない
     // 切り替わりの途中(走り → 止まる等)は、着く所が決まるまで同じ補正を残す
-    const free = busy ? 1 : Math.max(low, (1 - walk) * (x.victory ? 0 : 1), wBlend), gap = Math.max(low, u * (1 - walk));
+    const free = busy ? 1 : Math.max(Math.min(1, low * 4), x.victory ? 0 : smooth(0, 0.25, 1 - walk), wBlend), gap = Math.max(low, u * (1 - walk));
     lowK += (low - lowK) * (1 - Math.exp(-(x.dt || 0) * 14));
     const hf = Math.min(P.legL.rotation.x, P.legR.rotation.x), hb = Math.max(P.legL.rotation.x, P.legR.rotation.x);   // 脚が押し出す裾の分
-    const open = [0.06 + 0.45 * Math.max(0, -Math.sin(hf)), 0.06 + 0.45 * Math.max(0, Math.sin(hb))];
+    const sw = (n, ax) => { const q = sim[n] && sim[n].out.q; return q ? 2 * Math.atan2(q[ax], q.w) : 0; };                    // 揺れて開いた裾の分(1 つ前のコマ)
+    const open = [0.06 + Math.max(0.45 * Math.max(0, -Math.sin(hf)), 0.60 * Math.max(0, -sw('clothFL', 'x'), -sw('clothFR', 'x'))),
+      0.06 + Math.max(0.45 * Math.max(0, Math.sin(hb)), 0.60 * Math.max(0, sw('clothBL', 'x'), sw('clothBR', 'x'))), 0.50 * Math.max(0, sw('clothFR', 'z'), sw('clothBR', 'z'))];
     for(let i = 0; i < 4 && free > 0.01; i++){
-      const ax = V().set(0, 1, 0).applyQuaternion(bq), C1 = staffInCoat([bp.x, bp.y + P.waist.position.y, bp.z], [ax.x, ax.y, ax.z], busy ? 0.03 : 0.18 * gap + 0.06 * low, open);
+      const ax = V().set(0, 1, 0).applyQuaternion(bq), C1 = staffInCoat([bp.x, bp.y + P.waist.position.y, bp.z], [ax.x, ax.y, ax.z], busy ? 0.03 : 0.22 * gap + 0.10 * low, open);
       if(!C1) break;
       const to = V().copy(ax).multiplyScalar(-C1.s).add(V().set(C1.dx * free, 0, C1.dz * free)).normalize().negate();
       bq.premultiply(q1.setFromUnitVectors(ax, to));

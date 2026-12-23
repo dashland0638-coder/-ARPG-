@@ -63,12 +63,12 @@ export const MAGE_HOLD = Object.freeze({
 /* 外套の広がり(体の中心を軸にした楕円。腰の高さ → 裾。m)。杖の柄はこの外を通す */
 export const COAT = Object.freeze({ top: 1.62, hem: 0.42, rx: Object.freeze([0.27, 0.72]), rz: Object.freeze([0.25, 0.53]) });
 /** 杖の柄が外套に入る深さの一番大きい所と、そこから外へ出すずれ。hand = 手(床から y)、a = 杖の軸(玉の側)、sleeve = 外套との間に垂れる袖の厚み(m)。入っていなければ null */
-export function staffInCoat(hand, a, sleeve = 0, open = [0, 0]){
+export function staffInCoat(hand, a, sleeve = 0, open = [0, 0, 0]){
   let best = null;
   for(let s = 0.20; s <= -STAFF.foot; s += 0.09){
     const x = hand[0] - a[0] * s, y = hand[1] - a[1] * s, z = hand[2] - a[2] * s;
     if(y > COAT.top || y < COAT.hem - 0.06) continue;
-    const k = Math.min(1, (COAT.top - y) / (COAT.top - COAT.hem)); let rx = COAT.rx[0] + (COAT.rx[1] - COAT.rx[0]) * k; const rz = COAT.rz[0] + (COAT.rz[1] - COAT.rz[0]) * k + (z > 0 ? open[0] : open[1]) * k;
+    const k = Math.min(1, (COAT.top - y) / (COAT.top - COAT.hem)); let rx = COAT.rx[0] + (COAT.rx[1] - COAT.rx[0]) * k + (open[2] || 0) * k; const rz = COAT.rz[0] + (COAT.rz[1] - COAT.rz[0]) * k + (z > 0 ? open[0] : open[1]) * k;
     const g = sleeve * Math.max(0, 1 - Math.abs(y - 1.30) / 0.40);
     const r = Math.hypot(x / (rx += g), z / rz), u = Math.max(r, 0.25), d = Math.hypot(x, z) * (1 / u - 1);
     if(r < 1 && (!best || d / s > best.d / best.s)) best = { s, d, dx: x * (1 / u - 1), dz: z * (1 / u - 1) };
