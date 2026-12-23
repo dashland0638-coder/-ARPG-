@@ -612,6 +612,11 @@ export function createMotionNext(cfg = {}){
     }
     S.out.q.copy(q3); S.out.p = restPos;
     S.out.pre = A.follow && sim[A.follow] ? sim[A.follow].out : null;            // 束ね髪の先: 根元の骨の揺れに乗ってから、さらに遅れて曲がる
+    if(A.hang) (S.tot || (S.tot = Q())).setFromRotationMatrix(parentD).multiply(q3);   // 体の付け根から見た裾の向き
+    if(A.under && sim[A.under[0]] && sim[A.under[1]] && sim[A.under[0]].tot && sim[A.under[1]].tot){   // 外套の下の鞘: 自分では揺れず、覆っている裾と一緒に動く(布を抜けない)
+      q3.copy(sim[A.under[0]].tot).slerp(sim[A.under[1]].tot, A.under[2]).premultiply(q2.setFromRotationMatrix(parentD).invert());
+      S.out.q.copy(q3);
+    }
     if(name === 'sheath'){ swingQ.copy(q3); S.out.q.slerp(tiltQ, sheathTilt(drawU)); }
     return S.out;
   }

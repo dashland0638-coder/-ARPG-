@@ -44,7 +44,7 @@ COLOURS = {
     'hair_dk': (0x735742, 0x5f4735, 0x735742, None, .75, 0, .0, 'skin'),
     'steel': (0xa9adb4, 0x83888f, 0xdde1e6, None, .30, 1, .15, 'metal'),
     'gilt': (0xb08d5c, 0x84673f, 0xdcbf8d, None, .32, 1, .15, 'metal'),
-    'field': (0x46496a, 0x373a57, 0x62668c, None, .50, 0, .30, 'leather'),            # the shield's face
+    'field': (0x484a60, 0x393b4f, 0x656880, None, .50, 0, .30, 'leather'),            # the shield's face
     'sheathe': (0xaaa3ab, 0x8d8792, 0xcfc9d0, None, .50, 0, .25, 'leather'),
 }
 AUX_POS = {'capeL': (-.30, 1.90, 0.0), 'capeR': (.30, 1.90, 0.0), 'hood': (0.0, 2.08, -.16), 'sheath': (.24, 1.40, .15)}
@@ -265,7 +265,7 @@ def shoulder(sl):
 
 
 def yoke(under):
-    """behind: the layer that joins both shoulders under the hood, grey with a brass-stitched white hem"""
+    """behind: the layer that joins both shoulders under the hood, white like the coat, a brass-stitched hem"""
     w = Wrap(under)
     n, m = 25, 6
     az, v = np.linspace(112, 248, n), np.linspace(0, 1, m)
@@ -276,7 +276,7 @@ def yoke(under):
         for i, t in enumerate(v):
             y = 2.070 * (1 - t) + yb * t
             P[i, j] = w.c * [1, 0, 1] + w.dirs(a) * (max(w.radius(a + d, y, .15) for d in (-5, 0, 5)) + .020 + .022 * t) + np.array([0, y, 0])
-    g = cloth(P, .010, 'grey', 'dark', inner=3, hem=(0, 1, 1, 1))
+    g = cloth(P, .010, 'white', 'navy', inner=3, hem=(0, 1, 1, 1))
     g.merge(AR.band(P, .030, .0055, 'trim', side='bottom', inner=None))
     N = grid_normals(P)
     g.merge(sweep(P[-1] + N[-1] * .009 + [0, .032, 0], N[-1], strap_profile(.0060, .0022), 'gilt'))
@@ -405,11 +405,11 @@ def coat():
     hem = [(98, .520), (112, .425), (130, .440), (150, .500), (172, .450), (188, .365), (204, .455), (226, .500), (244, .420), (262, .520)]
     L['back'] = pan(96, 264, (92, 268), 1.655, hem, .020, 'white', 37, 16, 'navy', fold=.030, curl=side(180, 90, .02), ph=.9)
     # right (-x): the short front panel, the wide side panel over it
-    L['r1'] = pan(-86, -48, (-66, -34), 1.655, [(-86, .880), (-60, .840), (-48, .790)], .026, 'white', 9, 13, 'navy', fold=.014, ph=.6)
-    L['r2'] = pan(-122, -73, (-116, -55), 1.655, [(-122, .640), (-98, .705), (-73, .615)], .046, 'white', 13, 14, 'navy', fold=.024, curl=side(-92, 30, .085), ph=.2)
+    L['r1'] = pan(-86, -53, (-66, -40), 1.655, [(-86, .880), (-64, .840), (-53, .790)], .036, 'white', 9, 13, 'navy', fold=.014, ph=.6)
+    L['r2'] = pan(-122, -73, (-116, -55), 1.655, [(-122, .640), (-98, .705), (-73, .615)], .056, 'white', 13, 14, 'navy', fold=.024, curl=side(-92, 30, .085), ph=.2)
     # left (+x): the front panel that crosses the middle, the wide long one over it
-    L['l1'] = pan(-8, 33, (-22, 34), 1.655, [(-8, .800), (33, .855)], .028, 'white', 11, 13, 'navy', fold=.014, ph=1.6)
-    L['l2'] = pan(20, 108, (20, 108), 1.655, [(20, .545), (45, .570), (72, .560), (92, .520), (108, .560)], .050, 'white', 21, 15, 'navy', fold=.026, curl=side(86, 34, .055), ph=.1)
+    L['l1'] = pan(-1, 33, (-13, 34), 1.655, [(-1, .800), (33, .855)], .042, 'white', 11, 13, 'navy', fold=.014, ph=1.6)
+    L['l2'] = pan(20, 108, (20, 108), 1.655, [(20, .545), (45, .570), (72, .560), (92, .520), (108, .560)], .062, 'white', 21, 15, 'navy', fold=.026, curl=side(86, 34, .055), ph=.1)
     for k, c in L.items():
         g.merge(c)
         g.merge(AR.band(c.P, .030, .0050, 'trim', side='bottom', inner=None))
@@ -529,7 +529,7 @@ def shield():
     """the tall shield, its middle at the origin (the holding hand), its face +z, up +y: a peak on top, hollow shoulders, long sides
     that meet in a point; a thick brass rim, a navy face with the brass emblem"""
     bend = lambda V: V + np.stack([0 * V[:, 0], 0 * V[:, 0], SHIELD_OUT - .52 * V[:, 0] ** 2 - .05 * V[:, 1] ** 2], 1)
-    half = np.vstack([catmull([(0, .600), (.070, .520), (.180, .425), (.335, .345)], 8), catmull([(.345, .330), (.338, .100), (.290, -.140), (.185, -.390), (0, -.600)], 13)])
+    half = np.vstack([catmull([(0, .610), (.052, .495), (.150, .405), (.335, .372)], 8), catmull([(.346, .352), (.338, .100), (.290, -.140), (.185, -.390), (0, -.600)], 13)])
     o = np.vstack([half, (half[1:-1] * [-1, 1])[::-1]])[::-1]                    # counter-clockwise seen from +z
     n = len(o)
     g = Geo()
@@ -623,7 +623,10 @@ def hair():
         add(s * 80, -52, .46, .020, .011, .004, .008, .016, bend=s * .006, side=s * 3)
         add(s * 52, -6, .20, .025, .012, .004, .008, .004, bend=s * .006)
         add(s * 86, 4, .26, .033, .016, .012, .014, .040, bend=s * .010, side=s * 8)
-    # before the ears
+    # before and round the ears: no bare temple in the side view
+    for s in (-1, 1):
+        add(s * 84, -34, .30, .026, .012, .008, .010, .012, bend=s * .008, side=s * 3)
+        add(s * 92, -48, .40, .024, .012, .006, .010, .018, bend=-s * .008, side=s * 4)
     add(-62, -44, .30, .021, .012, .008, .010, .006, bend=-.012)
     add(-72, -52, .24, .022, .012, .010, .011, .024, bend=-.012)
     add(62, -40, .22, .026, .013, .010, .011, .004, bend=.012)
@@ -678,8 +681,24 @@ def sleeve_rule(p, P):
     return w
 
 
-def coat_rule(p, P):
-    return MG.coat_rule(p, P)
+def middle_rule(p, P):
+    """the mage's rule, but only the very middle is shared: each front panel goes up with the thigh behind it"""
+    w = MG.coat_rule(p, P)
+    k = float(smooth(.13, .02, abs(p[0]))) * float(smooth(.0, .10, p[2]))
+    for n in ('hip', 'knee', 'clothF', 'clothB'):
+        a, b = w.get(n + 'L', 0), w.get(n + 'R', 0)
+        if a or b:
+            m = (a + b) / 2
+            w[n + 'L'], w[n + 'R'] = a + (m - a) * k, b + (m - b) * k
+    return w
+
+
+def thigh(V):
+    """the trousers' thigh is slimmer where the coat covers it: a lifted knee stays behind the front panels"""
+    k = 1 - .20 * smooth(.80, .98, V[:, 1])
+    o = V.copy()
+    o[:, 0], o[:, 2] = .150 + (V[:, 0] - .150) * k, (V[:, 2] - .004) * k + .004 - .012 * smooth(.80, .98, V[:, 1])
+    return o
 
 
 SPREAD_Z = (2.06, 1.88)
@@ -708,7 +727,7 @@ def parts():
     tor = spined(W.torso(.35))
     put('neck', GA.neck(), W.neck(), .8)
     put('collar', collar(), GA.collar_rule, 1.0)
-    put('tunic', tu, lambda p, P: tor(p, P) if p[1] > 1.60 else MG.middle_rule(p, P), .85)
+    put('tunic', tu, lambda p, P: tor(p, P) if p[1] > 1.60 else middle_rule(p, P), .85)
     put('vest', ve, spined(W.torso(.45)), .95)
     put('chest', chest(tu, ve), tor, 1.2)
     put('hood', hood(), AR.hood_rule, .95)
@@ -719,12 +738,12 @@ def parts():
     put('forearm', GA.forearm(), W.arm(), .8, True)
     put('bracer', MG.bracer().map(lambda V: V + [.2711 - MG.SHX, 0, 0]), W.arm(), .95, True)
     put('glove', GA.glove(), GA.hand_rule, 1.1, True)
-    put('coat', co, MG.middle_rule, .85)
+    put('coat', co, middle_rule, .85)
     base = merged(tu, ve)
     put('belts', belts(base, co), spined(W.torso(.0)), 1.15)
-    put('straps', straps(merged(tu, ve, co)), MG.middle_rule, 1.05)
+    put('straps', straps(merged(tu, ve, co)), middle_rule, 1.05)
     put('scabbard', scabbard(), lambda p, P: {'sheath': 1.0}, 1.0)
-    put('pants', without(GA.pants_leg(), 'rib'), W.leg(), .7, True)
+    put('pants', without(GA.pants_leg(), 'rib').map(thigh), W.leg(), .7, True)
     put('sock', sock(), W.shin_to_foot(), .8, True)
     put('boot', GA.boot(), W.shin_to_foot(), 1.0, True)
     return out

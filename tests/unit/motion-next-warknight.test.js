@@ -115,3 +115,20 @@ test('揺れる布の表は GLB の骨の名前と同じ。動きの表は状態
   for(const [k, v] of Object.entries(KNIGHT_AUX)){ assert.ok(py.includes(`'${k}'`), k); assert.ok(v.len > 0 && v.max > 0 && v.w > 0, k); }
   assert.ok(!/\bstate\.\w+\s*(=|\+=|-=)[^=]/.test(rd('src/core/motion-next-warknight.js')));
 });
+
+test('鞘は自分では揺れず、覆っている左の裾の前後の向きの間に入る(外套を抜けない)', () => {
+  const m = createMotionNext({ arm: ARM, dodge: KNIGHT_DODGE, body: KNIGHT_BODY, hold: KNIGHT_HOLD, aux: KNIGHT_AUX, sheath: KNIGHT_SHEATH, draw: KNIGHT_DRAW });
+  const root = new THREE.Matrix4(), I = new THREE.Matrix4();
+  for(const lift of [-0.7, 0.6]){                                    // 左の脚を前へ / 後ろへ
+    m.reset();
+    const D = new THREE.Matrix4().makeRotationX(lift), P = parts(); P.legL.rotation.x = P.legR.rotation.x = lift;
+    let f, b, q;
+    for(let i = 0; i < 120; i++){
+      m.begin(); m.pose(P, { s: 0, move: 0, run: 0, key: 'idle', dt: 1 / 60 }); P.legL.rotation.x = P.legR.rotation.x = lift;
+      m.auxBegin(root, 1000 + i * 16.7);
+      f = m.aux('clothFL', [0.1, 1.5, 0.13], D, root).q.clone(); b = m.aux('clothBL', [0.1, 1.5, -0.14], D, root).q.clone(); q = m.aux('sheath', KNIGHT_SHEATH.pivot, I, root).q.clone();
+    }
+    const dq = new THREE.Quaternion().setFromRotationMatrix(D), F = dq.clone().multiply(f), B = dq.clone().multiply(b), gap = F.angleTo(B);
+    assert.ok(Math.abs(q.angleTo(F) + q.angleTo(B) - gap) < 1e-3, `鞘は前後の裾の間: ${q.angleTo(F)} + ${q.angleTo(B)} / ${gap}`);
+  }
+});
