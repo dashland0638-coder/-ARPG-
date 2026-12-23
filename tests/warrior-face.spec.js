@@ -114,7 +114,7 @@ test.describe('剣士の顔(D 方式、CHARACTER-REBUILD-009)', () => {
   });
 
   for (const [classKey, scenario, waypoint] of [['warrior', 'mansion', 'bosshall'], ['mage', 'duskvillage', 'boss']]) test(`ボス撃破(${classKey}): 結果画面の前に 1.2 秒、顔の寄り + 喜び。その後に結果画面、寄りは外れる`, async ({ page }) => {
-    test.setTimeout(240_000);
+    test.setTimeout(480_000);
     const errors = watchErrors(page);
     await probe(page);
     await openGame(page);
@@ -123,8 +123,9 @@ test.describe('剣士の顔(D 方式、CHARACTER-REBUILD-009)', () => {
     await page.waitForFunction(() => /** @type {any} */ (window).__wf && window.__wf.info().applied, null, { timeout: 60_000 });
     await drain(page);
     await expect.poll(() => W(page, 'killBoss'), { timeout: 60_000 }).not.toBeNull();
-    // 撃破の後の会話・演出を送りながら、勝利の寄りと結果画面を待つ
-    const end = Date.now() + 120_000;
+    /* 撃破の後の会話・演出を送りながら、勝利の寄りと結果画面を待つ。出た時点で抜ける。上限 300 秒: 描画が約 2fps だと
+       村の撃破後の演出だけで 96 秒かかり、CI では 120 秒を超えた(2026-12-23) */
+    const end = Date.now() + 300_000;
     let sawJoy = false, sawSceneFace = false;
     while (Date.now() < end) {
       const i = await W(page, 'info');
@@ -153,7 +154,7 @@ test.describe('剣士の顔(D 方式、CHARACTER-REBUILD-009)', () => {
   });
 
   test('以前の姿(?dev=1&costume=old): 剣士でない主人公(魔法使い)は顔を替えず、勝利の寄りも無い。?face=legacy で今までの顔に戻せる', async ({ page }) => {
-    test.setTimeout(240_000);
+    test.setTimeout(480_000);
     const errors = watchErrors(page);
     await probe(page);
     await openGame(page, { query: '&costume=old' });
@@ -168,7 +169,7 @@ test.describe('剣士の顔(D 方式、CHARACTER-REBUILD-009)', () => {
     await expect.poll(async () => (await W(page, 'info')).guestFaces, { timeout: 30_000 }).toEqual(['neutral']);
     await drain(page);
     await expect.poll(() => W(page, 'killBoss'), { timeout: 60_000 }).not.toBeNull();
-    const end = Date.now() + 120_000;
+    const end = Date.now() + 300_000;
     while (Date.now() < end && !(await W(page, 'info')).result) {
       if (await page.evaluate(() => document.getElementById('dialogue-overlay').classList.contains('active'))) {
         await page.evaluate(() => document.getElementById('dialogue-overlay').click());
