@@ -152,8 +152,8 @@ export const REVIEW_NEXT = Object.freeze({
   mage: Object.freeze({
     id: 'mage_next', status: 'review', label: '魔法使い・新世代(比較用)',
     url: 'dev-review/mage_next.glb', source: 'art/characters/mage/review/mage_next.glb',
-    file: 'mage_next.glb', commit: 'REBUILD-NEXT', bytes: 2252228,
-    version: '44284f767bcb', design: 'next-mage-01', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
+    file: 'mage_next.glb', commit: 'REBUILD-NEXT', bytes: 2249312,
+    version: '763b5a4d8e94', design: 'next-mage-01', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
     weaponKey: 'staff', weaponNode: 'weapon_staff',
     lining: Object.freeze([0.085, 0.040, 0.175]),   // 外套と袖の裏の紫(線形)
     follow: Object.freeze({ capeR: 'elbowR' }),   // 杖を持つ手の深い袖の袋
