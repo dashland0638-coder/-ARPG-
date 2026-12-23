@@ -1014,8 +1014,8 @@
     if(node && player && weaponBlend(state.weapon) > 0.02){
       const safe = state.pos.clone(); safe.y += 1.1; return safe;
     }
-    if(node && player && cls === 'archer' && P.bodySource === 'sheet' && !state.usingAltWeapon){   // CHARACTER-REBUILD-NEXT: 比較用の体は寸法も構えも違うので、矢の出る所は今の弓師の値のまま(当たり方を変えない)
-      const o = archerOrigin(state.swinging ? state.moveClip : null, state.swingT * (state.swingDur || 0.28), state.skillChargeT || 0);
+    if(node && player && (cls === 'archer' || cls === 'mage') && P.bodySource === 'sheet' && !state.usingAltWeapon){   // CHARACTER-REBUILD-NEXT: 比較用の体は寸法も構えも違うので、矢・魔弾の出る所は今の弓師・魔法使いの値のまま(当たり方を変えない)
+      const o = cls === 'mage' ? mageOrigin(state.skillChargeT || 0) : archerOrigin(state.swinging ? state.moveClip : null, state.swingT * (state.swingDur || 0.28), state.skillChargeT || 0);
       const yaw = state.swinging && state.swingT > 0 ? player.rotation.y : originFacing, sn = Math.sin(yaw), cn = Math.cos(yaw);   // 今の弓と同じく、見えている体の向き(今の速さで向き直ったもの)で
       const z = o[2] - 0.18;   // 下の「弓から 0.18 m 前へ出す」分は、体ではなく狙いの向きへ
       return new THREE.Vector3(state.pos.x + o[0]*cn + z*sn + 0.18*Math.sin(state.facing), state.pos.y + o[1], state.pos.z - o[0]*sn + z*cn + 0.18*Math.cos(state.facing));

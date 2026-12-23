@@ -1,4 +1,4 @@
-/* CHARACTER-REBUILD-NEXT: 剣士の動き(環境変数 CHAR=rogue / archer で盗賊・弓師)を固定の 60fps の時計で動かし、連続した画(コマの並び)と数値を残す。
+/* CHARACTER-REBUILD-NEXT: 剣士の動き(環境変数 CHAR=rogue / archer / mage で盗賊・弓師・魔法使い)を固定の 60fps の時計で動かし、連続した画(コマの並び)と数値を残す。
    開発サーバーを先に起動: npx vite --port 5173 --strictPort
      node tools/visual-capture/motion-strip.mjs <出力フォルダ> <名前> [場面,...] [--q='?dev=1&body=sheet&costume=next'] [--video]
    場面: idle walk run stop turn diag restart after stance combo dodge hit draw victory talk、攻撃の足 single(1 段)two(2 段)into(走り → 止まって攻撃)mid(振りの途中で移動)tap(1 段 → 一瞬だけ移動 → 1 段)wall(前へ進めない所で連撃)back4(4 段 → 構え → 走り)seqC(1 段 → 2 段 → 4 段 → 走り → 攻撃)、続けて見る seqA(歩き→走り→反転→横→止まる→再開)seqB(連撃→走り→攻撃)

@@ -670,8 +670,8 @@
     // (CHARACTER-VIS-002 T-0: 剣士の体格の改善に巻き込まない。値は同じ)
     const buildKey = classDef.charKey === 'wanderer' ? 'wanderer' : classDef.key;
     /* CHARACTER-REBUILD-004-C K2: ?dev=1&body=sheet で剣士の系列(剣士・戦騎士)を設定画の体(makeSheetRowFor)で
-       組み立てる(盗賊・弓師は比較用の新しい姿 costume=next の時だけ)。BUILD.warrior は K8 まで今の行。新メイン衣装の GLB は今の体の骨格なので、この体では付けない(レガシーで見せる) */
-    const sheetBody = sheetBodyRequested() && (buildKey === 'warrior' || ((buildKey === 'rogue' || buildKey === 'archer') && !state.job && reviewNextRequested(location.search)));
+       組み立てる(盗賊・弓師・魔法使いは比較用の新しい姿 costume=next の時だけ)。BUILD.warrior は K8 まで今の行。新メイン衣装の GLB は今の体の骨格なので、この体では付けない(レガシーで見せる) */
+    const sheetBody = sheetBodyRequested() && (buildKey === 'warrior' || ((buildKey === 'rogue' || buildKey === 'archer' || buildKey === 'mage') && !state.job && reviewNextRequested(location.search)));
     const B = sheetBody ? makeSheetRowFor(buildKey) : (BUILD[buildKey] || BUILD.warrior);
     checkBuild(sheetBody ? buildKey + ':sheet' : buildKey, B);
     /* CHARACTER-VIS-002 T-1(DEC-036): 4職だけが選ぶ頭・顔の改善(頭の下半分の丸い断面、

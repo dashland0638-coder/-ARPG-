@@ -9,6 +9,7 @@
    state には触らない(値は呼ぶ側が渡す) */
 import * as THREE from 'three';
 import { BOW, RELOAD, nockAt, reloadHand } from '../core/motion-next-archer.js';
+import { staffStep, STAFF } from '../core/motion-next-mage.js';
 import { ACT, AGILE, DODGE as DODGE_SWORD, ARM as ARM_SWORD, BODY as BODY_SWORD, HILT, DRAW, SHEATH, NEXT_AUX, blendTime, blendLeft, drawSlide, easeHeight, hangAngle, settleShift, sheathFrame, sheathTilt, spring } from '../core/motion-next.js';
 
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
@@ -366,6 +367,67 @@ export function createMotionNext(cfg = {}){
     return bowOut;
   }
 
+  /* 杖(魔法使い): R の手(絵の左手)が杖、L の手は空いている。立つ時・歩く時は石突が床に着く(手の高さと杖の傾きを床から決める)。
+     x: { dt, drawn, clip(この表の型の 1 コマ、無ければ null), aim(型の無い溜め・狙いの途中か), victory, act, ground(床の高さ、体の座標系) } */
+  const fq = Q(), up = V(), wd = V();
+  function planted(def, x, off, p, q){                                          // 石突の位置(root)→ 手と杖
+    const A = def.wep, len = -STAFF.foot;
+    a.set(def.gp[0] - A[0] * len, 0, def.gp[2] - A[2] * len + off[0]);           // 石突(腰の真下から)
+    p.set(def.gp[0], 0, def.gp[2] + off[0] * 0.34);
+    const dx = p.x - a.x, dz = p.z - a.z, fy = x.ground - P.waist.position.y + off[1];
+    p.y = fy + Math.sqrt(Math.max(0.01, len * len - dx * dx - dz * dz)); a.y = fy;
+    up.subVectors(p, a).normalize(); wd.set(1, 0, 0).addScaledVector(up, -up.x).normalize();
+    d.crossVectors(wd, up); q.setFromRotationMatrix(m1.makeBasis(wd, up, d));
+  }
+  function gripStaff(x){
+    wristW.L = wristW.R = 0;
+    if(!P || !P.weapon || !saved || !now) return;
+    const HO = cfg.hold, u = x.drawn, w = P.weapon, o = pair.R, C = x.clip, fr = pair.L;
+    const run = now.run * now.move, walk = now.move, s0 = now.s, busy = !!C || x.aim;
+    const low = busy ? 0 : Math.max(run, now.key === 'dodge' || now.key === 'air' ? 1 : 0), slow = busy ? 0 : walk * (1 - low);
+    wi.copy(P.waist.quaternion).invert();
+    if(busy){ const D = C || HO.aim; bp.fromArray(D.gp); aim(bq, D.wep); ht.fromArray(D.hand); }
+    else {
+      const rest = x.victory ? HO.victory : HO.carry;
+      const g = u * (1 - walk) * (x.victory ? 0 : 1);                            // 構え。歩く間は杖をつく
+      let ph = (Math.atan2(s0, now.c || 0) - Math.PI / 2) / (2 * Math.PI); ph -= Math.floor(ph);
+      const st = staffStep(ph, now.stride || 1.3), lift = Math.min(0.07, Math.abs(now.turn || 0) * 0.14);
+      planted(rest, x, [0, lift], bp, bq);
+      if(slow > 0 || low > 0){ planted(HO.walk, x, st, tp, tq); bp.lerp(tp, walk); bq.slerp(tq, walk); }
+      ht.fromArray(rest.hand).lerp(e.fromArray(HO.walk.hand), walk);
+      if(g > 0){ tp.fromArray(HO.guard.gp); aim(tq, HO.guard.wep); bp.lerp(tp, g); bq.slerp(tq, g); ht.lerp(e.fromArray(HO.guard.hand), g); bp.y += 0.010 * Math.sin(clock * 1.75) * g; }
+      if(low > 0){
+        tp.fromArray(HO.run.gp); aim(tq, HO.run.wep); tp.z += s0 * B0.staffRun * walk;
+        tq.premultiply(fq.setFromAxisAngle(AX, B0.staffSway * (1 - 2 * s0 * s0) * walk));
+        bp.lerp(tp, low); bq.slerp(tq, low); ht.lerp(e.fromArray(HO.run.hand), low);
+      }
+      ht.z += -s0 * (B0.holdWalk * walk + B0.holdRun * run); ht.y += Math.abs(s0) * 0.05 * run;
+      ht.y += 0.008 * Math.sin(clock * 1.75 + 0.8) * (1 - walk);
+      if(x.act && !x.victory){ ht.y -= x.act.el * 0.20; ht.z -= x.act.el * 0.16; ht.x += x.act.el * 0.05; }
+    }
+    // 切り替わりの慣性(杖と空いた手。root の座標系)
+    if(o.pending && o.ok){ o.op.copy(o.p).sub(bp); o.oq.copy(o.q).multiply(q1.copy(bq).invert()); o.on = true; fr.op.copy(fr.p).sub(ht); }
+    o.pending = false;
+    if(wBlend > 0 && o.on){ bp.addScaledVector(o.op, wBlend); bq.premultiply(q1.copy(I).slerp(o.oq, wBlend)); ht.addScaledVector(fr.op, wBlend); }
+    o.p.copy(bp); o.q.copy(bq); o.ok = true; fr.p.copy(ht);
+    // 腰の座標系へ
+    w.position.copy(bp).applyQuaternion(wi); w.quaternion.copy(bq).premultiply(wi);
+    const ax = V().set(0, 1, 0).applyQuaternion(w.quaternion), reach = ARM.upper + ARM.fore + 0.105;
+    for(let i = 0; i < 4; i++){                                                // 届かない分は杖を体へ寄せる
+      hp.copy(w.position).sub(P.armR.position); const over = hp.length() - reach; if(over > 0) w.position.addScaledVector(hp.normalize(), -over);
+      arm('R', hp.copy(w.position), ax, 1);
+      if(miss.lengthSq() < 1e-5) break;
+      w.position.add(miss);
+    }
+    // 空いた手: 前へ向ける。両手の型では杖の軸を握る
+    const both = C ? C.both || 0 : 0, blade = V();
+    ht.applyQuaternion(wi); c.set(0.25, 0.55, 0.80).normalize().applyQuaternion(wi); blade.copy(c);
+    if(both > 0){ ht.lerp(e.copy(w.position).addScaledVector(ax, C.shaft), both); blade.lerp(ax, both).normalize(); }
+    arm('L', V().copy(ht), blade, 1, pole.set(-0.70, -0.70, -0.20));
+    for(const s of ['R', 'L']){ last['arm' + s].copy(P['arm' + s].quaternion); last['elbow' + s].copy(P['elbow' + s].quaternion); }
+    P.waist.updateMatrixWorld(true);
+  }
+
   /* 鞘の中の剣(root 基準)。rest = 休めの行列、tilt = 引き抜く向きへ鞘を傾ける回転、swing = 揺れる骨の今の回転 */
   const F = sheathFrame(), piv = V().fromArray(SHEATH.pivot);
   const seatRest = new THREE.Matrix4().makeBasis(V().fromArray(F.x), V().fromArray(F.y), V().fromArray(F.z)).setPosition(F.p[0], F.p[1], F.p[2]);
@@ -469,5 +531,5 @@ export function createMotionNext(cfg = {}){
     begin(); P = null; haveLast = false; bowS.handOk = bowS.hOn = false; bowS.rel = 9; bowS.dPrev = 0; drawU = 1; gripped = false; swingQ.identity(); wLast.ok = false; wOff.on = wOff.pending = false; for(const s of ['R', 'L']) pair[s].ok = pair[s].on = pair[s].pending = false; now = null; root.ok = false; key = ''; height = null; turnS = 0; shift.y = shift.z = 0; wristW.L = wristW.R = 0;
     for(const k of Object.keys(sim)) delete sim[k];
   }
-  return { begin, pose, grip, gripPair, gripBow, releasePair, seat, get gripped(){ return gripped; }, shiftStep, auxBegin, aux, reset };
+  return { begin, pose, grip, gripPair, gripBow, gripStaff, releasePair, seat, get gripped(){ return gripped; }, shiftStep, auxBegin, aux, reset };
 }

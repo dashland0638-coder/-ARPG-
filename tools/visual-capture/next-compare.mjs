@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 import fs from 'fs';
 import { REVIEW_MODELS } from '../../src/core/character-costume.js';
 const [OUT, KEY] = process.argv.slice(2);
-const CHAR = process.env.CHAR || 'warrior';   // 職(warrior | rogue | archer)
+const CHAR = process.env.CHAR || 'warrior';   // 職(warrior | rogue | archer | mage)
 const model = REVIEW_MODELS.find(m => m.key === KEY);
 if (!OUT || !model) throw new Error('usage: next-compare.mjs OUT A|B|C|D|E');
 fs.mkdirSync(OUT, { recursive: true });

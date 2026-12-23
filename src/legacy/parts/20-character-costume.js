@@ -28,6 +28,8 @@
              clips: () => buildRogueClips(STANCE.rogue), name: rogueClipName, gait: rogueGait, step: ROGUE_ATTACK_STEP, agile: ROGUE_AGILE, bounce: rogueBounce },
     archer: { cfg: { arm: ARCHER_ARM, dodge: ARCHER_DODGE, body: ARCHER_BODY, hold: ARCHER_HOLD, aux: ARCHER_AUX }, bow: true, rest: ARCHER_REST,
               clips: () => buildArcherClips(STANCE.archer), name: archerClipName, gait: archerGait, step: ARCHER_ATTACK_STEP, agile: ARCHER_AGILE },
+    mage: { cfg: { arm: MAGE_ARM, dodge: MAGE_DODGE, body: MAGE_BODY, hold: MAGE_HOLD, aux: MAGE_AUX }, staff: true, rest: MAGE_REST,
+            clips: () => buildMageClips(STANCE.mage), name: n => mageClipName(n, state.skillAnim && state.skillAnim.type), gait: mageGait, step: MAGE_ATTACK_STEP, agile: MAGE_AGILE },
   };
   var _motionNext = null; const _nextLayers = {}, _nextClips = {};
   function motionNextClass(){ return state.classDef && NEXT_CLASS[state.classDef.key] || null; }
@@ -78,7 +80,12 @@
   const _nextSwing = { n: 0, t: 0 };   // 同じ型を続けて振り直したことを、進みが戻ったことで知る
   /* 弓: 今の構え・型の腰のひねり(骨の L の手が弓)を、設定画の弓を持つ手(R)の半身へ替える差。この表の型の間は 0(型が腰を決める) */
   function motionNextFlip(drawn){
-    const C = motionNextClass(); if(!C.bow || state.usingAltWeapon) return 0;
+    const C = motionNextClass();
+    if(C.staff && !state.usingAltWeapon){   // 杖: 構えている間だけ、杖の側を前へ出す半身
+      if(state.swinging) return motionNextClip(state.moveClip) ? 0 : -2 * playerMixerParts.waist.rotation.y;
+      return (state.ultAiming || state.skillCharging ? MAGE_HOLD.aim.waistY - playerMixerParts.waist.rotation.y : MAGE_HOLD.guard.waistY * drawn * (1 - gaitMoveK));
+    }
+    if(!C.bow || state.usingAltWeapon) return 0;
     if(state.swinging) return motionNextClip(state.moveClip) ? 0 : -2 * playerMixerParts.waist.rotation.y;
     if(state.ultAiming || state.skillCharging) return ARCHER_HOLD.aim.waistY - playerMixerParts.waist.rotation.y;
     const rel = STANCE_RELAXED.archer.waist[1], now = rel + (STANCE.archer.waist[1] - rel) * drawn;
@@ -98,12 +105,22 @@
   function motionNextBowOn(){ return !!(motionNext() && motionNextClass().bow && !state.usingAltWeapon); }   // 弦・矢はこの層が置く(updateBowDraw は休む)
   /* 矢の絵だけを弓の高さから出す(p.mesh.position = 当たりの位置はそのまま。描く直前に行列だけずらす) */
   function motionNextArrow(p){
+    if(motionNext() && motionNextClass().staff && !state.usingAltWeapon){ motionNextBolt(p); return; }
     if(!motionNextBowOn()) return;
     const from = p.mesh.position.clone(), rx = Math.cos(state.facing), rz = -Math.sin(state.facing);
     p.shownAt = (out) => {
       const o = arrowShowOffset(Math.hypot(p.mesh.position.x - from.x, p.mesh.position.z - from.z));
       return out.copy(p.mesh.position).add({ x: rx * o[0], y: o[1], z: rz * o[0] });
     };
+    const v = new THREE.Vector3();
+    p.mesh.onBeforeRender = () => { p.shownAt(v); const m = p.mesh.matrixWorld.elements; m[12] = v.x; m[13] = v.y; m[14] = v.z; };
+  }
+  /* 魔弾の絵だけを新しい杖の玉から出し、飛ぶうちに当たりの線へ寄せる(当たりの位置 = p.mesh.position はそのまま) */
+  function motionNextBolt(p){
+    const w = playerMixerParts.weapon; if(!w) return;
+    const from = p.mesh.position.clone(), off = new THREE.Vector3(0, STAFF.orb, 0);
+    player.updateMatrixWorld(true); w.localToWorld(off).sub(from);
+    p.shownAt = (out) => out.copy(p.mesh.position).addScaledVector(off, boltShown(Math.hypot(p.mesh.position.x - from.x, p.mesh.position.z - from.z)));
     const v = new THREE.Vector3();
     p.mesh.onBeforeRender = () => { p.shownAt(v); const m = p.mesh.matrixWorld.elements; m[12] = v.x; m[13] = v.y; m[14] = v.z; };
   }
@@ -118,7 +135,7 @@
     M.pose(playerMixerParts, {
       dt, key, run: vr2G.g ? vr2G.g.run : 0, move: gaitMoveK, s: Math.sin(strideT), c: Math.cos(strideT), drawn,
       af: vr2G.ax * sx + vr2G.az * cx, al: vr2G.ax * cx - vr2G.az * sx, turn: state.swinging ? 0 : wrapAngle(state.facing - visualFacing),
-      dodgeK: (state.dodgeT || 0) / 0.2, act: motionNextAct(),
+      stride: vr2G.g ? vr2G.g.stride : 0, dodgeK: (state.dodgeT || 0) / 0.2, act: motionNextAct(),
       hitT: state.playerHitReactT || 0, swinging: !!state.swinging, dead: state.hp <= 0, flip: motionNextFlip(drawn),
     });
   }
@@ -136,6 +153,14 @@
       const out = M.gripBow({ dt, drawn: 1 - weaponBlend(state.weapon), clip: p, aim: !p && !!(state.swinging || state.skillCharging || state.ultAiming),
                               draw: playerMixerParts.bowDraw || 0, victory: motionNextAct() === 'victory', act: ACT[motionNextAct()] });
       if(out) motionNextBow(out);
+      return;
+    }
+    if(motionNextClass().staff){
+      if(state.usingAltWeapon){ M.releasePair(); return; }
+      const c = state.swinging ? motionNextClip(state.moveClip) : null, p = c ? sampleClip(c, clipFracAt(Math.min(1, state.swingT), null)) : null;
+      const ult = p && state.ultHitFrac > 0 ? sampleClip(c, ultClipWarp(Math.min(1, state.swingT), ultImpactFrac(state.moveClip), state.ultHitFrac)) : p;
+      M.gripStaff({ dt, drawn: 1 - weaponBlend(state.weapon), clip: ult, aim: !p && !!(state.swinging || state.skillCharging || state.ultAiming),
+                    victory: motionNextAct() === 'victory', act: ACT[motionNextAct()], ground: state.pos.y - player.position.y });
       return;
     }
     const P = playerMixerParts, twoHand = P.gripSide === 'BOTH' && !state.usingAltWeapon;

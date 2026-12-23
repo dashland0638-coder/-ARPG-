@@ -68,6 +68,7 @@ import { ARCHER_AGILE, ARCHER_ARM, ARCHER_ATTACK_STEP, ARCHER_AUX, ARCHER_BODY, 
 import { createMotionNext } from '../render/motion-next.js';
 import { weaponSwingCue, scheduledSwingSfxDelay } from '../core/weapon-sfx.js';
 import { pickSoftLockTarget, holdsSoftLock, SOFT_LOCK_TURN_RATE } from '../core/soft-lock.js';
+import { MAGE_AGILE, MAGE_ARM, MAGE_ATTACK_STEP, MAGE_AUX, MAGE_BODY, MAGE_DODGE, MAGE_HOLD, MAGE_REST, STAFF, boltShown, buildMageClips, mageClipName, mageGait, mageOrigin } from '../core/motion-next-mage.js';
 import { archerDistanceBonusMul } from '../core/archer-distance.js';
 import { MAGE_IMPACT_AOE_RADIUS, mageImpactAoeDamage } from '../core/mage-impact-aoe.js';
 import { DUSK_ENTRY, DUSK_ROOMS, duskRoomById, duskRoomAt, duskAmbienceZoneFor, DUSK_SLUICE_Z, DUSK_SLUICE_BLOCKS, DUSK_FLOOR_Y, duskFloorYAt } from '../core/dusk-village-map.js';

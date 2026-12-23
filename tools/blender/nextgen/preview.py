@@ -109,7 +109,7 @@ if __name__ == '__main__':
         import importlib
         C = importlib.import_module(a.char)
         P = C.parts()
-        at = {'weapon_dagger': (.45, .2), 'weapon_knife': (.62, .2), 'weapon_bow': (1.15, 1.35), 'weapon_arrow': (1.10, 1.35)}
+        at = {'weapon_dagger': (.45, .2), 'weapon_knife': (.62, .2), 'weapon_bow': (1.15, 1.35), 'weapon_arrow': (1.10, 1.35), 'weapon_staff': (.62, 1.86)}
         for n, g in C.weapons().items():
             P[n] = dict(geo=g.map(lambda V: V + [*at[n], 0]), mirror=False)
         for n, t in C.MA.TABLE.items():

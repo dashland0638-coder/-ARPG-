@@ -94,7 +94,7 @@ test('矢の見た目のずれは 6 m で消え、当たりの位置の式には
   assert.deepEqual(arrowShowOffset(6).map(Math.abs), [0, 0]); assert.ok(arrowShowOffset(0)[1] > 0.5);
   let last = 9; for (let d = 0; d <= 6; d += 0.5) { const y = arrowShowOffset(d)[1]; assert.ok(y <= last); last = y; }
   const rd = f => fs.readFileSync(new URL('../../src/legacy/parts/' + f, import.meta.url), 'utf8');
-  assert.match(rd('11-combat-actions.js'), /weaponBlend\(state\.weapon\) > 0\.02\)\{[\s\S]{0,200}?\}\n    if\(node && player && cls === 'archer' && P\.bodySource === 'sheet' && !state\.usingAltWeapon\)/);   // 収納中の安全な位置が先
+  assert.match(rd('11-combat-actions.js'), /weaponBlend\(state\.weapon\) > 0\.02\)\{[\s\S]{0,200}?\}\n    if\(node && player && \(cls === 'archer' \|\| cls === 'mage'\) && P\.bodySource === 'sheet' && !state\.usingAltWeapon\)/);   // 収納中の安全な位置が先
   assert.doesNotMatch(rd('13-update-loop.js'), /distanceTo\([^)]*shownAt/);
   assert.match(rd('13-update-loop.js'), /originFacing = turnToward\(originFacing, state\.facing, 13 \* dt\)/);   // 出る所の向きは今の速さで回る
 });

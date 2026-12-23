@@ -226,9 +226,14 @@ export const ARCHER_SHEET_BODY = Object.freeze(Object.assign({}, SWORDSMAN_SHEET
 }));
 export function makeArcherSheetRow(){ return makeSheetRow('archer', ARCHER_SHEET_BODY); }
 
+/* CHARACTER-REBUILD-NEXT 魔法使い: 設定画(メイン 9 人の図の魔法使い)の靴底〜顎・ベルト・膝の高さの比は剣士の測定値と一致する。
+   細い上体に広い袖の外套を羽織るので、肩と胸の幅は弓師と同じにする(絵の外套の下の腕の付け根) */
+export const MAGE_SHEET_BODY = Object.freeze(Object.assign({}, ARCHER_SHEET_BODY));
+export function makeMageSheetRow(){ return makeSheetRow('mage', MAGE_SHEET_BODY); }
+
 /** 設定画の体で組む職 → 行(?dev=1&body=sheet)。無い職は null(今の BUILD のまま) */
 export function makeSheetRowFor(classKey){
-  return classKey === 'warrior' ? makeSwordsmanSheetRow() : classKey === 'rogue' ? makeRogueSheetRow() : classKey === 'archer' ? makeArcherSheetRow() : null;
+  return classKey === 'warrior' ? makeSwordsmanSheetRow() : classKey === 'rogue' ? makeRogueSheetRow() : classKey === 'archer' ? makeArcherSheetRow() : classKey === 'mage' ? makeMageSheetRow() : null;
 }
 
 function makeSheetRow(classKey, D){

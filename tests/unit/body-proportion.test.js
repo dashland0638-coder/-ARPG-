@@ -256,7 +256,7 @@ test('NEXT 盗賊: 設定画の行は整合の条件を満たし、脚と頭は�
   const spec = JSON.parse(read('tools/blender/specs/rig_rogue_sheet.json')).bones.filter(b => P[b.name]);
   assert.ok(spec.length >= 15);
   for (const b of spec) assert.ok(Math.hypot(...P[b.name].map((x, i) => x - b.head[i])) < 0.002, 'spec ' + b.name);
-  assert.equal(makeSheetRowFor('mage'), null);
+  assert.equal(makeSheetRowFor('wanderer'), null);
   assert.equal(buildRow('rogue').shoulderFrac, undefined);
 });
 

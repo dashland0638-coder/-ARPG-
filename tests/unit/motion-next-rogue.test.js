@@ -130,7 +130,7 @@ test('構えの弾み: 沈む側だけ・3 cm まで(足は床に着いたまま
 
 test('ゲーム側: 盗賊の体・2 本目の武器は、比較用の姿の時だけ', () => {
   const rd = f => fs.readFileSync(new URL('../../src/legacy/parts/' + f, import.meta.url), 'utf8');
-  assert.match(rd('06-player-enemy.js'), /\(buildKey === 'rogue' \|\| buildKey === 'archer'\) && !state\.job && reviewNextRequested\(location\.search\)/);
+  assert.match(rd('06-player-enemy.js'), /\(buildKey === 'rogue' \|\| buildKey === 'archer' \|\| buildKey === 'mage'\) && !state\.job && reviewNextRequested\(location\.search\)/);
   assert.match(rd('13-update-loop.js'), /motionNextTrail\(\) \|\| P\.weapon/);
 });
 

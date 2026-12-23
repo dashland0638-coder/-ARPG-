@@ -140,9 +140,9 @@ test(KEY + ': 顔と首側の境目: ゲームで見える本体(LOD0・LOD1)の
 });
 }
 
-test('比較用の職は剣士・盗賊・弓師だけ。ほかの職は今の姿のまま', () => {
+test('比較用の職は剣士・盗賊・弓師・魔法使いだけ。ほかの職は今の姿のまま', () => {
   const q = '?dev=1&body=sheet&costume=next';
-  assert.deepEqual(Object.keys(REVIEW_NEXT).sort(), ['archer', 'rogue', 'warrior']);
-  for (const k of ['mage', 'wanderer']) assert.equal(reviewCostumeDef(q, k), null, k);
-  assert.equal(MAIN_COSTUMES.rogue.url, null); assert.equal(MAIN_COSTUMES.archer.url, null);   // 本番の登録は空のまま
+  assert.deepEqual(Object.keys(REVIEW_NEXT).sort(), ['archer', 'mage', 'rogue', 'warrior']);
+  for (const k of ['wanderer']) assert.equal(reviewCostumeDef(q, k), null, k);
+  assert.equal(MAIN_COSTUMES.rogue.url, null); assert.equal(MAIN_COSTUMES.archer.url, null); assert.equal(MAIN_COSTUMES.mage.url, null);   // 本番の登録は空のまま
 });

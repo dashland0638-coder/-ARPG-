@@ -369,7 +369,7 @@ test.describe('CHAPTER-1-FINALIZATION-002: 勝利の顔・壁・会話の表情'
   });
 });
 
-/* CHARACTER-REBUILD-010 / NEXT: E = 新世代の剣士・盗賊・弓師(?dev=1&body=sheet&costume=next)。通常プレイ・A〜D は変えない */
+/* CHARACTER-REBUILD-010 / NEXT: E = 新世代の剣士・盗賊・弓師・魔法使い(?dev=1&body=sheet&costume=next)。通常プレイ・A〜D は変えない */
 test.describe('CHARACTER-REBUILD-010: E(新世代)', () => {
   const E = REVIEW_NEXT.warrior;
   const Q = '?dev=1&body=sheet&costume=next';
@@ -471,6 +471,25 @@ test.describe('CHARACTER-REBUILD-010: E(新世代)', () => {
         strings: P.bowSegs.filter(/** @param {any} o */ o => o.visible && (o.layers.mask & 1)).length };
     });
     expect(me).toEqual({ id: R.id, mode: 'main', bow: true, arrow: true, src: 'sheet', tip: 0.765, strings: 2 });
+    expect(errors).toEqual([]);
+  });
+
+  // CHARACTER-REBUILD-NEXT: 魔法使い。杖は絵の左手。立っている間は石突が床に着く
+  test('E 魔法使い: 新世代の GLB を読み、杖が替わり、石突が床に着いている', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = watchErrors(page), R = REVIEW_NEXT.mage;
+    await start(page, Q, { ...SEED, selectedClass: 'mage', playerName: '魔法使い', scenarioClears: { mansion: 1 } });   // 魔法使い = 1 章の後
+    await expect(page.locator('html')).toHaveAttribute('data-review-costume', 'OK', { timeout: 40_000 });
+    await expect(page.locator('#review-costume')).toContainText('v ' + R.version);
+    await page.waitForTimeout(800);
+    const me = await page.evaluate(() => {
+      const g = /** @type {any} */ (window).__game, ad = g.player.userData.costume, P = g.parts;
+      g.player.updateMatrixWorld(true);
+      const m = P.weapon.matrixWorld.elements;
+      return { id: ad.def.id, mode: ad.mode, staff: !!ad.swordClone, src: P.bodySource, foot: m[13] - 1.83 * m[5] - g.state.pos.y };
+    });
+    expect(me).toMatchObject({ id: R.id, mode: 'main', staff: true, src: 'sheet' });
+    expect(Math.abs(me.foot)).toBeLessThan(0.02);
     expect(errors).toEqual([]);
   });
 
