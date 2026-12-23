@@ -467,6 +467,7 @@ export function createMotionNext(cfg = {}){
       if(lowS > 0){ shP.lerp(a.fromArray(HO.run.sp), lowS); shQ.slerp(face(q2, HO.run.sw), lowS); }
       if(air){ swP.fromArray(HO.dodge.gp); aim(swQ, HO.dodge.wep); shP.fromArray(HO.dodge.sp); face(shQ, HO.dodge.sw); }
       swP.z -= s0 * (B0.holdWalk * walk + B0.holdRun * run); shP.z += s0 * B0.shieldRun * walk; shP.y += Math.abs(s0) * 0.018 * run;
+      if(B0.shieldTurn){ const k = Math.min(1, Math.abs(x.turn || 0) * 1.4) * walk; shP.x += B0.shieldTurn[0] * k; shP.y += B0.shieldTurn[1] * k; }   // 向き直る間は、開く裾から盾を離す
       const br = Math.sin(clock * 1.75) * (1 - walk); swP.y += 0.008 * br; shP.y += 0.006 * br;
       if(x.act && !x.victory && u < 0.5){ shP.y -= x.act.el * 0.05; }
     }
@@ -523,7 +524,7 @@ export function createMotionNext(cfg = {}){
   let drawU = 1, gripped = false;   // gripped: この姿で一度でも grip を通ったか(付け替えた直後の 1 コマは、まだ度合いを知らない)
   /* 鞘に沿って d だけ引き抜いた剣を、腰の座標系へ */
   function seated(u, rootM, pos, quat){
-    qa.copy(swingQ).slerp(tiltQ, sheathTilt(u));
+    qa.copy(swingQ).slerp(tiltQ, sheathTilt(u) * (DRAW.tilt ?? 1));
     m2.compose(piv, qa, one).multiply(m3.makeTranslation(-piv.x, -piv.y, -piv.z)).multiply(seatRest).multiply(m3.makeTranslation(0, -drawSlide(u, DRAW), 0));
     m2.premultiply(m3.copy(P.waist.matrixWorld).invert().multiply(rootM));
     m2.decompose(pos, quat, tv);
@@ -608,6 +609,7 @@ export function createMotionNext(cfg = {}){
       if(A.inner != null){                                                       // 横も、体の中心の側へは少ししか寄らない
         const sd = name.endsWith('R') ? 1 : -1, zr = 2 * Math.atan2(q3.z, q3.w) * sd;
         if(zr < -A.inner) q3.premultiply(q2.setFromAxisAngle(AZ, (-A.inner - zr) * sd));
+        else if(A.outer != null && zr > A.outer) q3.premultiply(q2.setFromAxisAngle(AZ, (A.outer - zr) * sd));   // 外へも(旋回で盾の前へ出ない)
       }
     }
     S.out.q.copy(q3); S.out.p = restPos;
@@ -623,7 +625,7 @@ export function createMotionNext(cfg = {}){
       d.addScaledVector(e.fromArray(U.at).applyMatrix4(parentD), rest).applyMatrix4(m1.copy(parentD).invert()).sub(a.fromArray(restPos)).normalize();
       q3.setFromUnitVectors(e.fromArray(U.at).sub(a).normalize(), d); S.out.q.copy(q3);
     }
-    if(name === 'sheath'){ swingQ.copy(q3); S.out.q.slerp(tiltQ, sheathTilt(drawU)); }
+    if(name === 'sheath'){ swingQ.copy(q3); S.out.q.slerp(tiltQ, sheathTilt(drawU) * (DRAW.tilt ?? 1)); }
     return S.out;
   }
   /* 2 本持ちの手を放す(別の武器に持ち替えた時)。手首の向きと、切り替わりの慣性を残さない */

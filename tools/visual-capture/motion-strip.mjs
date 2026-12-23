@@ -14,7 +14,7 @@ const Q = (args.find(a => a.startsWith('--q=')) || '--q=?dev=1&body=sheet&costum
 const VIDEO = args.includes('--video'), NUMS = args.includes('--nums');   // --nums: 数値だけ(絵を撮らない)。DUMP=1 でコマごとの足も json へ
 const SC = {   // [フレーム数, 何フレームごとに撮るか, 向き(度)]
   idle: [120, 20, [30]], walk: [72, 6, [90, 20]], run: [44, 4, [90, 20]], stop: [48, 6, [90]], turn: [48, 6, [30]],
-  stance: [90, 18, [30, 90]], combo: [132, +(process.env.EV || 6), [35, 120]], dodge: [48, 4, [90]], dodge1: [48, 4, [90]], dodge2: [48, 4, [90]], dodge3: [48, 4, [90]], dodge4: [48, 4, [90]], dodge5: [48, 4, [90]], turn1: [48, 6, [30]], turn2: [48, 6, [30]], turn3: [48, 6, [30]], turn4: [48, 6, [30]], hit: [36, 4, [40]],
+  stance: [90, 18, [30, 90]], combo: [132, +(process.env.EV || 6), [35, 120]], dodge: [48, 4, [90]], jump: [64, 5, [30, 90]], dodge1: [48, 4, [90]], dodge2: [48, 4, [90]], dodge3: [48, 4, [90]], dodge4: [48, 4, [90]], dodge5: [48, 4, [90]], turn1: [48, 6, [30]], turn2: [48, 6, [30]], turn3: [48, 6, [30]], turn4: [48, 6, [30]], hit: [36, 4, [40]],
   draw: [44, 3, [35, 150]], restart: [40, 4, [90]], after: [70, 5, [35]], diag: [48, 6, [30]], mash: [120, 6, [35]], cut: [80, 5, [90]], cut2: [80, 5, [90]], cut3: [80, 5, [90]], script: [70, 5, [90]], single: [70, 5, [90]], two: [100, 5, [90]], into: [70, 5, [90]], mid: [70, 5, [90]], tap: [90, 5, [90]], wall: [130, 6, [90]], back4: [150, 6, [90]], seqC: [330, 15, [0, 45, 90]],
   skill: [44, 3, [35, 90]], charge: [100, 6, [35, 90]],
   seqA: [300, 15, [0, 45, 90]], seqB: [240, 15, [0, 45, 90]], victory: [50, 10, [20]], talk: [150, 15, [25]], sheathe: [54, 3, [35]], alt: [30, 15, [35, 150]],
@@ -122,6 +122,7 @@ async function scene(kind){
     if (kind === 'mash') { for (let i = 0; i < N; i++) { if (i % 4 === 1) g.attackInputDown(); if (i % 4 === 3) g.attackInputUp(); run(1, rec); } }   // 連打: 次の段が出るまでの間
     if (kind === 'combo') { for (let i = 0; i < N; i++) { if (i % IV === 1) g.attackInputDown(); if (i % IV === 5) g.attackInputUp(); run(1, rec); } }
     if (kind.startsWith('dodge')) { down('KeyW', 1); run(24 + 5 * (+kind.slice(5) || 0)); down('ShiftLeft', 1); run(2, rec); down('ShiftLeft', 0); run(26, rec); down('KeyW', 0); run(N - 28, rec); }
+    if (kind === 'jump') { down('Space', 1); run(2, rec); down('Space', 0); run(N - 2, rec); }   // 跳躍と着地
     if (kind === 'draw') { S.combatStanceT = 3; calmOff = true; g.armWeaponNow ? 0 : 0; for (let i = 0; i < N; i++) { S.combatStanceT = 3; if (i === 1) g.attackInputDown(); if (i === 4) g.attackInputUp(); run(1, rec); } }
     if (kind === 'sheathe') { run(60); hold = false; S.combatStanceT = 0.05; run(N, rec); }   // 構え → 納刀(calm でないので剣を持って始まる)
     if (kind === 'victory') { S.dialogueActive = true; g.requestFaceShot('victory', 9); run(30); run(N, rec); }

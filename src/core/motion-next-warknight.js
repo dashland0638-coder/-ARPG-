@@ -14,7 +14,7 @@ export const KNIGHT_SHEATH = Object.freeze({
   origin: 0.170, guard: 0.285, throat: 0.300, pivot: Object.freeze([0.24, 1.40, 0.15]),
 });
 /* 抜刀・納刀。長い剣なので、引き抜く向きは剣士より上 */
-export const KNIGHT_DRAW = Object.freeze({ start: 0.14, clear: 0.62, slide: 0.80, pull: Object.freeze([-0.56, 0.62, 0.55]) });
+export const KNIGHT_DRAW = Object.freeze({ start: 0.14, clear: 0.62, slide: 0.80, tilt: 0.3, pull: Object.freeze([-0.56, 0.62, 0.55]) });
 
 const H = (gp, wep, sp, sw) => Object.freeze({ gp: Object.freeze(gp), wep: Object.freeze(wep), sp: Object.freeze(sp), sw: Object.freeze(sw) });
 /* 剣と盾の持ち方。guard = 構え(盾の側の肩を前へ、剣は腰に引いて剣先を前へ)、carry = 休め(盾は左の前腕の外側)、run = 走る、dodge = 盾を前に出して詰める、
@@ -118,7 +118,7 @@ export const KNIGHT_REST = Object.freeze({ L: Object.freeze([LEGS.hipL, -0.10, L
 /* 上体: 揺れは遅く小さく、走っても盾の側は振らない */
 export const KNIGHT_BODY = Object.freeze(Object.assign({}, BODY, {
   lean: 0.035, runLean: 0.125, runLeanFree: 0.02, armRun: 0.36, armWalk: 0.10, elbowRun: 0.80, idleSway: 0.012, idleBreath: 0.018, idleRate: 0.42,
-  armOut: 0.10, holdRun: 0.075, holdWalk: 0.030, shieldRun: 0.035, headHold: 0.72,
+  armOut: 0.10, holdRun: 0.075, holdWalk: 0.030, shieldRun: 0.035, shieldTurn: Object.freeze([0.07, 0.06]), headHold: 0.72,
 }));
 /* 回避: 跳ばずに、盾を前に出して低く詰める */
 export const KNIGHT_DODGE = Object.freeze({ waist: 0.40, head: -0.30, hipF: -0.95, kneeF: 1.15, hipB: 0.55, kneeB: 0.40 });
@@ -127,10 +127,10 @@ export const KNIGHT_AGILE = Object.freeze(Object.assign({}, AGILE, { turnRate: 1
 
 /* 布は厚く重い(揺れが小さく、遅い) */
 export const KNIGHT_AUX = Object.freeze({
-  clothFL: Object.freeze({ dir: [0, -1, 0.1], len: 0.62, w: 12.0, z: 0.60, drag: 0.9, max: 0.34, hang: 'front', inner: 0.03 }),
-  clothFR: Object.freeze({ dir: [0, -1, 0.1], len: 0.62, w: 12.0, z: 0.60, drag: 0.9, max: 0.34, hang: 'front', inner: 0.03 }),
-  clothBL: Object.freeze({ knee: 0.25, dir: [0, -1, -0.1], len: 0.75, w: 9.0, z: 0.50, drag: 2.4, max: 0.50, hang: 'back', inner: 0.02 }),
-  clothBR: Object.freeze({ knee: 0.25, dir: [0, -1, -0.1], len: 0.75, w: 9.0, z: 0.50, drag: 2.4, max: 0.50, hang: 'back', inner: 0.02 }),
+  clothFL: Object.freeze({ dir: [0, -1, 0.1], len: 0.62, w: 12.0, z: 0.60, drag: 0.9, max: 0.34, hang: 'front', inner: 0.03, outer: 0.05 }),
+  clothFR: Object.freeze({ dir: [0, -1, 0.1], len: 0.62, w: 12.0, z: 0.60, drag: 0.9, max: 0.34, hang: 'front', inner: 0.03, outer: 0.05 }),
+  clothBL: Object.freeze({ knee: 0.25, dir: [0, -1, -0.1], len: 0.75, w: 9.0, z: 0.50, drag: 2.4, max: 0.50, hang: 'back', inner: 0.02, outer: 0.06 }),
+  clothBR: Object.freeze({ knee: 0.25, dir: [0, -1, -0.1], len: 0.75, w: 9.0, z: 0.50, drag: 2.4, max: 0.50, hang: 'back', inner: 0.02, outer: 0.06 }),
   capeL: Object.freeze({ dir: [0, -1, 0], len: 0.38, w: 12, z: 0.45, drag: 1.4, max: 0.32 }),
   capeR: Object.freeze({ dir: [0, -1, 0], len: 0.38, w: 12, z: 0.45, drag: 1.4, max: 0.32 }),
   hood: Object.freeze({ dir: [0, -0.7, -0.7], len: 0.22, w: 16, z: 0.45, drag: 0.6, max: 0.14 }),
