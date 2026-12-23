@@ -57,7 +57,7 @@ CONE = [(1.72, .158, .148, -.112), (1.60, .184, .172, -.134), (1.45, .224, .206,
         (.90, .358, .268, -.328), (.70, .398, .284, -.372), (.50, .430, .296, -.410), (.24, .462, .304, -.446)]
 
 
-def band(P, w, off, mat, th=.005, side='bottom', m=3):
+def band(P, w, off, mat, th=.005, side='bottom', m=3, inner=1):
     """a sewn border of width w along the hem ('bottom') or a side edge ('left' / 'right') of a cloth grid"""
     Q = P[::-1] if side == 'bottom' else P.transpose(1, 0, 2) if side == 'left' else P.transpose(1, 0, 2)[::-1]
     n = grid_normals(P)
@@ -71,7 +71,7 @@ def band(P, w, off, mat, th=.005, side='bottom', m=3):
             if d < 0:
                 out[i, j] += norm(Q[0, j] - Q[1, j]) * -d
     out = out[::-1] if side == 'bottom' else out.transpose(1, 0, 2) if side == 'left' else out[::-1].transpose(1, 0, 2)
-    return cloth(out, th, mat, inner=1)
+    return cloth(out, th, mat, inner=inner)
 
 
 def shirt():

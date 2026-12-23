@@ -98,7 +98,7 @@ def coat():
            (218, .500), (240, .440), (257, .375), (270, .400), (288, .510), (304, .640), (316, .695), (332, .700)]
     c = _panel(31, 329, (26, 334), 1.665, hem, .048, 'white', 67, 17, None, curl=bump, ph=.4)      # one cloth all the way round the back
     g.merge(c)
-    g.merge(AR.band(c.P, .030, .0050, 'trim', side='bottom'))
+    g.merge(AR.band(c.P, .030, .0050, 'trim', side='bottom', inner=None))
     N = grid_normals(c.P)
     for s, ks in ((1, (1, 2)), (-1, (-2, -3))):
         # the brass corner stitched on each front corner, and the small diamond above it
@@ -211,7 +211,7 @@ def _sleeve(s):
         x, z = se_ring(az, rx, zf, zb, s * cx, .0, 2.15)
         k = float(smooth(1.8, 1.45, yy[i]))
         far = np.clip((-z - .16) / .34, 0, 1)
-        x = s * cx + (x - s * cx) * (1 - .55 * far)                            # the bag is flat
+        x = s * cx + (x - s * cx) * (1 - .30 * far)                            # the bag is flat
         y = np.full(len(az), yy[i]) + k * (.020 * np.cos(A) - .012 * s * np.sin(A)) + k * .10 * far ** 1.5 * (s > 0)
         P[i] = np.stack([x, y, z], -1)
     d = .024 * smooth(.25, 1, v) * (crease(2.5 * A[None] + 1.4 * v + .4) - .6) + .014 * smooth(.3, .5, v) * smooth(.92, .65, v) * (crease(1.5 * A[None] - 10 * v + .8) - .5)
@@ -221,7 +221,7 @@ def _sleeve(s):
     P[..., 0] = s * np.where((x < lim) & (yy[:, None] < 2.03), lim - (lim - x) * .25, x)
     g = cloth(P, .011, 'white', wrap=True, inner=None, hem=(0, 0, 0, 1))        # no lining of its own: the game paints the back of the cloth (REVIEW_NEXT.mage.lining)
     Q = np.concatenate([P, P[:, :1]], 1)
-    g.merge(AR.band(Q, .026, .0050, 'trim', side='bottom'))
+    g.merge(AR.band(Q, .026, .0050, 'trim', side='bottom', inner=None))
     g.P = P
     # shoulder: the dark cap, a white flap with a stud, dark pleats and a second tab under it
     w = GA.SleeveWrap(P)
