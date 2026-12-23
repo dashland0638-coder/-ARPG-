@@ -132,7 +132,8 @@
     p.mesh.onBeforeRender = () => { p.shownAt(v); const m = p.mesh.matrixWorld.elements; m[12] = v.x; m[13] = v.y; m[14] = v.z; };
   }
   function motionNextPose(dt, moving){
-    _mageLast.clip = state.swinging ? state.moveClip : null; _mageLast.t = state.swinging ? state.swingT * (state.swingDur || 0.28) : 0;
+    _mageLast.clip = state.swinging ? state.moveClip : null; _mageLast.t = !state.swinging ? 0 : (state.swingDur || 0.28)
+      * (state.ultHitFrac > 0 ? ultClipWarp(Math.min(1, state.swingT), ultImpactFrac(state.moveClip), state.ultHitFrac) : state.swingT);   // 必殺技は型の進みを当たる時刻に合わせて折り曲げている
     if(!state.swinging) _mageSwing.name = '';
     const M = motionNext(); if(!M) return;
     if(state.swinging && state.swingT < _nextSwing.t) _nextSwing.n++;

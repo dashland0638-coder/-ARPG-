@@ -389,18 +389,18 @@ def hair():
     add = lambda *a, **k: L.append(HH.lock(*a, start=k.pop('start', top), **k))
     for i, a in enumerate((180, 163, 146, 130, 115, 101, -163, -146, -130, -115, -101)):      # the back: long, turned in at the shoulders
         s = 1 if a > 0 else -1
-        add(a, -118 - 10 * (i % 2), .22, .036, .017, .012, .020, .014, bend=.014 * (-1) ** i, side=s * 5 * (-1) ** i, n=17)
+        add(a, -130 - 10 * (i % 2), .22, .038, .018, .014, .022, .022, bend=.014 * (-1) ** i, side=s * 5 * (-1) ** i, n=17)
     for i, a in enumerate((171, 150, 128, 108, -171, -150, -128, -108)):
         s = 1 if a > 0 else -1
-        add(a, -86 + 8 * (i % 2), .12, .036, .017, .026, .020, .040, bend=.014 * (-1) ** i, side=s * 7 * (-1) ** i, n=15)
+        add(a, -100 + 8 * (i % 2), .12, .038, .018, .030, .024, .056, bend=.014 * (-1) ** i, side=s * 7 * (-1) ** i, n=15)
     for i, a in enumerate((160, 116, -160, -116, 180)):
         add(a, -52, .06, .036, .016, .036, .018, .044, bend=.012 * (-1) ** i, n=13)
     for s in (-1, 1):                                                          # the sides: tips turned out
-        for a, e, s0, wd, fl, b in ((90, -108, .16, .032, .060, .012), (79, -84, .14, .032, .072, .014), (94, -62, .12, .034, .078, .012), (71, -52, .10, .030, .062, .014), (84, -32, .10, .034, .066, .010)):
+        for a, e, s0, wd, fl, b in ((90, -126, .16, .034, .072, .016), (77, -108, .14, .034, .086, .020), (96, -90, .12, .036, .094, .016), (70, -76, .10, .031, .070, .020), (86, -58, .10, .036, .088, .014), (80, -28, .10, .032, .070, .012)):
             add(s * a, e + (4 if s > 0 else -3), s0, wd, .016, .026, .026, fl, bend=s * b, side=s * 6, n=15)
         # long thin locks before the ears, down to the collar
-        add(s * 60, -158, .16, .023, .013, .013, .014, .012, bend=s * .016, n=21)
-        add(s * 67, -138, .18, .021, .011, .012, .012, .026, bend=s * -.012, side=s * 5, n=17)
+        add(s * 60, -166, .16, .030, .015, .014, .018, .020, bend=s * .022, n=21)
+        add(s * 67, -146, .18, .026, .013, .014, .016, .040, bend=s * -.012, side=s * 5, n=17)
         add(s * 53, -52, .14, .022, .012, .011, .010, .012, bend=s * .014)
     # the fringe
     for px, py, wd, bd, fl, lf in ((436, 392, .025, .004, .006, .014), (408, 356, .027, -.012, .006, .013), (376, 368, .026, -.018, .008, .012), (346, 384, .025, -.024, .012, .012), (322, 420, .023, -.022, .016, .011),
@@ -414,7 +414,7 @@ def hair():
     r = np.hypot(V[:, 0] / .150, (V[:, 2] - BRIM[1]) / .166)
     t = np.clip((r - 1) / 1.35, 0, 1)
     B = _brim(q, t)
-    top = B[:, 1] - .030
+    top = B[:, 1] - .018
     k = np.where((V[:, 1] > BRIM[0] - .03) & (r > .82) & (r < 1.0), .82 / np.maximum(r, .01), 1.0)
     V[:, 0] *= k
     V[:, 2] = BRIM[1] + (V[:, 2] - BRIM[1]) * k
@@ -478,6 +478,8 @@ def hat():
         return np.stack([(.158 * k) * s, y - .010 * (1 - co) / 2 + 0 * a, BRIM[1] - .002 + .172 * k * co], -1), norm(np.stack([s, .22 + 0 * a, co], -1))
     Q, N = ring(2.558, 1.0)
     g.merge(sweep(Q, N, strap_profile(.064, .008), 'leather_dk', cap=False, edge=True))
+    b0 = np.array([_brim(x, -.02) for x in a])                                 # the sweatband: closes the gap between the brim and the hair
+    g.merge(sweep(b0 + [0, -.026, 0], N, strap_profile(.052, .004), 'hat', cap=False))
     for dy in (-.029, .029):
         q2 = Q + N * .008 + [0, dy, 0]
         g.merge(sweep(q2, N, strap_profile(.0065, .003), 'brass', cap=False))

@@ -143,5 +143,6 @@ test('振りの途中の弾は、今の型の杖の先から出る(構えの値�
   assert.ok(mageOrigin(0, 'skill2', 0.25)[1] > 2.7);                                // 観測の灯で掲げている間
   assert.ok(mageOrigin(0.9, 'basic', 0.13)[2] > 1.5);                               // 型が先、溜めは後
   assert.deepEqual(mageOrigin(0, 'basic', 0), [...MAGE_ORIGIN]); assert.deepEqual(mageOrigin(0, 'retreat', 0.1), [...MAGE_ORIGIN]);
-  for (const c of ['basic', 'basic4', 'skill2', 'dash', 'spin', 'barrier']) assert.ok(Math.hypot(...mageOrigin(0, c, 9).map((v, i) => v - MAGE_ORIGIN[i])) < 0.06, c);
+  assert.ok(mageOrigin(0, 'ultMage', 0.2)[1] > 2.6); assert.deepEqual(mageOrigin(0, 'ult', 0.2), mageOrigin(0, 'ultMage', 0.2));
+  for (const c of ['basic', 'basic4', 'skill2', 'dash', 'spin', 'barrier', 'ultMage']) assert.ok(Math.hypot(...mageOrigin(0, c, 9).map((v, i) => v - MAGE_ORIGIN[i])) < 0.06, c);
 });

@@ -52,8 +52,8 @@ const shot = (name, yaw, y, d, up = .06, fov = 26) => page.evaluate(([yaw, y, d,
   return u;
 }, [yaw, y, d, up, fov, W, H]).then(u => fs.writeFileSync(`${OUT}/${KEY}-${name}.png`, Buffer.from(u.split(',')[1], 'base64')));
 
-for (const [n, a] of [['front', 0], ['q45', 45], ['side', 90], ['back', 180]]) await shot(n, a, 1.34, 6.6);
-for (const [n, a] of [['face', 0], ['faceq45', 45], ['faceside', CHAR === 'archer' ? -90 : 90]]) await shot(n, a, CHAR === 'rogue' ? 2.3 : 2.36, 2.2, .02);
+for (const [n, a] of [['front', 0], ['q45', 45], ['side', 90], ['back', 180]]) await shot(n, a, CHAR === 'mage' ? 1.46 : 1.34, CHAR === 'mage' ? 7.3 : 6.6);   // 帽子の先まで
+for (const [n, a] of [['face', 0], ['faceq45', CHAR === 'mage' ? -45 : 45], ['faceside', CHAR === 'archer' || CHAR === 'mage' ? -90 : 90]]) await shot(n, a, CHAR === 'mage' && KEY === 'A' ? 2.02 : CHAR === 'rogue' ? 2.3 : 2.36, 2.2, .02);
 await page.screenshot({ path: `${OUT}/${KEY}-game.png` });
 const metrics = await page.evaluate(() => {
   const g = window.__vc, R = g.renderer; R.info.autoReset = false;
