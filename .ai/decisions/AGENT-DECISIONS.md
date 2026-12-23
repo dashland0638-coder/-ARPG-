@@ -40,6 +40,7 @@ Human Decision と矛盾した場合は Human Decision が優先する。上書�
 - Decision: 自動テストで操作されているブラウザ(`navigator.webdriver === true`)では、ゲーム内の時間を実時間の 1/4 に固定する(`src/core/sim-time.js`)。E2E の描画の解像度は `deviceScaleFactor: 0.5`。新しい E2E は、ゲーム内の出来事を「決め打ちの実時間の待ち → 1 回だけ読む」で確かめず、`expect.poll` 等で状態が満たされるまで読み直す。デバッグ表示(Motion Preview・Arena の情報)はゲーム内 0.5 秒ごとの書き換えであることを前提にする
 - Basis: `.ai/reports/CI-001-analysis.md`、`.ai/tasks/CI-001.md`(実測: 2 CPU で 23 FAIL → 0)。実時間へ追いつかせる案は入力のタイミングの spec が成り立たず不採用
 - Applies when: E2E を書く・直す・CI の失敗を調べるとき。比を変える場合は E2E 全体を 2 CPU で流し直す
+- Superseded in part (2026-12-23、CHARACTER-REBUILD-NEXT): 描画の解像度は `deviceScaleFactor: 0.35`。4 職の新しい姿(DEC-067 N-42)で 1 フレームが 76 → 122 ms に延び、描画 5fps の前提を割る場面が増えたため。0.35 で 81 ms。ゲーム内時間の比(1/4)はそのまま
 
 ### AD-005: 影の旅人の戦い方は「影と半拍ずれて戦う」。モーション・コンボ・Skill は charKey を鍵に引き、kit は装備・配色・セーブの鍵として残す
 - Date / Task: 2026-11-22 / WANDERER-RENEWAL-001
