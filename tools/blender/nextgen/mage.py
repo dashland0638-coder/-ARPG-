@@ -627,7 +627,7 @@ def parts():
         k = float(smooth(.36, .74, i / 26)) * (np.linalg.norm(C[i] - p) < .16) * (p[1] > 2.47) * (p[0] > .05)
         return {'head': 1 - k, 'ahoge': k}
     put('hair', hair(), locks, .95)
-    put('hat', ht, hat_rule, .95)
+    put('hat', ht, hat_rule, .45)                                          # the folded tip must not leave its shade on the crown
     sh, ve, co = AR.shirt(), vest(), coat()
     tor = spined(W.torso(.35))
     put('neck', GA.neck(), W.neck(), .8)
