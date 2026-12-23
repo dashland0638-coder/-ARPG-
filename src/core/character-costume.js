@@ -143,8 +143,8 @@ export const REVIEW_NEXT = Object.freeze({
   archer: Object.freeze({
     id: 'archer_next', status: 'review', label: '弓師・新世代(比較用)',
     url: 'dev-review/archer_next.glb', source: 'art/characters/archer/review/archer_next.glb',
-    file: 'archer_next.glb', commit: 'REBUILD-NEXT', bytes: 2538028,
-    version: 'c515a475d7a8', design: 'next-archer-01', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
+    file: 'archer_next.glb', commit: 'REBUILD-NEXT', bytes: 2540644,
+    version: '46f24976ed31', design: 'next-archer-01', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
     weaponKey: 'shortbow', weaponNode: 'weapon_bow', arrowNode: 'weapon_arrow',
     budget: Object.freeze({ tris: 46500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 6, textureMax: 2048, bytes: 2_800_000 }),
   }),
