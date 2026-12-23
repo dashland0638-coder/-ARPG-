@@ -96,7 +96,11 @@ const FRAG_MAP = [
   '  diffuseColor.rgb = mix( diffuseColor.rgb, csG, csBody );',
   '}',
   '#ifdef DOUBLE_SIDED',
-  'if ( ! gl_FrontFacing && csLining.r >= 0.0 ) diffuseColor.rgb = csLining;',   // 布の裏(setCharacterLining を呼んだ素材だけ)
+  'if ( ! gl_FrontFacing && csLining.r >= 0.0 ) {',   // 布の裏(setCharacterLining を呼んだ素材だけ)。白い布の裏だけを塗り、肌・髪・革などの裏は今までどおり描かない
+  '  float csMx = max( diffuseColor.r, max( diffuseColor.g, diffuseColor.b ) ), csMn = min( diffuseColor.r, min( diffuseColor.g, diffuseColor.b ) );',
+  '  if ( csMx < 0.10 || csMx - csMn > 0.36 * csMx ) discard;',
+  '  diffuseColor.rgb = csLining;',
+  '}',
   '#endif',
 ].join('\n');
 

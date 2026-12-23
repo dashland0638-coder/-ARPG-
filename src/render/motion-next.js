@@ -412,9 +412,12 @@ export function createMotionNext(cfg = {}){
     if(wBlend > 0 && o.on){ bp.addScaledVector(o.op, wBlend); bq.premultiply(q1.copy(I).slerp(o.oq, wBlend)); ht.addScaledVector(fr.op, wBlend); }
     tuck += ((busy ? 0 : Math.max(low, u * (1 - walk))) - tuck) * (1 - Math.exp(-(x.dt || 0) * 14));   // 構え・走り: 肘を体へ寄せ、袖を柄と外套の間に垂らす
     // 柄は外套の外を通す(手を軸に杖を傾ける)。石突を床に着けている間は、着く所が決まっているので触らない
-    const free = busy ? 1 : Math.max(low, u * (1 - walk) * (x.victory ? 0 : 1));
-    for(let i = 0; i < 3 && free > 0.01; i++){
-      const ax = V().set(0, 1, 0).applyQuaternion(bq), C1 = staffInCoat([bp.x, bp.y + P.waist.position.y, bp.z], [ax.x, ax.y, ax.z], busy ? 0 : 0.18);
+    // 切り替わりの途中(走り → 止まる等)は、着く所が決まるまで同じ補正を残す
+    const free = busy ? 1 : Math.max(low, u * (1 - walk) * (x.victory ? 0 : 1), wBlend);
+    const hf = Math.min(P.legL.rotation.x, P.legR.rotation.x), hb = Math.max(P.legL.rotation.x, P.legR.rotation.x);   // 脚が押し出す裾の分
+    const open = [0.06 + 0.45 * Math.max(0, -Math.sin(hf)), 0.06 + 0.45 * Math.max(0, Math.sin(hb))];
+    for(let i = 0; i < 4 && free > 0.01; i++){
+      const ax = V().set(0, 1, 0).applyQuaternion(bq), C1 = staffInCoat([bp.x, bp.y + P.waist.position.y, bp.z], [ax.x, ax.y, ax.z], busy ? 0.03 : 0.18, open);
       if(!C1) break;
       const to = V().copy(ax).multiplyScalar(-C1.s).add(V().set(C1.dx * free, 0, C1.dz * free)).normalize().negate();
       bq.premultiply(q1.setFromUnitVectors(ax, to));
@@ -425,7 +428,7 @@ export function createMotionNext(cfg = {}){
     const ax = V().set(0, 1, 0).applyQuaternion(w.quaternion), reach = ARM.upper + ARM.fore + 0.105;
     for(let i = 0; i < 4; i++){                                                // 届かない分は杖を体へ寄せる
       hp.copy(w.position).sub(P.armR.position); const over = hp.length() - reach; if(over > 0) w.position.addScaledVector(hp.normalize(), -over);
-      arm('R', hp.copy(w.position), ax, 1, staffPole.set(0.55 - 0.90 * tuck, -0.75, -0.45));
+      arm('R', hp.copy(w.position), ax, 1, staffPole.set(0.55 - 0.65 * tuck, -0.75, -0.45));
       if(miss.lengthSq() < 1e-5) break;
       w.position.add(miss);
     }
@@ -501,6 +504,7 @@ export function createMotionNext(cfg = {}){
     if(A.hang && P){
       const leg = name.endsWith('L') ? P.legL : P.legR;
       h = hangAngle(leg.rotation.x, A.hang);
+      if(A.knee){ const kn = name.endsWith('L') ? P.kneeL : P.kneeR; h += A.knee * Math.max(0, leg.rotation.x + kn.rotation.x - 0.35); }   // 後ろへ上げた足に裾を乗せる
       b.applyAxisAngle(AX, h);
     }
     m1.multiplyMatrices(rootM, parentD);

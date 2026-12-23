@@ -211,7 +211,7 @@ def _sleeve(s):
         x, z = se_ring(az, rx, zf, zb, s * cx, .0, 2.15)
         k = float(smooth(1.8, 1.45, yy[i]))
         far = np.clip((-z - .16) / .34, 0, 1)
-        x = s * cx + (x - s * cx) * (1 - .30 * far)                            # the bag is flat
+        x = s * cx + (x - s * cx) * (1 - .55 * far)                            # the bag is flat
         y = np.full(len(az), yy[i]) + k * (.020 * np.cos(A) - .012 * s * np.sin(A)) + k * .10 * far ** 1.5 * (s > 0)
         P[i] = np.stack([x, y, z], -1)
     d = .024 * smooth(.25, 1, v) * (crease(2.5 * A[None] + 1.4 * v + .4) - .6) + .014 * smooth(.3, .5, v) * smooth(.92, .65, v) * (crease(1.5 * A[None] - 10 * v + .8) - .5)
@@ -251,7 +251,7 @@ def shirt_sleeve():
     c = SHX
     ys = np.array([2.02, 1.96, 1.88, 1.80, 1.72, 1.66, 1.60, 1.56, 1.52, 1.49, 1.47])
     r = np.interp(ys[::-1], [1.47, 1.52, 1.60, 1.72, 1.88, 2.02], [.050, .056, .054, .057, .060, .054])[::-1]
-    r = r + np.array([0, 0, .001, -.001, .002, -.002, .003, -.003, .004, -.002, .001])
+    r = r * np.interp(ys, [1.50, 1.62, 1.84, 1.98], [1.0, .74, .74, 1.0]) + np.array([0, 0, .001, -.001, .002, -.002, .003, -.003, .004, -.002, .001])
     az = np.arange(0, 360, 24.0)
     P = np.array([np.stack([c + q * np.sin(R(az)) * .95, np.full(len(az), y), q * np.cos(R(az))], -1) for y, q in zip(ys, r)])
     return cloth(P, .005, 'dark', wrap=True, inner=None, hem=(0, 0, 0, 0))

@@ -155,7 +155,7 @@ export const REVIEW_NEXT = Object.freeze({
     file: 'mage_next.glb', commit: 'REBUILD-NEXT', bytes: 2252228,
     version: '44284f767bcb', design: 'next-mage-01', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
     weaponKey: 'staff', weaponNode: 'weapon_staff',
-    lining: Object.freeze([0.115, 0.055, 0.235]),   // 外套と袖の裏の紫(線形)
+    lining: Object.freeze([0.085, 0.040, 0.175]),   // 外套と袖の裏の紫(線形)
     follow: Object.freeze({ capeR: 'elbowR' }),   // 杖を持つ手の深い袖の袋
     budget: Object.freeze({ tris: 46500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 5, textureMax: 2048, bytes: 2_800_000 }),
   }),
