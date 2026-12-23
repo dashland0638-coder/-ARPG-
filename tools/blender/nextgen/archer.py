@@ -179,8 +179,8 @@ def coat():
     k = a.P[-3, 13:17]
     n = grid_normals(a.P)[-3, 13:17]
     for i in range(3):
-        o = k[i] + n[i] * .0085
-        g.merge(sweep(np.array([o + [0, .05, 0], o + [.004, .010, 0] + (k[i + 1] - k[i]) * .35, o + [0, -.005, 0] + (k[i + 1] - k[i]) * .1]), n[i], strap_profile(.0085, .0016), 'brass'))
+        o = k[i] + n[i] * .0045
+        g.merge(sweep(np.array([o + [0, .028, 0], o + [.003, .008, 0] + (k[i + 1] - k[i]) * .35, o + [0, -.005, 0] + (k[i + 1] - k[i]) * .1]), n[i], strap_profile(.0085, .0016), 'brass'))
     return g
 
 
@@ -231,7 +231,7 @@ def _tongue(az, top, tip, w, notch):
     a = az + u[None] * (w * (.55 + .45 * np.sin(np.pi * np.minimum(1, v * 1.2) * .62)))
     lo = np.interp(u * side, [-1, -.35, .15, 1], [tip + notch, tip + .11, tip, tip + .30])
     y = top * (1 - v) + lo[None] * v
-    P = body_grid(CONE, a, y, .036 + .086 * v + .008 * np.sin(3 * u[None] + 4 * v) * v)
+    P = body_grid(CONE, a, y, .026 + .080 * v + .008 * np.sin(3 * u[None] + 4 * v) * v)
     return cloth(P, .007, 'orange', 'lining', inner='full', hem=(1, 1, 0, 1))
 
 
@@ -352,7 +352,7 @@ def harness(under):
         g.merge(q)
     # the small gap in the shirt between the straps and the belt
     f = w.frame(w.az_of(-.004, 1.795), 1.795, .0015)
-    g.merge(pad([(-.030, -.016), (.026, -.018), (.030, .004), (.006, .022), (-.022, .016)], .003, .001, 'skin', f, False, 2))
+    g.merge(pad([(-.050, -.020), (.044, -.023), (.049, .006), (.012, .030), (-.036, .021)], .003, .001, 'skin', f, False, 2))
     return g
 
 
@@ -627,7 +627,7 @@ def weapons():
 def cape_rule(p, P):
     """over the shoulder the cape goes with the arm (raising it lifts the cloth), front and back edges stay with the chest"""
     s = 'L' if p[0] < 0 else 'R'
-    k = float(smooth(.12, .30, abs(p[0]))) * float(smooth(2.12, 1.98, p[1]))
+    k = float(smooth(.17, .33, abs(p[0]))) * float(smooth(2.10, 1.94, p[1]))
     k *= .92 - .35 * float(smooth(-.10, -.24, p[2]))
     c = float(smooth(1.95, 1.74, p[1])) * .16
     b = float(smooth(-.10, -.24, p[2])) * float(smooth(2.0, 1.76, p[1])) * .45 * (1 - k)
@@ -642,7 +642,7 @@ def sleeve_rule(p, P):
 
 
 def bell_rule(p, P):
-    e = float(smooth(P['elbowL'][1] + .13, P['elbowL'][1] - .05, p[1])) * .95          # the hem stays round the forearm when the elbow bends
+    e = float(smooth(P['elbowL'][1] + .20, P['elbowL'][1] - .08, p[1])) * .95          # the hem stays round the forearm when the elbow bends
     c = float(smooth(1.85, 1.60, p[1])) * .12 * (1 - e)
     return {'shoulderL': (1 - e) * (1 - c), 'elbowL': e * (1 - c), 'capeL': c}
 
@@ -653,6 +653,24 @@ def coat_rule(p, P):
     k = .30 * float(smooth(.95, .55, p[1]))
     out = {b: v * (1 - k) for b, v in w.items()}
     out['root'] = out.get('root', 0) + k
+    return out
+
+
+def hood_rule(p, P):
+    """the hood's roll stays round the neck when the bow arm comes up, so it does not climb over the mouth"""
+    w = GA.hood_rule(p, P)
+    out = {b: v * (.35 if b.startswith('shoulder') else 1) for b, v in w.items()}
+    out['waist'] += 1 - sum(out.values())
+    return out
+
+
+def strip_rule(p, P):
+    """the orange strips hang on the front of the thigh all the way down: a knee coming forward carries them, it does not come out through them"""
+    w = skirt_rule(p, P)
+    r = 'clothFR' if p[0] > 0 else 'clothFL'
+    k = sum(v for b, v in w.items() if b.startswith('cloth'))
+    out = {b: v for b, v in w.items() if not b.startswith('cloth')}
+    out[r] = k
     return out
 
 
@@ -695,7 +713,7 @@ def parts():
     put('neck', GA.neck(), W.neck(), .8)
     put('collar', GA.collar(), GA.collar_rule, .9)
     hd = GA.hood(17, 343)
-    put('hood', hd, GA.hood_rule, .95)
+    put('hood', hd, hood_rule, .95)
     put('shirt', sh, tor, .8)
     put('vest', ve, tor, .9)
     put('clasp', clasp(merged(hd, cp)), lambda p, P: {'waist': 1.0}, 1.3)
@@ -704,7 +722,7 @@ def parts():
     put('baldric', baldric(merged(sh, ve)), tor, 1.15)
     put('cape', cp, cape_rule, .95)
     put('coat', coat(), coat_rule, .85)
-    put('ribbon', ribbon(), coat_rule, 1.0)
+    put('ribbon', ribbon(), strip_rule, 1.0)
     put('sleeve', sleeve(), sleeve_rule, .85, True)
     put('bell', bell(), bell_rule, .9)
     put('forearm', forearm(), W.arm(), .95, True)

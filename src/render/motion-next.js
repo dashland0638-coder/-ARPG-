@@ -13,7 +13,7 @@ import { ACT, AGILE, DODGE as DODGE_SWORD, ARM as ARM_SWORD, BODY as BODY_SWORD,
 
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-const AX = new THREE.Vector3(1, 0, 0), I = Q();
+const AX = new THREE.Vector3(1, 0, 0), AZ = new THREE.Vector3(0, 0, 1), I = Q();
 const CH = ['waist', 'armL', 'armR', 'elbowL', 'elbowR', 'headLookPivot'];
 const LEGS = ['legL', 'legR', 'kneeL', 'kneeR', 'ankleL', 'ankleR'];
 
@@ -354,7 +354,7 @@ export function createMotionNext(cfg = {}){
     hp.copy(ht).sub(w.position).applyQuaternion(q2);
     N.set(BOW.brace, 0, 0);
     if(nocked > 0.9 && attach > 0 && (d > 0.02 || !busy)) N.lerp(e.set(Math.max(BOW.brace, Math.min(nockAt(1), hp.x)), hp.y, hp.z), Math.min(smooth(0.9, 1, nocked), attach) * (B.rel < 0.02 ? 0 : 1));
-    A.visible = !own && !x.victory && (busy || u > 0.3) && B.rel >= RELOAD.arrow && (attach > 0.5 || (!!rel && late === 0));
+    A.visible = !own && !x.victory && low < 0.3 && (busy || u > 0.3) && B.rel >= RELOAD.arrow && (attach > 0.5 || (!!rel && late === 0));
     A.p.copy(N); A.p.z += BOW.side; A.q.identity();
     if(rel && A.visible && rel.k < 1){                                         // 手の中の矢: 矢先が下 → 前へ回って弦へ
       A.p.copy(hp).lerp(e.copy(N).setZ(N.z + BOW.side), rel.k);
@@ -452,6 +452,10 @@ export function createMotionNext(cfg = {}){
       const x = 2 * Math.atan2(q3.x, q3.w), lim = 0.03;
       const bad = A.hang === 'front' ? x - lim : -x - lim;
       if(bad > 0) q3.premultiply(q2.setFromAxisAngle(AX, A.hang === 'front' ? -bad : bad));
+      if(A.inner != null){                                                       // 横も、体の中心の側へは少ししか寄らない
+        const sd = name.endsWith('R') ? 1 : -1, zr = 2 * Math.atan2(q3.z, q3.w) * sd;
+        if(zr < -A.inner) q3.premultiply(q2.setFromAxisAngle(AZ, (-A.inner - zr) * sd));
+      }
     }
     S.out.q.copy(q3); S.out.p = restPos;
     S.out.pre = A.follow && sim[A.follow] ? sim[A.follow].out : null;            // 束ね髪の先: 根元の骨の揺れに乗ってから、さらに遅れて曲がる

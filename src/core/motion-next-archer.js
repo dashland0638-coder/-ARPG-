@@ -11,7 +11,7 @@ export const ARCHER_ARM = Object.freeze({ upper: 0.4373, fore: 0.1542, wristY: 1
 
 /* 弓(弓の座標系、m)。tip = 弦の付く所(tools/blender/nextgen/archer.py STRING と同じ値)、brace = 張っただけの弦の位置、
    draw = 目いっぱい引いた時に弦が下がる長さ、side = 矢を番える側(握りの横)へのずれ */
-export const BOW = Object.freeze({ tip: Object.freeze({ x: 0.137, y: 0.765 }), brace: 0.137, draw: 0.56, side: -0.026 });
+export const BOW = Object.freeze({ tip: Object.freeze({ x: 0.137, y: 0.765 }), brace: 0.137, draw: 0.47, side: -0.026 });
 /** 引きの度合い(0..1)→ 弦の位置 */
 export function nockAt(d){ return BOW.brace + BOW.draw * Math.max(0, Math.min(1, d)); }
 
@@ -40,23 +40,23 @@ export function archerOrigin(clip, t, charge){
 /** 矢の見た目だけのずれ [横, 上](m): 矢は新しい弓の高さから出て、飛ぶうちに当たりの線へ寄る。d = 飛んだ距離(m)。当たりの位置は動かさない */
 export function arrowShowOffset(d){
   const u = Math.max(0, Math.min(1, d / 6)), k = 1 - u * u * (3 - 2 * u);
-  return [-0.25 * k, 0.66 * k];
+  return [-0.32 * k, 0.66 * k];
 }
 
 /* 弓の持ち方。free = 弦から離れた手の位置(腰の座標系) */
 export const ARCHER_HOLD = Object.freeze({
   carry:   P([0.500, -0.060, 0.150], [0.40, 0.88, -0.25, -0.90, 0.42, 0.04], { free: Object.freeze([-0.330, -0.150, 0.060]) }),           // 休め: 設定画の持ち方(下の弓幹は脚の前)
   run:     P([0.500, -0.050, 0.110], [0.12, -0.12, 0.98, -0.25, 0.93, 0.15], { free: Object.freeze([-0.315, -0.080, 0.110]) }),          // 走る: 弓を下げ、体の横に寝かせる
-  guard:   P([0.160, 0.190, 0.470], [-0.50, 0.75, 0.43, 0.0, 0.50, -0.87], { root: true, draw: 0.10, waistY: -0.42 }),                   // 構え: 番えて、矢先を下げて待つ
-  aim:     P([-0.060, 0.600, 0.790], [-0.12, 0.99, 0.0, 0.0, 0.0, -1.0], { root: true, waistY: -1.08 }),                                 // 狙い(この表の型が無い動き: 溜め・必殺技の構え)
+  guard:   P([-0.020, 0.200, 0.590], [-0.42, 0.79, 0.45, 0.0, 0.50, -0.87], { root: true, draw: 0.10, waistY: -0.42 }),                   // 構え: 番えて、矢先を下げて待つ
+  aim:     P([-0.130, 0.600, 0.790], [-0.12, 0.99, 0.0, 0.0, 0.0, -1.0], { root: true, waistY: -1.08 }),                                 // 狙い(この表の型が無い動き: 溜め・必殺技の構え)
   victory: P([0.450, 0.120, 0.230], [0.14, 0.99, -0.06, -0.99, 0.14, 0.0], { free: Object.freeze([-0.285, 0.020, 0.140]) }),
 });
 
-/* 放した後の、弦を引く手(root)。t = 放してからの秒。弦に弾かれて後ろへ → 肩の後ろで次の矢を取る → 弦へ戻して番える */
+/* 放した後の、弦を引く手(root)。t = 放してからの秒。弦に弾かれて横へ開き、腕を下ろしながら次の矢を持って、弦へ戻して番える(肘を深く畳むと、広い袖の筒から手が横に出る) */
 export const RELOAD = Object.freeze({
   path: Object.freeze([
-    Object.freeze([0.00, -0.090, 0.600, 0.100]), Object.freeze([0.055, -0.300, 0.640, -0.060]), Object.freeze([0.13, -0.330, 0.700, -0.240]),
-    Object.freeze([0.20, -0.340, 0.560, -0.060]), Object.freeze([0.265, -0.200, 0.420, 0.200]),
+    Object.freeze([0.00, -0.150, 0.600, 0.190]), Object.freeze([0.055, -0.420, 0.590, 0.100]), Object.freeze([0.13, -0.590, 0.340, 0.110]),
+    Object.freeze([0.20, -0.420, 0.190, 0.290]), Object.freeze([0.265, -0.240, 0.350, 0.370]),
   ]),
   arrow: 0.22,           // 次の矢が手に見える
   nock: 0.32,            // 番え終わる(次の攻撃は、いちばん早くて放してから約 0.32 秒後)
@@ -101,13 +101,13 @@ export function buildArcherClips(st){
     // 1 段目: 弓を立てた基本の一射
     basic: shot(S, { t: [0.12, 0.30], cant: 0.12, yaw: -1.08, lean: 0.02, drop: 0.03, draw: 1.0, roll: 0.42, legs: [0.20, -0.18, 0.12, 0.10] }),
     // 2 段目・返し矢: 弓を少し寝かせ、浅く引いて素早く
-    basic2: shot(S, { t: [0.12, 0.28], cant: 0.52, yaw: -0.98, lean: 0.10, tilt: 0.05, drop: 0.06, draw: 0.82, roll: 0.30, gp: [-0.04, 0.545, 0.780], legs: [0.22, -0.20, 0.20, 0.18] }),
+    basic2: shot(S, { t: [0.12, 0.28], cant: 0.34, yaw: -0.98, lean: 0.10, tilt: 0.05, drop: 0.06, draw: 0.82, roll: 0.30, gp: [-0.115, 0.545, 0.780], legs: [0.22, -0.20, 0.20, 0.18] }),
     // 3 段目: 腰を切って構え直し、低く速い一射
-    spin: shot(S, { t: [0.16, 0.28], cant: -0.10, yaw: -1.20, lean: 0.05, tilt: -0.06, drop: 0.09, draw: 1.0, roll: 0.50, gp: [-0.05, 0.570, 0.780], legs: [0.26, -0.24, 0.28, 0.24] }),
+    spin: shot(S, { t: [0.16, 0.28], cant: -0.10, yaw: -1.20, lean: 0.05, tilt: -0.06, drop: 0.09, draw: 1.0, roll: 0.50, gp: [-0.130, 0.570, 0.780], legs: [0.26, -0.24, 0.28, 0.24] }),
     // 4 段目・三本の扇: 弓を大きく寝かせ、深く据えて強く引く
-    volley: shot(S, { t: [0.16, 0.30], cant: 1.02, yaw: -1.16, lean: 0.12, tilt: 0.08, drop: 0.13, draw: 1.0, roll: 0.36, push: -0.02, gp: [-0.05, 0.530, 0.780], legs: [0.34, -0.30, 0.34, 0.30] }),
+    volley: shot(S, { t: [0.16, 0.30], cant: 0.48, yaw: -1.16, lean: 0.12, tilt: 0.08, drop: 0.13, draw: 1.0, roll: 0.36, push: -0.02, gp: [-0.125, 0.530, 0.780], legs: [0.34, -0.30, 0.34, 0.30] }),
     // 五月雨射ち
-    retreat: shot(S, { t: [0.20, 0.36], cant: 0.90, yaw: -1.14, lean: 0.06, tilt: 0.06, drop: 0.10, draw: 1.0, roll: 0.40, push: -0.10, gp: [-0.05, 0.560, 0.780], legs: [0.20, -0.34, 0.24, 0.34] }),
+    retreat: shot(S, { t: [0.20, 0.36], cant: 0.42, yaw: -1.14, lean: 0.06, tilt: 0.06, drop: 0.10, draw: 1.0, roll: 0.40, push: -0.10, gp: [-0.125, 0.560, 0.780], legs: [0.20, -0.34, 0.24, 0.34] }),
     // 三連射: 退きながら 2 回引く
     dash: [   // reload = 次の矢を番える速さ(倍)
       S({ reload: 3.2, e: 'snap', draw: 0.6, waist: [0, -0.9, 0], gp: [-0.02, 0.52, 0.70], wep: bowWep(0.2, 0.1) }),
@@ -156,6 +156,14 @@ export const ARCHER_BODY = Object.freeze(Object.assign({}, BODY, {
 export const ARCHER_AUX = Object.freeze({
   hairB: Object.freeze({ dir: [-0.28, -0.90, -0.33], len: 0.42, w: 9.5, z: 0.30, drag: 2.2, max: 0.62 }),
   ahoge: Object.freeze({ dir: [-0.22, -0.97, -0.05], len: 0.34, w: 8.0, z: 0.28, drag: 2.0, max: 0.50, follow: 'hairB' }),
+  // 長い外套: 向き直りで裾が脚の内側へ流れると、脚が外へ出る。inner = 内側へ寄れる角度(rad)
+  clothFL: Object.freeze({ dir: [0, -1, 0.1], len: 0.55, w: 12, z: 0.42, drag: 0.8, max: 0.60, hang: 'front', inner: 0.02 }),
+  clothFR: Object.freeze({ dir: [0, -1, 0.1], len: 0.55, w: 12, z: 0.42, drag: 0.8, max: 0.60, hang: 'front', inner: 0.02 }),
+  clothBL: Object.freeze({ dir: [0, -1, -0.1], len: 0.65, w: 10, z: 0.40, drag: 2.4, max: 0.80, hang: 'back', inner: 0.02 }),
+  clothBR: Object.freeze({ dir: [0, -1, -0.1], len: 0.65, w: 10, z: 0.40, drag: 2.4, max: 0.80, hang: 'back', inner: 0.02 }),
+  hood: Object.freeze({ dir: [0, -0.7, -0.7], len: 0.22, w: 18, z: 0.45, drag: 0.5, max: 0.08 }),
+  capeL: Object.freeze({ dir: [0, -1, 0], len: 0.38, w: 13, z: 0.42, drag: 1.2, max: 0.22 }),
+  capeR: Object.freeze({ dir: [0, -1, 0], len: 0.38, w: 13, z: 0.42, drag: 1.2, max: 0.22 }),
 });
 export const ARCHER_DODGE = Object.freeze({ waist: 0.54, head: -0.44, hipF: -1.15, kneeF: 1.55, hipB: 0.70, kneeB: 0.50 });
 /* 軽い: 向き直り・踏み出しは剣士より少し速く、盗賊ほど細かくない */
