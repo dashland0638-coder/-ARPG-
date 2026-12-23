@@ -19,6 +19,24 @@ const P = (gp, wep, o) => Object.freeze(Object.assign({ gp: Object.freeze(gp), w
 /* 矢の出る所(体の向きで 横 x・高さ・前 z、m)= 今の弓師の構えで測った値(揺れの真ん中)。新しい構えの弓の位置では変えない */
 export const ARCHER_ORIGIN = Object.freeze([0.187, 1.436, 0.797]);
 
+/* スキルの矢の出る所(DEC-067 N-31)。今の弓師の型では、弓が体と一緒に動くので、出る所も動く。本番の弓師で 1/30 秒ごとに測った値
+   [横 x, 前 z](高さは同じ)。charge = 溜め切った構え */
+export const ARCHER_ORIGIN_CHARGE = Object.freeze([0.384, 1.432, 0.742]);
+const TRACK = Object.freeze({
+  dash: [[0.177, 0.796], [0.212, 0.663], [0.292, 0.595], [0.345, 0.486], [0.288, 0.457], [0.281, 0.446], [0.348, 0.363], [0.380, 0.317], [0.388, 0.302], [0.301, 0.499], [0.232, 0.631], [0.201, 0.699]],
+  skill2alt: [[0.196, 0.795], [0.279, 0.708], [0.259, 0.730], [0.241, 0.750], [0.237, 0.754], [0.217, 0.774], [0.203, 0.787], [0.195, 0.794]],
+});
+/** 矢の出る所(体の向きで 横・高さ・前)。clip = 再生中の型(無ければ null)、t = 型の経過(秒)、charge = 放した瞬間の溜め(秒。それ以外は 0) */
+export function archerOrigin(clip, t, charge){
+  if(charge > 0 && t <= 0){
+    const u = Math.max(0, Math.min(1, (charge - 0.35) / 0.65));
+    return ARCHER_ORIGIN.map((v, i) => v + (ARCHER_ORIGIN_CHARGE[i] - v) * u);
+  }
+  const T = TRACK[clip]; if(!T || t <= 0) return ARCHER_ORIGIN;
+  const f = Math.min(T.length - 1, t * 30), i = Math.min(T.length - 2, Math.floor(f)), k = f - i;
+  return [T[i][0] + (T[i + 1][0] - T[i][0]) * k, clip === 'dash' ? 1.52 : ARCHER_ORIGIN[1], T[i][1] + (T[i + 1][1] - T[i][1]) * k];
+}
+
 /** 矢の見た目だけのずれ [横, 上](m): 矢は新しい弓の高さから出て、飛ぶうちに当たりの線へ寄る。d = 飛んだ距離(m)。当たりの位置は動かさない */
 export function arrowShowOffset(d){
   const u = Math.max(0, Math.min(1, d / 6)), k = 1 - u * u * (3 - 2 * u);
@@ -28,7 +46,7 @@ export function arrowShowOffset(d){
 /* 弓の持ち方。free = 弦から離れた手の位置(腰の座標系) */
 export const ARCHER_HOLD = Object.freeze({
   carry:   P([0.500, -0.060, 0.150], [0.40, 0.88, -0.25, -0.90, 0.42, 0.04], { free: Object.freeze([-0.330, -0.150, 0.060]) }),           // 休め: 設定画の持ち方(下の弓幹は脚の前)
-  run:     P([0.490, -0.060, 0.130], [0.10, 0.30, 0.95, -0.25, 0.92, -0.27], { free: Object.freeze([-0.315, -0.080, 0.110]) }),          // 走る: 弓を下げ、体の横に寝かせる
+  run:     P([0.500, -0.050, 0.110], [0.12, -0.12, 0.98, -0.25, 0.93, 0.15], { free: Object.freeze([-0.315, -0.080, 0.110]) }),          // 走る: 弓を下げ、体の横に寝かせる
   guard:   P([0.160, 0.190, 0.470], [-0.50, 0.75, 0.43, 0.0, 0.50, -0.87], { root: true, draw: 0.10, waistY: -0.42 }),                   // 構え: 番えて、矢先を下げて待つ
   aim:     P([-0.060, 0.600, 0.790], [-0.12, 0.99, 0.0, 0.0, 0.0, -1.0], { root: true, waistY: -1.08 }),                                 // 狙い(この表の型が無い動き: 溜め・必殺技の構え)
   victory: P([0.450, 0.120, 0.230], [0.14, 0.99, -0.06, -0.99, 0.14, 0.0], { free: Object.freeze([-0.285, 0.020, 0.140]) }),
@@ -40,7 +58,7 @@ export const RELOAD = Object.freeze({
     Object.freeze([0.00, -0.090, 0.600, 0.100]), Object.freeze([0.055, -0.300, 0.640, -0.060]), Object.freeze([0.13, -0.330, 0.700, -0.240]),
     Object.freeze([0.20, -0.340, 0.560, -0.060]), Object.freeze([0.265, -0.200, 0.420, 0.200]),
   ]),
-  arrow: 0.14,           // 次の矢が手に見える
+  arrow: 0.22,           // 次の矢が手に見える
   nock: 0.32,            // 番え終わる(次の攻撃は、いちばん早くて放してから約 0.32 秒後)
 });
 /** 手の位置(root)。k = 弦へ寄せる割合(1 = 弦の上) */
@@ -91,13 +109,13 @@ export function buildArcherClips(st){
     // 五月雨射ち
     retreat: shot(S, { t: [0.20, 0.36], cant: 0.90, yaw: -1.14, lean: 0.06, tilt: 0.06, drop: 0.10, draw: 1.0, roll: 0.40, push: -0.10, gp: [-0.05, 0.560, 0.780], legs: [0.20, -0.34, 0.24, 0.34] }),
     // 三連射: 退きながら 2 回引く
-    dash: [
-      S({ e: 'snap', draw: 0.6, waist: [0, -0.9, 0], gp: [-0.02, 0.52, 0.70], wep: bowWep(0.2, 0.1) }),
-      K(0.12, { e: 'snap', push: -0.08, drop: 0.08, waist: [0.0, -1.08, 0], gp: aim, wep: bowWep(0.2), draw: 1, hipL: 0.10, hipR: -0.30, kneeL: 0.20, kneeR: 0.30 }),
-      K(0.26, { e: 'settle', push: -0.14, drop: 0.08, waist: [-0.03, -1.14, 0], gp: [-0.03, 0.60, 0.80], wep: bowWep(0.2, 0, 0.12), draw: 0, hipL: 0.14, hipR: -0.32, kneeL: 0.22, kneeR: 0.32 }),
-      K(0.52, { e: 'smooth', push: -0.20, drop: 0.08, waist: [0.0, -1.08, 0], gp: aim, wep: bowWep(0.3), draw: 0.9, hipL: 0.10, hipR: -0.30, kneeL: 0.20, kneeR: 0.30 }),
-      K(0.62, { e: 'settle', push: -0.22, drop: 0.08, waist: [-0.03, -1.14, 0], gp: [-0.03, 0.60, 0.80], wep: bowWep(0.3, 0, 0.12), draw: 0, hipL: 0.14, hipR: -0.32, kneeL: 0.22, kneeR: 0.32 }),
-      K(1.00, { push: -0.08, drop: 0.05, waist: [0.02, -0.80, 0], gp: [0.05, 0.42, 0.66], wep: bowWep(0.35, 0.1, 0.3), draw: 0, hipL: 0.12, hipR: -0.20, kneeL: 0.14, kneeR: 0.18 }),
+    dash: [   // reload = 次の矢を番える速さ(倍)
+      S({ reload: 3.2, e: 'snap', draw: 0.6, waist: [0, -0.9, 0], gp: [-0.02, 0.52, 0.70], wep: bowWep(0.2, 0.1) }),
+      K(0.12, { reload: 3.2, e: 'snap', push: -0.08, drop: 0.08, waist: [0.0, -1.08, 0], gp: aim, wep: bowWep(0.2), draw: 1, hipL: 0.10, hipR: -0.30, kneeL: 0.20, kneeR: 0.30 }),
+      K(0.26, { reload: 3.2, e: 'settle', push: -0.14, drop: 0.08, waist: [-0.03, -1.14, 0], gp: [-0.03, 0.60, 0.80], wep: bowWep(0.2, 0, 0.12), draw: 0, hipL: 0.14, hipR: -0.32, kneeL: 0.22, kneeR: 0.32 }),
+      K(0.52, { reload: 3.2, e: 'smooth', push: -0.20, drop: 0.08, waist: [0.0, -1.08, 0], gp: aim, wep: bowWep(0.3), draw: 0.9, hipL: 0.10, hipR: -0.30, kneeL: 0.20, kneeR: 0.30 }),
+      K(0.62, { reload: 3.2, e: 'settle', push: -0.22, drop: 0.08, waist: [-0.03, -1.14, 0], gp: [-0.03, 0.60, 0.80], wep: bowWep(0.3, 0, 0.12), draw: 0, hipL: 0.14, hipR: -0.32, kneeL: 0.22, kneeR: 0.32 }),
+      K(1.00, { reload: 1, push: -0.08, drop: 0.05, waist: [0.02, -0.80, 0], gp: [0.05, 0.42, 0.66], wep: bowWep(0.35, 0.1, 0.3), draw: 0, hipL: 0.12, hipR: -0.20, kneeL: 0.14, kneeR: 0.18 }),
     ],
     // 爆弾投擲: 弓を左へ開き、右手で上から投げる。hand = 弦から離した手の位置(root)
     skill2: [
@@ -109,7 +127,7 @@ export function buildArcherClips(st){
     // 受け: 弓を体の前に横に掲げ、両手で支える。窓が終わるまで保つ
     barrier: [
       S({ e: 'snap', waist: [0.04, -0.3, 0], gp: [0.20, 0.34, 0.44], wep: bowWep(-0.5), draw: 0, hand: [-0.18, 0.36, 0.40] }),
-      ...[0.12, 0.76].map(t => K(t, { e: t < 0.5 ? 'smooth' : 'settle', drop: 0.09, waist: [0.10, -0.12, 0], gp: [0.17, 0.52, 0.44], wep: bowWep(-1.15), draw: 0, hand: [-0.15, 0.38, 0.46], hipL: 0.20, hipR: -0.20, kneeL: 0.24, kneeR: 0.22 })),
+      ...[0.12, 0.76].map(t => K(t, { e: t < 0.5 ? 'smooth' : 'settle', drop: 0.09, waist: [0.10, -0.12, 0], gp: [0.06, 0.47, 0.52], wep: bowWep(-0.90), draw: 0, hand: [-0.15, 0.30, 0.44], hipL: 0.20, hipR: -0.20, kneeL: 0.24, kneeR: 0.22 })),
       K(1.00, { drop: 0.04, waist: [0.04, -0.34, 0], gp: ARCHER_HOLD.guard.gp, wep: ARCHER_HOLD.guard.wep, draw: 0, hand: [-0.16, 0.30, 0.30], hipL: 0.14, hipR: -0.16, kneeL: 0.12, kneeR: 0.12 }),
     ],
   };
@@ -131,9 +149,14 @@ export const ARCHER_REST = Object.freeze({ L: Object.freeze([0.13, -0.05, 0.10])
 /* 上体は揺らさない。走る時の前傾も剣士より浅い */
 export const ARCHER_BODY = Object.freeze(Object.assign({}, BODY, {
   lean: 0.035, runLean: 0.105, runLeanFree: 0, idleSway: 0.012, idleBreath: 0.020, idleRate: 0.52,
-  holdRun: 0.17, holdWalk: 0.075, bowRun: 0.035,              // 空いた手 / 弓を持つ手が前後に振れる幅(m)
+  holdRun: 0.17, holdWalk: 0.075, bowRun: 0.035, bowSway: 0.06,              // 空いた手 / 弓を持つ手が前後に振れる幅(m)
   headHold: 0.92,                                             // 射る間、頭は相手を向いたまま
 }));
+/* 高く束ねた髪: hairB = 結び目から、ahoge = 中ほどから先(骨の名前は共通の表のまま) */
+export const ARCHER_AUX = Object.freeze({
+  hairB: Object.freeze({ dir: [-0.28, -0.90, -0.33], len: 0.42, w: 9.5, z: 0.30, drag: 2.2, max: 0.62 }),
+  ahoge: Object.freeze({ dir: [-0.22, -0.97, -0.05], len: 0.34, w: 8.0, z: 0.28, drag: 2.0, max: 0.50, follow: 'hairB' }),
+});
 export const ARCHER_DODGE = Object.freeze({ waist: 0.54, head: -0.44, hipF: -1.15, kneeF: 1.55, hipB: 0.70, kneeB: 0.50 });
 /* 軽い: 向き直り・踏み出しは剣士より少し速く、盗賊ほど細かくない */
 export const ARCHER_AGILE = Object.freeze(Object.assign({}, AGILE, { turnRate: 27, phaseSpeed: 3.6, phaseCycle: 0.36, snapRest: true, peel: 1.6, clear: 0.010, clearMax: 0.07, settleTime: 0.125, settleDist: 0.15, settleRest: 19, lead: 0.30 }));

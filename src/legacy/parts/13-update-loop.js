@@ -815,12 +815,13 @@
         player.rotation.y = state.swingLockFacing + spinT*Math.PI*2;
       } else if(state.swinging){
         player.rotation.y = state.swingLockFacing;
-        visualFacing = state.swingLockFacing;
+        visualFacing = originFacing = state.swingLockFacing;
       } else {
         // Turn at a limited rate rather than snapping. Aiming still uses
         // state.facing, so this changes how the character reads, not how
         // attacks resolve.
         visualFacing = turnToward(visualFacing, state.facing, (motionNext() ? motionNextAgile().turnRate : 13) * dt);
+        originFacing = turnToward(originFacing, state.facing, 13 * dt);
         player.rotation.y = visualFacing;
       }
       updateLocomotion(dt, dt > 0 ? moveVec.length() / dt : 0);   // metres per second
@@ -862,6 +863,7 @@
   let armSwingAmp = 0;   // 腕の振れの大きさ。swing を ARM_SWING_SETTLE_RATE で追う(CH1 follow-up A)
   const _stepAt = new THREE.Vector3();
   let visualFacing = 0;
+  let originFacing = 0;   // 今の速さ(13 rad/s)で向き直った体の向き。比較用の弓師の矢の出る所だけが使う(projectileOrigin)
 
   // shortest-path angular step, so turning past north never spins the long way
   function turnToward(from, to, maxStep){
@@ -1260,7 +1262,7 @@
     /* 見た目の向き(操作中に少しずつ回すもの)も合わせておく。合わせないと、
        会話が向きを変えている途中で開いたとき、操作に戻った瞬間に古い向きへ
        戻ってから回り直す */
-    visualFacing = state.facing;
+    visualFacing = originFacing = state.facing;
     const w = state.walkTo;
     updateLocomotion(dt, w ? Math.hypot(w.vx || 0, w.vz || 0) : 0);
   }

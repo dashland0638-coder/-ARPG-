@@ -6,9 +6,9 @@ import * as THREE from 'three';
 import { AGILE, ATTACK_STEP, nextGait } from '../../src/core/motion-next.js';
 import { ROGUE_AGILE, rogueGait } from '../../src/core/motion-next-rogue.js';
 import { GAIT_PROFILES, gaitParams } from '../../src/core/foot-gait.js';
-import { ARCHER_AGILE, ARCHER_ARM as ARM, ARCHER_ATTACK_STEP, ARCHER_BODY, ARCHER_DODGE, ARCHER_HOLD, ARCHER_ORIGIN, ARCHER_REST, BOW, RELOAD, archerClipName, archerGait, arrowShowOffset, bowWep, buildArcherClips, nockAt, reloadHand } from '../../src/core/motion-next-archer.js';
+import { ARCHER_AGILE, ARCHER_ARM as ARM, ARCHER_ATTACK_STEP, ARCHER_BODY, ARCHER_DODGE, ARCHER_HOLD, ARCHER_AUX, ARCHER_ORIGIN, ARCHER_ORIGIN_CHARGE, archerOrigin, ARCHER_REST, BOW, RELOAD, archerClipName, archerGait, arrowShowOffset, bowWep, buildArcherClips, nockAt, reloadHand } from '../../src/core/motion-next-archer.js';
 import { createMotionNext } from '../../src/render/motion-next.js';
-import { makeSheetRowFor } from '../../src/core/body-proportion.js';
+import { BODY_LEGACY_475, makeSheetRowFor } from '../../src/core/body-proportion.js';
 import { rigRestPositions } from '../../src/core/character-rig.js';
 
 const clips = buildArcherClips({ waist: [0.1, 0.3, 0], wep: [0, 1, 0, 0, 0, -1], drop: 0.05, hipL: -0.2, hipR: 0.2, kneeL: 0.3, kneeR: 0.2 });
@@ -94,9 +94,9 @@ test('矢の見た目のずれは 6 m で消え、当たりの位置の式には
   assert.deepEqual(arrowShowOffset(6).map(Math.abs), [0, 0]); assert.ok(arrowShowOffset(0)[1] > 0.5);
   let last = 9; for (let d = 0; d <= 6; d += 0.5) { const y = arrowShowOffset(d)[1]; assert.ok(y <= last); last = y; }
   const rd = f => fs.readFileSync(new URL('../../src/legacy/parts/' + f, import.meta.url), 'utf8');
-  assert.match(rd('11-combat-actions.js'), /weaponBlend\(state\.weapon\) > 0\.02\)\{[\s\S]{0,200}?\}\n    if\(node && player && motionNextBowOn\(\)\)/);   // 収納中の安全な位置が先
+  assert.match(rd('11-combat-actions.js'), /weaponBlend\(state\.weapon\) > 0\.02\)\{[\s\S]{0,200}?\}\n    if\(node && player && cls === 'archer' && P\.bodySource === 'sheet' && !state\.usingAltWeapon\)/);   // 収納中の安全な位置が先
   assert.doesNotMatch(rd('13-update-loop.js'), /distanceTo\([^)]*shownAt/);
-  assert.equal(ARCHER_ORIGIN.length, 3);
+  assert.match(rd('13-update-loop.js'), /originFacing = turnToward\(originFacing, state\.facing, 13 \* dt\)/);   // 出る所の向きは今の速さで回る
 });
 
 test('歩行: 歩数は剣士より多く盗賊より少なく、上下の揺れは小さい。速さは変えない', () => {
@@ -114,4 +114,53 @@ test('射る足: 弓の手の側が前。前後は入れ替えず、4 段目だ�
   for (const k of K) { assert.ok(S[k].lead === 'R' && S[k].fwd > S[k].back); assert.equal(ATTACK_STEP[k].quick, undefined); }
   assert.ok(S.basic4.fwd > Math.max(S.basic.fwd, S.basic2.fwd, S.basic3.fwd));
   const [x, y, z] = bowWep(0); assert.ok(Math.abs(x) < 1e-9 && y > 0.99 && Math.abs(z) < 1e-9);
+});
+
+/* 今の弓師(通常プレイ)の体と型から、矢の出る所を解く: 弓は手の先、握りから 18 cm 前(projectileOrigin と同じ式) */
+function legacyOrigin(p) {
+  const R0 = rigRestPositions(BODY_LEGACY_475.archer), g = (par, a, b) => { const o = new THREE.Group(); o.position.set(...a.map((v, i) => v - (b ? b[i] : 0))); if (par) par.add(o); return o; };
+  const root = g(null, [0, -(p.drop || 0), p.push || 0]), w = g(root, R0.waist, R0.root), s = g(w, R0.shoulderL, R0.waist), e = g(s, R0.elbowL, R0.shoulderL), h = g(e, R0.handL, R0.elbowL);
+  w.rotation.set(...p.waist); s.rotation.set(...p.shL); e.rotation.x = p.elL; root.updateMatrixWorld(true);
+  const v = w.worldToLocal(h.getWorldPosition(new THREE.Vector3())).add(new THREE.Vector3(0, 0.02, 0.03)); w.localToWorld(v); v.z += 0.18; return v.toArray();
+}
+test('矢の出る所: 構えは今の弓師の構えから解いた値と 5 cm 以内。溜め・三連射は、今の型の途中の値へ動く', () => {
+  const want = legacyOrigin({ waist: [0.02, 0.4, 0], shL: [-0.62, -0.1, 0.32], elL: -0.7 });
+  ARCHER_ORIGIN.forEach((v, i) => assert.ok(Math.abs(v - want[i]) < 0.05, `${i}: ${v} ${want[i]}`));
+  assert.deepEqual(archerOrigin(null, 0, 0), ARCHER_ORIGIN); assert.deepEqual(archerOrigin('basic', 0.1, 0), ARCHER_ORIGIN);
+  archerOrigin('dash', 0, 1).forEach((v, i) => assert.ok(Math.abs(v - ARCHER_ORIGIN_CHARGE[i]) < 1e-9)); assert.deepEqual([...archerOrigin('dash', 0, 0.2)], [...ARCHER_ORIGIN]);
+  const second = archerOrigin('dash', 0.11, 0), third = archerOrigin('dash', 0.22, 0);                  // 本番の実測: 2 本目・3 本目
+  assert.ok(Math.abs(second[2] - 0.47) < 0.03 && Math.abs(third[2] - 0.34) < 0.04, `${second} ${third}`);
+});
+
+test('走り・回避・技から続けて射っても、弦と矢は手に引かれて横へ伸びない。三連射の途中でもう一度引く', () => {
+  const EA = { snap: k => 1 - (1 - k) ** 3, smooth: k => k * k * (3 - 2 * k), settle: k => 1 - (1 - k) ** 2 };
+  const samp = (fr, t) => { let i = 0; while (i < fr.length - 2 && t > fr[i + 1].t) i++; const a = fr[i], b = fr[i + 1], k = (EA[a.e] || EA.smooth)(Math.min(1, (t - a.t) / (b.t - a.t))), o = {};
+    for (const q in a) { const v = a[q], w = b[q] ?? v; o[q] = Array.isArray(v) ? v.map((x, j) => x + (w[j] - x) * k) : typeof v === 'number' ? v + (w - v) * k : v; } return o; };
+  const plan = [['stance', 0.5], ['basic', 0.3], ['stance', 0.2], ['volley', 0.34], ['run', 0.6], ['basic', 0.3], ['run', 0.3], ['dodge', 0.2], ['dash', 0.38], ['stance', 0.4], ['skill2', 0.5], ['stance', 0.4], ['barrier', 0.5], ['stance', 0.4]];
+  for (const fps of [20, 60, 120]) {
+    const P = parts(), m = layer(), dt = 1 / fps, bad = []; let n = 0, draws = 0, up = false;
+    for (const [name, dur] of plan) {
+      n++; const c = clips[name], run = name === 'run' ? 1 : 0;
+      for (let t = dt; t <= dur + 1e-9; t += dt) {
+        const k = c ? samp(c, Math.min(1, t / dur)) : null;
+        m.begin(); P.waist.rotation.set(...(k ? k.waist : [0.02, -0.42, 0]));
+        m.pose(P, X({ dt, key: c ? 'swing:' + n : name === 'dodge' ? 'dodge' : 'loco', run, move: run, s: Math.sin(t * 12), swinging: !!c, dodgeK: 0.5 }));
+        const { nock, arrow } = m.gripBow({ dt, drawn: 1, clip: k, aim: false, draw: 0, victory: false, act: null });
+        if (Math.abs(nock.y) > 0.05 || Math.abs(nock.z) > 0.05 || nock.x > nockAt(1) + 1e-6) bad.push(`${fps} ${name} ${t.toFixed(3)}`);
+        if (name === 'dash' && fps === 60) { const d = nock.x > 0.4 && arrow.visible; if (d && !up) draws++; up = d; }
+      }
+    }
+    assert.deepEqual(bad, []); if (fps === 60) assert.ok(draws >= 1);
+  }
+});
+
+test('束ねた髪: 先の骨は根元の骨の揺れに乗る(つなぎ目が離れない)', () => {
+  const P = parts(), m = createMotionNext({ arm: ARM, dodge: ARCHER_DODGE, body: ARCHER_BODY, hold: ARCHER_HOLD, aux: ARCHER_AUX }), root = new THREE.Matrix4(), one = new THREE.Matrix4();
+  const A = [0, 2.54, -0.15], B = [-0.15, 2.26, -0.345]; let a, b, bend = 0;
+  for (let i = 0; i < 90; i++) {
+    root.makeTranslation(0, 0, i < 60 ? i * 0.1 : 6); m.begin(); m.pose(P, X({ key: 'run', run: 1, move: 1 })); m.auxBegin(root, 1000 + i * 16.7);
+    a = m.aux('hairB', A, one, root); b = m.aux('ahoge', B, one, root);
+    assert.ok(b.pre.q === a.q && b.pre.p === a.p); assert.deepEqual(b.p, B); assert.ok(!a.pre); bend = Math.max(bend, 2 * Math.acos(Math.min(1, Math.abs(a.q.w))));
+  }
+  assert.ok(bend > 0.05 && bend <= 0.63, String(bend));
 });

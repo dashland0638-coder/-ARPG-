@@ -276,7 +276,7 @@ export function createMotionNext(cfg = {}){
 
   /* 弓(弓師): R の手(絵の左手)が弓、L の手が弦。x: { dt, drawn, clip(この表の型の 1 コマ、無ければ null), aim(型の無い狙い・必殺技の途中か), draw, victory, act }。
      戻り値 = 弓の座標系での弦の位置(nock)と矢(arrow: 見えるか・位置・向き)。描くのは呼ぶ側 */
-  const bowS = { ready: false, rel: 9, dPrev: 0, uPrev: 0, hand: V(), handOk: false, op: V(), hOff: V(), hOn: false, on: 0 };
+  const bowS = { rel: 9, dPrev: 0, uPrev: 0, hand: V(), handOk: false, hOff: V(), hOn: false, on: 0 };
   const bowOut = { nock: V(), arrow: { visible: false, p: V(), q: Q() } };
   const bp = V(), bq = Q(), hp = V(), ht = V(), wi = Q(), pole = V(), mv = V(), aq = Q();
   function bowAt(def, p, q){                                                   // 表の持ち方 → 腰の座標系
@@ -298,11 +298,12 @@ export function createMotionNext(cfg = {}){
       if(u > 0 && !x.victory){ bowAt(HO.guard, a, q2); bp.lerp(a, u); bq.slerp(q2, u); d = HO.guard.draw * g; }
       if(low > 0){ bowAt(HO.run, a, q2); a.z += s0 * B0.bowRun * walk; bp.lerp(a, low); bq.slerp(q2, low); }
       bp.y += 0.008 * Math.sin(clock * 1.75) * (1 - walk);
+      if(low > 0) bq.premultiply(q1.setFromAxisAngle(AX, B0.bowSway * (1.243 * s0 * (now.c || 0) - 0.783 * (1 - 2 * s0 * s0)) * low * walk));       // 走る弓は、足の着くのに少し遅れて上下に揺れる
     }
     // 放した瞬間から数える(次の矢を番えるまで)。武器を構え始めた時は、矢を取る所から
     if(B.dPrev > 0.45 && d < B.dPrev - 0.05 && d < 0.5 && busy) B.rel = 0;
     else if(!busy && u > 0.05 && B.uPrev <= 0.05) B.rel = 0.06;
-    else B.rel += dt;
+    else B.rel += dt * (x.clip && x.clip.reload || 1);
     B.uPrev = u;
     if(d > B.dPrev || B.rel === 0 || !busy) B.dPrev = d;
     // 切り替わりの慣性(弓)
@@ -336,11 +337,13 @@ export function createMotionNext(cfg = {}){
     }
     const nocked = on * (rel ? rel.k : 1);
     if(fresh && B.handOk && !(nocked > 0.98 && B.on > 0.98)){ B.hOff.copy(B.hand).sub(ht); B.hOn = true; } else if(fresh) B.hOn = false;
-    if(wBlend > 0 && B.hOn && nocked < 0.98) ht.addScaledVector(B.hOff, wBlend);
-    else if(wBlend > 0 && B.hOn){ ht.addScaledVector(B.hOff, wBlend); }
+    // 射る型では、手は弓より先に弦へ着く。手がまだ弦から離れている間は、弦も矢も手に付けない(attach)
+    const late = B.hOn ? (busy && !own ? Math.max(0, wBlend * 2 - 1) : Math.max(0, wBlend)) : 0;
+    if(late > 0) ht.addScaledVector(B.hOff, late);
+    const attach = nocked * (1 - Math.min(1, late * B.hOff.length() / 0.12));
     // 手の筒の向き: 弦の上では弓の軸、離れている時は前
     c.set(0.10, 0.10, 1).normalize(); bl.copy(c).lerp(ax, smooth(0.2, 0.9, nocked)).normalize();
-    pole.set(-0.55, -0.75, -0.45).lerp(mv.set(-0.75, 0.10 - 0.25 * (1 - d), -0.65).applyQuaternion(busy ? q3.identity() : q3.identity()), Math.max(on, own ? 0.6 : 0));
+    pole.set(-0.55, -0.75, -0.45).lerp(mv.set(-0.75, 0.10 - 0.25 * (1 - d), -0.65), Math.max(on, own ? 0.6 : 0));
     const blade = bl.clone(), pl = pole.clone(), hh = ht.clone();
     arm('L', hh, blade, 1, pl); ht.add(miss);
     B.hand.copy(ht); B.handOk = true; B.on = nocked;
@@ -350,8 +353,8 @@ export function createMotionNext(cfg = {}){
     const N = bowOut.nock, A = bowOut.arrow;
     hp.copy(ht).sub(w.position).applyQuaternion(q2);
     N.set(BOW.brace, 0, 0);
-    if(nocked > 0.9 && (d > 0.02 || !busy)) N.lerp(e.set(Math.max(BOW.brace, hp.x), hp.y, hp.z), smooth(0.9, 1, nocked) * (B.rel < 0.02 ? 0 : 1));
-    A.visible = !own && !x.victory && (busy || u > 0.3) && (B.rel >= RELOAD.arrow) && !(B.rel < 0.02);
+    if(nocked > 0.9 && attach > 0 && (d > 0.02 || !busy)) N.lerp(e.set(Math.max(BOW.brace, Math.min(nockAt(1), hp.x)), hp.y, hp.z), Math.min(smooth(0.9, 1, nocked), attach) * (B.rel < 0.02 ? 0 : 1));
+    A.visible = !own && !x.victory && (busy || u > 0.3) && B.rel >= RELOAD.arrow && (attach > 0.5 || (!!rel && late === 0));
     A.p.copy(N); A.p.z += BOW.side; A.q.identity();
     if(rel && A.visible && rel.k < 1){                                         // 手の中の矢: 矢先が下 → 前へ回って弦へ
       A.p.copy(hp).lerp(e.copy(N).setZ(N.z + BOW.side), rel.k);
@@ -413,7 +416,7 @@ export function createMotionNext(cfg = {}){
       if(wristW[s] <= 0) return null;
       return { q: wrist[s], p: [ARM.shoulderX * (s === 'R' ? 1 : -1), ARM.wristY, 0] };
     }
-    const A = NEXT_AUX[name];
+    const A = (cfg.aux && cfg.aux[name]) || NEXT_AUX[name];
     if(!A) return null;
     const S = sim[name] || (sim[name] = { x: V(), v: V(), out: { q: Q(), p: null }, hang: 0 });
     // 休めの先端の向き(裾は垂れる分を足す)
@@ -451,6 +454,7 @@ export function createMotionNext(cfg = {}){
       if(bad > 0) q3.premultiply(q2.setFromAxisAngle(AX, A.hang === 'front' ? -bad : bad));
     }
     S.out.q.copy(q3); S.out.p = restPos;
+    S.out.pre = A.follow && sim[A.follow] ? sim[A.follow].out : null;            // 束ね髪の先: 根元の骨の揺れに乗ってから、さらに遅れて曲がる
     if(name === 'sheath'){ swingQ.copy(q3); S.out.q.slerp(tiltQ, sheathTilt(drawU)); }
     return S.out;
   }

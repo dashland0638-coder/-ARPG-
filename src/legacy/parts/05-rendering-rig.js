@@ -4355,7 +4355,8 @@
     P.weapon.worldToLocal(_drawHand);          // into the bow's own frame
     // the nock travels from its resting place to wherever the hand is,
     // clamped so an odd pose cannot stretch the bow into a spike
-    const rest = 0.05;
+    const next = player.userData.costume && player.userData.costume.arrowClone;   // CHARACTER-REBUILD-NEXT: 比較用の弓のまま今の動き(?motion=old)で見る時
+    const rest = next ? BOW.brace : 0.05;
     const x = rest + (Math.max(rest, Math.min(0.52, _drawHand.x)) - rest) * d;
     const y = Math.max(-0.16, Math.min(0.16, _drawHand.y)) * d;
     const z = Math.max(-0.20, Math.min(0.20, _drawHand.z)) * d;
@@ -4385,6 +4386,7 @@
       P.nockArrow.visible = d > 0.12;
       P.nockArrow.position.set(x, y, z);
     }
+    if(next){ next.visible = d > 0.12; next.position.set(x, y, z + BOW.side); next.quaternion.identity(); }
   }
 
 

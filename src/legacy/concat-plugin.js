@@ -64,7 +64,7 @@ import { canEnemyStep, isStompableState, ENEMY_STEP_STAGGER, ENEMY_STEP_BOUNCE_V
 import { clipFracAt, impactFrac, swingSfxDelay } from '../core/swing-timing.js';
 import { ACT, AGILE, ATTACK_STEP, attackFoot, attackLead, buildNextClips, nextGait, lungeOffRequested, phaseDistance, motionNextRequested, VICTORY_SWORD } from '../core/motion-next.js';
 import { ROGUE_ARM, ROGUE_ATTACK_STEP, ROGUE_BODY, ROGUE_DODGE, ROGUE_HOLD, ROGUE_STOW, buildRogueClips, rogueClipName, rogueGait, ROGUE_AGILE, rogueBounce } from '../core/motion-next-rogue.js';   // CHARACTER-REBUILD-NEXT(比較用の姿だけ)
-import { ARCHER_AGILE, ARCHER_ARM, ARCHER_ATTACK_STEP, ARCHER_BODY, ARCHER_DODGE, ARCHER_HOLD, ARCHER_ORIGIN, arrowShowOffset, ARCHER_REST, BOW, archerClipName, archerGait, buildArcherClips } from '../core/motion-next-archer.js';
+import { ARCHER_AGILE, ARCHER_ARM, ARCHER_ATTACK_STEP, ARCHER_AUX, ARCHER_BODY, ARCHER_DODGE, ARCHER_HOLD, archerOrigin, arrowShowOffset, ARCHER_REST, BOW, archerClipName, archerGait, buildArcherClips } from '../core/motion-next-archer.js';
 import { createMotionNext } from '../render/motion-next.js';
 import { weaponSwingCue, scheduledSwingSfxDelay } from '../core/weapon-sfx.js';
 import { pickSoftLockTarget, holdsSoftLock, SOFT_LOCK_TURN_RATE } from '../core/soft-lock.js';

@@ -295,11 +295,11 @@ def collar():
     return g
 
 
-def hood():
+def hood(a0=-13, a1=375):
     """the lowered hood lying round the shoulders: one thick rolled cloth, crossing in a V on the chest, hanging in a
     soft pouch behind"""
     n, k = 43, 14
-    az = np.linspace(-13, 375, n)
+    az = np.linspace(a0, a1, n)
     rows = []
     for a in az:
         s, c = math.sin(R(a)), math.cos(R(a))

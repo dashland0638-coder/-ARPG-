@@ -26,7 +26,7 @@
     warrior: { cfg: {}, clips: () => buildNextClips(STANCE.warrior), name: n => n === 'basic3' ? 'spin' : n === 'basic4' ? 'skill2' : n, gait: nextGait, step: ATTACK_STEP },
     rogue: { cfg: { arm: ROGUE_ARM, dodge: ROGUE_DODGE, body: ROGUE_BODY, hold: ROGUE_HOLD, stow: ROGUE_STOW }, pair: true,
              clips: () => buildRogueClips(STANCE.rogue), name: rogueClipName, gait: rogueGait, step: ROGUE_ATTACK_STEP, agile: ROGUE_AGILE, bounce: rogueBounce },
-    archer: { cfg: { arm: ARCHER_ARM, dodge: ARCHER_DODGE, body: ARCHER_BODY, hold: ARCHER_HOLD }, bow: true, rest: ARCHER_REST,
+    archer: { cfg: { arm: ARCHER_ARM, dodge: ARCHER_DODGE, body: ARCHER_BODY, hold: ARCHER_HOLD, aux: ARCHER_AUX }, bow: true, rest: ARCHER_REST,
               clips: () => buildArcherClips(STANCE.archer), name: archerClipName, gait: archerGait, step: ARCHER_ATTACK_STEP, agile: ARCHER_AGILE },
   };
   var _motionNext = null; const _nextLayers = {}, _nextClips = {};
@@ -116,7 +116,7 @@
       : (state.skillAnim || state.skillCharging || state.ultAiming) ? 'skill'
       : (drawn === 1 && motionNextAct() === 'victory') ? 'victory' : 'loco';
     M.pose(playerMixerParts, {
-      dt, key, run: vr2G.g ? vr2G.g.run : 0, move: gaitMoveK, s: Math.sin(strideT), drawn,
+      dt, key, run: vr2G.g ? vr2G.g.run : 0, move: gaitMoveK, s: Math.sin(strideT), c: Math.cos(strideT), drawn,
       af: vr2G.ax * sx + vr2G.az * cx, al: vr2G.ax * cx - vr2G.az * sx, turn: state.swinging ? 0 : wrapAngle(state.facing - visualFacing),
       dodgeK: (state.dodgeT || 0) / 0.2, act: motionNextAct(),
       hitT: state.playerHitReactT || 0, swinging: !!state.swinging, dead: state.hp <= 0, flip: motionNextFlip(drawn),

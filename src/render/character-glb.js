@@ -225,7 +225,7 @@ export function createPivotDriver(inst, pivots, rootObj, motion = null){
             D.spine.compose(va, qa, one).multiply(unp.makeTranslation(-p[0], -p[1], -p[2]));
           } else if(motion){
             const t = motion.aux(b.name, restPos[b.name], D[b.name], rootObj.matrixWorld);
-            if(t) turnAbout(D[b.name], t.p, t.q);
+            if(t){ if(t.pre) turnAbout(D[b.name], t.pre.p, t.pre.q); turnAbout(D[b.name], t.p, t.q); }
           }
         }
         // 世界の行列 = rootObj × D × 休め
