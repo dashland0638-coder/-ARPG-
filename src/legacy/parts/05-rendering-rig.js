@@ -3190,7 +3190,7 @@
       const altKey = wt && wt.alt && wt.alt.key;
       if(altKey && STANCE_ALT[altKey]) return STANCE_ALT[altKey];
     }
-    if(jobKey && STANCE_UPPER[clsKey]) return STANCE_UPPER[clsKey];
+    if(jobKey && STANCE_UPPER[clsKey]) return motionNextStance(STANCE_UPPER[clsKey], jobKey);
     return STANCE[clsKey] || STANCE.warrior;
   }
 
@@ -3422,7 +3422,7 @@
     const ck = clsKey + '|' + (usingAlt ? 1 : 0) + '|' + (jobKey || '');
     const hit = _relaxedStanceCache.get(ck);
     if(hit) return hit;
-    const combat = activeStance(clsKey, usingAlt, jobKey);
+    const combat0 = activeStance(clsKey, usingAlt, jobKey), combat = combat0.base || combat0;   // 新しい姿の構えの脚(motionNextStance)は休めへ引き継がない
     // 上位職の構え(STANCE_UPPER)も「その職の書いた休め」を使う(P3R の前と同じ)
     const authored = (combat === STANCE[clsKey] || combat === STANCE_UPPER[clsKey]) ? STANCE_RELAXED[clsKey] : null;
     let out = authored ? Object.assign({}, combat, authored) : deriveRelaxedStance(combat);

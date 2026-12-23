@@ -41,6 +41,15 @@
   /* 今の主人公の表の名前。上位職は、新しい姿のある職だけ(無ければ null) */
   function motionNextKey(){ return !state.classDef ? null : state.job ? (jobLookOn(location.search, state.job) ? REVIEW_JOBS[state.job].look : null) : state.classDef.key; }
   function motionNextClass(){ return NEXT_CLASS[motionNextKey()] || null; }
+  /* 新しい戦騎士の構えの脚(広い足幅、盾の側が前)。元の構えの表は書き換えない。base = 元の表 */
+  const _nextStance = new Map();
+  function motionNextStance(st, job){
+    const C = MOTION_NEXT_ON && job === state.job ? motionNextClass() : null;
+    if(!C || !C.shield || !motionNext()) return st;
+    let o = _nextStance.get(st);
+    if(!o){ const { L, R } = C.rest; _nextStance.set(st, o = Object.assign({}, st, { hipL: L[0], hipLz: L[1], kneeL: L[2], hipR: R[0], hipRz: R[1], kneeR: R[2], drop: 0.03, base: st })); }
+    return o;
+  }
   function motionNextTimed(){ return !state.usingAltWeapon && !!(motionNext() && motionNextClass().real); }
   function motionNextLayer(){
     const C = MOTION_NEXT_ON ? motionNextClass() : null;
@@ -595,7 +604,7 @@
     ad.swordHost = host;
     if(ad.def.shield && ad.inst && ad.inst.offhand){   // 盾: 今のゲームに相手の部品が無いので、専用の枠を腰の下に作る。武器を持ち替えても腕に残る
       ad.P.shield = new THREE.Group(); ad.P.waist.add(ad.P.shield);
-      ad.offhandClone = dressCostumeWeapon(ad, ad.P.shield, ad.inst.offhand); shieldOnArm(ad.P);
+      ad.offhandClone = dressCostumeWeapon(ad, ad.P.shield, ad.inst.offhand); ad.offhandClone.position.z = ad.def.offhandOut || 0; shieldOnArm(ad.P);
     }
     if(!host || !ad.inst || !ad.inst.weapon || host.userData.weaponKey !== ad.def.weaponKey) return;
     ad.swordClone = dressCostumeWeapon(ad, host, ad.inst.weapon);

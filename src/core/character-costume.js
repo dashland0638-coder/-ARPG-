@@ -175,13 +175,13 @@ export const REVIEW_NEXT = Object.freeze({
    20-character-costume.js NEXT_CLASS)。status 'review' = まだ採用していない: ?dev=1&body=sheet&costume=next の時だけ出し、
    GLB は PR のプレビューと開発サーバーだけが dev-review/ に出す。採用したら 'ready' にして public/models/ へ移す */
 export const REVIEW_JOBS = Object.freeze({
-  // 戦騎士: 左腰の長剣(片手)と、左の前腕の盾(offhandNode。見た目だけで、防御の性能は無い)
+  // 戦騎士: 左腰の長剣(片手)と、左の前腕の盾(offhandNode。見た目だけで、防御の性能は無い。offhandOut = 袖が面を突き抜けない分だけ前へ、m)
   battleKnight: Object.freeze({
     id: 'warknight_next', status: 'review', label: '戦騎士・新世代', job: 'battleKnight', classKey: 'warrior', look: 'warknight',
     url: 'dev-review/warknight_next.glb', source: 'art/characters/warknight/next/warknight_next.glb',
     file: 'warknight_next.glb', commit: 'REBUILD-NEXT', bytes: 2575016,
     version: '562d2de720c3', design: 'next-warknight-01', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
-    weaponKey: 'greatsword', weaponNode: 'weapon_sword', offhandNode: 'weapon_shield', shield: true, hipSword: true,
+    weaponKey: 'greatsword', weaponNode: 'weapon_sword', offhandNode: 'weapon_shield', offhandOut: 0.028, shield: true, hipSword: true,
     lining: Object.freeze([0.035, 0.050, 0.150]),   // 外套とフードの裏の紺(線形)
     budget: Object.freeze({ tris: 46500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 6, textureMax: 2048, bytes: 2_800_000 }),
   }),
