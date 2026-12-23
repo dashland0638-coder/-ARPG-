@@ -440,7 +440,7 @@
         RIG_BONES.forEach(b => { if(b.legacy) pivots[b.name] = ad.P[b.legacy]; });
         const missing = RIG_BONES.filter(b => b.legacy && !pivots[b.name]).map(b => b.name);
         if(missing.length) throw new Error('legacy pivots missing: ' + missing.join(','));
-        ad.driver = createPivotDriver(ad.inst, pivots, ad.group, ad.group === player ? motionNextLayer() : null);
+        ad.driver = createPivotDriver(ad.inst, pivots, ad.group, ad.group === player ? motionNextLayer() : null, ad.def.follow);
         // CHARACTER-REBUILD-005 Phase C: 顔の骨がある GLB だけ表情を出す(無ければ null = これまで通り)
         ad.face = createFaceDriver(ad.inst);
         ad.expr = ad.face ? createExpressionState(ad.job || state.job || ad.classKey, ad.face.unit) : null;

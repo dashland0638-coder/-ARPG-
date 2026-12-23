@@ -421,7 +421,8 @@ export function createMotionNext(cfg = {}){
     }
     // 空いた手: 前へ向ける。両手の型では杖の軸を握る
     const both = C ? C.both || 0 : 0, blade = V();
-    ht.applyQuaternion(wi); c.set(0.25, 0.55, 0.80).normalize().applyQuaternion(wi); blade.copy(c);
+    ht.applyQuaternion(wi); if(x.victory && !busy) c.fromArray(HO.victory.blade); else c.set(0.25, 0.55, 0.80).normalize();
+    c.applyQuaternion(wi); blade.copy(c);
     if(both > 0){ ht.lerp(e.copy(w.position).addScaledVector(ax, C.shaft), both); blade.lerp(ax, both).normalize(); }
     arm('L', V().copy(ht), blade, 1, pole.set(-0.70, -0.70, -0.20));
     for(const s of ['R', 'L']){ last['arm' + s].copy(P['arm' + s].quaternion); last['elbow' + s].copy(P['elbow' + s].quaternion); }
@@ -473,6 +474,7 @@ export function createMotionNext(cfg = {}){
     root.jump = !root.ok || a.distanceTo(root.pos) > 1.2;                     // 瞬間移動・初回: 揺らさない
     root.pos.copy(a); root.ok = true;
   }
+  const ax1 = V();
   function aux(name, restPos, parentD, rootM){
     if(name === 'handL' || name === 'handR'){
       const s = name.slice(-1);
@@ -485,6 +487,7 @@ export function createMotionNext(cfg = {}){
     // 休めの先端の向き(裾は垂れる分を足す)
     b.fromArray(A.dir).normalize();
     let h = 0;
+    if(A.fall){ m1.multiplyMatrices(rootM, parentD); ax1.set(0, -1, 0).applyQuaternion(q1.setFromRotationMatrix(m1).invert()); ax1.lerp(b, 1 - A.fall).normalize(); }   // 布の袋: 腕の向きによらず下へ垂れる
     if(A.hang && P){
       const leg = name.endsWith('L') ? P.legL : P.legR;
       h = hangAngle(leg.rotation.x, A.hang);
@@ -493,7 +496,7 @@ export function createMotionNext(cfg = {}){
     m1.multiplyMatrices(rootM, parentD);
     c.fromArray(restPos).applyMatrix4(m1);                                     // 付け根(world)
     q1.setFromRotationMatrix(m1);
-    d.copy(b).applyQuaternion(q1).multiplyScalar(A.len).add(c);                // 目標の先端(world)
+    d.copy(A.fall ? ax1 : b).applyQuaternion(q1).multiplyScalar(A.len).add(c);                // 目標の先端(world)
     if(root.jump || !S.ok){ S.x.copy(d); S.v.set(0, 0, 0); S.ok = true; S.d = (S.d || V()).copy(d); }
     if(auxDt > 0) tv.copy(d).sub(S.d).divideScalar(auxDt); else tv.set(0, 0, 0);   // 目標の速さ。ばねの減衰はこれに対して、空気の抵抗だけ world に対して効かせる
     let left = auxDt; const n = Math.max(1, Math.ceil(left * 120)), hh = left / n;

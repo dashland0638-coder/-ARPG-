@@ -8,6 +8,7 @@ import { ROGUE_AGILE } from '../../src/core/motion-next-rogue.js';
 import { archerGait } from '../../src/core/motion-next-archer.js';
 import { GAIT_PROFILES, gaitParams } from '../../src/core/foot-gait.js';
 import { MAGE_AGILE, MAGE_ARM as ARM, MAGE_ATTACK_STEP, MAGE_AUX, MAGE_BODY, MAGE_DODGE, MAGE_HOLD, MAGE_ORIGIN, MAGE_REST, STAFF, boltShown, buildMageClips, mageClipName, mageGait, mageOrigin, staffStep, staffWep } from '../../src/core/motion-next-mage.js';
+import { REVIEW_NEXT } from '../../src/core/character-costume.js';
 import { createMotionNext } from '../../src/render/motion-next.js';
 import { bodyRowProblems, makeSheetRowFor } from '../../src/core/body-proportion.js';
 import { rigRestPositions } from '../../src/core/character-rig.js';
@@ -111,4 +112,16 @@ test('魔弾の出る所: 溜めの無い時は今の魔法使いの構えの値
 test('揺れる布・髪・帽子の先の表は、GLB の骨の名前と同じ', () => {
   const py = rd('tools/blender/nextgen/build_next.py');
   for (const [k, v] of Object.entries(MAGE_AUX)) { assert.ok(py.includes(`'${k}'`), k); assert.ok(v.len > 0 && v.max > 0 && v.w > 0, k); }
+});
+
+test('杖の手の袖の袋: 前腕に付き、腕をどこへ向けても下へ垂れる', () => {
+  assert.equal(REVIEW_NEXT.mage.follow.capeR, 'elbowR');
+  assert.match(rd('src/render/character-glb.js'), /\(follow && follow\[b\.name\]\) \|\| b\.parent/);
+  const p = [0.268, 1.6, -0.1], root = new THREE.Matrix4();
+  for (const tilt of [-1.2, -1.6, -2.0]) {                                       // 前腕を前へ上げる(肘の回転 = 体の横の軸)
+    const P = parts(), m = createMotionNext({ arm: ARM, dodge: MAGE_DODGE, body: MAGE_BODY, hold: MAGE_HOLD, aux: MAGE_AUX }), D = new THREE.Matrix4().makeRotationX(tilt); let a;
+    for (let i = 0; i < 90; i++) { m.begin(); m.pose(P, X({})); m.auxBegin(root, 1000 + i * 16.7); a = m.aux('capeR', p, D, root); }
+    const v = new THREE.Vector3(0, -0.1, -1).normalize().applyQuaternion(a.q).applyMatrix4(D);
+    assert.ok(v.y < -0.9, `${tilt} ${v.toArray()}`);
+  }
 });

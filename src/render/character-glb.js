@@ -173,7 +173,8 @@ export function pickCostumeLod(current, screenFrac){
 
 /* 骨をレガシーのピボットの差分で動かす。pivots: { 骨の名前: Object3D }(RIG_BONES の legacy)。
    rootObj: プレイヤーの Group(GLB の root はその子) */
-export function createPivotDriver(inst, pivots, rootObj, motion = null){
+export function createPivotDriver(inst, pivots, rootObj, motion = null, follow = null){
+  // follow(任意): { 揺れる骨: 付いて行く骨 }。GLB の親と違う骨に付ける(魔法使いの袖の袋は上腕ではなく前腕)
   // motion(任意、CHARACTER-REBUILD-NEXT render/motion-next.js): 手首と揺れる骨の回転を返す。無ければ親に付いて動くだけ
   const order = RIG_BONES.concat(RIG_AUX_BONES).filter(b => inst.bones[b.name]);
   // 休めの姿勢(GLB の root 基準 = rootObj 基準)。instantiate 直後の matrixWorld は root 基準
@@ -216,7 +217,7 @@ export function createPivotDriver(inst, pivots, rootObj, motion = null){
           // D = (root 基準のピボット) × (休めの位置)⁻¹
           D[b.name].multiplyMatrices(rootInv, pv.matrixWorld).multiply(restPosInv[b.name]);
         } else {
-          D[b.name].copy(b.parent && D[b.parent] ? D[b.parent] : I);
+          { const at = (follow && follow[b.name]) || b.parent; D[b.name].copy(at && D[at] ? D[at] : I); }
           if(b.name === 'spine' && D.waist){
             // 腹は胸の半分だけ回る(腰から胸へ少しずつひねれる)
             qa.identity().slerp(qb.setFromRotationMatrix(D.waist), 0.5);
