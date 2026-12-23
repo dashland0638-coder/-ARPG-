@@ -462,7 +462,7 @@ test.describe('CHARACTER-REBUILD-010: E(新世代)', () => {
   test('E 弓師: 新世代の GLB を読み、弓と矢が替わり、弦 2 本は新しい弓の先まで届いて写る', async ({ page }) => {
     test.setTimeout(120_000);
     const errors = watchErrors(page), R = REVIEW_NEXT.archer;
-    await start(page, Q, { ...SEED, selectedClass: 'archer', playerName: '弓師', scenarioClears: { mansion: 1, duskvillage: 1, ghostship: 1 } });
+    await start(page, Q, { ...SEED, selectedClass: 'archer', playerName: '弓師', scenarioClears: { mansion: 1, duskvillage: 1 } });   // 弓師 = 2 章の後
     await expect(page.locator('html')).toHaveAttribute('data-review-costume', 'OK', { timeout: 40_000 });
     await expect(page.locator('#review-costume')).toContainText('v ' + R.version);
     const me = await page.evaluate(() => {
