@@ -625,7 +625,7 @@
   function costumeDebugInfo(){
     const ad = player && player.userData && player.userData.costume;
     const out = { active: ad ? ad.mode : COSTUME_LEGACY, attached: !!ad, selected: null, asset: null, stats: null,
-                  hidden: 0, sword: false, failed: null, bones: null };
+                  hidden: 0, sword: false, failed: null, bones: null, review: null };
     if(state.classDef) out.selected = selectedCostume(state.costumes, state.classDef.key);
     if(!ad) return out;
     const st = costumeAssetState(ad.url);
