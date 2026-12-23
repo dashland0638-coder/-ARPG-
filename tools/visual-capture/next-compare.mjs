@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 import fs from 'fs';
 import { REVIEW_MODELS } from '../../src/core/character-costume.js';
 const [OUT, KEY] = process.argv.slice(2);
-const CHAR = process.env.CHAR || 'warrior';   // 職(warrior | rogue)
+const CHAR = process.env.CHAR || 'warrior';   // 職(warrior | rogue | archer)
 const model = REVIEW_MODELS.find(m => m.key === KEY);
 if (!OUT || !model) throw new Error('usage: next-compare.mjs OUT A|B|C|D|E');
 fs.mkdirSync(OUT, { recursive: true });
@@ -53,7 +53,7 @@ const shot = (name, yaw, y, d, up = .06, fov = 26) => page.evaluate(([yaw, y, d,
 }, [yaw, y, d, up, fov, W, H]).then(u => fs.writeFileSync(`${OUT}/${KEY}-${name}.png`, Buffer.from(u.split(',')[1], 'base64')));
 
 for (const [n, a] of [['front', 0], ['q45', 45], ['side', 90], ['back', 180]]) await shot(n, a, 1.34, 6.6);
-for (const [n, a] of [['face', 0], ['faceq45', 45], ['faceside', 90]]) await shot(n, a, CHAR === 'rogue' ? 2.3 : 2.36, 2.2, .02);
+for (const [n, a] of [['face', 0], ['faceq45', 45], ['faceside', CHAR === 'archer' ? -90 : 90]]) await shot(n, a, CHAR === 'rogue' ? 2.3 : 2.36, 2.2, .02);
 await page.screenshot({ path: `${OUT}/${KEY}-game.png` });
 const metrics = await page.evaluate(() => {
   const g = window.__vc, R = g.renderer; R.info.autoReset = false;
