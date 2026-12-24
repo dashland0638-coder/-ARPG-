@@ -13,6 +13,7 @@
    halve: 戦闘の 12 秒目にボス等の HP を 45% にして、HP の割合で起きる増援・分身・号笛の区間(change)を必ず含める
    frame の時間 = 1 フレームの JavaScript の時間(更新 + 描画の命令)。ヘッドレスの SwiftShader(CPU で描く)では GPU の時間が実機と
    比べられないため、フレームの間隔(gap)は参考に留める。描く回数・三角形・シェーダの数・メモリの確保は実機と同じ数え方 */
+import { SWITCH, become, card } from './wanderer.mjs';
 import { chromium } from 'playwright';
 import fs from 'fs';
 
@@ -153,7 +154,7 @@ for (const C of CANDIDATES) {
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     await page.route('**://fonts.googleapis.com/**', r => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
-    await page.route('**/__legacy-core-concatenated.js*', async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + INJECT }); });
+    await page.route('**/__legacy-core-concatenated.js*', async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + SWITCH + INJECT }); });
     try {
       await page.goto(BASE + (process.env.VC_QUERY || '?dev=1'));
       await page.waitForFunction(() => document.getElementById('title-screen').style.display === 'flex', null, { timeout: 30000 });
@@ -162,13 +163,14 @@ for (const C of CANDIDATES) {
       await page.click(`#testmode-chapter-grid [data-chapter-id="${C.ch || 'ch1'}"]`);
       await page.click(`#testmode-scenario-grid [data-scenario-key="${C.sc}"]`);
       if (C.wp) await page.click(`#testmode-waypoint-grid [data-waypoint-id="${C.wp}"]`);
-      if (process.env.VC_CLASS) await page.click('.class-card[data-key="' + process.env.VC_CLASS + '"]');
+      if (process.env.VC_CLASS) await page.click('.class-card[data-key="' + card(process.env.VC_CLASS) + '"]');
       if (process.env.VC_JOB) await page.click('#testmode-job-grid .testmode-job-card:nth-child(2)');
       if (await page.evaluate(() => document.getElementById('testmode-start-btn').disabled)) await page.click('.class-card[data-key="warrior"]');
       // 画質は開始の前に決める(世界を作る・最初の描画から同じ画質で entry に入れる)
       await page.evaluate(q => { window.__pf.api.setQuality(q); window.__pf.frames.length = 0; window.__pf.spawns.length = 0; window.__pf.on = true; }, QUALITY);
       await page.click('#testmode-start-btn');
       await page.waitForFunction(() => window.__pf && window.__pf.api.world, null, { timeout: 90000 });
+      await become(page, process.env.VC_CLASS);
       const closeDlg = async () => {
         for (let i = 0; i < 12; i++) {
           const open = await page.evaluate(() => { const d = document.getElementById('dialogue-overlay'); if (!d) return false; const cs = getComputedStyle(d); return cs.display !== 'none' && d.getBoundingClientRect().height > 0; });

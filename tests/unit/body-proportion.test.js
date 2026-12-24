@@ -256,7 +256,7 @@ test('NEXT 盗賊: 設定画の行は整合の条件を満たし、脚と頭は�
   const spec = JSON.parse(read('tools/blender/specs/rig_rogue_sheet.json')).bones.filter(b => P[b.name]);
   assert.ok(spec.length >= 15);
   for (const b of spec) assert.ok(Math.hypot(...P[b.name].map((x, i) => x - b.head[i])) < 0.002, 'spec ' + b.name);
-  assert.equal(makeSheetRowFor('wanderer'), null);
+  assert.equal(makeSheetRowFor('unknown'), null);
   assert.equal(buildRow('rogue').shoulderFrac, undefined);
 });
 
@@ -270,4 +270,13 @@ test('NEXT 弓師: 設定画の行は整合の条件を満たし、脚と頭は�
   assert.ok(spec.length >= 15);
   for (const b of spec) assert.ok(Math.hypot(...P[b.name].map((x, i) => x - b.head[i])) < 0.002, 'spec ' + b.name);
   assert.equal(buildRow('archer').shoulderFrac, undefined);
+});
+
+test('NEXT 影の旅人: 設定画の行は整合の条件を満たし、Blender の骨の表と一致。今までの姿の行(BUILD.wanderer)は変えない', () => {
+  const R = makeSheetRowFor('wanderer'), P = rigRestPositions(R);
+  assert.deepEqual(bodyRowProblems(R), []);
+  const spec = JSON.parse(read('tools/blender/specs/rig_wanderer_sheet.json')).bones.filter(b => P[b.name]);
+  assert.ok(spec.length >= 15);
+  for (const b of spec) assert.ok(Math.hypot(...P[b.name].map((x, i) => x - b.head[i])) < 0.002, 'spec ' + b.name);
+  assert.equal(buildRow('wanderer').shoulderFrac, undefined);
 });

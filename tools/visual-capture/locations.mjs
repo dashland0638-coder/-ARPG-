@@ -9,6 +9,7 @@
      <シナリオ>-<地点>-cam<0..3>.png   ゲームのカメラ(cam0 = 着いた時の向き、以降 90° ずつ)
      <シナリオ>-<地点>-fight.png       敵の近くでの戦闘(攻撃の途中)。敵がいない地点は撮らない
      metrics.json                       地点ごとの描画回数・三角形・ジオメトリ・テクスチャ・点光源の数・FPS の目安 */
+import { SWITCH, become, card } from './wanderer.mjs';
 import { chromium } from 'playwright';
 import fs from 'fs';
 
@@ -49,7 +50,7 @@ for (const [sc, wp] of SHOTS) {
   await page.route('**/__legacy-core-concatenated.js*', async route => {
     const r = await route.fetch();
     const body = await r.text();
-    await route.fulfill({ response: r, body: body + `\n;window.__vc = { state, THREE, get scene(){return scene;}, get renderer(){return renderer;}, get camera(){return camera;}, get player(){return player;}, get enemies(){return enemies;}, armWeaponNow, attackInputDown, attackInputUp, returnToTownNow, get world(){return currentWorldKey;} };` });
+    await route.fulfill({ response: r, body: body + SWITCH + `\n;window.__vc = { state, THREE, get scene(){return scene;}, get renderer(){return renderer;}, get camera(){return camera;}, get player(){return player;}, get enemies(){return enemies;}, armWeaponNow, attackInputDown, attackInputUp, returnToTownNow, get world(){return currentWorldKey;} };` });
   });
   try {
     await page.goto(BASE + (process.env.VC_QUERY || '?dev=1'));
@@ -67,10 +68,11 @@ for (const [sc, wp] of SHOTS) {
     } else {
       await page.click('.class-card[data-key="warrior"]');
     }
-    if (process.env.VC_CLASS) await page.click(`.class-card[data-key="${process.env.VC_CLASS}"]`);
+    if (process.env.VC_CLASS) await page.click(`.class-card[data-key="${card(process.env.VC_CLASS)}"]`);
     if (process.env.VC_JOB) await page.click('#testmode-job-grid .testmode-job-card:nth-child(2)');   // 第一章の決まった主人公の代わりに、この職で入る
     await page.click('#testmode-start-btn');
     await page.waitForFunction(() => window.__vc && window.__vc.player && window.__vc.world, null, { timeout: 90000 });
+    await become(page, process.env.VC_CLASS);
     // 酒場: テストモードから直接は入れないので、訓練場から本編と同じ帰還の処理で戻る
     if (sc === 'tavern') { await page.waitForTimeout(1500); await page.evaluate(() => window.__vc.returnToTownNow(false)); }
     await page.waitForTimeout(WAIT);

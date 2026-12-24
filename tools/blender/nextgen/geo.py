@@ -153,9 +153,10 @@ def _lengths(P, wrap):
     return su, sv
 
 
-def cloth(P, th, mat, lining=None, wrap=False, flip=False, inner='full', hem=(1, 1, 1, 1), inner_uv=0.4, round_=0.35):
+def cloth(P, th, mat, lining=None, wrap=False, flip=False, inner='full', hem=(1, 1, 1, 1), inner_uv=0.4, round_=0.35, deep=0.0):
     """A thick cloth panel from a grid P[row][col]. Outer face, inner face th behind it, rounded rims.
     inner: 'full', an int (only that many cells in from the rims: the rest is never seen) or None.
+    deep: how much further in the inner face lies away from the rims (m): two thin parallel faces cross each other once reduced.
     hem: (u0, u1, v0, v1) which sides are real edges (a rim is built and the hem stitches run there)."""
     P = np.asarray(P, float)
     nv, nu = P.shape[:2]
@@ -192,7 +193,11 @@ def cloth(P, th, mat, lining=None, wrap=False, flip=False, inner='full', hem=(1,
     verts = [P.reshape(-1, 3)]
     n0 = nv * nu
     if inner is not None:
-        verts.append((P - N * th).reshape(-1, 3))
+        near = np.full((nv, nu), 9.0)
+        for k_, d_ in ((0, su), (1, W - su), (2, sv), (3, H - sv)):
+            if hem[k_]:
+                near = np.minimum(near, d_[:nv, :nu])
+        verts.append((P - N * (th + deep * np.clip(near / .10, 0, 1))[..., None]).reshape(-1, 3))
         k = 10 ** 6 if inner == 'full' else inner
         fi, ui = [], []
         for i in range(nv - 1):

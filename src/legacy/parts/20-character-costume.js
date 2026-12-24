@@ -43,18 +43,23 @@
   // 鷹の目(弓師の上位職): 大弓。納めている間は背中、左腕は鷹の止まり木(24-hawk.js)
   NEXT_CLASS.hawkeye = { cfg: { arm: HAWKEYE_ARM, dodge: HAWKEYE_DODGE, body: HAWKEYE_BODY, hold: HAWKEYE_HOLD, aux: HAWKEYE_AUX, bow: HAWKEYE_BOW }, bow: true, rest: HAWKEYE_REST,
     clips: () => buildHawkeyeClips(STANCE.archer), name: hawkeyeClipName, gait: hawkeyeGait, step: HAWKEYE_ATTACK_STEP, agile: HAWKEYE_AGILE };
+  // 影の旅人: 武器の無い両手。体は据え、手の動きを影の手がなぞる
+  NEXT_CLASS.wanderer = { cfg: { arm: WANDERER_ARM, dodge: WANDERER_DODGE_NEXT, body: WANDERER_BODY, hold: WANDERER_HOLD, aux: WANDERER_AUX }, hands: true, drop: 0.02, rest: WANDERER_REST,
+    clips: () => buildWandererNextClips(WANDERER_STANCE), name: wandererClipName, gait: wandererGait, step: WANDERER_ATTACK_STEP, agile: WANDERER_AGILE };
   // 魔導士(魔法使いの上位職): 杖ではなく、左手の本と右の素手。納めている間は閉じて右腰
   NEXT_CLASS.archmage = { cfg: { arm: ARCHMAGE_ARM, dodge: ARCHMAGE_DODGE, body: ARCHMAGE_BODY, hold: ARCHMAGE_HOLD, aux: ARCHMAGE_AUX }, staff: true, book: true, rest: ARCHMAGE_REST,
     clips: () => buildArchmageClips(STANCE.mage), name: n => state.swinging ? archmageSwingClip(_mageSwing, n, state.swingT * (state.swingDur || 0.28), state.skillAnim) : archmageClipName(n), gait: archmageGait, step: ARCHMAGE_ATTACK_STEP, agile: ARCHMAGE_AGILE };
   var _motionNext = null; const _nextLayers = {}, _nextClips = {};
   /* 今の主人公の表の名前。上位職は、新しい姿のある職だけ(無ければ null) */
-  function motionNextKey(){ return !state.classDef ? null : state.job ? (jobLookOn(location.search, state.job) ? REVIEW_JOBS[state.job].look : null) : state.classDef.key; }
+  function motionNextKey(){ return !state.classDef ? null : state.classDef.charKey ? (charLookDef(location.search, state.classDef.charKey) ? state.classDef.charKey : null) : state.job ? (jobLookOn(location.search, state.job) ? REVIEW_JOBS[state.job].look : null) : state.classDef.key; }
   function motionNextClass(){ return NEXT_CLASS[motionNextKey()] || null; }
+  /* 新しい影の旅人は、足音も土煙も立てない(設計仕様「足音の無い滑る歩き」) */
+  function motionNextQuiet(){ return !!motionNext() && motionNextClass().agile === WANDERER_AGILE; }
   /* 新しい戦騎士の構えの脚(広い足幅、盾の側が前)。元の構えの表は書き換えない。base = 元の表 */
   const _nextStance = new Map();
   function motionNextStance(st, job){
     const C = MOTION_NEXT_ON && job === state.job ? motionNextClass() : null;
-    if(!C || !(C.shield || C.wide) || !motionNext()) return st;
+    if(!C || !(C.shield || C.wide || C.hands) || !motionNext()) return st;
     let o = _nextStance.get(st);
     if(!o){ const { L, R } = C.rest; _nextStance.set(st, o = Object.assign({}, st, { hipL: L[0], hipLz: L[1], kneeL: L[2], hipR: R[0], hipRz: R[1], kneeR: R[2], drop: C.drop || 0.03, base: st })); }
     return o;
@@ -68,7 +73,7 @@
     return (_motionNext = L);
   }
   function motionNext(){
-    if(!MOTION_NEXT_ON || !player || !state.classDef || !motionNextClass() || state.classDef.charKey) return null;
+    if(!MOTION_NEXT_ON || !player || !state.classDef || !motionNextClass()) return null;
     const ad = player.userData.costume;
     return (ad && ad.mode === COSTUME_MAIN && ad.def.id === motionNextKey() + '_next') ? motionNextLayer() : null;
   }
@@ -175,7 +180,7 @@
     const drawn = state.usingAltWeapon ? 1 : 1 - weaponBlend(state.weapon), f = state.facing, sx = Math.sin(f), cx = Math.cos(f);
     const key = state.swinging ? 'swing:' + state.moveClip + ':' + _nextSwing.n : state.dodging ? 'dodge' : !state.grounded ? 'air'
       : ((state.skillAnim && !comboSlide()) || state.skillCharging || state.ultAiming) ? 'skill'   // 連撃のスライドの残りは技ではない(構えへ戻す)
-      : ((drawn === 1 || motionNextClass().staff) && motionNextAct() === 'victory') ? 'victory' : 'loco';
+      : ((drawn === 1 || motionNextClass().staff || motionNextClass().hands) && motionNextAct() === 'victory') ? 'victory' : 'loco';
     M.pose(playerMixerParts, {
       dt, key, run: vr2G.g ? vr2G.g.run : 0, move: gaitMoveK, s: Math.sin(strideT), c: Math.cos(strideT), drawn,
       af: vr2G.ax * sx + vr2G.az * cx, al: vr2G.ax * cx - vr2G.az * sx, turn: state.swinging ? 0 : wrapAngle(state.facing - visualFacing),
@@ -224,6 +229,14 @@
                      victory: motionNextAct() === 'victory', act: ACT[motionNextAct()] });
       return;
     }
+    if(motionNextClass().hands){
+      if(state.usingAltWeapon){ M.releasePair(); return; }
+      const c = state.swinging ? motionNextClip(state.moveClip) : null, u = Math.min(1, state.swingT);
+      M.gripHands({ dt, drawn: 1 - weaponBlend(state.weapon), aim: !c && !!(state.swinging || state.skillCharging || state.ultAiming),
+                    clip: c ? sampleClip(c, state.ultHitFrac > 0 ? ultClipWarp(u, ultImpactFrac(state.moveClip), state.ultHitFrac) : clipFracAt(u, null)) : null,
+                    victory: motionNextAct() === 'victory', act: ACT[motionNextAct()] });
+      return;
+    }
     const P = playerMixerParts, twoHand = P.gripSide === 'BOTH' && !state.usingAltWeapon;
     const drawn = state.usingAltWeapon ? 1 : 1 - weaponBlend(state.weapon);
     const x = { dt, twoHand, drawn, gp: null, hand: null, root: player };
@@ -256,18 +269,20 @@
     return loadCostumeAsset(costumeAssetUrl(costumeAssetPath(def)), { expectId: def.id, meshopt: !!def.meshopt });
   }
 
-  /* セーブの主人公の職(セーブが無ければ剣士、上位職・影の旅人は新しい姿が無いので null)。先読みに使うだけ */
+  /* 基礎職・影の旅人の新しい姿の登録(先読み用) */
+  function baseLookDef(k){ return k === 'wanderer' ? charLookDef(location.search, k) : reviewCostumeDef(location.search, k); }
+  /* セーブの主人公の職(セーブが無ければ剣士、上位職は null)。先読みに使うだけ */
   function savedClassKey(){
     try {
       const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
-      return !d ? 'warrior' : !d.job && REVIEW_NEXT[d.selectedClass] ? d.selectedClass : null;
+      return !d ? 'warrior' : !d.job && (REVIEW_NEXT[d.selectedClass] || d.selectedClass === 'wanderer') ? d.selectedClass : null;
     } catch(e){ return 'warrior'; }
   }
 
   /* 起動時に先読み(新メインのある職だけ。読み終わる前はレガシーで表示される) */
   function preloadMainCostumes(){
     // 実機確認(?dev=1&body=sheet&costume=review): 出荷用 GLB は先読みせず、作業用 GLB だけ先に読む
-    const rd = reviewCostumeDef(location.search, savedClassKey());
+    const rd = baseLookDef(savedClassKey());
     if(rd){ loadMainCostume(rd); return; }   // 続きの主人公の分だけ(ほかの職は、その姿を組む時に読む)
     // 比較の A / C(CHARACTER-REBUILD-006): 剣士はコードで組む姿なので、出荷用の剣士 GLB は読まない
     if(!mainCostumeRequested(location.search)) return;   // 新メインは ?dev=1&costume=main の時だけ(DEC-067 N-42)
@@ -300,7 +315,7 @@
   function prefetchNextCast(classKey){
     if(_nextFetched) return;
     _nextFetched = true;
-    const i = CHAPTER_CAST.findIndex(c => c && c.classKey === classKey), n = i >= 0 && CHAPTER_CAST[i + 1], d = n && !n.charKey && REVIEW_NEXT[n.classKey];
+    const i = CHAPTER_CAST.findIndex(c => c && c.classKey === classKey), n = i >= 0 && CHAPTER_CAST[i + 1], d = n && baseLookDef(n.classKey);
     if(d) setTimeout(()=>{ fetch(costumeAssetUrl(costumeAssetPath(d)), { priority: 'low' }).then(r => r.blob()).catch(()=>{}); }, 4000);
   }
 
@@ -310,10 +325,10 @@
     const classKey = classDef.key;
     // CHARACTER-REBUILD-004-G: ?dev=1&body=sheet&costume=review の時だけ、設定画の体の剣士へ作業用の GLB(実機確認)
     //   ?costume=next は新世代の GLB(CHARACTER-REBUILD-010、比較の E)
-    const reviewDef = P.bodySource === 'sheet' ? reviewCostumeDef(location.search, classKey, state.job || null) : null;
+    const reviewDef = P.bodySource !== 'sheet' ? null : classDef.charKey ? charLookDef(location.search, classDef.charKey) : reviewCostumeDef(location.search, classKey, state.job || null);
     const review = !!reviewDef;
     // 新メインは ?dev=1&costume=main の時だけ(DEC-067 N-42)。reviewModel() = 比較の A / C / D はレガシーのまま枠だけ使う
-    if(classDef.charKey || (!review && !(hasMainCostume(classKey) && (mainCostumeRequested(location.search) || reviewModel())))) return null;
+    if((classDef.charKey && !review) || (!review && !(hasMainCostume(classKey) && (mainCostumeRequested(location.search) || reviewModel())))) return null;
     const def = reviewDef || MAIN_COSTUMES[classKey];
     const ad = {
       group, P, classKey, def, charKey: classDef.charKey || null,
@@ -326,7 +341,7 @@
       forceLegacy: false,               // 顔確認モードの比較(試作の体型・前の版の頭)はレガシーで見せる
       failed: null,                     // 複製・骨の対応に失敗した理由(以後この姿はレガシーのまま。毎フレーム再試行しない)
       swordHost: null, swordClone: null, swordHidden: [], swordXray: [],
-      next: !!reviewDef && (reviewDef === REVIEW_NEXT[classKey] || !!reviewDef.job),   // 採用した新しい姿(通常プレイ)
+      next: !!reviewDef && (reviewDef === REVIEW_NEXT[classKey] || !!reviewDef.job || !!reviewDef.char),   // 採用した新しい姿(通常プレイ)
       strict: !!reviewDef && !!reviewModel(),   // 比較(B / E の URL)の間は、読めなくても古い姿を代わりに出さない
       since: performance.now(),
       review, reviewHidden: [],          // 実機確認: 作業用 GLB が出るまで姿を隠す(古い姿を代わりに出さない)

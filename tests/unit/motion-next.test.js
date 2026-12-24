@@ -205,7 +205,8 @@ test('ゲーム側: 層は比較用の剣士・盗賊(基礎職)だけ。判定�
   const block = c.slice(c.indexOf('MOTION_NEXT_ON'));
   assert.match(block, /motionNextRequested\(location\.search\)/);
   assert.match(c, /const NEXT_CLASS = \{\n\s*warrior: [^\n]*\n\s*rogue: /);
-  assert.match(block, /!motionNextClass\(\) \|\| state\.classDef\.charKey\) return null;/);   // 影の旅人は今のまま
+  assert.match(block, /!motionNextClass\(\)\) return null;/);
+  assert.match(c, /state\.classDef\.charKey \? \(charLookDef\(location\.search, state\.classDef\.charKey\) \? state\.classDef\.charKey : null\)/);   // 影の旅人は、新しい姿が出る時だけ
   assert.match(c, /state\.job \? \(jobLookOn\(location\.search, state\.job\) \? REVIEW_JOBS\[state\.job\]\.look : null\) : state\.classDef\.key/);   // 転身後は、その職の新しい姿が出る時だけ
   assert.match(block, /ad\.def\.id === motionNextKey\(\) \+ '_next'/);
   assert.ok(!/\bstate\.(swing|dodgeT|iframes|attack|combo|hp|pos)\w*\s*(=|\+=|-=)[^=]/.test(block));

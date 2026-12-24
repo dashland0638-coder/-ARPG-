@@ -3191,6 +3191,7 @@
       if(altKey && STANCE_ALT[altKey]) return STANCE_ALT[altKey];
     }
     if(jobKey && STANCE_UPPER[clsKey]) return motionNextStance(STANCE_UPPER[clsKey], jobKey);
+    if(clsKey === 'wanderer') return motionNextStance(STANCE.wanderer, jobKey);   // 新しい姿の間だけ、足の前後を層に合わせる
     return STANCE[clsKey] || STANCE.warrior;
   }
 

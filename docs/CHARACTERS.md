@@ -130,6 +130,8 @@
     テストモードと Chapter 2 以降では現状すべてのキャラクターが獲得する（→ docs/README.md D-05）
 - **戦い方**（実装事実。WANDERER-RENEWAL-001 / 002、Human の最終キャラクター設計書 = `.ai/decisions/DEC-034-wanderer-shadow-hands.md`。
   数値・形・時刻は `src/core/wanderer-style.js`、差し込みは `src/legacy/parts/17-wanderer-style.js`）
+  - 新しい姿(CHARACTER-REBUILD-NEXT、採用前。比較の URL `?dev=1&body=sheet&costume=next` だけ): 設定画の乱れ髪・口まで隠す襟・裂けた外套。
+    フードと剣は無い。影の手・判定・時刻は同じで、本人の動きだけを `src/core/motion-next-wanderer.js` に置く
   - コンセプト「半拍遅れて歩く、静かな旅人」: 武器を一切持たない。本人が手を振る・払う・広げる・握る・
     差し出すと、少し遅れて地面から巨大な**影の手**が現れて敵を襲う。本人は静か、影は獰猛
   - 影の手: 人間の手を巨大化した形（手のひら・4 本の指・大きく外へ開く親指）。指は長く、指先だけ鋭く

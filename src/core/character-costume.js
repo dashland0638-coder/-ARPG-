@@ -218,6 +218,23 @@ export const REVIEW_JOBS = Object.freeze({
     budget: Object.freeze({ tris: 46500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 6, textureMax: 2048, bytes: 2_800_000 }),
   }),
 });
+/* 職の表に無い主人公(charKey を持つ影の旅人)の新しい姿。形は REVIEW_JOBS と同じ。武器は無い(DEC-034) */
+export const REVIEW_CHARS = Object.freeze({
+  // 影の旅人: 採用前(比較の URL だけ。GLB は公開版に含めない)
+  wanderer: Object.freeze({
+    id: 'wanderer_next', status: 'review', label: '影の旅人・新世代', char: 'wanderer', classKey: 'warrior', look: 'wanderer',
+    url: 'dev-review/wanderer_next.glb', source: 'art/characters/wanderer/review/wanderer_next.glb',
+    file: 'wanderer_next.glb', commit: 'REBUILD-NEXT', bytes: 2786168,
+    version: '72fd0894ca9d', design: 'next-wanderer-01', atlasFace: true, meshopt: true, outline: 0.3, outlinePush: 0.16, shading: 'atlasNext',
+    weaponKey: null,
+    budget: Object.freeze({ tris: 46500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 4, textureMax: 2048, bytes: 2_800_000 }),
+  }),
+});
+/** 影の旅人の新しい姿の登録。出さない時・ほかの職は null */
+export function charLookDef(search, charKey){
+  const d = charKey && Object.prototype.hasOwnProperty.call(REVIEW_CHARS, charKey) ? REVIEW_CHARS[charKey] : null;
+  return d && (d.status === 'ready' ? nextLookOn(search) : reviewNextRequested(search)) ? d : null;
+}
 /** その上位職の新しい姿を出すか。採用前(status 'review')は比較の URL だけ */
 export function jobLookOn(search, job){
   const d = job ? REVIEW_JOBS[job] : null;

@@ -6,6 +6,7 @@
    計測は GLB の骨と武器の、描画された位置で測る:
      gripR / gripL  剣が手にある間の、柄の線と手のひらの距離(m、最大と平均)
      chestYaw / hipYaw / lean  胴の回旋の幅・前傾(度)  jerk  胴と肩の角速度の 1 フレームの変化の最大(度/フレーム²) */
+import { SWITCH, become, card } from './wanderer.mjs';
 import { chromium } from 'playwright';
 import fs from 'fs';
 const args = process.argv.slice(2), pos = args.filter(a => !a.startsWith('--'));
@@ -36,19 +37,20 @@ async function scene(kind){
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await page.route('**://fonts.googleapis.com/**', r => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
   await page.route('**/__legacy-core-concatenated.js*', async route => { const r = await route.fetch();
-    await route.fulfill({ response: r, body: (await r.text()) + `\n;window.__vc = { state, THREE, get scene(){return scene;}, get renderer(){return renderer;}, get player(){return player;}, get G(){return vr2G;}, get P(){return playerMixerParts;}, attackInputDown, attackInputUp, skillInputDown, skillInputUp, beginMove, syncCostumes, armWeaponNow, requestFaceShot, setTouch(x, y){ touchMove.x = x; touchMove.y = y; }, get enemies(){ return enemies; }, get guest(){return guestCompanion;} };` }); });
+    await route.fulfill({ response: r, body: (await r.text()) + SWITCH + `\n;window.__vc = { state, THREE, get scene(){return scene;}, get renderer(){return renderer;}, get player(){return player;}, get G(){return vr2G;}, get P(){return playerMixerParts;}, attackInputDown, attackInputUp, skillInputDown, skillInputUp, beginMove, syncCostumes, armWeaponNow, requestFaceShot, setTouch(x, y){ touchMove.x = x; touchMove.y = y; }, get enemies(){ return enemies; }, get guest(){return guestCompanion;} };` }); });
   await page.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }); });
   await page.goto((process.env.VC_BASE || 'http://localhost:5173/') + Q);
   await page.waitForFunction(() => document.getElementById('title-screen').style.display === 'flex', null, { timeout: 30000 });
-  for (const sel of ['#open-testmode-btn', '#testmode-rules-grid [data-test-rules="legacy"]', `.class-card[data-key="${process.env.CHAR || 'warrior'}"]`, ...(process.env.JOB ? ['#testmode-job-grid .testmode-job-card:nth-child(2)'] : []), '#testmode-start-btn']) {
+  for (const sel of ['#open-testmode-btn', '#testmode-rules-grid [data-test-rules="legacy"]', `.class-card[data-key="${card(process.env.CHAR || 'warrior')}"]`, ...(process.env.JOB ? ['#testmode-job-grid .testmode-job-card:nth-child(2)'] : []), '#testmode-start-btn']) {
     await page.waitForSelector(sel, { state: 'attached', timeout: 15000 });
     await page.evaluate(s => document.querySelector(s).click(), sel);   // 小さい画面では比較の帯がボタンに重なるので、直接押す
   }
   await page.waitForFunction(() => window.__vc && window.__vc.player && window.__vc.state.weapon, null, { timeout: 60000 });
+  await become(page, process.env.CHAR);
   if (Q.includes('costume=next')) await page.waitForFunction(() => window.__costume.info().active === 'main', null, { timeout: 40000 });
   await page.waitForTimeout(1500);
   const out = await page.evaluate(async ([kind, sc, W, H, VIDEO, NUMS]) => {
-    const g0 = window.__vc, IV = g0.state.classDef.key !== 'warrior' ? 24 : 33;   // 連撃の入力の間隔(コマ)。攻撃の間隔に合わせる
+    const g0 = window.__vc, IV = g0.state.classDef.charKey ? 28 : g0.state.classDef.key !== 'warrior' ? 24 : 33;   // 連撃の入力の間隔(コマ)。攻撃の間隔に合わせる
     const g = g0, T = g.THREE, S = g.state, [N, EV, AZ] = sc;
     let t = performance.now(); const q = [];
     performance.now = () => t;
