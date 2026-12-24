@@ -519,7 +519,7 @@ export function createMotionNext(cfg = {}){
     const freeL = V().fromArray(HP.free); freeL.z += s0 * (B0.holdWalk * 1.3 * walk + B0.holdRun * 1.1 * run); freeL.y += Math.abs(s0) * 0.04 * run; freeL.x += 0.02 * low; freeL.applyQuaternion(wi);
     const reach = ARM.upper + ARM.fore + 0.105, bladeL = V(), at = V();
     for(let i = 0; i < 4; i++){
-      at.copy(w.position).addScaledVector(bx, -0.052 * under - 0.012 * (1 - under)).addScaledVector(by, -0.035 - 0.080 * under);   // 開いた本は手前寄りを支える(袖口が表紙の下へ入らない)
+      at.copy(w.position).addScaledVector(bx, -0.046 * under - 0.012 * (1 - under)).addScaledVector(by, -0.035 - 0.130 * under);   // 開いた本は手前寄りを支える(袖口が表紙の下へ入らない)
       if(got > 0.99){ hp.copy(at).sub(P.armR.position); const over = hp.length() - reach; if(over > 0){ hp.normalize(); w.position.addScaledVector(hp, -over); at.addScaledVector(hp, -over); } }
       bladeL.copy(by).lerp(bz, under).normalize();
       if(got < 1){ at.lerp(freeL, 1 - got); hbL.set(-0.10, -0.25, 1).normalize().applyQuaternion(wi); bladeL.lerp(hbL, 1 - got).normalize(); }
@@ -715,6 +715,7 @@ export function createMotionNext(cfg = {}){
     const max = A.stowed == null ? A.max : A.stowed + (A.max - A.stowed) * drawU;
     if(t > max) q3.copy(q2.copy(I).slerp(q3, max / t));
     if(A.right != null){ const zr = 2 * Math.atan2(q3.z, q3.w); if(zr > A.right) q3.premultiply(q2.setFromAxisAngle(AZ, A.right - zr)); }   // +x の側へはこれより寄らない(腰の本を突き抜けない)
+    if(A.ahead != null){ const xr = 2 * Math.atan2(q3.x, q3.w); if(xr < -A.ahead) q3.premultiply(q2.setFromAxisAngle(AX, -A.ahead - xr)); }   // 前へもこれより振れない(腰の本を持つ手の前後が入れ替わらない)
     q3.multiply(q2.setFromAxisAngle(AX, h));
     if(A.hang){                                                                 // 裾は脚の側へ入らない
       const x = 2 * Math.atan2(q3.x, q3.w), lim = 0.03;

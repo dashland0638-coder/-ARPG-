@@ -578,13 +578,13 @@ test.describe('CHARACTER-REBUILD-010: E(新世代)', () => {
     await expect(page.locator('#review-costume')).toContainText('v ' + R.version);
     const book = () => page.evaluate(() => {
       const g = /** @type {any} */ (window).__game, w = g.parts.weapon, V = g.player.position.constructor; g.player.updateMatrixWorld(true);
-      const p = g.player.worldToLocal(w.getWorldPosition(new V())), ad = g.player.userData.costume, n = /** @type {any} */ ({});
-      w.traverse(/** @param {any} o */ o => { if (o.isMesh && o.visible && o.parent.visible) n[o.name] = 1; });
-      return { id: ad.def.id, job: g.state.job, side: p.x < -0.15 ? 'hip' : p.x > 0.1 ? 'left' : 'mid', halves: Object.keys(n).some(k => /half/.test(k)) };
+      const p = g.player.worldToLocal(w.getWorldPosition(new V())), ad = g.player.userData.costume;
+      return { id: ad.def.id, job: g.state.job, side: p.x < -0.15 ? 'hip' : p.x > 0.1 ? 'left' : 'mid', open: ad.book.a.rotation.y > 0.5 };
     });
-    await expect.poll(book, { timeout: 40_000 }).toEqual({ id: R.id, job: 'archmage', side: 'hip', halves: false });
-    await page.evaluate(() => /** @type {any} */ (window).__game.tryAttack());
-    await expect.poll(book, { timeout: 10_000 }).toEqual({ id: R.id, job: 'archmage', side: 'left', halves: true });
+    await expect.poll(book, { timeout: 40_000 }).toEqual({ id: R.id, job: 'archmage', side: 'hip', open: false });
+    await page.keyboard.press('KeyJ');
+    await expect.poll(book, { timeout: 10_000 }).toEqual({ id: R.id, job: 'archmage', side: 'left', open: true });
+    await expect.poll(book, { timeout: 30_000 }).toEqual({ id: R.id, job: 'archmage', side: 'hip', open: false });
     expect(errors).toEqual([]);
   });
 

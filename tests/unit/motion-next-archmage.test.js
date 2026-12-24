@@ -59,7 +59,7 @@ test('型: 時刻は単調、構えの足から始まり、値は有限。必殺
 test('本の手: どの型・構え・歩き・走り・勝利でも、左の手のひらは本の背から離れない。開いた本は上を向く', () => {
   const bad = [];
   const see = (n, P, m, out) => {
-    const under = Math.min(1, Math.max(0, (out.open - 0.15) / 0.6)), d = palm(P, m, 'R').distanceTo(at(P, -0.012 - 0.032 * under * under * (3 - 2 * under), -0.035 - 0.080 * under * under * (3 - 2 * under), 0)); if (d > 0.03) bad.push(`${n} 手 ${d.toFixed(3)}`);
+    const under = Math.min(1, Math.max(0, (out.open - 0.15) / 0.6)), d = palm(P, m, 'R').distanceTo(at(P, -0.012 - 0.032 * under * under * (3 - 2 * under), -0.035 - 0.130 * under * under * (3 - 2 * under), 0)); if (d > 0.03) bad.push(`${n} 手 ${d.toFixed(3)}`);
     if (out.open > 0.9) { const up = new THREE.Vector3(1, 0, 0).applyQuaternion(P.weapon.getWorldQuaternion(new THREE.Quaternion())); if (up.y < 0.4) bad.push(`${n} 頁の面 ${up.y.toFixed(2)}`); }
   };
   for (const [n, c] of Object.entries(clips)) for (const k of c) { const P = parts(), m = layer(); see(`${n}@${k.t}`, P, m, drive(P, m, { key: 'swing:' + n, swinging: true }, { clip: k })); }
