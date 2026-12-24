@@ -80,8 +80,11 @@ def hood():
     flat = G0.reshape(-1, 3)
     for i, f in enumerate(g.f):
         if g.m[i] == 'coat':
-            k = np.argmin(((flat - V0[f].mean(0)) ** 2).sum(1))
-            if k // cols <= crest + 1:
+            if max(f) < rows * cols:                                            # the cloth's own face: its lowest row
+                r0 = max(f) // cols
+            else:                                                              # the turned edge and the inside: the nearest row
+                r0 = np.argmin(((flat - V0[f].mean(0)) ** 2).sum(1)) // cols
+            if r0 <= crest + 1:
                 g.m[i] = 'lining'
     return g
 
