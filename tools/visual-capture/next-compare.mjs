@@ -32,7 +32,7 @@ await page.waitForFunction(() => window.__vc && window.__vc.player && window.__v
 if (KEY === 'E' || (KEY === 'B' && CHAR === 'warrior')) await page.waitForFunction(() => window.__costume.info().active === 'main', null, { timeout: 40000 })
   .catch(async e => { console.error(JSON.stringify(await page.evaluate(() => ({ i: window.__costume.info(), p: window.__costume.problems() }))), errors); throw e; });
 await page.evaluate(() => { document.documentElement.dataset.faceBlink = 'off'; });
-await page.waitForTimeout(3500);
+await page.waitForTimeout(+process.env.VC_SETTLE || 3500);   // 鷹の目は VC_SETTLE=9000(鷹が腕に止まるまで)
 
 /* 主人公だけを写す(支援の姿・敵・UI・壁越しの殻は隠す)。cam: 向き(度)・注視の高さ・距離(m) */
 const shot = (name, yaw, y, d, up = .06, fov = 26) => page.evaluate(([yaw, y, d, up, fov, W, H]) => {

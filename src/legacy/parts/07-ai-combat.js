@@ -5805,6 +5805,7 @@
     if(state.testMode && testBossHoldsDamage(en)) return;
     let isCrit = false;
     if(!opts.isDot && !isAlly){
+      if(en.hawkMarkT > 0) amount = Math.round(amount * hawkMarkMul(en, opts));   // 鷹の印(24-hawk.js)
       const mods = applyOutgoingDamageMods(amount, en);
       amount = mods.dmg; isCrit = mods.isCrit;
     }

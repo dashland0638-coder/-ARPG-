@@ -32,7 +32,7 @@ async function expose(page) {
   await page.route('**/__legacy-core-concatenated.js*', async route => {
     const r = await route.fetch();
     const body = await r.text();
-    await route.fulfill({ response: r, body: `${body}\n;window.__game = { get player(){ return player; }, get state(){ return state; }, get camera(){ return camera; },
+    await route.fulfill({ response: r, body: `${body}\n;window.__game = { get player(){ return player; }, get state(){ return state; }, get camera(){ return camera; }, get scene(){ return scene; },
       get walls(){ return walls; }, get parts(){ return playerMixerParts; }, setAlt(on){ state.usingAltWeapon = on; swapPlayerWeaponVisual(); },
       promote(j){ state.job = null; rebuildPlayerBody(); state.pendingJobPromotionKey = j; applyPendingJobPromotion(); }, guestFigure(k){ return buildGuestFigure(k); }, sync(){ syncCostumes(scene, camera); }, victory(){ window.__vdone = 0; state.dialogueActive = true; withVictoryFace(() => { window.__vdone = performance.now(); }); return performance.now(); },
       talk(lines){ state.dialogueActive = true; state.dialogueBoss = null; state.dialogueKind = 'shadowGuide'; state.dialogueIndex = 0;
@@ -50,12 +50,12 @@ async function start(page, query, seed = SEED) {
 }
 
 /* テストモード(旧成長のルール)で、剣士の上位職 = 戦騎士から始める。上位職は第一章の通常プレイには無い */
-async function startKnight(page, query) {
+async function startKnight(page, query, key = 'warrior') {
   await expose(page);
   await openGame(page, { dev: false, base: '/' + query });
   await page.click('#open-testmode-btn');
   await page.click('#testmode-rules-grid [data-test-rules="legacy"]');
-  await page.click('.class-card[data-key="warrior"]');
+  await page.click(`.class-card[data-key="${key}"]`);
   await page.locator('#testmode-job-grid .testmode-job-card').nth(1).click();
   await page.click('#testmode-start-btn');
   await expect(page.locator('#hud')).toHaveClass(/active/);
@@ -551,6 +551,21 @@ test.describe('CHARACTER-REBUILD-010: E(新世代)', () => {
     await expect.poll(async () => (await look()).id, { timeout: 20_000 }).toBe(R.id);
     await page.waitForTimeout(500);
     expect(await size()).toEqual(first);
+    expect(errors).toEqual([]);
+  });
+
+  // CHARACTER-REBUILD-NEXT: 鷹の目(弓師の上位職)。比較の帯はこの URL の時だけ(通常プレイは costume-source-of-truth.spec.js)
+  test('E 鷹の目: 新世代の GLB を読み、大弓は背中、鷹は左の前腕。戻すと鷹も今までの姿に戻る', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = watchErrors(page), R = REVIEW_JOBS.hawkEye;
+    await startKnight(page, Q, 'archer');
+    await expect(page.locator('html')).toHaveAttribute('data-review-costume', 'OK', { timeout: 40_000 });
+    await expect(page.locator('#review-costume')).toContainText('v ' + R.version);
+    await expect.poll(() => page.evaluate(() => {
+      const g = /** @type {any} */ (window).__game, w = g.parts.weapon, V = g.player.position.constructor; g.player.updateMatrixWorld(true);
+      const p = g.player.worldToLocal(w.getWorldPosition(new V())), h = g.scene.getObjectByName('hawk'), q = h && g.player.worldToLocal(h.position.clone()), ad = g.player.userData.costume;
+      return { id: ad.def.id, job: g.state.job, back: p.z < -0.15 && p.y > 1.3, hawk: !!q && q.x > 0.15 && q.y > 1.3 && q.y < 2.3 && h.getObjectByName('hawk_perched')?.visible, hawks: g.scene.children.filter(/** @param {any} o */ o => o.name === 'hawk').length };
+    }), { timeout: 40_000 }).toEqual({ id: R.id, job: 'hawkEye', back: true, hawk: true, hawks: 1 });
     expect(errors).toEqual([]);
   });
 

@@ -994,6 +994,7 @@
     clearSparks();
     clearBladeTrail();
     // 飛んでいる最中の矢・魔弾。空中で止まったまま残る
+    calmHawk(); clearHawkMarks();
     clearUltShot();
     projectiles.forEach(p=>{ scene.remove(p.mesh); if(p.light) giveLight(p.light); });
     projectiles = [];
@@ -1022,7 +1023,8 @@
       return new THREE.Vector3(state.pos.x + o[0]*cn + o[2]*sn, state.pos.y + o[1], state.pos.z - o[0]*sn + o[2]*cn);
     }
     if(node && player && (cls === 'archer' || cls === 'mage') && P.bodySource === 'sheet' && !state.usingAltWeapon){   // CHARACTER-REBUILD-NEXT: 比較用の体は寸法も構えも違うので、矢・魔弾の出る所は今の弓師・魔法使いの値のまま(当たり方を変えない)
-      const o = cls === 'mage' ? mageOrigin(state.skillChargeT || 0, _mageLast.clip, _mageLast.t) : archerOrigin(state.swinging ? state.moveClip : null, state.swingT * (state.swingDur || 0.28), state.skillChargeT || 0);
+      let o = cls === 'mage' ? mageOrigin(state.skillChargeT || 0, _mageLast.clip, _mageLast.t) : archerOrigin(state.swinging ? state.moveClip : null, state.swingT * (state.swingDur || 0.28), state.skillChargeT || 0);
+      const jo = state.job === 'hawkEye' && state.swinging ? hawkeyeOriginShift(state.moveClip) : null; if(jo){ o = [o[0] + jo[0], o[1], o[2] + jo[1]]; }
       const yaw = state.swinging && state.swingT > 0 ? player.rotation.y : originFacing, sn = Math.sin(yaw), cn = Math.cos(yaw);   // 今の弓と同じく、見えている体の向き(今の速さで向き直ったもの)で
       const z = o[2] - 0.18;   // 下の「弓から 0.18 m 前へ出す」分は、体ではなく狙いの向きへ
       return new THREE.Vector3(state.pos.x + o[0]*cn + z*sn + 0.18*Math.sin(state.facing), state.pos.y + o[1], state.pos.z - o[0]*sn + z*cn + 0.18*Math.cos(state.facing));
@@ -1089,6 +1091,7 @@
     else if(cdef.key==='warrior') castGroundSplit(dmg, fwd);
     else if(cdef.key==='rogue') castKnifeBarrage(dmg, fwd);
     else if(cdef.key==='mage') castObserveLight();
+    else if(skill2.key === 'hawkDive') castHawkDive(dmg, fwd, skill2);   // 鷹の目(24-hawk.js)
     else if(cdef.key==='archer') castBombThrow(dmg, fwd);
     flashScreen();
   }
@@ -1718,7 +1721,7 @@
     ensureUltMarker(state.classDef.ult.vfxColor);
     sfx('castAim');
   }
-  function cancelUltAim(){ state.ultAiming = false; hideUltMarker(); }
+  function cancelUltAim(){ hawkUltCancel(); state.ultAiming = false; hideUltMarker(); }
   // 引いている途中で武器を持ち替え、必殺技の種類(引き絞り / 照準)が変わった
   function ultAimSwapped(){ return BOWU.on !== !!state.classDef.ult.drawShot; }
   function updateUltAim(dt){

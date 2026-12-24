@@ -37,6 +37,9 @@
   // 戦騎士(剣士の上位職): 左の前腕に盾、右手に片手の長剣。real = 型の時刻が振りの経過そのまま
   NEXT_CLASS.warknight = { cfg: { arm: KNIGHT_ARM, dodge: KNIGHT_DODGE, body: KNIGHT_BODY, hold: KNIGHT_HOLD, aux: KNIGHT_AUX, sheath: KNIGHT_SHEATH, draw: KNIGHT_DRAW }, shield: true, real: true, rest: KNIGHT_REST,
     clips: () => buildKnightClips(STANCE_UPPER.warrior), name: knightClipName, gait: knightGait, step: KNIGHT_ATTACK_STEP, agile: KNIGHT_AGILE };
+  // 鷹の目(弓師の上位職): 大弓。納めている間は背中、左腕は鷹の止まり木(24-hawk.js)
+  NEXT_CLASS.hawkeye = { cfg: { arm: HAWKEYE_ARM, dodge: HAWKEYE_DODGE, body: HAWKEYE_BODY, hold: HAWKEYE_HOLD, aux: HAWKEYE_AUX, bow: HAWKEYE_BOW }, bow: true, rest: HAWKEYE_REST,
+    clips: () => buildHawkeyeClips(STANCE.archer), name: hawkeyeClipName, gait: hawkeyeGait, step: HAWKEYE_ATTACK_STEP, agile: HAWKEYE_AGILE };
   var _motionNext = null; const _nextLayers = {}, _nextClips = {};
   /* 今の主人公の表の名前。上位職は、新しい姿のある職だけ(無ければ null) */
   function motionNextKey(){ return !state.classDef ? null : state.job ? (jobLookOn(location.search, state.job) ? REVIEW_JOBS[state.job].look : null) : state.classDef.key; }
@@ -111,9 +114,9 @@
     if(!C.bow || state.usingAltWeapon) return 0;
     if(state.swinging) return motionNextClip(state.moveClip) ? 0 : -2 * playerMixerParts.waist.rotation.y;
     if(bowDrawing()) return 0;
-    if(state.ultAiming || state.skillCharging) return ARCHER_HOLD.aim.waistY - playerMixerParts.waist.rotation.y;
-    const rel = STANCE_RELAXED.archer.waist[1], now = rel + (STANCE.archer.waist[1] - rel) * drawn;
-    return -0.12 + (ARCHER_HOLD.guard.waistY + 0.12) * drawn - now;
+    if(state.ultAiming || state.skillCharging) return C.cfg.hold.aim.waistY - playerMixerParts.waist.rotation.y;
+    const rel = (STANCE_RELAXED[state.job] || STANCE_RELAXED.archer).waist[1], now = rel + (STANCE.archer.waist[1] - rel) * drawn, w0 = C.cfg.hold.back ? 0 : -0.12;
+    return w0 + (C.cfg.hold.guard.waistY - w0) * drawn - now;
   }
   /* 弓の弦と矢を、層の決めた所へ置く(core/motion-next-archer.js)。新しい弓を持っていない間は何もしない */
   function motionNextBow(out){
@@ -180,12 +183,13 @@
       return;
     }
     if(motionNextClass().bow){
+      const C0 = motionNextClass();
       if(state.usingAltWeapon){ M.releasePair(); return; }
       const c = state.swinging ? motionNextClip(state.moveClip) : null, u = Math.min(1, state.swingT);
       const p = bowDrawing() && !state.swinging ? sampleClip(motionNextClip('ultHold'), drawPose(state.ultAimT, state.classDef.ult))
         : c ? sampleClip(c, state.ultHitFrac > 0 ? ultClipWarp(u, ultImpactFrac(state.moveClip), state.ultHitFrac) : clipFracAt(u, null)) : null;
       const out = M.gripBow({ dt, drawn: 1 - weaponBlend(state.weapon), clip: p, aim: !p && !!(state.swinging || state.skillCharging || state.ultAiming),
-                              draw: playerMixerParts.bowDraw || 0, victory: motionNextAct() === 'victory', act: ACT[motionNextAct()] });
+                              draw: playerMixerParts.bowDraw || 0, victory: motionNextAct() === 'victory', act: ACT[motionNextAct()], perchFree: C0.cfg.hold.perch ? hawkPerchFree() : 0 });
       if(out) motionNextBow(out);
       return;
     }
@@ -330,6 +334,7 @@
   function detachCostume(group){
     const ad = group && group.userData && group.userData.costume;
     if(!ad) return;
+    if(HK && HK.owner === group) dropHawk();
     disableMainCostume(ad);
     if(ad.inst && ad.inst.skeleton) ad.inst.skeleton.dispose();   // 殻(輪郭線・X 線・影の代役)も同じ Skeleton を使う
     if(ad.plateFace && typeof ad.plateFace.dispose === 'function') ad.plateFace.dispose();   // 顔のテクスチャ(D、007)・板の顔(A / C)の GPU 資源とまばたきの timer
@@ -350,6 +355,7 @@
       const ad = ch[i].userData && ch[i].userData.costume;
       if(ad) syncCostume(ad, root, cam);
     }
+    if(root === scene && HK) placeHawk();   // 鷹(24-hawk.js)
     if(root === scene) markCostume();   // このフレームで決めた衣装を印にする(1 フレーム遅れない)
   }
 
@@ -530,7 +536,7 @@
     if(!st || st.status !== 'ready') return false;
     if(!ad.inst){
       try{
-        ad.inst = instantiateCostume(st, { weaponNode: ad.def.weaponNode, offhandNode: ad.def.offhandNode || ad.def.arrowNode });
+        ad.inst = instantiateCostume(st, { weaponNode: ad.def.weaponNode, offhandNode: ad.def.offhandNode || ad.def.arrowNode, extraNodes: ad.def.extraNodes });
         prepareCostumeMaterial(ad.inst.material, ad.review, ad.def.shading, ad.def.lining);
         // CHARACTER-REBUILD-010: 顔が表情の絵を持つ別メッシュの GLB(表情の入口は板の顔・顔テクスチャと同じ plateFace)
         if(ad.def.atlasFace){
@@ -555,7 +561,7 @@
         // 殻は軽い形(輪郭だけなので細部は要らない)。壁越しの影 = LOD2。輪郭線:
         //   ゲームの距離 = LOD2 の殻、近景(本体 LOD0)= LOD1 の殻(髪の房の輪郭を残す)。syncCostume で LOD と一緒に切り替える
         // 殻を視線の奥へ下げる量はレガシーの 2 倍: 間引いた LOD の殻が袖と胴の隙間から楔の形で見えた(顔確認モードの撮影)
-        const oo = { width: PLAYER_OUTLINE_WIDTH.normal, push: PLAYER_OUTLINE_PUSH * 2 };
+        const oo = { width: PLAYER_OUTLINE_WIDTH.normal, push: ad.def.outlinePush || PLAYER_OUTLINE_PUSH * 2 };
         const farSrc = ad.inst.lod2 || ad.inst.lod1 || ad.inst.body;
         ad.outline = makeSkinnedOutline(farSrc, ad.inst.skeleton, oo);
         ad.outlineNear = makeSkinnedOutline(ad.inst.lod1 || ad.inst.body, ad.inst.skeleton, oo);
@@ -627,10 +633,11 @@
     a.traverse(o => { if(o.isMesh){ o.castShadow = true; o.receiveShadow = false; o.userData.costumeWeapon = o.userData.costumeShared = true; } });
     host.add(a);
     ad.bowTips = { up: P.bowTipUp, down: P.bowTipDown };
-    P.bowTipUp = { x: BOW.tip.x, y: BOW.tip.y, z: 0 }; P.bowTipDown = { x: BOW.tip.x, y: -BOW.tip.y, z: 0 };
+    const B = (NEXT_CLASS[ad.def.look || ad.classKey].cfg.bow) || BOW, up = B.up || [B.tip.x, B.tip.y], dn = B.down || [B.tip.x, -B.tip.y];
+    P.bowTipUp = { x: up[0], y: up[1], z: 0 }; P.bowTipDown = { x: dn[0], y: dn[1], z: 0 };
     (P.bowSegs || []).forEach(m => {
       const i = ad.swordHidden.findIndex(h => h.o === m); if(i >= 0){ m.layers.mask = ad.swordHidden[i].mask; ad.swordHidden.splice(i, 1); }
-      fitSegment(m, BOW.tip.x, m === P.bowSegs[0] ? BOW.tip.y : -BOW.tip.y, 0, BOW.brace, 0, 0);
+      fitSegment(m, ...(m === P.bowSegs[0] ? up : dn), 0, B.brace, 0, 0);
     });
   }
   /* 武器の輪郭線・壁越しの影の殻だけに使う粗い形(tools/blender/nextgen/shell_lod.mjs)。頂点は武器と共有し、面の並びだけ別。

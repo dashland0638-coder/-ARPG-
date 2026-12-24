@@ -1,5 +1,5 @@
 """Put a built GLB into public/ (the look of normal play) and write its size and version into REVIEW_NEXT.
-python install_review.py path/to/packed.glb [warrior|rogue|archer|mage|warknight] (from pack.py)   Show the user before pushing: this replaces the shipped model."""
+python install_review.py path/to/packed.glb [warrior|rogue|archer|mage|warknight|hawkeye] (from pack.py)   Show the user before pushing: this replaces the shipped model."""
 import hashlib, os, re, shutil, sys
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
 d = open(sys.argv[1], 'rb').read()

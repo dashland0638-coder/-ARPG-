@@ -1408,7 +1408,7 @@
     // clear any half-finished attack/skill input, otherwise a swing left
     // pending from the dungeon fires the moment we land in the tavern
     state.swinging = false; state.swingT = 0; state.skillAnim = null; state.attackLunge = null; state.moveClip = null; state.pendingSwing = null; state.pendingMoveSfx = null; state.berserkerLock = null;
-    state.ultAiming = false; state.ultSweep = null; clearUltShot(); state.ultBurst = null; state.pendingUlt = null; hideUltMarker();
+    state.ultAiming = false; state.ultSweep = null; clearUltShot(); calmHawk(); clearHawkMarks(); state.ultBurst = null; state.pendingUlt = null; hideUltMarker();
     state.executeT = 0; state.executeTarget = null; state.pendingExecution = null;   // 処刑の保留(Phase 4)
     state.skillCharging = false; state.skillChargeT = 0; state.skillCD = 0; state.skill2CD = 0;
     attackHeldStart = null; skillHeldStart = null;
@@ -2478,6 +2478,7 @@
     /* 影の旅人(呼び出し側が rigKeyOf で 'wanderer' を渡す): 道で閃く「影渡り」
        (core/wanderer-style.js、WANDERER-RENEWAL-001) */
     if(classKey === 'wanderer') return WANDERER_SKILL2;
+    if(classKey === 'archer' && state.job === 'hawkEye') return HAWK_SKILL;   // 鷹襲(core/hawk.js)
     return SKILL2_BY_CLASS[classKey];
   }
   function activeSkill2Def(classKey){
@@ -2606,7 +2607,7 @@
       aimed:true, aimDist:6.5, aimMax:2.2, aimRadiusMul:2.1, aimDmgMul:2.2, aimMpPerSec:16,
       radius:4.3, mult:5.4 },  // 基礎(メテオフォール mult:3.4)から+59%
     hawkEye:      { name:'天翔ける鏃', icon:'🦅', cd:18, vfxColor:0x6adfc0,
-      ...BOW_ULT, length:26, radius:8.6, mult:4.3 },   // 基礎(穿ちの一矢 mult:2.6)から+65%。引き切ると × aimDmgMul
+      ...BOW_ULT, length:26, radius:8.6, mult:4.3, hawk:true },   // 基礎(穿ちの一矢 mult:2.6)から+65%。引き切ると × aimDmgMul
   };
 
   function updateSkillButtonIcon(){

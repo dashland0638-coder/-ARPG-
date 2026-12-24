@@ -499,7 +499,14 @@ def pulled(az, el, w, th=.011, lift=.006, puff=.006, n=12, reach=.95):
     return HH.leaf(P, N, w, th, .9, late=True)
 
 
-def hair():
+FRINGE = ((562, 292, .028, .004, .004, .013), (528, 276, .029, -.012, .005, .013), (496, 290, .028, -.022, .008, .012), (462, 318, .027, -.030, .010, .011),
+          (598, 262, .027, .016, .006, .014), (628, 286, .027, .026, .010, .013), (648, 326, .025, .030, .012, .012))
+
+
+TAIL = ((-.016, .068, -.060), (-.056, .088, -.132), (-.112, .000, -.190), (-.158, -.170, -.214), (-.188, -.360, -.214), (-.222, -.540, -.214), (-.272, -.680, -.214))
+
+
+def hair(fringe=FRINGE, braid=True, tail=TAIL, spread=(.112, .056), wave=0.0):
     """brown, combed back into a high ponytail that falls to the shoulder blades on the right; a swept fringe parted over the
     middle, long locks before the ears, a braid from the right temple to the tie"""
     L = []
@@ -511,14 +518,14 @@ def hair():
     for a, e in ((94, -8), (84, 6), (74, 22), (60, 34), (44, 44), (24, 52), (4, 56), (-16, 53), (-36, 46), (-54, 36), (-70, 24), (-84, 6), (-94, -8)):
         L.append(pulled(a, e, .033, lift=.010, puff=.011))
     # the braid
-    p = np.array([HH.surf([a], [e])[0] for a, e in ((-70, 2), (-84, 14), (-104, 25), (-128, 34), (-152, 40))])
-    p = catmull(p, 29)
-    n = norm(p - HH.CC)
-    L.append(sweep(p + n * .019, n, tube_profile(1.0, 7, .72), 'hair', scale=lambda t: ((.0165 + .0050 * abs(math.sin(t * 7 * math.pi))),) * 2))
-    L[-1].puv, L[-1].pdim = [[(.5, .5)] * len(f) for f in L[-1].f], [[(.3, 0)] * len(f) for f in L[-1].f]
+    if braid:
+        p = np.array([HH.surf([a], [e])[0] for a, e in ((-70, 2), (-84, 14), (-104, 25), (-128, 34), (-152, 40))])
+        p = catmull(p, 29)
+        n = norm(p - HH.CC)
+        L.append(sweep(p + n * .019, n, tube_profile(1.0, 7, .72), 'hair', scale=lambda t: ((.0165 + .0050 * abs(math.sin(t * 7 * math.pi))),) * 2))
+        L[-1].puv, L[-1].pdim = [[(.5, .5)] * len(f) for f in L[-1].f], [[(.3, 0)] * len(f) for f in L[-1].f]
     # fringe: from the parting, swept to both sides; the longest between the eyes
-    for px, py, w, bd, fl, lf in ((562, 292, .028, .004, .004, .013), (528, 276, .029, -.012, .005, .013), (496, 290, .028, -.022, .008, .012), (462, 318, .027, -.030, .010, .011),
-                                  (598, 262, .027, .016, .006, .014), (628, 286, .027, .026, .010, .013), (648, 326, .025, .030, .012, .012)):
+    for px, py, w, bd, fl, lf in fringe:
         add(*ae(px, py), .05, w, .016, lf, .013, fl, bend=bd)
     for px, py in ((480, 256), (512, 246), (545, 250), (578, 240), (612, 256)):
         add(*ae(px, py), .10, .031, .010, .002, .006, .002, bend=.004)
@@ -534,17 +541,20 @@ def hair():
     T = T + out * .012
     u = norm(np.array([0, 1.0, -.62]))
     rng = np.random.RandomState(11)
-    core = np.array([T, T + [-.016, .068, -.060], T + [-.056, .088, -.132], T + [-.112, .000, -.190], T + [-.158, -.170, -.214], T + [-.188, -.360, -.214], T + [-.222, -.540, -.214], T + [-.272, -.680, -.214]])
+    core = np.array([T] + [T + np.array(q) for q in tail])
     k = np.linspace(0, 1, 8)
     for i in range(25):
         a = i * 2.399
         q = math.sqrt((i + .5) / 25)
         ln = .80 + .20 * rng.rand() - .14 * q
         c = np.array([np.interp(np.linspace(0, ln, 8), k, core[:, d]) for d in range(3)]).T
-        sp = np.interp(np.linspace(0, ln, 8), [0, .14, .34, .62, .85, 1], [.014, .052, .084, .094, .090, .112])
+        sp = np.interp(np.linspace(0, ln, 8), [0, .14, .34, .62, .85, 1], [.014, .052, .084, .094, .090, spread[0]])
         off = np.stack([np.cos(a) * sp * q * 1.05, np.sin(a) * sp * q * .20, np.sin(a) * sp * q * .85], 1)
         off[:3, 1] += math.sin(a) * sp[:3] * q * .7
-        off[-2:, 0] += np.array([.014, .056]) * (math.cos(a) * 1.2 - .5) * (.6 + rng.rand())
+        off[-2:, 0] += np.array([.014, spread[1]]) * (math.cos(a) * 1.2 - .5) * (.6 + rng.rand())
+        if wave:                                                              # loose waves toward the ends
+            u = np.linspace(0, 1, 8)
+            off += (wave * u ** 1.5 * np.sin(7.5 * u + a))[:, None] * np.array([1.0, .1, .5])
         Q = catmull(c + off, 19)
         N = norm(np.stack([np.full(19, math.cos(a) * .9), np.full(19, .25), np.full(19, math.sin(a) * .8 - .35)], 1))
         g.merge(HH.leaf(Q, N, .040 + .012 * rng.rand(), .018, .45))
