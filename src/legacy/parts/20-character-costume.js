@@ -40,6 +40,9 @@
   // 鷹の目(弓師の上位職): 大弓。納めている間は背中、左腕は鷹の止まり木(24-hawk.js)
   NEXT_CLASS.hawkeye = { cfg: { arm: HAWKEYE_ARM, dodge: HAWKEYE_DODGE, body: HAWKEYE_BODY, hold: HAWKEYE_HOLD, aux: HAWKEYE_AUX, bow: HAWKEYE_BOW }, bow: true, rest: HAWKEYE_REST,
     clips: () => buildHawkeyeClips(STANCE.archer), name: hawkeyeClipName, gait: hawkeyeGait, step: HAWKEYE_ATTACK_STEP, agile: HAWKEYE_AGILE };
+  // 魔導士(魔法使いの上位職): 杖ではなく、左手の本と右の素手。納めている間は閉じて右腰
+  NEXT_CLASS.archmage = { cfg: { arm: ARCHMAGE_ARM, dodge: ARCHMAGE_DODGE, body: ARCHMAGE_BODY, hold: ARCHMAGE_HOLD, aux: ARCHMAGE_AUX }, staff: true, book: true, rest: ARCHMAGE_REST,
+    clips: () => buildArchmageClips(STANCE.mage), name: n => state.swinging ? archmageSwingClip(_mageSwing, n, state.swingT * (state.swingDur || 0.28), state.skillAnim) : archmageClipName(n), gait: archmageGait, step: ARCHMAGE_ATTACK_STEP, agile: ARCHMAGE_AGILE };
   var _motionNext = null; const _nextLayers = {}, _nextClips = {};
   /* 今の主人公の表の名前。上位職は、新しい姿のある職だけ(無ければ null) */
   function motionNextKey(){ return !state.classDef ? null : state.job ? (jobLookOn(location.search, state.job) ? REVIEW_JOBS[state.job].look : null) : state.classDef.key; }
@@ -104,7 +107,7 @@
     const C = motionNextClass();
     if(C.staff && !state.usingAltWeapon){   // 杖: 構えている間だけ、杖の側を前へ出す半身
       if(state.swinging) return motionNextClip(state.moveClip) ? 0 : -2 * playerMixerParts.waist.rotation.y;
-      return (state.ultAiming || state.skillCharging ? MAGE_HOLD.aim.waistY - playerMixerParts.waist.rotation.y : MAGE_HOLD.guard.waistY * drawn * (1 - gaitMoveK));
+      return (state.ultAiming || state.skillCharging ? C.cfg.hold.aim.waistY - playerMixerParts.waist.rotation.y : C.cfg.hold.guard.waistY * drawn * (1 - gaitMoveK));
     }
     if(C.shield && !state.usingAltWeapon){   // 盾: 構えは盾の側の肩を前へ
       if(state.swinging) return 0;
@@ -146,7 +149,9 @@
   function motionNextOrb(){
     const w = playerMixerParts.weapon;
     if(!w || state.usingAltWeapon || !motionNext() || !motionNextClass().staff) return null;
-    player.updateMatrixWorld(true); return w.localToWorld(new THREE.Vector3(0, STAFF.orb, 0));
+    player.updateMatrixWorld(true);
+    if(motionNextClass().book) return playerMixerParts.elbowL.localToWorld(new THREE.Vector3(0, -0.36, 0.02));   // 魔導士: 右の手のひらの先
+    return w.localToWorld(new THREE.Vector3(0, STAFF.orb, 0));
   }
   /* 魔弾の絵だけを新しい杖の玉から出し、飛ぶうちに当たりの線へ寄せる(当たりの位置 = p.mesh.position はそのまま) */
   function motionNextBolt(p){
@@ -197,6 +202,11 @@
       if(state.usingAltWeapon){ M.releasePair(); return; }
       const c = state.swinging ? motionNextClip(state.moveClip) : null, p = c ? sampleClip(c, clipFracAt(Math.min(1, state.swingT), null)) : null;
       const ult = p && state.ultHitFrac > 0 ? sampleClip(c, ultClipWarp(Math.min(1, state.swingT), ultImpactFrac(state.moveClip), state.ultHitFrac)) : p;
+      if(motionNextClass().book){
+        const out = M.gripBook({ dt, drawn: 1 - weaponBlend(state.weapon), clip: ult, aim: !p && !!(state.swinging || state.skillCharging || state.ultAiming), victory: motionNextAct() === 'victory', act: ACT[motionNextAct()] });
+        const ad = player.userData.costume; if(out && ad && ad.book) poseBook(ad.book, out.open, out.page);
+        return;
+      }
       M.gripStaff({ dt, drawn: 1 - weaponBlend(state.weapon), clip: ult, aim: !p && !!(state.swinging || state.skillCharging || state.ultAiming),
                     victory: motionNextAct() === 'victory', act: ACT[motionNextAct()], ground: state.pos.y - player.position.y });
       return;
@@ -623,8 +633,32 @@
     }
     if(!host || !ad.inst || !ad.inst.weapon || host.userData.weaponKey !== ad.def.weaponKey) return;
     ad.swordClone = dressCostumeWeapon(ad, host, ad.inst.weapon);
+    if(ad.def.book) dressCostumeBook(ad, host);
     if(ad.def.arrowNode && ad.inst.offhand) dressCostumeBow(ad, host);
     else if(!ad.def.shield && ad.inst.offhand && ad.P.offhandWeapon) ad.offhandClone = dressCostumeWeapon(ad, ad.P.offhandWeapon, ad.inst.offhand);
+  }
+  /* 本: 背(武器の部品)の枠へ、片側 2 つ(2 つめは縦の軸を保って裏返す)とめくれる頁を足す。開きは poseBook */
+  function dressCostumeBook(ad, host){
+    const E = ad.inst.extra || {}, B = ad.book = { a: new THREE.Group(), b: new THREE.Group(), leaf: null };
+    const put = (src, to)=>{
+      const m = src.clone(); m.position.set(0, 0, 0); m.quaternion.identity(); m.scale.set(1, 1, 1); m.name = 'costume-book';
+      m.traverse(o => { if(o.isMesh){ o.castShadow = true; o.receiveShadow = false; o.userData.costumeWeapon = o.userData.costumeShared = true; } });
+      to.add(m); return m;
+    };
+    if(E.book_half) [B.a, B.b].forEach(g => {
+      const m = put(E.book_half, g), shell = costumeShellGeometry(E.book_half); if(g === B.b) m.rotation.x = Math.PI;
+      addOutline(m, ad.P.outlineOpts || { always: true });
+      m.traverse(o => { if(o.userData.outlineKind === 'dark' && ad.swordLine) o.material = ad.swordLine; if(shell && o.userData.isOutline) o.geometry = shell; });
+      host.add(g);
+    });
+    if(E.book_page){ B.leaf = put(E.book_page, host); B.leaf.castShadow = false; }
+    poseBook(B, 0, 1);
+  }
+  /* open = 開き(0..1)、page = 頁のめくれ(0..1。右の頁から左の頁へ) */
+  function poseBook(B, open, page){
+    const f = BOOK.open * open, dx = BOOK.lift * Math.sin(f);
+    B.a.rotation.y = f; B.b.rotation.y = -f; B.a.position.x = B.b.position.x = dx;
+    if(B.leaf){ B.leaf.visible = open > 0.6 && page > 0.02 && page < 0.98; B.leaf.position.x = dx + 0.004; B.leaf.rotation.y = -f * (1 - 2 * page); }
   }
   /* 弓: 番える矢を弓の枠へ足し、弦(2 本の線)は今のものを新しい弓の先へ張り直す */
   function dressCostumeBow(ad, host){
@@ -719,6 +753,7 @@
     if(ad.offhandClone && ad.offhandClone.parent) ad.offhandClone.parent.remove(ad.offhandClone);
     ad.offhandClone = null;
     if(ad.P.shield){ if(ad.P.shield.parent) ad.P.shield.parent.remove(ad.P.shield); ad.P.shield = null; }
+    if(ad.book){ [ad.book.a, ad.book.b, ad.book.leaf].forEach(g => { if(g && g.parent) g.parent.remove(g); }); ad.book = null; }
     if(ad.arrowClone){ if(ad.arrowClone.parent) ad.arrowClone.parent.remove(ad.arrowClone); ad.arrowClone = null; }
     if(ad.bowTips){ if(ad.P.weapon === ad.swordHost){ ad.P.bowTipUp = ad.bowTips.up; ad.P.bowTipDown = ad.bowTips.down; } ad.bowTips = null; }
     if(ad.swordLine){ ad.swordLine.dispose(); ad.swordLine = null; }

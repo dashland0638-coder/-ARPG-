@@ -240,9 +240,13 @@ export function makeWarknightSheetRow(){ return makeSheetRow('warrior', WARKNIGH
 export const HAWKEYE_SHEET_BODY = Object.freeze(Object.assign({}, ARCHER_SHEET_BODY));
 export function makeHawkeyeSheetRow(){ return makeSheetRow('archer', HAWKEYE_SHEET_BODY); }
 
+/* CHARACTER-REBUILD-NEXT 魔導士(魔法使いの上位職): 設定画(メイン 9 人の図の魔導士)の靴底〜顎・ベルト・肩の比は魔法使いの測定値と一致する */
+export const ARCHMAGE_SHEET_BODY = Object.freeze(Object.assign({}, MAGE_SHEET_BODY));
+export function makeArchmageSheetRow(){ return makeSheetRow('mage', ARCHMAGE_SHEET_BODY); }
+
 /** 設定画の体で組む職 → 行(?dev=1&body=sheet)。無い職は null(今の BUILD のまま) */
 export function makeSheetRowFor(classKey){
-  return classKey === 'warrior' ? makeSwordsmanSheetRow() : classKey === 'rogue' ? makeRogueSheetRow() : classKey === 'archer' ? makeArcherSheetRow() : classKey === 'mage' ? makeMageSheetRow() : classKey === 'warknight' ? makeWarknightSheetRow() : classKey === 'hawkeye' ? makeHawkeyeSheetRow() : null;
+  return classKey === 'warrior' ? makeSwordsmanSheetRow() : classKey === 'rogue' ? makeRogueSheetRow() : classKey === 'archer' ? makeArcherSheetRow() : classKey === 'mage' ? makeMageSheetRow() : classKey === 'warknight' ? makeWarknightSheetRow() : classKey === 'hawkeye' ? makeHawkeyeSheetRow() : classKey === 'archmage' ? makeArchmageSheetRow() : null;
 }
 
 function makeSheetRow(classKey, D){

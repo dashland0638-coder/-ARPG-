@@ -222,8 +222,9 @@ def forearm():
     return g
 
 
-def glove():
-    """+x: a fingerless glove with curled bare fingers, the palm toward the body, thumb to the front"""
+def glove(curl=(12, 34, 62, 88), spread=0.0, thumb=None):
+    """+x: a fingerless glove with curled bare fingers, the palm toward the body, thumb to the front. curl: the fingers' bend per joint (degrees), spread: how far
+    they fan out, thumb: its path as offsets from the palm's middle"""
     g = Geo()
     cx, y0 = .2711, 1.415
     # palm: a flattened loft from the wrist to the knuckles; (y, x centre, half thickness x, half breadth z, z centre)
@@ -237,11 +238,11 @@ def glove():
     g.merge(cloth(np.array(P), .004, 'leather_dk', wrap=True, inner=None, hem=(0, 0, 0, 0)))
     # fingers: curl about the front-back axis toward the body
     for k, (z, ln, r) in enumerate(((.040, .088, .0148), (.014, .098, .0152), (-.012, .092, .0148), (-.036, .074, .0132))):
-        a = np.radians([12, 34, 62, 88])
+        a = np.radians(curl)
         seg = np.array([.30, .30, .22, .18]) * ln * 1.15
         p = [np.array([cx + .012, 1.300 + (.004 if 0 < k < 3 else -.002), z])]
         for ang, s in zip(a, seg):
-            p.append(p[-1] + np.array([-math.sin(ang), -math.cos(ang), 0]) * s)
+            p.append(p[-1] + np.array([-math.sin(ang), -math.cos(ang), spread * (z - .002) / .04]) * s)
         path = catmull(p, 9)
         up = np.array([1.0, 0, 0])
         path_g, path_s = path[:5], path[4:]
@@ -249,7 +250,7 @@ def glove():
         g.merge(sweep(path_g, up, np.array(prof) * (r + .0022), 'leather_dk'))
         g.merge(sweep(path_s, up, np.array(prof) * r, 'skin',
                       scale=lambda t: (lambda q: (q, q))(1.0 if t < .7 else math.sqrt(max(.12, 1 - ((t - .7) / .3) ** 2 * .88)))))
-    th = catmull([(cx - .006, 1.385, .036), (cx - .012, 1.352, .064), (cx - .020, 1.318, .076), (cx - .030, 1.288, .074)], 8)
+    th = catmull([(cx + x, y, z) for x, y, z in thumb or ((-.006, 1.385, .036), (-.012, 1.352, .064), (-.020, 1.318, .076), (-.030, 1.288, .074))], 8)
     g.merge(sweep(th[:5], (1, 0, 0), np.array(tube_profile(1.0, 8)) * .0195, 'leather_dk', scale=lambda t: (1.12 - .15 * t,) * 2))
     g.merge(sweep(th[4:], (1, 0, 0), np.array(tube_profile(1.0, 8)) * .0158, 'skin',
                   scale=lambda t: (1.0 if t < .6 else math.sqrt(max(.12, 1 - ((t - .6) / .4) ** 2 * .88)),) * 2))
