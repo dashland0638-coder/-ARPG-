@@ -124,6 +124,19 @@ export function buildArcherClips(st){
       K(0.52, { e: 'settle', push: 0.14, drop: 0.12, waist: [0.28, 0.30, 0.04], gp: [0.50, 0.14, 0.10], wep: bowWep(-0.80, 0.4), draw: 0, hand: [-0.12, 0.42, 0.62], hipL: 0.26, hipR: -0.27, kneeL: 0.18, kneeR: 0.26 }),
       K(1.00, { push: 0.06, drop: 0.07, waist: [0.18, -0.06, 0], gp: [0.28, 0.18, 0.50], wep: bowWep(-0.10, 0.1), draw: 0, hand: [-0.10, 0.10, 0.46], hipL: 0.20, hipR: -0.24, kneeL: 0.14, kneeR: 0.20 }),
     ],
+    /* 必殺技「引き絞りの一矢」(core/bow-ult.js)。ultHold = 押している間: 弓を高く掲げてから、腰を落としながら顔の横まで引き絞る。
+       ultRelease = 放した後: 弦に弾かれた右手が大きく後ろへ開き、弓は手の中で前へ倒れ、後ろ足で反動を受けて一拍残る */
+    ultHold: [
+      S({ e: 'smooth', draw: 0.10, waist: [0.02, -0.70, 0], gp: [-0.06, 0.42, 0.66], wep: bowWep(-0.10, 0.16) }),
+      K(0.36, { e: 'slow', push: -0.02, drop: 0.05, waist: [-0.06, -1.00, 0], gp: [-0.120, 0.760, 0.720], wep: bowWep(0.02, -0.20), draw: 0.26, hipL: 0.28, hipR: -0.34, kneeL: 0.08, kneeR: 0.36 }),
+      K(1.00, { push: -0.05, drop: 0.14, waist: [0.05, -1.16, 0.02], gp: [-0.130, 0.590, 0.800], wep: bowWep(0.06), draw: 1.0, hipL: 0.46, hipR: -0.62, kneeL: 0.08, kneeR: 0.74 }),
+    ],
+    ultRelease: [
+      K(0.00, { e: 'snap', push: -0.05, drop: 0.14, waist: [0.05, -1.16, 0.02], gp: [-0.130, 0.590, 0.800], wep: bowWep(0.06), draw: 1.0, hipL: 0.46, hipR: -0.62, kneeL: 0.08, kneeR: 0.74, reload: 0.42 }),
+      K(0.08, { e: 'settle', push: -0.13, drop: 0.13, waist: [-0.08, -1.24, 0], gp: [-0.090, 0.610, 0.820], wep: bowWep(0.06, 0, 0.12), draw: 0, hipL: 0.50, hipR: -0.54, kneeL: 0.14, kneeR: 0.62, reload: 0.42 }),
+      K(0.46, { e: 'smooth', push: -0.17, drop: 0.13, waist: [-0.06, -1.16, 0], gp: [-0.070, 0.560, 0.810], wep: bowWep(0.05, 0, 0.62), draw: 0, hipL: 0.50, hipR: -0.52, kneeL: 0.16, kneeR: 0.60, reload: 0.42 }),
+      K(1.00, { push: -0.02, drop: 0.05, waist: [0.02, -0.72, 0], gp: [-0.020, 0.330, 0.640], wep: bowWep(0.40, 0.14, 0.10), draw: 0, hipL: 0.20, hipR: -0.18, kneeL: 0.16, kneeR: 0.14, reload: 1.4 }),
+    ],
     // 受け: 弓を体の前に横に掲げ、両手で支える。窓が終わるまで保つ
     barrier: [
       S({ e: 'snap', waist: [0.04, -0.3, 0], gp: [0.20, 0.34, 0.44], wep: bowWep(-0.5), draw: 0, hand: [-0.18, 0.36, 0.40] }),

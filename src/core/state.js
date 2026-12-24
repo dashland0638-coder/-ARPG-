@@ -136,7 +136,7 @@ import * as THREE from 'three';
     attackLunge:null,   // 通常攻撃の踏み込み(STEP 5)。移動を奪わず、移動ベクトルへ足すだけ
 
     moveClip:null, swingDur:0.28,
-    ultAiming:false, ultAimT:0, ultSweep:null,
+    ultAiming:false, ultAimT:0, ultSweep:null, ultShot:null,
     // 多段の必殺技(サブ武器専用、WEAPON_ULT_BY_KEY の hits)の残り回数。
     // {left, t, interval, fire}。戦闘中の一時状態なのでセーブ対象外
     ultBurst:null,

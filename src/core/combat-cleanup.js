@@ -34,6 +34,7 @@ export const ATTACK_ANIM_KEYS = [
   'skillAnim',        // 旋回する必殺技などの再生状態
   'attackLunge',      // 踏み込みのスライド
   'ultSweep',         // 薙ぎ払う必殺技の進行
+  'ultShot',          // 引き絞りの一矢(飛んでいる矢。メッシュは clearUltShot が外す)
   'ultBurst',         // 多段必殺技の残りの段
   'berserkerLock',    // バーサーカーのソフトロック
 ];

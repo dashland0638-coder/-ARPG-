@@ -80,8 +80,9 @@
       vit:11, str:8, mag:6, mnd:12, agi:10, foc:13, spd:5.6, range:'ranged',
       atkCooldown:0.5, atkColorHex:'#e8d38a',
       resourceLabel:'SP', resourceCost:4, regenMult:4.5, staggerMul:0.8,
-      ult:{ name:'八方の矢', icon:'🏹', cd:18, mult:2.6, vfxColor:0xe8d38a, radial:true, radius:7.5,
-            arrowCount:8, sweep:true, sweepDur:0.85, sweepArrows:22 }
+      // 押している間に引き絞り、離すと直線上の敵をすべて貫く(BOW-ULT-001、core/bow-ult.js)。
+      // radius はボウガンの必殺技(WEAPON_ULT_BY_KEY)が元にする値
+      ult:{ name:'穿ちの一矢', icon:'🏹', cd:18, mult:2.6, vfxColor:0xffc45c, radius:7.5, ...BOW_ULT }
     },
     /* 5人目「影の旅人」(WORK 11)。
 

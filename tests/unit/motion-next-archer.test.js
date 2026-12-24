@@ -39,13 +39,14 @@ test('腕の表は、ゲームの骨(設定画の弓師の行)と同じ', () => 
 });
 
 test('型: 時刻は単調、構えの足から始まる。通常攻撃 4 段は 1 本ずつ引いて放し、4 段目は投擲ではなく弓', () => {
-  assert.deepEqual(Object.keys(clips).sort(), ['barrier', 'basic', 'basic2', 'dash', 'retreat', 'skill2', 'spin', 'volley']);
+  assert.deepEqual(Object.keys(clips).sort(), ['barrier', 'basic', 'basic2', 'dash', 'retreat', 'skill2', 'spin', 'ultHold', 'ultRelease', 'volley']);
   assert.deepEqual(['basic', 'basic2', 'basic3', 'basic4', 'skill2'].map(archerClipName), ['basic', 'basic2', 'spin', 'volley', 'skill2']);
   for (const [n, c] of Object.entries(clips)) {
     assert.equal(c[0].t, 0); assert.equal(c.at(-1).t, 1);
     for (let i = 1; i < c.length; i++) assert.ok(c[i].t > c[i - 1].t, n);
     for (const k of c) assert.ok(k.gp.length === 3 && k.wep.length === 6 && [...k.gp, ...k.wep].every(Number.isFinite), n);
-    assert.deepEqual([c[0].hipL, c[0].hipR], [ARCHER_REST.L[0], ARCHER_REST.R[0]], n);
+    if (n === 'ultRelease') { const h = clips.ultHold.at(-1); for (const k of ['gp', 'wep', 'waist', 'hipL', 'hipR', 'kneeL', 'kneeR', 'drop', 'push', 'draw']) assert.deepEqual(c[0][k], h[k], k); }   // 引き切った姿からそのまま放す
+    else assert.deepEqual([c[0].hipL, c[0].hipR], [ARCHER_REST.L[0], ARCHER_REST.R[0]], n);
   }
   for (const n of ['basic', 'basic2', 'spin', 'volley', 'retreat']) { assert.ok(Math.max(...clips[n].map(k => k.draw)) > 0.8, n); assert.equal(clips[n].at(-1).draw, 0); }
 });

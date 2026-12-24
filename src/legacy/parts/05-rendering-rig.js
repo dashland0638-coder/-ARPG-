@@ -3893,7 +3893,7 @@
         F(1.00, S('archer'))
       ],
 
-      // 八方の矢: three nock-and-loose cycles carried round by the spin
+      // 処刑の型(以前の必殺技「八方の矢」の型。今の必殺技は core/bow-ult.js の ultRelease): three nock-and-loose cycles carried round by the spin
       /* 必殺技(ult)の型は core/ult-clips.js へ移した ―― 力の伝達と
          戻りの順序をユニットテストで縛るため。この表の直後で
          buildUltClips(S) の結果を CLIPS[cls] へ流し込んでいる。 */
@@ -4656,9 +4656,11 @@
       hipSwingTPrev = state.swingT;
       pose = easeHipSpread(pose, dt, 'clip:' + state.moveClip, swingRestart);
       applyPose(pose);
+    } else if(bowDrawing()){
+      applyPose(bowDrawPose(sampleClip(motionNextClip('ultHold') || lib.ultHold, drawPose(state.ultAimT, state.classDef.ult))));
     } else if(state.ultAiming && (lib.ultHold || lib.hold)){
       const r = Math.min(1, state.ultAimT / 0.35);   // the aim ramps in, then holds
-      applyPose(sampleClip(lib.ultHold || lib.hold, r));
+      applyPose(sampleClip(state.classDef.key === 'archer' ? lib.hold : lib.ultHold || lib.hold, r));
     } else if(state.skillCharging && lib.hold){
       // 構えポーズはスキルボタン側の溜めだけが使う。通常攻撃側の溜め
       // (state.charging)は STEP 3-A.2 で廃止した

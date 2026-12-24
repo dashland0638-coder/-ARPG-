@@ -382,6 +382,7 @@
   function tryAttack(){
     if(!state.started||state.paused||state.dialogueActive||state.dodging) return;
     if(state.executeT > 0) return;   // 処刑の再生中は通常攻撃を受け付けない(資料10章)
+    if(bowDrawing()) return;         // 弓を引き絞っている間は、弦が塞がっている
     /* 空中の攻撃入力は必ず空中アクションへ落とす(Phase 5/7)。
 
        以前は `!state.grounded && !state.jumpAttacking` という条件だったため、
@@ -993,6 +994,7 @@
     clearSparks();
     clearBladeTrail();
     // 飛んでいる最中の矢・魔弾。空中で止まったまま残る
+    clearUltShot();
     projectiles.forEach(p=>{ scene.remove(p.mesh); if(p.light) giveLight(p.light); });
     projectiles = [];
     // 保留している判定・SE と、再生中の攻撃アニメーション(core/combat-cleanup.js)
@@ -1055,7 +1057,7 @@
   function castSkill2(){
     if(!state.started||state.paused||state.dialogueActive||state.dodging||state.paralyzed) return;
     if(state.executeT > 0) return;   // 処刑の再生中は他の行動を受け付けない(資料10章)
-    if(blockedInAir('SKILL 2')) return;
+    if(blockedInAir('SKILL 2') || bowDrawing()) return;
     if(state.skill2CD>0) return;
     if(gateOnWeaponDrawn('skill2')) return;   // 抜刀待ち(仕様 6)
     /* Chapter 1 は Skill 1 だけで出発する(全体基本仕様 §18)。洋館の
@@ -1104,7 +1106,7 @@
     if(!legacyGrowth()) return;
     if(!state.started||state.paused||state.dialogueActive||state.dodging||state.paralyzed) return;
     if(state.executeT > 0) return;   // 処刑の再生中は他の行動を受け付けない(資料10章)
-    if(blockedInAir('SKILL 3')) return;
+    if(blockedInAir('SKILL 3') || bowDrawing()) return;
     if(!state.equippedBossActiveSkill){ spawnToast('💥 スキル3が装着されていない(鑑定所で装着できます)'); return; }
     if(state.bossSkill3CD>0) return;
     if(state.swinging || state.skillCharging) return;
@@ -1682,7 +1684,7 @@
     scene.add(g);
     return g;
   }
-  function hideUltMarker(){ if(ultMarker) ultMarker.visible = false; }
+  function hideUltMarker(){ if(ultMarker) ultMarker.visible = false; hideBowUltLine(); }
 
   // how far into the channel we are, 0..1
   function ultAimRatio(){
@@ -1711,16 +1713,22 @@
     if(state.mp < (state.classDef.ult.aimMpPerSec || 0) * 0.35){ sfx('deny'); return; }
     state.ultAiming = true;
     state.ultAimT = 0;
+    BOWU.on = !!state.classDef.ult.drawShot;
+    if(BOWU.on){ beginBowUlt(); return; }   // 弓師系: 引き絞り(23-bow-ult.js)
     ensureUltMarker(state.classDef.ult.vfxColor);
     sfx('castAim');
   }
+  function cancelUltAim(){ state.ultAiming = false; hideUltMarker(); }
+  // 引いている途中で武器を持ち替え、必殺技の種類(引き絞り / 照準)が変わった
+  function ultAimSwapped(){ return BOWU.on !== !!state.classDef.ult.drawShot; }
   function updateUltAim(dt){
     if(!state.ultAiming) return;
     // an interruption drops the aim without burning the cooldown
-    if(state.paused || state.dialogueActive || state.dodging || state.paralyzed || !state.started){
-      state.ultAiming = false; hideUltMarker(); return;
+    if(state.paused || state.dialogueActive || state.dodging || state.paralyzed || !state.started || ultAimSwapped()){
+      cancelUltAim(); return;
     }
     const ult = state.classDef.ult;
+    if(ult.drawShot){ updateBowUlt(dt); return; }
     // the channel burns MP for as long as it is held; running dry releases it
     const cost = (ult.aimMpPerSec || 0) * dt;
     if(state.mp < cost){
@@ -1746,6 +1754,8 @@
   }
   function releaseUltAim(){
     if(!state.ultAiming) return;
+    if(ultAimSwapped()){ cancelUltAim(); return; }
+    if(BOWU.on){ releaseBowUlt(); return; }
     const target = ultAimPoint();
     const charge = ultAimRatio();
     state.ultAiming = false;
@@ -1824,6 +1834,7 @@
   // pressing the button: an aimed ultimate opens the marker, everything else
   // fires straight away
   function tryUltimate(){
+    BOWU.held = true;
     if(!state.started||state.paused||state.dialogueActive||state.dodging||state.paralyzed) return;
     if(state.executeT > 0) return;   // 処刑の再生中は他の行動を受け付けない(資料10章)
     if(blockedInAir('ULTIMATE')) return;
@@ -1833,7 +1844,7 @@
     fireUltimate(null);
   }
   // releasing it: only an aimed ultimate cares
-  function releaseUltimate(){ releaseUltAim(); }
+  function releaseUltimate(){ BOWU.held = false; releaseUltAim(); }
 
   function fireUltimate(aimTarget, charge){
     if(!ultReady()) return;
@@ -2065,6 +2076,8 @@
     hitStop(ULT_IMPACT_HITSTOP, {force:true, max:ULT_IMPACT_HITSTOP_MAX});
 
     const fwd = new THREE.Vector3(Math.sin(state.swingLockFacing),0,Math.cos(state.swingLockFacing));
+
+    if(ult.drawShot){ launchBowUlt(ult, (aimTarget && aimTarget.charge) || 0, ultDmgMul, ultAreaMul); return; }
 
     if(ult.radial){
       const radius = (ult.radius || 7.5) * ultAreaMul;
