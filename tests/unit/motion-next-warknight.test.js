@@ -1,4 +1,4 @@
-// CHARACTER-REBUILD-NEXT 戦騎士: 左の前腕に盾、右手に長剣の動き(core/motion-next-warknight.js)と、その手(render/motion-next.js gripShield)、上位職の新しい姿の登録(REVIEW_JOBS)。
+// CHARACTER-REBUILD-NEXT 戦騎士: 左の前腕に盾、右手に特大剣の動き(core/motion-next-warknight.js)と、その手(render/motion-next.js gripShield)、上位職の新しい姿の登録(REVIEW_JOBS)。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -22,7 +22,7 @@ function parts(){
   const P = {}; P.group = o(null, 0, 0, 0); P.waist = o(P.group, 0, WAIST, 0); P.headLookPivot = o(P.waist, 0, 0.7, 0);
   P.weapon = o(P.waist, 0.3, 0, 0.1); P.shield = o(P.waist, 0.4, 0, 0.1);
   for(const [s, k] of [['L', -1], ['R', 1]]){
-    P['arm' + s] = o(P.waist, ARM.shoulderX * k, ARM.shoulderY, 0); P['elbow' + s] = o(P['arm' + s], 0, -ARM.upper, 0);
+    P['arm' + s] = o(P.waist, ARM.shoulderX * k, REST.shoulderR[1] - WAIST, 0); P['elbow' + s] = o(P['arm' + s], 0, -ARM.upper, 0);
     P['leg' + s] = o(P.group, 0.1687 * k, 1.2844, 0); P['knee' + s] = o(P['leg' + s], 0, -0.4973, 0); P['ankle' + s] = o(P['knee' + s], 0, -0.6, 0);
   }
   return P;
@@ -84,14 +84,14 @@ test('型: 時刻は単調、構えの足から始まり、値は有限。当た
     }
     assert.deepEqual([c[0].hipL, c[0].hipR], [KNIGHT_REST.L[0], KNIGHT_REST.R[0]], n);
   }
-  for(const [n, t] of [['basic', 0.44], ['basic2', 0.45], ['cut', 0.45], ['finish', 0.45], ['ultBattleKnight', 0.40], ['crushSlash', 0.32]]){ const k = clips[n].find(f => f.t === t); assert.ok(k && k.gp[2] > 0.6 && k.wep[2] > 0.95, n); }
+  for(const [n, t] of [['basic', 0.45], ['basic2', 0.45], ['cut', 0.45], ['finish', 0.45], ['ultBattleKnight', 0.40], ['crushSlash', 0.32]]){ const k = clips[n].find(f => f.t === t); assert.ok(k && k.gp[2] > 0.6 && k.wep[2] > 0.95, n); }
 });
 
 test('剣と盾の手: どの型・構え・走り・回避・勝利でも、手のひらは握りから 4 cm 以内', () => {
   const bad = [];
   const see = (n, P, m, sword = true) => { P.group.updateMatrixWorld(true);
     const a = sword ? palm(P, m, 'L').distanceTo(P.weapon.getWorldPosition(new THREE.Vector3())) : 0, b = palm(P, m, 'R').distanceTo(P.shield.getWorldPosition(new THREE.Vector3()));
-    if(a > 0.04) bad.push(`${n} 剣 ${a.toFixed(3)}`); if(b > 0.04) bad.push(`${n} 盾 ${b.toFixed(3)}`); };
+    if(!(a <= 0.04)) bad.push(`${n} 剣 ${a.toFixed(3)}`); if(!(b <= 0.04)) bad.push(`${n} 盾 ${b.toFixed(3)}`); };
   for(const [n, c] of Object.entries(clips)) for(const k of c){ const P = parts(), m = layer(); drive(P, m, { key: 'swing:' + n, swinging: true }, { clip: k }); see(`${n}@${k.t}`, P, m); }
   for(const [n, o, g, sw] of [['guard', {}, {}, 1], ['carry', {}, { drawn: 0 }, 0], ['run', { key: 'run', run: 1, move: 1 }, {}, 1], ['dodge', { key: 'dodge', dodgeK: 0.6 }, {}, 1], ['victory', { act: 'victory' }, { victory: true }, 1], ['aim', {}, { aim: true }, 1]]){ const P = parts(), m = layer(); drive(P, m, o, g); see(n, P, m, !!sw); }
   assert.deepEqual(bad, []);
@@ -116,24 +116,52 @@ test('揺れる布の表は GLB の骨の名前と同じ。動きの表は状態
   assert.ok(!/\bstate\.\w+\s*(=|\+=|-=)[^=]/.test(rd('src/core/motion-next-warknight.js')));
 });
 
-test('鞘は自分では揺れず、覆っている左(+x)の裾の点を追う(外套を抜けない)', () => {
-  const m = createMotionNext({ arm: ARM, dodge: KNIGHT_DODGE, body: KNIGHT_BODY, hold: KNIGHT_HOLD, aux: KNIGHT_AUX, sheath: KNIGHT_SHEATH, draw: KNIGHT_DRAW });
-  const root = new THREE.Matrix4(), I = new THREE.Matrix4(), U = KNIGHT_AUX.sheath.under, at = new THREE.Vector3(...U.at);
-  assert.ok(U.at[0] > 0 && KNIGHT_SHEATH.b[0] > 0); assert.deepEqual(Object.keys(U.by), ['clothFR', 'clothBR']);   // この骨組みの R は +x = 体の左
-  for(const lift of [-0.7, 0, 0.6]){                                 // 左の脚を前へ / そのまま / 後ろへ
-    m.reset();
-    const pv = [0.1687, 1.2844, 0], D = new THREE.Matrix4().makeTranslation(...pv).multiply(new THREE.Matrix4().makeRotationX(lift)).multiply(new THREE.Matrix4().makeTranslation(...pv.map(v => -v)));
-    const P = parts(), rest = { clothFR: [0.1, 1.5, 0.13], clothBR: [0.1, 1.5, -0.14] }, q = {};
-    for(let i = 0; i < 120; i++){
-      m.begin(); m.pose(P, X({})); P.legL.rotation.x = P.legR.rotation.x = lift; m.auxBegin(root, 1000 + i * 16.7);
-      for(const n in rest) q[n] = m.aux(n, rest[n], D, root).q.clone();
-      q.s = m.aux('sheath', KNIGHT_SHEATH.pivot, I, root).q.clone();
-    }
-    const cloth = new THREE.Vector3(); let left = 1;
-    for(const n in U.by){ const r = new THREE.Vector3(...rest[n]); cloth.addScaledVector(at.clone().sub(r).applyQuaternion(q[n]).add(r).applyMatrix4(D), U.by[n]); left -= U.by[n]; }
-    cloth.addScaledVector(at, left);
-    const v = new THREE.Vector3(...KNIGHT_SHEATH.pivot), dir = at.clone().sub(v).applyQuaternion(q.s).normalize();
-    assert.ok(dir.angleTo(cloth.sub(v).normalize()) < 1e-3, `lift ${lift}`);
-    if(lift > 0) assert.ok(q.s.angleTo(new THREE.Quaternion()) > 0.05, `脚と一緒に動く: ${lift}`);
+test('背中の特大剣: 納めている間は胴に付いて動き、右肩の上に柄・左下に剣先。抜く途中で頭・胴の正面を通らず、床に着かない', () => {
+  const S = KNIGHT_SHEATH, len = Math.hypot(...S.a.map((v, i) => S.b[i] - v)) - S.origin;
+  assert.ok(S.a[0] < -0.3 && S.a[1] > 2.1 && S.b[0] > 0.4 && S.b[1] > 0.5 && S.a[2] < -0.2 && S.b[2] < -0.4);
+  assert.ok(Math.abs(S.ride - WAIST) < 1e-6); assert.equal(D.follow.sheath, 'waist');
+  const y = new THREE.Vector3(), p = new THREE.Vector3(), q = new THREE.Quaternion(), local = [];
+  for(const yaw of [0, 0.6]){
+    const P = parts(), m = layer(); m.begin(); P.waist.rotation.y = yaw; m.pose(P, X({ drawn: 0 })); P.waist.rotation.y = yaw; P.group.updateMatrixWorld(true);
+    m.gripShield({ dt: 1 / 60, drawn: 0, root: P.group, act: null }); local.push([...P.weapon.position.toArray(), ...P.weapon.quaternion.toArray()]);
   }
+  local[0].forEach((v, i) => assert.ok(Math.abs(v - local[1][i]) < 1e-6, '胴に付く'));
+  for(let u = 0; u <= 1.0001; u += 0.02){
+    const P = parts(), m = layer(); m.begin(); m.pose(P, X({})); P.group.updateMatrixWorld(true); m.gripShield({ dt: 1 / 60, drawn: Math.min(1, u), root: P.group, act: null });
+    P.group.updateMatrixWorld(true); P.weapon.getWorldPosition(p); y.set(0, 1, 0).applyQuaternion(P.weapon.getWorldQuaternion(q));
+    for(let k = 0; k <= 1; k += 0.05){
+      const v = y.clone().multiplyScalar(len * k).add(p); assert.ok(v.y > 0.25, `床 ${u.toFixed(2)} ${v.y.toFixed(2)}`);
+      if(v.y > 1.6 && v.y < 2.7) assert.ok(Math.hypot(v.x, v.z) > 0.20, `頭・胴 ${u.toFixed(2)} ${k.toFixed(2)} ${v.toArray().map(n => n.toFixed(2))}`);
+    }
+  }
+});
+
+test('特大剣: どの型でも剣先は床に着かず、刃は頭を通らない', () => {
+  const len = Math.hypot(...KNIGHT_SHEATH.a.map((v, i) => KNIGHT_SHEATH.b[i] - v)) - KNIGHT_SHEATH.origin, bad = [];
+  const fr = k => { const b = new THREE.Vector3(...k.wep.slice(0, 3)).normalize(), c = new THREE.Vector3(...k.wep.slice(3)).addScaledVector(b, -b.dot(new THREE.Vector3(...k.wep.slice(3)))).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(c, b, c.clone().cross(b))); };
+  for(const [n, c] of Object.entries(clips)) for(let i = 1; i < c.length; i++) for(let u = 0; u <= 1; u += 0.1){
+    const A = c[i - 1], B = c[i], g = new THREE.Vector3(...A.gp).lerp(new THREE.Vector3(...B.gp), u), y = new THREE.Vector3(0, 1, 0).applyQuaternion(fr(A).slerp(fr(B), u)), drop = (A.drop || 0) * (1 - u) + (B.drop || 0) * u;
+    for(let k = 0; k <= 1; k += 0.05){
+      const v = y.clone().multiplyScalar(len * k).add(g); v.y += WAIST - drop;
+      if(v.y < 0.18) bad.push(`${n} ${A.t}-${B.t} 床 ${v.y.toFixed(2)}`);
+      if(v.distanceTo(new THREE.Vector3(0, 2.45 - drop, (B.drop || 0) * 0.4)) < 0.24) bad.push(`${n} ${A.t}-${B.t} 頭`);
+    }
+  }
+  assert.deepEqual([...new Set(bad)], []);
+});
+
+test('抜く・納める: 60 fps で続けても、右腕は 1 コマで裏返らず、剣は跳ばない', () => {
+  const bad = [], v = new THREE.Vector3(), HK = KNIGHT_HOLD;
+  for(const [n, H, yaw] of [['構え', HK.guard, HK.guard.waistY], ['休め', HK.carry, 0], ['走り', HK.run, 0.1]]) for(const [dir, T] of [[1, 0.28], [-1, 0.34]]){
+    const P = parts(), m = layer(); let q0 = null, p0 = null; m.begin();
+    for(let f = 0; f <= Math.ceil(T * 60) + 12; f++){
+      const k = Math.min(1, f / (T * 60)), u = dir > 0 ? k : 1 - k;
+      m.pose(P, X({ drawn: u })); P.waist.rotation.set(0, yaw, 0); P.group.updateMatrixWorld(true);
+      m.gripShield({ dt: 1 / 60, drawn: u, root: P.group, act: null, hold: H });
+      P.group.updateMatrixWorld(true); v.copy(P.weapon.position);
+      if(q0){ const t = q0.angleTo(P.armL.quaternion), s = p0.distanceTo(v); if(!(t < 0.9)) bad.push(`${n} ${dir} u${u.toFixed(2)} 腕 ${t.toFixed(2)}`); if(!(s < 0.30)) bad.push(`${n} ${dir} u${u.toFixed(2)} 剣 ${s.toFixed(2)}`); }
+      q0 = P.armL.quaternion.clone(); p0 = v.clone();
+    }
+  }
+  assert.deepEqual(bad, []);
 });

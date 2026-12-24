@@ -3,7 +3,7 @@
 Measurements on the front art (184.4 px per metre in the sheet's own pixels, sole at row 495, body axis at column 456): chin
 2.21, collar's foot 2.10, belts 1.70 / 1.59, sleeve hem 1.54, blue shirt's hem 1.12, the coat's short front corners .81, its long
 panels .55, the points .37-.42, trouser cuff .55, boot 0.41. Shield 1.19 high, its middle level with the hand. +x = image right =
-the character's left: the arm with the shield, the hip with the scabbard. Side and back are the approved completion
+the character's left: the arm with the shield. The great sword hangs on the back (the owner's choice). Side and back are the approved completion
 (docs/CHARACTER_DESIGN_SHEETS.md): short curls that end above the collar, one white cloth behind lined with navy, a little longer
 than in front. Body in the rig's rest pose (rig_warknight_sheet, the swordsman's skeleton: arms straight down).
 parts(): name -> dict(geo, rule, boost, mirror), the same contract as garment.parts()
@@ -45,9 +45,8 @@ COLOURS = {
     'steel': (0xa9adb4, 0x83888f, 0xdde1e6, None, .30, 1, .15, 'metal'),
     'gilt': (0xb08d5c, 0x84673f, 0xdcbf8d, None, .32, 1, .15, 'metal'),
     'field': (0x484a60, 0x393b4f, 0x656880, None, .50, 0, .30, 'leather'),            # the shield's face
-    'sheathe': (0xaaa3ab, 0x8d8792, 0xcfc9d0, None, .50, 0, .25, 'leather'),
 }
-AUX_POS = {'capeL': (-.30, 1.90, 0.0), 'capeR': (.30, 1.90, 0.0), 'hood': (0.0, 2.08, -.16), 'sheath': (.24, 1.40, .15)}
+AUX_POS = {'capeL': (-.30, 1.90, 0.0), 'capeR': (.30, 1.90, 0.0), 'hood': (0.0, 2.08, -.16), 'sheath': (-.05, 1.80, -.25)}
 
 # the coat's cone from the belt down; y: half width, front z, back z
 CONE = [(1.72, .184, .172, -.120), (1.60, .196, .184, -.136), (1.45, .228, .212, -.178), (1.30, .272, .234, -.226), (1.10, .344, .262, -.294),
@@ -458,11 +457,11 @@ def sock():
     return g
 
 
-# ------------------------------------------------------------------------------------------------ sword, scabbard, shield
+# ------------------------------------------------------------------------------------------------ sword, carrier, shield
 
-# pommel end -> chape end; src/core/motion-next-warknight.js KNIGHT_SHEATH has the same numbers (tests/unit/motion-next-warknight.test.js)
-SHEATH_A, SHEATH_B, SHEATH_FACE = np.array([.130, 1.660, .270]), np.array([.590, .290, -.190]), np.array([.60, 0, .80])
-SWORD_ORIGIN, SWORD_GUARD, SHEATH_THROAT = .170, .285, .300
+# pommel end -> the blade's tip, on the back; src/core/motion-next-warknight.js KNIGHT_SHEATH has the same numbers (tests/unit/motion-next-warknight.test.js)
+SHEATH_A, SHEATH_B, SHEATH_FACE = np.array([-.460, 2.290, -.255]), np.array([.620, .790, -.465]), np.array([0, 0, -1])
+SWORD_ORIGIN, SWORD_GUARD, SHEATH_THROAT = .190, .345, .360
 
 
 def _line():
@@ -471,52 +470,58 @@ def _line():
     return ax, norm(np.cross(ax, out)), out, float(np.linalg.norm(SHEATH_B - SHEATH_A))
 
 
-def scabbard():
-    """pale, a steel-blue ridge, brass throat and chape: only its end shows under the coat"""
+BLADE_W, BLADE_T = .108, .0170
+
+
+def carrier():
+    """what holds the great sword on the back: a leather spine with two open brackets; the blade lies in them and lifts straight out"""
     ax, side, out, L = _line()
-    at = lambda d: SHEATH_A + ax * d
-    P = lambda d0, d1, n: np.array([at(d) for d in np.linspace(d0, d1, n)])
-    sec = GA._blade_sec
+    at = lambda d, z=0.0: SHEATH_A + ax * d + out * z
     g = Geo()
-    g.merge(sweep(P(SHEATH_THROAT + .004, L - .12, 9), out, sec(.043, .020), 'sheathe', scale=lambda q: (1 - .10 * q, 1 - .1 * q)))
-    g.merge(sweep(P(L - .12, L, 6), out, sec(.0387, .0180), 'sheathe', scale=lambda q: (max(.05, 1 - q ** 1.5), max(.2, 1 - .7 * q))))
-    g.merge(sweep(P(SHEATH_THROAT, SHEATH_THROAT + .090, 3), out, sec(.0480, .0245), 'gilt'))
-    g.merge(sweep(P(SHEATH_THROAT - .0015, SHEATH_THROAT + .004, 2), out, sec(.036, .0085), 'rubber'))
-    for d, m in ((.56, 'leather'), (.86, 'leather'), (L - .270, 'gilt')):
-        g.merge(sweep(P(d, d + .026, 2), out, sec(.0462, .0232), m))
-    f = Frame(at(L - .232) + out * .0190, out, -ax)
-    g.merge(pad([(.016, 0), (0, .026), (-.016, 0), (0, -.026)], .004, .0015, 'gilt', f, False, 1))
+    base = -(BLADE_T + .004)                                                  # the inner face of the blade
+    P = np.array([at(d, base - .030) for d in np.linspace(.470, 1.130, 9)])
+    g.merge(sweep(P, out, [(.040, -.012), (.040, .012), (-.040, .012), (-.040, -.012)], 'leather_dk'))
+    for d, deep in ((.545, .115), (1.050, .080)):
+        f = Frame(at(d, base - .020), out, -ax)
+        g.merge(pad(rounded_rect(2 * BLADE_W + .050, .074, .012, 2), .020, .006, 'leather', f, True, 2))
+        for s in (1, -1):                                                     # the lips beside the blade's edges
+            e = f.shift(s * (BLADE_W + .016), 0, .012)
+            g.merge(pad(rounded_rect(.020, .066, .006, 2), .046, .005, 'leather_dk', e, True, 2))
+            g.merge(rivet(e.shift(0, .018, .046), .0062, .004, 'gilt'))
+            g.merge(rivet(e.shift(0, -.018, .046), .0062, .004, 'gilt'))
+        b = Frame(at(d, base - .022 - deep), out, -ax)                        # down to the coat
+        g.merge(pad(rounded_rect(.092, .100, .014, 2), deep, .004, 'leather_dk', b, True, 1))
     return g
 
 
 def sword():
-    """a knight's long sword in its own axes: the middle of the right hand at the origin, blade +y, width x"""
+    """a great sword for one hand, in its own axes: the middle of the hand at the origin, blade +y, width x"""
     _, _, _, L = _line()
     out, Y, X = np.array([0, 0, 1.0]), np.array([0, 1.0, 0]), np.array([1.0, 0, 0])
     P = lambda d0, d1, n: np.array([Y * (d - SWORD_ORIGIN) for d in np.linspace(d0, d1, n)])
     g = Geo()
     n = 17
-    g.merge(sweep(P(.055, .268, n), out, tube_profile(.0245, 8, .0215), 'leather_dk', scale=lambda q: (1 + .07 * math.cos(q * (n - 1) * math.pi),) * 2))
-    for d in (.066, .160, .256):
-        g.merge(sweep(P(d - .006, d + .006, 2), out, tube_profile(.0280, 8, .0250), 'gilt'))
+    g.merge(sweep(P(.062, .318, n), out, tube_profile(.0265, 8, .0235), 'leather_dk', scale=lambda q: (1 + .07 * math.cos(q * (n - 1) * math.pi),) * 2))
+    for d in (.074, .190, .306):
+        g.merge(sweep(P(d - .007, d + .007, 2), out, tube_profile(.0305, 8, .0275), 'gilt'))
     k = np.linspace(0, 2 * math.pi, 13)[:-1]                                    # a disc pommel with a blue centre
     for s in (1, -1):
-        f = Frame(Y * (.028 - SWORD_ORIGIN), (0, 0, s))
-        g.merge(pad(np.stack([np.cos(k), np.sin(k)], 1) * .034, .017, .006, 'gilt', f, False, 2))
-        g.merge(rivet(f.shift(0, 0, .016), .013, .006, 'blue', 9))
-    # guard: a block and two arms that sweep toward the blade, their ends flared
+        f = Frame(Y * (.036 - SWORD_ORIGIN), (0, 0, s))
+        g.merge(pad(np.stack([np.cos(k), np.sin(k)], 1) * .044, .022, .008, 'gilt', f, False, 2))
+        g.merge(rivet(f.shift(0, 0, .021), .017, .007, 'blue', 9))
+    # guard: a block and two heavy arms that sweep toward the blade, their ends flared
     c = Y * (SWORD_GUARD - SWORD_ORIGIN)
-    g.merge(sweep(P(SWORD_GUARD - .030, SWORD_GUARD + .012, 3), out, GA._blade_sec(.036, .028), 'gilt'))
-    gp = catmull([c - X * .135 + Y * .040, c - X * .080 + Y * .004, c, c + X * .080 + Y * .004, c + X * .135 + Y * .040], 13)
-    g.merge(sweep(gp, out, [(.018, 0), (.012, .018), (-.012, .018), (-.018, 0), (-.012, -.018), (.012, -.018)], 'gilt',
+    g.merge(sweep(P(SWORD_GUARD - .036, SWORD_GUARD + .070, 3), out, GA._blade_sec(.052, .034), 'gilt', scale=lambda q: (1 - .45 * q * q, 1 - .2 * q)))
+    gp = catmull([c - X * .205 + Y * .058, c - X * .120 + Y * .006, c, c + X * .120 + Y * .006, c + X * .205 + Y * .058], 13)
+    g.merge(sweep(gp, out, [(.026, 0), (.017, .024), (-.017, .024), (-.026, 0), (-.017, -.024), (.017, -.024)], 'gilt',
                   scale=lambda q: (.80 + .55 * abs(2 * q - 1) ** 3, 1 - .30 * abs(2 * q - 1))))
     for s in (1, -1):
-        g.merge(pad([(.016, 0), (0, .022), (-.016, 0), (0, -.022)], .008, .003, 'blue', Frame(c + out * s * .024, (0, 0, s)), False, 1))
-    end = L - .030
-    ds = [SWORD_GUARD + .006, .50, .80, 1.05, 1.28, end - .070, end]
-    w = [.0345, .0340, .0325, .0310, .0290, .0215, .0020]
-    t = [.0095, .0092, .0086, .0078, .0068, .0050, .0010]
-    blade = [(1, 0), (.55, .75), (.22, 1), (0, .62), (-.22, 1), (-.55, .75), (-1, 0), (-.55, -.75), (-.22, -1), (0, -.62), (.22, -1), (.55, -.75)]
+        g.merge(pad([(.020, 0), (0, .030), (-.020, 0), (0, -.030)], .008, .003, 'blue', Frame(c + out * s * .032, (0, 0, s)), False, 1))
+    end = L
+    ds = [SWORD_GUARD + .006, .50, .85, 1.20, 1.50, end - .150, end - .055, end]
+    w = [BLADE_W * q for q in (.86, 1.0, .985, .965, .945, .915, .50, .02)]
+    t = [BLADE_T * q for q in (1, 1, .96, .90, .84, .78, .60, .08)]
+    blade = [(1, 0), (.72, .62), (.30, 1), (.21, .52), (-.21, .52), (-.30, 1), (-.72, .62), (-1, 0), (-.72, -.62), (-.30, -1), (-.21, -.52), (.21, -.52), (.30, -1), (.72, -.62)]
     q = np.linspace(0, 1, len(ds))
     g.merge(sweep(np.array([Y * (d - SWORD_ORIGIN) for d in ds]), out, blade, 'steel', flat=True, scale=lambda u: (float(np.interp(u, q, w)), float(np.interp(u, q, t)))))
     return g
@@ -742,7 +747,7 @@ def parts():
     base = merged(tu, ve)
     put('belts', belts(base, co), spined(W.torso(.0)), 1.15)
     put('straps', straps(merged(tu, ve, co)), middle_rule, 1.05)
-    put('scabbard', scabbard(), lambda p, P: {'sheath': 1.0}, 1.0)
+    put('carrier', carrier(), lambda p, P: {'sheath': 1.0}, 1.0)
     put('pants', without(GA.pants_leg(), 'rib').map(thigh), W.leg(), .7, True)
     put('sock', sock(), W.shin_to_foot(), .8, True)
     put('boot', GA.boot(), W.shin_to_foot(), 1.0, True)

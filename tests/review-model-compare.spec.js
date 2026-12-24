@@ -511,7 +511,7 @@ test.describe('CHARACTER-REBUILD-010: E(新世代)', () => {
   });
 
   // CHARACTER-REBUILD-NEXT: 戦騎士(剣士の上位職)。採用前なので、この URL の時だけ
-  test('E 戦騎士: 新世代の GLB を読み、剣は左腰の鞘、盾は左の前腕。通常プレイの体は写らない', async ({ page }) => {
+  test('E 戦騎士: 新世代の GLB を読み、戦っていない間は背中の特大剣、盾は左の前腕。通常プレイの体は写らない', async ({ page }) => {
     test.setTimeout(120_000);
     const errors = watchErrors(page), R = REVIEW_JOBS.battleKnight;
     await startKnight(page, Q);
@@ -530,6 +530,13 @@ test.describe('CHARACTER-REBUILD-010: E(新世代)', () => {
     expect(me).toMatchObject({ id: R.id, mode: 'main', job: 'battleKnight', src: 'sheet', shown: true });
     expect(me.left).toBeGreaterThan(0.25);
     expect(me.hand).toBeLessThan(0.2);
+    // 特大剣は背中(右肩の上に柄)。刃の軌跡の長さ(1.73 m)と、見える刃の長さがほぼ合う
+    const sword = await page.evaluate(() => {
+      const g = /** @type {any} */ (window).__game, w = g.parts.weapon, V = g.player.position.constructor, y = new V(0, 1, 0).transformDirection(w.matrixWorld), p = g.player.worldToLocal(w.getWorldPosition(new V()));
+      let tip = 0; w.traverse(/** @param {any} o */ o => { if (o.isMesh && o.visible && o.geometry) { o.geometry.computeBoundingBox(); tip = Math.max(tip, o.geometry.boundingBox.max.y); } });
+      return { x: p.x, y: p.y, z: p.z, down: y.y, tip };
+    });
+    expect(sword.x).toBeLessThan(-0.2); expect(sword.y).toBeGreaterThan(1.9); expect(sword.z).toBeLessThan(-0.15); expect(sword.down).toBeLessThan(-0.6);
     // 転身した時・別の武器から戻した時も、剣は等倍(以前の上位職の武器の 1.32 倍を掛けない)、軌跡の長さは同じ。盾は持ったまま
     const size = () => page.evaluate(() => { const P = /** @type {any} */ (window).__game.parts; return [P.weapon.scale.x, P.weaponTip.position.y, !!P.shield]; });
     const first = await size();
