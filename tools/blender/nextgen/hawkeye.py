@@ -171,8 +171,28 @@ def tunic():
 
 def bell():
     """+x: the black half sleeve, wide at the elbow, a stitched cuff"""
-    g = AR.bell().mirror()
-    return g
+    return _slim_top(AR.bell().mirror())
+
+
+def _slim_top(g):
+    """close to the arm under the cape, so an arm drawn back does not push the sleeve through the cloth"""
+    def f(V):
+        V = V.copy()
+        k = 1 - .24 * smooth(1.62, 1.80, V[:, 1])
+        s = np.sign(V[:, 0]) * np.interp(V[:, 1], [1.505, 1.72, 1.94], [.280, .264, .238])
+        V[:, 0] = s + (V[:, 0] - s) * k
+        V[:, 2] *= k
+        return V
+    return g.map(f)
+
+
+def bell_left():
+    """+x: the sleeve of the hawk's arm ends short behind the bracer; the leather and the fist are bare (the art)"""
+    def f(V):
+        V = V.copy()
+        V[:, 1] = np.where(V[:, 1] < 1.68, 1.68 - (1.68 - V[:, 1]) * .42, V[:, 1])
+        return V
+    return bell().map(f)
 
 
 def star():
@@ -403,11 +423,11 @@ def _head(c, fwd, up):
     fwd, up = norm(fwd), norm(up)
     P = np.array([c - fwd * .056, c - fwd * .030 + up * .002, c + fwd * .004 + up * .003, c + fwd * .034, c + fwd * .052 - up * .006])
     r = [.034, .050, .054, .040, .019]
-    g.merge(sweep(P, up, tube_profile(1.0, 9, 1.0), 'plume', scale=lambda t: (float(np.interp(t, np.linspace(0, 1, 5), r)),) * 2))
+    g.merge(sweep(P, up, tube_profile(1.0, 12, 1.0), 'plume', scale=lambda t: (float(np.interp(t, np.linspace(0, 1, 5), r)),) * 2))
     side = np.cross(up, fwd)
     b = catmull(np.array([c + fwd * .046 - up * .004, c + fwd * .072 + up * .000, c + fwd * .090 - up * .014, c + fwd * .086 - up * .032]), 6)
     g.merge(sweep(b, up, tube_profile(1.0, 6), 'talon', scale=lambda t: (.0165 * (1 - t) ** .7 + .001,) * 2))
-    g.merge(sweep(np.array([c + fwd * .072 + up * .000, c + fwd * .090 - up * .014, c + fwd * .086 - up * .033]), up, tube_profile(1.0, 5), 'gem', scale=lambda t: (.0150 * (1 - t) + .001,) * 2))
+    g.merge(sweep(np.array([c + fwd * .0885 - up * .0125, c + fwd * .0905 - up * .022, c + fwd * .086 - up * .034]), up, tube_profile(1.0, 5), 'gem', scale=lambda t: (.0105 * (1 - t) + .001,) * 2))
     for s in (-1, 1):
         n = norm(side * s + fwd * .38 + up * .08)
         f = Frame(c + n * .0470 + up * .010 + fwd * .012, n)
@@ -420,8 +440,8 @@ def hawk_perched():
     """sitting on the fist: origin between the feet, it looks to +z. Wings folded over the back, the tail hangs behind"""
     g = Geo()
     P = np.array([(0, .055, -.110), (0, .110, -.070), (0, .190, -.022), (0, .275, .006), (0, .345, .014), (0, .395, .016), (0, .425, .020)])
-    rx = [.030, .068, .094, .092, .070, .050, .040]
-    rz = [.030, .064, .088, .090, .068, .050, .040]
+    rx = [.030, .066, .094, .100, .084, .062, .048]
+    rz = [.030, .062, .090, .098, .082, .060, .046]
     k = np.linspace(0, 1, 7)
     body = sweep(P, (0, .3, 1.0), tube_profile(1.0, 12), 'plume', scale=lambda t: (float(np.interp(t, k, rx)), float(np.interp(t, k, rz))))
     g.merge(_split(body, lambda c, n: c[2] > .02 + .10 * abs(c[0]) and c[1] < .37 or c[1] < .13 and c[2] > -.08))
@@ -429,7 +449,8 @@ def hawk_perched():
     g.merge(_split(hd, lambda c, n: c[1] < .432))
     # the speckled bib
     for i, (x, y) in enumerate(((-.030, .360), (0, .368), (.030, .360), (-.045, .325), (-.016, .330), (.016, .330), (.045, .325), (-.030, .292), (0, .298), (.030, .292), (0, .262))):
-        z = math.sqrt(max(0, 1 - (x / .092) ** 2)) * (.086 if y < .34 else .074) + .008
+        r = float(np.interp(y, P[:, 1], rz))
+        z = math.sqrt(max(0, 1 - (x / .100) ** 2)) * r + float(np.interp(y, P[:, 1], P[:, 2])) - .002
         g.merge(feather(np.array([x, y + .012, z]), (x * .8, -1, -.16 if y < .29 else .10), (x * 6, .1, 1), .036, .021, 'plume', n=3))
     # folded wings: coverts over long quills, crossing over the tail
     for s in (-1, 1):
@@ -444,13 +465,13 @@ def hawk_perched():
         g.merge(feather(np.array([s * .012, .085, -.098 - .004 * abs(s)]), (s * .06, -1, -.36), (0, .36, -1), .285 - .010 * abs(s), .050, 'plume_dk', n=4))
     # legs, toes round the fist, the leash
     for s in (-1, 1):
-        g.merge(sweep(np.array([(s * .042, .150, .010), (s * .040, .085, .020), (s * .036, .040, .012)]), (0, 0, 1), tube_profile(1.0, 7), 'down', scale=lambda t: (.040 - .026 * t,) * 2))
-        g.merge(sweep(np.array([(s * .036, .050, .012), (s * .034, .008, .006)]), (0, 0, 1), tube_profile(.0095, 6), 'talon'))
+        g.merge(sweep(np.array([(s * .042, .165, .010), (s * .040, .115, .020), (s * .036, .074, .013)]), (0, 0, 1), tube_profile(1.0, 7), 'down', scale=lambda t: (.040 - .025 * t,) * 2))
+        g.merge(sweep(np.array([(s * .036, .084, .013), (s * .034, .008, .006)]), (0, 0, 1), tube_profile(.0110, 6), 'talon'))
         for a in (-.45, 0, .45):
             d = np.array([math.sin(a) * .8, 0, 1.0])
-            g.merge(sweep(catmull(np.array([(s * .034, .010, .004), np.array([s * .034, .012, .006]) + d * .026, np.array([s * .034, -.004, .008]) + d * .046, np.array([s * .034, -.024, .006]) + d * .048]), 5), (0, 1, .2), tube_profile(1.0, 5), 'talon', scale=lambda t: (.0082 * (1 - .75 * t),) * 2))
-        g.merge(sweep(np.array([(s * .034, .010, .002), (s * .034, .006, -.028), (s * .034, -.016, -.040)]), (0, 1, 0), tube_profile(1.0, 5), 'talon', scale=lambda t: (.0080 * (1 - .75 * t),) * 2))
-        g.merge(sweep(np.array([(s * .036, .030, .012), (s * .036, .018, .012)]), (0, 0, 1), tube_profile(.0135, 6), 'leather'))
+            g.merge(sweep(catmull(np.array([(s * .034, .010, .004), np.array([s * .034, .012, .006]) + d * .026, np.array([s * .034, -.004, .008]) + d * .046, np.array([s * .034, -.024, .006]) + d * .048]), 5), (0, 1, .2), tube_profile(1.0, 5), 'talon', scale=lambda t: (.0110 * (1 - .75 * t),) * 2))
+        g.merge(sweep(np.array([(s * .034, .010, .002), (s * .034, .006, -.028), (s * .034, -.016, -.040)]), (0, 1, 0), tube_profile(1.0, 5), 'talon', scale=lambda t: (.0105 * (1 - .75 * t),) * 2))
+        g.merge(sweep(np.array([(s * .036, .050, .012), (s * .036, .030, .010)]), (0, 0, 1), tube_profile(.0150, 6), 'leather'))
     return g
 
 
@@ -463,6 +484,11 @@ def hawk_body():
     k = np.linspace(0, 1, 7)
     g.merge(_split(sweep(P, (0, 1, 0), tube_profile(1.0, 10), 'plume', scale=lambda t: (float(np.interp(t, k, rx)), float(np.interp(t, k, ry)))), lambda c, n: c[1] < -.012))
     g.merge(_split(_head(np.array([0, .022, .192]), (0, -.05, 1), (0, 1, 0)), lambda c, n: c[1] < .008))
+    # the same speckled bib as on the fist
+    for x, z in ((-.030, .105), (0, .113), (.030, .105), (-.045, .070), (-.016, .075), (.016, .075), (.045, .070), (-.030, .037), (0, .043), (.030, .037), (0, .007)):
+        r = float(np.interp(z, P[:, 2], ry))
+        y = float(np.interp(z, P[:, 2], P[:, 1])) - math.sqrt(max(0, 1 - (x / .092) ** 2)) * r - .001
+        g.merge(feather(np.array([x, y, z + .012]), (x * .8, .05, -1), (x * 6, -1, 0), .036, .021, 'plume', n=3))
     for s in (0, -1, 1, -2, 2, -3, 3):
         g.merge(feather(np.array([s * .010, .010 - .002 * abs(s), -.150]), (s * .20, .0, -1), (0, 1, 0), .250 - .012 * abs(s), .058, 'plume_dk', n=4))
     for s in (-1, 1):
@@ -567,7 +593,8 @@ def parts():
     put('cape', cp, AR.cape_rule, .95)
     put('cloak', cloak(), cloak_rule, .85)
     put('streamers', streamers(), lambda p, P: {'capeL': .75, 'waist': .25} if p[0] < -.30 and p[1] > 1.20 and p[2] < -.10 else AR.strip_rule(p, P), 1.0)
-    put('bell', bell(), sleeve_rule, .9, True)
+    put('bell', _slim_top(AR.bell()), sleeve_rule, .9)
+    put('bell_l', bell_left(), sleeve_rule, .9)
     put('star', star(), sleeve_rule, 1.1)
     put('forearm', AR.forearm(), W.arm(), .95, True)
     put('glove', AR.glove(), GA.hand_rule, 1.1, True)

@@ -26,6 +26,19 @@ export const HAWKEYE_HOLD = Object.freeze({
 });
 
 const K = (t, o) => Object.freeze(Object.assign({ t, grip: 'R' }, o));
+/* 押した瞬間に矢が出る(時刻は変えない)ので、型は引き切った所から始め、すぐ弦を放す。溜めは、次の矢を番えて引いておく終わりの側で見せる。
+   押しただけの一射なら、そのまま構えへ弦を戻す */
+function loose(S, o){
+  const k = shot(S, o), g = k[2].gp, c = o.cant;
+  return [
+    S({ reload: 1.35, e: 'snap', drop: o.drop, waist: [o.lean, o.yaw, 0], gp: g, wep: bowWep(c), draw: 1 }),
+    K(0.05, Object.assign({}, k[2], { t: 0.05, reload: 1.35, draw: 1 })),
+    K(0.13, Object.assign({}, k[3], { t: 0.13, reload: 1.35 })),
+    K(0.42, Object.assign({}, k[4], { t: 0.42, reload: 1.35 })),
+    K(0.74, Object.assign({}, k[2], { t: 0.74, reload: 1.35, e: 'smooth', push: (o.push || 0) * 0.5, waist: [o.lean, o.yaw * 0.97, 0], wep: bowWep(c, 0.02), draw: 0.10 })),
+    K(1.00, Object.assign({}, k[2], { t: 1, reload: 1.35, push: 0, waist: [o.lean, o.yaw * 0.97, 0], draw: 0.62 })),
+  ];
+}
 const REST_LEGS = Object.freeze({ hipL: 0.15, hipR: -0.21, kneeL: 0.08, kneeR: 0.14 });
 /** st = 構え(STANCE.archer)のフレーム */
 export function buildHawkeyeClips(st){
@@ -33,13 +46,13 @@ export function buildHawkeyeClips(st){
   const aim = HAWKEYE_HOLD.aim.gp;
   return {
     // 1 段目: 足を据え、体をまっすぐ立てた一射。弓が大きく返る
-    basic: shot(S, { t: [0.10, 0.31], cant: 0.05, yaw: -1.12, lean: 0.00, drop: 0.03, draw: 1.0, roll: 0.72, push: -0.01, legs: [0.22, -0.20, 0.10, 0.12] }),
+    basic: loose(S, { t: [0.10, 0.31], cant: 0.05, yaw: -1.12, lean: 0.00, drop: 0.03, draw: 1.0, roll: 0.72, push: -0.01, legs: [0.22, -0.20, 0.10, 0.12] }),
     // 2 段目: 同じ的へ重ねる二の矢。上体は動かさず、引きだけを短く
-    basic2: shot(S, { t: [0.10, 0.27], cant: 0.10, yaw: -1.06, lean: 0.03, drop: 0.05, draw: 0.86, roll: 0.46, push: -0.02, gp: [-0.125, 0.580, 0.790], legs: [0.24, -0.22, 0.14, 0.18] }),
+    basic2: loose(S, { t: [0.10, 0.27], cant: 0.10, yaw: -1.06, lean: 0.03, drop: 0.05, draw: 0.86, roll: 0.46, push: -0.02, gp: [-0.125, 0.580, 0.790], legs: [0.24, -0.22, 0.14, 0.18] }),
     // 3 段目: 片膝へ沈み、低い所から射抜く
-    spin: shot(S, { t: [0.18, 0.31], cant: 0.16, yaw: -1.16, lean: 0.06, drop: 0.21, draw: 1.0, roll: 0.60, push: -0.03, gp: [-0.130, 0.610, 0.790], legs: [0.52, -0.58, 0.96, 0.62] }),
+    spin: loose(S, { t: [0.18, 0.31], cant: 0.16, yaw: -1.16, lean: 0.06, drop: 0.21, draw: 1.0, roll: 0.60, push: -0.03, gp: [-0.130, 0.610, 0.790], legs: [0.52, -0.58, 0.96, 0.62] }),
     // 4 段目・三本の扇: 立ち上がりながら弓を高く取り、大きく引く
-    volley: shot(S, { t: [0.18, 0.33], cant: 0.30, yaw: -1.12, lean: -0.03, drop: 0.10, draw: 1.0, roll: 0.86, push: -0.05, gp: [-0.125, 0.640, 0.790], legs: [0.38, -0.40, 0.18, 0.46] }),
+    volley: loose(S, { t: [0.18, 0.33], cant: 0.30, yaw: -1.12, lean: -0.03, drop: 0.10, draw: 1.0, roll: 0.86, push: -0.05, gp: [-0.125, 0.640, 0.790], legs: [0.38, -0.40, 0.18, 0.46] }),
     retreat: shot(S, { t: [0.20, 0.36], cant: 0.22, yaw: -1.04, lean: 0.03, drop: 0.12, draw: 1.0, roll: 0.62, push: -0.10, gp: [-0.125, 0.590, 0.790], legs: [0.22, -0.38, 0.24, 0.40] }),
     dash: [
       S({ reload: 3.2, e: 'snap', draw: 0.6, waist: [0.02, -0.8, 0], gp: [-0.02, 0.54, 0.70], wep: bowWep(0.12, 0.1) }),
@@ -77,6 +90,9 @@ export function buildHawkeyeClips(st){
     ],
   };
 }
+/** 矢の出る所のずれ [横, 前](m)。今までの鷹の目は、2 段目と 4 段目で弓の位置が弓師と少し違う(本番で測った値)。当たり方を変えないため */
+const SHIFT = Object.freeze({ basic2: Object.freeze([-0.102, 0.024]), basic3: Object.freeze([-0.006, 0]), basic4: Object.freeze([0.047, -0.018]) });
+export function hawkeyeOriginShift(clip){ return SHIFT[clip] || null; }
 export function hawkeyeClipName(n){ return n === 'basic3' ? 'spin' : n === 'basic4' ? 'volley' : n; }
 
 /* 足: 弓師より歩幅の広い据えた立ち方で、1・2 段目は足を置き直さない(ほとんど動かない)。3 段目で膝を折り、4 段目で広く取る */

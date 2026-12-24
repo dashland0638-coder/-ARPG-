@@ -331,9 +331,9 @@ export function createMotionNext(cfg = {}){
     const ax = V().set(0, 1, 0).applyQuaternion(bq), reach = ARM.upper + ARM.fore + 0.105;
     const held = !HO.back || busy || x.victory ? 1 : smooth(0, BACK_GRAB, u);   // 背中の弓へ伸ばした手が、握りに着いている割合
     if(held < 1){                                                              // 弓は背中のまま。左腕(R)は鷹を止まらせる腕 → 背中の握り
-      const N0 = HO.perch, r = run;
-      ht.fromArray(N0.gp).lerp(a.fromArray(N0.run), Math.max(r, x.perchFree || 0)); ht.y += 0.006 * Math.sin(clock * 1.75); ht.z += s0 * B0.holdRun * r + s0 * B0.holdWalk * 0.4 * walk;
-      c.fromArray(N0.axis).normalize(); if(r > 0) c.lerp(a.set(0.1, 0.1, 1), r).normalize();
+      const N0 = HO.perch, r = run, fr = x.perchFree ?? r;   // fr = 腕を下ろす割合(鷹が離れるまでは、走り出しても腕を上げておく)
+      ht.fromArray(N0.gp).lerp(a.fromArray(N0.run), fr); ht.y += 0.006 * Math.sin(clock * 1.75); ht.z += s0 * B0.holdRun * r * fr + s0 * B0.holdWalk * 0.4 * walk;
+      c.fromArray(N0.axis).normalize(); if(fr > 0) c.lerp(a.set(0.1, 0.1, 1), fr * r).normalize();
       ht.lerp(bp, held); bl.copy(c).lerp(ax, held).normalize();
       arm('R', hp.copy(ht), bl.clone(), 1, pole.fromArray(N0.pole).clone());
     } else for(let i = 0; i < 4; i++){                                                // 届かない分は弓を体へ寄せる

@@ -27,14 +27,14 @@ export function createHawk(parts, finish = null){
   });
   const perched = P.perched ? put(P.perched, root) : null;
   root.add(flying);
-  /* fold 0..1 = 急降下でたたむ、beat = 羽ばたきの位相、amp = 振り、spread = 滑空の広げ方 */
-  function pose({ sit, fold = 0, beat = 0, amp = 0 }){
+  /* fold 0..1 = 急降下でたたむ(くさび形)、close 0..1 = 腕の上でたたみ切る、beat = 羽ばたきの位相、amp = 振り、spread = 滑空の広げ方 */
+  function pose({ sit, fold = 0, close = 0, beat = 0, amp = 0 }){
     if(perched) perched.visible = sit; flying.visible = !sit;
     if(sit) return;
     const up = 0.16 + amp * 0.62 * Math.sin(beat), tipUp = 0.05 + amp * 0.70 * Math.sin(beat - 0.95), back = amp * 0.22 * Math.cos(beat);
     for(const { w, t } of sides){
-      w.rotation.set(0, back * 0.5 + fold * 0.85, up * (1 - fold) + fold * 0.10, 'YXZ');
-      t.rotation.set(0, 0.10 + Math.max(0, back) + fold * 1.15, tipUp * (1 - fold) - fold * 0.06, 'YXZ');
+      w.rotation.set(0, back * 0.5 + fold * 0.55 + close * 0.65, (up * (1 - fold) + fold * 0.10) * (1 - close) - close * 0.35, 'YXZ');
+      t.rotation.set(0, 0.10 + Math.max(0, back) + fold * 0.90 + close * 0.45, (tipUp * (1 - fold) - fold * 0.06) * (1 - close), 'YXZ');
     }
   }
   function dispose(){
