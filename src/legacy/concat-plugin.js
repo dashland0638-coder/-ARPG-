@@ -69,6 +69,7 @@ import { createMotionNext } from '../render/motion-next.js';
 import { weaponSwingCue, scheduledSwingSfxDelay } from '../core/weapon-sfx.js';
 import { pickSoftLockTarget, holdsSoftLock, SOFT_LOCK_TURN_RATE } from '../core/soft-lock.js';
 import { MAGE_AGILE, MAGE_ARM, MAGE_ATTACK_STEP, MAGE_AUX, MAGE_BODY, MAGE_DODGE, MAGE_HOLD, MAGE_REST, STAFF, boltShown, buildMageClips, mageClipName, mageGait, mageOrigin, mageSwingClip } from '../core/motion-next-mage.js';
+import { BERSERKER_AGILE, BERSERKER_ARM, BERSERKER_ATTACK_STEP, BERSERKER_AUX, BERSERKER_BODY, BERSERKER_DODGE, BERSERKER_HOLD, BERSERKER_REST, BERSERKER_SHEATH, BERSERKER_STOW, berserkerClipName, berserkerGait, buildBerserkerClips } from '../core/motion-next-berserker.js';
 import { KNIGHT_AGILE, KNIGHT_ARM, KNIGHT_ATTACK_STEP, KNIGHT_AUX, KNIGHT_BODY, KNIGHT_DODGE, KNIGHT_DRAW, KNIGHT_HOLD, KNIGHT_REST, KNIGHT_SHEATH, buildKnightClips, knightClipName, knightGait } from '../core/motion-next-warknight.js';
 import { archerDistanceBonusMul } from '../core/archer-distance.js';
 import { HAWKEYE_AGILE, HAWKEYE_ARM, HAWKEYE_ATTACK_STEP, HAWKEYE_AUX, HAWKEYE_BODY, HAWKEYE_BOW, HAWKEYE_DODGE, HAWKEYE_HOLD, HAWKEYE_REST, buildHawkeyeClips, hawkeyeClipName, hawkeyeGait, hawkeyeOriginShift } from '../core/motion-next-hawkeye.js';

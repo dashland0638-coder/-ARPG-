@@ -58,7 +58,7 @@ test.describe('CHARACTER-REBUILD-004-B 表示される衣装 = 承認された�
     await dismissIntroDialogue(page);
   }
   for (const [key, up] of [['warrior', 'battleKnight'], ['mage', 'archmage'], ['archer', 'hawkEye'], ['rogue', 'berserker']]) {
-    test(`通常プレイ: ${key} は採用した新しい姿。転身すると上位職の体(戦騎士・鷹の目・魔導士は採用した新しい姿、ほかは今までの体)に替わる`, async ({ page }) => {
+    test(`通常プレイ: ${key} は採用した新しい姿。転身すると上位職の体(採用した新しい姿)に替わる`, async ({ page }) => {
       test.setTimeout(120_000);
       const errors = watchErrors(page), glb = [], d = REVIEW_NEXT[key];
       page.on('request', r => { if (r.url().includes('/' + d.file)) glb.push(r.url()); });
@@ -92,7 +92,7 @@ test.describe('CHARACTER-REBUILD-004-B 表示される衣装 = 承認された�
     expect(errors.some(e => e.includes('[costume]') && e.includes('warrior_next.glb')), errors.join('\n')).toBe(true);
   });
 
-  for (const [key, up, name, file] of [['warrior', 'battleKnight', '戦騎士', 'warknight_next.glb'], ['archer', 'hawkEye', '鷹の目', 'hawkeye_next.glb'], ['mage', 'archmage', '魔導士', 'archmage_next.glb']]) test(`通常プレイ: 転身した${name}の新しい姿を読めなければ、${name}の今までの体で遊べる`, async ({ page }) => {
+  for (const [key, up, name, file] of [['warrior', 'battleKnight', '戦騎士', 'warknight_next.glb'], ['archer', 'hawkEye', '鷹の目', 'hawkeye_next.glb'], ['mage', 'archmage', '魔導士', 'archmage_next.glb'], ['rogue', 'berserker', 'バーサーカー', 'berserker_next.glb']]) test(`通常プレイ: 転身した${name}の新しい姿を読めなければ、${name}の今までの体で遊べる`, async ({ page }) => {
     test.setTimeout(120_000);
     const errors = watchErrors(page);
     await page.route(`**/${file}*`, route => route.abort());

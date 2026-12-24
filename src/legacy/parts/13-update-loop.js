@@ -1356,6 +1356,12 @@
     vr2GaitProfile.cache = { prof, k, out };
     return out;
   }
+  /* 通常攻撃で体が前へ出る動き(見た目の足が読む): 踏み込み(attackLunge)か、バーサーカーの連撃のスライド(skillAnim の combo)。dist = 全体の距離、p = 進んだ割合 */
+  function comboSlide(){ return state.skillAnim && state.skillAnim.combo && motionNext() ? state.skillAnim : null; }
+  function attackAdvance(){
+    const A = state.attackLunge, C = A ? null : comboSlide();
+    return A ? { dist: A.dist, p: lungeProgress(A.t, A.duration) } : C ? { dist: C.dist, p: Math.min(1, C.t / C.duration) } : null;
+  }
   function vr2GaitAdvance(dt, busy){
     const P = playerMixerParts;
     vr2GaitSyncRig(P);
@@ -1528,10 +1534,10 @@
     const plan = agile && vr2G.swingStill && !state.usingAltWeapon && !state.dialogueActive ? motionNextStep(state.moveClip) : null;
     if(plan && (!vr2G.planOn || state.swingT < vr2G.planT)){
       const f = state.swingLockFacing, along = (F) => (F.cur.x - state.pos.x) * Math.sin(f) + (F.cur.z - state.pos.z) * Math.cos(f);
-      const L = vr2G.feet.L, R = vr2G.feet.R, A = state.attackLunge;
+      const L = vr2G.feet.L, R = vr2G.feet.R, A = attackAdvance();
       vr2G.planLead = L.planted !== R.planted && vr2G.walkGap < 0.3 && !(vr2G.planGap < 0.4) ? (L.planted ? 'R' : 'L')   // 歩きの途中で宙にある足が、そのまま前足になる
         : attackLead(plan, along(L), along(R));
-      vr2G.planDue = A ? A.dist * lungeProgress(A.t, A.duration) : 0;
+      vr2G.planDue = A ? A.dist * A.p : 0;
       for(const sd of ['L','R']) vr2G.feet[sd].stepped = false;
       vr2G.planX = state.pos.x; vr2G.planZ = state.pos.z;
     }
@@ -1544,16 +1550,16 @@
     let lungeGot = 1;   // 踏み込みのうち、体が実際に進めた割合(壁・敵に止められたら、その分前足を手前に置く)
     let planMoved = 0;     // この段で体が前へ出た距離
     if(plan){
-      const A = state.attackLunge, f = state.swingLockFacing, due = A ? A.dist * lungeProgress(A.t, A.duration) - vr2G.planDue : 0;
+      const A = attackAdvance(), f = state.swingLockFacing, due = A ? A.dist * A.p - vr2G.planDue : 0;
       planMoved = (state.pos.x - vr2G.planX) * Math.sin(f) + (state.pos.z - vr2G.planZ) * Math.cos(f);
       if(due > 0.06) lungeGot = Math.max(0, Math.min(1, planMoved / due));
     }
     for(const sd of ['L','R']){
       const F = vr2G.feet[sd], [leg] = legs[sd];
       if(plan && vr2G.eligible){
-        const at = attackFoot(plan, sd, vr2G.planLead), u = Math.min(1, state.swingT), [a0, a1] = at.span, A = state.attackLunge;
+        const at = attackFoot(plan, sd, vr2G.planLead), u = Math.min(1, state.swingT), [a0, a1] = at.span, A = attackAdvance();
         const O = vr2G.feet[sd === 'L' ? 'R' : 'L'];
-        const rest = A ? A.dist * (1 - lungeProgress(A.t, A.duration)) * lungeGot : 0, f = state.swingLockFacing, sn = Math.sin(f), cn = Math.cos(f), z = at.z + rest;
+        const rest = A ? A.dist * (1 - A.p) * lungeGot : 0, f = state.swingLockFacing, sn = Math.sin(f), cn = Math.cos(f), z = at.z + rest;
         _gLand.set(state.pos.x + at.x * cn + z * sn, groundY, state.pos.z - at.x * sn + z * cn);   // この段が終わった時の体から見た置き場所
         // 体が出て、置き場所から離れた足だけを運ぶ(壁・敵に止められた振りでは、最後の段の踏み込みのほかは据えたまま)。もう片方が着く頃から
         const due = u >= a0 && (plan.quick || planMoved > ATTACK_STEP.moved || (plan.lift > 0.05 && u > 0.2)) && F.anchor.distanceTo(_gLand) > (plan.min || ATTACK_STEP.min) && (O.planted || (O.stepped && O.t > 0.75));
@@ -1939,7 +1945,8 @@
        足が攻撃の姿勢の足へ重みで滑って戻り、振り始めの数フレームで足が地面の上を大きく滑っていた(計測: 弓師の攻撃の
        最大 9 m/s)。層の中では、動いていれば足を運び、止まっていれば攻撃の姿勢の足の位置へ「置き直す 1 歩」で移る。
        スキルの動作・溜め・必殺の狙いは今までどおり外す(体の動きが大きく、決まった脚の姿勢を持つ) */
-    const gaitBusy = state.skillAnim || state.skillCharging || state.ultAiming;
+    // バーサーカーの連撃のスライド(combo)は、新しい動きの時だけ通常攻撃の踏み込みと同じに扱う
+    const gaitBusy = (state.skillAnim && !comboSlide()) || state.skillCharging || state.ultAiming;
     const gait = vr2GaitAdvance(dt, gaitBusy);          // VR-2m1: 8 職(影の旅人は null)
     const gaitMove = !!(gait && gait.moving);
     gaitMoveK += ((gaitMove && !gait.stopping ? 1 : 0) - gaitMoveK) * Math.min(1, (dt > 0 ? dt : 0) * (gaitMove ? 8 : 6));

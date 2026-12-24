@@ -111,7 +111,7 @@ if __name__ == '__main__':
         P = C.parts()
         at = {'weapon_dagger': (.45, .2), 'weapon_knife': (.62, .2), 'weapon_bow': (1.15, 1.35), 'weapon_arrow': (1.10, 1.35), 'weapon_staff': (.62, 1.86), 'weapon_sword': (-.75, 1.2), 'weapon_shield': (.62, 1.335)}
         for n, g in C.weapons().items():
-            P[n] = dict(geo=g.map(lambda V: V + [*at[n], 0]), mirror=False)
+            P[n] = dict(geo=C.stowed(n, g) if hasattr(C, 'stowed') else g.map(lambda V: V + [*at[n], 0]), mirror=False)
         for n, t in C.MA.TABLE.items():
             c = [((t[0] >> k) & 255) / 255 for k in (16, 8, 0)]
             COL[n] = tuple(x ** 2.2 for x in c)

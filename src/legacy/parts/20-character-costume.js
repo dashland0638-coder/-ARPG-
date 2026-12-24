@@ -37,6 +37,9 @@
   // 戦騎士(剣士の上位職): 左の前腕に盾、右手に片手の長剣。real = 型の時刻が振りの経過そのまま
   NEXT_CLASS.warknight = { cfg: { arm: KNIGHT_ARM, dodge: KNIGHT_DODGE, body: KNIGHT_BODY, hold: KNIGHT_HOLD, aux: KNIGHT_AUX, sheath: KNIGHT_SHEATH, draw: KNIGHT_DRAW }, shield: true, real: true, rest: KNIGHT_REST,
     clips: () => buildKnightClips(STANCE_UPPER.warrior), name: knightClipName, gait: knightGait, step: KNIGHT_ATTACK_STEP, agile: KNIGHT_AGILE };
+  // バーサーカー(盗賊の上位職): 左手に背中の斧、右手に腰の幅広の刃。順手(fore)
+  NEXT_CLASS.berserker = { cfg: { arm: BERSERKER_ARM, dodge: BERSERKER_DODGE, body: BERSERKER_BODY, aux: BERSERKER_AUX, hold: BERSERKER_HOLD, stow: BERSERKER_STOW, sheath: BERSERKER_SHEATH, fore: true }, pair: true, wide: true, drop: 0.07, rest: BERSERKER_REST,
+    clips: () => buildBerserkerClips(STANCE_UPPER.rogue), name: berserkerClipName, gait: berserkerGait, step: BERSERKER_ATTACK_STEP, agile: BERSERKER_AGILE };
   // 鷹の目(弓師の上位職): 大弓。納めている間は背中、左腕は鷹の止まり木(24-hawk.js)
   NEXT_CLASS.hawkeye = { cfg: { arm: HAWKEYE_ARM, dodge: HAWKEYE_DODGE, body: HAWKEYE_BODY, hold: HAWKEYE_HOLD, aux: HAWKEYE_AUX, bow: HAWKEYE_BOW }, bow: true, rest: HAWKEYE_REST,
     clips: () => buildHawkeyeClips(STANCE.archer), name: hawkeyeClipName, gait: hawkeyeGait, step: HAWKEYE_ATTACK_STEP, agile: HAWKEYE_AGILE };
@@ -51,9 +54,9 @@
   const _nextStance = new Map();
   function motionNextStance(st, job){
     const C = MOTION_NEXT_ON && job === state.job ? motionNextClass() : null;
-    if(!C || !C.shield || !motionNext()) return st;
+    if(!C || !(C.shield || C.wide) || !motionNext()) return st;
     let o = _nextStance.get(st);
-    if(!o){ const { L, R } = C.rest; _nextStance.set(st, o = Object.assign({}, st, { hipL: L[0], hipLz: L[1], kneeL: L[2], hipR: R[0], hipRz: R[1], kneeR: R[2], drop: 0.03, base: st })); }
+    if(!o){ const { L, R } = C.rest; _nextStance.set(st, o = Object.assign({}, st, { hipL: L[0], hipLz: L[1], kneeL: L[2], hipR: R[0], hipRz: R[1], kneeR: R[2], drop: C.drop || 0.03, base: st })); }
     return o;
   }
   function motionNextTimed(){ return !state.usingAltWeapon && !!(motionNext() && motionNextClass().real); }
@@ -171,7 +174,7 @@
     _nextSwing.t = state.swinging ? state.swingT : 0;
     const drawn = state.usingAltWeapon ? 1 : 1 - weaponBlend(state.weapon), f = state.facing, sx = Math.sin(f), cx = Math.cos(f);
     const key = state.swinging ? 'swing:' + state.moveClip + ':' + _nextSwing.n : state.dodging ? 'dodge' : !state.grounded ? 'air'
-      : (state.skillAnim || state.skillCharging || state.ultAiming) ? 'skill'
+      : ((state.skillAnim && !comboSlide()) || state.skillCharging || state.ultAiming) ? 'skill'   // 連撃のスライドの残りは技ではない(構えへ戻す)
       : ((drawn === 1 || motionNextClass().staff) && motionNextAct() === 'victory') ? 'victory' : 'loco';
     M.pose(playerMixerParts, {
       dt, key, run: vr2G.g ? vr2G.g.run : 0, move: gaitMoveK, s: Math.sin(strideT), c: Math.cos(strideT), drawn,
@@ -185,7 +188,8 @@
     if(motionNextClass().pair){
       if(state.usingAltWeapon){ M.releasePair(); return; }
       const c = state.swinging ? motionNextClip(state.moveClip) : null, p = c ? sampleClip(c, clipFracAt(Math.min(1, state.swingT), null)) : null;
-      M.gripPair({ dt, drawn: 1 - weaponBlend(state.weapon), gp: p && p.gp, gpL: p && p.gpL, clip: !!(state.swinging || state.skillAnim || state.skillCharging || state.ultAiming), victory: motionNextAct() === 'victory' });
+      const q = p && state.ultHitFrac > 0 ? sampleClip(c, ultClipWarp(Math.min(1, state.swingT), ultImpactFrac(state.moveClip), state.ultHitFrac)) : p;
+      M.gripPair({ dt, drawn: 1 - weaponBlend(state.weapon), gp: q && q.gp, gpL: q && q.gpL, clip: !!(state.swinging || (state.skillAnim && !comboSlide()) || state.skillCharging || state.ultAiming), victory: motionNextAct() === 'victory' });
       return;
     }
     if(motionNextClass().bow){
@@ -498,7 +502,7 @@
   /* 共有の Material(全インスタンスで 1 つ)を 1 回だけ整える */
   //   world: 設定画準拠の作業用 GLB(実機確認)は、地形・敵と同じ世界の質感へ(CHARACTER-REBUILD-005)
   //   role: 役割を直接指定する時(新世代の GLB: 素材ごとの粗さ・法線を焼いたまま使う)
-  function prepareCostumeMaterial(mat, world, role, lining){
+  function prepareCostumeMaterial(mat, world, role, lining, liningRed){
     if(!mat || mat.userData.costumePrepared) return;
     mat.userData.costumePrepared = true;
     const env = characterEnvMap();
@@ -506,7 +510,7 @@
       if(env){ mat.envMap = env; mat.envMapIntensity = NEXT_SURFACE.envMapIntensity; }
       attachCharacterShading(mat, _costumeV3);
       setCharacterShading(mat, role);
-      if(lining) setCharacterLining(mat, lining, THREE.DoubleSide);
+      if(lining) setCharacterLining(mat, lining, THREE.DoubleSide, !!liningRed);
       if(mat.normalScale) mat.normalScale.multiplyScalar(NEXT_SURFACE.normalScale);
       mat.needsUpdate = true;
       return;
@@ -548,7 +552,7 @@
     if(!ad.inst){
       try{
         ad.inst = instantiateCostume(st, { weaponNode: ad.def.weaponNode, offhandNode: ad.def.offhandNode || ad.def.arrowNode, extraNodes: ad.def.extraNodes });
-        prepareCostumeMaterial(ad.inst.material, ad.review, ad.def.shading, ad.def.lining);
+        prepareCostumeMaterial(ad.inst.material, ad.review, ad.def.shading, ad.def.lining, ad.def.liningRed);
         // CHARACTER-REBUILD-010: 顔が表情の絵を持つ別メッシュの GLB(表情の入口は板の顔・顔テクスチャと同じ plateFace)
         if(ad.def.atlasFace){
           if(!ad.inst.faceMesh) throw new Error('the face mesh is missing');
@@ -636,7 +640,10 @@
     ad.swordClone = dressCostumeWeapon(ad, host, ad.inst.weapon);
     if(ad.def.book) dressCostumeBook(ad, host);
     if(ad.def.arrowNode && ad.inst.offhand) dressCostumeBow(ad, host);
-    else if(!ad.def.shield && ad.inst.offhand && ad.P.offhandWeapon) ad.offhandClone = dressCostumeWeapon(ad, ad.P.offhandWeapon, ad.inst.offhand);
+    else if(!ad.def.shield && ad.inst.offhand && ad.P.offhandWeapon) {
+      ad.offhandClone = dressCostumeWeapon(ad, ad.P.offhandWeapon, ad.inst.offhand);
+      if(ad.def.offhandTrue) ad.offhandClone.scale.x = Math.sign(ad.P.offhandWeapon.scale.x) || 1;   // 左手側の入れ物は左右反転(以前の双剣用)。刃に表裏のある武器は元の形へ戻す
+    }
   }
   /* 本: 背(武器の部品)の枠へ、片側 2 つ(2 つめは縦の軸を保って裏返す)とめくれる頁を足す。開きは poseBook */
   function dressCostumeBook(ad, host){

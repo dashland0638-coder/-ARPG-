@@ -114,7 +114,7 @@ export function rigLocalOffsets(B){
    衣装を体の寸法から作るため(体格の違う職へ横展開するときに式のまま使える) */
 /* 仕様を書き出す体の一覧。*_sheet = 設定画の体(剣士・盗賊。CHARACTER-REBUILD-004-C K2。ゲームの BUILD.warrior は
    K8 まで今の行のまま。?dev=1&body=sheet と、新しい衣装の制作がこれを使う) */
-export const RIG_SPEC_KEYS = Object.freeze([...BODY_CLASS_KEYS, 'warrior_sheet', 'rogue_sheet', 'archer_sheet', 'mage_sheet', 'warknight_sheet', 'hawkeye_sheet', 'archmage_sheet']);
+export const RIG_SPEC_KEYS = Object.freeze([...BODY_CLASS_KEYS, 'warrior_sheet', 'rogue_sheet', 'archer_sheet', 'mage_sheet', 'warknight_sheet', 'hawkeye_sheet', 'archmage_sheet', 'berserker_sheet']);
 
 export function rigSpecFor(specKey){
   if(!RIG_SPEC_KEYS.includes(specKey)) throw new Error(`rigSpecFor: unknown class ${specKey}`);

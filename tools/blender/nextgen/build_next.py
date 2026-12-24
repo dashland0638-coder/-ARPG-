@@ -371,7 +371,7 @@ def main():
     ap.add_argument('--size', type=int, default=2048)
     ap.add_argument('--tile', type=int, default=640)
     ap.add_argument('--draft', action='store_true', help='1024 atlas, few AO samples')
-    ap.add_argument('--char', default='warrior', choices=('warrior', 'rogue', 'archer', 'mage', 'warknight', 'hawkeye', 'archmage'))
+    ap.add_argument('--char', default='warrior', choices=('warrior', 'rogue', 'archer', 'mage', 'warknight', 'hawkeye', 'archmage', 'berserker'))
     ap.add_argument('--out')
     ap.add_argument('--lod0', type=int, default=42000)   # archer: 41000 (the arrow and the long bow take the rest of the budget)
     ap.add_argument('--lod1', type=int, default=18000)
@@ -448,7 +448,11 @@ def main():
     kr = np.where(aow[..., :1] < .8, 1.0, k)
     orm = np.concatenate([kr, np.clip(rough[..., :1], .04, 1), np.clip(metal[..., :1], 0, 1) * .70], -1)
     t_base = save(base, os.path.join(a.out, 'base.jpg'), 90)
-    t_orm = save(half(orm), os.path.join(a.out, 'orm.jpg'), 88)
+    t_orm = save(half(orm), os.path.join(a.out, 'orm.jpg'), getattr(CHAR_MODULE, 'ORM_Q', 88))
+    if getattr(CHAR_MODULE, 'FLAT_BACK', 0):                                 # tufts lit as one mass: on their undersides the baked normal points backwards. Flat there
+        from PIL import Image, ImageFilter
+        back = Image.fromarray(((nor[..., 2] < .65) * 255).astype('uint8')).filter(ImageFilter.MaxFilter(CHAR_MODULE.FLAT_BACK))
+        nor = np.where(np.asarray(back)[..., None] > 0, np.array([.5, .5, 1.0]), nor)
     t_nor = save(nor, os.path.join(a.out, 'normal.jpg'), 88)
 
     # ---- the painted face atlas

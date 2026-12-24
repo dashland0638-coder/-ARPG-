@@ -206,6 +206,17 @@ export const REVIEW_JOBS = Object.freeze({
     follow: Object.freeze({ hairB: 'waist', ahoge: 'waist' }),   // 三つ編みは頭ではなく胸に付いて行く
     budget: Object.freeze({ tris: 46500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 7, textureMax: 2048, bytes: 2_800_000 }),
   }),
+  // バーサーカー: 背中の斧(R の手)と、右の腰の幅広の刃(offhandNode、L の手)。Human が採用(2026-12-24、DEC-067 N-55)
+  berserker: Object.freeze({
+    id: 'berserker_next', status: 'ready', label: 'バーサーカー・新世代', job: 'berserker', classKey: 'rogue', look: 'berserker',
+    url: 'models/characters/berserker/berserker_next.glb', source: 'public/models/characters/berserker/berserker_next.glb',
+    file: 'berserker_next.glb', commit: 'REBUILD-NEXT', bytes: 2633696,
+    version: '143db0a88300', design: 'next-berserker-01', atlasFace: true, meshopt: true, outline: 0.3, outlinePush: 0.16, shading: 'atlasNext',
+    weaponKey: 'dualblades', weaponNode: 'weapon_axe', offhandNode: 'weapon_blade', offhandTrue: true,
+    lining: Object.freeze([0.048, 0.040, 0.050]), liningRed: true,   // 赤い上着と袖の裏の黒(線形)
+    follow: Object.freeze({ sheath: 'waist' }),
+    budget: Object.freeze({ tris: 46500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 6, textureMax: 2048, bytes: 2_800_000 }),
+  }),
 });
 /** その上位職の新しい姿を出すか。採用前(status 'review')は比較の URL だけ */
 export function jobLookOn(search, job){

@@ -1,0 +1,218 @@
+{
+  "rig": "SF-Humanoid-L1",
+  "version": 1,
+  "classKey": "berserker",
+  "body": "sheet",
+  "axes": "three: +Y up, +Z forward, +X character right",
+  "bones": [
+    {
+      "name": "root",
+      "parent": null,
+      "legacy": null,
+      "socket": false,
+      "head": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "hipL",
+      "parent": "root",
+      "legacy": "legL",
+      "socket": false,
+      "head": [
+        -0.1687,
+        1.2844,
+        0
+      ]
+    },
+    {
+      "name": "kneeL",
+      "parent": "hipL",
+      "legacy": "kneeL",
+      "socket": false,
+      "head": [
+        -0.1687,
+        0.7870999999999999,
+        0
+      ]
+    },
+    {
+      "name": "ankleL",
+      "parent": "kneeL",
+      "legacy": "ankleL",
+      "socket": false,
+      "head": [
+        -0.1687,
+        0.08,
+        0
+      ]
+    },
+    {
+      "name": "hipR",
+      "parent": "root",
+      "legacy": "legR",
+      "socket": false,
+      "head": [
+        0.1687,
+        1.2844,
+        0
+      ]
+    },
+    {
+      "name": "kneeR",
+      "parent": "hipR",
+      "legacy": "kneeR",
+      "socket": false,
+      "head": [
+        0.1687,
+        0.7870999999999999,
+        0
+      ]
+    },
+    {
+      "name": "ankleR",
+      "parent": "kneeR",
+      "legacy": "ankleR",
+      "socket": false,
+      "head": [
+        0.1687,
+        0.08,
+        0
+      ]
+    },
+    {
+      "name": "waist",
+      "parent": "root",
+      "legacy": "waist",
+      "socket": false,
+      "head": [
+        0,
+        1.5727,
+        0
+      ]
+    },
+    {
+      "name": "shoulderL",
+      "parent": "waist",
+      "legacy": "armL",
+      "socket": false,
+      "head": [
+        -0.305,
+        2.00152639,
+        0
+      ]
+    },
+    {
+      "name": "elbowL",
+      "parent": "shoulderL",
+      "legacy": "elbowL",
+      "socket": false,
+      "head": [
+        -0.305,
+        1.56422639,
+        0
+      ]
+    },
+    {
+      "name": "handL",
+      "parent": "elbowL",
+      "legacy": null,
+      "socket": true,
+      "head": [
+        -0.305,
+        1.2828263899999999,
+        0
+      ]
+    },
+    {
+      "name": "shoulderR",
+      "parent": "waist",
+      "legacy": "armR",
+      "socket": false,
+      "head": [
+        0.305,
+        2.00152639,
+        0
+      ]
+    },
+    {
+      "name": "elbowR",
+      "parent": "shoulderR",
+      "legacy": "elbowR",
+      "socket": false,
+      "head": [
+        0.305,
+        1.56422639,
+        0
+      ]
+    },
+    {
+      "name": "handR",
+      "parent": "elbowR",
+      "legacy": null,
+      "socket": true,
+      "head": [
+        0.305,
+        1.2828263899999999,
+        0
+      ]
+    },
+    {
+      "name": "head",
+      "parent": "waist",
+      "legacy": "headLookPivot",
+      "socket": false,
+      "head": [
+        0,
+        2.407,
+        0
+      ]
+    },
+    {
+      "name": "eyes",
+      "parent": "head",
+      "legacy": "eyePivot",
+      "socket": false,
+      "head": [
+        0,
+        2.407,
+        0
+      ]
+    }
+  ],
+  "build": {
+    "stature": 2.6017,
+    "headR": 0.1947,
+    "hairR": 0.233,
+    "headGap": 0.2982,
+    "height": 0.5361,
+    "hipY": 1.5727,
+    "thighLen": 0.4973,
+    "calfLen": 0.7571,
+    "upperLen": 0.4373,
+    "foreLen": 0.2614,
+    "chest": 0.1928,
+    "shoulderOut": 0.1122,
+    "hipR": 0.2738,
+    "pelvisH": 0.3559,
+    "pelvisDrop": 0.1779,
+    "stanceW": 0.1687,
+    "thigh": 0.1205,
+    "calf": 0.0964,
+    "upper": 0.0542,
+    "forearm": 0.0542,
+    "neck": 0.0602,
+    "strideAmp": 1,
+    "armSwing": 1,
+    "hipSway": 0.55,
+    "shoulderRoll": 1.15,
+    "bobAmp": 1.05,
+    "kneeLift": 1,
+    "idleShift": 0.7,
+    "hipJointDrop": 0.3183,
+    "torsoDepthMul": 1,
+    "shoulderFrac": 0.7999
+  }
+}

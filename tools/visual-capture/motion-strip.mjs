@@ -13,11 +13,11 @@ const [OUT, NAME, LIST] = pos;
 const Q = (args.find(a => a.startsWith('--q=')) || '--q=?dev=1&body=sheet&costume=next').slice(4);
 const VIDEO = args.includes('--video'), NUMS = args.includes('--nums');   // --nums: 数値だけ(絵を撮らない)。DUMP=1 でコマごとの足も json へ
 const SC = {   // [フレーム数, 何フレームごとに撮るか, 向き(度)]
-  idle: [120, 20, [30]], walk: [72, 6, [90, 20]], run: [44, 4, [90, 20]], stop: [48, 6, [90]], turn: [48, 6, [30]],
+  idle: [120, 20, [30]], walk: [72, 6, [90, 20]], run: [44, 4, [90, 20]], stop: [48, 6, [90]], turn: [48, +(process.env.EV || 6), [30]],
   stance: [90, 18, [30, 90]], combo: [+(process.env.FR || 132), +(process.env.EV || 6), [35, 120]], dodge: [48, 4, [90]], jump: [64, 5, [30, 90]], dodge1: [48, 4, [90]], dodge2: [48, 4, [90]], dodge3: [48, 4, [90]], dodge4: [48, 4, [90]], dodge5: [48, 4, [90]], turn1: [48, 6, [30]], turn2: [48, 6, [30]], turn3: [48, 6, [30]], turn4: [48, 6, [30]], hit: [36, 4, [40]],
-  draw: [44, 3, [35, 150]], restart: [40, 4, [90]], after: [70, 5, [35]], diag: [48, 6, [30]], mash: [120, 6, [35]], cut: [80, 5, [90]], cut2: [80, 5, [90]], cut3: [80, 5, [90]], script: [70, 5, [90]], single: [70, 5, [90]], two: [100, 5, [90]], into: [70, 5, [90]], mid: [70, 5, [90]], tap: [90, 5, [90]], wall: [130, 6, [90]], back4: [150, 6, [90]], seqC: [330, 15, [0, 45, 90]],
+  draw: [44, 3, [35, 150]], restart: [40, 4, [90]], after: [70, 5, [35]], diag: [48, 6, [30]], mash: [120, 6, [35]], cut: [80, 5, [90]], cut2: [80, 5, [90]], cut3: [80, 5, [90]], script: [70, 5, [90]], single: [70, 5, [90]], two: [100, 5, [90]], into: [70, 5, [90]], mid: [70, 5, [90]], tap: [90, 5, [90]], wall: [130, 6, [90]], back4: [150, 6, [90]], aside: [50, 4, [90]], seqC: [330, 15, [0, 45, 90]],
   skill: [44, 3, [35, 90]], charge: [100, 6, [35, 90]],
-  seqA: [300, 15, [0, 45, 90]], seqB: [240, 15, [0, 45, 90]], victory: [50, 10, [20]], talk: [150, 15, [25]], sheathe: [54, 3, [35]], alt: [30, 15, [35, 150]],
+  seqA: [300, +(process.env.EV || 15), [0, 45, 90]], seqB: [240, +(process.env.EV || 15), [0, 45, 90]], victory: [50, 10, [20]], talk: [150, 15, [25]], sheathe: [54, 3, [35]], alt: [30, 15, [35, 150]],
 };
 for (const k of (LIST || '').split(',')) if (k.startsWith('clip-')) SC[k] = [34, 2, [35]];   // clip-<型の名前>
 const want = LIST ? LIST.split(',') : Object.keys(SC).filter(k => !k.startsWith('seq'));
@@ -116,6 +116,7 @@ async function scene(kind){
     if (kind === 'single' || kind === 'two' || kind === 'back4') { const n = { single: 1, two: 2, back4: 4 }[kind]; for (let i = 0; i < N; i++) { if (i < n * IV) { if (i % IV === 1) g.attackInputDown(); if (i % IV === 5) g.attackInputUp(); } if (kind === 'back4' && i === N - 1) break; run(1, rec); } }
     if (kind === 'into') { down('KeyW', 1); run(40); run(4, rec); down('KeyW', 0); run(2, rec); g.attackInputDown(); run(4, rec); g.attackInputUp(); run(N - 10, rec); }   // 走りから、止まりながら 1 段
     if (kind === 'mid') { g.attackInputDown(); run(4, rec); g.attackInputUp(); run(1, rec); down('KeyW', 1); run(N - 5, rec); down('KeyW', 0); }
+    if (kind === 'aside') { down('KeyD', 1); run(2, rec); g.attackInputDown(); run(2, rec); g.attackInputUp(); if (S.skillAnim) S.swingLockFacing = Math.atan2(S.skillAnim.fwd.x, S.skillAnim.fwd.z) + Math.PI / 2; run(2, rec); down('KeyD', 0); run(N - 6, rec); }   // バーサーカー: 相手を向いたまま横へ滑り、途中で入力を離す
     if (kind === 'tap') { g.attackInputDown(); run(4, rec); g.attackInputUp(); run(22, rec); down('KeyD', 1); run(6, rec); down('KeyD', 0); g.attackInputDown(); run(4, rec); g.attackInputUp(); run(N - 36, rec); }
     if (kind === 'wall') { const x = S.pos.x, z = S.pos.z, hold = n => { for (let i = 0; i < n; i++) { S.pos.x = x; S.pos.z = z; run(1, rec); } }; for (let k = 0; k < 4; k++) { g.attackInputDown(); hold(4); g.attackInputUp(); hold(28); } }   // 体を毎コマ同じ所へ戻す
     if (kind === 'seqC') { const tap = [1, 60, 93, 150, 183, 216, 249]; for (let i = 0; i < 300; i++) { if (tap.includes(i)) g.attackInputDown(); if (tap.includes(i - 4)) g.attackInputUp(); if (i === 290) down('KeyD', 1); run(1, rec); } run(14, rec); down('KeyD', 0); g.attackInputDown(); run(4, rec); g.attackInputUp(); run(12, rec); }

@@ -110,7 +110,7 @@ test('レビューの指摘の再発防止: 演出の歩き・会話・宙の足
   assert.match(s, /motionNext\(\) \? noInput && !state\.walkTo :/);                       // 入力なしで体が進む演出も歩く
   assert.match(s, /!state\.dialogueActive \? motionNextStep\(state\.moveClip\)/);             // 会話の間は swingT が止まる
   assert.match(s, /if\(!F\.stepped && \(!F\.planted \|\| /);                               // 宙の足は古い杭へ戻さず、そのまま踏み込む
-  assert.match(s, /lungeProgress\(A\.t, A\.duration\) - vr2G\.planDue/);                    // 途中から入った分は「止められた」に数えない
+  assert.match(s, /A\.dist \* A\.p - vr2G\.planDue/);                    // 途中から入った分は「止められた」に数えない
   const i = s.indexOf('function applyVr2GaitLayer'), body = s.slice(i, s.indexOf('updateFootPose(P, footPlantW, null)', i));
   assert.equal((body.match(/F\.h0 = 0; F\.t = 0;|F\.h0 = 0; F\.lift\.copy/g) || []).length, 0);   // 離れる時は浮いた高さから
 });
