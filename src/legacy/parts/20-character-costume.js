@@ -255,6 +255,12 @@
     });
   }
 
+  /* 転身が決まった時に、上位職の新しい姿を先に読む(組み替えの瞬間に主人公が消えないように)。無い職・以前の姿の URL では何もしない */
+  function preloadJobLook(classKey, jobKey){
+    const d = jobKey && jobLookOn(location.search, jobKey) ? reviewCostumeDef(location.search, classKey, jobKey) : null;
+    if(d) loadMainCostume(d);
+  }
+
   /* 新しい姿を出せなかった職(読み込み・骨の対応の失敗。比較の URL を除く)。以後その職は今までの体で組む */
   const _nextBroken = new Set();
   function nextLookBroken(classKey){ return _nextBroken.has(classKey); }

@@ -48,7 +48,7 @@ const marker = page => page.evaluate(() => document.documentElement.dataset.cost
 test.describe('CHARACTER-REBUILD-004-B 表示される衣装 = 承認された最新の GLB', () => {
   /* 通常プレイの姿 = 採用した新しい姿(REVIEW_NEXT、DEC-067 N-42)。主人公は章で決まる(CHAPTER_CAST) */
   const NEXT_SEED = { warrior: {}, mage: { mansion: 1 }, archer: { mansion: 1, duskvillage: 1 }, rogue: { mansion: 1, duskvillage: 1, ghostship: 1 } };
-  const PROBE = '\n;window.__sot = { promote(k){ state.pendingJobPromotionKey = k; applyPendingJobPromotion(); }, body(){ return playerMixerParts.bodySource; }, inScene(){ return scene.children.filter(o => o.userData && o.userData.costume && o === player).length; } };';
+  const PROBE = '\n;window.__sot = { talk(k){ startJobPromotionDialogue(upperJobFor(k)); }, promote(k){ state.pendingJobPromotionKey = k; applyPendingJobPromotion(); }, body(){ return playerMixerParts.bodySource; }, inScene(){ return scene.children.filter(o => o.userData && o.userData.costume && o === player).length; } };';
   async function continueNormal(page, key, url) {
     await page.route('**/__legacy-core-concatenated.js*', async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + PROBE }); });
     await page.addInitScript(save => localStorage.setItem('soulforge_save_v1', JSON.stringify(save)), { ...SEED, selectedClass: key, scenarioClears: NEXT_SEED[key], costumes: { warrior: 'legacy' } });
@@ -69,8 +69,12 @@ test.describe('CHARACTER-REBUILD-004-B 表示される衣装 = 承認された�
       expect(glb[0]).toContain(costumeAssetPath(d));
       await expect(page.locator('#set-costume-row')).toHaveCSS('display', 'none');
       for (const id of ['#review-costume', '#review-model-switch', '#costume-error']) await expect(page.locator(id)).toHaveCount(0);
+      // 転身の掛け合いの間に、上位職の姿を先に読む(組み替えの瞬間に主人公が消えない)
+      const J = REVIEW_JOBS[up], early = [];
+      page.on('request', r => { if (/_next\.glb/.test(r.url()) && !r.url().includes('/' + d.file)) early.push(r.url()); });
+      await page.evaluate(k => window.__sot.talk(k), key);
+      if (J) await expect.poll(() => early.some(u => u.includes(costumeAssetPath(J))), { timeout: 10_000 }).toBe(true);
       await page.evaluate(k => window.__sot.promote(k), up);
-      const J = REVIEW_JOBS[up];
       await expect.poll(() => marker(page), { timeout: J ? 30_000 : 10_000 }).toBe(J ? costumeMarker(COSTUME_MAIN, J) : 'legacy');
       expect(await page.evaluate(() => [window.__sot.body(), window.__sot.inScene()])).toEqual([J ? 'sheet' : 'build', J ? expect.any(Number) : 0]);
       if (J) await expect(page.locator('#costume-error')).toHaveCount(0);
