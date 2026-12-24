@@ -195,10 +195,10 @@ export const REVIEW_JOBS = Object.freeze({
     lining: Object.freeze([0.420, 0.150, 0.030]),   // 外套とフードの裏の橙(線形)。outlinePush: 重なる布と深いひだで、粗い輪郭線の殻が表へ出るので、奥へ下げる量を大きくする
     budget: Object.freeze({ tris: 50400, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 10, textureMax: 2048, bytes: 2_800_000 }),
   }),
-  // 魔導士: 本と素手(杖は持たない)。本は背(weaponNode)と、2 度使う片側・めくれる頁(extraNodes。20-character-costume.js dressCostumeBook)。まだ採用していない
+  // 魔導士: 本と素手(杖は持たない)。本は背(weaponNode)と、2 度使う片側・めくれる頁(extraNodes。20-character-costume.js dressCostumeBook)。Human が採用(2026-12-24、DEC-067 N-54)
   archmage: Object.freeze({
-    id: 'archmage_next', status: 'review', label: '魔導士・新世代', job: 'archmage', classKey: 'mage', look: 'archmage',
-    url: 'dev-review/archmage_next.glb', source: 'art/characters/archmage/review/archmage_next.glb',
+    id: 'archmage_next', status: 'ready', label: '魔導士・新世代', job: 'archmage', classKey: 'mage', look: 'archmage',
+    url: 'models/characters/archmage/archmage_next.glb', source: 'public/models/characters/archmage/archmage_next.glb',
     file: 'archmage_next.glb', commit: 'REBUILD-NEXT', bytes: 1835812,
     version: '1c0c06d82429', design: 'next-archmage-01', atlasFace: true, meshopt: true, outline: 0.3, outlinePush: 0.16, shading: 'atlasNext',
     weaponKey: 'staff', weaponNode: 'weapon_book', extraNodes: Object.freeze(['book_half', 'book_page']), book: true,

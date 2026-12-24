@@ -93,11 +93,12 @@ test('歩行: 魔法使いより歩幅が細かく、上下の揺れが小さい
   assert.equal(idlePage(0), 0); assert.equal(idlePage(3), 1); assert.ok(idlePage(7.45) > 0.3 && idlePage(7.45) < 0.7);
 });
 
-test('姿の登録: 採用前。比較の URL の時だけ新しい姿、通常プレイは今までの体', () => {
+test('姿の登録: 通常プレイの姿(DEC-067 N-54)。dev=1 の時だけ、ほかの姿を選ぶ URL で今までの体', () => {
   const NEXT = '?dev=1&body=sheet&costume=next', D = REVIEW_JOBS.archmage;
-  assert.equal(jobLookOn(NEXT, 'archmage'), true); assert.equal(reviewCostumeDef(NEXT, 'mage', 'archmage'), D); assert.equal(reviewCostumeDef(NEXT, 'mage', null), REVIEW_NEXT.mage);
-  for (const s of ['', '?dev=1', '?dev=1&costume=old', '?dev=1&body=sheet', '?body=sheet&costume=next']) assert.equal(jobLookOn(s, 'archmage'), false, s);
-  assert.ok(D.status === 'review' && D.source.startsWith('art/') && rd('vite.config.js').includes(D.source));
+  for (const q of ['', undefined, '?costume=old', '?dev=1', '?dev=1&costume=next', NEXT]) { assert.equal(jobLookOn(q, 'archmage'), true, String(q)); assert.equal(reviewCostumeDef(q, 'mage', 'archmage'), D, String(q)); }
+  for (const q of ['?dev=1&costume=old', '?dev=1&costume=legacy', '?dev=1&body=sheet']) { assert.equal(jobLookOn(q, 'archmage'), false, q); assert.equal(reviewCostumeDef(q, 'mage', 'archmage'), null, q); }
+  assert.equal(reviewCostumeDef(NEXT, 'mage', null), REVIEW_NEXT.mage);
+  assert.ok(D.status === 'ready' && D.url.startsWith('models/') && D.source.startsWith('public/') && !rd('vite.config.js').includes('archmage_next'));   // 公開版に含める
   const py = rd('tools/blender/nextgen/build_next.py'), am = rd('tools/blender/nextgen/archmage.py');
   for (const k of Object.keys(ARCHMAGE_AUX)) assert.ok(py.includes(`'${k}'`), k);
   for (const n of [D.weaponNode, ...D.extraNodes]) assert.ok(am.includes(`'${n}'`), n);

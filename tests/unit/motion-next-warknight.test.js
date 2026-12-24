@@ -55,7 +55,7 @@ test('姿の登録: 通常プレイの姿(DEC-067 N-49)。dev=1 の時だけ、�
   assert.equal(reviewCostumeDef(NEXT, 'warrior', null), REVIEW_NEXT.warrior);
   assert.equal(reviewCostumeDef(NEXT, 'warrior'), REVIEW_NEXT.warrior);
   for(const s of ['', NEXT]) assert.equal(jobLookOn(s, 'berserker'), false);
-  assert.equal(jobLookOn('', 'archmage'), false);
+  assert.equal(jobLookOn('', 'berserker'), false);
   assert.ok(D.url.startsWith('models/') && D.source.startsWith('public/') && D.status === 'ready');   // 公開版に含める
 });
 

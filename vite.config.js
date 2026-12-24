@@ -43,7 +43,6 @@ const REVIEW_ASSETS = [
   { route: 'dev-review/warrior_wm4_sheet.glb', file: 'art/characters/warrior/review/warrior_wm4_sheet.glb' },
   { route: 'dev-review/warrior_hybrid_head.glb', file: 'art/characters/warrior/hybrid/warrior_hybrid_head.glb' },   // CHARACTER-REBUILD-006 C
   { route: 'dev-review/warrior_texface_head.glb', file: 'art/characters/warrior/texface/warrior_texface_head.glb' },   // CHARACTER-REBUILD-007 D
-  { route: 'dev-review/archmage_next.glb', file: 'art/characters/archmage/review/archmage_next.glb' },   // CHARACTER-REBUILD-NEXT 魔導士(採用前)
 ];
 function devReviewAssets(enabled) {
   return {

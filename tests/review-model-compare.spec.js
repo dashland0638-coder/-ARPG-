@@ -569,7 +569,7 @@ test.describe('CHARACTER-REBUILD-010: E(新世代)', () => {
     expect(errors).toEqual([]);
   });
 
-  // CHARACTER-REBUILD-NEXT: 魔導士(魔法使いの上位職)。採用前なので、この URL の時だけ
+  // CHARACTER-REBUILD-NEXT: 魔導士(魔法使いの上位職)。比較の帯はこの URL の時だけ(通常プレイは costume-source-of-truth.spec.js)
   test('E 魔導士: 新世代の GLB を読み、閉じた本は右の腰。構えると左手で開き、納めると閉じる', async ({ page }) => {
     test.setTimeout(120_000);
     const errors = watchErrors(page), R = REVIEW_JOBS.archmage;
