@@ -99,7 +99,7 @@ async function scene(kind){
     const run = (n, rec) => { for (let i = 0; i < n; i++) { tick(); if (rec) { measure(); if (!NUMS && (rec.n = (rec.n || 0) + 1) % (VIDEO ? 2 : EV) === 1 || (VIDEO ? 2 : EV) === 1) shoot(); } } };
     const rec = {};
     if (!calm) { g.armWeaponNow(S.weapon); run(70); (g.enemies || []).forEach(e => { if (e) e.dormant = true; }); }
-    else run(40);
+    else run(kind === 'seqA' || kind === 'talk' ? 360 : 40);   // 鷹の目: 鷹が腕に止まるまで待つ
     if (kind === 'idle' || kind === 'stance') run(N, rec);
     if (kind === 'walk') { g.setTouch(0, -.45); run(50); run(N, rec); g.setTouch(0, 0); }
     if (kind === 'run') { down('KeyW', 1); run(60); run(N, rec); down('KeyW', 0); }

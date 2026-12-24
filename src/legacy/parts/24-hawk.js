@@ -6,7 +6,7 @@
   ========================================================= */
   var HK = null;   // var: 先に走る部品から見られる(TDZ を避ける)
   const _hkA = new THREE.Vector3(), _hkB = new THREE.Vector3(), _hkC = new THREE.Vector3(), _hkP = new THREE.Vector3(), _hkM = new THREE.Matrix4(), _hkQ = new THREE.Quaternion(), _hkUp = new THREE.Vector3(0, 1, 0);
-  const HAWK_COLOR = 0xffb45a, HAWK_STAND = 0.30, HAWK_FIST = 0.052;   // STAND: 止まった時の、足から胴の中ほどまで(m)
+  const HAWK_COLOR = 0xffb45a, HAWK_STAND = 0.30, HAWK_FIST = 0.040, HAWK_LOOK = -1.05;   // STAND: 止まった時の、足から胴の中ほどまで(m)
   function hawkOn(){ return !!(state.job === 'hawkEye' && player && state.classDef); }
 
   /* 今の主人公の姿に合った鷹を用意する。新しい姿の GLB が出てから組み替える */
@@ -136,7 +136,7 @@
   function calmHawk(){ if(!HK) return; HK.dive = HK.chain = null; hawkUltCancel(); }
 
   /* ---- 毎フレーム ---- */
-  function hawkPerchFree(){ return HK && !HK.sit ? Math.min(1 - HK.settle, (HK.landing || 0) < 0.5 ? 1 : 1 - HK.landing) : 0; }   // 腕に居ない間、左腕を下ろす割合
+  function hawkPerchFree(){ return HK && !HK.sit ? Math.min(1 - HK.settle, 2 * (1 - (HK.landing || 0))) : 0; }   // 腕に居ない間、左腕を下ろす割合
   function hawkPerchPoint(out){
     const L = HK.glb && motionNext();
     if(L){                                                                     // 左の拳の上。手首の先は骨の差分(motion-next の aux)で曲がるので、同じ計算で手のひらを求める
@@ -166,7 +166,8 @@
     if(K.sit){
       if(!aloft){ K.p.copy(perch).y += HAWK_STAND; K.v.set(0, 0, 0); K.fold = 0; K.amp *= Math.exp(-dt * 6); K.beat += dt * 12; return; }
       K.sit = false; K.v.copy(pv).y += 4.4; K.beat = 1.2; K.free = 0.32;
-      if(perch){ const ox = perch.x - state.pos.x, oz = perch.z - state.pos.z, l = Math.hypot(ox, oz) || 1; K.v.x += 1.6 * ox / l; K.v.z += 1.6 * oz / l; }   // 腕の側へ、体から離れて上がる(顔の前を通らない) K.p.copy(perch || K.p); if(perch) K.p.y += HAWK_STAND; K.ang = visualFacing + 1.2; K.amp = 1;
+      if(perch){ const ox = perch.x - state.pos.x, oz = perch.z - state.pos.z, l = Math.hypot(ox, oz) || 1; K.v.x += 1.6 * ox / l; K.v.z += 1.6 * oz / l; }   // 腕の側へ、体から離れて上がる(顔の前を通らない)
+      K.p.copy(perch || K.p); if(perch) K.p.y += HAWK_STAND; K.ang = visualFacing + 1.2; K.amp = 1;
     }
     if(K.chain && !K.dive){
       const C = K.chain; C.wait -= dt;
@@ -226,17 +227,17 @@
     const K = HK, a = playerMixerParts.jobDecorAnim, old = a && a.hawk;
     const hidden = !hawkOn() || !player.visible || (K.owner !== player);
     const at = K.owner === player && hawkOn() ? hawkPerchPoint(_hkA) : null; K.perch = at ? (K.perch || new THREE.Vector3()).copy(at) : null;
-    const sit = K.sit && K.H.canSit && K.settle >= 1, e = K.settle * K.settle * (3 - 2 * K.settle);
+    const sit = K.sit && K.H.canSit && K.settle >= 0.85, e = K.settle * K.settle * (3 - 2 * K.settle);
     K.H.root.visible = !hidden && (K.H.canSit || !K.sit);
     if(old) old.visible = !K.glb && K.sit;
     if(!K.H.root.visible) return;
     if(sit){
       if(at) K.p.copy(at);
       const look = 0.10 * Math.sin(K.t * 0.7) + 0.05 * Math.sin(K.t * 2.3);
-      K.H.root.quaternion.setFromEuler(new THREE.Euler(0.02 * Math.sin(K.t * 1.75), visualFacing - 0.35 + look * 0.4, 0, 'YXZ')); K.q.copy(K.H.root.quaternion); K.yaw = visualFacing;
+      K.H.root.quaternion.setFromEuler(new THREE.Euler(0.10 + 0.02 * Math.sin(K.t * 1.75), visualFacing + HAWK_LOOK + look * 0.4, 0, 'YXZ')); K.q.copy(K.H.root.quaternion); K.yaw = visualFacing;
       K.H.root.scale.setScalar(1.12);
     } else {                                                                   // 飛ぶ姿。腕の近くでは、体を起こして翼をたたむ(settle)
-      K.H.root.quaternion.copy(K.q); if(e > 0) K.H.root.quaternion.slerp(_hkQ.setFromEuler(new THREE.Euler(-1.32, visualFacing - 0.35, 0, 'YXZ')), e);
+      K.H.root.quaternion.copy(K.q); if(e > 0) K.H.root.quaternion.slerp(_hkQ.setFromEuler(new THREE.Euler(-1.16, visualFacing + HAWK_LOOK, 0, 'YXZ')), e);
       K.H.root.scale.setScalar(1.2 - 0.08 * e);
       if(K.sit && at) K.p.copy(at).addScaledVector(K.off, 1 - e).y += HAWK_STAND;
     }

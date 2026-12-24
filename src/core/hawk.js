@@ -46,4 +46,4 @@ export function ultMarks(t, H = HAWK_ULT){ return t < H.first ? 0 : Math.min(H.m
 /** 引き切った瞬間に放したか */
 export function justRelease(t, aimMax, H = HAWK_ULT){ return t >= aimMax && t - aimMax <= H.just; }
 /** 飛ぶか、腕に止まるか。x: { stow 0..1(1 = 納めている), run 0..1, air, busy, talk } */
-export function hawkAloft(x){ return x.busy || x.stow < 0.98 || (!x.talk && (x.air || x.run > 0.30)); }
+export function hawkAloft(x){ return x.busy || x.stow < 0.98 || (!x.talk && (x.air || x.run > 0.45)); }

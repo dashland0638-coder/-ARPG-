@@ -116,7 +116,7 @@ def cape():
     N = grid_normals(P)[:, :k]
     u = np.linspace(0, 1, k)[None]
     v = np.linspace(0, 1, P.shape[0])[:, None]
-    F = P[:, :1] + (P[:, :k] - P[:, :1]) * (.24 + .60 * np.sin(np.pi * (.12 + .80 * v)))[..., None] + N * (.046 + .012 * np.sin(np.pi * u) * v)[..., None]
+    F = P[:, :1] + (P[:, :k] - P[:, :1]) * (.24 + .60 * np.sin(np.pi * (.12 + .80 * v)))[..., None] + N * (.050 + .030 * v + .012 * np.sin(np.pi * u) * v)[..., None]
     g.merge(cloth(F, .008, 'orange', 'lining', inner=2, hem=(1, 1, 1, 1)))
     return g
 
@@ -178,7 +178,7 @@ def _slim_top(g):
     """close to the arm under the cape, so an arm drawn back does not push the sleeve through the cloth"""
     def f(V):
         V = V.copy()
-        k = 1 - .24 * smooth(1.62, 1.80, V[:, 1])
+        k = 1 - .44 * smooth(1.58, 1.82, V[:, 1])
         s = np.sign(V[:, 0]) * np.interp(V[:, 1], [1.505, 1.72, 1.94], [.280, .264, .238])
         V[:, 0] = s + (V[:, 0] - s) * k
         V[:, 2] *= k
