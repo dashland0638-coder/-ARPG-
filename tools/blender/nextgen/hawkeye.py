@@ -66,15 +66,23 @@ def hood():
         if m in g.m:
             g = WK.without(g, m)
     V = g.V()
+    V0 = V.copy()
     r = np.hypot(V[:, 0], V[:, 2] - .04)
     k = 1 - .16 * smooth(.150, .250, np.abs(V[:, 0])) 
     V = np.stack([V[:, 0] * k, V[:, 1], .04 + (V[:, 2] - .04) * (1 - .14 * smooth(.14, .26, np.abs(V[:, 2] - .04)))], 1)
     lift = .050 * smooth(.02, .16, r) * smooth(1.95, 2.10, V[:, 1])
     V = V * [1, 1, 1] + np.stack([V[:, 0] * -.04 * smooth(.16, .26, np.abs(V[:, 0])), lift, .030 * smooth(-.12, -.25, V[:, 2])], 1)
     g.set_v(V)
-    for i, q in enumerate(g.puv):                                              # by the distance from the inner edge: one clean line round the neck
-        if g.m[i] == 'coat' and np.mean([c[1] for c in q]) < .300:
-            g.m[i] = 'lining'
+    # orange from the inner edge up to just past the crest: by the row of the cloth's own grid, so that the line runs clean round the neck
+    G0 = GA.hood(24, 336).P
+    rows, cols = G0.shape[:2]
+    crest = int(np.median(np.minimum(np.argmax(G0[:, :, 1], 0), rows // 2)))   # one row all round
+    flat = G0.reshape(-1, 3)
+    for i, f in enumerate(g.f):
+        if g.m[i] == 'coat':
+            k = np.argmin(((flat - V0[f].mean(0)) ** 2).sum(1))
+            if k // cols <= crest + 1:
+                g.m[i] = 'lining'
     return g
 
 
@@ -105,7 +113,7 @@ def cape():
     N = grid_normals(P)[:, :k]
     u = np.linspace(0, 1, k)[None]
     v = np.linspace(0, 1, P.shape[0])[:, None]
-    F = P[:, :1] + (P[:, :k] - P[:, :1]) * (.24 + .60 * np.sin(np.pi * (.12 + .80 * v)))[..., None] + N * (.036 + .012 * np.sin(np.pi * u) * v)[..., None]
+    F = P[:, :1] + (P[:, :k] - P[:, :1]) * (.24 + .60 * np.sin(np.pi * (.12 + .80 * v)))[..., None] + N * (.046 + .012 * np.sin(np.pi * u) * v)[..., None]
     g.merge(cloth(F, .008, 'orange', 'lining', inner=2, hem=(1, 1, 1, 1)))
     return g
 
@@ -577,5 +585,5 @@ def face_style():
     FP.BROW, FP.BROW_TH = 0x4a3a35, .74
     FP.MOUTH, FP.LIP, FP.BLUSH = .74, 1.0, 1.2
     FP.EYE.update(w=30.6, h=16.6, x=27.6)
-    FP.EXP['neutral'].update(up=.74, lo=.82, iris=1.16, slant=.6, brow=(-.1, .7, -.2), mouth=dict(w=11.6, curve=-.4, open=0))
+    FP.EXP['neutral'].update(up=.74, lo=.82, iris=1.16, slant=.2, brow=(1.8, -.2, .5), mouth=dict(w=11.6, curve=-.4, open=0))
     HH.WIDTH = [(r, w * (.965 if r > 250 else 1.0)) for r, w in HH.WIDTH]

@@ -105,6 +105,7 @@
   /* ---- 必殺技(23-bow-ult.js から) ---- */
   function hawkUltBegin(){ if(!hawkOn()) return; hawkView(); HK.scout = { yaw: state.facing, d: 5, list: [] }; HK.sit = false; sfx('hawkCall'); }
   function hawkUltAim(ult, len){
+    if(hawkOn() && !(HK && HK.scout)) hawkUltBegin();   // 引いたまま会話などで鷹だけ戻った後
     const S = HK && HK.scout; if(!S) return;
     S.yaw = state.facing; S.list = S.list.filter(en => !en.dead);
     const want = ultMarks(state.ultAimT);
