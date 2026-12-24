@@ -1,4 +1,4 @@
-/* CHARACTER-REBUILD-NEXT: 剣士の動き(環境変数 CHAR=rogue / archer / mage で盗賊・弓師・魔法使い)を固定の 60fps の時計で動かし、連続した画(コマの並び)と数値を残す。
+/* CHARACTER-REBUILD-NEXT: 剣士の動き(環境変数 CHAR=rogue / archer / mage で盗賊・弓師・魔法使い、JOB=1 でその上位職)を固定の 60fps の時計で動かし、連続した画(コマの並び)と数値を残す。
    開発サーバーを先に起動: npx vite --port 5173 --strictPort
      node tools/visual-capture/motion-strip.mjs <出力フォルダ> <名前> [場面,...] [--q='?dev=1&body=sheet&costume=next'] [--video]
    場面: idle walk run stop turn diag restart after stance combo dodge hit draw victory talk、攻撃の足 single(1 段)two(2 段)into(走り → 止まって攻撃)mid(振りの途中で移動)tap(1 段 → 一瞬だけ移動 → 1 段)wall(前へ進めない所で連撃)back4(4 段 → 構え → 走り)seqC(1 段 → 2 段 → 4 段 → 走り → 攻撃)、続けて見る seqA(歩き→走り→反転→横→止まる→再開)seqB(連撃→走り→攻撃)
@@ -14,7 +14,7 @@ const Q = (args.find(a => a.startsWith('--q=')) || '--q=?dev=1&body=sheet&costum
 const VIDEO = args.includes('--video'), NUMS = args.includes('--nums');   // --nums: 数値だけ(絵を撮らない)。DUMP=1 でコマごとの足も json へ
 const SC = {   // [フレーム数, 何フレームごとに撮るか, 向き(度)]
   idle: [120, 20, [30]], walk: [72, 6, [90, 20]], run: [44, 4, [90, 20]], stop: [48, 6, [90]], turn: [48, 6, [30]],
-  stance: [90, 18, [30, 90]], combo: [132, +(process.env.EV || 6), [35, 120]], dodge: [48, 4, [90]], dodge1: [48, 4, [90]], dodge2: [48, 4, [90]], dodge3: [48, 4, [90]], dodge4: [48, 4, [90]], dodge5: [48, 4, [90]], turn1: [48, 6, [30]], turn2: [48, 6, [30]], turn3: [48, 6, [30]], turn4: [48, 6, [30]], hit: [36, 4, [40]],
+  stance: [90, 18, [30, 90]], combo: [132, +(process.env.EV || 6), [35, 120]], dodge: [48, 4, [90]], jump: [64, 5, [30, 90]], dodge1: [48, 4, [90]], dodge2: [48, 4, [90]], dodge3: [48, 4, [90]], dodge4: [48, 4, [90]], dodge5: [48, 4, [90]], turn1: [48, 6, [30]], turn2: [48, 6, [30]], turn3: [48, 6, [30]], turn4: [48, 6, [30]], hit: [36, 4, [40]],
   draw: [44, 3, [35, 150]], restart: [40, 4, [90]], after: [70, 5, [35]], diag: [48, 6, [30]], mash: [120, 6, [35]], cut: [80, 5, [90]], cut2: [80, 5, [90]], cut3: [80, 5, [90]], script: [70, 5, [90]], single: [70, 5, [90]], two: [100, 5, [90]], into: [70, 5, [90]], mid: [70, 5, [90]], tap: [90, 5, [90]], wall: [130, 6, [90]], back4: [150, 6, [90]], seqC: [330, 15, [0, 45, 90]],
   skill: [44, 3, [35, 90]], charge: [100, 6, [35, 90]],
   seqA: [300, 15, [0, 45, 90]], seqB: [240, 15, [0, 45, 90]], victory: [50, 10, [20]], talk: [150, 15, [25]], sheathe: [54, 3, [35]], alt: [30, 15, [35, 150]],
@@ -40,7 +40,7 @@ async function scene(kind){
   await page.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }); });
   await page.goto((process.env.VC_BASE || 'http://localhost:5173/') + Q);
   await page.waitForFunction(() => document.getElementById('title-screen').style.display === 'flex', null, { timeout: 30000 });
-  for (const sel of ['#open-testmode-btn', '#testmode-rules-grid [data-test-rules="legacy"]', `.class-card[data-key="${process.env.CHAR || 'warrior'}"]`, '#testmode-start-btn']) {
+  for (const sel of ['#open-testmode-btn', '#testmode-rules-grid [data-test-rules="legacy"]', `.class-card[data-key="${process.env.CHAR || 'warrior'}"]`, ...(process.env.JOB ? ['#testmode-job-grid .testmode-job-card:nth-child(2)'] : []), '#testmode-start-btn']) {
     await page.waitForSelector(sel, { state: 'attached', timeout: 15000 });
     await page.evaluate(s => document.querySelector(s).click(), sel);   // 小さい画面では比較の帯がボタンに重なるので、直接押す
   }
@@ -69,8 +69,8 @@ async function scene(kind){
       eu.setFromRotationMatrix(new T.Matrix4().multiplyMatrices(inv, g.P.waist.matrixWorld), 'YXZ'); r.yaw = eu.y; r.lean = eu.x;
       const sw = g.P.weapon; r.held = 0;
       if (sw && ad.swordClone) {
-        for (const s of ['R', 'L']) { const M = (s === 'L' && ad.offhandClone ? g.P.offhandWeapon : sw).matrixWorld, o = new T.Vector3().setFromMatrixPosition(M), y = new T.Vector3().setFromMatrixColumn(M, 1).normalize(); const h = ad.inst.bones['hand' + s]; if (!h) continue; h.getWorldPosition(v); const d = v.sub(o), a = d.dot(y); const u = Math.max(-.30, Math.min(.16, a)); r['g' + s] = d.addScaledVector(y, -u).length(); r['a' + s] = +a.toFixed(3); }
-        r.held = calm ? 0 : 1; r.tip = ad.offhandClone ? Math.min(new T.Vector3(.042, .362, 0).applyMatrix4(ad.swordClone.matrixWorld).y, new T.Vector3(0, .575, 0).applyMatrix4(ad.offhandClone.matrixWorld).y) - S.pos.y : new T.Vector3(0, 1.09, 0).applyMatrix4(ad.swordClone.matrixWorld).y - S.pos.y; }   // 刃先の床からの高さ
+        for (const s of ['R', 'L']) { const sh = g.P.shield, M = (sh ? (s === 'R' ? sh : sw) : s === 'L' && ad.offhandClone ? g.P.offhandWeapon : sw).matrixWorld, o = new T.Vector3().setFromMatrixPosition(M), y = new T.Vector3().setFromMatrixColumn(M, sh && s === 'R' ? 0 : 1).normalize(); const h = ad.inst.bones['hand' + s]; if (!h) continue; h.getWorldPosition(v); const d = v.sub(o), a = d.dot(y); const u = Math.max(-.30, Math.min(.16, a)); r['g' + s] = d.addScaledVector(y, -u).length(); r['a' + s] = +a.toFixed(3); }
+        r.held = calm ? 0 : 1; r.tip = g.P.shield ? new T.Vector3(0, 1.66, 0).applyMatrix4(ad.swordClone.matrixWorld).y - S.pos.y : ad.offhandClone ? Math.min(new T.Vector3(.042, .362, 0).applyMatrix4(ad.swordClone.matrixWorld).y, new T.Vector3(0, .575, 0).applyMatrix4(ad.offhandClone.matrixWorld).y) - S.pos.y : new T.Vector3(0, 1.09, 0).applyMatrix4(ad.swordClone.matrixWorld).y - S.pos.y; }   // 刃先の床からの高さ
       r.f = ['L', 'R'].map(s => { const p = new T.Vector3(); B['ankle' + s].getWorldPosition(p); return [p.x, p.y - S.pos.y, p.z]; });
       // 足の裏: かかとの端・つま先の端・つま先の付け根のうち、床にある点の水平の動き(world)。pos / head / face = 体の位置・頭の高さ・向き
       const D = g.P.legDims; r.s = ['L', 'R'].map(s => [D.toeZ, D.toeZ * .6, D.heelZ].map(z => { const p = new T.Vector3(0, -D.soleBelow, z).applyMatrix4(g.P['ankle' + s].matrixWorld); return [p.x, p.y - S.pos.y, p.z]; }));
@@ -122,6 +122,7 @@ async function scene(kind){
     if (kind === 'mash') { for (let i = 0; i < N; i++) { if (i % 4 === 1) g.attackInputDown(); if (i % 4 === 3) g.attackInputUp(); run(1, rec); } }   // 連打: 次の段が出るまでの間
     if (kind === 'combo') { for (let i = 0; i < N; i++) { if (i % IV === 1) g.attackInputDown(); if (i % IV === 5) g.attackInputUp(); run(1, rec); } }
     if (kind.startsWith('dodge')) { down('KeyW', 1); run(24 + 5 * (+kind.slice(5) || 0)); down('ShiftLeft', 1); run(2, rec); down('ShiftLeft', 0); run(26, rec); down('KeyW', 0); run(N - 28, rec); }
+    if (kind === 'jump') { down('Space', 1); run(2, rec); down('Space', 0); run(N - 2, rec); }   // 跳躍と着地
     if (kind === 'draw') { S.combatStanceT = 3; calmOff = true; g.armWeaponNow ? 0 : 0; for (let i = 0; i < N; i++) { S.combatStanceT = 3; if (i === 1) g.attackInputDown(); if (i === 4) g.attackInputUp(); run(1, rec); } }
     if (kind === 'sheathe') { run(60); hold = false; S.combatStanceT = 0.05; run(N, rec); }   // 構え → 納刀(calm でないので剣を持って始まる)
     if (kind === 'victory') { S.dialogueActive = true; g.requestFaceShot('victory', 9); run(30); run(N, rec); }

@@ -43,7 +43,7 @@ test.describe('プレイヤーの配色(4基礎職・上位4職・影の旅人)'
     test(`${j.name}: 役割別 Material が配色表どおり`, async ({ page }) => {
       test.setTimeout(90_000);
       const errors = watchErrors(page);
-      await openGame(page);
+      await openGame(page, { query: j.name === '戦騎士' ? '&costume=old' : '' });   // 上位職の飾り・配色は以前の体のもの(新しい姿は GLB)。以前の体も読み込み失敗の時に出るので測り続ける
       await page.click('#open-testmode-btn');
       // 転身・レベル・旧既定の Lv 50 を使うテスト: 旧成長システムのルールを選ぶ(TEST-MODE-CURRENT-001)
       await page.click('#testmode-rules-grid [data-test-rules="legacy"]');

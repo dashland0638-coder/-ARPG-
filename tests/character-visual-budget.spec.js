@@ -127,6 +127,7 @@ const BUDGET = [
   {key:'mage',    job:null, costume:'next', name:'魔法使い(新しい姿)', body:4, total:8, tris:35000, mats:3},
   {key:'archer',  job:null, costume:'next', name:'弓師(新しい姿)', body:6, total:10, tris:35000, mats:4},
   {key:'rogue',   job:null, costume:'next', name:'盗賊(新しい姿)', body:5, total:11, tris:35000, mats:3},
+  {key:'warrior', job:'battleKnight', costume:'next', look:'warknight', name:'戦騎士(新しい姿)', body:6, total:12, tris:35000, mats:3},
 ];
 const WANDERER = {
   mesh: {body:82, total:322, tris:15508, mats:16},
@@ -165,7 +166,7 @@ test.describe('描画の量の予算(4基礎職・上位4職)', () => {
         await page.evaluate(() => window.__costume.set('main'));
       }
       await expect.poll(() => page.evaluate(() => document.documentElement.dataset.costume || 'legacy'), { timeout: 30_000 })
-        .toMatch(j.costume === 'next' ? new RegExp(`^main:${j.key}_next:`) : j.costume === 'main' ? /^main:/ : /^legacy$/);
+        .toMatch(j.costume === 'next' ? new RegExp(`^main:${j.look || j.key}_next:`) : j.costume === 'main' ? /^main:/ : /^legacy$/);
       await page.waitForTimeout(300);
       if (j.costume === 'main' && !j.job) expect((await page.evaluate(() => window.__costume.info())).active).toBe('main');
       const m = await readMesh(page);

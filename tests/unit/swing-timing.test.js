@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   swingAnticipation, warpSwingT, clipFracAt, impactFrac, impactClipFrac,
-  isBasicComboClip, swingSfxDelay, JOB_SWING_IMPACT_FRAC,
+  isBasicComboClip, swingSfxDelay, JOB_SWING_IMPACT_FRAC, moveOutReady, JOB_MOVE_OUT_FRAC,
 } from '../../src/core/swing-timing.js';
 
 /* CLIPS.warrior.basic(05-rendering-rig.js)の袈裟斬りは、キーフレーム
@@ -92,4 +92,11 @@ test('SE遅延の適用範囲', async (t) => {
     assert.equal(swingSfxDelay({job: 'battleKnight', clip: 'basic', swingDur: 0}), 0);
     assert.equal(swingSfxDelay({job: 'battleKnight', clip: 'basic'}), 0);
   });
+});
+
+test('余韻の切り上げ: 戦騎士の通常攻撃だけ、当たりの後に、移動の入力があって攻撃ボタンを離している時', () => {
+  const on = { job: 'battleKnight', clip: 'basic3', t: JOB_MOVE_OUT_FRAC.battleKnight, moving: true, attackHeld: false };
+  assert.ok(JOB_MOVE_OUT_FRAC.battleKnight > impactFrac('battleKnight') + 0.1);
+  assert.equal(moveOutReady(on), true);
+  for (const o of [{ t: on.t - 0.01 }, { moving: false }, { attackHeld: true }, { clip: 'skill2' }, { job: 'berserker' }, { job: null }]) assert.equal(moveOutReady({ ...on, ...o }), false, JSON.stringify(o));
 });

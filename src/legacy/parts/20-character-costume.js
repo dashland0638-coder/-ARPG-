@@ -34,23 +34,38 @@
     mage: { cfg: { arm: MAGE_ARM, dodge: MAGE_DODGE, body: MAGE_BODY, hold: MAGE_HOLD, aux: MAGE_AUX }, staff: true, rest: MAGE_REST,
             clips: () => buildMageClips(STANCE.mage), name: n => state.swinging ? mageSwingClip(_mageSwing, n, state.swingT * (state.swingDur || 0.28), state.skillAnim) : mageClipName(n), gait: mageGait, step: MAGE_ATTACK_STEP, agile: MAGE_AGILE },
   };
+  // 戦騎士(剣士の上位職): 左の前腕に盾、右手に片手の長剣。real = 型の時刻が振りの経過そのまま
+  NEXT_CLASS.warknight = { cfg: { arm: KNIGHT_ARM, dodge: KNIGHT_DODGE, body: KNIGHT_BODY, hold: KNIGHT_HOLD, aux: KNIGHT_AUX, sheath: KNIGHT_SHEATH, draw: KNIGHT_DRAW }, shield: true, real: true, rest: KNIGHT_REST,
+    clips: () => buildKnightClips(STANCE_UPPER.warrior), name: knightClipName, gait: knightGait, step: KNIGHT_ATTACK_STEP, agile: KNIGHT_AGILE };
   var _motionNext = null; const _nextLayers = {}, _nextClips = {};
-  function motionNextClass(){ return state.classDef && NEXT_CLASS[state.classDef.key] || null; }
+  /* 今の主人公の表の名前。上位職は、新しい姿のある職だけ(無ければ null) */
+  function motionNextKey(){ return !state.classDef ? null : state.job ? (jobLookOn(location.search, state.job) ? REVIEW_JOBS[state.job].look : null) : state.classDef.key; }
+  function motionNextClass(){ return NEXT_CLASS[motionNextKey()] || null; }
+  /* 新しい戦騎士の構えの脚(広い足幅、盾の側が前)。元の構えの表は書き換えない。base = 元の表 */
+  const _nextStance = new Map();
+  function motionNextStance(st, job){
+    const C = MOTION_NEXT_ON && job === state.job ? motionNextClass() : null;
+    if(!C || !C.shield || !motionNext()) return st;
+    let o = _nextStance.get(st);
+    if(!o){ const { L, R } = C.rest; _nextStance.set(st, o = Object.assign({}, st, { hipL: L[0], hipLz: L[1], kneeL: L[2], hipR: R[0], hipRz: R[1], kneeR: R[2], drop: 0.03, base: st })); }
+    return o;
+  }
+  function motionNextTimed(){ return !state.usingAltWeapon && !!(motionNext() && motionNextClass().real); }
   function motionNextLayer(){
     const C = MOTION_NEXT_ON ? motionNextClass() : null;
     if(!C) return null;
-    const k = state.classDef.key, L = _nextLayers[k] || (_nextLayers[k] = createMotionNext(C.cfg));
+    const k = motionNextKey(), L = _nextLayers[k] || (_nextLayers[k] = createMotionNext(C.cfg));
     if(_motionNext && _motionNext !== L) _motionNext.reset();
     return (_motionNext = L);
   }
   function motionNext(){
-    if(!MOTION_NEXT_ON || !player || state.job || !state.classDef || !NEXT_CLASS[state.classDef.key] || state.classDef.charKey) return null;
+    if(!MOTION_NEXT_ON || !player || !state.classDef || !motionNextClass() || state.classDef.charKey) return null;
     const ad = player.userData.costume;
-    return (ad && ad.mode === COSTUME_MAIN && ad.def.id === state.classDef.key + '_next') ? motionNextLayer() : null;
+    return (ad && ad.mode === COSTUME_MAIN && ad.def.id === motionNextKey() + '_next') ? motionNextLayer() : null;
   }
   function motionNextClip(name){
     if(state.usingAltWeapon || !motionNext()) return null;
-    const k = state.classDef.key, C = NEXT_CLASS[k];
+    const k = motionNextKey(), C = NEXT_CLASS[k];
     return (_nextClips[k] || (_nextClips[k] = C.clips()))[C.name(name)] || null;
   }
   /* 転身・衣装の切り替えで外れた時は、覚えた姿勢・手首・揺れを捨てる */
@@ -87,6 +102,11 @@
     if(C.staff && !state.usingAltWeapon){   // 杖: 構えている間だけ、杖の側を前へ出す半身
       if(state.swinging) return motionNextClip(state.moveClip) ? 0 : -2 * playerMixerParts.waist.rotation.y;
       return (state.ultAiming || state.skillCharging ? MAGE_HOLD.aim.waistY - playerMixerParts.waist.rotation.y : MAGE_HOLD.guard.waistY * drawn * (1 - gaitMoveK));
+    }
+    if(C.shield && !state.usingAltWeapon){   // 盾: 構えは盾の側の肩を前へ
+      if(state.swinging) return 0;
+      const y = playerMixerParts.waist.rotation.y;
+      return state.ultAiming || state.skillCharging ? KNIGHT_HOLD.aim.waistY - y : state.dodging || !state.grounded ? 0 : (KNIGHT_HOLD.guard.waistY - y) * drawn * (1 - gaitMoveK) - y * gaitMoveK;
     }
     if(!C.bow || state.usingAltWeapon) return 0;
     if(state.swinging) return motionNextClip(state.moveClip) ? 0 : -2 * playerMixerParts.waist.rotation.y;
@@ -174,6 +194,14 @@
                     victory: motionNextAct() === 'victory', act: ACT[motionNextAct()], ground: state.pos.y - player.position.y });
       return;
     }
+    if(motionNextClass().shield){
+      if(state.usingAltWeapon){ M.releasePair(); shieldOnArm(playerMixerParts); return; }
+      const c = state.swinging ? motionNextClip(state.moveClip) : null, t = Math.min(1, state.swingT);
+      M.gripShield({ dt, drawn: 1 - weaponBlend(state.weapon), root: player, aim: !c && !!(state.swinging || state.skillCharging || state.ultAiming),
+                     clip: c ? sampleClip(c, state.ultHitFrac > 0 ? ultClipWarp(t, ultImpactFrac(state.moveClip), state.ultHitFrac) : t) : null,
+                     victory: motionNextAct() === 'victory', act: ACT[motionNextAct()] });
+      return;
+    }
     const P = playerMixerParts, twoHand = P.gripSide === 'BOTH' && !state.usingAltWeapon;
     const drawn = state.usingAltWeapon ? 1 : 1 - weaponBlend(state.weapon);
     const x = { dt, twoHand, drawn, gp: null, hand: null, root: player };
@@ -184,6 +212,15 @@
       x.hand = { p: [0.09, 0.16, 0.42], b: h.slice(0, 3), e: h.slice(3, 6) };
     }
     M.grip(x);
+  }
+
+  /* 盾を左の前腕の外側に付ける(両手の武器に持ち替えた時・今までの動きで見る時)。gripShield の代わり */
+  const _shieldQ = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, -1), new THREE.Vector3(0, 1, 0), new THREE.Vector3(1, 0, 0)));
+  function shieldOnArm(P){
+    if(!P.shield || !P.armR || !P.elbowR) return;
+    P.armR.updateMatrix(); P.elbowR.updateMatrix();
+    P.shield.position.set(0.06, -0.10, 0).applyMatrix4(P.elbowR.matrix).applyMatrix4(P.armR.matrix);
+    P.shield.quaternion.copy(P.armR.quaternion).multiply(P.elbowR.quaternion).multiply(_shieldQ);
   }
 
   function costumeAssetUrl(rel){
@@ -218,15 +255,21 @@
     });
   }
 
+  /* 転身が決まった時に、上位職の新しい姿を先に読む(組み替えの瞬間に主人公が消えないように)。無い職・以前の姿の URL では何もしない */
+  function preloadJobLook(classKey, jobKey){
+    const d = jobKey && jobLookOn(location.search, jobKey) ? reviewCostumeDef(location.search, classKey, jobKey) : null;
+    if(d) loadMainCostume(d);
+  }
+
   /* 新しい姿を出せなかった職(読み込み・骨の対応の失敗。比較の URL を除く)。以後その職は今までの体で組む */
   const _nextBroken = new Set();
   function nextLookBroken(classKey){ return _nextBroken.has(classKey); }
   /* 出せなかった姿を、今までの体で組み直す(設定画の寸法のまま古い部品を出さない)。毎フレームの同期の外で呼ぶ */
   function giveUpNextLook(ad){
     if(ad.gaveUp || ad.strict || !ad.next) return;
-    ad.gaveUp = true; _nextBroken.add(ad.classKey);
+    ad.gaveUp = true; _nextBroken.add(ad.def.look || ad.classKey);
     setTimeout(()=>{
-      if(ad.group === player && !state.job) rebuildPlayerBody();
+      if(ad.group === player && (state.job || null) === (ad.def.job || null)){ rebuildPlayerBody(); if(state.job) applyJobPromotionVisual(); }
       else if(guestCompanion && ad.group === guestCompanion.group) syncAlliesToState();
     }, 0);
   }
@@ -245,7 +288,7 @@
     const classKey = classDef.key;
     // CHARACTER-REBUILD-004-G: ?dev=1&body=sheet&costume=review の時だけ、設定画の体の剣士へ作業用の GLB(実機確認)
     //   ?costume=next は新世代の GLB(CHARACTER-REBUILD-010、比較の E)
-    const reviewDef = P.bodySource === 'sheet' ? reviewCostumeDef(location.search, classKey) : null;
+    const reviewDef = P.bodySource === 'sheet' ? reviewCostumeDef(location.search, classKey, state.job || null) : null;
     const review = !!reviewDef;
     // 新メインは ?dev=1&costume=main の時だけ(DEC-067 N-42)。reviewModel() = 比較の A / C / D はレガシーのまま枠だけ使う
     if(classDef.charKey || (!review && !(hasMainCostume(classKey) && (mainCostumeRequested(location.search) || reviewModel())))) return null;
@@ -261,7 +304,7 @@
       forceLegacy: false,               // 顔確認モードの比較(試作の体型・前の版の頭)はレガシーで見せる
       failed: null,                     // 複製・骨の対応に失敗した理由(以後この姿はレガシーのまま。毎フレーム再試行しない)
       swordHost: null, swordClone: null, swordHidden: [], swordXray: [],
-      next: !!reviewDef && reviewDef === REVIEW_NEXT[classKey],   // 採用した新しい姿(通常プレイ)
+      next: !!reviewDef && (reviewDef === REVIEW_NEXT[classKey] || !!reviewDef.job),   // 採用した新しい姿(通常プレイ)
       strict: !!reviewDef && !!reviewModel(),   // 比較(B / E の URL)の間は、読めなくても古い姿を代わりに出さない
       since: performance.now(),
       review, reviewHidden: [],          // 実機確認: 作業用 GLB が出るまで姿を隠す(古い姿を代わりに出さない)
@@ -360,6 +403,7 @@
     if(ad.xray) ad.xray.visible = xv;
     for(let i = 0; i < ad.swordXray.length; i++) ad.swordXray[i].visible = xv;
     ad.driver.sync();
+    if(ad.P.shield && !(ad.group === player && motionNext())) shieldOnArm(ad.P);
     if(ad.def.hipSword) syncHipSword(ad);
     if(ad.face) syncCostumeExpression(ad);
     if(ad.shadowProxy) registerShadowProxy(ad.shadowProxy);
@@ -564,10 +608,14 @@
     if(host === ad.swordHost) return;
     releaseCostumeSword(ad);
     ad.swordHost = host;
+    if(ad.def.shield && ad.inst && ad.inst.offhand){   // 盾: 今のゲームに相手の部品が無いので、専用の枠を腰の下に作る。武器を持ち替えても腕に残る
+      ad.P.shield = new THREE.Group(); ad.P.waist.add(ad.P.shield);
+      ad.offhandClone = dressCostumeWeapon(ad, ad.P.shield, ad.inst.offhand); ad.offhandClone.position.z = ad.def.offhandOut || 0; shieldOnArm(ad.P);
+    }
     if(!host || !ad.inst || !ad.inst.weapon || host.userData.weaponKey !== ad.def.weaponKey) return;
     ad.swordClone = dressCostumeWeapon(ad, host, ad.inst.weapon);
     if(ad.def.arrowNode && ad.inst.offhand) dressCostumeBow(ad, host);
-    else if(ad.inst.offhand && ad.P.offhandWeapon) ad.offhandClone = dressCostumeWeapon(ad, ad.P.offhandWeapon, ad.inst.offhand);
+    else if(!ad.def.shield && ad.inst.offhand && ad.P.offhandWeapon) ad.offhandClone = dressCostumeWeapon(ad, ad.P.offhandWeapon, ad.inst.offhand);
   }
   /* 弓: 番える矢を弓の枠へ足し、弦(2 本の線)は今のものを新しい弓の先へ張り直す */
   function dressCostumeBow(ad, host){
@@ -629,7 +677,7 @@
      ほかの武器を持っている間は、剣は鞘に納めたまま見せる(鞘だけにならない) */
   const _hipM = new THREE.Matrix4(), _hipM2 = new THREE.Matrix4();
   function syncHipSword(ad){
-    const bone = ad.inst.bones.sheath, M = motionNextLayer() || (ad.hipRest || (ad.hipRest = createMotionNext()));
+    const bone = ad.inst.bones.sheath, M = (ad.group === player && motionNextLayer()) || (ad.hipRest || (ad.hipRest = createMotionNext(ad.def.look ? NEXT_CLASS[ad.def.look].cfg : {})));
     if(!bone) return;
     // 剣を隠している間(顔の確認画面)は、鞘に納めた別の剣を見せる
     let s = ad.swordClone && ad.swordHost && ad.swordHost.visible !== false ? ad.swordClone : null, seat = null;
@@ -660,6 +708,7 @@
     ad.swordClone = null;
     if(ad.offhandClone && ad.offhandClone.parent) ad.offhandClone.parent.remove(ad.offhandClone);
     ad.offhandClone = null;
+    if(ad.P.shield){ if(ad.P.shield.parent) ad.P.shield.parent.remove(ad.P.shield); ad.P.shield = null; }
     if(ad.arrowClone){ if(ad.arrowClone.parent) ad.arrowClone.parent.remove(ad.arrowClone); ad.arrowClone = null; }
     if(ad.bowTips){ if(ad.P.weapon === ad.swordHost){ ad.P.bowTipUp = ad.bowTips.up; ad.P.bowTipDown = ad.bowTips.down; } ad.bowTips = null; }
     if(ad.swordLine){ ad.swordLine.dispose(); ad.swordLine = null; }

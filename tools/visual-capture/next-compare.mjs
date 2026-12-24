@@ -2,7 +2,7 @@
    使い方(開発サーバーを先に起動: npx vite --port 5173 --strictPort):
      node tools/visual-capture/next-compare.mjs <出力フォルダ> <A|B|C|D|E>
    出力: <モデル>-<絵>.png(front / q45 / side / back / face / faceq45 / faceside / idle / stance / run / attack1〜3 /
-   dodge / game / game-stance)と <モデル>-metrics.json(描画回数・三角形・読み込みの時間・JS のメモリ) */
+   jump / game / game-stance)と <モデル>-metrics.json(描画回数・三角形・読み込みの時間・JS のメモリ) */
 import { chromium } from 'playwright';
 import fs from 'fs';
 import { REVIEW_MODELS } from '../../src/core/character-costume.js';
@@ -26,6 +26,7 @@ await page.waitForFunction(() => document.getElementById('title-screen').style.d
 await page.click('#open-testmode-btn');
 await page.click('#testmode-rules-grid [data-test-rules="legacy"]');
 await page.click('.class-card[data-key="' + CHAR + '"]');
+if (process.env.JOB) await page.click('#testmode-job-grid .testmode-job-card:nth-child(2)');   // JOB=1: その上位職
 await page.click('#testmode-start-btn');
 await page.waitForFunction(() => window.__vc && window.__vc.player && window.__vc.state.weapon, null, { timeout: 60000 });
 if (KEY === 'E' || (KEY === 'B' && CHAR === 'warrior')) await page.waitForFunction(() => window.__costume.info().active === 'main', null, { timeout: 40000 })
@@ -75,7 +76,7 @@ await page.evaluate(() => { window.__vc.state.combatStanceT = 0; });
 await page.keyboard.down('w'); await page.waitForTimeout(900);
 await shot('run', 45, 1.3, 6.6); await page.waitForTimeout(170); await shot('run2', 90, 1.3, 6.6);
 await page.waitForTimeout(150); await shot('run3', 160, 1.3, 6.6);
-await page.keyboard.press(' '); await page.waitForTimeout(120); await shot('dodge', 60, 1.1, 6.6);
+await page.keyboard.press(' '); await page.waitForTimeout(120); await shot('jump', 60, 1.1, 6.6);
 await page.keyboard.up('w');
 fs.writeFileSync(`${OUT}/${KEY}-metrics.json`, JSON.stringify({ model: KEY, ...metrics, errors }, null, 1));
 console.log(KEY, JSON.stringify(metrics), errors.length ? errors : 'no page errors');

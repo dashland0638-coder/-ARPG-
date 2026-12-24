@@ -55,7 +55,7 @@ for (const [sc, wp] of SHOTS) {
     await page.goto(BASE + (process.env.VC_QUERY || '?dev=1'));
     await page.waitForFunction(() => document.getElementById('title-screen').style.display === 'flex', null, { timeout: 30000 });
     await page.click('#open-testmode-btn');
-    await page.click('#testmode-rules-grid [data-test-rules="current"]');
+    await page.click(`#testmode-rules-grid [data-test-rules="${process.env.VC_JOB ? 'legacy' : 'current'}"]`);   // VC_JOB=1: VC_CLASS の上位職(旧成長のルール)
     if (sc !== 'training' && sc !== 'tavern') {
       await page.click(`#testmode-chapter-grid [data-chapter-id="${CHAPTER[sc]}"]`).catch(async () => {
         await page.locator('#testmode-chapter-grid .testmode-job-card', { hasText: CHAPTER[sc] === 'ch1' ? '第一章' : '章外' }).click();
@@ -67,7 +67,8 @@ for (const [sc, wp] of SHOTS) {
     } else {
       await page.click('.class-card[data-key="warrior"]');
     }
-    if (process.env.VC_CLASS) await page.click(`.class-card[data-key="${process.env.VC_CLASS}"]`);   // 第一章の決まった主人公の代わりに、この職で入る
+    if (process.env.VC_CLASS) await page.click(`.class-card[data-key="${process.env.VC_CLASS}"]`);
+    if (process.env.VC_JOB) await page.click('#testmode-job-grid .testmode-job-card:nth-child(2)');   // 第一章の決まった主人公の代わりに、この職で入る
     await page.click('#testmode-start-btn');
     await page.waitForFunction(() => window.__vc && window.__vc.player && window.__vc.world, null, { timeout: 90000 });
     // 酒場: テストモードから直接は入れないので、訓練場から本編と同じ帰還の処理で戻る

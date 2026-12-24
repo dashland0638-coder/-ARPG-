@@ -158,11 +158,12 @@ for (const C of CANDIDATES) {
       await page.goto(BASE + (process.env.VC_QUERY || '?dev=1'));
       await page.waitForFunction(() => document.getElementById('title-screen').style.display === 'flex', null, { timeout: 30000 });
       await page.click('#open-testmode-btn');
-      await page.click('#testmode-rules-grid [data-test-rules="current"]');
+      await page.click(`#testmode-rules-grid [data-test-rules="${process.env.VC_JOB ? 'legacy' : 'current'}"]`);   // VC_JOB=1: VC_CLASS の上位職(旧成長のルール)
       await page.click(`#testmode-chapter-grid [data-chapter-id="${C.ch || 'ch1'}"]`);
       await page.click(`#testmode-scenario-grid [data-scenario-key="${C.sc}"]`);
       if (C.wp) await page.click(`#testmode-waypoint-grid [data-waypoint-id="${C.wp}"]`);
       if (process.env.VC_CLASS) await page.click('.class-card[data-key="' + process.env.VC_CLASS + '"]');
+      if (process.env.VC_JOB) await page.click('#testmode-job-grid .testmode-job-card:nth-child(2)');
       if (await page.evaluate(() => document.getElementById('testmode-start-btn').disabled)) await page.click('.class-card[data-key="warrior"]');
       // 画質は開始の前に決める(世界を作る・最初の描画から同じ画質で entry に入れる)
       await page.evaluate(q => { window.__pf.api.setQuality(q); window.__pf.frames.length = 0; window.__pf.spawns.length = 0; window.__pf.on = true; }, QUALITY);

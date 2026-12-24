@@ -61,7 +61,7 @@ import { playPerfEnabled, createPlayPerf, playPerfFrame, playPerfLine, playPerfS
 import { telegraphLead, isTelegraphing, predictLeadPosition, canTurnAssist, assistedAimYaw, TURN_ASSIST_DODGE_WINDOW } from '../core/predictive-aim.js';
 import { meleeHitTest, surfaceDistance } from '../core/melee-hit.js';
 import { canEnemyStep, isStompableState, ENEMY_STEP_STAGGER, ENEMY_STEP_BOUNCE_VY } from '../core/enemy-step.js';
-import { clipFracAt, impactFrac, swingSfxDelay } from '../core/swing-timing.js';
+import { clipFracAt, impactFrac, moveOutReady, swingSfxDelay } from '../core/swing-timing.js';
 import { ACT, AGILE, ATTACK_STEP, attackFoot, attackLead, buildNextClips, nextGait, lungeOffRequested, phaseDistance, motionNextRequested, SHEATH, VICTORY_SWORD } from '../core/motion-next.js';
 import { ROGUE_ARM, ROGUE_ATTACK_STEP, ROGUE_BODY, ROGUE_DODGE, ROGUE_HOLD, ROGUE_STOW, buildRogueClips, rogueClipName, rogueGait, ROGUE_AGILE, rogueBounce } from '../core/motion-next-rogue.js';   // CHARACTER-REBUILD-NEXT(比較用の姿だけ)
 import { ARCHER_AGILE, ARCHER_ARM, ARCHER_ATTACK_STEP, ARCHER_AUX, ARCHER_BODY, ARCHER_DODGE, ARCHER_HOLD, archerOrigin, arrowShowOffset, ARCHER_REST, BOW, archerClipName, archerGait, buildArcherClips } from '../core/motion-next-archer.js';
@@ -69,6 +69,7 @@ import { createMotionNext } from '../render/motion-next.js';
 import { weaponSwingCue, scheduledSwingSfxDelay } from '../core/weapon-sfx.js';
 import { pickSoftLockTarget, holdsSoftLock, SOFT_LOCK_TURN_RATE } from '../core/soft-lock.js';
 import { MAGE_AGILE, MAGE_ARM, MAGE_ATTACK_STEP, MAGE_AUX, MAGE_BODY, MAGE_DODGE, MAGE_HOLD, MAGE_REST, STAFF, boltShown, buildMageClips, mageClipName, mageGait, mageOrigin, mageSwingClip } from '../core/motion-next-mage.js';
+import { KNIGHT_AGILE, KNIGHT_ARM, KNIGHT_ATTACK_STEP, KNIGHT_AUX, KNIGHT_BODY, KNIGHT_DODGE, KNIGHT_DRAW, KNIGHT_HOLD, KNIGHT_REST, KNIGHT_SHEATH, buildKnightClips, knightClipName, knightGait } from '../core/motion-next-warknight.js';
 import { archerDistanceBonusMul } from '../core/archer-distance.js';
 import { MAGE_IMPACT_AOE_RADIUS, mageImpactAoeDamage } from '../core/mage-impact-aoe.js';
 import { DUSK_ENTRY, DUSK_ROOMS, duskRoomById, duskRoomAt, duskAmbienceZoneFor, DUSK_SLUICE_Z, DUSK_SLUICE_BLOCKS, DUSK_FLOOR_Y, duskFloorYAt } from '../core/dusk-village-map.js';
@@ -370,7 +371,7 @@ import { simDeltaSeconds, simTimeScale } from '../core/sim-time.js';
 import {
   COSTUME_MAIN, COSTUME_LEGACY, MAIN_COSTUMES, defaultCostume, hasMainCostume, sanitizeCostumes,
   selectedCostume, activeCostume, toggledCostumes, mainCostumeRequested, costumeLabel, costumeAssetPath, costumeMarker,
-  REVIEW_COSTUMES, REVIEW_NEXT, reviewCostumeRequested, reviewNextRequested, nextLookOn, reviewCostumeDef, REVIEW_FACES, REVIEW_TEXFACES, REVIEW_MODELS, reviewModelRequested,
+  REVIEW_COSTUMES, REVIEW_NEXT, REVIEW_JOBS, jobLookOn, reviewCostumeRequested, reviewNextRequested, nextLookOn, reviewCostumeDef, REVIEW_FACES, REVIEW_TEXFACES, REVIEW_MODELS, reviewModelRequested,
 } from '../core/character-costume.js';
 import { loadHybridHead, hybridHeadState, applyHybridHead } from '../render/hybrid-head.js';
 import { createPlateFace } from '../render/plate-face.js';

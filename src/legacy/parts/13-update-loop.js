@@ -795,7 +795,10 @@
     if(state.swinging){
       state.swingT += dt / (state.swingDur || 0.28);
       state.postSwingT = 0;      // 振っている間はゼロ。抜けた瞬間から数え始める
-      if(state.swingT >= 1){
+      // 歩き出しで余韻を切り上げる。姿勢をつなぐ層(motionNext)がある姿だけ: 以前の体は、型の途中で外すと腕が跳ぶ
+      const moveOut = motionNext() && moveOutReady({job: state.job, clip: state.moveClip, t: state.swingT,
+        moving: Math.hypot(state.moveInput.x, state.moveInput.y) > 0.3, attackHeld: attackHeldStart != null});
+      if(state.swingT >= 1 || moveOut){
         state.swingT = 1;
         state.swinging = false;
         state.moveClip = null;
@@ -1504,7 +1507,10 @@
     vr2G.eligPrev = vr2G.eligible;
     // 比較用の姿: 立ったまま姿勢が変わって足の置き場所が動いた(構え ↔ 待機)。滑らせず、今の所に据えてから 1 歩ずつ置き直す
     const restMoved = agile && vr2G.wl <= 0 && !resumed && ['L','R'].some(sd => vr2G.feet[sd].shownOk && vr2G.feet[sd].shown.distanceTo(_gNow[sd]) > AGILE.restMoved);
-    if(want && (vr2G.wl <= 0.001 || resumed)){
+    // 比較用の姿: 足の重みが薄れて消えていく途中(見えている足は元の姿勢のほう)で振り始めた。古い杭へ跳ばさず、見えている所から入り直す
+    const refade = agile && want && state.swinging && !vr2G.swingPrev && vr2G.wl < 0.5;
+    vr2G.swingPrev = !!state.swinging;
+    if(want && (vr2G.wl <= 0.001 || resumed || refade)){
       // 入る: 杭 = 元の姿勢の足の位置(脚の角度は入る前と同じになるので、脚の重みをすぐ 1 にしても跳ねない)。
       // 動いていれば、進む向きに対して後ろの足から遊脚を始める
       for(const sd of ['L','R']){ const F = vr2G.feet[sd]; F.anchor.copy(agile && F.shownOk && F.shown.distanceTo(_gNow[sd]) < 0.35 ? F.shown : _gNow[sd]); F.cur.copy(F.anchor); F.planted = true; F.t = -1; F.pitch = 0; F.liftPitch = 0; F.yawOk = false; F.free = false; F.u0 = 0; F.h0 = 0; F.peel = 0; }

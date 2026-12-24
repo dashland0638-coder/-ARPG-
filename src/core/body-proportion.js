@@ -231,9 +231,14 @@ export function makeArcherSheetRow(){ return makeSheetRow('archer', ARCHER_SHEET
 export const MAGE_SHEET_BODY = Object.freeze(Object.assign({}, ARCHER_SHEET_BODY));
 export function makeMageSheetRow(){ return makeSheetRow('mage', MAGE_SHEET_BODY); }
 
+/* CHARACTER-REBUILD-NEXT 戦騎士(剣士の上位職): 設定画(メイン 9 人の図の聖戦士)の靴底〜顎・ベルト・膝・肩の比は剣士の測定値と一致する。
+   大きく見えるのは外套と肩当てなので、骨格は剣士と同じにする */
+export const WARKNIGHT_SHEET_BODY = Object.freeze(Object.assign({}, SWORDSMAN_SHEET_BODY));
+export function makeWarknightSheetRow(){ return makeSheetRow('warrior', WARKNIGHT_SHEET_BODY); }
+
 /** 設定画の体で組む職 → 行(?dev=1&body=sheet)。無い職は null(今の BUILD のまま) */
 export function makeSheetRowFor(classKey){
-  return classKey === 'warrior' ? makeSwordsmanSheetRow() : classKey === 'rogue' ? makeRogueSheetRow() : classKey === 'archer' ? makeArcherSheetRow() : classKey === 'mage' ? makeMageSheetRow() : null;
+  return classKey === 'warrior' ? makeSwordsmanSheetRow() : classKey === 'rogue' ? makeRogueSheetRow() : classKey === 'archer' ? makeArcherSheetRow() : classKey === 'mage' ? makeMageSheetRow() : classKey === 'warknight' ? makeWarknightSheetRow() : null;
 }
 
 function makeSheetRow(classKey, D){

@@ -2052,6 +2052,7 @@
     state.dialogueBoss = null;
     state.dialogueKind = 'jobPromotion';
     state.pendingJobPromotionKey = uj.key;
+    preloadJobLook(selectedClass, uj.key);   // 掛け合いの間に新しい姿を読む
     state.dialogueIndex = 0;
     const factory = JOB_PROMOTION_DIALOGUE[uj.key];
     state.dialogueLines = factory ? factory() : [{name:'酒場の主人', text:uj.flavor}];

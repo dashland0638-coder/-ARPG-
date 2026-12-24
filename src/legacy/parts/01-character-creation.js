@@ -713,6 +713,7 @@
           testJobGrid.querySelectorAll('.testmode-job-card').forEach(el=>el.classList.remove('selected'));
           ujCard.classList.add('selected');
           tmJob = uj.key;
+          preloadJobLook(tmClass, uj.key);
         });
         testJobGrid.appendChild(ujCard);
       }

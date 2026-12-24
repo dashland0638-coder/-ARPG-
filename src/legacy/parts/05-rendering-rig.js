@@ -3190,7 +3190,7 @@
       const altKey = wt && wt.alt && wt.alt.key;
       if(altKey && STANCE_ALT[altKey]) return STANCE_ALT[altKey];
     }
-    if(jobKey && STANCE_UPPER[clsKey]) return STANCE_UPPER[clsKey];
+    if(jobKey && STANCE_UPPER[clsKey]) return motionNextStance(STANCE_UPPER[clsKey], jobKey);
     return STANCE[clsKey] || STANCE.warrior;
   }
 
@@ -3422,7 +3422,7 @@
     const ck = clsKey + '|' + (usingAlt ? 1 : 0) + '|' + (jobKey || '');
     const hit = _relaxedStanceCache.get(ck);
     if(hit) return hit;
-    const combat = activeStance(clsKey, usingAlt, jobKey);
+    const combat0 = activeStance(clsKey, usingAlt, jobKey), combat = combat0.base || combat0;   // 新しい姿の構えの脚(motionNextStance)は休めへ引き継がない
     // 上位職の構え(STANCE_UPPER)も「その職の書いた休め」を使う(P3R の前と同じ)
     const authored = (combat === STANCE[clsKey] || combat === STANCE_UPPER[clsKey]) ? STANCE_RELAXED[clsKey] : null;
     let out = authored ? Object.assign({}, combat, authored) : deriveRelaxedStance(combat);
@@ -4636,15 +4636,16 @@
       /* 必殺技は「見た目の接触フレーム」と「実際に当たる瞬間」を重ねるため、
          再生の進み方を折り曲げる(core/ult-clips.js)。state.ultHitFrac が
          0 のとき(必殺技以外・遅延なし)は何も歪まない */
+      const nextT = motionNextTimed();   // 新しい戦騎士の型は、振りの経過の割合そのままで書いてある
       const sampleT = isBasicCombo
-        ? clipFracAt(Math.min(1, state.swingT), state.job)
+        ? clipFracAt(Math.min(1, state.swingT), nextT ? null : state.job)
         : (state.ultHitFrac > 0
             ? ultClipWarp(Math.min(1, state.swingT), ultImpactFrac(state.moveClip), state.ultHitFrac)
             : Math.min(1, state.swingT));
       let pose = sampleClip(clip, sampleT);
       // 上位職の通常攻撃モーション大幅強化: basic系クリップ(通常攻撃の
       // コンボ)にだけ効かせ、スキル/回避/必殺技の型には触れない
-      const amp = (state.job && JOB_SWING_AMPLIFY[state.job] && isBasicCombo)
+      const amp = (!nextT && state.job && JOB_SWING_AMPLIFY[state.job] && isBasicCombo)
         ? JOB_SWING_AMPLIFY[state.job] : null;
       if(amp) pose = amplifySwingPose(pose, amp);
       // 鷹の目の構え差し替え(上のコメント参照)。basic系のみ、コンボ段の

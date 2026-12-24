@@ -171,6 +171,27 @@ export const REVIEW_NEXT = Object.freeze({
   }),
 });
 
+/* 上位職の新しい姿。キー = state.job。classKey = 元の基礎職、look = 体・動きの表の名前(core/body-proportion.js makeSheetRowFor /
+   20-character-costume.js NEXT_CLASS)。status 'review' = まだ採用していない: ?dev=1&body=sheet&costume=next の時だけ出し、
+   GLB は PR のプレビューと開発サーバーだけが dev-review/ に出す。採用したら 'ready' にして public/models/ へ移す */
+export const REVIEW_JOBS = Object.freeze({
+  // 戦騎士(Human が採用、2026-12-24、DEC-067 N-49): 背中の特大剣(片手)と、左の前腕の盾(offhandNode。見た目だけで、防御の性能は無い。offhandOut = 袖が面を突き抜けない分だけ前へ、m)
+  battleKnight: Object.freeze({
+    id: 'warknight_next', status: 'ready', label: '戦騎士・新世代', job: 'battleKnight', classKey: 'warrior', look: 'warknight',
+    url: 'models/characters/warknight/warknight_next.glb', source: 'public/models/characters/warknight/warknight_next.glb',
+    file: 'warknight_next.glb', commit: 'REBUILD-NEXT', bytes: 2339324,
+    version: '1c90a0d9a584', design: 'next-warknight-01', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
+    weaponKey: 'greatsword', weaponNode: 'weapon_sword', offhandNode: 'weapon_shield', offhandOut: 0.074, shield: true, hipSword: true, follow: Object.freeze({ sheath: 'waist' }),
+    lining: Object.freeze([0.035, 0.050, 0.150]),   // 外套とフードの裏の紺(線形)
+    budget: Object.freeze({ tris: 46500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 6, textureMax: 2048, bytes: 2_800_000 }),
+  }),
+});
+/** その上位職の新しい姿を出すか。採用前(status 'review')は比較の URL だけ */
+export function jobLookOn(search, job){
+  const d = job ? REVIEW_JOBS[job] : null;
+  return !!d && (d.status === 'ready' ? nextLookOn(search) : reviewNextRequested(search));
+}
+
 /* ?dev=1&body=sheet&costume=next */
 export function reviewNextRequested(search){
   try {
@@ -191,7 +212,8 @@ export function nextLookOn(search){
   } catch(e){ return true; }
 }
 /* 作業用の GLB をその職へ付ける URL なら、その登録(B = REVIEW_COSTUMES / E = REVIEW_NEXT)。どちらでもなければ null */
-export function reviewCostumeDef(search, classKey = 'warrior'){
+export function reviewCostumeDef(search, classKey = 'warrior', job = null){
+  if(nextLookOn(search) && job && REVIEW_JOBS[job] && REVIEW_JOBS[job].classKey === classKey) return jobLookOn(search, job) ? REVIEW_JOBS[job] : null;
   if(nextLookOn(search)) return REVIEW_NEXT[classKey] || null;
   return reviewCostumeRequested(search) ? REVIEW_COSTUMES[classKey] || null : null;
 }
