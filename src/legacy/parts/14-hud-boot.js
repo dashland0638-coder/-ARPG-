@@ -1510,7 +1510,8 @@
     if(state.dialogueActive || state.paused) updateMageCast(0);   // 会話が始まったら詠唱を終える
     if(state.started && !state.paused && !state.dialogueActive){
       updateInput(dt);
-      updatePlayer(dt); updateMageCast(dt);   // 育つ弾は、姿勢が決まった手元へ
+      updatePlayer(dt);
+      updateMageCast(dt);   // 育つ弾は、姿勢が決まった手元へ
       /* 数秒ぶんの足取りを控える(WORK 5)。記憶漁師が「少し前にいた場所」を
          引くためのもの。updatePlayer の直後・updateEnemies の直前に置いて
          あるので、敵が見るのは必ず「このフレームまでの足取り」になる */
