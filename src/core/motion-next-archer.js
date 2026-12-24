@@ -78,7 +78,7 @@ export function bowWep(cant, pitch = 0, roll = 0){
 }
 
 /* 通常の一射。押した瞬間に矢が出るので、引き切った姿を最初に短く見せ、すぐ放す。力は背中(胸を開く)で、放した後は弓が手の中で前へ倒れる */
-function shot(S, o){
+export function shot(S, o){
   const g = o.gp || ARCHER_HOLD.aim.gp, c = o.cant, y = o.yaw;
   const L = { hipL: o.legs[0], hipR: o.legs[1], kneeL: o.legs[2], kneeR: o.legs[3] };
   const lift = (v, a) => [v[0] + a[0], v[1] + a[1], v[2] + a[2]];

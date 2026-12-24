@@ -126,7 +126,7 @@ function prepareCostumeGltf(gltf){
 /* 1 体分の複製。material は全インスタンスで共有(描画の状態を増やさない)。
    LOD: body = LOD0(近景・顔確認モード)、lod1 = ゲームのカメラの距離の本体と輪郭線の殻、lod2 = 壁越しの影の粗い形。
    どれを見せるかは setCostumeLod() */
-export function instantiateCostume(entry, { weaponNode = null, offhandNode = null } = {}){
+export function instantiateCostume(entry, { weaponNode = null, offhandNode = null, extraNodes = [] } = {}){
   const src = entry.gltf.scene;
   const root = cloneSkinned(src);
   root.name = 'costume:' + (entry.url.split('/').pop() || 'glb');
@@ -145,11 +145,13 @@ export function instantiateCostume(entry, { weaponNode = null, offhandNode = nul
   if(lod2) lod2.visible = false;   // 形だけ使う(壁越しの影の殻)
   if(weapon && weapon.parent) weapon.parent.remove(weapon);
   if(offhand && offhand.parent) offhand.parent.remove(offhand);   // 武器は別に扱う(レガシーの武器の枠へ入れる)
+  const extra = {};                                                // 体に付かない節(鷹の目の鷹)。外しておき、使う所が置く
+  extraNodes.forEach(n => { const o = root.getObjectByName(n); if(o){ extra[n] = o; o.parent.remove(o); } });
   const skeleton = body.skeleton;
   const bones = {};
   skeleton.bones.forEach(b => { bones[b.name] = b; });
   [body, lod1, lod2, faceMesh].forEach(m => { if(m) m.frustumCulled = false; });
-  const inst = { root, body, faceMesh, lod1, lod2, weapon, offhand, skeleton, bones, material: body.material, lod: -1 };
+  const inst = { root, body, faceMesh, lod1, lod2, weapon, offhand, extra, skeleton, bones, material: body.material, lod: -1 };
   setCostumeLod(inst, lod1 ? 1 : 0);
   return inst;
 }

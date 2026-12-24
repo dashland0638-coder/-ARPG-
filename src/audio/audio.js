@@ -396,6 +396,10 @@ import { weaponSwingCue } from '../core/weapon-sfx.js';
       tone('triangle', 190, 62, 0.26, 0.26*k); tone('sine', 84, 36, 0.50*k, 0.30*k, 0.01);
       noise(0.50*k, 0.26*k, 3800, 420, 1.1, 0.01);
     },
+    // 鷹の目の鷹: 高く抜ける声 / 羽を畳んで落ちる風と爪 / 印(v = 何体目か。音が 1 段ずつ上がる)
+    hawkCall(){ tone('triangle', 2350, 1750, 0.34, 0.07); tone('sawtooth', 2380, 1720, 0.30, 0.018, 0.01); noise(0.26, 0.03, 3600, 2200, 3.0, 0.02); },
+    hawkStrike(){ noise(0.16, 0.20, 2400, 380, 1.0); tone('triangle', 150, 62, 0.16, 0.20); noise(0.07, 0.14, 5200, 2600, 2.5, 0.01); },
+    hawkMark(v){ const f = 880 * Math.pow(1.122, Math.min(6, (v || 1) - 1)); tone('sine', f, f * 1.5, 0.13, 0.08); },
     bowVolley(){
       tone('triangle', 260, 140, 0.09, 0.12);
       noise(0.10, 0.10, 3000, 1200, 2.4, 0.01);

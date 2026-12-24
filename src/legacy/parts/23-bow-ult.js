@@ -70,6 +70,7 @@
     const still = Math.hypot(state.moveInput.x, state.moveInput.y) < 0.2;
     BOWU.lock = still ? assistYaw(state.pos.x, state.pos.z, state.facing, bowUltTargets(), ult.length, ASSIST.first) : null;
     sfx('bowGreatDraw');
+    if(ult.hawk) hawkUltBegin();
   }
   function updateBowUlt(dt){
     const ult = state.classDef.ult, was = state.ultAimT;
@@ -88,6 +89,7 @@
     const flick = r >= 1 ? 0.10*Math.sin(state.ultAimT*26) : 0;
     line.scale.set(ult.width * rankArea('ult') * (1.6 - 0.6*Math.min(1, state.ultAimT/(ult.aimMax||1))), 1, len);   // 引くほど、当たる幅へ絞り込む
     BOWU.mat.opacity = 0.22 + 0.58*r + flick;
+    if(ult.hawk) hawkUltAim(ult, len);
     BOWU.moteT -= dt;
     if(combatVfx && BOWU.moteT <= 0){
       BOWU.moteT = 0.11 - 0.05*r;
@@ -109,15 +111,20 @@
     const a = assistYaw(state.pos.x, state.pos.z, state.facing, bowUltTargets(), ult.length, ASSIST.release);
     if(a != null) state.facing = a;
     state.ultAiming = false; hideBowUltLine();
+    BOWU.just = !!ult.hawk && justRelease(state.ultAimT, ult.aimMax);
+    if(ult.hawk) hawkUltFire();
     fireUltimate({charge: r}, r);
   }
 
   /* 放たれた矢。当たりは、矢が敵の所へ着いた時(速いので、20 m 先でも約 0.3 秒) */
   function launchBowUlt(ult, charge, dmgMul, areaMul){
     const yaw = state.swingLockFacing, from = bowUltTip(0.4).clone();
+    const just = BOWU.just; BOWU.just = false;
+    if(just){ dmgMul *= HAWK_ULT.justMul; if(combatVfx) combatVfx.drawFull(from, {x:Math.sin(yaw), z:Math.cos(yaw)}, 0xffffff); sfx('bowGreatFull'); }   // 鷹の目: 引き切った瞬間に放した
     const S = state.ultShot = { t:0, yaw, ox:state.pos.x, oz:state.pos.z, at:state.pos.clone(), y:state.pos.y, len:bowUltLength(yaw, ult.length), width:ult.width*areaMul,
       speed:ult.shotSpeed || 70, charge, hit:new Set(), color:ult.vfxColor, from, mesh:null,
       dmg:()=> Math.round(state.classDef.atk * ult.mult * dmgMul) + Math.round(Math.random()*8) };
+    if(ult.hawk) hawkUltDamage(Math.round(state.classDef.atk * ult.mult * dmgMul * HAWK_ULT.strike));
     S.mesh = bowUltArrow(ult.vfxColor, 0.8 + 0.7*charge); S.mesh.position.copy(from); S.mesh.rotation.y = yaw; scene.add(S.mesh);
     sfx('bowGreatRelease', charge); addShake(0.10 + 0.22*charge);
     if(combatVfx) combatVfx.greatShot(from, {x:Math.sin(yaw), z:Math.cos(yaw)}, S.len, state.pos.y, ult.vfxColor, 0.6 + 0.6*charge);

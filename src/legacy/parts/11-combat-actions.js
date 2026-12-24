@@ -994,6 +994,7 @@
     clearSparks();
     clearBladeTrail();
     // 飛んでいる最中の矢・魔弾。空中で止まったまま残る
+    calmHawk(); clearHawkMarks();
     clearUltShot();
     projectiles.forEach(p=>{ scene.remove(p.mesh); if(p.light) giveLight(p.light); });
     projectiles = [];
@@ -1089,6 +1090,7 @@
     else if(cdef.key==='warrior') castGroundSplit(dmg, fwd);
     else if(cdef.key==='rogue') castKnifeBarrage(dmg, fwd);
     else if(cdef.key==='mage') castObserveLight();
+    else if(skill2.key === 'hawkDive') castHawkDive(dmg, fwd, skill2);   // 鷹の目(24-hawk.js)
     else if(cdef.key==='archer') castBombThrow(dmg, fwd);
     flashScreen();
   }
@@ -1718,7 +1720,7 @@
     ensureUltMarker(state.classDef.ult.vfxColor);
     sfx('castAim');
   }
-  function cancelUltAim(){ state.ultAiming = false; hideUltMarker(); }
+  function cancelUltAim(){ hawkUltCancel(); state.ultAiming = false; hideUltMarker(); }
   // 引いている途中で武器を持ち替え、必殺技の種類(引き絞り / 照準)が変わった
   function ultAimSwapped(){ return BOWU.on !== !!state.classDef.ult.drawShot; }
   function updateUltAim(dt){

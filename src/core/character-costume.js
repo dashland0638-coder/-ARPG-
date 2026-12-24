@@ -185,6 +185,16 @@ export const REVIEW_JOBS = Object.freeze({
     lining: Object.freeze([0.035, 0.050, 0.150]),   // 外套とフードの裏の紺(線形)
     budget: Object.freeze({ tris: 46500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 6, textureMax: 2048, bytes: 2_800_000 }),
   }),
+  // 鷹の目: 大弓(背中に納める)と、別に動く鷹(extraNodes。render/hawk.js が組む)。まだ採用していない
+  hawkEye: Object.freeze({
+    id: 'hawkeye_next', status: 'review', label: '鷹の目・新世代', job: 'hawkEye', classKey: 'archer', look: 'hawkeye',
+    url: 'dev-review/hawkeye_next.glb', source: 'art/characters/hawkeye/review/hawkeye_next.glb',
+    file: 'hawkeye_next.glb', commit: 'REBUILD-NEXT', bytes: 2736020,
+    version: '981a612da43b', design: 'next-hawkeye-01', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
+    weaponKey: 'shortbow', weaponNode: 'weapon_bow', arrowNode: 'weapon_arrow', extraNodes: Object.freeze(['hawk_perched', 'hawk_body', 'hawk_wing', 'hawk_tip']),
+    lining: Object.freeze([0.420, 0.150, 0.030]),   // 外套とフードの裏の橙(線形)
+    budget: Object.freeze({ tris: 48500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 10, textureMax: 2048, bytes: 2_800_000 }),
+  }),
 });
 /** その上位職の新しい姿を出すか。採用前(status 'review')は比較の URL だけ */
 export function jobLookOn(search, job){

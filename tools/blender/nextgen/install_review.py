@@ -1,10 +1,10 @@
 """Put a built GLB into public/ (the look of normal play) and write its size and version into REVIEW_NEXT.
-python install_review.py path/to/packed.glb [warrior|rogue|archer|mage|warknight] (from pack.py)   Show the user before pushing: this replaces the shipped model."""
+python install_review.py path/to/packed.glb [warrior|rogue|archer|mage|warknight|hawkeye] (from pack.py)   Show the user before pushing: this replaces the shipped model."""
 import hashlib, os, re, shutil, sys
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
 d = open(sys.argv[1], 'rb').read()
 who = sys.argv[2] if len(sys.argv) > 2 else 'warrior'
-JOB = {}.get(who)         # an upper job that is not adopted yet: kept out of public/, served to previews only (REVIEW_JOBS)
+JOB = {'hawkeye': 'review'}.get(who)         # an upper job that is not adopted yet: kept out of public/, served to previews only (REVIEW_JOBS)
 out = os.path.join(ROOT, 'art/characters', who, 'review') if JOB else os.path.join(ROOT, 'public/models/characters', who)
 os.makedirs(out, exist_ok=True)
 shutil.copyfile(sys.argv[1], os.path.join(out, who + '_next.glb'))

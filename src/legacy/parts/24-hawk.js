@@ -1,0 +1,224 @@
+  /* =========================================================
+     HAWKEYE-HAWK-001: 鷹の目の鷹(決まりと値は core/hawk.js、姿は render/hawk.js)
+       ・見た目: 武器を納めて立つ・歩く・話す間は左腕(今までの姿では肩)、武器を抜く・走る・跳ぶと飛んで主人公の上を回る
+       ・スキル 2「鷹襲」と必殺技の追撃。ダメージは dealDamageToEnemy を通す(新しい経路は作らない)
+       ・印は敵の en.hawkMarkT(秒)。セーブには入らない
+  ========================================================= */
+  var HK = null;   // var: 先に走る部品から見られる(TDZ を避ける)
+  const _hkA = new THREE.Vector3(), _hkB = new THREE.Vector3(), _hkM = new THREE.Matrix4(), _hkQ = new THREE.Quaternion(), _hkUp = new THREE.Vector3(0, 1, 0);
+  const HAWK_COLOR = 0xffb45a;
+  function hawkOn(){ return !!(state.job === 'hawkEye' && player && state.classDef); }
+
+  /* 今の主人公の姿に合った鷹を用意する。新しい姿の GLB が出てから組み替える */
+  function hawkView(){
+    const ad = player.userData.costume, glb = ad && ad.mode === COSTUME_MAIN && ad.inst && ad.inst.extra && ad.inst.extra.hawk_body ? ad : null;
+    if(HK && HK.owner === player && HK.glb === glb) return HK;
+    const old = HK; dropHawk(true);
+    const E = glb && glb.inst.extra;
+    const H = createHawk(E ? { perched: E.hawk_perched, body: E.hawk_body, wing: E.hawk_wing, tip: E.hawk_tip } : null, glb ? (o)=> finishHawkPart(glb, o) : null);
+    HK = { owner: player, glb, H, p: new THREE.Vector3(), v: new THREE.Vector3(), q: new THREE.Quaternion(), ang: 0, t: 0, sit: true, sitK: 0, wait: 0, beat: 0, amp: 0, fold: 0, bank: 0,
+           dive: null, chain: null, scout: null, last: state.pos.clone(), marks: old ? old.marks : new Map() };
+    if(old){ HK.p.copy(old.p); HK.v.copy(old.v); HK.q.copy(old.q); HK.sit = old.sit; HK.dive = old.dive; HK.chain = old.chain; HK.scout = old.scout; HK.ang = old.ang; }
+    else HK.p.copy(state.pos).y += 1.9;
+    scene.add(HK.H.root);
+    return HK;
+  }
+  function finishHawkPart(ad, o){
+    const shell = costumeShellGeometry(o);
+    o.traverse(m => { if(m.isMesh){ m.castShadow = true; m.receiveShadow = false; m.userData.costumeWeapon = m.userData.costumeShared = true; } });
+    addOutline(o, ad.P.outlineOpts || { always: true });
+    o.traverse(m => {
+      if(m.userData.outlineKind === 'dark' && m.material.uniforms && ad.def.outline){
+        if(!ad.hawkLine){ ad.hawkLine = m.material.clone(); ad.hawkLine.uniforms.uWidth.value *= ad.def.outline; }
+        m.material = ad.hawkLine;
+      }
+      if(shell && m.userData.isOutline) m.geometry = shell;
+    });
+  }
+  function dropHawk(keepMarks){
+    if(!HK) return;
+    HK.H.dispose(); if(HK.glb && HK.glb.hawkLine){ HK.glb.hawkLine.dispose(); HK.glb.hawkLine = null; }
+    if(!keepMarks) clearHawkMarks();
+    const a = playerMixerParts && playerMixerParts.jobDecorAnim; if(a && a.hawk) a.hawk.visible = true;
+    HK = null;
+  }
+
+  /* ---- 印 ---- */
+  function markPrey(en, t){
+    if(!HK || en.dead) return;
+    en.hawkMarkT = Math.max(en.hawkMarkT || 0, t || HAWK_MARK.time);
+    if(HK.marks.has(en)) return;
+    const b = new THREE.Box3().setFromObject(en.group), m = createHawkMark(HAWK_COLOR);
+    m.y = Math.max(1.2, Math.min(4.6, (b.max.y - en.group.position.y) || 2)) + 0.34; m.age = 0;
+    scene.add(m.root); HK.marks.set(en, m);
+  }
+  function unmarkPrey(en){ const m = HK && HK.marks.get(en); if(m){ m.dispose(); HK.marks.delete(en); } en.hawkMarkT = 0; }
+  function clearHawkMarks(){ if(HK) Array.from(HK.marks.keys()).forEach(unmarkPrey); }
+  function updateHawkMarks(dt){
+    HK.marks.forEach((m, en)=>{
+      en.hawkMarkT -= dt; m.age += dt;
+      if(en.dead || en.hawkMarkT <= 0 || !en.group.parent){ unmarkPrey(en); return; }
+      const inK = Math.min(1, m.age / 0.18), p = en.group.position;
+      m.root.position.set(p.x, p.y + m.y, p.z); m.root.quaternion.copy(camera.quaternion);
+      m.root.scale.setScalar(1 + 1.1*(1 - inK)*(1 - inK));
+      m.mat.opacity = 0.9 * inK * (en.hawkMarkT < 1.2 ? 0.45 + 0.45*Math.cos(en.hawkMarkT*16) : 1);
+    });
+  }
+  /* 印の付いた敵への矢の倍率(dealDamageToEnemy から) */
+  function hawkMarkMul(en, opts){ return state.job === 'hawkEye' && en.hawkMarkT > 0 && !opts.hawk ? HAWK_MARK.mul : 1; }
+
+  /* ---- 鷹襲 ---- */
+  function hawkPreyList(range){
+    return enemies.filter(en => !en.dead && !en.dormant && isBossAccessible(en) && Math.abs(en.group.position.y - state.pos.y) < 3
+      && en.group.position.distanceTo(state.pos) < range && hasLineOfSight(state.pos, en.group.position))
+      .map(en => ({ x: en.group.position.x, z: en.group.position.z, marked: en.hawkMarkT > 0, ref: en }));
+  }
+  function castHawkDive(dmg, fwd, def){
+    if(!hawkOn()) return;
+    hawkView();
+    const prey = pickPrey(state.pos.x, state.pos.z, state.facing, hawkPreyList(def.range), def);
+    let at = null;
+    if(!prey){ at = state.pos.clone().addScaledVector(fwd, bowUltLength(state.facing, def.ahead)); at.y += 0.7; }
+    sfx('hawkCall');
+    startDive(prey ? prey.ref : null, at, 0.10, (p)=>{
+      const area = def.area * rankArea('skill2'); let hit = 0;
+      enemies.forEach(en=>{
+        if(en.dead || en.dormant || !isBossAccessible(en) || Math.abs(en.group.position.y - state.pos.y) > 3) return;
+        const e = en.group.position;
+        if(Math.hypot(e.x - p.x, e.z - p.z) > area + (en.hitRadius || 0.35)) return;
+        if(!(prey && prey.ref === en) && !hasLineOfSight(state.pos, e)) return;
+        hit++; dealDamageToEnemy(en, dmg, false, { staggerMul: def.staggerMul, hawk: true });
+        if(HK) markPrey(en);
+      });
+      hawkImpact(p, hit ? 1 : 0.6);
+    });
+  }
+  function hawkImpact(p, power){
+    sfx('hawkStrike'); if(power >= 1) addShake(0.08);
+    if(combatVfx) combatVfx.pierce({ x: p.x, y: p.y, z: p.z }, { x: Math.sin(HK ? HK.yaw || 0 : 0), z: Math.cos(HK ? HK.yaw || 0 : 0) }, HAWK_COLOR, 0.8 * power);
+  }
+  function startDive(en, at, delay, hit){
+    const K = HK; if(K.sit){ K.sit = false; K.v.set(0, 2.5, 0); }
+    K.dive = { en, at, wait: delay, a: null, t: 0, T: 0, hit };
+  }
+
+  /* ---- 必殺技(23-bow-ult.js から) ---- */
+  function hawkUltBegin(){ if(!hawkOn()) return; hawkView(); HK.scout = { yaw: state.facing, d: 5, list: [] }; HK.sit = false; sfx('hawkCall'); }
+  function hawkUltAim(ult, len){
+    const S = HK && HK.scout; if(!S) return;
+    S.yaw = state.facing; S.list = S.list.filter(en => !en.dead);
+    const want = ultMarks(state.ultAimT);
+    if(S.list.length < want){
+      let best = null, bd = Infinity;
+      hawkPreyList(len + 1).forEach(t=>{
+        if(S.list.includes(t.ref)) return;
+        const d = shotReach(state.pos.x, state.pos.z, state.facing, t.x, t.z, len, HAWK_ULT.side*2, t.ref.hitRadius || 0.35);
+        if(d !== null && d < bd){ bd = d; best = t.ref; }
+      });
+      if(best){ S.list.push(best); markPrey(best, HAWK_MARK.time); S.d = Math.max(3, Math.min(12, bd)); sfx('hawkMark', S.list.length); }
+    }
+  }
+  /* 放した。矢が通り過ぎてから、印の敵を順に襲う */
+  function hawkUltFire(){
+    const S = HK && HK.scout; if(!S) return;
+    HK.scout = null;
+    if(S.list.length) HK.chain = { list: S.list, wait: 0.32, i: 0, dmg: 0 };
+  }
+  function hawkUltCancel(){ const S = HK && HK.scout; if(!S) return; HK.scout = null; S.list.forEach(unmarkPrey); }
+  function hawkUltDamage(dmg){ if(HK && HK.chain) HK.chain.dmg = dmg; }
+
+  /* 会話・演出・倒れた時: 当たりの残った動きを捨てる(鷹は飛んで戻る) */
+  function calmHawk(){ if(!HK) return; HK.dive = HK.chain = null; hawkUltCancel(); }
+
+  /* ---- 毎フレーム ---- */
+  function hawkPerchFree(){ return HK && !HK.sit ? (HK.landing || 0) < 0.5 ? 1 : 1 - HK.landing : 0; }   // 腕に居ない間、左腕を下ろす割合
+  function hawkPerchPoint(out){
+    if(HK.glb && motionNext()){ player.updateMatrixWorld(true); const b = HK.glb.P.elbowR; return out.set(0.0, -(HAWKEYE_ARM.fore + 0.03), 0.0).applyMatrix4(b.matrixWorld).addScaledVector(_hkUp, 0.055); }
+    const a = playerMixerParts.jobDecorAnim && playerMixerParts.jobDecorAnim.hawk;
+    if(a && !HK.glb) return a.getWorldPosition(out);
+    return null;
+  }
+  function updateHawk(dt){
+    if(!hawkOn()){ if(HK) dropHawk(); return; }
+    const K = hawkView(); K.t += dt;
+    if(state.dialogueActive || state.hp <= 0) calmHawk();
+    updateHawkMarks(dt);
+    const talk = !!state.dialogueActive, run = vr2G.g ? vr2G.g.run * gaitMoveK : 0;
+    const perch = hawkPerchPoint(_hkA), aloft = !perch || hawkAloft({ stow: state.usingAltWeapon ? 1 : weaponBlend(state.weapon), run, air: !state.grounded || state.dodging,
+      busy: !!(K.dive || K.chain || K.scout || (!talk && (state.swinging || state.skillCharging || (state.combatStanceT || 0) > 0))), talk });
+    K.wait = aloft ? 0 : K.wait + dt;
+    const jump = _hkB.copy(state.pos).sub(K.last).length(); if(jump > 6){ K.p.add(_hkB); if(perch && !aloft) K.sit = true; }   // 場所の移動: 一緒に移る
+    const pv = dt > 0 && jump <= 6 ? _hkB.divideScalar(dt).clone() : new THREE.Vector3(); K.last.copy(state.pos);
+    K.landing = 0;
+    if(K.sit){
+      if(!aloft){ K.p.copy(perch); K.v.set(0, 0, 0); K.fold = K.amp = 0; return; }
+      K.sit = false; K.v.copy(pv).y += 3.0; K.p.copy(perch || K.p); K.ang = visualFacing + 1.2; K.amp = 1;
+    }
+    if(K.chain && !K.dive){
+      const C = K.chain; C.wait -= dt;
+      if(C.wait <= 0 && !state.ultShot){
+        let en = null; while(C.i < C.list.length && !en){ const e = C.list[C.i++]; if(!e.dead && !e.dormant && e.group.parent) en = e; }
+        if(!en) K.chain = null;
+        else { C.wait = HAWK_ULT.gap; startDive(en, null, 0, (p)=>{ dealDamageToEnemy(en, C.dmg, false, { staggerMul: 1.4, hawk: true, ultGauge: 0 }); hawkImpact(p, 1); if(HK) unmarkPrey(en); }); K.dive.quick = true; }
+      }
+    }
+    const D = K.dive; let want = 0;
+    _hkB.copy(K.p);
+    if(D && (D.wait -= dt) <= 0){
+      const e = D.en && !D.en.dead && D.en.group.parent ? D.en.group.position : null;
+      const to = D.at = e ? new THREE.Vector3(e.x, e.y + 1.15, e.z) : (D.at || K.p.clone());
+      if(!D.a){ D.a = K.p.toArray(); D.T = D.quick ? Math.min(0.24, diveTime(to.distanceTo(K.p))) : diveTime(to.distanceTo(K.p)); }
+      D.t += dt; const u = Math.min(1, D.t / D.T);
+      K.p.fromArray(divePoint(D.a, [to.x, to.y, to.z], u)); want = Math.min(1, u * 2.2);
+      if(dt > 0) K.v.copy(K.p).sub(_hkB).divideScalar(dt).clampLength(0, 34);
+      if(u >= 1){
+        K.dive = null; K.yaw = Math.atan2(K.v.x, K.v.z); K.v.set(K.v.x*0.35, 6.5, K.v.z*0.35); K.ang = Math.atan2(K.p.x - state.pos.x, K.p.z - state.pos.z);
+        D.hit(K.p);
+        if(!HK || HK !== K) return;
+      }
+    } else {
+      // 輪・着地へ、ばねで寄る
+      const land = !aloft && K.wait > 0.35 && perch, S = K.scout;
+      K.ang += dt * ORBIT.w;
+      if(land) _hkA.copy(perch).y += 0.35 * Math.min(1, Math.hypot(perch.x - K.p.x, perch.z - K.p.z));
+      else { const o = orbitPoint(K.ang, K.t, S && { yaw: S.yaw, d: S.d }); _hkA.set(state.pos.x + o[0], state.pos.y + o[1], state.pos.z + o[2]); }
+      const w = land ? 7.5 : S ? 5.5 : 4.2, n = Math.max(1, Math.ceil(dt / 0.02)), h = dt / n;
+      const tv = land ? pv : pv.add(new THREE.Vector3(Math.cos(K.ang), 0, -Math.sin(K.ang)).multiplyScalar(ORBIT.r * ORBIT.w));
+      for(let i=0;i<n;i++){ K.v.addScaledVector(_hkA.clone().sub(K.p), w*w*h).addScaledVector(K.v.clone().sub(tv), -2*w*0.95*h).clampLength(0, 22); K.p.addScaledVector(K.v, h); }
+      const near = perch ? K.p.distanceTo(perch) : 9;
+      if(land){ K.landing = Math.max(0, 1 - near / 1.2); if(near < 0.10 || K.wait > 2.5){ K.sit = true; return; } }
+      const lift = Math.max(0, Math.min(1, (K.v.y + 0.4) / 2.2)), burst = Math.max(0, Math.sin(K.t * 1.1));   // 輪の間は、羽ばたきと滑空が交じる
+      const amp = land ? 0.9 : Math.max(lift, 0.18 + 0.62 * burst * burst, Math.min(1, K.v.length() / 9));
+      K.amp += (amp - K.amp) * (1 - Math.exp(-dt * 7));
+    }
+    K.fold += (want - K.fold) * (1 - Math.exp(-dt * (want > K.fold ? 16 : 9)));
+    K.beat += dt * (9 + 9 * K.amp);
+    // 向き: 進む向き。曲がる側へ傾く
+    const sp = Math.hypot(K.v.x, K.v.z);
+    if(sp > 0.4 || K.dive){
+      const y0 = K.yaw === undefined ? Math.atan2(K.v.x, K.v.z) : K.yaw, y1 = turnTowardAngle(y0, Math.atan2(K.v.x, K.v.z), (K.dive ? 30 : 8) * dt);
+      const rate = dt > 0 ? angleDiff(y0, y1) / dt : 0;
+      K.bank += (Math.max(-0.9, Math.min(0.9, -rate * 0.22)) - K.bank) * (1 - Math.exp(-dt * 6)); K.yaw = y1;
+    }
+    const pitch = Math.max(-1.25, Math.min(0.75, -Math.atan2(K.v.y, Math.max(sp, K.dive ? 0.5 : 2.5)))) * (K.dive ? 1 : 0.6);
+    _hkQ.setFromEuler(new THREE.Euler(K.landing ? -0.5 * K.landing : -(-pitch), K.yaw || 0, K.dive ? 0 : K.bank, 'YXZ'));
+    K.q.slerp(_hkQ, 1 - Math.exp(-dt * (K.dive ? 30 : 12)));
+  }
+  /* 描く直前(骨が決まった後)に置く。腕に止まっている間は、その時の腕に合わせる */
+  function placeHawk(){
+    if(!HK || !HK.H.root.parent) return;
+    const K = HK, a = playerMixerParts.jobDecorAnim, old = a && a.hawk;
+    const hidden = !hawkOn() || !player.visible || (K.owner !== player);
+    const sit = K.sit && K.H.canSit;
+    K.H.root.visible = !hidden && (sit || !K.sit);
+    if(old) old.visible = !K.glb && K.sit;
+    if(!K.H.root.visible) return;
+    if(sit){
+      const p = hawkPerchPoint(_hkA); if(p) K.p.copy(p);
+      const look = 0.10 * Math.sin(K.t * 0.7) + 0.05 * Math.sin(K.t * 2.3);
+      K.H.root.quaternion.setFromEuler(new THREE.Euler(0.02 * Math.sin(K.t * 1.75), visualFacing - 0.35 + look * 0.4, 0, 'YXZ')); K.q.copy(K.H.root.quaternion); K.yaw = visualFacing;
+      K.H.root.scale.setScalar(1.12);
+    } else { K.H.root.quaternion.copy(K.q); K.H.root.scale.setScalar(1.2); }
+    K.H.root.position.copy(K.p);
+    K.H.pose({ sit, fold: K.fold, beat: K.beat, amp: K.amp });
+  }
