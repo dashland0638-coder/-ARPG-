@@ -162,7 +162,18 @@ test.describe('Debug Motion Preview', () => {
 
     await page.keyboard.press('KeyP');
     await expect(panel(page)).toContainText('FREEZE ON', { timeout: 3_000 });
-    await page.waitForTimeout(4000);   // 凍結した最初のフレームとカメラの収束を待つ
+    /* 凍結した最初のフレームと、カメラの収束を待つ。カメラは凍結の対象外で、目標へ寄り切るまでの実時間は
+       フレームの速さで変わる(遅い CI では決め打ちの 4 秒で足りない)。続けて撮った 2 枚が同じになるまで待つ ――
+       キャラクターが動いていれば揃わないので、下の判定の厳しさは変わらない */
+    await page.waitForTimeout(4000);
+    let settled = await page.screenshot({ clip: PLAYER_CLIP });
+    for (let i = 0; i < 20; i++) {
+      await page.waitForTimeout(1500);
+      const next = await page.screenshot({ clip: PLAYER_CLIP });
+      const same = Buffer.compare(settled, next) === 0;
+      settled = next;
+      if (same) break;
+    }
     await page.screenshot({ path: 'test-results/motion-magelord-freeze.png' });
 
     // 凍結中はキャラクター周辺が1ピクセルも変わらない
