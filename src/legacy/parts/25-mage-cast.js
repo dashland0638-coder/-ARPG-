@@ -51,6 +51,7 @@
   function beginMageCast(cast, stage, len){
     state.pendingSwing = {t: cast.at, stage, len, facing: state.facing, cast};
     MCAST.moteT = 0; state.castSlack = cast.cd * (1 - 1/cast.k);
+    sfx(stage === len ? 'castGatherBig' : 'castGather');   // 押した手応え。放つ音は、弾が出る時
     if(state.job === 'archmage') spawnMagicCircleVFX(state.classDef.trim);   // 魔導士の足元の魔法陣は、詠唱の始まりに
   }
   /* 詠唱を続けられない時は、弾を放たずに終える */
