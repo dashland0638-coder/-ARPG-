@@ -510,7 +510,7 @@ test.describe('CHARACTER-REBUILD-010: E(新世代)', () => {
     expect(errors).toEqual([]);
   });
 
-  // CHARACTER-REBUILD-NEXT: 戦騎士(剣士の上位職)。採用前なので、この URL の時だけ
+  // CHARACTER-REBUILD-NEXT: 戦騎士(剣士の上位職)。比較の帯はこの URL の時だけ(通常プレイは costume-source-of-truth.spec.js)
   test('E 戦騎士: 新世代の GLB を読み、戦っていない間は背中の特大剣、盾は左の前腕。通常プレイの体は写らない', async ({ page }) => {
     test.setTimeout(120_000);
     const errors = watchErrors(page), R = REVIEW_JOBS.battleKnight;
@@ -554,11 +554,11 @@ test.describe('CHARACTER-REBUILD-010: E(新世代)', () => {
     expect(errors).toEqual([]);
   });
 
-  test('戦騎士: 比較の URL でなければ今の姿のまま。新しい GLB は読まない', async ({ page }) => {
+  test('戦騎士: costume=old なら今までの姿のまま。新しい GLB は読まない', async ({ page }) => {
     test.setTimeout(90_000);
     const req = [], errors = watchErrors(page);
     page.on('request', r => { if (r.url().includes('warknight_next')) req.push(r.url()); });
-    await startKnight(page, '?dev=1');
+    await startKnight(page, '?dev=1&costume=old');
     await page.waitForTimeout(2500);
     const me = await page.evaluate(() => { const g = /** @type {any} */ (window).__game; return { job: g.state.job, shield: !!g.parts.shield, src: g.parts.bodySource, next: !!(g.player.userData.costume && /_next$/.test(g.player.userData.costume.def.id)) }; });
     expect(me).toMatchObject({ job: 'battleKnight', shield: false, next: false });

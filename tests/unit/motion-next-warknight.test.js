@@ -49,14 +49,13 @@ test('戦騎士の体: 整合の条件を満たし、Blender の骨の表・腕�
   assert.deepEqual(py.match(/SWORD_ORIGIN, SWORD_GUARD, SHEATH_THROAT = ([\d.]+), ([\d.]+), ([\d.]+)/).slice(1).map(Number), [KNIGHT_SHEATH.origin, KNIGHT_SHEATH.guard, KNIGHT_SHEATH.throat]);
 });
 
-test('姿の登録: 採用前は比較の URL の時だけ。通常プレイの戦騎士は今の姿のまま、ほかの上位職は変わらない', () => {
-  for(const s of ['', undefined, '?dev=1', '?costume=next', '?dev=1&costume=next', '?dev=1&costume=old', '?dev=1&body=sheet']){ assert.equal(jobLookOn(s, 'battleKnight'), false, String(s)); assert.equal(reviewCostumeDef(s, 'warrior', 'battleKnight'), null, String(s)); }
-  assert.equal(jobLookOn(NEXT, 'battleKnight'), true);
-  assert.equal(reviewCostumeDef(NEXT, 'warrior', 'battleKnight'), D);
+test('姿の登録: 通常プレイの姿(DEC-067 N-49)。dev=1 の時だけ、ほかの姿を選ぶ URL で今までの体。ほかの上位職は変わらない', () => {
+  for(const s of ['', undefined, '?costume=old', '?dev=1', '?dev=1&costume=next', NEXT]){ assert.equal(jobLookOn(s, 'battleKnight'), true, String(s)); assert.equal(reviewCostumeDef(s, 'warrior', 'battleKnight'), D, String(s)); }
+  for(const s of ['?dev=1&costume=old', '?dev=1&costume=legacy', '?dev=1&costume=main', '?dev=1&body=sheet']){ assert.equal(jobLookOn(s, 'battleKnight'), false, s); assert.equal(reviewCostumeDef(s, 'warrior', 'battleKnight'), null, s); }
   assert.equal(reviewCostumeDef(NEXT, 'warrior', null), REVIEW_NEXT.warrior);
   assert.equal(reviewCostumeDef(NEXT, 'warrior'), REVIEW_NEXT.warrior);
-  for(const j of ['berserker', 'archmage', 'hawkEye']) assert.equal(jobLookOn(NEXT, j), false, j);
-  assert.ok(D.url.startsWith('dev-review/') && !D.source.startsWith('public/'));   // 採用までは公開版に含めない
+  for(const s of ['', NEXT]) for(const j of ['berserker', 'archmage', 'hawkEye']) assert.equal(jobLookOn(s, j), false, j);
+  assert.ok(D.url.startsWith('models/') && D.source.startsWith('public/') && D.status === 'ready');   // 公開版に含める
 });
 
 test('GLB: 版・容量・骨・上限', () => {

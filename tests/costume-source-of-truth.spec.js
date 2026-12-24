@@ -11,7 +11,7 @@
 import { createHash } from 'node:crypto';
 import { test, expect } from '@playwright/test';
 import { watchErrors, openGame, dismissIntroDialogue } from './helpers.js';
-import { MAIN_COSTUMES, REVIEW_NEXT, COSTUME_MAIN, costumeMarker, costumeAssetPath } from '../src/core/character-costume.js';
+import { MAIN_COSTUMES, REVIEW_JOBS, REVIEW_NEXT, COSTUME_MAIN, costumeMarker, costumeAssetPath } from '../src/core/character-costume.js';
 
 const DEF = MAIN_COSTUMES.warrior;
 const MARK = costumeMarker(COSTUME_MAIN, DEF);
@@ -58,7 +58,7 @@ test.describe('CHARACTER-REBUILD-004-B 表示される衣装 = 承認された�
     await dismissIntroDialogue(page);
   }
   for (const [key, up] of [['warrior', 'battleKnight'], ['mage', 'archmage'], ['archer', 'hawkEye'], ['rogue', 'berserker']]) {
-    test(`通常プレイ: ${key} は採用した新しい姿。転身すると上位職の今までの体に替わる`, async ({ page }) => {
+    test(`通常プレイ: ${key} は採用した新しい姿。転身すると上位職の体(戦騎士は採用した新しい姿、ほかは今までの体)に替わる`, async ({ page }) => {
       test.setTimeout(120_000);
       const errors = watchErrors(page), glb = [], d = REVIEW_NEXT[key];
       page.on('request', r => { if (r.url().includes('/' + d.file)) glb.push(r.url()); });
@@ -70,8 +70,10 @@ test.describe('CHARACTER-REBUILD-004-B 表示される衣装 = 承認された�
       await expect(page.locator('#set-costume-row')).toHaveCSS('display', 'none');
       for (const id of ['#review-costume', '#review-model-switch', '#costume-error']) await expect(page.locator(id)).toHaveCount(0);
       await page.evaluate(k => window.__sot.promote(k), up);
-      await expect.poll(() => marker(page), { timeout: 10_000 }).toBe('legacy');
-      expect(await page.evaluate(() => [window.__sot.body(), window.__sot.inScene()])).toEqual(['build', 0]);
+      const J = REVIEW_JOBS[up];
+      await expect.poll(() => marker(page), { timeout: J ? 30_000 : 10_000 }).toBe(J ? costumeMarker(COSTUME_MAIN, J) : 'legacy');
+      expect(await page.evaluate(() => [window.__sot.body(), window.__sot.inScene()])).toEqual([J ? 'sheet' : 'build', J ? expect.any(Number) : 0]);
+      if (J) await expect(page.locator('#costume-error')).toHaveCount(0);
       expect(errors).toEqual([]);
     });
   }
@@ -84,6 +86,19 @@ test.describe('CHARACTER-REBUILD-004-B 表示される衣装 = 承認された�
     await expect.poll(() => marker(page)).toBe('legacy');
     await expect(page.locator('#costume-error')).toHaveCount(0);
     expect(errors.some(e => e.includes('[costume]') && e.includes('warrior_next.glb')), errors.join('\n')).toBe(true);
+  });
+
+  test('通常プレイ: 転身した戦騎士の新しい姿を読めなければ、戦騎士の今までの体で遊べる', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = watchErrors(page);
+    await page.route('**/warknight_next.glb*', route => route.abort());
+    await continueNormal(page, 'warrior', '/');
+    await expect.poll(() => page.evaluate(() => window.__sot.body()), { timeout: 30_000 }).toBe('sheet');
+    await page.evaluate(() => window.__sot.promote('battleKnight'));
+    await expect.poll(() => page.evaluate(() => window.__sot.body()), { timeout: 20_000 }).toBe('build');
+    await expect.poll(() => marker(page)).toBe('legacy');
+    await expect(page.locator('#costume-error')).toHaveCount(0);
+    expect(errors.some(e => e.includes('[costume]') && e.includes('warknight_next.glb')), errors.join('\n')).toBe(true);
   });
 
   {

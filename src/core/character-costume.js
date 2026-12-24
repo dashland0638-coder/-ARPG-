@@ -175,10 +175,10 @@ export const REVIEW_NEXT = Object.freeze({
    20-character-costume.js NEXT_CLASS)。status 'review' = まだ採用していない: ?dev=1&body=sheet&costume=next の時だけ出し、
    GLB は PR のプレビューと開発サーバーだけが dev-review/ に出す。採用したら 'ready' にして public/models/ へ移す */
 export const REVIEW_JOBS = Object.freeze({
-  // 戦騎士: 左腰の長剣(片手)と、左の前腕の盾(offhandNode。見た目だけで、防御の性能は無い。offhandOut = 袖が面を突き抜けない分だけ前へ、m)
+  // 戦騎士(Human が採用、2026-12-24、DEC-067 N-49): 背中の特大剣(片手)と、左の前腕の盾(offhandNode。見た目だけで、防御の性能は無い。offhandOut = 袖が面を突き抜けない分だけ前へ、m)
   battleKnight: Object.freeze({
-    id: 'warknight_next', status: 'review', label: '戦騎士・新世代', job: 'battleKnight', classKey: 'warrior', look: 'warknight',
-    url: 'dev-review/warknight_next.glb', source: 'art/characters/warknight/review/warknight_next.glb',
+    id: 'warknight_next', status: 'ready', label: '戦騎士・新世代', job: 'battleKnight', classKey: 'warrior', look: 'warknight',
+    url: 'models/characters/warknight/warknight_next.glb', source: 'public/models/characters/warknight/warknight_next.glb',
     file: 'warknight_next.glb', commit: 'REBUILD-NEXT', bytes: 2339324,
     version: '1c90a0d9a584', design: 'next-warknight-01', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
     weaponKey: 'greatsword', weaponNode: 'weapon_sword', offhandNode: 'weapon_shield', offhandOut: 0.074, shield: true, hipSword: true, follow: Object.freeze({ sheath: 'waist' }),
