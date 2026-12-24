@@ -3933,6 +3933,11 @@
   CLIPS.warrior.basic4 = CLIPS.warrior.skill2;   // 地裂斬の型 ―― 大剣の「フィニッシュで大きく怯ませる」思想そのもの
   CLIPS.rogue.basic4   = CLIPS.rogue.dash;       // 疾風連撃の型 ―― 低く踏み込む鋭い一撃
   CLIPS.mage.basic4    = CLIPS.mage.skill2;      // 守護の魔陣の型 ―― 両手を掲げる大詠唱
+  /* 詠唱弾(MAGE-CAST-001): 杖を引いて魔力を集め、満ちた所(core/mage-cast.js の release)で突き出す。以前の体の型 */
+  [['basicCast', MAGE_CAST[1].release, CLIPS.mage.basic[1]], ['basicCastFin', MAGE_CAST[2].release, CLIPS.mage.skill2[1]]].forEach(([n, at, pull])=>{
+    const [s0, , out, end] = CLIPS.mage.basic, at0 = (f, t, e)=> Object.assign({}, f, {t}, e ? {e} : null);
+    CLIPS.mage[n] = [at0(s0, 0, 'smooth'), at0(pull, 0.24, 'smooth'), at0(pull, at - 0.10, 'snap'), at0(out, at + 0.03), at0(end, 1)];
+  });
   CLIPS.archer.basic4  = CLIPS.archer.skill2;    // 爆弾投擲の型 ―― 弓を大きく振り抜く、通常の構えとは違う軌道
   Object.keys(CLIPS).forEach(cls=>{
     const lib = CLIPS[cls];
@@ -4417,7 +4422,7 @@
               altBasic:'slashHeavy', altBasic2:'slashHeavy' }, // 刀: 双剣より重いSEにして一撃の質感を変える
     mage:{    basic:'cast', basic2:'cast', skill2:'castBig',
               dash:'castBig', retreat:'cast', spin:'castBig', ult:'meteor',
-              basic3:'castBig', basic4:'castBig', uppercut:'castBig',
+              basic3:'castBig', basic4:'castBig', uppercut:'castBig', basicCast:'cast', basicCastFin:'castBig',
               altBasic:'slashLight', altBasic2:'slashLight' }, // 魔法の剣: 詠唱音ではなく剣戟音にする
     archer:{  basic:'bowRelease', basic2:'bowRelease', skill2:'knifeThrow',
               dash:'bowVolley', retreat:'bowVolley', spin:'bowVolley', ult:'bowVolley',
@@ -4522,7 +4527,7 @@
      各クラスの spin クリップ(振り上げ〜振り抜き)を借りているが、
      spin本来のSE(旋風・矢の連射)は「切り上げ」の音ではないので、
      ここだけ音を差し替える。省略時は今まで通りクリップ名で引く。 */
-  function beginMove(name, sfxName){
+  function beginMove(name, sfxName, cast){   // cast = 詠唱弾の値(core/mage-cast.js castPlan)。長さと、音を鳴らす時を替える
     const lib = CLIPS[rigKeyOf(state.classDef)];
     // サブ武器装備中は basic/basic2 を altBasic/altBasic2 へ透過的に差し替える。
     // 呼び出し側(tryAttack等)は常に 'basic'/'basic2' を渡すだけでよく、
@@ -4542,6 +4547,7 @@
     state.combatStanceT = refreshCombatStance(state.combatStanceT);
     const tempoMul = JOB_ATTACK_TEMPO[state.job] || 1;
     state.swingDur = ((lib && lib.dur && lib.dur[state.moveClip]) || 0.28) * tempoMul;
+    if(cast) state.swingDur = cast.dur;
     state.swingT = 0;
     /* 攻撃SEのタイミング(Combat Feel Phase 1)
 
@@ -4556,7 +4562,7 @@
     const sfxClip = sfxName || state.moveClip;
     /* 音の芯を判定の瞬間に合わせる: 前置き(振り抜きの加速)を持つ SE は、その分だけ早く鳴らし始める
        (core/weapon-sfx.js の SWING_SFX_LEAD。大剣のフィニッシュ gsSwing3 は 0.07 秒) */
-    const sfxDelay = scheduledSwingSfxDelay(
+    const sfxDelay = cast ? cast.at : scheduledSwingSfxDelay(
       swingSfxDelay({job: state.job, clip: state.moveClip, swingDur: state.swingDur}), moveSfxCue(sfxClip));
     if(sfxDelay > 0){
       state.pendingMoveSfx = {t: sfxDelay, clip: sfxClip};

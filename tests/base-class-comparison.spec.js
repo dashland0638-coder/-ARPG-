@@ -16,6 +16,7 @@
 //     依存する判定はここでは行わない
 import { test, expect } from '@playwright/test';
 import { openGame, watchErrors } from './helpers.js';
+import { MAGE_CAST } from '../src/core/mage-cast.js';
 
 async function enterTestMode(page, classKey) {
   await page.click('#open-testmode-btn');
@@ -46,8 +47,9 @@ const attack = (page) => page.mouse.click(640, 400);
 
 // 命中したかどうかは軽量なdmg-popの出現で判定する(短い待機を刻んで確認)。
 // 命中を確認できてから、値の読み取りは1回だけ行う
-async function waitForHit(page, minPops = 1) {
-  for (const w of [150, 200, 300, 400, 600]) {
+async function waitForHit(page, minPops = 1, slow = false) {
+  // slow: 魔法使いの詠唱弾(詠唱してゆっくり飛ぶ。MAGE-CAST-001)は、当たるまで長く待つ
+  for (const w of slow ? Array(100).fill(150) : [150, 200, 300, 400, 600]) {
     await page.waitForTimeout(w);
     if ((await page.locator('.dmg-pop').count()) >= minPops) return true;
   }
@@ -86,10 +88,11 @@ test('4職の単発ダメージが極端に乖離していない(Phase 4)', asyn
     }
 
     await attack(page);
-    expect(await waitForHit(page), `${classKey}: 通常攻撃が命中すること`).toBe(true);
+    expect(await waitForHit(page, 1, classKey === 'mage'), `${classKey}: 通常攻撃が命中すること`).toBe(true);
     const values = await dmgValues(page);
     expect(values.length, `${classKey}: ダメージ表示が読み取れること`).toBeGreaterThanOrEqual(1);
-    measured[classKey] = Math.max(...values);
+    // 詠唱弾は、間隔を k 倍にした分だけ 1 発を k 倍にしてある。同じ間隔あたりに直して比べる
+    measured[classKey] = Math.max(...values) / (classKey === 'mage' ? MAGE_CAST[1].k : 1);
 
     expect(errors, `${classKey}: コンソールエラーが無いこと:\n${errors.join('\n')}`).toEqual([]);
     await page.close();
@@ -147,7 +150,7 @@ test('剣士と魔法使いは複数敵への当たり方が異なる(Phase 4)',
     await spawnDummies(page, 5);
 
     await attack(page);
-    expect(await waitForHit(page, 2), '魔法使い: 1回の攻撃で2体に命中すること').toBe(true);
+    expect(await waitForHit(page, 2, true), '魔法使い: 1回の攻撃で2体に命中すること').toBe(true);
     const values = await dmgValues(page).then(v => v.sort((a, b) => b - a));
     expect(values.length, '魔法使い: 2件のダメージ表示が出ること').toBeGreaterThanOrEqual(2);
     // 中心と周辺でダメージが違う(=剣士のcleaveと同じ当たり方ではない)

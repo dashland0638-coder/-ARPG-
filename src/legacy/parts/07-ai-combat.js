@@ -5730,7 +5730,7 @@
   // プレイヤーの与ダメージに、性格・特殊効果を反映する。isCrit/isBurn の表示用フラグを添えて返す。
   // 倍率計算そのものは src/core/damage-math.js に切り出してユニットテスト
   // 可能にしてある(tests/unit/damage-math.test.js)。ここはstate/enの読み書きだけ
-  function applyOutgoingDamageMods(amount, en){
+  function applyOutgoingDamageMods(amount, en, castK){   // castK = 詠唱弾の 1 発の重さ(間隔の倍率)
     const hpRatio = state.maxHp>0 ? state.hp/state.maxHp : null;
     const distanceToEnemy = (en && en.group) ? state.pos.distanceTo(en.group.position) : null;
     const specialId = equippedSpecialId();
@@ -5758,8 +5758,9 @@
     if(justDodged) state.justDodgedT = 0;   // 1回のドッジにつき1回だけ発動
     if(specialId==='kaijin' && en){
       // かいじんの杖: 命中した敵を燃焼状態にする(3秒、1秒毎にダメージ)
-      en.burnT = 3.0; en.burnTick = 1.0;
-      en.burnDmg = Math.max(1, Math.round(result.dmg*0.18));
+      // 詠唱弾は 1 発が重く間隔も長い: 燃える強さは元のまま、撃ち続ける間は今までどおり次の命中で掛け直す
+      en.burnT = 3.0; en.burnTick = castK ? 1.5 : 1.0;
+      en.burnDmg = Math.max(1, Math.round(result.dmg*0.18/(castK || 1)));
     }
     return result;
   }
@@ -5806,7 +5807,7 @@
     let isCrit = false;
     if(!opts.isDot && !isAlly){
       if(en.hawkMarkT > 0) amount = Math.round(amount * hawkMarkMul(en, opts));   // 鷹の印(24-hawk.js)
-      const mods = applyOutgoingDamageMods(amount, en);
+      const mods = applyOutgoingDamageMods(amount, en, opts.castK);
       amount = mods.dmg; isCrit = mods.isCrit;
     }
     if(en.isBoss && !en.triggered){

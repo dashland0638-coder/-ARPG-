@@ -45,7 +45,7 @@ test('設定画の行は整合の条件を満たし、Blender の骨の表と一
 });
 
 test('型: 時刻は単調、構えの足から始まり、値は有限。必殺技の名前(天変異変)と、借り物の退く型も当たる', () => {
-  assert.deepEqual(Object.keys(clips).sort(), ['barrier', 'basic', 'basic2', 'dash', 'finish', 'retreat', 'skill2', 'spin', 'ult']);
+  assert.deepEqual(Object.keys(clips).sort(), ['barrier', 'basic', 'basic2', 'basicCast', 'basicCastFin', 'dash', 'finish', 'retreat', 'skill2', 'spin', 'ult']);
   assert.deepEqual(['basic', 'basic3', 'basic4', 'ultArchmage', 'ult'].map(n => archmageClipName(n)), ['basic', 'spin', 'finish', 'ult', 'ult']); assert.equal(archmageClipName('basic', 'retreat'), 'retreat');
   for (const [n, c] of Object.entries(clips)) {
     assert.equal(c[0].t, 0); assert.equal(c.at(-1).t, 1); assert.deepEqual([c[0].hipL, c[0].hipR], [MAGE_REST.L[0], MAGE_REST.R[0]], n);

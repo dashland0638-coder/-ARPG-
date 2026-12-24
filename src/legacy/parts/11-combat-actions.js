@@ -145,6 +145,10 @@
     const ps = state.pendingSwing;
     if(!ps) return;
     if(!state.started || state.dialogueActive){ state.pendingSwing = null; return; }
+    if(ps.cast){
+      if(mageCastBroken(ps)){ cancelMageCast(); state.pendingSwing = null; state.pendingMoveSfx = null; return; }
+      ps.facing = state.swingLockFacing = state.facing;   // 詠唱の間は、放つまで向きを変えられる
+    }
     ps.t -= dt;
     if(ps.t <= 0){
       state.pendingSwing = null;
@@ -155,7 +159,7 @@
          このズレを直すのが目的の機能なので、ここで取り違えては本末転倒 */
       const cur = state.facing;
       state.facing = ps.facing;
-      try { swingOnce(ps.stage, ps.len); }
+      try { swingOnce(ps.stage, ps.len, ps.cast); }
       finally { state.facing = cur; }
     }
   }
@@ -442,15 +446,16 @@
       if(lockYaw != null) state.facing = lockYaw;
     }
 
-    const swingCD = state.classDef.atkCooldown * attackCooldownMul();
+    const cast = mageCasts() ? castPlan(state.comboStage, state.classDef.atkCooldown * attackCooldownMul()) : null;   // 魔法使い・魔導士: 詠唱弾(25-mage-cast.js)
+    const swingCD = cast ? cast.cd : state.classDef.atkCooldown * attackCooldownMul();
     state.attackCD = swingCD;
-    state.comboWindowT = swingCD + 0.15;   // クールダウンが明けてから確実に猶予が残る程度に引き締めた(前回+0.5は緩すぎた)
+    state.comboWindowT = swingCD + (cast ? CAST_CHAIN : 0.15);   // 詠唱弾は core/mage-cast.js。ほかは クールダウンが明けてから確実に猶予が残る程度に引き締めた(前回+0.5は緩すぎた)
     state.comboWindowMax = state.comboWindowT;   // 上と同じくHUDの残り時間バー用の基準値
 
     // clipMap は常に 'basic'/'basic2'/... を指すだけでよい。サブ武器なら
     // beginMove() 側が altBasic/altBasic2 へ透過的に差し替えてくれる
     const clipMap = COMBO_CLIP_BY_STAGE[clsKey] || {1:'basic', 2:'basic2', 3:'basic3', 4:'basic4'};
-    state.swinging = true; beginMove(clipMap[state.comboStage] || 'basic');
+    state.swinging = true; beginMove(cast ? cast.clip : clipMap[state.comboStage] || 'basic', null, cast);
     if(sequenceLocks.length) tryStrikeBell(state.pos);
     state.swingLockFacing = state.facing;
 
@@ -494,7 +499,8 @@
        JOB_SWING_IMPACT_FRAC に載っている職業だけで、他クラスの手触りは
        1フレームも変わらない。 */
     const hitDelay = impactFrac(state.job) * (state.swingDur || 0);
-    if(hitDelay > 0){
+    if(cast) beginMageCast(cast, state.comboStage, len);   // state.castSlack を決める
+    else if(hitDelay > 0){
       state.pendingSwing = {t:hitDelay, stage:state.comboStage, len, facing:state.facing};
     } else {
       swingOnce(state.comboStage, len);
@@ -541,7 +547,7 @@
      踏み込みモーションとして違和感がないようにしている。 */
   function tryDodgeAttack(){
     state.dodgeAttackWindowT = 0;
-    state.attackCD = state.classDef.atkCooldown * attackCooldownMul();
+    state.castSlack = 0; state.attackCD = state.classDef.atkCooldown * attackCooldownMul();
     state.comboWindowT = 0; state.comboStage = 0; // 回避攻撃はコンボと独立
     state.swinging = true; beginMove('dash');
     state.swingLockFacing = state.facing;
@@ -608,8 +614,8 @@
      無敵もスーパーアーマーも付けない。既存の空中判定(Enemy Step)も
      そのまま生きているので、切り上げを出しながら踏むこともできる。 */
   function tryUppercut(){
-    if(state.attackCD > 0) return;
-    state.uppercutUsed = true;
+    if(state.attackCD > mageCastAirSlack()) return;   // 詠唱弾で延びた間隔の分は、空中では待たせない
+    state.castSlack = 0; state.uppercutUsed = true;
     state.attackCD = state.classDef.atkCooldown * attackCooldownMul();
     state.comboWindowT = 0; state.comboStage = 0;   // 切り上げはコンボの外
     // 既存の spin クリップ(振り上げ〜振り抜き)を流用し、SEだけ差し替える
@@ -715,7 +721,7 @@
     }
   }
 
-  function swingOnce(stage, comboLen){
+  function swingOnce(stage, comboLen, cast){
     comboLen = comboLen || 4;
     const isFinish = stage === comboLen;
     const styleKey = isFinish ? 'finish' : stage;
@@ -779,13 +785,14 @@
       // 魔導士の攻撃時魔法陣(ユーザー指摘: 「攻撃の度に魔法陣が床や目の
       // 前に出現するように」)。弾の発射そのものには影響しない演出のみの
       // 追加で、魔導士(archmage)昇格時だけ足元に出す
-      if(state.job==='archmage') spawnMagicCircleVFX(state.classDef.trim);
+      if(state.job==='archmage' && !cast) spawnMagicCircleVFX(state.classDef.trim);
       // 魔力の蓄積(EFFECT-REBUILD-001): 杖の先に魔力が集まって弾ける。魔法使いは素朴な粒、魔導士は魔法陣と渦
       spawnCastVfx(styleKey);
       // 魔法使いのフィニッシュ(杖)は貫通弾、弓師のフィニッシュは武器種で分かれる
       // ―― 小弓=正面3連射、ボウガン=重い貫通ボルト(「遅いが重い」という思想)。
       // かいじんの杖(武器固有アクション)は通常攻撃(全段)が常に貫通する
-      spawnProjectile(false, {
+      if(cast) releaseMageCast(cast, {dmgMul: comboMul, staggerMul, ultGauge: isFinish ? 6 : 3, isFinish, pierce: isFinish || specialId==='kaijin'});
+      else spawnProjectile(false, {
         dmgMul: comboMul, staggerMul, styleKey, ultGauge: isFinish ? 6 : 3, isFinish,
         pierce: (isFinish && state.classDef.key==='mage') ||
                 (isFinish && state.classDef.key==='archer' && state.usingAltWeapon) ||
@@ -793,7 +800,7 @@
         volley: isFinish && state.classDef.key==='archer' && !state.usingAltWeapon,
       });
       // 遠隔は着弾が非同期のため、発射の瞬間にフィニッシュフックを発火する(近似)
-      if(isFinish) triggerBossSkills('onFinishHit');
+      if(isFinish) triggerBossSkills('onFinishHit', {gaugeMul: cast ? CAST_CYCLE_K : 1});
     }
     /* 以前はここで中央トースト「✨ フィニッシュ!」を出していた(CH1-COMP W1-3)。
        通常コンボを締めるたびに出て、戦闘中の画面中央をふさぎ、同時 3 件の枠から
@@ -1066,7 +1073,7 @@
        瓦礫イベントで閃くまで、このボタン自体が HUD に出ていない ――
        キーボード / ゲームパッドから直接来た入力だけがここへ届く */
     if(!hasSkill2(state)) return;
-    if(state.swinging || state.skillCharging) return; // can't overlap with other attack actions
+    if((state.swinging && !mageCastDone()) || state.skillCharging) return; // can't overlap with other attack actions
     if(!hasRes('skill2')){ warnNoRes(); return; }
     const cdef = state.classDef;
     const skill2 = activeSkill2Def(rigKeyOf(cdef));
@@ -1112,7 +1119,7 @@
     if(blockedInAir('SKILL 3') || bowDrawing()) return;
     if(!state.equippedBossActiveSkill){ spawnToast('💥 スキル3が装着されていない(鑑定所で装着できます)'); return; }
     if(state.bossSkill3CD>0) return;
-    if(state.swinging || state.skillCharging) return;
+    if((state.swinging && !mageCastDone()) || state.skillCharging) return;
     const def = BOSS_ACTIVE_SKILLS[state.equippedBossActiveSkill];
     if(!def) return;
     state.bossSkill3CD = def.cd;

@@ -231,6 +231,8 @@ test('弓師(archer): Distance Bonus ―― 遠距離ほど通常攻撃のダメ
   expect(errors, `コンソールエラーが無いこと:\n${errors.join('\n')}`).toEqual([]);
 });
 
+// 詠唱(0.56 秒)+ ゆっくり飛ぶ弾(8 m/s)。この環境は描画が遅く、ゲームの時計も遅れるので長めに待つ(MAGE-CAST-001)
+const CAST_WAIT = 20_000;
 test('魔法使い(mage): 通常攻撃でprojectileが生成され、命中する', async ({ page }) => {
   const errors = watchErrors(page);
   await openGame(page);
@@ -241,7 +243,7 @@ test('魔法使い(mage): 通常攻撃でprojectileが生成され、命中す�
   await spawnFromArena(page, 'Dummy', 2);
 
   await attack(page);
-  await expect.poll(() => dmgPopCount(page), { timeout: 2000 }).toBeGreaterThanOrEqual(1);
+  await expect.poll(() => dmgPopCount(page), { timeout: CAST_WAIT }).toBeGreaterThanOrEqual(1);
 
   expect(errors, `コンソールエラーが無いこと:\n${errors.join('\n')}`).toEqual([]);
 });
@@ -282,7 +284,7 @@ test('魔法使い(mage): Impact AoE ―― 密集した複数の敵を通常攻
      メインスレッドを奪って描画ループの進行を妨げ、着弾の検知が不安定に
      なることをPhase 1のarcher Distance Bonusテストで確認済み)。着弾を
      確認できたその時点で.mob-hpを1回だけ読み直す */
-  await expect.poll(() => dmgPopCount(page), { timeout: 3000 }).toBeGreaterThanOrEqual(1);
+  await expect.poll(() => dmgPopCount(page), { timeout: CAST_WAIT }).toBeGreaterThanOrEqual(1);
   await page.waitForTimeout(150);
   const widths = await mobHpWidths();
   expect(widths, '重なっていた2体それぞれにHPバーが生成されること').toHaveLength(2);
@@ -309,7 +311,7 @@ test('魔法使い(mage): Impact AoE ―― 単体の敵には通常ダメージ
   await spawnFromArena(page, 'Dummy', 2);
 
   await attack(page);
-  await expect.poll(() => dmgPopCount(page), { timeout: 2000 }).toBeGreaterThanOrEqual(1);
+  await expect.poll(() => dmgPopCount(page), { timeout: CAST_WAIT }).toBeGreaterThanOrEqual(1);
   // 単体の状況では、密集時のような「2体目への追加ダメージ表示」が
   // 発生しないこと(=単体戦の火力を底上げしていないことの裏取り)
   await page.waitForTimeout(300);

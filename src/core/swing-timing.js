@@ -58,9 +58,10 @@ export function impactClipFrac(job) {
 /* 振り抜いた後の余韻を、歩き出しで切り上げてよい所(振りの長さに対する割合)。当たり(impactFrac)より後で、
    振り抜きが見えた後。移動の入力があり、攻撃ボタンを押していない時だけ。当たり・攻撃の間隔・連撃の受付は変えない */
 export const JOB_MOVE_OUT_FRAC = { battleKnight: 0.74 };
+export const CAST_MOVE_OUT_FRAC = 0.70;   // 魔法使い・魔導士の詠唱弾(弾は 0.52 / 0.56 で放つ)。間隔が長いので、押し続けていても歩ける
 export function moveOutReady({ job, clip, t, moving, attackHeld }) {
-  const at = JOB_MOVE_OUT_FRAC[job] || 0;
-  return at > 0 && !!moving && !attackHeld && isBasicComboClip(clip) && t >= at;
+  const at = /^basicCast/.test(clip || '') ? CAST_MOVE_OUT_FRAC : JOB_MOVE_OUT_FRAC[job] || 0;
+  return at > 0 && !!moving && (!attackHeld || at === CAST_MOVE_OUT_FRAC) && isBasicComboClip(clip) && t >= at;
 }
 
 /* 通常攻撃コンボ(basic系)のクリップだけが対象。スキル・回避攻撃・
