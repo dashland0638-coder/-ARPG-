@@ -18,16 +18,16 @@ async function start(page, job) {
   if (job) await page.locator('#testmode-job-grid .testmode-job-card').nth(1).click();
   await page.click('#testmode-start-btn');
   await expect(page.locator('#hud')).toHaveClass(/active/);
-  await page.waitForFunction(() => window.__g && window.__g.state.weapon && window.__g.enemies.length > 3);
-  /* 敵を毎コマ決めた所へ置く: 0・1 = 射線の上(5 m / 10 m)、2 = 横へ 4 m、3 = 射線の上(15 m)だが壁の向こう */
+  await page.waitForFunction(() => window.__g && window.__g.state.weapon && window.__g.enemies.length >= 3);
+  /* 敵を毎コマ決めた所へ置く: 0・1 = 射線の上(4 m / 7 m)、2 = 横へ 4 m(g.hide にすると、射線の上 11 m だが壁の向こう) */
   await page.evaluate(() => {
     const g = window.__g, S = g.state; S.facing = Math.PI; g.armWeaponNow(S.weapon);
     const x = S.pos.x, z = S.pos.z, E = g.enemies.filter(e => e && e.hp > 0); g.E = E;
-    g.walls.push({ minX: x - 4, maxX: x + 4, minZ: z - 13, maxZ: z - 12.5 });
-    E.forEach((e, i) => { if (i > 3) e.dormant = true; e.hp = e.hpMax = 1e6; });
-    g.put = () => E.slice(0, 4).forEach((e, i) => { e.dormant = false; e.stunT = 99; e.speed = 0; e.group.position.x = x + [0, 0.4, 4, 0][i]; e.group.position.z = z - [5, 10, 5, 15][i]; });
+    g.walls.push({ minX: x - 4, maxX: x + 4, minZ: z - 9.5, maxZ: z - 9 });
+    E.forEach((e, i) => { if (i > 2) e.dormant = true; e.hp = e.hpMax = 1e6; });
+    g.put = () => E.slice(0, 3).forEach((e, i) => { e.dormant = false; e.stunT = 99; e.speed = 0; e.group.position.x = x + [0, 0.4, g.hide ? 0 : 4][i]; e.group.position.z = z - [4, 7, g.hide ? 11 : 4][i]; });
     (function loop() { g.put(); S.hp = S.hpMax || S.hp; requestAnimationFrame(loop); })();
-    g.dmg = () => E.slice(0, 4).map(e => 1e6 - e.hp);
+    g.dmg = () => E.slice(0, 3).map(e => 1e6 - e.hp);
     S.ultGauge = 1e6;
   });
 }
@@ -41,29 +41,31 @@ for (const [job, name] of [[null, '弓師'], ['hawkEye', '鷹の目']]) {
     await expect.poll(async () => (await st(page)).t, { timeout: 60_000 }).toBeGreaterThan(1.3);
     const before = await st(page);
     expect(before.aim).toBe(true); expect(before.gauge).toBe(1e6); expect(before.shot).toBe(false);
-    expect(await page.evaluate(() => window.__g.dmg())).toEqual([0, 0, 0, 0]);
+    expect(await page.evaluate(() => window.__g.dmg())).toEqual([0, 0, 0]);
     await page.evaluate(() => window.__g.releaseUltimate());
     expect((await st(page)).gauge).toBe(0);
     await expect.poll(() => page.evaluate(() => window.__g.dmg()[1]), { timeout: 30_000 }).toBeGreaterThan(0);
     await expect.poll(async () => (await st(page)).shot, { timeout: 30_000 }).toBe(false);
     const full = await page.evaluate(() => window.__g.dmg()), u = before.ult;
-    expect(full[2]).toBe(0); expect(full[3]).toBe(0);
+    expect(full[2]).toBe(0);
     expect(full[0]).toBeGreaterThan(before.atk * u.mult * u.aimDmgMul * 0.95);
 
-    // 軽く押しただけ: 0.4 秒引いてから、1 倍の一矢が出る
+    // 軽く押しただけ: 0.4 秒引いてから、1 倍の一矢が出る。壁の向こうには届かない
     await expect.poll(async () => (await page.evaluate(() => window.__g.state.ultLockT)), { timeout: 30_000 }).toBeLessThanOrEqual(0);
-    await page.evaluate(() => { const g = window.__g; g.E.forEach(e => { e.hp = 1e6; }); g.state.ultGauge = 1e6; g.tryUltimate(); g.releaseUltimate(); });
+    await page.evaluate(() => { const g = window.__g; g.hide = true; g.E.forEach(e => { e.hp = 1e6; }); g.state.ultGauge = 1e6; g.tryUltimate(); g.releaseUltimate(); });
     expect((await st(page)).aim).toBe(true);
     await expect.poll(() => page.evaluate(() => window.__g.dmg()[1]), { timeout: 30_000 }).toBeGreaterThan(0);
-    expect((await page.evaluate(() => window.__g.dmg()))[0]).toBeLessThan(full[0] * 0.65);
+    await expect.poll(async () => (await st(page)).shot, { timeout: 30_000 }).toBe(false);
+    const weak = await page.evaluate(() => window.__g.dmg());
+    expect(weak[0]).toBeLessThan(full[0] * 0.65); expect(weak[2]).toBe(0);
     expect(errors).toEqual([]);
   });
 }
 
 test('武器を納めたまま軽く押すと、抜いてから弱い一矢が出る(引いたままにならない)。会話中に離すと、放たずゲージも減らない', async ({ page }) => {
   await start(page, null);
-  await page.evaluate(() => { const g = window.__g, S = g.state; S.combatStanceT = 0; Object.assign(S.weapon, { phase: 'stowed', t: 0 }); g.tryUltimate(); g.releaseUltimate(); });
-  expect((await st(page)).aim).toBe(false);
+  const queued = await page.evaluate(() => { const g = window.__g, S = g.state; S.combatStanceT = 0; Object.assign(S.weapon, { phase: 'stowed', blend: 1, queued: null }); g.tryUltimate(); g.releaseUltimate(); return [S.ultAiming, !!S.weapon.queued]; });
+  expect(queued).toEqual([false, true]);
   await expect.poll(async () => (await st(page)).gauge, { timeout: 30_000 }).toBeLessThan(1e5);
   expect((await st(page)).aim).toBe(false);
   await expect.poll(async () => (await page.evaluate(() => window.__g.state.ultLockT)), { timeout: 30_000 }).toBeLessThanOrEqual(0);
@@ -87,6 +89,6 @@ test('引いている間は遅く歩け、回避で中断するとゲージは�
   await page.evaluate(() => window.__g.releaseUltimate());
   const b = await st(page);
   expect(b.gauge).toBe(1e6); expect(b.shot).toBe(false);
-  expect(await page.evaluate(() => window.__g.dmg())).toEqual([0, 0, 0, 0]);
+  expect(await page.evaluate(() => window.__g.dmg())).toEqual([0, 0, 0]);
   expect(errors).toEqual([]);
 });
