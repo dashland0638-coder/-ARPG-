@@ -795,7 +795,10 @@
     if(state.swinging){
       state.swingT += dt / (state.swingDur || 0.28);
       state.postSwingT = 0;      // 振っている間はゼロ。抜けた瞬間から数え始める
-      if(state.swingT >= 1){
+      // 歩き出しで余韻を切り上げる。姿勢をつなぐ層(motionNext)がある姿だけ: 以前の体は、型の途中で外すと腕が跳ぶ
+      const moveOut = motionNext() && moveOutReady({job: state.job, clip: state.moveClip, t: state.swingT,
+        moving: Math.hypot(state.moveInput.x, state.moveInput.y) > 0.3, attackHeld: attackHeldStart != null});
+      if(state.swingT >= 1 || moveOut){
         state.swingT = 1;
         state.swinging = false;
         state.moveClip = null;

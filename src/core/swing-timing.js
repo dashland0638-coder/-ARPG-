@@ -55,6 +55,14 @@ export function impactClipFrac(job) {
   return clipFracAt(impactFrac(job), job);
 }
 
+/* 振り抜いた後の余韻を、歩き出しで切り上げてよい所(振りの長さに対する割合)。当たり(impactFrac)より後で、
+   振り抜きが見えた後。移動の入力があり、攻撃ボタンを押していない時だけ。当たり・攻撃の間隔・連撃の受付は変えない */
+export const JOB_MOVE_OUT_FRAC = { battleKnight: 0.74 };
+export function moveOutReady({ job, clip, t, moving, attackHeld }) {
+  const at = JOB_MOVE_OUT_FRAC[job] || 0;
+  return at > 0 && !!moving && !attackHeld && isBasicComboClip(clip) && t >= at;
+}
+
 /* 通常攻撃コンボ(basic系)のクリップだけが対象。スキル・回避攻撃・
    必殺技の型には anticipation も遅延も掛かっていないため、SEも
    従来どおり即座に鳴らす。 */
