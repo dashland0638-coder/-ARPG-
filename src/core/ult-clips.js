@@ -54,6 +54,7 @@ function F(t, o){ const out = Object.assign({}, o); out.t = t; return out; }
    ここの値は上の構成でいう「接触」フレームの t。入力レスポンス
    (ゲージ消費・モーション開始・画面フラッシュ)は従来どおり即座に走らせ、
    ダメージ・VFX・SE だけをこの瞬間まで遅らせる。 */
+import { buildBowUltClips, RELEASE_DUR, RELEASE_IMPACT } from './bow-ult.js';
 export const ULT_IMPACT_FRAC = {
   ult:             0.45,   // 剣士 大剣: 大きく踏み込んで振り下ろす
   ultBattleKnight: 0.40,   // 戦騎士 長剣: 剣士より軽快に、正面へ鋭く
@@ -63,6 +64,7 @@ export const ULT_IMPACT_FRAC = {
   ultArchmage:     0.52,   // 魔導士: いちばん長く溜める
   ultArcher:       0.20,   // 弓師 小弓: 短い溜めから素早く放つ
   ultHawkEye:      0.44,   // 鷹の目 大弓: 大きく引き絞ってから放つ
+  ultRelease:      RELEASE_IMPACT,   // 弓師・鷹の目の必殺技(引き絞りの一矢): 放した直後
 };
 
 /* サブ武器の必殺技(WEAPON_ULT_BY_KEY、12-progression-ui.js)は通常攻撃の
@@ -151,6 +153,7 @@ export const ULT_DURATION = {
   ultArchmage:     0.88,
   ultArcher:       0.85,
   ultHawkEye:      0.98,   // ×1.08 で実質 1.06。いちばん長い溜め
+  ultRelease:      RELEASE_DUR,
 };
 
 /* S は 05-rendering-rig.js の S(classKey) ―― そのクラスの構えを返す関数。
@@ -453,6 +456,7 @@ export function buildUltClips(S){
                  hipL:0.04, hipR:-0.02, kneeL:0.18, kneeR:0.16, draw:0.12, grip:'L'}),
         F(1.00, archer)
       ],
+      ...buildBowUltClips(archer),   // 必殺技の引き絞りと一矢(上の 2 つの型は処刑が使う)
     },
   };
 }

@@ -1408,7 +1408,7 @@
     // clear any half-finished attack/skill input, otherwise a swing left
     // pending from the dungeon fires the moment we land in the tavern
     state.swinging = false; state.swingT = 0; state.skillAnim = null; state.attackLunge = null; state.moveClip = null; state.pendingSwing = null; state.pendingMoveSfx = null; state.berserkerLock = null;
-    state.ultAiming = false; state.ultSweep = null; state.ultBurst = null; state.pendingUlt = null; hideUltMarker();
+    state.ultAiming = false; state.ultSweep = null; clearUltShot(); state.ultBurst = null; state.pendingUlt = null; hideUltMarker();
     state.executeT = 0; state.executeTarget = null; state.pendingExecution = null;   // 処刑の保留(Phase 4)
     state.skillCharging = false; state.skillChargeT = 0; state.skillCD = 0; state.skill2CD = 0;
     attackHeldStart = null; skillHeldStart = null;
@@ -2517,7 +2517,7 @@
      持ち替えた瞬間に消えてしまう。
 
      一方でメイン武器側の必殺技は、資料が挙げている姿(剣士=大きく踏み込む
-     強斬撃=渾身の斬撃、弓師=素早い連射=八方の矢、鷹の目=大きく薙ぐ=
+     強斬撃=渾身の斬撃、弓師・鷹の目=引き絞って直線を貫く=穿ちの一矢 /
      天翔ける鏃)と既に一致している。**足りていないのはサブ武器の方**で、
      槍・刀・魔法の剣・ボウガンへ持ち替えても大剣/双剣/杖/小弓の必殺技が
      そのまま出ていた。
@@ -2573,7 +2573,8 @@
      引っかかって挙動が壊れる。 */
   const ULT_SHAPE_KEYS = ['radial','sweep','aimed','reach','hits','hitInterval',
                           'aimDist','aimMax','aimRadiusMul','aimDmgMul','aimMpPerSec',
-                          'sweepDur','sweepArrows','arrowCount','executeThreshold','executeMul'];
+                          'sweepDur','sweepArrows','arrowCount','executeThreshold','executeMul',
+                          'drawShot','clip','aimMin','aimMove','length','width','shotSpeed'];
 
   function applyWeaponUlt(tier, w){
     const out = Object.assign({}, tier);
@@ -2605,7 +2606,7 @@
       aimed:true, aimDist:6.5, aimMax:2.2, aimRadiusMul:2.1, aimDmgMul:2.2, aimMpPerSec:16,
       radius:4.3, mult:5.4 },  // 基礎(メテオフォール mult:3.4)から+59%
     hawkEye:      { name:'天翔ける鏃', icon:'🦅', cd:18, vfxColor:0x6adfc0,
-      radial:true, sweep:true, sweepDur:0.85, sweepArrows:26, radius:8.6, mult:4.3 },   // 基礎(八方の矢 mult:2.6)から+65%
+      ...BOW_ULT, length:26, radius:8.6, mult:4.3 },   // 基礎(穿ちの一矢 mult:2.6)から+65%。引き切ると × aimDmgMul
   };
 
   function updateSkillButtonIcon(){
@@ -3472,7 +3473,7 @@
           <div class="ap-charge-card active" style="cursor:default;">
             <div class="ap-charge-icon">${def.icon}</div>
             <div class="ap-charge-name">${def.name}</div>
-            <div class="ap-charge-desc">威力倍率 x${state.classDef.ult.mult.toFixed(2)}${def.radial?'・全方位':''}${def.executeMul?'・瀕死の敵に特大ダメージ':''}</div>
+            <div class="ap-charge-desc">威力倍率 x${state.classDef.ult.mult.toFixed(2)}${def.radial?'・全方位':''}${def.drawShot?`・長押しで引き絞り、離すと直線を貫く(引き切ると ${def.aimDmgMul} 倍)`:''}${def.executeMul?'・瀕死の敵に特大ダメージ':''}</div>
           </div>
         </div>`;
       } else {
@@ -3491,7 +3492,7 @@
           html += `<div class="ap-charge-card ${active?'active':''}" ${clickable?`data-ult-choice="${choiceKey}"`:'style="cursor:default;"'}>
             <div class="ap-charge-icon">${def.icon}</div>
             <div class="ap-charge-name">${def.name}</div>
-            <div class="ap-charge-desc">威力倍率 x${shownMult.toFixed(2)}${def.radial?'・全方位':''}${def.executeMul?'・瀕死の敵に特大ダメージ':''}</div>
+            <div class="ap-charge-desc">威力倍率 x${shownMult.toFixed(2)}${def.radial?'・全方位':''}${def.drawShot?`・長押しで引き絞り、離すと直線を貫く(引き切ると ${def.aimDmgMul} 倍)`:''}${def.executeMul?'・瀕死の敵に特大ダメージ':''}</div>
           </div>`;
         });
         html += '</div>';

@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WANDERER_COMBAT } from '../../src/core/wanderer-style.js';
+import { BOW_ULT } from '../../src/core/bow-ult.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const read = f => fs.readFileSync(path.join(root, 'src/legacy/parts', f), 'utf8');
@@ -17,7 +18,7 @@ const ui = read('12-progression-ui.js');
 
 const a = cc.indexOf('const CLASSES = {');
 const b = cc.indexOf('\n  };\n', a);
-const CLASSES = new Function('WANDERER_COMBAT', cc.slice(a, b + 5) + '\nreturn CLASSES;')(WANDERER_COMBAT);
+const CLASSES = new Function('WANDERER_COMBAT', 'BOW_ULT', cc.slice(a, b + 5) + '\nreturn CLASSES;')(WANDERER_COMBAT, BOW_ULT);
 const kitKeyFor = k => (CLASSES[k] && CLASSES[k].kit) || k;
 // recomputeStats の重ね方そのもの(ソースの1行を取り出して使う)
 const mergeLine = ui.slice(ui.indexOf('const base = own.kit ?'), ui.indexOf(';', ui.indexOf('const base = own.kit ?')) + 1);

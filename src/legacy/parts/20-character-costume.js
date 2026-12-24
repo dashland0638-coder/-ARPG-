@@ -110,6 +110,7 @@
     }
     if(!C.bow || state.usingAltWeapon) return 0;
     if(state.swinging) return motionNextClip(state.moveClip) ? 0 : -2 * playerMixerParts.waist.rotation.y;
+    if(bowDrawing()) return 0;
     if(state.ultAiming || state.skillCharging) return ARCHER_HOLD.aim.waistY - playerMixerParts.waist.rotation.y;
     const rel = STANCE_RELAXED.archer.waist[1], now = rel + (STANCE.archer.waist[1] - rel) * drawn;
     return -0.12 + (ARCHER_HOLD.guard.waistY + 0.12) * drawn - now;
@@ -180,7 +181,9 @@
     }
     if(motionNextClass().bow){
       if(state.usingAltWeapon){ M.releasePair(); return; }
-      const c = state.swinging ? motionNextClip(state.moveClip) : null, p = c ? sampleClip(c, clipFracAt(Math.min(1, state.swingT), null)) : null;
+      const c = state.swinging ? motionNextClip(state.moveClip) : null, u = Math.min(1, state.swingT);
+      const p = bowDrawing() && !state.swinging ? sampleClip(motionNextClip('ultHold'), drawPose(state.ultAimT, state.classDef.ult))
+        : c ? sampleClip(c, state.ultHitFrac > 0 ? ultClipWarp(u, ultImpactFrac(state.moveClip), state.ultHitFrac) : clipFracAt(u, null)) : null;
       const out = M.gripBow({ dt, drawn: 1 - weaponBlend(state.weapon), clip: p, aim: !p && !!(state.swinging || state.skillCharging || state.ultAiming),
                               draw: playerMixerParts.bowDraw || 0, victory: motionNextAct() === 'victory', act: ACT[motionNextAct()] });
       if(out) motionNextBow(out);

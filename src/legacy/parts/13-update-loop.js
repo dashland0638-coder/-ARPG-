@@ -209,7 +209,7 @@
   function skillInputDown(){
     if(!state.started||state.paused||state.dialogueActive||state.dodging||state.paralyzed) return;
     if(state.executeT > 0) return;   // 処刑の再生中は他の行動を受け付けない(資料10章)
-    if(blockedInAir('SKILL')) return;   // 空中スキル禁止(Phase 4)
+    if(blockedInAir('SKILL') || bowDrawing()) return;   // 空中スキル禁止(Phase 4)
     if(skillHeldStart!=null) return;
     if(state.skillCD>0) return; // longer recast keeps skills from being spammed faster than a normal attack
     /* ここには以前 `state.swinging || attackHeldStart!=null`(= 攻撃中は
@@ -577,7 +577,7 @@
 
     // コンボの振り中は踏み込みで身動きが取りにくくなる、という感覚を出すため
     // 移動速度を落とす(旋回速度は下のfacing補間側で別途絞る)
-    const speed = state.classDef.spd * (state.swinging ? 0.45 : 1);
+    const speed = state.classDef.spd * (state.swinging ? 0.45 : bowDrawing() ? (state.classDef.ult.aimMove || 1) : 1);
     let moveVec = new THREE.Vector3();
 
     if(state.paralyzed){
@@ -621,7 +621,7 @@
         while(diff>Math.PI) diff-=Math.PI*2;
         while(diff<-Math.PI) diff+=Math.PI*2;
         // コンボ中は旋回もにぶらせる(踏み込み動作なので急な向き直しができない)
-        const turnRate = state.swinging ? 5 : 13;
+        const turnRate = state.swinging ? 5 : bowDrawing() ? 7 : 13;
         state.facing += diff * Math.min(1, dt*turnRate);
       }
       // acceleration / deceleration smoothing: snappier start, soft stop
@@ -831,6 +831,7 @@
       updateJobDecor(dt);   // 上位ジョブ(#9): 浮遊魔法石/闘気オーラ/肩の鷹などの常時アニメーション
       updateUltAim(dt);
       updateUltSweep(dt);
+      updateUltShot(dt);
       updateDecals(dt);
       if(playerMixerParts.ring){
         // 通常攻撃側のチャージリングは STEP 3-A.2 で廃止した(長押しは
@@ -1232,7 +1233,12 @@
     if(!state.started || state.paused || state.dialogueActive) return;
     if(kind === 'attack') tryAttack();
     else if(kind === 'skill2') castSkill2();
-    else if(kind === 'ult') tryUltimate();
+    else if(kind === 'ult'){
+      const held = BOWU.held;
+      tryUltimate();
+      BOWU.held = held;
+      if(!held && bowDrawing()) BOWU.release = true;   // 抜き終わる前に、もうボタンを離している
+    }
   }
 
   /* 攻撃系の入口が最初に通る関門。武器が手に無ければ、入力を捨てずに
@@ -2302,7 +2308,7 @@
   function updateLookRig(dt, moving){
     const P = playerMixerParts;
     if(!P.eyePivot || !P.headLookPivot || !P.waist) return;
-    /* 旋回する必殺技(八方の矢・阿修羅・天翔ける鏃)の最中は手を出さない。
+    /* 旋回する必殺技(阿修羅など)の最中は手を出さない。
        あの間 player.rotation.y は swingLockFacing + 回転量 で直接回され、
        visualFacing は入力時のまま固定される。その差を「見ている向きとの
        ずれ」として食わせると、首と腰が毎フレーム可動域いっぱいまで

@@ -388,6 +388,14 @@ import { weaponSwingCue } from '../core/weapon-sfx.js';
       tone('triangle', 240, 120, 0.11, 0.16);
       noise(0.13, 0.13, 2600, 900, 2.2, 0.01);
     },
+    // 必殺技「引き絞りの一矢」: 弓が軋む → 引き切った合図 → 重い弦と、空気を裂く音(v = 引き具合 0..1)
+    bowGreatDraw(){ noise(0.70, 0.07, 180, 620, 0.9); tone('sawtooth', 62, 118, 0.80, 0.045); tone('sine', 210, 330, 0.90, 0.03, 0.10); },
+    bowGreatFull(){ tone('sine', 1320, 1320, 0.42, 0.07); tone('sine', 1980, 1980, 0.34, 0.035, 0.03); },
+    bowGreatRelease(v){
+      const k = 0.5 + 0.5*(v == null ? 1 : v);
+      tone('triangle', 190, 62, 0.26, 0.26*k); tone('sine', 84, 36, 0.50*k, 0.30*k, 0.01);
+      noise(0.50*k, 0.26*k, 3800, 420, 1.1, 0.01);
+    },
     bowVolley(){
       tone('triangle', 260, 140, 0.09, 0.12);
       noise(0.10, 0.10, 3000, 1200, 2.4, 0.01);

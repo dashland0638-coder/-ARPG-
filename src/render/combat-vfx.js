@@ -660,6 +660,36 @@ export function createCombatVfx(scene, opts){
     }
   }
 
+  /* 引き絞りの一矢(BOW-ULT-001)。drawFull = 引き切った合図、greatShot = 放した瞬間と射線、pierce = 貫いた敵 */
+  function drawFull(pos, dir, color){
+    addFlash(pos.x, pos.y, pos.z, 1.3, 0.16, color, 0.9);
+    addRing(pos.x, pos.y, pos.z, 1.0, 0.12, 0.22, color, 0.9, 'plain', { dir });
+  }
+  function greatShot(pos, dir, len, floorY, color, power){
+    const w = Math.max(0.6, Math.min(1.3, power || 1));
+    addFlash(pos.x, pos.y, pos.z, 2.0 * w, 0.14, color, 1);
+    [0.5, 2.6, 5.4].forEach((d, i)=> addRing(pos.x + dir.x * d, pos.y - 0.10 * i, pos.z + dir.z * d, 0.15, (0.95 - i * 0.22) * w, 0.30 + i * 0.05, color, 0.85 - i * 0.18, 'plain', { dir }));
+    // 射線に残る筋: 細い白の芯と、色の帯
+    const n = Math.max(3, Math.round(len / 2.4 * Q.particleMul)), seg = len / n;
+    for(let i = 0; i < n; i++){
+      const d = (i + 1) * seg, x = pos.x + dir.x * d, z = pos.z + dir.z * d, y = pos.y + (floorY + 1.1 - pos.y) * Math.min(1, d / 8);
+      addStreak(x, y, z, dir.x * 0.001, 0, dir.z * 0.001, 0.30 + 0.16 * (i / n), seg * 1.15, 0.20 * w, 0, 0, color, 1);
+      addStreak(x, y, z, dir.x * 0.001, 0, dir.z * 0.001, 0.22 + 0.10 * (i / n), seg * 1.15, 0.07 * w, 0, 0, 0xffffff, 1);
+      const s = rnd() < 0.5 ? -1 : 1, sp = 1.4 + rnd() * 1.6;     // 矢の風で、床の埃が左右へ割れる
+      addMote(false, x, floorY + 0.12, z, dir.z * s * sp, 0.4 + rnd() * 0.5, -dir.x * s * sp, 0.45 + rnd() * 0.25, 0.45 + rnd() * 0.35, -0.2, 0.6, MOTION.billow, DUST_LAYERS, 0.42);
+    }
+  }
+  function pierce(pos, dir, color, power){
+    const w = Math.max(0.6, Math.min(1.4, power || 1));
+    addFlash(pos.x, pos.y, pos.z, 1.5 * w, 0.12, 0xffffff, 1);
+    addRing(pos.x + dir.x * 0.4, pos.y, pos.z + dir.z * 0.4, 0.15, 1.3 * w, 0.28, color, 0.95, 'ragged', { dir });
+    const n = Math.max(3, Math.round(9 * w * Q.particleMul));
+    for(let i = 0; i < n; i++){
+      const sp = 7 + rnd() * 7, a = (rnd() - 0.5) * 0.7, c = Math.cos(a), s = Math.sin(a);
+      addStreak(pos.x, pos.y, pos.z, (dir.x * c - dir.z * s) * sp, (rnd() - 0.35) * 3, (dir.z * c + dir.x * s) * sp, 0.22 + rnd() * 0.16, 0.55, 0.05, 6, 2, rnd() < 0.4 ? 0xffffff : color, 1);
+    }
+  }
+
   /* ================= 更新 ================= */
   let pixel = 1;
   function update(dt){
@@ -861,7 +891,7 @@ export function createCombatVfx(scene, opts){
   /* 共有の形・材質(05b の事前準備・破棄しない一覧) */
   function geometries(){ return [stGeo, shGeo, crGeo, ringGeos.plain, ringGeos.ragged, ringGeos.rune, ringGeos.ripple].concat(motes.map(m=> m.geometry)); }
 
-  return { root, objects, impact, elementBurst, cast, groundSlash, boltLine, incoming, death, dust, sparkle, telegraphRelease, rimSparks, trail,
+  return { root, objects, impact, elementBurst, cast, groundSlash, boltLine, incoming, death, dust, sparkle, drawFull, greatShot, pierce, telegraphRelease, rimSparks, trail,
            update, clear, setQuality, setPixelRatio, stats, geometries,
            get quality(){ return qIdx; } };
 }
