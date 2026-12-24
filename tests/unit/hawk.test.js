@@ -24,8 +24,8 @@ test('急降下: 初めと終わりが合い、途中で床の下・敵の先へ
 });
 
 test('相手: 向きの中・届く中だけ。同じ位なら印の無い敵。居なければ null', () => {
-  const f = { x: 0, z: 6 }, m = { x: 0, z: 5, marked: true };
-  assert.equal(pickPrey(0, 0, 0, [m, f]), f); assert.equal(pickPrey(0, 0, 0, [m]), m);
+  let f = { x: 0, z: 6 }; const m = { x: 0, z: 5, marked: true };
+  assert.equal(pickPrey(0, 0, 0, [m, f]), f); assert.equal(pickPrey(0, 0, 0, [{ x: 0, z: 2, marked: true }, f = { x: 6, z: 14 }]), f); assert.equal(pickPrey(0, 0, 0, [m]), m);
   assert.equal(pickPrey(0, 0, 0, [{ x: 0, z: -4 }]), null); assert.equal(pickPrey(0, 0, 0, [{ x: 0, z: HAWK_SKILL.range + 1 }]), null); assert.equal(pickPrey(0, 0, 0, []), null);
   const b = { x: -0.5, z: -5 }; assert.equal(pickPrey(0, 0, Math.PI - 0.1, [b]), b);   // 向きの境目(±π)をまたぐ
 });

@@ -36,7 +36,7 @@ export function pickPrey(ox, oz, yaw, list, def = HAWK_SKILL){
     if(d > def.range) continue;
     const off = d < 0.05 ? 0 : Math.abs(wrap(Math.atan2(dx, dz) - yaw));
     if(off > def.cone) continue;
-    const s = off / def.cone + d / def.range * 0.6 + (t.marked ? 0.5 : 0);
+    const s = off / def.cone + d / def.range * 0.6 + (t.marked ? 10 : 0);
     if(s < score){ score = s; best = t; }
   }
   return best;
