@@ -43,6 +43,7 @@ COLOURS = {
     'hair': (0xa67f66, 0x6f513d, 0xdebc9f, None, .58, 0, .5, 'hair'),
     'hair_dk': (0x735742, 0x5f4735, 0x735742, None, .75, 0, .0, 'skin'),
     'steel': (0xa9adb4, 0x83888f, 0xdde1e6, None, .30, 1, .15, 'metal'),
+    'blade': (0xc9cdd3, 0xa3a8af, 0xf0f2f5, None, .40, .62, .15, 'metal'),              # the great sword: a broad face must not go black in the dark
     'gilt': (0xb08d5c, 0x84673f, 0xdcbf8d, None, .32, 1, .15, 'metal'),
     'field': (0x484a60, 0x393b4f, 0x656880, None, .50, 0, .30, 'leather'),            # the shield's face
 }
@@ -479,9 +480,9 @@ def carrier():
     at = lambda d, z=0.0: SHEATH_A + ax * d + out * z
     g = Geo()
     base = -(BLADE_T + .004)                                                  # the inner face of the blade
-    P = np.array([at(d, base - .030) for d in np.linspace(.470, 1.130, 9)])
+    P = np.array([at(d, base - .030) for d in np.linspace(.470, 1.110, 9)])
     g.merge(sweep(P, out, [(.040, -.012), (.040, .012), (-.040, .012), (-.040, -.012)], 'leather_dk'))
-    for d, deep in ((.545, .115), (1.050, .080)):
+    for d, deep in ((.545, .125), (1.030, .135)):
         f = Frame(at(d, base - .020), out, -ax)
         g.merge(pad(rounded_rect(2 * BLADE_W + .050, .074, .012, 2), .020, .006, 'leather', f, True, 2))
         for s in (1, -1):                                                     # the lips beside the blade's edges
@@ -490,7 +491,9 @@ def carrier():
             g.merge(rivet(e.shift(0, .018, .046), .0062, .004, 'gilt'))
             g.merge(rivet(e.shift(0, -.018, .046), .0062, .004, 'gilt'))
         b = Frame(at(d, base - .022 - deep), out, -ax)                        # down to the coat
-        g.merge(pad(rounded_rect(.092, .100, .014, 2), deep, .004, 'leather_dk', b, True, 1))
+        g.merge(pad(rounded_rect(.105, .092, .014, 2), deep, .004, 'leather_dk', b, True, 1))
+        b = Frame(at(d, base - .022 - deep), out, -ax)                        # a broad pad that lies on the back / on the belts
+        g.merge(pad(rounded_rect(.215, .150, .030, 3), deep * .62, .012, 'leather', b, True, 2))
     return g
 
 
@@ -523,7 +526,7 @@ def sword():
     t = [BLADE_T * q for q in (1, 1, .96, .90, .84, .78, .60, .08)]
     blade = [(1, 0), (.72, .62), (.30, 1), (.21, .52), (-.21, .52), (-.30, 1), (-.72, .62), (-1, 0), (-.72, -.62), (-.30, -1), (-.21, -.52), (.21, -.52), (.30, -1), (.72, -.62)]
     q = np.linspace(0, 1, len(ds))
-    g.merge(sweep(np.array([Y * (d - SWORD_ORIGIN) for d in ds]), out, blade, 'steel', flat=True, scale=lambda u: (float(np.interp(u, q, w)), float(np.interp(u, q, t)))))
+    g.merge(sweep(np.array([Y * (d - SWORD_ORIGIN) for d in ds]), out, blade, 'blade', flat=True, scale=lambda u: (float(np.interp(u, q, w)), float(np.interp(u, q, t)))))
     return g
 
 
