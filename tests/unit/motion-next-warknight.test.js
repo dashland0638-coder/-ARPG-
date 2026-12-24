@@ -54,7 +54,7 @@ test('姿の登録: 通常プレイの姿(DEC-067 N-49)。dev=1 の時だけ、�
   for(const s of ['?dev=1&costume=old', '?dev=1&costume=legacy', '?dev=1&costume=main', '?dev=1&body=sheet']){ assert.equal(jobLookOn(s, 'battleKnight'), false, s); assert.equal(reviewCostumeDef(s, 'warrior', 'battleKnight'), null, s); }
   assert.equal(reviewCostumeDef(NEXT, 'warrior', null), REVIEW_NEXT.warrior);
   assert.equal(reviewCostumeDef(NEXT, 'warrior'), REVIEW_NEXT.warrior);
-  assert.equal(jobLookOn('', 'berserker'), false); assert.equal(jobLookOn(NEXT, 'berserker'), true);   // 採用前(REVIEW_JOBS の status: 'review')は比較用の URL の時だけ
+  for(const k of Object.keys(REVIEW_JOBS)) assert.equal(REVIEW_JOBS[k].status, 'ready', k);   // 上位職は 4 つとも採用済み
   for(const s of ['', NEXT]) assert.equal(jobLookOn(s, 'shadowTraveler'), false);
   assert.ok(D.url.startsWith('models/') && D.source.startsWith('public/') && D.status === 'ready');   // 公開版に含める
 });

@@ -588,7 +588,7 @@ test.describe('CHARACTER-REBUILD-010: E(新世代)', () => {
     expect(errors).toEqual([]);
   });
 
-  // CHARACTER-REBUILD-NEXT: バーサーカー(盗賊の上位職)。採用前: 比較用の URL の時だけ
+  // CHARACTER-REBUILD-NEXT: バーサーカー(盗賊の上位職)。比較の帯はこの URL の時だけ(通常プレイは costume-source-of-truth.spec.js)
   test('E バーサーカー: 新世代の GLB を読み、斧は背・幅広の刃は右の腰。構えると左右の手で持ち、納めると戻る', async ({ page }) => {
     test.setTimeout(120_000);
     const errors = watchErrors(page), R = REVIEW_JOBS.berserker;

@@ -106,12 +106,12 @@ test('重さ: 同じ速さで盗賊より歩幅が広く歩数が少なく、向
   assert.ok(BERSERKER_AGILE.turnRate < AGILE.turnRate && BERSERKER_AGILE.settleDist > AGILE.settleDist);
 });
 
-test('姿の登録: 採用前なので、比較用の URL の時だけ。盗賊の姿は変わらない', () => {
-  const D = REVIEW_JOBS.berserker, NEXT = '?dev=1&body=sheet&costume=next';
-  assert.equal(D.status, 'review'); assert.ok(D.source.startsWith('art/'));   // 公開版に含めない
-  assert.equal(reviewCostumeDef(NEXT, 'rogue', 'berserker'), D);
-  for (const s of ['', '?dev=1', '?costume=next', '?dev=1&costume=old']) assert.equal(reviewCostumeDef(s, 'rogue', 'berserker'), null, s);
+test('姿の登録: 通常プレイの姿(DEC-067 N-55)。dev=1 の時だけ、ほかの姿を選ぶ URL で今までの体。盗賊の姿は変わらない', () => {
+  const NEXT = '?dev=1&body=sheet&costume=next', D = REVIEW_JOBS.berserker;
+  for (const q of ['', undefined, '?costume=old', '?dev=1', '?dev=1&costume=next', NEXT]) assert.equal(reviewCostumeDef(q, 'rogue', 'berserker'), D, String(q));
+  for (const q of ['?dev=1&costume=old', '?dev=1&costume=legacy', '?dev=1&body=sheet']) assert.equal(reviewCostumeDef(q, 'rogue', 'berserker'), null, q);
   assert.equal(reviewCostumeDef(NEXT, 'rogue', null), REVIEW_NEXT.rogue);
+  assert.ok(D.status === 'ready' && D.url.startsWith('models/') && D.source.startsWith('public/') && !fs.readFileSync(new URL('../../vite.config.js', import.meta.url), 'utf8').includes('berserker_next'));   // 公開版に含める
   assert.ok(D.bytes <= D.budget.bytes, `容量 ${D.bytes}`);
 });
 

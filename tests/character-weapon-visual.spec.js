@@ -77,7 +77,7 @@ test.describe('武器・上位職の装飾の輪郭線(CHARACTER-VIS-001 T-7)', 
     test(`${j.name}: 武器${j.job ? 'と上位職の装飾' : ''}に輪郭線・X 線シェルの欠けが無い`, async ({ page }) => {
       test.setTimeout(90_000);
       const errors = watchErrors(page);
-      await openGame(page, { query: ['戦騎士', '鷹の目', '魔導士'].includes(j.name) ? '&costume=old' : '' });   // 上位職の飾り・配色は以前の体のもの(新しい姿は GLB)。以前の体も読み込み失敗の時に出るので測り続ける
+      await openGame(page, { query: ['戦騎士', '鷹の目', '魔導士', 'バーサーカー'].includes(j.name) ? '&costume=old' : '' });   // 上位職の飾り・配色は以前の体のもの(新しい姿は GLB)。以前の体も読み込み失敗の時に出るので測り続ける
       await page.click('#open-testmode-btn');
       // 転身・レベル・旧既定の Lv 50 を使うテスト: 旧成長システムのルールを選ぶ(TEST-MODE-CURRENT-001)
       await page.click('#testmode-rules-grid [data-test-rules="legacy"]');
