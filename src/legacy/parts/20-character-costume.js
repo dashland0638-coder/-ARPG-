@@ -561,7 +561,7 @@
         // 殻は軽い形(輪郭だけなので細部は要らない)。壁越しの影 = LOD2。輪郭線:
         //   ゲームの距離 = LOD2 の殻、近景(本体 LOD0)= LOD1 の殻(髪の房の輪郭を残す)。syncCostume で LOD と一緒に切り替える
         // 殻を視線の奥へ下げる量はレガシーの 2 倍: 間引いた LOD の殻が袖と胴の隙間から楔の形で見えた(顔確認モードの撮影)
-        const oo = { width: PLAYER_OUTLINE_WIDTH.normal, push: PLAYER_OUTLINE_PUSH * 2 };
+        const oo = { width: PLAYER_OUTLINE_WIDTH.normal, push: ad.def.outlinePush || PLAYER_OUTLINE_PUSH * 2 };
         const farSrc = ad.inst.lod2 || ad.inst.lod1 || ad.inst.body;
         ad.outline = makeSkinnedOutline(farSrc, ad.inst.skeleton, oo);
         ad.outlineNear = makeSkinnedOutline(ad.inst.lod1 || ad.inst.body, ad.inst.skeleton, oo);

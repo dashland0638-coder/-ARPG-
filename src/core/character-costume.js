@@ -189,10 +189,10 @@ export const REVIEW_JOBS = Object.freeze({
   hawkEye: Object.freeze({
     id: 'hawkeye_next', status: 'review', label: '鷹の目・新世代', job: 'hawkEye', classKey: 'archer', look: 'hawkeye',
     url: 'dev-review/hawkeye_next.glb', source: 'art/characters/hawkeye/review/hawkeye_next.glb',
-    file: 'hawkeye_next.glb', commit: 'REBUILD-NEXT', bytes: 2776116,
-    version: 'eb10e4b602c6', design: 'next-hawkeye-01', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
+    file: 'hawkeye_next.glb', commit: 'REBUILD-NEXT', bytes: 2777952,
+    version: '4c51a344b0a5', design: 'next-hawkeye-01', atlasFace: true, meshopt: true, outline: 0.3, outlinePush: 0.16, shading: 'atlasNext',
     weaponKey: 'shortbow', weaponNode: 'weapon_bow', arrowNode: 'weapon_arrow', extraNodes: Object.freeze(['hawk_perched', 'hawk_body', 'hawk_wing', 'hawk_tip']),
-    lining: Object.freeze([0.420, 0.150, 0.030]),   // 外套とフードの裏の橙(線形)
+    lining: Object.freeze([0.420, 0.150, 0.030]),   // 外套とフードの裏の橙(線形)。outlinePush: 重なる布と深いひだで、粗い輪郭線の殻が表へ出るので、奥へ下げる量を大きくする
     budget: Object.freeze({ tris: 50400, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 10, textureMax: 2048, bytes: 2_800_000 }),
   }),
 });

@@ -70,7 +70,7 @@ test.describe('CHARACTER-REBUILD-004-B 表示される衣装 = 承認された�
       await expect(page.locator('#set-costume-row')).toHaveCSS('display', 'none');
       for (const id of ['#review-costume', '#review-model-switch', '#costume-error']) await expect(page.locator(id)).toHaveCount(0);
       // 転身の掛け合いの間に、上位職の姿を先に読む(組み替えの瞬間に主人公が消えない)
-      const J = REVIEW_JOBS[up], early = [];
+      const J = REVIEW_JOBS[up]?.status === 'ready' ? REVIEW_JOBS[up] : null, early = [];   // 採用前(review)の姿は、通常プレイに出ない
       page.on('request', r => { if (/_next\.glb/.test(r.url()) && !r.url().includes('/' + d.file)) early.push(r.url()); });
       await page.evaluate(k => window.__sot.talk(k), key);
       if (J) await expect.poll(() => early.some(u => u.includes(costumeAssetPath(J))), { timeout: 10_000 }).toBe(true);

@@ -116,9 +116,27 @@ def cape():
     N = grid_normals(P)[:, :k]
     u = np.linspace(0, 1, k)[None]
     v = np.linspace(0, 1, P.shape[0])[:, None]
-    F = P[:, :1] + (P[:, :k] - P[:, :1]) * (.24 + .60 * np.sin(np.pi * (.12 + .80 * v)))[..., None] + N * (.050 + .030 * v + .012 * np.sin(np.pi * u) * v)[..., None]
-    g.merge(cloth(F, .008, 'orange', 'lining', inner=2, hem=(1, 1, 1, 1)))
+    F = P[:, :1] + (P[:, :k] - P[:, :1]) * ((.24 + .60 * np.sin(np.pi * (.12 + .80 * v))) * (1 - .42 * smooth(.20, .62, v)))[..., None] + N * (.050 + .030 * v + .012 * np.sin(np.pi * u) * v + .024 * u * (1 - v))[..., None]
+    g.lapel = cloth(F, .008, 'orange', 'lining', inner=2, hem=(1, 1, 1, 1))
+    g.under = P[:, :k + 4].reshape(-1, 3)
     return g
+
+
+def lapel_rule(under):
+    """the turned corner moves exactly as the cape right under it: else the dark cloth comes through when the arm goes back"""
+    def rule(p, P):
+        d = np.linalg.norm(under - np.asarray(p), axis=1)
+        out = {}
+        i = np.argsort(d)[:4]
+        w = 1 / (d[i] + 1e-4) ** 2
+        for j, c in zip(i, w / w.sum()):
+            for b, v in AR.cape_rule(under[j], P).items():
+                out[b] = out.get(b, 0) + v * float(c)
+        m = .75                                     # and lags a little behind the arm: the cape goes back under it
+        out = {b: v * m for b, v in out.items()}
+        out['waist'] = out.get('waist', 0) + 1 - m
+        return out
+    return rule
 
 
 def cloak():
@@ -126,7 +144,7 @@ def cloak():
     old, AR.CONE = AR.CONE, CLOAK
     side = lambda az: .035 + .170 * np.exp(-((az - 246) / 26) ** 2) + .045 * np.exp(-((az - 112) / 20) ** 2)
     hem = [(98, .98), (108, .80), (116, .66), (128, .82), (144, .74), (160, .62), (176, .66), (192, .56), (206, .58), (218, .47), (228, .50), (238, .40), (246, .47), (254, .54), (262, .72), (270, .90)]
-    c = AR._panel(98, 268, 2.02, hem, .035, 'olive', 45, 21, side, fold=.030, freq=4.5, ph=.8, top_az=(104, 256), th=.011)
+    c = AR._panel(98, 268, 2.02, hem, .035, 'olive', 45, 21, side, fold=.017, freq=4.5, ph=.8, top_az=(104, 256), th=.011)
     AR.CONE = old
     g = merged(c)
     g.merge(AR.band(c.P, .030, .0050, 'trim', side='bottom'))
@@ -591,6 +609,7 @@ def parts():
     put('brace', brace(sh), tor, 1.15)
     put('throat', throat(merged(sh, hd, GA.collar())), lambda p, P: {'waist': 1.0}, 1.25)
     put('cape', cp, AR.cape_rule, .95)
+    put('lapel', cp.lapel, lapel_rule(cp.under), .95)
     put('cloak', cloak(), cloak_rule, .85)
     put('streamers', streamers(), lambda p, P: {'capeL': .75, 'waist': .25} if p[0] < -.30 and p[1] > 1.20 and p[2] < -.10 else AR.strip_rule(p, P), 1.0)
     put('bell', _slim_top(AR.bell()), sleeve_rule, .9)
