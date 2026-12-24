@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { BOW as BOW_ARCHER, RELOAD, reloadHand } from '../core/motion-next-archer.js';
 import { staffInCoat, staffStep, STAFF } from '../core/motion-next-mage.js';
-import { BOOK, idlePage } from '../core/motion-next-archmage.js';
+import { idlePage } from '../core/motion-next-archmage.js';
 import { ACT, AGILE, DODGE as DODGE_SWORD, ARM as ARM_SWORD, BODY as BODY_SWORD, HILT, DRAW as DRAW_SWORD, SHEATH as SHEATH_SWORD, NEXT_AUX, blendTime, blendLeft, drawSlide, easeHeight, hangAngle, settleShift, sheathFrame, sheathTilt, spring } from '../core/motion-next.js';
 
 const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
@@ -499,7 +499,7 @@ export function createMotionNext(cfg = {}){
     if(u < 0.999){
       tp.fromArray(HP.gp); aim(tq, HP.wep);
       const kick = 0.09 * Math.sin(Math.min(1.2, hf)) + 0.05 * Math.sin(Math.min(1.2, hb0));
-      tp.z += kick; tp.y += kick * 0.10; tp.x -= kick * 0.20; tq.premultiply(fq.setFromAxisAngle(AX, -0.55 * kick));
+      tp.z += kick - s0 * 0.030 * walk; tp.y += kick * 0.10; tp.x -= kick * 0.20; tq.premultiply(fq.setFromAxisAngle(AX, -0.55 * kick));
       // 腰 → 体の前 → 左手(2 次の曲線)
       const k = smooth(0, 1, u); bp.copy(tp).multiplyScalar((1 - k) * (1 - k)).addScaledVector(e.fromArray(HO.carryMid), 2 * k * (1 - k)).addScaledVector(hold, k * k);
       bq.copy(tq).slerp(holdQ, smooth(0.15, 0.80, u)); open *= smooth(0.55, 1, u);
@@ -519,7 +519,7 @@ export function createMotionNext(cfg = {}){
     const freeL = V().fromArray(HP.free); freeL.z += s0 * (B0.holdWalk * 1.3 * walk + B0.holdRun * 1.1 * run); freeL.y += Math.abs(s0) * 0.04 * run; freeL.x += 0.02 * low; freeL.applyQuaternion(wi);
     const reach = ARM.upper + ARM.fore + 0.105, bladeL = V(), at = V();
     for(let i = 0; i < 4; i++){
-      at.copy(w.position).addScaledVector(bx, -0.050 * under - 0.012 * (1 - under)).addScaledVector(by, -0.035);
+      at.copy(w.position).addScaledVector(bx, -0.052 * under - 0.012 * (1 - under)).addScaledVector(by, -0.035 - 0.080 * under);   // 開いた本は手前寄りを支える(袖口が表紙の下へ入らない)
       if(got > 0.99){ hp.copy(at).sub(P.armR.position); const over = hp.length() - reach; if(over > 0){ hp.normalize(); w.position.addScaledVector(hp, -over); at.addScaledVector(hp, -over); } }
       bladeL.copy(by).lerp(bz, under).normalize();
       if(got < 1){ at.lerp(freeL, 1 - got); hbL.set(-0.10, -0.25, 1).normalize().applyQuaternion(wi); bladeL.lerp(hbL, 1 - got).normalize(); }
@@ -531,10 +531,8 @@ export function createMotionNext(cfg = {}){
     const mine = 1 - smooth(0.60, 0.92, u), top = HP.top;
     ht.applyQuaternion(wi); hb.normalize().applyQuaternion(wi);
     if(mine > 0){
-      const free = low * hip;                                                    // 走る間は本から手を離して振る
       e.copy(w.position).addScaledVector(bx, top[0]).addScaledVector(by, top[1]).addScaledVector(bz, top[2]);
-      if(free > 0) e.lerp(d.set(-0.430, -0.150 + Math.abs(s0) * 0.04, 0.100 - s0 * B0.holdRun * 1.1).applyQuaternion(wi), free);
-      ht.lerp(e, mine); b.fromArray(HP.blade).lerp(d.set(0.10, -0.25, 1), free).normalize().applyQuaternion(wi); hb.lerp(b, mine).normalize();
+      ht.lerp(e, mine); b.fromArray(HP.blade).normalize().applyQuaternion(wi); hb.lerp(b, mine).normalize();
     }
     arm('L', at.copy(ht), bladeL.copy(hb), 1, bkPoleL.set(-0.55, -0.80, -0.25), null, rise > 0.01 ? risen.set(0, 3 * rise * (1 - mine), 0).applyQuaternion(wi) : null);
     for(const s of ['R', 'L']){ last['arm' + s].copy(P['arm' + s].quaternion); last['elbow' + s].copy(P['elbow' + s].quaternion); }
@@ -716,6 +714,7 @@ export function createMotionNext(cfg = {}){
     const t = 2 * Math.acos(Math.min(1, Math.abs(q3.w)));
     const max = A.stowed == null ? A.max : A.stowed + (A.max - A.stowed) * drawU;
     if(t > max) q3.copy(q2.copy(I).slerp(q3, max / t));
+    if(A.right != null){ const zr = 2 * Math.atan2(q3.z, q3.w); if(zr > A.right) q3.premultiply(q2.setFromAxisAngle(AZ, A.right - zr)); }   // +x の側へはこれより寄らない(腰の本を突き抜けない)
     q3.multiply(q2.setFromAxisAngle(AX, h));
     if(A.hang){                                                                 // 裾は脚の側へ入らない
       const x = 2 * Math.atan2(q3.x, q3.w), lim = 0.03;
@@ -733,9 +732,9 @@ export function createMotionNext(cfg = {}){
     return S.out;
   }
   /* 2 本持ちの手を放す(別の武器に持ち替えた時)。手首の向きと、切り替わりの慣性を残さない */
-  function releasePair(){ bowS.handOk = bowS.hOn = false; bowS.rel = 9; wristW.L = wristW.R = 0; if(turnL) turnL.ok = turnL.on = false; if(SHEATH.ride) drawU = 0; for(const s of ['R', 'L']) pair[s].ok = pair[s].on = pair[s].pending = false; }
+  function releasePair(){ bkOpen = 0; bowS.handOk = bowS.hOn = false; bowS.rel = 9; wristW.L = wristW.R = 0; if(turnL) turnL.ok = turnL.on = false; if(SHEATH.ride) drawU = 0; for(const s of ['R', 'L']) pair[s].ok = pair[s].on = pair[s].pending = false; }
   function reset(){
-    begin(); P = null; haveLast = false; bowS.handOk = bowS.hOn = false; bowS.rel = 9; bowS.dPrev = 0; if(turnL) turnL.ok = turnL.on = false; drawU = 1; gripped = false; swingQ.identity(); wLast.ok = false; wOff.on = wOff.pending = false; for(const s of ['R', 'L']) pair[s].ok = pair[s].on = pair[s].pending = false; now = null; root.ok = false; key = ''; height = null; turnS = 0; shift.y = shift.z = 0; wristW.L = wristW.R = 0;
+    begin(); P = null; haveLast = false; bkOpen = 0; bowS.handOk = bowS.hOn = false; bowS.rel = 9; bowS.dPrev = 0; if(turnL) turnL.ok = turnL.on = false; drawU = 1; gripped = false; swingQ.identity(); wLast.ok = false; wOff.on = wOff.pending = false; for(const s of ['R', 'L']) pair[s].ok = pair[s].on = pair[s].pending = false; now = null; root.ok = false; key = ''; height = null; turnS = 0; shift.y = shift.z = 0; wristW.L = wristW.R = 0;
     for(const k of Object.keys(sim)) delete sim[k];
   }
   return { begin, pose, grip, gripPair, gripBow, gripStaff, gripBook, gripShield, releasePair, seat, get gripped(){ return gripped; }, shiftStep, auxBegin, aux, reset };

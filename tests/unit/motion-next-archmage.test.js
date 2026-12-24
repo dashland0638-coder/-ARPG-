@@ -59,7 +59,7 @@ test('型: 時刻は単調、構えの足から始まり、値は有限。必殺
 test('本の手: どの型・構え・歩き・走り・勝利でも、左の手のひらは本の背から離れない。開いた本は上を向く', () => {
   const bad = [];
   const see = (n, P, m, out) => {
-    const under = Math.min(1, Math.max(0, (out.open - 0.15) / 0.6)), d = palm(P, m, 'R').distanceTo(at(P, -0.012 - 0.038 * under * under * (3 - 2 * under), -0.035, 0)); if (d > 0.03) bad.push(`${n} 手 ${d.toFixed(3)}`);
+    const under = Math.min(1, Math.max(0, (out.open - 0.15) / 0.6)), d = palm(P, m, 'R').distanceTo(at(P, -0.012 - 0.032 * under * under * (3 - 2 * under), -0.035 - 0.080 * under * under * (3 - 2 * under), 0)); if (d > 0.03) bad.push(`${n} 手 ${d.toFixed(3)}`);
     if (out.open > 0.9) { const up = new THREE.Vector3(1, 0, 0).applyQuaternion(P.weapon.getWorldQuaternion(new THREE.Quaternion())); if (up.y < 0.4) bad.push(`${n} 頁の面 ${up.y.toFixed(2)}`); }
   };
   for (const [n, c] of Object.entries(clips)) for (const k of c) { const P = parts(), m = layer(); see(`${n}@${k.t}`, P, m, drive(P, m, { key: 'swing:' + n, swinging: true }, { clip: k })); }
@@ -75,11 +75,11 @@ test('右の素手: 型の決めた所へ届き、放つ瞬間は手のひらが
   }
 });
 
-test('腰の本: 納めている間は閉じて右の前。抜き差しは 1 コマに 8 cm より大きく動かず、手から手へ渡ってから開く', () => {
-  const P = parts(), m = layer(); let last = null, max = 0, early = 0; const o = drive(P, m, {}, { drawn: 0 }); const p = P.weapon.position;
+test('腰の本: 納めている間は閉じて右の前。抜き差しは 1 コマに 14 cm より大きく動かず、手から手へ渡る間は閉じている', () => {
+  const P = parts(), m = layer(); let last = null, max = 0, early = 0, late = 0; const o = drive(P, m, {}, { drawn: 0 }); const p = P.weapon.position;
   assert.ok(o.open < 0.01 && p.x < -0.2 && p.y < -0.15 && p.z > 0.25);
-  for (const dir of [1, -1]) drive(P, m, {}, { drawn: i => Math.max(0, Math.min(1, dir > 0 ? i / 12 : 1 - i / 14)) }, 40, (i, out, u) => { const q = P.weapon.position.clone(); if (last) max = Math.max(max, q.distanceTo(last)); last = q; if (u < 0.5) early = Math.max(early, dir > 0 ? out.open : 0); });
-  assert.ok(max < 0.14, `1 コマ ${max.toFixed(3)}`); assert.ok(early < 0.1);
+  for (const dir of [1, -1]) drive(P, m, {}, { drawn: i => Math.max(0, Math.min(1, dir > 0 ? i / 12 : 1 - i / 14)) }, 40, (i, out, u) => { const q = P.weapon.position.clone(); if (last) max = Math.max(max, q.distanceTo(last)); last = q; if (u < 0.5) early = Math.max(early, dir > 0 ? out.open : 0); if (dir < 0 && i > 34) late = Math.max(late, out.open); });
+  assert.ok(max < 0.14, `1 コマ ${max.toFixed(3)}`); assert.ok(early < 0.1); assert.ok(late < 0.02);
 });
 
 test('魔弾の出る所: 溜めの無い時は今までの魔導士の構えの値。魔法使いの値とは別', () => {

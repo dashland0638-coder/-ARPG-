@@ -95,6 +95,7 @@
     if(!C.pair) return null;
     const s = STANCE[state.classDef.key]; return sd === 'L' ? [s.hipL, s.hipLz, s.kneeL] : [s.hipR, s.hipRz, s.kneeR];
   }
+  function bookInHand(){ const ad = player && player.userData.costume; return !!(ad && ad.book) && !state.usingAltWeapon; }   // 本は振る武器ではない: 刃の軌跡を出さない
   function motionNextTrail(){ return motionNext() && motionNextClass().pair && !state.usingAltWeapon && state.moveClip === 'basic2' ? playerMixerParts.offhandWeapon : null; }
   /* 上半身の演技: 勝利の寄り > 会話の表情(core/motion-next.js ACT) */
   function motionNextAct(){
@@ -651,6 +652,7 @@
       m.traverse(o => { if(o.userData.outlineKind === 'dark' && ad.swordLine) o.material = ad.swordLine; if(shell && o.userData.isOutline) o.geometry = shell; });
       host.add(g);
     });
+    if(ad.P.weaponAura){ B.aura = ad.P.weaponAura; B.auraY = B.aura.position.y; B.aura.position.y = 0; }   // 特別な武器のオーラは、杖の先の高さではなく本に付ける
     if(E.book_page){ B.leaf = put(E.book_page, host); B.leaf.castShadow = false; }
     poseBook(B, 0, 1);
   }
@@ -753,7 +755,7 @@
     if(ad.offhandClone && ad.offhandClone.parent) ad.offhandClone.parent.remove(ad.offhandClone);
     ad.offhandClone = null;
     if(ad.P.shield){ if(ad.P.shield.parent) ad.P.shield.parent.remove(ad.P.shield); ad.P.shield = null; }
-    if(ad.book){ [ad.book.a, ad.book.b, ad.book.leaf].forEach(g => { if(g && g.parent) g.parent.remove(g); }); ad.book = null; }
+    if(ad.book){ if(ad.book.aura) ad.book.aura.position.y = ad.book.auraY; [ad.book.a, ad.book.b, ad.book.leaf].forEach(g => { if(g && g.parent) g.parent.remove(g); }); ad.book = null; }
     if(ad.arrowClone){ if(ad.arrowClone.parent) ad.arrowClone.parent.remove(ad.arrowClone); ad.arrowClone = null; }
     if(ad.bowTips){ if(ad.P.weapon === ad.swordHost){ ad.P.bowTipUp = ad.bowTips.up; ad.P.bowTipDown = ad.bowTips.down; } ad.bowTips = null; }
     if(ad.swordLine){ ad.swordLine.dispose(); ad.swordLine = null; }

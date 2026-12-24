@@ -45,7 +45,7 @@ COLOURS = {
     'page': (0xc9bda6, 0xa89a80, 0xe6dcc8, None, .92, 0, .20, 'cloth'),
     'page_edge': (0xa39680, 0x7f745f, 0xcabd9f, None, .94, 0, .50, 'rib'),
     'ink': (0x5a4a5e, 0x463a4c, 0x7a6680, None, .90, 0, .0, 'skin'),
-    'hair': (0xc2babd, 0x988e96, 0xe8e2e2, None, .58, 0, .5, 'hair'),
+    'hair': (0xc8c0c3, 0xaea4ab, 0xe9e3e3, None, .58, 0, .5, 'hair'),
     'hair_dk': (0x857b84, 0x766d76, 0x857b84, None, .75, 0, .0, 'skin'),
 }
 AUX_POS = {'capeL': (-.28, 1.74, 0.0), 'capeR': (.28, 1.74, 0.0), 'hood': (0.0, 2.12, -.18), 'hairB': (-.165, 2.02, .225), 'ahoge': (-.250, 1.58, .285), 'hairF': (0.0, 2.40, .10)}   # hairB / ahoge: the braid, upper and lower half
@@ -177,8 +177,8 @@ def braid():
     F = norm(F - T * np.sum(F * T, 1, keepdims=True))
     S = np.cross(T, F)
     t = np.linspace(0, 1, 61)
-    size = np.interp(t, [0, .10, .30, .55, .80, 1], [.55, .90, 1.08, 1.0, .82, .50])
-    ph = 2 * math.pi * (3.9 * t + .10 * np.sin(5 * t))                            # not every turn alike
+    size = np.interp(t, [0, .10, .30, .55, .80, 1], [.58, 1.00, 1.20, 1.13, .95, .60])
+    ph = 2 * math.pi * (3.3 * t + .10 * np.sin(5 * t))                            # not every turn alike
     g = Geo()
     prof = tube_profile(1.0, 7)
     for k in range(3):
@@ -190,22 +190,22 @@ def braid():
     # the clasp
     i = 26
     a = np.linspace(0, 2 * math.pi, 15)
-    q = np.array([C[i] + S[i] * math.cos(x) * .066 + F[i] * math.sin(x) * .052 for x in a])
+    q = np.array([C[i] + S[i] * math.cos(x) * .074 + F[i] * math.sin(x) * .058 for x in a])
     g.merge(sweep(q, norm(q - C[i]), strap_profile(.030, .008), 'brass', cap=False))
-    f = Frame(C[i] + F[i] * .060, F[i])
+    f = Frame(C[i] + F[i] * .066, F[i])
     g.merge(pad([(.020, .016), (.004, .002), (0, -.030), (-.004, .002), (-.020, .016), (0, .012)], .006, .002, 'brass', f, True, 1))
     # loose strands and the curling end
     rng = np.random.RandomState(4)
     e, d = C[-1], T[-1]
     for k in range(12):                                                          # the loose end: locks of different lengths that curl outward
-        w, L = (k - 5.5) / 5.5, .55 + .75 * rng.rand()
+        w, L = (k - 5.5) / 5.5, .80 + .85 * rng.rand()
         o = F[-1] * .014 * (1 - abs(w)) * (-1) ** k
         p = catmull(np.array([C[-7] + S[-7] * w * .024, e + S[-1] * w * .036 + o, e + d * .080 * L + S[-1] * (w * .034 - .012) + o, e + d * .150 * L + S[-1] * (w * .030 - .050 * L) + o,
                               e + d * .205 * L + S[-1] * (w * .024 - .120 * L), e + d * .190 * L + S[-1] * (w * .02 - .175 * L) + [0, .040 * L, 0]]), 15)
         g.merge(HH.leaf(p, np.tile(F[-1], (15, 1)), .028, .014, .35))
     for i0, s, L in ((6, -1, .10), (12, -1, .12), (17, 1, .08), (22, -1, .12), (30, -1, .16), (35, 1, .11), (38, -1, .19), (43, -1, .16), (46, 1, .12), (50, -1, .20)):
-        p = catmull(np.array([C[i0], C[i0 + 3] + S[i0] * s * .066, C[min(60, i0 + 7)] + S[i0] * s * (.066 + L * .30), C[min(60, i0 + 10)] + S[i0] * s * (.060 + L * .20)]), 11)
-        g.merge(HH.leaf(p, np.tile(F[i0], (11, 1)), .014, .008, .6))
+        p = catmull(np.array([C[i0], C[i0 + 3] + S[i0] * s * .066, C[min(60, i0 + 7)] + S[i0] * s * (.074 + L * .42), C[min(60, i0 + 11)] + S[i0] * s * (.066 + L * .22)]), 11)
+        g.merge(HH.leaf(p, np.tile(F[i0], (11, 1)), .019, .010, .6))
     return g
 
 
@@ -257,7 +257,7 @@ def chest(under):
         a0, a1 = 21 + 5 * v, 78 + 0 * v
         az = a0 * (1 - u) + a1 * u
         y = 2.085 * (1 - v) + (1.915 + .012 * u) * v
-        P = body_grid(AR.TORSO, az, np.broadcast_to(y, az.shape), .020 + .018 * v)
+        P = body_grid(AR.TORSO, az, np.broadcast_to(y, az.shape), .036 + .004 * v)
         if s < 0:
             P = P[:, ::-1] * [-1, 1, 1]
         g.merge(cloth(P, .007, 'white', 'dark', inner=1, hem=(1, 1, 1, 1)))
@@ -308,7 +308,7 @@ def sleeve(s):
     """the cloak's wide sleeve to the wrist. s = +1 (the left arm): violet, a brass-studded cuff; s = -1: black, the same cut, narrower"""
     k0 = 1.0 if s > 0 else .86
     rows = [(2.060, .190, .050, .060, -.060), (2.02, .226, .080, .090, -.088), (1.94, .240, .092, .102, -.100), (1.84, .248, .096, .108, -.110), (1.74, .254, .100, .116, -.124),
-            (1.64, .262, .110, .128, -.150), (1.54, .270, .122, .140, -.182), (1.47, .276, .130, .148, -.204), (1.43, .278, .134, .152, -.212)]
+            (1.64, .262, .108, .114, -.150), (1.54, .270, .116, .106, -.182), (1.47, .274, .120, .098, -.204), (1.43, .275, .122, .094, -.212)]
     yy = np.array([2.060, 2.02, 1.98, 1.93, 1.88, 1.83, 1.78, 1.73, 1.68, 1.63, 1.58, 1.535, 1.49, 1.455, 1.43])
     t = interp(rows, yy)
     az = np.arange(0, 360, 15.0)
@@ -577,16 +577,16 @@ def book_half():
         else:
             seg = ((.034, w - .050 - .03 * (k % 3)),)
         for a, b in seg:
-            Q = np.array([(q, y, face(q)) for q in np.linspace(a, b, 4)])
+            Q = np.array([(q, y, face(q)) for q in np.linspace(a, b, 3)])
             g.merge(sweep(Q, (0, 0, 1), strap_profile(.0075, .0008), 'ink'))
-    a = np.linspace(0, 2 * math.pi, 17)
+    a = np.linspace(0, 2 * math.pi, 12)
     for r in (.048, .030):
         g.merge(sweep(np.array([(.126 + r * math.cos(q), r * math.sin(q) - .005, face(.126 + r * math.cos(q))) for q in a]), (0, 0, 1), strap_profile(.0044, .0008), 'violet', cap=False))
     # the cover
     f = Frame((w / 2 + .002, 0, -t + .010), (0, 0, -1), (0, 1, 0))
     o = rounded_rect(w + .006, h, .012, 3)
     g.merge(pad(o, .010, .003, 'leather', f, True, 2))
-    g.merge(ring_loop(rounded_rect(w - .034, h - .040, .010, 2), .0032, 'leather_dk', f.shift(0, 0, .010), .000, n=5))
+    g.merge(ring_loop(rounded_rect(w - .034, h - .040, .010, 2), .0032, 'leather_dk', f.shift(0, 0, .010), .000, n=4))
     for sx in (-1, 1):                                                           # brass corners
         for sy in (-1, 1):
             c = [(sx * (w / 2 + .004), sy * (h / 2 + .001)), (sx * (w / 2 - .044), sy * (h / 2 + .001)), (sx * (w / 2 - .034), sy * (h / 2 - .022)), (sx * (w / 2 - .018), sy * (h / 2 - .036)), (sx * (w / 2 + .004), sy * (h / 2 - .046))]
@@ -595,7 +595,7 @@ def book_half():
     # the emblem: a pointed star in a ring with a pendant, the clasp bar to the edge
     e = f.shift(0, .012, .010)
     g.merge(pad([(0, .066), (.014, .016), (.050, 0), (.014, -.016), (0, -.074), (-.014, -.016), (-.050, 0), (-.014, .016)], .005, .0018, 'brass', e, False, 1))
-    g.merge(ring_loop([(.036 * math.cos(q), .036 * math.sin(q)) for q in np.linspace(0, 2 * math.pi, 15)[:-1]], .0036, 'brass', e, .003, n=5))
+    g.merge(ring_loop([(.036 * math.cos(q), .036 * math.sin(q)) for q in np.linspace(0, 2 * math.pi, 12)[:-1]], .0036, 'brass', e, .003, n=4))
     g.merge(rivet(e.shift(0, 0, .004), .0090, .006, 'violet', 9))
     g.merge(rivet(e.shift(0, -.090, 0), .0060, .004))
     for dy in (-.006, .006):

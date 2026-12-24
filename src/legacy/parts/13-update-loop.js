@@ -1069,7 +1069,7 @@
   function updateBladeTrail(dt){
     const P = playerMixerParts;
     const st = state.classDef ? activeStance(rigKeyOf(state.classDef), state.usingAltWeapon) : null;
-    if(!P.weaponTip || !P.weapon || !st || st.trail === false){ releaseTrailSamples(0); hideTrailRibbons(); return; }
+    if(!P.weaponTip || !P.weapon || !st || st.trail === false || bookInHand()){ releaseTrailSamples(0); hideTrailRibbons(); return; }
     const prof = classVfx(state.classDef.key, state.job, vfxCharKey()).trail;
     const segs = Math.max(3, Math.min(TRAIL_SEGS, prof.segs));
 
