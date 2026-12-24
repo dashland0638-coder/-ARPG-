@@ -40,7 +40,6 @@ const BUILD_ID = IS_BUILD ? buildId() : 'dev';
    PR のプレビュー(PREVIEW)の build と、手元の開発サーバーの時だけ dev-review/ に出す。
    main の公開版の dist には入らない。読み込みは ?dev=1&body=sheet&costume=review の時だけ(character-costume.js) */
 const REVIEW_ASSETS = [
-  { route: 'dev-review/hawkeye_next.glb', file: 'art/characters/hawkeye/review/hawkeye_next.glb' },   // CHARACTER-REBUILD-NEXT 鷹の目(採用前)
   { route: 'dev-review/warrior_wm4_sheet.glb', file: 'art/characters/warrior/review/warrior_wm4_sheet.glb' },
   { route: 'dev-review/warrior_hybrid_head.glb', file: 'art/characters/warrior/hybrid/warrior_hybrid_head.glb' },   // CHARACTER-REBUILD-006 C
   { route: 'dev-review/warrior_texface_head.glb', file: 'art/characters/warrior/texface/warrior_texface_head.glb' },   // CHARACTER-REBUILD-007 D

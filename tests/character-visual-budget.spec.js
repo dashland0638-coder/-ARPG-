@@ -128,8 +128,8 @@ const BUDGET = [
   {key:'archer',  job:null, costume:'next', name:'弓師(新しい姿)', body:6, total:10, tris:35000, mats:4},
   {key:'rogue',   job:null, costume:'next', name:'盗賊(新しい姿)', body:5, total:11, tris:35000, mats:3},
   {key:'warrior', job:'battleKnight', costume:'next', look:'warknight', name:'戦騎士(新しい姿)', body:6, total:12, tris:35000, mats:3},
-  /* 採用前の姿(比較の URL)。鷹は体の外の別の物なので、この行には入らない(飛ぶ姿 2,272・止まる姿 1,916。輪郭線は別) */
-  {key:'archer',  job:'hawkEye', costume:'next', look:'hawkeye', review:true, name:'鷹の目(新しい姿)', body:6, total:12, tris:35000, mats:4},
+  /* 鷹の目(DEC-067 N-52)。鷹は体の外の別の物なので、この行には入らない(飛ぶ姿 2,272・止まる姿 1,916。輪郭線は別) */
+  {key:'archer',  job:'hawkEye', costume:'next', look:'hawkeye', name:'鷹の目(新しい姿)', body:6, total:12, tris:35000, mats:4},
 ];
 const WANDERER = {
   mesh: {body:82, total:322, tris:15508, mats:16},
@@ -149,7 +149,7 @@ test.describe('描画の量の予算(4基礎職・上位4職)', () => {
     test(`${j.name}: 描画メッシュ・三角形・Material が T-0 の記録値を超えない`, async ({ page }) => {
       test.setTimeout(90_000);
       const errors = watchErrors(page);
-      await openGame(page, { query: j.review ? '&body=sheet&costume=next' : j.costume === 'next' ? '' : j.costume === 'main' ? '&costume=main' : '&costume=old' });
+      await openGame(page, { query: j.costume === 'next' ? '' : j.costume === 'main' ? '&costume=main' : '&costume=old' });
       await page.click('#open-testmode-btn');
       await page.click('#testmode-rules-grid [data-test-rules="legacy"]');
       await page.click(`.class-card[data-key="${j.key}"]`);

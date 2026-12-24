@@ -42,10 +42,11 @@ test('体と弓の数値は Blender と一致', () => {
   assert.deepEqual(m, [[...HAWKEYE_BOW.up], [...HAWKEYE_BOW.down]]);
 });
 
-test('姿の登録: 採用前。比較の URL の時だけ新しい姿、通常プレイは今までの体', () => {
-  assert.equal(jobLookOn(NEXT, 'hawkEye'), true); assert.equal(reviewCostumeDef(NEXT, 'archer', 'hawkEye'), D); assert.equal(reviewCostumeDef(NEXT, 'archer', null), REVIEW_NEXT.archer);
-  for(const s of ['', '?dev=1', '?dev=1&costume=old', '?dev=1&body=sheet', '?body=sheet&costume=next']) assert.equal(jobLookOn(s, 'hawkEye'), false, s);
-  assert.ok(D.status === 'review' && D.source.startsWith('art/') && rd('vite.config.js').includes(D.source));
+test('姿の登録: 通常プレイの姿(DEC-067 N-52)。dev=1 の時だけ、ほかの姿を選ぶ URL で今までの体', () => {
+  for(const q of ['', undefined, '?costume=old', '?dev=1', '?dev=1&costume=next', NEXT]){ assert.equal(jobLookOn(q, 'hawkEye'), true, String(q)); assert.equal(reviewCostumeDef(q, 'archer', 'hawkEye'), D, String(q)); }
+  for(const q of ['?dev=1&costume=old', '?dev=1&costume=legacy', '?dev=1&body=sheet']){ assert.equal(jobLookOn(q, 'hawkEye'), false, q); assert.equal(reviewCostumeDef(q, 'archer', 'hawkEye'), null, q); }
+  assert.equal(reviewCostumeDef(NEXT, 'archer', null), REVIEW_NEXT.archer);
+  assert.ok(D.status === 'ready' && D.url.startsWith('models/') && D.source.startsWith('public/') && !rd('vite.config.js').includes('hawkeye_next'));   // 公開版に含める
 });
 
 test('GLB: 版・容量・骨・上限・弓と鷹の節', () => {
