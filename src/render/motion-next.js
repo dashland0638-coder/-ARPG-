@@ -246,6 +246,7 @@ export function createMotionNext(cfg = {}){
       const w = s === 'R' ? P.weapon : P.offhandWeapon, S = s === 'R' ? 1 : -1, o = pair[s], sfx = s === 'R' ? '' : 'L';
       const gp = s === 'R' ? x.gp : x.gpL;
       let k = 1;                                                               // 腕を柄へ届かせる割合
+      let slide = 0, pole = null;                                             // 柄の原点から手までの長さ(抜く間だけ)・肘の向き
       if(x.clip && gp){ tp.fromArray(gp); tq.copy(w.quaternion); }
       else if(x.clip){ tp.copy(w.position); tq.copy(w.quaternion); }           // この層の型が無い動き(必殺技など): 今の型の手に付いて行く
       else {
@@ -262,8 +263,12 @@ export function createMotionNext(cfg = {}){
         sp0.fromArray(ST['gp' + sfx]); aim(sq0, ST['wep' + sfx]);
         const m = smooth(ST.reach, 1, u);
         k = smooth(0.02, ST.reach, u);
-        tp.lerpVectors(sp0, tp, m); tp.x += S * ST.out * Math.sin(Math.PI * m) * 0.7; tp.z += ST.out * Math.sin(Math.PI * m) * 0.3;
+        tp.lerpVectors(sp0, tp, m);
+        if(s === 'R' && ST.over) tp.addScaledVector(a.fromArray(ST.over), Math.sin(Math.PI * m));   // 背中の武器: 肩の外を回す
+        else { tp.x += S * ST.out * Math.sin(Math.PI * m) * 0.7; tp.z += ST.out * Math.sin(Math.PI * m) * 0.3; }
+        if(s === 'R' && ST.grab){ slide = ST.grab * (1 - m) - (ST.low || 0) * Math.sin(Math.PI * m); pole = b.fromArray(ST.pole).clone(); }
         tq.slerpQuaternions(sq0, q3.copy(tq), m);
+        if(s === 'R' && ST.tilt) tq.premultiply(q1.setFromAxisAngle(AX, ST.tilt * Math.sin(Math.PI * m)));
       }
       // 切り替わりの慣性
       if(o.pending && o.ok){ o.op.copy(o.p).sub(tp); o.oq.copy(o.q).multiply(q1.copy(tq).invert()); o.on = u > 0.999; }
@@ -271,16 +276,16 @@ export function createMotionNext(cfg = {}){
       if(wBlend > 0 && o.on && u > 0.999){ tp.addScaledVector(o.op, wBlend); tq.premultiply(q1.copy(I).slerp(o.oq, wBlend)); }
       w.position.copy(tp); w.quaternion.copy(tq);
       if(k > 0){
-        bl.set(0, -1, 0).applyQuaternion(tq).normalize();                      // 逆手: 手の筒の向き = 刃の逆
+        bl.set(0, cfg.fore ? 1 : -1, 0).applyQuaternion(tq).normalize();       // 手の筒の向き。逆手(盗賊)= 刃の逆、順手(バーサーカー)= 刃の向き
         const h = V(), reach = ARM.upper + ARM.fore + 0.105, sh = P['arm' + s], qs = sh.quaternion.clone(), ex = P['elbow' + s].rotation.x;
         for(let i = 0; i < 5; i++){
-          if(u > ST.reach){ h.copy(w.position).sub(sh.position); const over = h.length() - reach; if(over > 0) w.position.addScaledVector(h.normalize(), -over); }
-          arm(s, h.copy(w.position), bl, 1);
+          if(u > ST.reach){ h.copy(w.position).addScaledVector(bl, slide).sub(sh.position); const over = h.length() - reach; if(over > 0) w.position.addScaledVector(h.normalize(), -over); }
+          arm(s, h.copy(w.position).addScaledVector(bl, slide), bl, 1, pole);
           if(u <= ST.reach || miss.lengthSq() < 1e-5) break;
           w.position.add(miss);
         }
         sh.quaternion.copy(qs); P['elbow' + s].rotation.x = ex;
-        arm(s, h.copy(w.position), bl, k);
+        arm(s, h.copy(w.position).addScaledVector(bl, slide), bl, k, pole);
         last['arm' + s].copy(sh.quaternion); last['elbow' + s].copy(P['elbow' + s].quaternion);
       }
       o.p.copy(w.position); o.q.copy(w.quaternion); o.ok = true;

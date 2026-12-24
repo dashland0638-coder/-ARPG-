@@ -244,9 +244,13 @@ export function makeHawkeyeSheetRow(){ return makeSheetRow('archer', HAWKEYE_SHE
 export const ARCHMAGE_SHEET_BODY = Object.freeze(Object.assign({}, MAGE_SHEET_BODY));
 export function makeArchmageSheetRow(){ return makeSheetRow('mage', ARCHMAGE_SHEET_BODY); }
 
+/* CHARACTER-REBUILD-NEXT バーサーカー(盗賊の上位職): 設定画(メイン 9 人の図の狂戦士)の靴底〜顎・ベルト・膝の高さの比は剣士の測定値と一致し、肩幅だけが広い */
+export const BERSERKER_SHEET_BODY = Object.freeze(Object.assign({}, SWORDSMAN_SHEET_BODY, { shoulder_joint_x: 0.3050 }));
+export function makeBerserkerSheetRow(){ return makeSheetRow('rogue', BERSERKER_SHEET_BODY); }
+
 /** 設定画の体で組む職 → 行(?dev=1&body=sheet)。無い職は null(今の BUILD のまま) */
 export function makeSheetRowFor(classKey){
-  return classKey === 'warrior' ? makeSwordsmanSheetRow() : classKey === 'rogue' ? makeRogueSheetRow() : classKey === 'archer' ? makeArcherSheetRow() : classKey === 'mage' ? makeMageSheetRow() : classKey === 'warknight' ? makeWarknightSheetRow() : classKey === 'hawkeye' ? makeHawkeyeSheetRow() : classKey === 'archmage' ? makeArchmageSheetRow() : null;
+  return classKey === 'warrior' ? makeSwordsmanSheetRow() : classKey === 'rogue' ? makeRogueSheetRow() : classKey === 'archer' ? makeArcherSheetRow() : classKey === 'mage' ? makeMageSheetRow() : classKey === 'warknight' ? makeWarknightSheetRow() : classKey === 'hawkeye' ? makeHawkeyeSheetRow() : classKey === 'archmage' ? makeArchmageSheetRow() : classKey === 'berserker' ? makeBerserkerSheetRow() : null;
 }
 
 function makeSheetRow(classKey, D){

@@ -148,6 +148,8 @@ test('布の裏の色: 呼んだ素材だけが両面になる。呼ばない素
   assert.equal(setCharacterLining(a, [0.1, 0.05, 0.2], THREE.DoubleSide), true);
   assert.equal(a.side, THREE.DoubleSide); assert.deepEqual(a.userData.csUniforms.csLining.value.toArray(), [0.1, 0.05, 0.2]);
   assert.equal(b.side, THREE.FrontSide); assert.ok(b.userData.csUniforms.csLining.value.x < 0);
+  assert.equal(a.userData.csUniforms.csLiningRed.value, 0);   // 既定は白い布の裏。赤い布の裏は、指定した姿(バーサーカー)だけ
+  { const r = new THREE.MeshStandardMaterial(); attachCharacterShading(r, (x, y, z) => new THREE.Vector3(x, y, z)); setCharacterLining(r, [0.1, 0.05, 0.2], THREE.DoubleSide, true); assert.equal(r.userData.csUniforms.csLiningRed.value, 1); }
   assert.equal(setCharacterLining(b, null, THREE.DoubleSide), false); assert.equal(b.side, THREE.FrontSide);
   const fs = injectCharacterShading(standardFrag), i = fs.indexOf('csLining.r >= 0.0');
   assert.ok(fs.lastIndexOf('#ifdef DOUBLE_SIDED', i) > 0 && fs.indexOf('#endif', i) > i);

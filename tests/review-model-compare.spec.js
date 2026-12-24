@@ -588,6 +588,25 @@ test.describe('CHARACTER-REBUILD-010: E(新世代)', () => {
     expect(errors).toEqual([]);
   });
 
+  // CHARACTER-REBUILD-NEXT: バーサーカー(盗賊の上位職)。採用前: 比較用の URL の時だけ
+  test('E バーサーカー: 新世代の GLB を読み、斧は背・幅広の刃は右の腰。構えると左右の手で持ち、納めると戻る', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = watchErrors(page), R = REVIEW_JOBS.berserker;
+    await startKnight(page, Q, 'rogue');
+    await expect(page.locator('html')).toHaveAttribute('data-review-costume', 'OK', { timeout: 40_000 });
+    await expect(page.locator('#review-costume')).toContainText('v ' + R.version);
+    const pair = () => page.evaluate(() => {
+      const g = /** @type {any} */ (window).__game, V = g.player.position.constructor; g.player.updateMatrixWorld(true);
+      const at = o => g.player.worldToLocal(o.getWorldPosition(new V())), a = at(g.parts.weapon), b = at(g.parts.offhandWeapon);
+      return { id: g.player.userData.costume.def.id, job: g.state.job, axe: a.z < -0.15 ? 'back' : a.x > 0.25 ? 'left' : 'mid', blade: b.x < -0.25 ? (b.z > 0.1 ? 'right' : 'hip') : 'mid' };
+    });
+    await expect.poll(pair, { timeout: 40_000 }).toEqual({ id: R.id, job: 'berserker', axe: 'back', blade: 'hip' });
+    await page.keyboard.press('KeyJ');
+    await expect.poll(pair, { timeout: 10_000 }).toEqual({ id: R.id, job: 'berserker', axe: 'left', blade: 'right' });
+    await expect.poll(pair, { timeout: 30_000 }).toEqual({ id: R.id, job: 'berserker', axe: 'back', blade: 'hip' });
+    expect(errors).toEqual([]);
+  });
+
   test('戦騎士: costume=old なら今までの姿のまま。新しい GLB は読まない', async ({ page }) => {
     test.setTimeout(90_000);
     const req = [], errors = watchErrors(page);

@@ -531,12 +531,12 @@
       if(inputMag > 0.15){
         // 入力方向へスライド。フィニッシュだけ気持ち大きく踏み込む
         const dir = inputToWorldDir(ix, iy).normalize();
-        state.skillAnim = {type:'dash', t:0, duration: swingCD*0.8, fwd:dir, dist: isFinish ? 2.2 : 1.5};
+        state.skillAnim = {type:'dash', t:0, duration: swingCD*0.8, fwd:dir, dist: isFinish ? 2.2 : 1.5, combo:true};
       } else {
         // 無入力ならその場。振り抜きの重心移動ぶんだけ前へ出る
         // (state.facing は上でロック方向へ揃えてあるので、相手へ踏み込む)
         const dir = new THREE.Vector3(Math.sin(state.facing), 0, Math.cos(state.facing));
-        state.skillAnim = {type:'dash', t:0, duration: swingCD*0.8, fwd:dir, dist: isFinish ? 0.75 : 0.4};
+        state.skillAnim = {type:'dash', t:0, duration: swingCD*0.8, fwd:dir, dist: isFinish ? 0.75 : 0.4, combo:true};
       }
     }
   }

@@ -76,6 +76,7 @@ const FRAG_HEAD = [
   'uniform float csRoughMin;',
   'uniform vec2 csBiasFade;',
   'uniform vec3 csLining;',
+  'uniform float csLiningRed;',
   'varying float csObjY;',
 ].join('\n');
 
@@ -98,7 +99,7 @@ const FRAG_MAP = [
   '#ifdef DOUBLE_SIDED',
   'if ( ! gl_FrontFacing && csLining.r >= 0.0 ) {',   // 布の裏(setCharacterLining を呼んだ素材だけ)。白い布の裏だけを塗り、肌・髪・革などの裏は今までどおり描かない
   '  float csMx = max( diffuseColor.r, max( diffuseColor.g, diffuseColor.b ) ), csMn = min( diffuseColor.r, min( diffuseColor.g, diffuseColor.b ) );',
-  '  if ( csMx < 0.10 || csMx - csMn > 0.36 * csMx ) discard;',
+  '  if ( csLiningRed > 0.5 ? ( csMx < 0.10 || csMx > diffuseColor.r || csMx - csMn < 0.55 * csMx ) : ( csMx < 0.10 || csMx - csMn > 0.36 * csMx ) ) discard;',   // csLiningRed: 赤い布の裏を塗る姿(バーサーカー)
   '  diffuseColor.rgb = csLining;',
   '}',
   '#endif',
@@ -170,6 +171,7 @@ export function attachCharacterShading(mat, makeVec3){
     csBand: { value: makeVec3(0, 0, 0) }, csBandRange: { value: makeVec3(0.3, 0.8, 0) },
     csTexBias: { value: 0 }, csAlbedo: { value: makeVec3(1, 1, 1) },
     csLining: { value: makeVec3(-1, -1, -1) },
+    csLiningRed: { value: 0 },
     csRoughMin: { value: 0 }, csBiasFade: { value: { x: 9000, y: 10000, isVector2: true } },
   };
   Object.defineProperty(mat.userData, 'csUniforms', { value: u, enumerable: false, configurable: true });
@@ -186,11 +188,11 @@ export function attachCharacterShading(mat, makeVec3){
   return mat;
 }
 
-/* 布の裏側をこの色で描く(両面)。裏地を別の面にすると、曲がった時に表と互いに突き抜けるので、面は 1 枚にする。rgb = 線形の 0..1 */
-export function setCharacterLining(mat, rgb, doubleSide){
+/* 布の裏側をこの色で描く(両面)。裏地を別の面にすると、曲がった時に表と互いに突き抜けるので、面は 1 枚にする。rgb = 線形の 0..1。red: 白い布ではなく赤い布の裏を塗る */
+export function setCharacterLining(mat, rgb, doubleSide, red = false){
   const u = mat && mat.userData && mat.userData.csUniforms;
   if(!u || !rgb) return false;
-  u.csLining.value.set(rgb[0], rgb[1], rgb[2]); mat.side = doubleSide; mat.needsUpdate = true;
+  u.csLining.value.set(rgb[0], rgb[1], rgb[2]); if(u.csLiningRed) u.csLiningRed.value = red ? 1 : 0; mat.side = doubleSide; mat.needsUpdate = true;
   return true;
 }
 
