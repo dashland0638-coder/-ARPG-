@@ -199,8 +199,8 @@ export const REVIEW_JOBS = Object.freeze({
   archmage: Object.freeze({
     id: 'archmage_next', status: 'review', label: '魔導士・新世代', job: 'archmage', classKey: 'mage', look: 'archmage',
     url: 'dev-review/archmage_next.glb', source: 'art/characters/archmage/review/archmage_next.glb',
-    file: 'archmage_next.glb', commit: 'REBUILD-NEXT', bytes: 1715332,
-    version: 'dfc93baee05c', design: 'next-archmage-01', atlasFace: true, meshopt: true, outline: 0.3, outlinePush: 0.16, shading: 'atlasNext',
+    file: 'archmage_next.glb', commit: 'REBUILD-NEXT', bytes: 1837688,
+    version: '06ed67446551', design: 'next-archmage-01', atlasFace: true, meshopt: true, outline: 0.3, outlinePush: 0.16, shading: 'atlasNext',
     weaponKey: 'staff', weaponNode: 'weapon_book', extraNodes: Object.freeze(['book_half', 'book_page']), book: true,
     lining: Object.freeze([0.135, 0.070, 0.290]),   // 外套とフードの裏の紫(線形)
     follow: Object.freeze({ hairB: 'waist', ahoge: 'waist' }),   // 三つ編みは頭ではなく胸に付いて行く
