@@ -189,6 +189,7 @@
     });
   }
   function motionNextGrip(dt){
+    if(motionFreezeSnapshot && state.motionFreeze && state.debugMode) return;   // Visual Freeze の間: 手首の向きは骨へ直に渡る(体の書き戻しが届かない)ので、計算ごと止める
     const M = motionNext(); if(!M) return;
     if(motionNextClass().pair){
       if(state.usingAltWeapon){ M.releasePair(); return; }
