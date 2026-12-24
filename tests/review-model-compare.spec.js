@@ -569,6 +569,25 @@ test.describe('CHARACTER-REBUILD-010: E(新世代)', () => {
     expect(errors).toEqual([]);
   });
 
+  // CHARACTER-REBUILD-NEXT: 魔導士(魔法使いの上位職)。比較の帯はこの URL の時だけ(通常プレイは costume-source-of-truth.spec.js)
+  test('E 魔導士: 新世代の GLB を読み、閉じた本は右の腰。構えると左手で開き、納めると閉じる', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors = watchErrors(page), R = REVIEW_JOBS.archmage;
+    await startKnight(page, Q, 'mage');
+    await expect(page.locator('html')).toHaveAttribute('data-review-costume', 'OK', { timeout: 40_000 });
+    await expect(page.locator('#review-costume')).toContainText('v ' + R.version);
+    const book = () => page.evaluate(() => {
+      const g = /** @type {any} */ (window).__game, w = g.parts.weapon, V = g.player.position.constructor; g.player.updateMatrixWorld(true);
+      const p = g.player.worldToLocal(w.getWorldPosition(new V())), ad = g.player.userData.costume;
+      return { id: ad.def.id, job: g.state.job, side: p.x < -0.15 ? 'hip' : p.x > 0.1 ? 'left' : 'mid', open: ad.book.a.rotation.y > 0.5 };
+    });
+    await expect.poll(book, { timeout: 40_000 }).toEqual({ id: R.id, job: 'archmage', side: 'hip', open: false });
+    await page.keyboard.press('KeyJ');
+    await expect.poll(book, { timeout: 10_000 }).toEqual({ id: R.id, job: 'archmage', side: 'left', open: true });
+    await expect.poll(book, { timeout: 30_000 }).toEqual({ id: R.id, job: 'archmage', side: 'hip', open: false });
+    expect(errors).toEqual([]);
+  });
+
   test('戦騎士: costume=old なら今までの姿のまま。新しい GLB は読まない', async ({ page }) => {
     test.setTimeout(90_000);
     const req = [], errors = watchErrors(page);

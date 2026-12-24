@@ -577,7 +577,7 @@
 
     // コンボの振り中は踏み込みで身動きが取りにくくなる、という感覚を出すため
     // 移動速度を落とす(旋回速度は下のfacing補間側で別途絞る)
-    const speed = state.classDef.spd * (state.swinging ? 0.45 : bowDrawing() ? (state.classDef.ult.aimMove || 1) : 1);
+    const speed = state.classDef.spd * (state.swinging && !mageCastDone() ? 0.45 : bowDrawing() ? (state.classDef.ult.aimMove || 1) : 1);
     let moveVec = new THREE.Vector3();
 
     if(state.paralyzed){
@@ -1069,7 +1069,7 @@
   function updateBladeTrail(dt){
     const P = playerMixerParts;
     const st = state.classDef ? activeStance(rigKeyOf(state.classDef), state.usingAltWeapon) : null;
-    if(!P.weaponTip || !P.weapon || !st || st.trail === false){ releaseTrailSamples(0); hideTrailRibbons(); return; }
+    if(!P.weaponTip || !P.weapon || !st || st.trail === false || bookInHand()){ releaseTrailSamples(0); hideTrailRibbons(); return; }
     const prof = classVfx(state.classDef.key, state.job, vfxCharKey()).trail;
     const segs = Math.max(3, Math.min(TRAIL_SEGS, prof.segs));
 
@@ -2439,6 +2439,7 @@
           p.mesh.rotation.y = Math.atan2(p.dir.x, p.dir.z);
         }
       }
+      if(p.seek) steerMageCast(p, dt);   // 詠唱弾(25-mage-cast.js)
       p.mesh.position.addScaledVector(p.dir, p.speed*dt);
       if(p.light){ if(p.shownAt) p.shownAt(p.light.position); else p.light.position.copy(p.mesh.position); }   // borrowed from the pool, not a child of the mesh - see spawnProjectileSingle()
       p.life -= dt;
@@ -2461,6 +2462,7 @@
           hitWall = true; break;
         }
       }
+      if(hitWall && p.seek) burstMageCast(p);
       if(hitWall){ scene.remove(p.mesh); if(p.light) giveLight(p.light); projectiles.splice(i,1); continue; }
 
       if(p.hostile){
@@ -2524,8 +2526,9 @@
             // (dirは発射時に一度曲げただけ)ので、相手がその後どこかへ
             // 動いていれば普通に外れる - 命中できた事実そのものが「読みが
             // 当たった」証拠になる
+            if(p.seek) burstMageCast(p);
             const predictHit = p.predictiveTarget===en && isTelegraphing(en);
-            dealDamageToEnemy(en, p.dmg, false, {staggerMul: (p.staggerMul||1) * (predictHit?3.0:1), ultGauge: p.ultGauge, isFinish: p.isFinish});
+            dealDamageToEnemy(en, p.dmg, false, {staggerMul: (p.staggerMul||1) * (predictHit?3.0:1), ultGauge: p.ultGauge, isFinish: p.isFinish, castK: p.castK});
             impactTarget = en;
             if(predictHit){
               spawnToast('🎯 未来を射抜いた!', '#6adfc0');
@@ -2558,7 +2561,7 @@
             const flat = Math.hypot(en.group.position.x - p.mesh.position.x, en.group.position.z - p.mesh.position.z);
             if(Math.abs(p.mesh.position.y - en.group.position.y) >= 1.8) return;
             const splashDmg = mageImpactAoeDamage(flat, p.dmg, p.impactAoeRadius);
-            if(splashDmg > 0) dealDamageToEnemy(en, splashDmg, false);
+            if(splashDmg > 0) dealDamageToEnemy(en, splashDmg, false, p.castK ? {staggerMul: p.castK, ultGauge: Math.round(3*p.castK), castK: p.castK} : undefined);
           });
         }
         if(!hit){

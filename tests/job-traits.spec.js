@@ -77,7 +77,7 @@ test('Turn Slow: 魔導士の命中が敵の旋回を鈍らせる', async ({ pag
   await spawnFromArena(page, 'Dummy', 2);
   await attack(page);
 
-  await expect(page.locator('#arena-feedback-log')).toContainText('TURN SLOW', { timeout: 3000 });
+  await expect(page.locator('#arena-feedback-log')).toContainText('TURN SLOW', { timeout: 20_000 });   // 詠唱してゆっくり飛ぶ弾(MAGE-CAST-001)
 
   expect(errors, `コンソールエラーが無いこと:\n${errors.join('\n')}`).toEqual([]);
 });

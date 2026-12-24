@@ -105,6 +105,24 @@ export function buildMageClips(st){
                 hipL: 0.20, hipR: -0.20, kneeL: 0.22, kneeR: 0.14 }),
       F(1.00, Object.assign({ push: 0 }, back)),
     ],
+    // 詠唱弾 1(MAGE-CAST-001): 杖を立てて引き寄せ、空いた手を玉へ添えて魔力を集める(〜0.42)。0.52 で玉から放つ
+    basicCast: [
+      S({ e: 'smooth' }),
+      F(0.22, { e: 'smooth', push: -0.02, drop: 0.05, waist: [-0.04, -0.42, 0], gp: [0.340, 0.360, 0.480], wep: staffWep(-0.10, 0.92, 0.38), hand: [-0.110, 0.420, 0.480] }),
+      F(0.42, { e: 'snap', push: -0.04, drop: 0.07, waist: [-0.08, -0.36, 0.02], gp: [0.350, 0.410, 0.440], wep: staffWep(-0.10, 0.95, 0.30), hand: [-0.140, 0.480, 0.460], hipL: 0.15, hipR: -0.17, kneeL: 0.16, kneeR: 0.16 }),
+      F(0.54, { e: 'smooth', push: 0.02, drop: 0.06, waist: [0.16, -0.72, 0], gp: [0.150, 0.340, 0.740], wep: staffWep(-0.06, 0.34, 0.94), hand: [-0.400, 0.090, -0.020], hipL: 0.22, hipR: -0.24, kneeL: 0.18, kneeR: 0.22 }),
+      F(0.74, { e: 'settle', push: -0.03, drop: 0.05, waist: [-0.06, -0.40, 0.02], gp: [0.300, 0.380, 0.540], wep: staffWep(-0.08, 0.80, 0.59), hand: [-0.460, 0.220, 0.080], hipL: 0.20, hipR: -0.20, kneeL: 0.20, kneeR: 0.14 }),
+      F(1.00, Object.assign({ push: 0 }, back)),
+    ],
+    // 詠唱弾 2(フィニッシュ): 杖を高く掲げて大きく集め(〜0.46)、両手で押し出す(0.56)
+    basicCastFin: [
+      S({ e: 'smooth' }),
+      F(0.24, { e: 'smooth', push: -0.03, lift: 0.02, drop: 0, waist: [-0.12, -0.14, 0], gp: [0.390, 0.530, 0.420], wep: staffWep(0.02, 0.98, 0.18), hand: [-0.290, 0.540, 0.300], hipL: 0.12, hipR: -0.13, kneeL: 0.06, kneeR: 0.06 }),
+      F(0.46, { e: 'snap', both: 0.2, shaft: -0.34, push: -0.05, lift: 0.02, drop: 0, waist: [-0.17, -0.10, 0.02], gp: [0.390, 0.570, 0.390], wep: staffWep(0.03, 0.99, 0.10), hand: [-0.320, 0.600, 0.260], hipL: 0.12, hipR: -0.13, kneeL: 0.05, kneeR: 0.05 }),
+      F(0.58, { e: 'smooth', both: 1, shaft: -0.34, push: 0.05, drop: 0.10, waist: [0.28, -0.52, 0], gp: [0.080, 0.350, 0.760], wep: staffWep(-0.06, 0.26, 0.96), hand: [-0.150, 0.180, 0.360], hipL: 0.30, hipR: -0.32, kneeL: 0.20, kneeR: 0.32 }),
+      F(0.78, { e: 'settle', both: 0.4, shaft: -0.34, push: 0.01, drop: 0.07, waist: [0.08, -0.42, 0], gp: [0.200, 0.360, 0.620], wep: staffWep(-0.08, 0.56, 0.82), hand: [-0.260, 0.230, 0.340], hipL: 0.25, hipR: -0.26, kneeL: 0.20, kneeR: 0.22 }),
+      F(1.00, Object.assign({ push: 0 }, back)),
+    ],
     // 返し(空いた手で放つ)
     basic2: [
       S({ e: 'snap', waist: [0.08, 0.34, 0], gp: [0.300, 0.140, 0.340], wep: staffWep(-0.10, 0.82, 0.56), hand: [-0.090, 0.360, 0.680] }),
@@ -188,6 +206,8 @@ export function mageSwingClip(m, n, t, anim){
 const PLANT = Object.freeze({ lead: 'R', quick: true, min: 0.05, hold: 0.34, hop: 0.05, fwd: 0.13, back: -0.24, side: 0.145, step: Object.freeze([0.50, 0.86]), gather: Object.freeze([0.10, 0.46]), lift: 0.030 });
 export const MAGE_ATTACK_STEP = Object.freeze(Object.assign({}, ATTACK_STEP, {
   basic: PLANT, basic2: PLANT, basic3: PLANT,
+  basicCast: Object.freeze(Object.assign({}, PLANT, { step: Object.freeze([0.40, 0.56]), gather: Object.freeze([0.72, 0.94]) })),
+  basicCastFin: Object.freeze(Object.assign({}, PLANT, { fwd: 0.23, back: -0.27, side: 0.165, step: Object.freeze([0.42, 0.60]), gather: Object.freeze([0.74, 0.96]) })),
   basic4: Object.freeze(Object.assign({}, PLANT, { fwd: 0.23, back: -0.27, side: 0.165, step: Object.freeze([0.02, 0.26]), gather: Object.freeze([0.28, 0.56]) })),
 }));
 /** 構えの足 [股の前後, 股の開き, 膝] */

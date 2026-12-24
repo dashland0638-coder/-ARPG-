@@ -49,7 +49,7 @@ test('NEXT 魔法使い: 設定画の行は整合の条件を満たし、Blender
 });
 
 test('型: 時刻は単調、構えの足から始まり、値は有限。幻影歩法だけ、借りている basic を退く型へ替える', () => {
-  assert.deepEqual(Object.keys(clips).sort(), ['barrier', 'basic', 'basic2', 'dash', 'finish', 'retreat', 'skill2', 'spin', 'ult']);
+  assert.deepEqual(Object.keys(clips).sort(), ['barrier', 'basic', 'basic2', 'basicCast', 'basicCastFin', 'dash', 'finish', 'retreat', 'skill2', 'spin', 'ult']);
   assert.deepEqual(['basic', 'basic2', 'basic3', 'basic4', 'skill2', 'ultMage', 'ult'].map(n => mageClipName(n)), ['basic', 'basic2', 'spin', 'finish', 'skill2', 'ult', 'ult']);
   assert.equal(mageClipName('basic', 'retreat'), 'retreat'); assert.equal(mageClipName('basic', 'dash'), 'basic');
   for (const [n, c] of Object.entries(clips)) {

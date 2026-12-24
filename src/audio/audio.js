@@ -377,6 +377,9 @@ import { weaponSwingCue } from '../core/weapon-sfx.js';
       tone('triangle', 740, 1480, 0.30, 0.11, 0.04);
       noise(0.34, 0.10, 2600, 600, 1.2, 0.06);
     },
+    // 詠唱弾の始まり: 魔力が集まって満ちていく、小さく昇る音(MAGE-CAST-001)。放つ音は cast / castBig
+    castGather(){ tone('sine', 260, 540, 0.46, 0.055); tone('triangle', 520, 1080, 0.40, 0.022, 0.06); },
+    castGatherBig(){ tone('sine', 170, 460, 0.62, 0.065); tone('triangle', 390, 980, 0.54, 0.026, 0.08); },
     castAim(){ tone('sine', 420, 520, 0.28, 0.06); },        // the marker settling
     meteor(){                                                // something arriving from above
       tone('sawtooth', 900, 90, 0.60, 0.18);

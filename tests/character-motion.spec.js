@@ -325,7 +325,8 @@ test.describe('projectile regression (資料21章)', () => {
          (#arena-feedback-log は Job Trait が発火した時だけ書かれるので、
           基礎職の魔法使いでは何も出ない ―― 命中の証拠にはならない) */
       await page.mouse.click(640, 400);
-      await expect.poll(() => page.locator('.dmg-pop').count(), { timeout: 4_000 })
+      // 詠唱してゆっくり飛ぶ弾(MAGE-CAST-001)。この環境ではゲームの時計も遅れるので長めに待つ
+      await expect.poll(() => page.locator('.dmg-pop').count(), { timeout: 20_000 })
         .toBeGreaterThanOrEqual(1);
 
       expect(errors, `コンソールエラーが無いこと:\n${errors.join('\n')}`).toEqual([]);

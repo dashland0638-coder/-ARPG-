@@ -672,7 +672,7 @@
   function applyBossSkillEffect(def, ctx){
     switch(def.hook){
       case 'onFinishHit':
-        addUltGauge(def.value);
+        addUltGauge(Math.round(def.value * (ctx.gaugeMul || 1)));   // 詠唱弾はフィニッシュの周期が長い分だけ増やす(core/mage-cast.js)
         spawnToast(`${def.icon} ${def.name}!`, null, 'feedback');
         break;
       case 'onFinishHit2':
