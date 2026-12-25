@@ -63,6 +63,8 @@ export const WORLD_MATCH_SURFACE = { normalScale: 0.45, envMapIntensity: 0.45 };
 export const NEXT_SURFACE = { normalScale: 0.85, envMapIntensity: 0.55 };
 
 const FRAG_HEAD = [
+  '#define CS_K 0.40',
+  '#define CS_M 0.62',
   'uniform float csHueKeep;',
   'uniform float csLift;',
   'uniform vec3 csSss;',
@@ -78,6 +80,7 @@ const FRAG_HEAD = [
   'uniform vec3 csLining;',
   'uniform float csLiningRed;',
   'uniform float csSkinGain;',
+  'float csSkinMask = 0.0;',
   'varying float csObjY;',
 ].join('\n');
 
@@ -116,7 +119,8 @@ const FRAG_SKIN = [
   'if ( csSkinGain != 1.0 ) {',
   '  float csR = max( diffuseColor.r, 1e-4 ), csGr = diffuseColor.g / csR, csBr = diffuseColor.b / csR;',
   '  float csSk = smoothstep( 0.32, 0.60, csR ) * smoothstep( 0.27, 0.36, csBr ) * ( 1.0 - smoothstep( 0.66, 0.80, csBr ) ) * ( 1.0 - smoothstep( 0.74, 0.86, csGr ) );',
-  '  diffuseColor.rgb *= mix( 1.0, csSkinGain, csSk * ( 1.0 - metalnessFactor ) );',
+  '  csSkinMask = csSk * ( 1.0 - metalnessFactor );',
+  '  diffuseColor.rgb *= mix( 1.0, csSkinGain, csSkinMask );',
   '}',
 ].join('\n');
 
@@ -134,7 +138,11 @@ const FRAG_TAIL = [
   '  const vec3 csW = vec3( 0.2126, 0.7152, 0.0722 );',
   '  float csLum = dot( outgoingLight, csW );',
   '  vec3 csHue = diffuseColor.rgb / max( dot( diffuseColor.rgb, csW ), 1e-4 );',
-  '  outgoingLight = mix( outgoingLight, csHue * csLum, csHueKeep );',
+  '  outgoingLight = mix( outgoingLight, csHue * csLum, max( 0.85 * csSkinMask, csHueKeep ) );',   // 肌は色みを強く保つ(光とトーンの圧縮で白く抜けない)
+  '  outgoingLight *= mix( vec3( 1.0 ), vec3( 1.10, 0.95, 0.90 ), csSkinMask );',
+  '  float csSkL = dot( outgoingLight, csW );',   // 肌の明るさの上限: 昼の強い光で白く飛ばさない(暗い場面はそのまま)
+  '  float csSkT = csSkL <= CS_K ? csSkL : CS_K + ( CS_M - CS_K ) * ( 1.0 - exp( ( CS_K - csSkL ) / ( CS_M - CS_K ) ) );',
+  '  outgoingLight *= mix( 1.0, csSkT / max( csSkL, 1e-4 ), csSkinMask );',
   '  float csMid = smoothstep( 0.0, 0.18, csLum ) * ( 1.0 - smoothstep( 0.18, 0.75, csLum ) );',
   '  outgoingLight += csSss * csMid * csLum;',
   '  outgoingLight += diffuseColor.rgb * csLift;',
