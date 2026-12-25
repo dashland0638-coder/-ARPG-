@@ -25,7 +25,7 @@ def main(src, dst):
                 if t.get('source') == i:
                     t.pop('source')
                     t['extensions'] = {'EXT_texture_webp': {'source': i}}
-    assert len(new) == len(WEBP), [im.get('name') for im in js['images']]
+    assert new and len(new) == sum(im.get('name') in WEBP for im in js['images']), [im.get('name') for im in js['images']]
     for i, v in enumerate(views):
         raw = new.get(i, d[b0 + v.get('byteOffset', 0):][:v['byteLength']])
         v.update(byteOffset=len(out), byteLength=len(raw))

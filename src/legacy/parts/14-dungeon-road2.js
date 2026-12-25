@@ -1005,7 +1005,7 @@
     // 片づけた姿の GPU の資源を返す(エリアの行き来・支援の交代のたびに作り直すため)
     road2CompanionFigs.forEach(f=>{
       if(f.parent) f.parent.remove(f);
-      if(f.traverse) f.traverse(o=>{ if(o.geometry && o.geometry.dispose) o.geometry.dispose(); if(o.material && o.material.dispose) o.material.dispose(); });
+      if(f.traverse) f.traverse(o=>{ if(o.userData.folkShared) return; if(o.geometry && o.geometry.dispose) o.geometry.dispose(); if(o.material && o.material.dispose) o.material.dispose(); });
     });
     road2CompanionFigs = [];
     const camp = ROAD2_CAMPS.find(k=> k.area === road2CompanionArea);

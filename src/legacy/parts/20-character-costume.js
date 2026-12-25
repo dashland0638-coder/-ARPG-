@@ -379,7 +379,7 @@
      cam: そのシーンを描くカメラ(画面に映る大きさで LOD を選ぶ) */
   function syncCostumes(root, cam, rend){
     if(!root) return;
-    if(root === scene) clearShadowProxies();   // 影の描画が無いフレームでも、捨てた姿の代役を持ち続けない
+    if(root === scene){ clearShadowProxies(); castFolkShadows(); }   // 影の描画が無いフレームでも、捨てた姿の代役を持ち続けない
     withShadowProxies(rend || (root === scene ? renderer : null));   // 影の代役(LOD2)を影の描画の間だけ見せる
     const ch = root.children;
     for(let i = 0; i < ch.length; i++){

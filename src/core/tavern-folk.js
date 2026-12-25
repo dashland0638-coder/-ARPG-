@@ -1,0 +1,32 @@
+/* 酒場の人物(店主・鍛冶士・客)、加入前の影の旅人、立っている仲間の新しい姿の登録(CHARACTER-REBUILD-NEXT)。
+   骨の無い、姿勢を焼いた GLB。tools/blender/nextgen/build_tavern.py が作り、render/tavern-folk.js が出す。
+   status 'review' = まだ採用していない: ?dev=1&body=sheet&costume=next の時だけ出し、GLB は PR のプレビューと開発サーバーだけが出す */
+import { nextLookOn, reviewNextRequested } from './character-costume.js';
+
+const S = (o) => Object.freeze(Object.assign(o, { people: Object.freeze(o.people) }));
+export const TAVERN_FOLK = Object.freeze({
+  // 加入前の影の旅人は、客の一人として同じ組に入れる(ここだけ別の作り・別の質感にしない)
+  folk: S({
+    status: 'review', url: 'dev-review/tavern_folk.glb', source: 'art/characters/tavern/review/tavern_folk.glb', bytes: 2052492, version: '49daf58868ad',
+    people: { traveler: ['sit', 'stand'], barkeep: ['stand'], smith: ['stand'], scholar: ['sit'], hunter: ['sit'], carter: ['sit'] },
+  }),
+  cast: S({
+    status: 'review', url: 'dev-review/tavern_cast.glb', source: 'art/characters/tavern/review/tavern_cast.glb', bytes: 1789984, version: '60fd15dbfc02',
+    people: { warrior: ['stand'], mage: ['stand'], archer: ['stand'], rogue: ['stand'] },
+  }),
+});
+/* 1 体の三角形・影の三角形と、1 組の容量の上限 */
+export const TAVERN_FOLK_BUDGET = Object.freeze({ tris: 10600, shadowTris: 1500, bytes: 2_800_000, textureMax: 2048 });
+
+export function folkDef(search, set){
+  const d = TAVERN_FOLK[set];
+  return d && (d.status === 'ready' ? nextLookOn(search) : reviewNextRequested(search)) ? d : null;
+}
+
+/* 歩く速さ(m/s)から脚の振り幅(rad)と、1 秒に進む位相。縮尺 k の体が 1 歩に進む距離に合わせる */
+export function folkStride(speed, k = 1){
+  const v = Math.max(0, speed);
+  if(v < 0.05) return { amp: 0, rate: 0 };
+  const amp = Math.min(0.46, 0.16 + 0.15 * v / k);
+  return { amp, rate: Math.PI * v / (2 * 1.2 * k * Math.sin(amp)) };   // 1 周期(2π)= 2 歩 = 4 × 脚の長さ × sin(振り幅)
+}

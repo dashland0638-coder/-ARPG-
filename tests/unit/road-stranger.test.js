@@ -47,6 +47,7 @@ const rigStubs = [
   "const hexStr = n => '#' + n.toString(16).padStart(6, '0'), makeLeatherTexture = () => null, applyBump = m => m, PLAYER_FINISH = {cloth:{roughness:0.85, metalness:0}};",
 ].join('\n');
 const roadConsts = [
+  'const dressFolk = () => {}, updateFolkFigures = () => {}, castFolkShadows = () => {};',   // 新しい姿への着せ替え(tavern-folk.test.js)
   rigStubs,
   fn(wanderer, 'function buildWandererHoodParts(add, o){'),   // フード外套は加入後のリグと共有(DEC-034)
   slice(road, "const ROAD_THIEF = '盗賊'", ';'),

@@ -3085,7 +3085,7 @@
   // 装飾用の「座っている一般客」。会話は持たない雰囲気作り専用で、
   // 店主/鍛冶士と同じ簡易な組み合わせ図形で作る。座高が低いぶん、
   // 立像(buildTavern内の店主等)よりも胴体を短く・低い位置に置いてある
-  function addSeatedPatron(x, z, ry, clothColor){
+  function addSeatedPatron(x, z, ry, clothColor, who){
     const skinMat = new THREE.MeshStandardMaterial({color:0xd8a878, roughness:0.7});
     const g = new THREE.Group();
     const body = new THREE.Mesh(new THREE.CylinderGeometry(0.34,0.4,0.6,10),
@@ -3095,6 +3095,7 @@
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.29,12,10), skinMat);
     head.position.y = 1.0;
     g.add(head);
+    dressFolk(g, 'folk', who, 'sit', {turn:0.07});
     g.position.set(x, 0, z);
     g.rotation.y = ry;
     scene.add(g);
@@ -3102,6 +3103,7 @@
   }
 
   function buildTavern(){
+    preloadFolk();
     const wallTex = makeNoiseTexture('#e8e2d4', ['#dcd4c2','#f0ebe0','#d4cab8'], 5, 3);
     const wallMat = new THREE.MeshStandardMaterial({map:wallTex, color:0xe8e2d4, roughness:0.8});
     const floorTex = makePlankTexture('#8a6440', 6, 3, 3);
@@ -3136,14 +3138,14 @@
     // 話している」という光景を作るための、一番分かりやすい組み合わせ
     const tableAMat = new THREE.MeshStandardMaterial({color:0x3a2c1c, roughness:0.8});
     const seatsA = addTavernTable(-5, 10, 0.9, 3);
-    addSeatedPatron(seatsA[0].x, seatsA[0].z, seatsA[0].ry, 0x5a4a6a);
-    addSeatedPatron(seatsA[1].x, seatsA[1].z, seatsA[1].ry, 0x3a5a4a);
+    addSeatedPatron(seatsA[0].x, seatsA[0].z, seatsA[0].ry, 0x5a4a6a, 'scholar');
+    addSeatedPatron(seatsA[1].x, seatsA[1].z, seatsA[1].ry, 0x3a5a4a, 'hunter');
 
     // 卓B: 東側、入口寄り。一人客が手前を向いて座っている ―― 卓Aとは
     // 距離を取り(z=15)、桟橋検証テスト等が使う入口→5人目の導線
     // (spawn付近z≈10)や、店主・鍛冶士へ向かう導線と重ならないようにした
     const seatsB = addTavernTable(5, 15, 0.9, 3);
-    addSeatedPatron(seatsB[0].x, seatsB[0].z, seatsB[0].ry, 0x6a4030);
+    addSeatedPatron(seatsB[0].x, seatsB[0].z, seatsB[0].ry, 0x6a4030, 'carter');
 
     // the counter, near the back, with the bartender behind it
     const counter = new THREE.Mesh(new THREE.BoxGeometry(8,1,1.4), tableAMat);
@@ -3225,6 +3227,7 @@
     const apron = new THREE.Mesh(new THREE.BoxGeometry(0.5,0.7,0.08), new THREE.MeshStandardMaterial({color:0xc4b89a, roughness:0.85}));
     apron.position.set(0, 0.85, 0.42);
     bartender.add(apron);
+    dressFolk(bartender, 'folk', 'barkeep', 'stand', {turn:0.05});
     bartender.position.copy(BARTENDER_POS);
     bartender.rotation.y = Math.PI; // faces south, toward the entrance
     scene.add(bartender);
@@ -3244,6 +3247,7 @@
       const sApron = new THREE.Mesh(new THREE.BoxGeometry(0.55,0.75,0.08),
         new THREE.MeshStandardMaterial({color:0x4a3a2a, roughness:0.9}));
       sApron.position.set(0, 0.85, 0.46); smith.add(sApron);
+      dressFolk(smith, 'folk', 'smith', 'stand', {turn:0.05});
       smith.position.copy(SMITH_POS);
       smith.rotation.y = Math.PI/2; // faces east, into the room
       scene.add(smith);
@@ -3387,10 +3391,13 @@
        WANDERER-RENEWAL-001 で、ここにあった同じ形の複製(円柱の胴・球の頭)をやめた ――
        加入後の姿と同じ頭部・髪・マフラー・フードの外套。足元の影だまりも同じ関数が持つ
        (座っているので遅れは出ない)。紫の灯りだけはこの席の演出として足す */
+    /* 新しい姿が出たら客の一人にしか見えないよう、紫の灯りを外し、影だまりを薄くする(読めない時は今までのまま) */
     const shadowGuide = buildRoadTravelerFigure(true);
     const shadowGlow = new THREE.PointLight(0x8a5ad6, 0.35, 5);
     shadowGlow.position.set(0, 1.2, 0);
     shadowGuide.add(shadowGlow);
+    shadowGuide.userData.whenDressed = ()=>{ shadowGuide.remove(shadowGlow); shadowGuide.userData.pool.material.opacity = 0.2; };
+    if(shadowGuide.userData.folk) shadowGuide.userData.whenDressed();
     shadowGuide.position.copy(SHADOW_GUIDE_POS);
     shadowGuide.rotation.y = Math.PI*0.15 + Math.PI; // 隣の小卓(sgTableX方向)を向いて座っている
     scene.add(shadowGuide);
@@ -4579,6 +4586,7 @@
     const apron = new THREE.Mesh(new THREE.BoxGeometry(0.55,0.75,0.08),
       new THREE.MeshStandardMaterial({color:0x4a3a2a, roughness:0.9}));
     apron.position.set(0, 0.85, 0.46); g.add(apron);
+    dressFolk(g, 'folk', 'smith', 'stand', {turn:0.05});
     g.position.copy(pos);
     g.rotation.y = Math.PI;
     // 同行して部屋を移る人物。建てた部屋の区画に入れない(区画に入ると、作業室を出た途端に消える。CAMERA-001)
