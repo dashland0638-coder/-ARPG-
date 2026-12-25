@@ -43,7 +43,7 @@
   // 鷹の目(弓師の上位職): 大弓。納めている間は背中、左腕は鷹の止まり木(24-hawk.js)
   NEXT_CLASS.hawkeye = { cfg: { arm: HAWKEYE_ARM, dodge: HAWKEYE_DODGE, body: HAWKEYE_BODY, hold: HAWKEYE_HOLD, aux: HAWKEYE_AUX, bow: HAWKEYE_BOW }, bow: true, rest: HAWKEYE_REST,
     clips: () => buildHawkeyeClips(STANCE.archer), name: hawkeyeClipName, gait: hawkeyeGait, step: HAWKEYE_ATTACK_STEP, agile: HAWKEYE_AGILE };
-  // 影の旅人: 武器の無い両手。体は据え、手の動きを影の手がなぞる
+  // 影の旅人: 武器の無い両手。腰から手へ流れる動きを、影の手が大きくなぞる
   NEXT_CLASS.wanderer = { cfg: { arm: WANDERER_ARM, dodge: WANDERER_DODGE_NEXT, body: WANDERER_BODY, hold: WANDERER_HOLD, aux: WANDERER_AUX }, hands: true, drop: 0.02, rest: WANDERER_REST,
     clips: () => buildWandererNextClips(WANDERER_STANCE), name: wandererClipName, gait: wandererGait, step: WANDERER_ATTACK_STEP, agile: WANDERER_AGILE };
   // 魔導士(魔法使いの上位職): 杖ではなく、左手の本と右の素手。納めている間は閉じて右腰

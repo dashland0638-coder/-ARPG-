@@ -42,9 +42,10 @@ test('型: 今の型の一覧がすべてあり、当たる瞬間に大きな姿
 test('手: 腕の届く所だけ。胴の中へは入れない', () => {
   const all = Object.values(clips).flat().concat(Object.values(WANDERER_HOLD));
   for (const f of all) for (const [k, s] of [['hL', -1], ['hR', 1]]) {
-    const [x, y, z] = f[k], w = f.waist ? f.waist[0] : 0, d = Math.hypot(x - SH[0] * s, y - SH[1] * Math.cos(w), z - SH[1] * Math.sin(w));   // 腰を折ると肩も前へ出る
+    const h = new THREE.Vector3(...f[k]), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(...(f.waist || [0, 0, 0])));   // 腰のひねり・前傾で肩も回る
+    const d = h.distanceTo(new THREE.Vector3(SH[0] * s, SH[1], 0).applyQuaternion(q)), b = h.clone().applyQuaternion(q.invert());
     assert.ok(d < ARM.upper + ARM.fore + 0.17, `${k} ${f[k]} 届かない ${d.toFixed(2)}`);
-    assert.ok(z > 0.28 || Math.abs(x) > 0.27, `${k} ${f[k]} 胴の中`);
+    assert.ok(b.z > 0.24 || b.z < -0.24 || Math.abs(b.x) > 0.27 || b.y > 0.62, `${k} ${f[k]} 胴の中 ${b.toArray().map(v => v.toFixed(2))}`);
   }
 });
 
@@ -53,6 +54,17 @@ test('連撃: 突き上げは手が上がり、薙ぎ払いは右外へ抜け、
   assert.ok(at('basic', C.basic)[1] - at('basic', 0.12)[1] > 0.6);
   assert.ok(at('basic2', 0.12)[0] - at('basic2', C.basic2)[0] > 0.7);
   assert.ok(at('basic3', C.basic3)[1] - at('basic3', WANDERER_GRAB_CLOSE_FRAC)[1] > 0.4);
+});
+
+test('連撃は一続き: 段の終わりは次の段の始まりの近くで、構えへ戻って止まらない。腰は段ごとに逆へ返る', () => {
+  const D = (a, b) => new THREE.Vector3(...a).distanceTo(new THREE.Vector3(...b)), C = WANDERER_CLIP_CONTACT, at = (n, t) => clips[n].find(f => f.t === t);
+  for (const [a, b] of [['basic', 'basic2'], ['basic2', 'basic3']]) {
+    const e = clips[a].at(-1), s = clips[b][0];
+    for (const k of ['hL', 'hR', 'waist']) assert.ok(D(e[k], s[k]) < 0.08, `${a}→${b} ${k}`);
+    assert.ok(D(e.hL, WANDERER_HOLD.guard.hL) > 0.3, a);
+  }
+  assert.ok(at('basic', C.basic).waist[1] - at('basic', 0.12).waist[1] > 0.9 && at('basic2', 0.12).waist[1] - at('basic2', C.basic2).waist[1] > 0.9);
+  assert.ok(at('basic3', WANDERER_GRAB_CLOSE_FRAC).drop - at('basic3', C.basic3).drop > 0.15);
 });
 
 test('両手: 手は狙った所へ届き、武器の枠が無くても動く。会話の手ぶりは右手(L の骨)だけ', () => {
@@ -64,7 +76,7 @@ test('両手: 手は狙った所へ届き、武器の枠が無くても動く。
   const f = clips.basic.find(x => x.t === WANDERER_CLIP_CONTACT.basic), hit = run({ key: 'clip:basic', swinging: true }, { clip: f }), rest = run({}, { drawn: 0 });
   for (const v of [hit.L, hit.R, rest.L, rest.R]) assert.ok(v.toArray().every(Number.isFinite));
   assert.ok(hit.L.y - rest.L.y > 0.4, `${hit.L.y} ${rest.L.y}`);
-  assert.ok(Math.abs(hit.R.y - rest.R.y) < 0.15);
+  assert.ok(hit.R.z < rest.R.z - 0.2, `左手は後ろへ流れて釣り合う ${hit.R.z} ${rest.R.z}`);
   const talk = run({}, { drawn: 0, act: { el: -1.0 } });
   assert.ok(talk.L.y - rest.L.y > 0.05); assert.ok(talk.R.distanceTo(rest.R) < 0.01);
 });
