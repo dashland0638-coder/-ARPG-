@@ -109,7 +109,8 @@ async function readTalk(page, R) {
 
 test('出会いと正式加入: 野営地で「？？？」と出会い、剣士が決め、影の旅人が加入する。戦闘は 2 人、他は同行者', async ({ page }) => {
   test.setTimeout(900_000);
-  const errors = watchErrors(page);
+  const errors = watchErrors(page), look = [];
+  page.on('requestfinished', q => { if (q.url().includes('wanderer_next.glb')) look.push(q.url()); });
   // 本編と同じ顔ぶれ(盗賊 + 弓師)で入り、谷の野営地 → 山道の野営地へ
   const R = await enter(page, { classKey: 'rogue', guestKey: 'archer' });
   const localSave0 = await R('rawSave');
@@ -122,6 +123,7 @@ test('出会いと正式加入: 野営地で「？？？」と出会い、剣士
   await R('walk', [[1094, 320]], 60);
   await expect.poll(async () => (await R('cast')).roadArea, { timeout: 10_000 }).toBe(3);   // 谷の野営地に着いた
   c = await R('cast');
+  await expect.poll(() => look.length, { timeout: 20_000 }).toBeGreaterThan(0);   // 新しい姿は出会いの前に読む(加入の瞬間に主人公が消えない)
   expect(c.companions).toEqual(['warrior', 'mage']);   // 加入前: 剣士と魔法使いが同行者として野営地に立つ
 
   // 谷 → 山道へ歩き、野営地を過ぎて北へ(出会いの帯はエリア 4 の幅いっぱい)

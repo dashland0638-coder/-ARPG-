@@ -272,6 +272,8 @@
 
   /* 基礎職・影の旅人の新しい姿の登録(先読み用) */
   function baseLookDef(k){ return k === 'wanderer' ? charLookDef(location.search, k) : reviewCostumeDef(location.search, k); }
+  /* 主人公が替わる前に、その人の新しい姿を読んでおく(替わった瞬間に体が消えないように)。以前の姿の URL では何もしない */
+  function preloadBaseLook(k){ const d = baseLookDef(k); if(d) loadMainCostume(d); }
   /* セーブの主人公の職(セーブが無ければ剣士、上位職は null)。先読みに使うだけ */
   function savedClassKey(){
     try {
