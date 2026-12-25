@@ -53,7 +53,7 @@ export const CHARACTER_SHADING = {
   // CHARACTER-REBUILD-010: 新世代の剣士。素材の差(布 = 粗い、革 = 鈍い艶、金具 = 金属、髪 = 帯の艶)を焼いた粗さ・金属度で
   // 見せるので、粗さの下限は低く。顔の別メッシュ・首・耳(体のアトラス)の境目が出ないよう、同じ役割を両方に使う
   atlasNext: { hueKeep: 0.28, lift: 0.034, sss: [0.09, 0.028, 0.014], sheen: [0.065, 0.065, 0.068], sheenPow: 2.6, envTint: 0, roughMin: 0.34,
-               albedo: [1.10, 1.0, 0.82], biasFade: [1e6, 2e6] },   // 暗い布・革だけを大きく持ち上げる(明るい肌は少し)。高さでは分けない
+               albedo: [1.10, 1.0, 0.82], biasFade: [1e6, 2e6], skinGain: 1.5 },   // 暗い布・革だけを大きく持ち上げる(明るい肌は少し)。高さでは分けない
 };
 
 /* 世界に合わせる Material の値(色以外。焼き込みの衣装の材質へ書く): 法線の凹凸を弱め、映り込みを抑える。
@@ -77,6 +77,7 @@ const FRAG_HEAD = [
   'uniform vec2 csBiasFade;',
   'uniform vec3 csLining;',
   'uniform float csLiningRed;',
+  'uniform float csSkinGain;',
   'varying float csObjY;',
 ].join('\n');
 
@@ -108,6 +109,16 @@ const FRAG_MAP = [
 // 間接光の映り込みを、半球光の空の色(色 × 強さ)で染める。半球光が無い場面では弱めるだけ
 // 粗さの下限(既定 0 = 元と同じ)
 const FRAG_ROUGH = '#include <roughnessmap_fragment>\n  roughnessFactor = max( roughnessFactor, csRoughMin );';
+
+// 肌の色(明るく、暖かく、白くも金色でもない、金属でない色)だけを明るくする。設定画の「明るい肌と濃い髪」の対比(CHARACTER-REBUILD-NEXT 顔。既定 1 = 元と同じ)
+const FRAG_SKIN = [
+  '#include <metalnessmap_fragment>',
+  'if ( csSkinGain != 1.0 ) {',
+  '  float csR = max( diffuseColor.r, 1e-4 ), csGr = diffuseColor.g / csR, csBr = diffuseColor.b / csR;',
+  '  float csSk = smoothstep( 0.32, 0.60, csR ) * smoothstep( 0.27, 0.36, csBr ) * ( 1.0 - smoothstep( 0.66, 0.80, csBr ) ) * ( 1.0 - smoothstep( 0.74, 0.86, csGr ) );',
+  '  diffuseColor.rgb *= mix( 1.0, csSkinGain, csSk * ( 1.0 - metalnessFactor ) );',
+  '}',
+].join('\n');
 
 const FRAG_ENV = [
   '#include <lights_fragment_end>',
@@ -151,6 +162,7 @@ export function injectCharacterShading(fragmentShader){
   s = s.replace('void main()', FRAG_HEAD + '\nvoid main()');
   if(s.includes('#include <map_fragment>')) s = s.replace('#include <map_fragment>', FRAG_MAP);
   if(s.includes('#include <roughnessmap_fragment>')) s = s.replace('#include <roughnessmap_fragment>', FRAG_ROUGH);
+  if(s.includes('#include <metalnessmap_fragment>')) s = s.replace('#include <metalnessmap_fragment>', FRAG_SKIN);
   s = s.replace('#include <lights_fragment_end>', FRAG_ENV);
   s = s.replace(tailAt, FRAG_TAIL + '\n' + tailAt);
   return s;
@@ -172,6 +184,7 @@ export function attachCharacterShading(mat, makeVec3){
     csTexBias: { value: 0 }, csAlbedo: { value: makeVec3(1, 1, 1) },
     csLining: { value: makeVec3(-1, -1, -1) },
     csLiningRed: { value: 0 },
+    csSkinGain: { value: 1 },
     csRoughMin: { value: 0 }, csBiasFade: { value: { x: 9000, y: 10000, isVector2: true } },
   };
   Object.defineProperty(mat.userData, 'csUniforms', { value: u, enumerable: false, configurable: true });
@@ -214,6 +227,7 @@ export function setCharacterShading(mat, role){
   const al = p.albedo || [1, 1, 1];
   u.csAlbedo.value.set(al[0], al[1], al[2]);
   u.csRoughMin.value = p.roughMin || 0;
+  if(u.csSkinGain) u.csSkinGain.value = p.skinGain || 1;
   const bf = p.biasFade || [9000, 10000];
   u.csBiasFade.value.x = bf[0];
   u.csBiasFade.value.y = bf[1];

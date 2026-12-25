@@ -42,7 +42,7 @@ COLOURS = {
     'boot_cap': (0x4c423e, 0x3a322f, 0x746459, None, .44, 0, .30, 'leather'),
     'gem': (0x5b3aa6, 0x3b2570, 0xb79af0, None, .10, 0, .0, 'skin'),
     'onyx': (0x2b2836, 0x1e1b28, 0x6d6688, None, .14, 0, .0, 'skin'),
-    'hair': (0x201e23, 0x141317, 0x4b434c, None, .56, 0, .5, 'hair'),
+    'hair': (0x231e20, 0x161315, 0x4e4349, None, .56, 0, .5, 'hair'),
     'hair_dk': (0x18161a, 0x131215, 0x18161a, None, .75, 0, .0, 'skin'),
 }
 AUX_POS = {}
@@ -682,4 +682,5 @@ def face_style():
     FP.MOUTH, FP.LIP, FP.BLUSH = .80, .8, .3
     FP.EYE.update(w=29.6, h=13.2, x=27.2, tilt=4.4)
     FP.EXP['neutral'].update(up=.70, lo=.80, slant=1.2, brow=(-2.6, 1.2, -.3), mouth=dict(w=11.6, curve=-.6, open=0))
-    FP.style(skin=0xe1a988, IRIS_R=1.06, IRIS_H=1.1, LASH=1.2, IRIS_UP=1.2)
+    FP.NOSE, HH.NOSE = 0.8, 0.6
+    FP.style(skin=0xeeb298, IRIS_R=1.06, IRIS_H=1.1, LASH=1.15, IRIS_UP=1.2)

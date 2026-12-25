@@ -22,6 +22,7 @@ def make(n):
         if n == 'warrior':
             import garment as C
             HH = importlib.import_module('headhair')
+            HH.face_style()
             p = C.parts()
             p.update(HH.parts())
             ax, side, out, _ = C._sheath_frame()
@@ -30,9 +31,8 @@ def make(n):
             p['weapon'] = dict(geo=g, rule=_one('sheath'), boost=1.0, mirror=False)
             return p, {}
         C = importlib.import_module(n)
+        C.face_style()                                                         # first: it also sets the widths of the head
         p = C.parts()
-        if hasattr(C, 'face_style'):
-            C.face_style()
         if n == 'mage':                                                        # upright in the left hand
             g = C.staff().map(lambda V: V + [-.2711, 1.330, .02])
             p['weapon'] = dict(geo=g, rule=_one('propL'), boost=.8, mirror=False)

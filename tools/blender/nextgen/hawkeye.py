@@ -24,6 +24,7 @@ from sfchar import weights as W
 R = np.radians
 SHX = AR.SHX
 
+SHEEN = 0x8f7f7a                               # the band of light on the hair: grey-brown, as in the art
 COLOURS = {
     'olive': (0x37322f, 0x292523, 0x575049, 0x9a7a45, .86, 0, .30, 'cloth'),          # the coat, the cape
     'coat': (0x37322f, 0x292523, 0x575049, 0x9a7a45, .86, 0, .30, 'cloth'),           # the hood
@@ -38,7 +39,7 @@ COLOURS = {
     'leather_dk': (0x3d312c, 0x2d2420, 0x64524a, None, .58, 0, .35, 'leather'),
     'boot_cap': (0x51433a, 0x3d322b, 0x7a6554, None, .46, 0, .30, 'leather'),
     'gem': (0x15110f, 0x0c0a09, 0x4a4038, None, .12, 0, .0, 'skin'),                  # the hawk's eye
-    'hair': (0x65504a, 0x3f312e, 0x9c8278, None, .58, 0, .5, 'hair'),
+    'hair': (0x43322d, 0x2a1f1c, 0x745f59, None, .58, 0, .5, 'hair'),
     'hair_dk': (0x4a3a36, 0x3c2f2c, 0x4a3a36, None, .75, 0, .0, 'skin'),
     'bow': (0x4a3328, 0x35241c, 0x7c5a45, None, .38, 0, .30, 'leather'),
     'horn': (0x2f2826, 0x231d1c, 0x5a4c46, None, .42, 0, .30, 'leather'),
@@ -633,10 +634,11 @@ def face_style():
     FP.IRIS = (0x5a5350, 0x918782, 0xc4bab0, 0x282423, 0x161313)
     FP.BROW, FP.BROW_TH = 0x4a3a35, .74
     FP.MOUTH, FP.LIP, FP.BLUSH = .74, 1.7, 2.2
-    FP.EYE.update(w=29.4, h=16.6, x=27.6)
+    FP.EYE.update(w=29.4, h=15.4, x=27.6)
     FP.EXP['neutral'].update(up=.74, lo=.82, slant=.2, brow=(3.6, -.8, .9), mouth=dict(w=11.6, curve=-.4, open=0))
     # the art: soft full cheeks down to the mouth, a small chin; nose and mouth a little higher than the swordsman's
     HH.WIDTH = [(178, 1.0), (192, .95), (204, .90), (216, .885), (232, .875), (244, .865), (252, .835), (258, .795), (264, .735), (270, .675), (276, .63), (281, .62)]
-    HH.RISE = [(222, 0.0), (238, 3.4), (246, 3.4), (257, 3.2), (266, 2.6), (272, 2.4), (277, 2.4), (281, 2.4)]
+    HH.RISE = [(222, 0.0), (234, 5.0), (244, 5.2), (257, 3.6), (266, 2.6), (272, 2.4), (277, 2.4), (281, 2.4)]
     HH.NOSE = .40
-    FP.style(skin=0xe8af90, IRIS_R=1.30, IRIS_H=1.16, LASH=1.45, IRIS_UP=1.8)
+    FP.NOSE, HH.NOSE = 0.55, 0.4
+    FP.style(skin=0xf5bca3, IRIS_R=1.38, IRIS_H=1.16, LASH=1.35, IRIS_UP=1.8)

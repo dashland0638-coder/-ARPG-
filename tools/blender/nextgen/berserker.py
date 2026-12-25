@@ -30,6 +30,7 @@ SHX = .3050
 AX = 1088.0                                    # the body's axis in the sheet's pixels
 PX = lambda x, y: ((x - AX) / 184.4, (495 - y) / 184.4)
 
+SHEEN = 0xa86058                               # the band of light on the hair
 COLOURS = {
     'red': (0x9c3a37, 0x7e2c2b, 0xc4605a, 0x54302c, .84, 0, .30, 'cloth'),
     'red_dk': (0x742a29, 0x5c2021, 0x94423f, 0x54302c, .86, 0, .30, 'cloth'),
@@ -41,7 +42,7 @@ COLOURS = {
     'leather': (0x57443a, 0x40322b, 0x86695a, 0x9a8060, .54, 0, .35, 'leather'),
     'leather_dk': (0x3b3334, 0x2b2627, 0x625654, None, .56, 0, .35, 'leather'),
     'boot_cap': (0x51433a, 0x3d322b, 0x7a6554, None, .44, 0, .30, 'leather'),
-    'hair': (0x863a34, 0x512325, 0xa8534a, None, .58, 0, .5, 'hair'),
+    'hair': (0x683633, 0x3f2124, 0x945049, None, .58, 0, .5, 'hair'),
     'hair_dk': (0x5a2a2a, 0x482122, 0x5a2a2a, None, .75, 0, .0, 'skin'),
     'steel': (0xa9adb4, 0x83888f, 0xdde1e6, None, .36, .75, .15, 'metal'),
     'iron': (0x5d5a5c, 0x474547, 0x8b8788, None, .46, .55, .25, 'metal'),
@@ -895,4 +896,5 @@ def face_style():
     FP.MOUTH, FP.LIP, FP.BLUSH = .96, .75, .6
     FP.EYE.update(w=29.0, h=12.6, x=26.8, tilt=6.2)
     FP.EXP['neutral'].update(up=.74, lo=.74, slant=2.0, brow=(-4.6, 2.2, -.6), mouth=dict(w=15.0, curve=-1.6, open=0))
-    FP.style(IRIS_R=.98, IRIS_H=1.1, LASH=1.1)
+    FP.NOSE, HH.NOSE = 0.85, 0.65
+    FP.style(skin=0xecb08e, IRIS_R=.98, IRIS_H=1.1, LASH=1.1)

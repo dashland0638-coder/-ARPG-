@@ -52,6 +52,16 @@ RISE = [(222, 0.0), (238, 1.9), (257, 1.9), (266, .6), (272, -.4), (277, -1.3), 
 NOSE = .75                                    # how much of its own shading the nose keeps
 
 
+def face_style():
+    """the swordsman's own values (every other character's module has the same function)"""
+    global NOSE
+    import facepaint as FP
+    import mats as MA
+    FP.style(skin=0xe9ad8c, LASH=1.15, NOSE=.8)
+    MA.SHEEN = 0x9a7a66
+    NOSE = .6
+
+
 def slim(P, rows):
     """x of head vertices (wire px or metres alike: a factor), and the rise in px. The nose and the lips keep their width"""
     k = interp([(r, w, w) for r, w in WIDTH], rows)[..., 0]

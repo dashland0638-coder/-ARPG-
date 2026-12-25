@@ -54,6 +54,7 @@ def choose(char):
     """the character to build: identity, body, parts, weapons, hanging bones"""
     global ID, SPEC, WEAPONS, PARTS, AUX, CHAR_MODULE
     if char == 'warrior':
+        headhair.face_style()
         return
     import importlib
     C = CHAR_MODULE = importlib.import_module(char)

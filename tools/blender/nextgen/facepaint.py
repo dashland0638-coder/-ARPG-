@@ -34,6 +34,8 @@ IRIS_R = 1.12                                # size of the iris, in every expres
 IRIS_H = 1.12                                # its height to its width
 IRIS_UP = .7                                # the iris sits this far above the middle: the upper lid covers its top
 LASH = 1.0                                   # weight of the upper lash line
+NOSE = .8                                    # strength of the painted nose: the design art has a small shade under the tip, no bridge
+SHADE = .28                                   # the fringe's warm shade over the brows and lids
 EYE = dict(x=27.2, row=212.6, w=28.2, h=14.4, tilt=5.5)
 
 
@@ -97,8 +99,8 @@ def eye(cv, side, e):
     shut = e.get('shut', 0) or (3 if e.get('shut_side') == side else 0)
     dark = rgb(0x2a1814)
     # the socket: warm shade over the lid and by the nose
-    cv.mul(rgb(0xd99e86), .42 * np.exp(-((a - w * .45) / 17) ** 2 - ((b - 12.0) / 4.4) ** 2) * near)
-    cv.mul(rgb(0xdba48e), .30 * np.exp(-((a + 1.5) / 4.5) ** 2 - ((b - 3) / 7) ** 2) * near)
+    cv.mul(rgb(0xd9a594), .26 * np.exp(-((a - w * .45) / 17) ** 2 - ((b - 12.0) / 4.4) ** 2) * near)
+    cv.mul(rgb(0xdbab9a), .24 * np.exp(-((a + 1.5) / 4.5) ** 2 - ((b - 3) / 7) ** 2) * near)
     cv.mul(rgb(0xe3a792), .28 * np.exp(-((a - w * .5) / 13) ** 2 - ((b + 9.5) / 3.2) ** 2) * near)
     uc = np.clip(u, 0, 1)
     if shut:
@@ -119,7 +121,7 @@ def eye(cv, side, e):
     op = inside(d, .3) * near
     # white of the eye, shaded under the upper lid and into the corners
     wh = np.ones(a.shape + (3,)) * rgb(WHITE)
-    sh = 1 - .46 * sstep(6.5, .2, top - b) - .20 * sstep(5.0, 0, a) - .24 * sstep(7.0, 0, w - a)
+    sh = 1 - .56 * sstep(8.0, .8, top - b) - .20 * sstep(5.0, 0, a) - .24 * sstep(7.0, 0, w - a)
     wh = wh * (sh[..., None] ** np.array([1.0, 1.10, 1.12]))
     k = op[..., None]
     cv.c = cv.c * (1 - k) + wh * k
@@ -131,25 +133,25 @@ def eye(cv, side, e):
     th = np.arctan2(ib, ia)
     ir = rgb(IRIS[0]) * np.ones(a.shape + (3,))
     mixk = lambda c, m: ir * (1 - np.clip(m, 0, 1)[..., None]) + c * np.clip(m, 0, 1)[..., None]
-    ir = mixk(rgb(IRIS[1]), .85 * sstep(.35, -.75, ib / R) * sstep(1.0, .55, q))
+    ir = mixk(rgb(IRIS[1]), .95 * sstep(.25, -.60, ib / R) * sstep(1.0, .55, q))
     ir = mixk(rgb(IRIS[2]), .55 * np.exp(-((ib / R + .62) / .20) ** 2 - (ia / R / .50) ** 2))
     ir = mixk(rgb(IRIS[3]), .30 * (.5 + .5 * np.sin(th * 21)) * sstep(.35, .6, q) * sstep(1, .8, q))
     ir = mixk(rgb(IRIS[4]), .92 * sstep(.76, .98, q))
-    ir = mixk(rgb(IRIS[4]), .80 * sstep(-.10, .70, ib / R))
+    ir = mixk(rgb(IRIS[4]), .90 * sstep(-.38, .42, ib / R))        # the upper half lies in the lashes' shade
     ir = mixk(rgb(0x120806), .96 * sstep(.44, .30, np.hypot(ia, ib / 1.32) / R))       # a soft upright pupil: a hard round one stares
     k = (op * inside((q - 1) * R, .32))[..., None]
     cv.c = cv.c * (1 - k) + ir * k
-    for ha, hb, hr, al in ((-2.5, 3.0, 1.75, .96), (2.7, -3.2, .85, .6), (-.8, -4.6, .6, .5)):
+    for ha, hb, hr, al in ((-2.4, 2.4, 1.25, .88), (2.6, -3.0, .8, .45), (-.8, -4.4, .6, .35)):
         cv.over([1, 1, .98], al * op * inside(np.hypot(ia - ha * R / 8, (ib - hb * R / 8) * .85) - hr, .35))
     # upper lash line: thin at the nose, heavy outside, running into a short wing
     ue = np.clip(a / w, 0, 1.03)
     line = np.where(a <= w, top, (a - w) * .75)
-    thick = np.interp(ue, [0, .12, .45, .85, .97, 1.03], [.4, 1.15, 1.8, 2.3, 1.6, .2]) * LASH
+    thick = np.interp(ue, [0, .12, .45, .85, .97, 1.03], [.6, 1.6, 2.5, 3.1, 2.2, .3]) * LASH
     d = np.maximum(np.abs(b - line - thick * .36) - thick * .5, np.maximum(-a - .2, a - w * 1.03))
     cv.over(dark, inside(d, .3) * near)
     # lid crease, lower lash line
-    cv.mul(rgb(0xb0705a), .62 * inside(np.abs(b - top - 4.1 - .5 * uc) - .32, .45) * sstep(.06, .25, u) * sstep(1.05, .85, u) * near)
-    cv.over(rgb(0x5a3428), .72 * inside(np.abs(b - bot + .25) - np.interp(uc, [0, .3, .8, 1], [.12, .26, .52, .3]), .32) * (u > .04) * (u < 1.0) * near)
+    cv.mul(rgb(0xb88474), .40 * inside(np.abs(b - top - 4.4 - .5 * uc) - .24, .45) * sstep(.10, .35, u) * sstep(1.02, .8, u) * near)
+    cv.over(rgb(0x6e4234), .55 * inside(np.abs(b - bot + .25) - np.interp(uc, [0, .3, .8, 1], [.12, .26, .52, .3]), .32) * (u > .04) * (u < 1.0) * near)
     cv.over(rgb(0xe9a08c), .55 * np.exp(-((a - .4) / 1.3) ** 2 - (b / 1.2) ** 2) * near)   # the tear duct
 
 
@@ -214,12 +216,13 @@ def paint(x, row, base, name):
     ax = np.abs(x)
     b = e.get('blush', BLUSH)
     cv.mul(rgb(0xf0a08c), .17 * b * np.exp(-((ax - 29) / 11.5) ** 2 - ((row - 233) / 7.5) ** 2))
-    cv.mul(rgb(0xf2a48c), .28 * np.exp(-(ax / 5) ** 2 - ((row - 235) / 4.5) ** 2))                      # nose tip
+    cv.mul(rgb(0xf2a48c), .28 * NOSE * np.exp(-(ax / 5) ** 2 - ((row - 235) / 4.5) ** 2))                      # nose tip
     cv.over([1, .93, .86], .26 * np.exp(-((x + .6) / 1.8) ** 2 - ((row - 233.0) / 2.6) ** 2))
-    cv.over([1, .92, .85], .13 * np.exp(-((x + .4) / 1.5) ** 2 - ((row - 220) / 9.0) ** 2))              # bridge light
-    cv.mul(rgb(0xc98b74), .55 * np.exp(-(ax / 7.0) ** 2 - ((row - 243.6) / 1.5) ** 2))                    # under the nose
-    cv.mul(rgb(0x9a5a48), .62 * np.exp(-((ax - 4.0) / 1.7) ** 2 - ((row - 242.2) / .75) ** 2))            # nostrils
-    cv.mul(rgb(0xd0937c), .35 * np.exp(-((ax - 9.8) / 1.0) ** 2 - ((row - 239.5) / 2.6) ** 2))            # wing crease
+    cv.over([1, .92, .85], .13 * NOSE ** 3 * np.exp(-((x + .4) / 1.5) ** 2 - ((row - 220) / 9.0) ** 2))              # bridge light
+    cv.mul(rgb(0xc98b74), .55 * NOSE * np.exp(-(ax / (7.0 * NOSE)) ** 2 - ((row - 243.6) / 1.5) ** 2))                    # under the nose
+    cv.mul(rgb(0x9a5a48), .62 * NOSE ** 2 * np.exp(-((ax - 4.0) / 1.7) ** 2 - ((row - 242.2) / .75) ** 2))            # nostrils
+    cv.mul(rgb(0xd0937c), .35 * NOSE ** 3 * np.exp(-((ax - 9.8) / 1.0) ** 2 - ((row - 239.5) / 2.6) ** 2))            # wing crease
+    cv.mul(rgb(0xd29a86), SHADE * sstep(214, 202, row) * sstep(180, 197, row) * sstep(52, 36, ax))                             # under the fringe
     for s in (-1, 1):
         eye(cv, s, e)
         brow(cv, s, e)

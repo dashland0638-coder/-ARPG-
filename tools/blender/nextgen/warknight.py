@@ -25,6 +25,7 @@ from sfchar import weights as W
 
 R = np.radians
 
+SHEEN = 0xc8a88c                               # the band of light on the hair
 COLOURS = {
     'white': (0xbdb3ac, 0xa69c95, 0xdad1ca, 0xa5895c, .86, 0, .30, 'cloth'),
     'coat': (0xbdb3ac, 0xa69c95, 0xdad1ca, 0xa5895c, .86, 0, .30, 'cloth'),
@@ -40,7 +41,7 @@ COLOURS = {
     'leather': (0x5b483c, 0x44352c, 0x8a6f5b, 0xa98a62, .52, 0, .35, 'leather'),
     'leather_dk': (0x393234, 0x2b2628, 0x5f5453, None, .54, 0, .35, 'leather'),
     'boot_cap': (0x51433a, 0x3d322b, 0x7a6554, None, .44, 0, .30, 'leather'),
-    'hair': (0xa67f66, 0x6f513d, 0xdebc9f, None, .58, 0, .5, 'hair'),
+    'hair': (0x7c5947, 0x53392b, 0xc09d85, None, .58, 0, .5, 'hair'),
     'hair_dk': (0x735742, 0x5f4735, 0x735742, None, .75, 0, .0, 'skin'),
     'steel': (0xa9adb4, 0x83888f, 0xdde1e6, None, .30, 1, .15, 'metal'),
     'blade': (0xc9cdd3, 0xa3a8af, 0xf0f2f5, None, .40, .62, .15, 'metal'),              # the great sword: a broad face must not go black in the dark
@@ -767,4 +768,5 @@ def face_style():
     # the art: a broader, shorter face than the swordsman's: full cheeks at the mouth, a blunt chin
     HH.WIDTH = [(178, 1.0), (192, .96), (204, .915), (216, .895), (232, .885), (244, .885), (252, .885), (258, .875), (264, .855), (270, .83), (276, .81), (281, .81)]
     HH.RISE = [(222, 0.0), (238, 1.9), (257, 1.9), (266, 1.2), (272, 1.0), (277, .9), (281, .9)]
-    FP.style(skin=0xe5ad8a, IRIS_R=1.0, IRIS_H=1.1, LASH=1.2, IRIS_UP=1.2)
+    FP.NOSE, HH.NOSE = 0.8, 0.6
+    FP.style(skin=0xf0b79b, IRIS_R=1.0, IRIS_H=1.1, LASH=1.15, IRIS_UP=1.2)

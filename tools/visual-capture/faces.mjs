@@ -17,6 +17,8 @@ await page.route('**/__legacy-core-concatenated.js*', async route => {
   const r = await route.fetch();
   await route.fulfill({ response: r, body: (await r.text()) + SWITCH + `\n;window.__vc = { state, THREE, get scene(){return scene;}, get renderer(){return renderer;}, get camera(){return camera;}, get player(){return player;}, get P(){return playerMixerParts;}, get enemies(){return typeof enemies === 'undefined' ? null : enemies;}, get guest(){return guestCompanion;}, syncCostumes, armWeaponNow, attackInputDown, attackInputUp };` });
 });
+// VC_GLB: 取り込む前の GLB で撮る(ファイルのパス)
+if (process.env.VC_GLB) await page.route(new RegExp(`/${CHAR}_next\\.glb`), r => r.fulfill({ status: 200, contentType: 'model/gltf-binary', body: fs.readFileSync(process.env.VC_GLB) }));
 await page.goto((process.env.VC_BASE || 'http://localhost:5173/') + '?dev=1');
 await page.waitForFunction(() => document.getElementById('title-screen').style.display === 'flex', null, { timeout: 30000 });
 await page.click('#open-testmode-btn');
