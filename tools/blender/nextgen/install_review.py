@@ -10,6 +10,17 @@ SHELLS = {'archer': {'weapon_bow': 900}, 'mage': {'weapon_staff': 900}, 'warknig
 for node, tris in SHELLS.get(who, {}).items():
     subprocess.run(['node', os.path.join(ROOT, 'tools/blender/nextgen/shell_lod.mjs'), sys.argv[1], node, str(tris)], check=True)
 d = open(sys.argv[1], 'rb').read()
+if len(sys.argv) > 3:                          # python install_review.py packed.glb warrior A: a face to compare (CHARACTER-FACE-REBUILD-001), never in public/
+    k = sys.argv[3]
+    p = os.path.join(ROOT, 'src/core/character-costume.js')
+    s = open(p, encoding='utf-8').read()
+    v = hashlib.sha256(d).hexdigest()[:12]
+    s, n = re.subn(rf"(sculptFace\('{k}', '[^']*', )\d+, '[0-9a-f]{{12}}'", rf"\g<1>{len(d)}, '{v}'", s)
+    assert n == 1
+    shutil.copyfile(sys.argv[1], os.path.join(ROOT, f'art/characters/{who}/review/{who}_face_{k.lower()}.glb'))
+    open(p, 'w', encoding='utf-8').write(s)
+    print(v, len(d))
+    sys.exit()
 JOB = {}.get(who)         # {name: 'review'}: a character that is not adopted yet, kept out of public/ and served to previews only
 out = os.path.join(ROOT, 'art/characters', who, 'review') if JOB else os.path.join(ROOT, 'public/models/characters', who)
 os.makedirs(out, exist_ok=True)

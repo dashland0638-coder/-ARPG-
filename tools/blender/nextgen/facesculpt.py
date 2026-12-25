@@ -1,0 +1,812 @@
+"""CHARACTER-FACE-REBUILD-001: a head whose face is modelled, not only painted.
+
+What was wrong before (headhair.head): the head was a smooth egg with a nose; eyes, lids and lips existed only in the
+texture. From any other angle than the front the eyes lay flat on the cheek and the far eye was all white.
+
+Here the head is one surface: for every row (height) a cross section of its own width, depth and squareness, read from the
+design sheets' front and side heads, with the features added on top in depth (sockets, brow ridge, bridge, tip and wings of
+the nose, cheek bones, lips, chin). The eyes are openings: the lids lie over an eyeball, have a thickness and a rim, and
+the eyeball is a mesh of its own. The lids of every expression are shapes of the same mesh (morph targets).
+
+Units: wire px of sheet 4's head (.002514 m): x from the centre line, row downwards (eye line 213, chin 279),
+z from the tip of the nose (0) backwards. The distance from the eye line to the chin is 66 px.
+Everything that makes a person is in a Spec: each character has its own (never a copy with another colour).
+"""
+import math
+import os
+import sys
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [p for p in (HERE, os.path.dirname(HERE)) if p not in sys.path]
+
+import facepaint as FP  # noqa: E402
+from geo import Geo, norm  # noqa: E402
+
+U = .002514                                  # one px in metres, before the head's own scale
+AXIS = -79.0                                 # the sections are drawn round this depth (the ears' plane)
+FACE_AZ = 78.0
+TOP, BOTTOM = 176.0, 278.6                   # the rows of the face mesh
+CR = dict(row=186.0, z=-72.0, w=59.5, h=63.0, d=67.0)       # the cranium: an ellipsoid (sheet 4)
+FACE_V, FACE_TOP = .826, .992                                 # the face takes this much of a tile's height; the eyeballs lie under it
+
+SPEC = dict(
+    # half width of the face by row: brow, eye, cheek bone, under the nose, mouth, jaw, chin (sheets 1 and 3, front heads)
+    width=[(186, 59.5), (189, 59.5), (198, 58.8), (206, 57.6), (213, 55.9), (224, 52.6), (234, 49.6), (243, 45.0), (250, 41.8), (257, 36.8),
+           (264, 30.8), (270, 25.4), (274, 20.2), (277, 14.4), (278.6, 10.0)],
+    # the centre line in profile, without nose and lips (sheets 1, 3 and 4, side heads)
+    depth=[(186, -5.0), (188, -5.0), (192, -6.0), (198, -9.4), (205, -13.6), (212, -16.0), (222, -17.0), (232, -15.4), (241, -12.2), (248, -11.2),
+           (254, -12.0), (260, -15.6), (265, -17.6), (269, -18.0), (273, -19.6), (276, -22.4), (278, -26.4), (278.6, -28.6)],
+    # how square each section is (2 = an ellipse): the front of the face is flatter at the eyes than at the chin
+    square=[(186, 2.0), (189, 2.0), (200, 2.2), (213, 2.42), (228, 2.45), (243, 2.35), (257, 2.15), (270, 2.0), (278.6, 1.9)],
+    nose=dict(height=[(198, 0), (203, .5), (208, 1.8), (214, 3.9), (220, 7.0), (226, 11.5), (229.5, 14.8), (231.5, 15.4), (234, 14.2), (236.5, 11.4),
+                      (239, 7.4), (241, 4.0), (243.5, 1.3), (246, 0)],
+              half=[(198, 6.0), (206, 4.8), (214, 4.1), (222, 4.2), (228, 4.6), (233, 5.2), (238, 5.8), (246, 5.8)],
+              wing=(5.7, 237.2, 2.2, 2.6, 1.7), nostril=(3.4, 241.0, 1.7, 1.0, -.8)),
+    # (x, row, sigma x, sigma row, height)
+    masses=dict(brow=(25, 198.0, 17, 5.5, .8), socket=(27, 207.5, 15, 6.0, -1.7), inner=(11.5, 210, 4.5, 6.5, -1.7),
+                cheek=(31, 232, 13, 10, 2.5), low_cheek=(25, 247, 11, 9, 1.3), muzzle=(0, 251, 17, 10, 1.0),
+                chin=(0, 269.5, 11, 6.5, .9), crease=(0, 262.4, 9, 2.6, -.8), philtrum=(0, 247.0, 1.5, 2.4, -.5)),
+    lips=dict(row=254.8, half=12.3, upper=1.7, lower=2.3, groove=.9),
+    eye=dict(x=27.2, row=213.4, w=26.4, h=13.0, tilt=8.0, z=-23.6, yaw=23.0, rx=20.0, ry=19.0, thick=1.35),
+)
+
+
+def variant(k):
+    """the proposals for the swordsman. A: the portraits (straight brows, narrow jaw). B: the bald model heads of the same
+    sheets (rounder cheeks, taller eyes, calm brows)"""
+    import copy
+    s = copy.deepcopy(SPEC)
+    if k == 'B':
+        s['width'] = [(r, w + 2.2 * math.exp(-((r - 254) / 14) ** 2)) for r, w in s['width']]
+        s['eye'].update(h=14.4, tilt=6.5)
+        s['lips'].update(half=12.0)
+        s['paint'] = dict(brow_at=((10.5, 203.4), (25, 198.6), (41, 197.2)), brow_th=(2.2, 2.9, 1.0), brow_bow=1.4, iris_r=7.3, blush=.7)
+    return s
+
+
+def pchip(t):
+    """a smooth curve through the points that never overshoots them"""
+    x, y = np.array([q[0] for q in t], float), np.array([q[1] for q in t], float)
+    h, d = np.diff(x), np.diff(y) / np.diff(x)
+    m = np.zeros(len(x))
+    for i in range(1, len(x) - 1):
+        if d[i - 1] * d[i] > 0:
+            a, b = 2 * h[i] + h[i - 1], h[i] + 2 * h[i - 1]
+            m[i] = (a + b) / (a / d[i - 1] + b / d[i])
+    m[0], m[-1] = d[0], d[-1]
+
+    def f(q):
+        q = np.clip(np.asarray(q, float), x[0], x[-1])
+        i = np.clip(np.searchsorted(x, q) - 1, 0, len(h) - 1)
+        s = (q - x[i]) / h[i]
+        return (y[i] * (1 + 2 * s) + m[i] * h[i] * s) * (1 - s) ** 2 + (y[i + 1] * (3 - 2 * s) - m[i + 1] * h[i] * (1 - s)) * s * s
+    return f
+
+
+def soft(t, w=2.2):
+    """pchip without its kinks: they show as bands in the light"""
+    f = pchip(t)
+    q = np.linspace(t[0][0], t[-1][0], 600)
+    k = np.exp(-(np.linspace(-3, 3, 41)) ** 2 / 2)
+    k /= k.sum()
+    y = sum(c * f(q + d) for c, d in zip(k, np.linspace(-3 * w, 3 * w, 41)))
+    fade = np.clip(np.minimum(q - q[0], q[-1] - q) / (3 * w), 0, 1)            # the ends stay where they are
+    y = f(q) * (1 - fade) + y * fade
+    return lambda v: np.interp(v, q, y)
+
+
+sst = FP.sstep
+bump = lambda x, r, c: c[4] * np.exp(-((x - c[0]) / c[2]) ** 2 - ((r - c[1]) / c[3]) ** 2)
+
+
+class Sculpt:
+    def __init__(self, spec=SPEC):
+        self.s = spec
+        self.fw, self.fz, self.fn = soft(spec['width']), soft(spec['depth']), soft(spec['square'])
+        self.nh, self.nw = soft(spec['nose']['height'], .9), soft(spec['nose']['half'])
+        self.open = self.outline()
+        self.back = pchip([(186, 60), (200, 58.5), (212, 55), (226, 46), (240, 36), (256, 30), (278.6, 27)])
+
+    # ---- the plain head
+    @staticmethod
+    def axis(row):
+        return AXIS + (CR['z'] - AXIS) * sst(CR['row'], 158, row)
+
+    def section(self, row):
+        """(half width, front depth from the axis, back depth, squareness) of the section at a row"""
+        k = np.sqrt(np.clip(1 - ((CR['row'] - row) / CR['h']) ** 2, 0, 1))
+        up = row < CR['row']
+        w = np.where(up, CR['w'] * k, self.fw(row))
+        f = np.where(up, CR['z'] + CR['d'] * k - self.axis(row), self.fz(row) - AXIS)
+        b = np.where(up, self.axis(row) - CR['z'] + CR['d'] * k, self.back(row))
+        return w, f, np.maximum(b, .3), np.where(up, 2.0, self.fn(row))
+
+    def base(self, az, row):
+        """x and z of the head without features"""
+        az, row = np.broadcast_arrays(np.asarray(az, float), np.asarray(row, float))
+        w, f, b, n = self.section(row)
+        s, c = np.abs(np.sin(np.radians(az))), np.cos(np.radians(az))
+        d = np.where(c >= 0, f, b)
+        n = np.where(c >= 0, n, 2.0)
+        size = lambda w: ((s / np.maximum(w, .02)) ** n + (np.abs(c) / np.maximum(d, .02)) ** n) ** (-1 / n)
+        # the jaw's edge rises towards the ears (rise): the width is the one of the row where the skin ends up,
+        # and the last rows turn in under the jaw to the neck
+        low = row > CR['row'] + 25
+        if low.any():
+            back = -(self.axis(row) + size(w) * c)
+            w = np.where(low, self.fw(row - self.rise(back) * sst(222, 277, row)), w)
+            w = w + (np.minimum(w, 27.0 - 6.0 * sst(30, 60, np.abs(az))) - w) * sst(2, 20, np.abs(az)) * sst(265, 277.5, row)
+        r = size(w)
+        return r * np.sin(np.radians(az)), self.axis(row) + r * c
+
+    def az_of(self, x, row):
+        """the azimuth at which the plain head has this x (front half)"""
+        x, row = np.broadcast_arrays(np.asarray(x, float), np.asarray(row, float))
+        lo, hi = np.zeros(x.shape), np.full(x.shape, 90.0)
+        for _ in range(40):
+            m = (lo + hi) / 2
+            less = self.base(m, row)[0] < np.abs(x)
+            lo, hi = np.where(less, m, lo), np.where(less, hi, m)
+        return np.sign(x) * (lo + hi) / 2
+
+    # ---- the eye
+    def eye_ab(self, x, row):
+        """along (inner corner 0 .. outer corner w) and across (up) the +x eye"""
+        e, t = self.s['eye'], math.radians(self.s['eye']['tilt'])
+        dx, dy = x - e['x'] + e['w'] / 2 * math.cos(t), e['row'] - row + e['w'] / 2 * math.sin(t)
+        return dx * math.cos(t) + dy * math.sin(t), dy * math.cos(t) - dx * math.sin(t)
+
+    def eye_xr(self, a, b):
+        e, t = self.s['eye'], math.radians(self.s['eye']['tilt'])
+        dx, dy = a * math.cos(t) - b * math.sin(t), a * math.sin(t) + b * math.cos(t)
+        return e['x'] - e['w'] / 2 * math.cos(t) + dx, e['row'] + e['w'] / 2 * math.sin(t) - dy
+
+    def lids(self, a, ex=None):
+        """heights of the upper and the lower lid over the line between the corners"""
+        ex = ex or {}
+        e = self.s['eye']
+        u = np.clip(a / e['w'], 0, 1)
+        s = np.sin(np.pi * u ** .86)
+        top = e['h'] * .66 * np.maximum(s, 0) ** .66
+        bot = -e['h'] * .34 * np.maximum(np.sin(np.pi * u ** 1.25), 0) ** .85
+        if ex.get('shut'):
+            m = -e['h'] * (.17 if ex['shut'] == 1 else .10) * np.maximum(np.sin(np.pi * u), 0) ** .8
+            if ex['shut'] == 3:                                                # pressed shut: a flatter line, pulled up by the cheek
+                m = e['h'] * .03 * np.sin(np.pi * u)
+            return m + .02, m - .02
+        up, lo, sl = ex.get('up', 1), ex.get('lo', 1), ex.get('slant', 0)
+        return top * up - sl * np.maximum(0, 1 - u * 1.4) * np.maximum(s, 0) ** .5, bot * lo
+
+    def shift(self, a, b, ex):
+        """where the lids of an expression take the skin at height b. The lash line moves whole, the skin above it stretches"""
+        t0, l0 = self.lids(a)
+        t1, l1 = self.lids(a, ex)
+        over = lambda q, w, w1: np.clip((w1 - q) / (w1 - w), 0, 1)
+        return np.where(b >= (t0 + l0) / 2, b + (t1 - t0) * over(b - t0, 1.8, 8.6), b + (l1 - l0) * over(l0 - b, .8, 8.0))
+
+    def eyeball(self, x, row):
+        """depth of the eyeball's front under (x, row), +x eye"""
+        e = self.s['eye']
+        dx, dy = x - e['x'], row - e['row']
+        return e['z'] - dx * math.tan(math.radians(e['yaw'])) - dx * dx / (2 * e['rx']) - dy * dy / (2 * e['ry'])
+
+    def outline(self, ex=None, n=40):
+        """the opening of the +x eye as a loop of (x, row), from the inner corner over the top"""
+        w = self.s['eye']['w']
+        a = w * (1 - np.cos(np.linspace(0, np.pi, n // 2 + 1))) / 2
+        t, b = self.lids(a, ex)
+        A, B = np.r_[a, a[-2:0:-1]], np.r_[t, b[-2:0:-1]]
+        return np.stack(self.eye_xr(A, B), 1)
+
+    # ---- the features
+    def relief(self, x, row, ex=None):
+        """what the features add to the depth at (x, row)"""
+        s, ax = self.s, np.abs(x)
+        m = (ex or {}).get('m', {})
+        z = sum(bump(ax, row, c) for c in s['masses'].values())
+        t = ax / self.nw(row)
+        z = z + self.nh(row) * (.70 * np.exp(-np.abs(t) ** 2.1) + .30 * np.exp(-(t / 2.0) ** 2)) * (row > 198) * (row < 246)
+        z = z + bump(ax, row, s['nose']['wing']) + bump(ax, row, s['nose']['nostril'])
+        L = s['lips']
+        h, k = L['half'] * m.get('wide', 1), m.get('lips', 1)
+        c = L['row'] - m.get('curve', 0) * (np.minimum(ax / h, 1.2) ** 2 - .35) + self.dip(x) * (k == 1)
+        w = np.maximum(0, 1 - (ax / h) ** 2)
+        z = z + k * L['upper'] * np.exp(-((row - c + 3.6) / 2.1) ** 2) * w ** .8 * (1 - .22 * np.exp(-(ax / 1.8) ** 2))
+        z = z + k * L['lower'] * np.exp(-((row - c - 3.5) / 2.3) ** 2) * np.maximum(0, 1 - (ax / (h * .86)) ** 2) ** .9
+        z = z - k * L['groove'] * np.exp(-((row - c) / .85) ** 2) * sst(1.06, .86, ax / h)
+        z = z - .6 * np.exp(-((ax - h - .6) / 2.4) ** 2 - ((row - c) / 2.0) ** 2)
+        return z
+
+    @staticmethod
+    def rise(back):
+        """how far the jaw's lower edge lies above the chin, by the depth behind the nose tip (side view of the sheet)"""
+        return pchip([(-20, 0), (26, 0), (36, 2.0), (51, 10.5), (62, 20), (73, 28), (84, 31), (140, 31)])(np.clip(back, -20, 140))
+
+    @staticmethod
+    def dip(x):
+        """the line between closed lips: down in the middle, up beside it"""
+        return .26 * np.exp(-(x / 3.4) ** 2) - .15 * np.exp(-((np.abs(x) - 5.6) / 2.8) ** 2)
+
+    def dist(self, x, row, loop):
+        """distance to the opening's outline"""
+        a, b = loop, np.roll(loop, -1, 0)
+        p = np.stack([x, row], -1)[..., None, :]
+        t = np.clip(((p - a) * (b - a)).sum(-1) / np.maximum(((b - a) ** 2).sum(-1), 1e-9), 0, 1)
+        return np.sqrt((((p - a) - t[..., None] * (b - a)) ** 2).sum(-1)).min(-1)
+
+    def point(self, az, row, ex=None, loop=None):
+        """(x, row, z) of the finished surface"""
+        x, z = self.base(az, row)
+        front = sst(FACE_AZ + 10, FACE_AZ - 12, np.abs(az))
+        z = z + self.relief(x, row, ex) * front
+        if loop is not None:
+            ax = np.abs(x)
+            near = (ax > 3) & (ax < 58) & (row > 190) & (row < 238)
+            if near.any():
+                q, r = ax[near], row[near]
+                d = self.dist(q, r, loop)
+                lid = self.eyeball(q, r) + self.s['eye']['thick']
+                a, b = self.eye_ab(q, r)
+                t0, l0 = self.lids(a)
+                dn = np.where((a > 0) & (a < self.s['eye']['w']) & (b < t0) & (b > l0), 0, self.dist(q, r, self.open))
+                z0 = z[near]
+                k = 1.6
+                h = np.clip(.5 + .5 * (lid - z0) / k, 0, 1)
+                over = z0 * (1 - h) + lid * h + k * h * (1 - h)               # the lids lie over the ball wherever it stands higher
+                z1 = z0 + (over - z0) * np.exp(-(dn / 7.0) ** 2) * sst(13, 9, dn)
+                z1 = z1 + (lid - z1) * np.exp(-(d / 2.4) ** 2)
+                z1 = z1 - (0 if (ex or {}).get('shut') else .12) * np.exp(-((b - self.lids(a, ex)[0] - 4.2) / .8) ** 2) * sst(2, 8, a) * sst(33, 24, a)   # the crease
+                z = z.copy()
+                z[near] = z1
+        # the jaw line rises towards the ears: the chin alone is the lowest place
+        row = row - self.rise(-z) * sst(222, 277, row)
+        return np.stack(np.broadcast_arrays(x, row, z), -1)
+
+    def normal(self, az, row, ex=None, loop=None):
+        k = np.array([1, -1, 1])                                                # rows run downwards
+        wide = 1.0 if (ex or {}).get('shut') else sst(262, 272, np.broadcast_arrays(np.asarray(row, float), az)[0])   # broad steps on the lids and under the jaw
+        side = sst(24, 46, np.abs(np.broadcast_arrays(np.asarray(az, float), row)[0])) * sst(228, 246, np.broadcast_arrays(np.asarray(row, float), az)[0])
+        e, g = .35 + 2.2 * wide + 6.0 * side, .30 + 2.0 * wide + 6.0 * side        # the cheek's side has no folds of its own
+        along = (self.point(az + e, row, ex, loop) - self.point(az - e, row, ex, loop)) * k
+        up = (self.point(az, row - g, ex, loop) - self.point(az, row + g, ex, loop)) * k
+        n = norm(np.cross(along, up))
+        # the nose keeps its silhouette but not all of its own shade: one hard key light would cut the face in two
+        x, z = self.base(az, row)
+        plain = lambda a, q: np.stack([*self.base(a, q), q], -1)[..., [0, 2, 1]]
+        m = norm(np.cross((plain(az + e, row) - plain(az - e, row)) * k, (plain(az, row - g) - plain(az, row + g)) * k))
+        w = ((.34 + .36 * sst(233, 238, row) * sst(250, 246, row)) * np.exp(-(x / 11.0) ** 2) * sst(200, 210, row) * sst(248, 240, row))[..., None]
+        n = norm(n * (1 - w) + m * w)
+        low = .30 * sst(236, 254, row) * sst(286, 270, row) * sst(84, 40, np.abs(az))
+        n = norm(n + np.stack([0 * low, low, 0 * low], -1))
+        # under the jaw the skin turns to the neck: a soft shade, not a groove
+        q = np.radians(az)
+        out = np.stack([np.sin(q), 0 * q - .12, np.cos(q)], -1)
+        t = (.80 * sst(240, 268, row) * sst(16, 44, np.abs(az)))[..., None]
+        return norm(n * (1 - t) + norm(out) * t)
+
+
+def metres(P):
+    """px -> the unscaled head frame of headhair"""
+    import headhair as HH
+    P = np.asarray(P, float)
+    return np.stack([P[..., 0] * U, HH.CHIN + (278 - P[..., 1]) * U, HH.NOSE_Z + P[..., 2] * U], -1)
+
+
+# what an expression does to the shape: the lids as in facepaint.EXP, m: the mouth
+def shape_of(name, side):
+    e = FP.EXP[name]
+    ex = {k: e[k] for k in ('up', 'lo', 'slant') if k in e}
+    if name == 'neutral':
+        ex = {}
+    else:
+        n = FP.EXP['neutral']
+        for k in ('up', 'lo'):
+            ex[k] = min(ex.get(k, n[k]) / n[k], 1.10)
+    if e.get('shut'):
+        ex = dict(shut=e['shut'])
+    if e.get('shut_side') == side:
+        ex = dict(shut=3)
+    m = e['mouth']
+    if name not in ('neutral', 'closed'):
+        ex['m'] = dict(wide=m['w'] / 12.4, curve=m['curve'], lips=.35 if m['open'] else 1)
+    return ex
+
+
+def topology(S):
+    """points (az, row) of the face mesh, its triangles, the ring of the opening of each eye"""
+    from mathutils import Vector
+    from mathutils.geometry import delaunay_2d_cdt
+    pts, gap, edges = [], [], []
+
+    def put(az, row, g, force=False):
+        q = np.array([az * .80, row])                                          # about px on the front of the face
+        if not force:
+            a, b = S.eye_ab(abs(float(S.base(az, row)[0])), row)
+            t, l = S.lids(a)
+            if 0 < a < S.s['eye']['w'] and l < b < t:                          # in the opening
+                return None
+        if not force and pts and (np.hypot(*(np.array(pts) - q).T) < np.maximum(np.array(gap), g) * .62).any():
+            return None
+        pts.append(q)
+        gap.append(g)
+        return len(pts) - 1
+
+    # the border: shared with the skull, vertex by vertex
+    A, R = border()
+    ring = [(a, TOP) for a in A] + [(FACE_AZ, r) for r in R[1:-1]] + [(a, BOTTOM) for a in A[::-1]] + [(-FACE_AZ, r) for r in R[1:-1][::-1]]
+    b = [put(a, r, 2.0, True) for a, r in ring]
+    edges += [(b[i], b[(i + 1) % len(b)]) for i in range(len(b))]
+    rim = {}
+    for side in (1, -1):
+        for off, n in ((0, 40), (1.3, 36), (2.5, 32), (3.7, 30), (5.0, 28), (6.6, 26), (9.6, 22)):
+            L = S.outline(n=n if n % 2 == 0 else n + 1)
+            c = L.mean(0)
+            if off:
+                t = np.roll(L, -1, 0) - np.roll(L, 1, 0)
+                nrm = np.stack([t[:, 1], -t[:, 0]], 1) / np.linalg.norm(t, axis=1)[:, None]
+                nrm *= np.sign((nrm * (L - c)).sum(1))[:, None]
+                L = L + nrm * off
+            az = S.az_of(L[:, 0], L[:, 1])
+            ids = [put(side * a, r, .9 + off * .33, off == 0) for a, r in zip(az, L[:, 1])]
+            if not off:
+                rim[side] = ids
+                edges += [(ids[i], ids[(i + 1) % len(ids)]) for i in range(len(ids))]
+    lip = S.s['lips']['row']
+    for r, n in ((lip, 21), (lip - 1.3, 17), (lip + 1.4, 17), (lip - 3.4, 13), (lip + 3.6, 13), (lip - 5.6, 11), (lip + 6.2, 9)):
+        for x in np.linspace(-15.5, 15.5, n):
+            put(float(S.az_of(x, r)), r, 1.4)
+    for r in np.arange(200, 248, 1.9):                                       # the nose
+        for x in np.arange(-10.2, 10.3, 1.7 if r > 224 else 2.6):
+            put(float(S.az_of(x, r)), r, 1.7 if r > 224 else 2.4)
+    for r in np.arange(TOP + 6, BOTTOM - 1, 4.2):
+        if r < 192 and int((r - TOP) / 4.2) % 2:
+            continue
+        w = float(S.section(np.array(r))[0])
+        for x in np.r_[np.arange(0, w * .93, 4.4 if r > 192 else 8)]:
+            for sg in ((1, -1) if x else (1,)):
+                put(sg * float(S.az_of(x, r)), r, 4.2)
+        for a in np.arange(float(S.az_of(w * .93, r)) + 7, FACE_AZ - 4, 8):
+            for sg in (1, -1):
+                put(sg * a, r, 5.0)
+    for r in (276.8,):                                                 # the chin's underside
+        for a in (-55, -35, -20, -12, -7, -3, 0, 3, 7, 12, 20, 35, 55):
+            put(a, r, 1.2)
+    V, _, F, ov, _, _ = delaunay_2d_cdt([Vector(p) for p in pts], edges, [], 0, 1e-5)
+    keep = [o[0] if o else None for o in ov]
+    if len(V) != len(pts) or None in keep:
+        raise SystemExit(f'the triangulation added vertices: {len(pts)} -> {len(V)}')
+    Q = np.array(pts)
+    F = np.array([[keep[i] for i in f] for f in F])
+    ce = Q[F].mean(1)
+    ax, w = np.abs(S.base(ce[:, 0] / .80, ce[:, 1])[0]), S.s['eye']['w']
+    a, bb = S.eye_ab(ax, ce[:, 1])
+    t, l = S.lids(a)
+    hole = (a > 0) & (a < w) & (bb < t) & (bb > l)
+    on = {i for ids in rim.values() for i in ids}
+    hole &= np.array([all(i in on for i in f) for f in F])
+    F = F[~hole]
+    q = Q[F]
+    e1, e2 = q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]
+    flip = e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0] > 0
+    F[flip] = F[flip][:, ::-1]
+    return Q[:, 0] / .80, Q[:, 1], F, rim
+
+
+def border():
+    A = np.r_[-FACE_AZ, -66, -54, -42, -30, -20, -10, 0, 10, 20, 30, 42, 54, 66, FACE_AZ]
+    R = np.r_[TOP, 188, 199, 210, 221, 232, 243, 253, 262, 270, 276, BOTTOM]
+    return A, R
+
+
+def face_uv(az, row):
+    """the place in a tile (v up)"""
+    return np.stack([.5 + az / (2 * FACE_AZ + 8), FACE_TOP - (row - TOP) / (BOTTOM - TOP) * FACE_V], -1)
+
+
+BALL = dict(nx=13, ny=9, over=1.16, up=2.6)    # the eyeball's grid; it reaches this far behind the lids, also when they open wide
+BALL_UV = (.012, .010, .30, .148)              # u, v, width, height of the +x eye's piece of a tile; the -x eye's lies beside it
+DARK_UV = (.80, .07)                           # a dark place of the tile: the lashes
+
+
+def ball_uv(a, b, side, e):
+    """eye coordinates -> tile"""
+    u0, v0, w, h = BALL_UV
+    k = w / (e['w'] * BALL['over'])
+    return np.stack([u0 + (0 if side > 0 else w + .03) + w / 2 + (a - e['w'] / 2) * k, v0 + h / 2 + (b - BALL['up']) * k], -1)
+
+
+def build(spec=SPEC):
+    """dict(face=Geo, skull=Geo, shapes={name: (positions, normals)}, wire=(x, row) of the face's vertices)"""
+    import headhair as HH
+    S = Sculpt(spec)
+    e = spec['eye']
+    az, row, F, rim = topology(S)
+    n0 = len(az)
+    x0, _ = S.base(az, row)
+    side = np.sign(x0)
+
+    def moved(ex_of):
+        """where the lids take the skin: (az, row) for an expression"""
+        A, R = az.copy(), row.copy()
+        for sd in (1, -1):
+            ex = ex_of(sd)
+            if not any(k in ex for k in ('up', 'lo', 'slant', 'shut')):
+                continue
+            k = (side == sd) & (np.abs(x0) > 2) & (row > 188) & (row < 240)
+            a, b = S.eye_ab(np.abs(x0[k]), row[k])
+            X, Rr = S.eye_xr(a, S.shift(a, b, ex))
+            A[k], R[k] = sd * S.az_of(X, Rr), Rr
+        return A, R
+
+    def verts(ex_of):
+        """every vertex of the face mesh for an expression: skin, rims, lashes (the eyeballs do not move)"""
+        A, R = moved(ex_of)
+        P, N = np.zeros((n0, 3)), np.zeros((n0, 3))
+        loops = {sd: S.outline(ex_of(sd), 80) for sd in (1, -1)}
+        for sd in (1, -1):
+            k = side == sd if sd < 0 else side >= 0
+            P[k] = S.point(A[k], R[k], ex_of(sd), loops[sd])
+            N[k] = S.normal(A[k], R[k], ex_of(sd), loops[sd])
+        out, nrm = [P], [N]
+        for sd in (1, -1):
+            ids, ex = rim[sd], ex_of(sd)
+            E = P[ids]
+            m = len(ids)
+            shut = bool(ex.get('shut'))
+            c = E.mean(0)
+            inn = E + (c - E) * [.03, .03, 0]
+            inn[:, 2] = S.eyeball(np.abs(inn[:, 0]), inn[:, 1]) - .7
+            d = norm((c - E) * [1, 1, 0])
+            out.append(np.vstack([E, inn]))
+            q = norm(d * .8 + [0, 0, .6]) * [1, -1, 1]
+            nrm.append(np.vstack([q, q]))
+            # the upper lashes: a blade that leaves the lid's edge forwards and up, longest at the outer corner
+            up = E[:m // 2 + 1]
+            u = np.linspace(0, 1, len(up))
+            ln = np.interp(u, [0, .12, .45, .80, .93, 1], [.15, .9, 1.5, 2.1, 2.3, .5]) * spec.get('lash', 1)
+            t = norm(np.gradient(up, axis=0))
+            dirn = np.stack([sd * np.interp(u, [0, .5, 1], [-.25, .10, 1.05]), np.full(len(u), .15 if shut else -.62), np.interp(u, [0, 1], [.95, .75])], 1)
+            tip = up + norm(dirn) * ln[:, None]
+            root = up + [0, -.15, .10]
+            low = up + [0, .55, .25]
+            out.append(np.vstack([root, tip, low]))
+            nl = np.tile([sd * .15, .25, .95], (len(u) * 3, 1))
+            nrm.append(norm(nl))
+        return np.vstack(out), np.vstack(nrm)
+
+    flat = lambda sd: {}
+    P, N = verts(flat)
+    tris = [list(f) for f in F]
+    X, _ = S.base(az, row)
+    uv = [face_uv(az, row)]
+    wire = [np.stack([X, row], 1)]
+    kind = [np.zeros(n0)]
+    at = n0
+    for sd in (1, -1):
+        ids = rim[sd]
+        m = len(ids)
+        for i in range(m):
+            j = (i + 1) % m
+            q = [at + i, at + j, at + m + j, at + m + i]
+            q = q if sd > 0 else q[::-1]
+            tris += [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]
+        uv += [uv[0][ids], uv[0][ids]]
+        wire += [wire[0][ids]] * 2
+        kind.append(np.ones(2 * m))
+        at += 2 * m
+        k = m // 2 + 1
+        for i in range(k - 1):
+            for a, b, turn in ((0, k, 1), (2 * k, k, -1)):                   # the upper side and the underside of the blade
+                q = [at + a + i, at + a + i + 1, at + b + i + 1, at + b + i][::turn * (1 if sd < 0 else -1)]
+                tris += [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]
+        uv.append(np.tile(DARK_UV, (3 * k, 1)))
+        wire.append(np.tile([0.0, 0.0], (3 * k, 1)))
+        kind.append(np.full(3 * k, 2))
+        at += 3 * k
+    # the eyeballs
+    nx, ny = BALL['nx'], BALL['ny']
+    a, b = np.meshgrid(e['w'] / 2 + np.linspace(-.5, .5, nx) * e['w'] * BALL['over'], BALL['up'] + np.linspace(-.5, .5, ny) * e['h'] * 1.32)
+    x, r = S.eye_xr(a.ravel(), b.ravel())
+    z = S.eyeball(x, r)
+    g = lambda q, w: (S.eyeball(*q) - S.eyeball(*w)) / .2
+    nb = norm(np.stack([-g((x + .1, r), (x - .1, r)), g((x, r + .1), (x, r - .1)), np.ones(len(x))], 1))
+    balls = []
+    for sd in (1, -1):
+        P = np.vstack([P, np.stack([sd * x, r, z], 1)])
+        N = np.vstack([N, nb * [sd, 1, 1]])
+        for j in range(ny - 1):
+            for i in range(nx - 1):
+                q = [at + j * nx + i, at + j * nx + i + 1, at + (j + 1) * nx + i + 1, at + (j + 1) * nx + i]
+                q = q if sd > 0 else q[::-1]
+                tris += [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]
+        uv.append(ball_uv(a.ravel(), b.ravel(), sd, e))
+        wire.append(np.zeros((nx * ny, 2)))
+        kind.append(np.full(nx * ny, 3))
+        balls.append((at, nx * ny))
+        at += nx * ny
+    uv, wire, kind = np.vstack(uv), np.vstack(wire), np.concatenate(kind)
+    M = lambda q: HH.to_world(metres(q))
+    # triangles face outwards
+    T = np.array(tris)
+    W = M(P)
+    fn = np.cross(W[T[:, 1]] - W[T[:, 0]], W[T[:, 2]] - W[T[:, 0]])
+    bad = ((fn * N[T].mean(1)).sum(1) < 0) & (kind[T].max(1) != 2)
+    T[bad] = T[bad][:, ::-1]
+    G = Geo().add(W, [list(t) for t in T], 'face', [[tuple(uv[i]) for i in t] for t in T])
+    G.normals = N
+    G.wire = (wire[:, 0], wire[:, 1])
+    G.kind = kind
+    shapes, S.mesh = {}, dict(uv=uv[:n0], tris=[t for t in T if max(t) < n0], at={})
+    for name in FP.EXPRESSIONS[1:]:
+        mA, mR = moved(lambda sd: shape_of(name, sd))
+        S.mesh['at'][name] = np.stack([np.abs(S.base(mA, mR)[0]), mR], 1)
+        q, nq = verts(lambda sd: shape_of(name, sd))
+        full, fulln = P.copy(), N.copy()
+        full[:len(q)], fulln[:len(q)] = q, nq
+        shapes[name] = (M(full), fulln)
+    return dict(face=G, skull=skull(S), shapes=shapes, sculpt=S)
+
+
+def skull(S):
+    """the rest of the head: one grid whose lines pass through the face's border"""
+    import headhair as HH
+    A, R = border()
+    az = np.r_[A, np.array([88, 100, 114, 130, 147, 164, 180, 196, 213, 230, 246, 260, 272])]
+    top = CR['row'] - CR['h'] * np.cos(np.radians(np.array([4, 14, 25, 36, 47, 58, 69])))
+    rows = np.r_[top, R]
+    nA, nR = len(az), len(rows)
+    a, r = np.meshgrid(np.where(az > 180, az - 360, az), rows)
+    P = S.point(a.ravel(), r.ravel()).reshape(nR, nA, 3)
+    N = S.normal(a.ravel(), r.ravel()).reshape(nR, nA, 3)
+    N[0] = [0, 1, 0]
+    V = np.vstack([P.reshape(-1, 3), [[0, CR['row'] - CR['h'], CR['z']]]])
+    N = np.vstack([N.reshape(-1, 3), [[0, 1, 0]]])
+    F, k0 = [], len(top)
+    for j in range(nR - 1):
+        for i in range(nA):
+            if j >= k0 and i < len(A) - 1:
+                continue                                                     # the face's place
+            q = [j * nA + i, (j + 1) * nA + i, (j + 1) * nA + (i + 1) % nA, j * nA + (i + 1) % nA]
+            F += [q[:3], [q[0], q[2], q[3]]]
+    F += [[len(V) - 1, i, (i + 1) % nA] for i in range(nA)]
+    ring = P[-1]                                                             # the floor under the jaw: it runs up into the neck
+    for q, up in ((.80, .6), (.45, 4.0)):
+        o = len(V)
+        c = np.array([0, 0, AXIS - 8.0])
+        V = np.vstack([V, np.stack([ring[:, 0] * q, ring[:, 1] - up, c[2] + (ring[:, 2] - c[2]) * q], 1)])
+        N = np.vstack([N, np.tile(norm(np.array([[0, -1, .25]])), (nA, 1))])
+        a = (nR - 1) * nA if q == .80 else o - nA
+        for i in range(nA):
+            j = (i + 1) % nA
+            F += [[a + i, o + i, o + j], [a + i, o + j, a + j]]
+    used = sorted({i for f in F for i in f})
+    m = {i: k for k, i in enumerate(used)}
+    W = HH.to_world(metres(V[used]))
+    c = W.mean(0)
+    uvs = []
+    for f in F:
+        q = W[[m[i] for i in f]].mean(0) - c
+        k = int(np.argmax(np.abs(q) * [1.7, .75, 1.0]))
+        o = [i for i in range(3) if i != k]
+        s = 7 * (k * 2 + (q[k] > 0))
+        uvs.append([(W[m[i], o[0]] + s, W[m[i], o[1]]) for i in f])
+    g = Geo().add(W, [[m[i] for i in f] for f in F], 'skin', uvs)
+    g.normals = N[used]
+    return g
+
+
+# ------------------------------------------------------------------------------------------------ the paint
+
+PAINT = dict(skin=0xeaa888, brow=0x54382d, lash=0x2a1814, lip=0xc9685a, white=0xd8cbc3, blush=1.35,
+             iris=(0x573324, 0x865036, 0xa86c48, 0x361c13, 0x21100b), iris_r=7.1, pupil=.36,
+             # the brow: rows of its inner, middle and outer end, x of the ends, thickness
+             brow_at=((10.0, 204.6), (25, 200.2), (41, 195.8)), brow_th=(3.2, 3.9, 1.9), brow_bow=.6)
+
+
+def tile_edge(size):
+    """1 where a tile meets the baked skin of the head (above the brow, in front of the ears), 0 inside the face"""
+    u, v = np.meshgrid((np.arange(size) + .5) / size, 1 - (np.arange(size) + .5) / size)
+    az, row = (u - .5) * (2 * FACE_AZ + 8), TOP + (FACE_TOP - v) / FACE_V * (BOTTOM - TOP)
+    return np.maximum(sst(190, 178, row), sst(FACE_AZ - 16, FACE_AZ - 2, np.abs(az)))[..., None]
+
+
+def soften(shade, ao, r=.011):
+    """the occlusion of the face without its small folds; empty places of the tile do not bleed in"""
+    n = shade.shape[0]
+    t = np.arange(-int(3 * r * n), int(3 * r * n) + 1)
+    g = np.exp(-.5 * (t / (r * n)) ** 2)
+    line = lambda q: np.convolve(q, g / g.sum(), 'same')
+    blur = lambda q: np.apply_along_axis(line, 1, np.apply_along_axis(line, 0, q))
+    v = 1 - (np.arange(n) + .5) / n
+    face = (v > 1 - FACE_V - .006)[:, None]                                   # not the eyeballs' pieces
+    m = ((ao[..., 0] > .02) & face).astype(np.float32)
+    w = np.maximum(blur(m), 1e-3)
+    out = np.dstack([blur(shade[..., k] * m) / w for k in range(3)])
+    return np.where((face & (w > .02))[..., None], out, shade)
+
+
+def keep_skin(c, w, v):
+    """the game lifts what it takes for skin (character-shading.js, csSkinMask: blue at least about .29 of red, linear).
+    Blood, lid and jaw shades with less blue fell out of it and looked like dirt, so they keep that much blue"""
+    lin = np.clip(c, 0, 1) ** 2.2
+    R, G, B = lin[..., 0], lin[..., 1], lin[..., 2]
+    skin = w * sst(.27, .33, G / np.maximum(R, 1e-4)) * sst(.10, .22, R) * (v > 1 - FACE_V - .004)
+    B = np.maximum(B, B + (R * .288 - B) * skin)
+    return np.dstack([c[..., 0], c[..., 1], B ** (1 / 2.2)])
+
+
+def paint(S, name, size, shade=None):
+    """one expression's tile (size, size, 3), sRGB. shade: (size, size, 1 or 3) baked occlusion of the same tile"""
+    rgb, inside = FP.rgb, FP.inside
+    c = dict(PAINT, **S.s.get('paint', {}))
+    e, ex = FP.EXP[name], S.s['eye']
+    if name == 'closed':
+        e = dict(e, brow=FP.EXP['neutral']['brow'], mouth=FP.EXP['neutral']['mouth'])
+    u, v = np.meshgrid((np.arange(size) + .5) / size, 1 - (np.arange(size) + .5) / size)
+    az, row = (u - .5) * (2 * FACE_AZ + 8), TOP + (FACE_TOP - v) / FACE_V * (BOTTOM - TOP)
+    row = np.clip(row, TOP, BOTTOM)
+    x = S.base(np.clip(az, -FACE_AZ, FACE_AZ), row)[0]
+    ax = np.abs(x)
+    if name != 'neutral':
+        at, hit = FP.rasterize(S.mesh['uv'], S.mesh['tris'], S.mesh['at'][name], size)
+        at = np.where(hit[..., None] > 0, at, np.stack([np.abs(x), row], -1))
+    cv = FP.Canvas(x, row, np.ones((size, size, 3)) * rgb(c['skin']))
+    g = lambda px, pr, sx, sr: np.exp(-((ax - px) / sx) ** 2 - ((row - pr) / sr) ** 2)
+    # the skin: blood under the cheeks, nose and chin, as in the portraits
+    cv.over(rgb(0xf89a70), (.40 * c['blush'] + (.25 if name == 'joy' else 0)) * g(28, 230, 14.5, 7.5))
+    cv.over(rgb(0xf8967c), .20 * g(0, 231.5, 8, 5) + .10 * g(0, 272, 9, 5))
+    cv.over([1, .90, .82], .30 * np.exp(-((x - .8) / 1.7) ** 2 - ((row - 231.5) / 2.2) ** 2))
+    cv.mul(rgb(0xd8ae98), .14 * sst(212, 201, row) * sst(182, 197, row) * sst(52, 36, ax))
+    cv.mul(rgb(0x7d4a38), .36 * g(3.5, 240.9, 1.5, .8))                      # nostrils
+    cv.mul(rgb(0xd0a084), .34 * g(0, 242.6, 4.6, 1.7))
+    cv.over([1, .93, .87], .20 * g(1.0, 234.6, 2.2, 2.4))
+    for sd in (1, -1):
+        k = (x * sd > 0) & (ax < 62) & (row > 186) & (row < 240)
+        a, b = S.eye_ab(ax, row)
+        w = ex['w']
+        t, l = S.lids(a)
+        q = np.clip(a / w, 0, 1)
+        on = k * (a > -8) * (a < w + 9)
+        cv.mul(rgb(0xdcb09c), .16 * on * np.exp(-((a - w * .5) / 15) ** 2 - ((b - t - 3.2) / 3.4) ** 2))           # the lid
+        cv.mul(rgb(0xe0a08c), .36 * on * np.exp(-((a - w * .45) / 12) ** 2 - ((b - l + 2.4) / 2.2) ** 2))          # under the eye
+        cv.mul(rgb(0xb88674), .42 * on * inside(np.abs(b - t - 4.3 - .4 * q) - .20, .45) * sst(.06, .3, q) * sst(1.0, .86, q))   # crease
+        out = (a > w)
+        hole = np.maximum.reduce([b - t, l - b, -a, a - w])
+        up = b > (t + l) / 2
+        line = np.interp(a / w, [-.02, .08, .4, .8, 1.0, 1.10], [.1, .9, 1.7, 2.1, 1.7, .1])                    # the lash line over the opening
+        edge = np.where(out, (a - w) * .5, t)
+        d = np.maximum(b - edge - line, np.where(out, edge - .5 - b, -1))
+        cv.over(rgb(c['lash']), on * np.where(up | out, inside(np.maximum(d, np.maximum(-a - .3, a - w * 1.10)), .35), 0))
+        cv.over(rgb(0xb8705f), .75 * on * ~up * (a > 0) * (a < w) * inside(np.maximum(l - b, b - l - 9), .4))       # the wet rim below
+        cv.over(rgb(0x7a4a3a), .60 * on * ~up * inside(np.abs(b - l + .55) - np.interp(q, [0, .35, .8, 1], [.05, .16, .42, .30]), .35) * (a > w * .1) * (a < w))
+        for i, f in enumerate(np.linspace(.36, .95, 9)):                      # single lower lashes
+            a0, L = w * f, 1.5 + .5 * (i % 2)
+            h = l - .4 - b
+            cv.over(rgb(c['lash']), .55 * on * ~up * inside(np.abs(a - a0 - h * .45 * (f - .15)) - .22 * np.clip(1 - h / L, 0, 1), .28) * (h > 0) * (h < L))
+        cv.over(rgb(0xd98a78), .7 * on * np.exp(-((a - .3) / 1.6) ** 2 - (b / 1.3) ** 2))                          # the tear duct
+        # the brow: drawn where it stays, although the skin under it is pulled down with the lid
+        r, bx = (row, ax) if name == 'neutral' else (at[..., 1], at[..., 0])
+        (x0, r0), (x1, r1), (x2, r2) = c['brow_at']
+        i, o, bow = e['brow']
+        m = np.clip((bx - x0) / (x2 - x0), 0, 1)
+        cen = np.interp(bx, [x0, x1, x2], [r0 - i, r1 - (i + o) / 2, r2 - o]) - (c['brow_bow'] + bow) * np.sin(np.pi * m)
+        th = np.interp(m, [0, .5, 1], c['brow_th'])
+        hairs = .5 + .5 * np.sin((bx * 1.5 + (r - cen) * 1.3) * 3.1)
+        d = np.maximum(np.abs(r - cen) - th * .55, np.maximum(x0 - bx, bx - x2))
+        cv.over(rgb(c['brow']), k * inside(d, .55) * (.90 + .07 * hairs) * sst(x0 - .8, x0 + 5.5, bx))
+    # the mouth
+    m, L = e['mouth'], S.s['lips']
+    old = FP.MOUTH, FP.LIP
+    FP.MOUTH, FP.LIP = L['half'] / 12.4, 0
+    if m['open']:
+        cv.r = row + (256 - L['row'])
+        FP.mouth(cv, m)
+        cv.r = row
+    else:
+        h = L['half'] * m['w'] / 12.4
+        z = ax / h
+        ln = L['row'] - m['curve'] * (np.minimum(z, 1.2) ** 2 - .35) - m.get('tilt', 0) * x / h * 1.6 + S.dip(x)
+        full = np.maximum(0, 1 - z ** 2)
+        bow = 4.4 * full ** .7 * (1 - .20 * np.exp(-(x / 1.9) ** 2))
+        cv.over(rgb(0xd88870), .34 * inside(np.maximum(ln - row - bow, row - ln), 1.0) * (z < 1))
+        cv.over(rgb(c['lip']) * .55 + np.array([.42, .32, .29]), .70 * inside(np.maximum(row - ln - 5.0 * full ** .8, ln - row), .9) * (z < 1))
+        cv.over([1, .90, .85], .26 * np.exp(-((x - 1) / 3.4) ** 2 - ((row - ln - 2.7) / .8) ** 2))
+        cv.mul(rgb(0xcf937e), .36 * np.exp(-(x / 7.0) ** 2 - ((row - ln - 7.4) / 1.5) ** 2))
+        th = np.interp(z, [0, .6, .95, 1.03], [.40, .42, .30, .05])
+        cv.over(rgb(0x6a2f27), .84 * inside(np.maximum(np.abs(row - ln) - th, ax - h * 1.03), .35) * (.45 + .55 * sst(1.0, .55, z)))
+        cv.mul(rgb(0xc08470), .22 * np.exp(-((ax - h - .4) / 1.2) ** 2 - ((row - ln) / 1.2) ** 2))
+    FP.MOUTH, FP.LIP = old
+    # the eyeballs' own pieces
+    u0, v0, bw, bh = BALL_UV
+    kk = bw / (ex['w'] * BALL['over'])
+    for sd in (1, -1):
+        a = (u - u0 - (0 if sd > 0 else bw + .03) - bw / 2) / kk + ex['w'] / 2
+        b = (v - v0 - bh / 2) / kk + BALL['up']
+        on = (np.abs(a - ex['w'] / 2) < ex['w'] * .66) & (v < v0 + bh + .002)
+        shut = e.get('shut') or e.get('shut_side') == sd
+        look = {} if shut else shape_of(name, sd)
+        t, l = S.lids(a, look)
+        wh = rgb(c['white']) * (1 - .10 * sst(6, 0, a) - .12 * sst(7, 0, ex['w'] - a))[..., None]
+        wh = wh * np.stack([np.ones(a.shape), 1 - .05 * sst(7, 0, a), 1 - .07 * sst(7, 0, a)], -1)
+        gz = (0, 0) if shut else e.get('gaze', (0, 0))
+        ia, ib = a - ex['w'] * .50 - gz[0], b - ex.get('iris_up', 2.4) - gz[1]
+        R = c['iris_r'] * (1 if shut else max(e.get('iris', 1), .94))
+        rr, th = np.hypot(ia, ib) / R, np.arctan2(ib, ia)
+        I = c['iris']
+        ir = np.ones(a.shape + (3,)) * rgb(I[0])
+        mix = lambda col, f: ir * (1 - np.clip(f, 0, 1)[..., None]) + col * np.clip(f, 0, 1)[..., None]
+        ir = mix(rgb(I[1]), .90 * sst(.45, -.55, ib / R))
+        ir = mix(rgb(I[2]), .70 * np.exp(-((rr - .62) / .20) ** 2) * sst(.15, -.6, ib / R))
+        ray = .5 + .5 * np.sin(th * 34 + 2 * np.sin(th * 7))
+        ir = mix(rgb(I[3]), .34 * ray * sst(.40, .55, rr) * sst(1, .8, rr))
+        ir = mix(rgb(I[4]), .85 * sst(.80, 1.0, rr))
+        ir = mix(rgb(I[4]), .62 * sst(-.15, .75, ib / R))                    # the lashes' shade
+        ir = mix(rgb(0x100705), .97 * sst(c['pupil'] + .06, c['pupil'] - .04, rr))
+        f = inside((rr - 1) * R, .45)[..., None]
+        ball = wh * (1 - f) + ir * f
+        sh = 1 - .68 * sst(5.0, -.2, t - b)                                 # the upper lid's shadow lies on the ball
+        ball = ball * (sh[..., None] ** np.array([.9, 1.06, 1.10]))
+        for ha, hb, hr, al in ((2.3, 2.6, 1.1, .95), (-2.4, -2.9, .7, .38)):   # the light comes from one side for both eyes
+            q = inside(np.hypot(ia - sd * ha, ib - hb) - hr, .45)[..., None] * al
+            ball = ball * (1 - q) + q
+        cv.c[on] = ball[on]
+    dk = (np.abs(u - DARK_UV[0]) < .06) & (v < .135)
+    cv.c[dk] = rgb(c['lash'])
+    if shade is not None:
+        cv.c = cv.c * shade
+    return np.clip(keep_skin(cv.c, 1 - tile_edge(size)[..., 0], v), 0, 1)
+
+
+# ------------------------------------------------------------------------------------------------ the ear
+
+# the outline seen from the side: (back, up) px round the ear's middle, from the front of the root over the top
+EAR = [(-7.0, 5.0), (-6.5, 12.0), (-2.0, 17.6), (5.0, 18.6), (11.0, 14.4), (12.6, 6.0), (11.0, -3.0), (8.0, -11.0), (4.0, -16.6), (-1.0, -18.0),
+       (-5.4, -14.8), (-7.2, -6.0)]
+
+
+def ear(spec=SPEC):
+    """+x ear: helix, the hollow under it, the inner fold, the concha and a plain lobe; one closed sheet"""
+    import headhair as HH
+    from geo import catmull
+    S = Sculpt(spec)
+    e = spec.get('ear', {})
+    rim = np.array(catmull(EAR, 30)) * np.array([1.50, 1.08]) * e.get('size', 1.0)
+    n = len(rim)
+    mid = np.array([1.2, 2.0])
+    # (share of the way from the outline to the middle, height over the root plane) for the shell; the lobe has no folds
+    rings = [(-.02, -3.6), (.0, 0.0), (.03, 1.5), (.10, 2.0), (.17, 1.2), (.25, -.5), (.34, .3), (.42, .7), (.50, -.6), (.60, -2.6), (.78, -3.6)]
+    lobe = sst(-6.0, -13.0, rim[:, 1])
+    front = np.exp(-((rim[:, 0] + 7.5) / 3.2) ** 2) * sst(-13, -6, rim[:, 1]) * sst(12, 4, rim[:, 1])
+    t = math.radians(e.get('out', 34.0))
+    row0, z0 = e.get('row', 222.5), e.get('z', -88.0)
+    P = []
+    for k, h in rings:
+        q = rim + (mid - rim) * max(k, 0) if k >= 0 else rim * [1, 1] + (mid - rim) * .10
+        plain = 1.3 - 2.0 * max(k - .1, 0)
+        hh = h * (1 - lobe) + (plain if k > 0 else h) * lobe
+        hh = hh * (1 - .55 * front) + (1.4 if .4 < k < .6 else 0) * front      # the little flap before the hollow
+        b, u = q[:, 0], q[:, 1]
+        out = (b + 10.8) * math.sin(t) + hh * math.cos(t)
+        back = b * math.cos(t) - hh * math.sin(t)
+        row = row0 - u
+        x0 = S.point(90.0, np.full(n, row0))[:, 0] - .8
+        P.append(np.stack([x0 + out + .10 * u, row, z0 - back - .08 * u], 1))
+    V = np.vstack([*P, P[-1].mean(0)[None]])
+    W = HH.to_world(metres(V))
+    F = []
+    for j in range(len(rings) - 1):
+        for i in range(n):
+            a, b = j * n + i, j * n + (i + 1) % n
+            F += [[a, a + n, b + n], [a, b + n, b]]
+    c, j = len(V) - 1, (len(rings) - 1) * n
+    F += [[j + i, c, j + (i + 1) % n] for i in range(n)]
+    N = np.zeros_like(W)
+    for f in F:
+        N[f] += np.cross(W[f[1]] - W[f[0]], W[f[2]] - W[f[0]])
+    if N[c][0] < 0:
+        F, N = [f[::-1] for f in F], -N
+    g = Geo().add(W, F, 'skin', [[(W[i][2], W[i][1] - 80 - (3 if i < n else 0)) for i in f] for f in F])
+    g.normals = norm(N)
+    return g

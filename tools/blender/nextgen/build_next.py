@@ -386,6 +386,7 @@ def main():
     ap.add_argument('--draft', action='store_true', help='1024 atlas, few AO samples')
     ap.add_argument('--char', default='warrior', choices=('warrior', 'rogue', 'archer', 'mage', 'warknight', 'hawkeye', 'archmage', 'berserker', 'wanderer'))
     ap.add_argument('--out')
+    ap.add_argument('--face', choices=('A', 'B'), help='CHARACTER-FACE-REBUILD-001: the modelled face (facesculpt.py) in place of the painted one')
     ap.add_argument('--lod0', type=int, default=42000)   # archer: 41000 (the arrow and the long bow take the rest of the budget)
     ap.add_argument('--lod1', type=int, default=18000)
     ap.add_argument('--lod2', type=int, default=4500)
@@ -411,6 +412,13 @@ def main():
     mats['face'].name = 'N_face'
 
     parts = PARTS()
+    sculpt = None
+    if a.face:
+        import facesculpt
+        fs = facesculpt.variant(a.face)
+        FP.style(skin=dict(facesculpt.PAINT, **fs.get('paint', {}))['skin'])       # the baked skin (neck, ears, hands) has the same colour
+        sculpt = facesculpt.build(fs)
+        parts['face']['geo'], parts['skull']['geo'], parts['ear']['geo'] = sculpt['face'], sculpt['skull'], facesculpt.ear(fs)
     log('modelled', sum(p['geo'].tris() * (2 if p['mirror'] else 1) for p in parts.values()), 'tris')
     single, twin, tris = [], [], {}
     face = None
@@ -476,10 +484,14 @@ def main():
         for i, q in zip(f, u):
             uv[i] = q
     T = [[f[0], f[i], f[i + 1]] for f in g.f for i in range(1, len(f) - 1)]
-    pos, mask = FP.rasterize(uv, T, np.c_[P[:, 0] / .002514, rows], a.tile)
-    fk = occ(fao, .55) ** np.array([.62, .74, .80])
-    skin = np.ones((a.tile, a.tile, 3)) * FP.SKIN * fk
-    tiles = [FP.paint(pos[..., 0], pos[..., 1], skin, e) for e in FP.EXPRESSIONS]
+    fk = occ(fao, .34 + .21 * facesculpt.tile_edge(a.tile) if sculpt else .55) ** np.array([.62, .74, .80])
+    if sculpt:                                                               # soft shade only: the bake of small folds looked like dirt
+        fk = facesculpt.soften(fk, fao)
+        tiles = [facesculpt.paint(sculpt['sculpt'], e, a.tile, fk) for e in FP.EXPRESSIONS]
+    else:
+        pos, mask = FP.rasterize(uv, T, np.c_[P[:, 0] / .002514, rows], a.tile)
+        skin = np.ones((a.tile, a.tile, 3)) * FP.SKIN * fk
+        tiles = [FP.paint(pos[..., 0], pos[..., 1], skin, e) for e in FP.EXPRESSIONS]
     sheet = np.vstack([np.hstack(tiles[i:i + 3]) for i in (0, 3, 6)])
     t_face = save(sheet, os.path.join(a.out, 'face.jpg'), 90)
     lay = face.data.uv_layers['atlas'].data
@@ -537,6 +549,9 @@ def main():
     bpy.ops.export_scene.gltf(filepath=glb, export_format='GLB', use_selection=True, export_yup=True, export_apply=True,
                               export_skins=True, export_animations=False, export_normals=True, export_tangents=False,
                               export_image_format='AUTO', export_extras=True, export_def_bones=False, export_morph=False)
+    if sculpt:
+        import glbmorph
+        log('morph targets', glbmorph.add(glb, ID + '_face', g.V(), g.normals, uv / 3 + [0, 2 / 3], sculpt['shapes']))
     quantize(glb)
     rep = INS.inspect(glb)
     import hashlib

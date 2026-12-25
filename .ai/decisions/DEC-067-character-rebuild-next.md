@@ -93,3 +93,4 @@ Human が決めたこと: 8 体の補完案を承認(設定画との整合を最
 | N-54 | 新しい魔導士を通常の姿に採用する(転身は旧成長ルールのテストモードだけ。GLB は `public/models/characters/archmage/`)。読めない時は今までの体で遊べる。`?dev=1&costume=old` で以前の姿 | Human の承認(2026-12-24「はい、マージしてバーサーカーを始めてください」) |
 | N-55 | 新しいバーサーカーを通常の姿に採用する(転身は旧成長ルールのテストモードだけ。GLB は `public/models/characters/berserker/`)。読めない時は今までの体で遊べる。`?dev=1&costume=old` で以前の姿 | Human の承認(2026-12-24「はい、マージして影の旅人を始めてください」) |
 | N-56 | 新しい影の旅人(加入後)、加入前のフード姿、酒場の人物(店主・鍛冶士・客 3 人)、立っている仲間を通常の姿に採用する。GLB は `public/models/characters/wanderer/`・`tavern/`。影の旅人の足音と土煙は出さない。読めない時は以前の姿で遊べる。`?dev=1&costume=old` で以前の姿 | Human の承認(2026-12-25「足音と土煙はこのままでお願い」「問題なし」) |
+| N-57 | 剣士の顔は、面・目の穴・眼球・まぶた・唇・耳を立体で作り直した案 A / B を、比較用(`?dev=1&face=A` / `B` と `face-studio.html`)として出す。通常の姿への採用と残り 8 体への展開は Human の承認後 | Human の依頼 CHARACTER-FACE-REBUILD-001(2026-12-25)。`.ai/reports/CHARACTER-FACE-REBUILD-001.md` |

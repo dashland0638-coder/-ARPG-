@@ -16,7 +16,7 @@ await page.route('**/__legacy-core-concatenated.js*', async route => {
   const r = await route.fetch();
   await route.fulfill({ response: r, body: (await r.text()) + `\n;window.__vc = { state, THREE, get scene(){return scene;}, get renderer(){return renderer;}, get camera(){return camera;}, get player(){return player;}, get guest(){return guestCompanion;}, get enemies(){return enemies;}, buildGuestFigure, syncCostumes };` });
 });
-await page.goto((process.env.VC_BASE || 'http://localhost:5173/') + model.query);
+await page.goto((process.env.VC_BASE || 'http://localhost:5173/') + model.query + (process.env.VC_QUERY || ''));
 await page.waitForFunction(() => document.getElementById('title-screen').style.display === 'flex', null, { timeout: 30000 });
 await page.click('#open-testmode-btn');
 await page.click('#testmode-rules-grid [data-test-rules="current"]');

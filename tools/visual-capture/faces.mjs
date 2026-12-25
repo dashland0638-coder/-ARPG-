@@ -1,5 +1,5 @@
 /* 顔だけを、通常の姿・同じカメラ・同じ光で撮る(顔の調整の前後比較)。開発サーバーを先に起動: npx vite --port 5173 --strictPort
-     node tools/visual-capture/faces.mjs <出力フォルダ> <職>   出力: <職>-face / faceq45 / faceside / mid.png */
+     node tools/visual-capture/faces.mjs <出力フォルダ> <職>   出力: <職>-face / faceq45 / faceside / mid.png(VC_QUERY='&face=A' で比較用の顔) */
 import { SWITCH, become, card } from './wanderer.mjs';
 import { chromium } from 'playwright';
 import fs from 'fs';
@@ -19,7 +19,7 @@ await page.route('**/__legacy-core-concatenated.js*', async route => {
 });
 // VC_GLB: 取り込む前の GLB で撮る(ファイルのパス)
 if (process.env.VC_GLB) await page.route(new RegExp(`/${CHAR}_next\\.glb`), r => r.fulfill({ status: 200, contentType: 'model/gltf-binary', body: fs.readFileSync(process.env.VC_GLB) }));
-await page.goto((process.env.VC_BASE || 'http://localhost:5173/') + '?dev=1');
+await page.goto((process.env.VC_BASE || 'http://localhost:5173/') + '?dev=1' + (process.env.VC_QUERY || ''));
 await page.waitForFunction(() => document.getElementById('title-screen').style.display === 'flex', null, { timeout: 30000 });
 await page.click('#open-testmode-btn');
 await page.click('#testmode-rules-grid [data-test-rules="legacy"]');
@@ -57,5 +57,13 @@ await page.evaluate(() => window.__vc.scene.traverse(o => { if (/hawk_/.test(o.n
 const side = CARD === 'archer' || CARD === 'mage' ? -1 : 1, y = CARD === 'rogue' && !JOB ? 2.33 : 2.38;
 for (const [n, a] of [['face', 0], ['faceq45', 40 * side], ['faceside', 90 * side]]) await shot(n, a, y, 1.9, .02);
 await shot('mid', 20 * side, 2.0, 5.2, .1);
+// VC_EXPR=1: 9 表情と、まばたきの途中(形のある顔だけ)
+if (process.env.VC_EXPR) {
+  for (const e of ['neutral', 'joy', 'surprise', 'anger', 'sadness', 'determination', 'closed', 'damage', 'pain']) {
+    await page.evaluate(e => { window.__costume.expression(e, { instant: true }); }, e);
+    await shot('ex-' + e, 0, y, 1.6, .02);
+  }
+  await page.evaluate(() => { window.__costume.expression('neutral', { instant: true }); });
+}
 if (errors.length) console.error(errors);
 await b.close();

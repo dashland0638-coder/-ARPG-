@@ -344,7 +344,7 @@
       forceLegacy: false,               // 顔確認モードの比較(試作の体型・前の版の頭)はレガシーで見せる
       failed: null,                     // 複製・骨の対応に失敗した理由(以後この姿はレガシーのまま。毎フレーム再試行しない)
       swordHost: null, swordClone: null, swordHidden: [], swordXray: [],
-      next: !!reviewDef && (reviewDef === REVIEW_NEXT[classKey] || !!reviewDef.job || !!reviewDef.char),   // 採用した新しい姿(通常プレイ)
+      next: !!reviewDef && (reviewDef === REVIEW_NEXT[classKey] || !!reviewDef.job || !!reviewDef.char || !!reviewDef.sculpt),   // 採用した新しい姿(通常プレイ)
       strict: !!reviewDef && !!reviewModel(),   // 比較(B / E の URL)の間は、読めなくても古い姿を代わりに出さない
       since: performance.now(),
       review, reviewHidden: [],          // 実機確認: 作業用 GLB が出るまで姿を隠す(古い姿を代わりに出さない)

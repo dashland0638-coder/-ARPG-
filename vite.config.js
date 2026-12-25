@@ -43,6 +43,10 @@ const REVIEW_ASSETS = [
   { route: 'dev-review/warrior_wm4_sheet.glb', file: 'art/characters/warrior/review/warrior_wm4_sheet.glb' },
   { route: 'dev-review/warrior_hybrid_head.glb', file: 'art/characters/warrior/hybrid/warrior_hybrid_head.glb' },   // CHARACTER-REBUILD-006 C
   { route: 'dev-review/warrior_texface_head.glb', file: 'art/characters/warrior/texface/warrior_texface_head.glb' },   // CHARACTER-REBUILD-007 D
+  // CHARACTER-FACE-REBUILD-001: 立体に作り直した顔の剣士(?dev=1&face=A / B)と、顔だけの比較ページ(face-studio.html)の頭・設定画
+  ...['a', 'b'].map(k => ({ route: `dev-review/warrior_face_${k}.glb`, file: `art/characters/warrior/review/warrior_face_${k}.glb` })),
+  ...['face_old.glb', 'face_a.glb', 'face_b.glb', 'art-front.jpg', 'art-q45.jpg', 'art-side.jpg']
+    .map(f => ({ route: 'dev-review/face/' + f, file: 'art/characters/warrior/review/face/' + f })),
 ];
 function devReviewAssets(enabled) {
   return {
@@ -54,7 +58,7 @@ function devReviewAssets(enabled) {
         if (!a) return next();
         try {
           const buf = readFileSync(fileURLToPath(new URL(a.file, import.meta.url)));
-          res.setHeader('Content-Type', 'model/gltf-binary');
+          res.setHeader('Content-Type', a.route.endsWith('.jpg') ? 'image/jpeg' : 'model/gltf-binary');
           res.setHeader('Cache-Control', 'no-store');
           res.end(buf);
         } catch (e) { res.statusCode = 404; res.end('missing ' + a.file); }
@@ -99,6 +103,7 @@ export default defineConfig({
       input: {
         index: fileURLToPath(new URL('./index.html', import.meta.url)),
         testapp: fileURLToPath(new URL('./test/index.html', import.meta.url)),
+        ...(PREVIEW ? { facestudio: fileURLToPath(new URL('./face-studio.html', import.meta.url)) } : {}),   // 顔だけの比較。公開版には出さない
       },
     },
   },

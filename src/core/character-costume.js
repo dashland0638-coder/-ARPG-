@@ -218,6 +218,26 @@ export const REVIEW_JOBS = Object.freeze({
     budget: Object.freeze({ tris: 46500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 6, textureMax: 2048, bytes: 2_800_000 }),
   }),
 });
+/* CHARACTER-FACE-REBUILD-001: 顔を立体から作り直した剣士(tools/blender/nextgen/facesculpt.py)。採用前の比較用で、
+   ?dev=1&face=A(肖像寄り)/ face=B(三面図寄り)の時だけ REVIEW_NEXT.warrior の代わりに出す。体・髪・衣装・動きは同じ。
+   GLB は PR のプレビューと開発サーバーだけに出る(vite.config.js REVIEW_ASSETS)。version = sha256 の先頭 12 桁 */
+const sculptFace = (k, label, bytes, version) => Object.freeze({
+  ...REVIEW_NEXT.warrior, sculpt: k, label, bytes, version, design: 'face-sculpt-' + k.toLowerCase(),
+  url: `dev-review/warrior_face_${k.toLowerCase()}.glb`, source: `art/characters/warrior/review/warrior_face_${k.toLowerCase()}.glb`,
+  file: `warrior_face_${k.toLowerCase()}.glb`,
+});
+export const REVIEW_SCULPTS = Object.freeze({
+  A: sculptFace('A', '剣士・新しい顔 A(比較用)', 2262368, 'afefca2e2ff5'),
+  B: sculptFace('B', '剣士・新しい顔 B(比較用)', 2262232, 'ed91c686888d'),
+});
+export function sculptFaceDef(search, classKey, job = null){
+  try {
+    const q = new URLSearchParams(search || '');
+    const k = q.get('face');
+    return q.get('dev') === '1' && classKey === 'warrior' && !job && Object.hasOwn(REVIEW_SCULPTS, k || '') ? REVIEW_SCULPTS[k] : null;
+  } catch(e){ return null; }
+}
+
 /* 職の表に無い主人公(charKey を持つ影の旅人)の新しい姿。形は REVIEW_JOBS と同じ。武器は無い(DEC-034) */
 export const REVIEW_CHARS = Object.freeze({
   // 影の旅人: Human が採用(2026-12-25、DEC-067 N-56)
@@ -263,7 +283,7 @@ export function nextLookOn(search){
 /* 作業用の GLB をその職へ付ける URL なら、その登録(B = REVIEW_COSTUMES / E = REVIEW_NEXT)。どちらでもなければ null */
 export function reviewCostumeDef(search, classKey = 'warrior', job = null){
   if(nextLookOn(search) && job && REVIEW_JOBS[job] && REVIEW_JOBS[job].classKey === classKey) return jobLookOn(search, job) ? REVIEW_JOBS[job] : null;
-  if(nextLookOn(search)) return REVIEW_NEXT[classKey] || null;
+  if(nextLookOn(search)) return sculptFaceDef(search, classKey, job) || REVIEW_NEXT[classKey] || null;
   return reviewCostumeRequested(search) ? REVIEW_COSTUMES[classKey] || null : null;
 }
 

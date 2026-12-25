@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/icons/icon-192.png">
+<title>顔の比較 — SOULFORGE</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #23242b; color: #e9e6e1; font: 14px/1.5 system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif; padding: env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 16px); }
+  main { max-width: 1100px; margin: 0 auto; padding: 12px; }
+  h1 { font-size: 16px; margin: 0 0 8px; font-weight: 600; }
+  #views { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  #views.over { grid-template-columns: 1fr; max-width: 640px; }
+  .pane { position: relative; aspect-ratio: 1; background: #3a3b44; overflow: hidden; border-radius: 6px; }
+  .pane > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .pane span { inset: auto auto 6px 8px; width: auto; height: auto; font-size: 12px; background: #0009; padding: 1px 6px; border-radius: 4px; }
+  #views.over #model { grid-area: 1 / 1; } #views.over #art { grid-area: 1 / 1; background: none; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; align-items: center; }
+  .row b { min-width: 4.5em; font-weight: 500; color: #b9b3aa; }
+  button { min-height: 40px; padding: 6px 12px; border-radius: 6px; border: 1px solid #5a5b66; background: #32333c; color: inherit; font: inherit; }
+  button[aria-pressed="true"] { background: #d8b27a; color: #1d1a16; border-color: #d8b27a; }
+  input[type=range] { flex: 1; min-width: 140px; }
+  #note { color: #b9b3aa; margin-top: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>剣士の顔の比較(平行投影・無表情が基準)</h1>
+  <div id="views">
+    <div class="pane" id="model"><canvas></canvas><svg viewBox="0 0 600 600"></svg><span></span></div>
+    <div class="pane" id="art"><img alt="設定画"><svg viewBox="0 0 600 600"></svg><span>設定画</span></div>
+  </div>
+  <div class="row" data-k="face"><b>顔</b></div>
+  <div class="row" data-k="view"><b>向き</b></div>
+  <div class="row" data-k="show"><b>表示</b></div>
+  <div class="row" data-k="expr"><b>表情</b></div>
+  <div class="row"><b>設定画</b><input type="range" id="mix" min="0" max="100" value="50" aria-label="重ねた設定画の濃さ"></div>
+  <p id="note">ドラッグで回せます。線は設定画で測った高さ(目・鼻の下・口・あご先)です。</p>
+</main>
+<script type="module" src="/src/dev/face-studio.js"></script>
+</body>
+</html>
