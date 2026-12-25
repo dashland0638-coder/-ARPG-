@@ -1,9 +1,15 @@
 """Put a built GLB into public/ (the look of normal play) and write its size and version into REVIEW_NEXT.
 python install_review.py path/to/packed.glb [warrior|rogue|archer|mage|warknight|hawkeye|archmage|berserker|wanderer] (from pack.py)   Show the user before pushing: this replaces the shipped model."""
-import hashlib, os, re, shutil, sys
+import hashlib, os, re, shutil, subprocess, sys
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
-d = open(sys.argv[1], 'rb').read()
 who = sys.argv[2] if len(sys.argv) > 2 else 'warrior'
+# the coarse shells behind the weapons' outlines (shell_lod.mjs): without them a character is over the 35,000 triangles of DEC-048 E-2
+SHELLS = {'archer': {'weapon_bow': 900}, 'mage': {'weapon_staff': 900}, 'warknight': {'weapon_shield': 460, 'weapon_sword': 380},
+          'hawkeye': {'hawk_body': 240, 'hawk_perched': 510, 'hawk_tip': 80, 'hawk_wing': 90, 'weapon_bow': 380},
+          'archmage': {'book_half': 552, 'weapon_book': 48}, 'berserker': {'weapon_axe': 134, 'weapon_blade': 249}}
+for node, tris in SHELLS.get(who, {}).items():
+    subprocess.run(['node', os.path.join(ROOT, 'tools/blender/nextgen/shell_lod.mjs'), sys.argv[1], node, str(tris)], check=True)
+d = open(sys.argv[1], 'rb').read()
 JOB = {}.get(who)         # {name: 'review'}: a character that is not adopted yet, kept out of public/ and served to previews only
 out = os.path.join(ROOT, 'art/characters', who, 'review') if JOB else os.path.join(ROOT, 'public/models/characters', who)
 os.makedirs(out, exist_ok=True)

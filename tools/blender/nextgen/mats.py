@@ -11,6 +11,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 from sfchar.materials import N, _bsdf, _new, srgb  # noqa: E402
 
 # colour, second colour, worn-edge colour, stitch colour or None, roughness, metal, grain (bump), kind
+AO = {}                                        # how much of the baked occlusion darkens a material's colour, where it is not all
 TABLE = {
     'coat': (0x584538, 0x43342a, 0x79614d, 0x94784f, .90, 0, .30, 'cloth'),
     'tan': (0x634930, 0x4a3524, 0x876a48, 0x46311e, .72, 0, .30, 'leather'),
@@ -136,7 +137,7 @@ def build(name):
         n.link(n.bump(height, grain, .0025 if kind != 'hair' else .004), b.inputs['Normal'])
     m['sf_metal'] = float(metal)
     m['sf_emit'] = 0.0
-    m['sf_ao'] = .55 if name == 'skin' else 1.0
+    m['sf_ao'] = .55 if name == 'skin' else AO.get(name, 1.0)
     return m
 
 

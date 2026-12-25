@@ -764,4 +764,7 @@ def face_style():
     FP.MOUTH, FP.LIP, FP.BLUSH = .92, 1.2, 1.3
     FP.EYE.update(w=27.6, h=11.2, x=26.8, tilt=6.0)
     FP.EXP['neutral'].update(up=.78, lo=.72, slant=1.5, brow=(-3.4, 1.3, -.3), mouth=dict(w=14.2, curve=-.9, open=0))
+    # the art: a broader, shorter face than the swordsman's: full cheeks at the mouth, a blunt chin
+    HH.WIDTH = [(178, 1.0), (192, .96), (204, .915), (216, .895), (232, .885), (244, .885), (252, .885), (258, .875), (264, .855), (270, .83), (276, .81), (281, .81)]
+    HH.RISE = [(222, 0.0), (238, 1.9), (257, 1.9), (266, 1.2), (272, 1.0), (277, .9), (281, .9)]
     FP.style(skin=0xe5ad8a, IRIS_R=1.0, IRIS_H=1.1, LASH=1.2, IRIS_UP=1.2)

@@ -99,7 +99,7 @@ const FRAG_MAP = [
   '#ifdef DOUBLE_SIDED',
   'if ( ! gl_FrontFacing && csLining.r >= 0.0 ) {',   // 布の裏(setCharacterLining を呼んだ素材だけ)。白い布の裏だけを塗り、肌・髪・革などの裏は今までどおり描かない
   '  float csMx = max( diffuseColor.r, max( diffuseColor.g, diffuseColor.b ) ), csMn = min( diffuseColor.r, min( diffuseColor.g, diffuseColor.b ) );',
-  '  if ( csLiningRed > 0.5 ? ( csMx < 0.10 || csMx > diffuseColor.r || csMx - csMn < 0.55 * csMx ) : ( csMx < 0.10 || csMx - csMn > 0.36 * csMx ) ) discard;',   // csLiningRed: 赤い布の裏を塗る姿(バーサーカー)
+  '  if ( csLiningRed > 0.5 ? ( csMx < 0.10 || csMx > diffuseColor.r || csMx - csMn < 0.55 * csMx || diffuseColor.g > 0.30 * csMx ) : ( csMx < 0.10 || csMx - csMn > 0.36 * csMx ) ) discard;',   // csLiningRed: 赤い布の裏を塗る姿(バーサーカー)
   '  diffuseColor.rgb = csLining;',
   '}',
   '#endif',
