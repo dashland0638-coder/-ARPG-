@@ -42,9 +42,6 @@ const BUILD_ID = IS_BUILD ? buildId() : 'dev';
 const REVIEW_ASSETS = [
   { route: 'dev-review/warrior_wm4_sheet.glb', file: 'art/characters/warrior/review/warrior_wm4_sheet.glb' },
   { route: 'dev-review/warrior_hybrid_head.glb', file: 'art/characters/warrior/hybrid/warrior_hybrid_head.glb' },   // CHARACTER-REBUILD-006 C
-  { route: 'dev-review/wanderer_next.glb', file: 'art/characters/wanderer/review/wanderer_next.glb' },   // CHARACTER-REBUILD-NEXT 影の旅人(採用前)
-  { route: 'dev-review/tavern_folk.glb', file: 'art/characters/tavern/review/tavern_folk.glb' },   // 酒場の人物・加入前の影の旅人(採用前)
-  { route: 'dev-review/tavern_cast.glb', file: 'art/characters/tavern/review/tavern_cast.glb' },   // 立っている仲間(採用前)
   { route: 'dev-review/warrior_texface_head.glb', file: 'art/characters/warrior/texface/warrior_texface_head.glb' },   // CHARACTER-REBUILD-007 D
 ];
 function devReviewAssets(enabled) {

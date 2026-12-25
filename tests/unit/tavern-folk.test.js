@@ -7,14 +7,11 @@ import { TAVERN_FOLK, TAVERN_FOLK_BUDGET, folkDef, folkStride } from '../../src/
 const NEXT = '?dev=1&body=sheet&costume=next';
 const read = (p) => fs.readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
 
-test('酒場の人物の新しい姿: 採用前は比較の URL だけで出し、通常プレイには出さない', () => {
+test('酒場の人物の新しい姿: 通常プレイの姿(DEC-067 N-56)。以前の姿は ?dev=1&costume=old の時だけ', () => {
   for(const [set, d] of Object.entries(TAVERN_FOLK)){
-    if(d.status === 'ready') continue;
-    assert.equal(folkDef('', set), null);
-    assert.equal(folkDef('?dev=1', set), null);
-    assert.equal(folkDef(NEXT, set), d);
-    assert.ok(d.url.startsWith('dev-review/') && !d.source.startsWith('public/'));
-    assert.ok(read('vite.config.js').includes(`route: '${d.url}', file: '${d.source}'`));
+    for(const q of ['', '?dev=1', '?costume=old', NEXT]) assert.equal(folkDef(q, set), d, q);
+    for(const q of ['?dev=1&costume=old', '?dev=1&costume=legacy']) assert.equal(folkDef(q, set), null, q);
+    assert.ok(d.status === 'ready' && d.source === 'public/' + d.url && !read('vite.config.js').includes('tavern_'));   // 公開版に含める
   }
   assert.equal(folkDef(NEXT, 'nobody'), null);
 });

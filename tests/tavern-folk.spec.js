@@ -1,6 +1,6 @@
 // @ts-check
 /* CHARACTER-REBUILD-NEXT: 酒場の人物・加入前の影の旅人・立っている仲間の新しい姿(core/tavern-folk.js)。
- *   ・採用前: 比較の URL だけで出る。通常プレイは今の姿のまま、GLB も読まない
+ *   ・通常プレイの姿(DEC-067 N-56)。?dev=1&costume=old では以前の姿のまま、GLB も読まない
  *   ・位置・向き・影だまりは今までの人物のまま。歩いた時だけ脚が動く
  *   ・GLB が読めない時は今までの姿のまま遊べる */
 import { test, expect } from '@playwright/test';
@@ -34,9 +34,9 @@ async function toTown(page, query, road = false) {
   await startTestMode(page, { classKey: 'warrior' });
   await expect.poll(() => page.evaluate(r => window.__tf.town(r), road)).toBe(true);
 }
-const NEXT = '&body=sheet&costume=next';
+const NEXT = '';   // 通常プレイの姿(DEC-067 N-56)
 
-test('比較の URL: 酒場の 6 人が新しい姿で、今までと同じ場所に居る。隅の人物に紫の灯りは無い', async ({ page }) => {
+test('通常プレイの姿: 酒場の 6 人が新しい姿で、今までと同じ場所に居る。隅の人物に紫の灯りは無い', async ({ page }) => {
   await toTown(page, NEXT);
   await expect.poll(() => page.evaluate(() => window.__tf.now().map(k => k.who)), { timeout: 30000 })
     .toEqual(['barkeep_stand', 'carter_sit', 'hunter_sit', 'scholar_sit', 'smith_stand', 'traveler_sit']);
@@ -64,10 +64,10 @@ test('道の後の酒場: 仲間 3 人が新しい姿で隅の卓に立つ。歩
   expect(w.left).toBe(false);
 });
 
-test('通常の姿: 採用前は新しい人物を読まず、今の姿のまま', async ({ page }) => {
+test('以前の姿(costume=old): 新しい人物を読まず、以前の姿のまま', async ({ page }) => {
   const asked = [];
   page.on('request', q => { if (q.url().includes('tavern_')) asked.push(q.url()); });
-  await toTown(page, '');
+  await toTown(page, '&costume=old');
   await page.waitForTimeout(1500);
   expect(asked).toEqual([]);
   expect(await page.evaluate(() => window.__tf.now())).toEqual([]);
@@ -75,7 +75,7 @@ test('通常の姿: 採用前は新しい人物を読まず、今の姿のまま
 });
 
 test('GLB が読めない時: 今までの姿のまま遊べる', async ({ page }) => {
-  await page.route('**/dev-review/tavern_*.glb', r => r.fulfill({ status: 404, body: '' }));
+  await page.route('**/tavern_*.glb*', r => r.fulfill({ status: 404, body: '' }));
   await toTown(page, NEXT);
   await page.waitForTimeout(1500);
   expect(await page.evaluate(() => window.__tf.now())).toEqual([]);

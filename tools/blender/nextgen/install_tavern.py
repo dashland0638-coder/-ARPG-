@@ -1,5 +1,5 @@
 """Put the packed tavern GLBs where core/tavern-folk.js expects them and write their size and version there.
-python install_tavern.py folk.glb cast.glb   (review: art/characters/tavern/review, served to previews only)"""
+python install_tavern.py folk.glb cast.glb   (public/models/characters/tavern: shipped)"""
 import hashlib, os, re, shutil, sys
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..'))
 p = os.path.join(ROOT, 'src/core/tavern-folk.js')

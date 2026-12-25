@@ -99,12 +99,12 @@ test('歩行: 上下動が小さく、足を高く上げない。移動の速さ
   assert.ok(WANDERER_AUX.clothBL.w < 6);
 });
 
-test('姿の登録: 採用前は比較の URL だけ。公開版に含めない', () => {
+test('姿の登録: 通常プレイの姿(DEC-067 N-56)。dev=1 の時だけ、ほかの姿を選ぶ URL で今までの体', () => {
   const D = REVIEW_CHARS.wanderer, NEXT = '?dev=1&body=sheet&costume=next';
-  assert.equal(charLookDef(NEXT, 'wanderer'), D);
-  for (const q of ['', undefined, '?costume=next', '?dev=1', '?dev=1&costume=next', '?dev=1&body=sheet', '?dev=1&costume=old']) assert.equal(charLookDef(q, 'wanderer'), null, String(q));
+  for (const q of ['', undefined, '?costume=old', '?dev=1', '?dev=1&costume=next', NEXT]) assert.equal(charLookDef(q, 'wanderer'), D, String(q));
+  for (const q of ['?dev=1&costume=old', '?dev=1&costume=legacy', '?dev=1&body=sheet']) assert.equal(charLookDef(q, 'wanderer'), null, q);
   for (const k of [undefined, null, 'warrior', 'toString']) assert.equal(charLookDef(NEXT, k), null);
-  assert.ok(D.status === 'review' && D.url.startsWith('dev-review/') && D.source.startsWith('art/') && rd('vite.config.js').includes(D.url));
+  assert.ok(D.status === 'ready' && D.source === 'public/' + D.url && !rd('vite.config.js').includes('wanderer_next'));
   assert.equal(D.weaponNode, undefined);                                     // 剣は持たせない
   assert.ok(D.bytes <= D.budget.bytes && fs.statSync(new URL('../../' + D.source, import.meta.url)).size === D.bytes);
 });

@@ -209,7 +209,7 @@ async function continueAsWanderer(page, next = false){
     const res = await route.fetch();
     await route.fulfill({ response: res, body: (await res.text()) + PROBE });
   });
-  await openGame(page, { query: next ? '&body=sheet&costume=next' : '' });
+  await openGame(page, { query: next ? '' : '&costume=old' });
   await page.click('#cc-continue-btn');
   await expect(page.locator('#hud')).toHaveClass(/active/, { timeout: 20_000 });
   await dismissIntroDialogue(page);
@@ -233,7 +233,7 @@ test('影の旅人: 加入後・加入前(立ち・座り)・影の手の形が 
   expect(errors, `コンソールエラーが無いこと:\n${errors.join('\n')}`).toEqual([]);
 });
 
-/* CHARACTER-REBUILD-NEXT(採用前): 新しい影の旅人の描画の量。比較の URL の時だけ */
+/* CHARACTER-REBUILD-NEXT: 新しい影の旅人(通常プレイの姿、DEC-067 N-56)の描画の量 */
 test('影の旅人(新しい姿): 描画の量が上限の内。武器は持たない', async ({ page }) => {
   test.setTimeout(120_000);
   const errors = watchErrors(page);
@@ -256,4 +256,14 @@ test('影の旅人(新しい姿): 描画の量が上限の内。武器は持た�
   await page.keyboard.press('KeyJ');
   await expect.poll(async () => (await me()).hand - rest.hand, { timeout: 15_000, intervals: [40] }).toBeGreaterThan(0.35);
   expect(errors, `コンソールエラーが無いこと:\n${errors.join('\n')}`).toEqual([]);
+});
+
+test('影の旅人: 新しい姿を読めなければ、今までの体で遊べる(console.error に URL)', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = watchErrors(page);
+  await page.route('**/wanderer_next.glb*', r => r.abort());
+  await continueAsWanderer(page, true);
+  await expect.poll(() => errors.some(e => e.includes('[costume]') && e.includes('wanderer_next.glb')), { timeout: 30_000 }).toBe(true);
+  await expect.poll(async () => (await page.evaluate(() => { const g = /** @type {any} */ (window).__game; return g.player.visible && !g.parts.ankleL; })), { timeout: 20_000 }).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.dataset.costume || 'legacy')).toBe('legacy');
 });

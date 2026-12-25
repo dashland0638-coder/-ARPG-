@@ -135,12 +135,12 @@
   }
 
   /* 酒場の人物・加入前の影の旅人・立っている仲間を、新しい姿(core/tavern-folk.js)に着せ替える。
-     今までの簡易な形は隠すだけで残す(読めない時・採用前の通常プレイはそのまま出る)。
+     今までの簡易な形は隠すだけで残す(読めない時・以前の姿の URL ではそのまま出る)。
      影だまり(userData.pool)と灯りは残す。位置・向き・当たり・会話には触れない */
   let folkFigures = [];
   let folkSerial = 0;
   function folkUrl(def){
-    return ((import.meta.env && import.meta.env.BASE_URL) || '/').replace(/\/$/, '') + '/' + def.url;
+    return ((import.meta.env && import.meta.env.BASE_URL) || '/').replace(/\/$/, '') + '/' + def.url + '?v=' + def.version;   // 版が変わったら、古いキャッシュを読まない
   }
   function dressFolk(g, set, who, pose, opts){
     const def = folkDef(location.search, set);
