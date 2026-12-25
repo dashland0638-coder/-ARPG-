@@ -36,8 +36,9 @@ for (const [name, base] of [['新しい姿', NEXT], ['今までの姿', OLD]]) {
     await start(page, base);
     await page.evaluate(() => { const g = window.__g; g.enemies.forEach(e => { if (e) { e.dormant = true; e.group.position.x += 60; } }); });
     if (base === NEXT) await expect.poll(async () => (await hawk(page)).glb, { timeout: 40_000 }).toBe(true);
-    await expect.poll(async () => (await hawk(page)).sit, { timeout: 60_000 }).toBe(true);
-    const a = await hawk(page); expect(a.off).toBeLessThan(1.1); expect(a.up).toBeGreaterThan(1.2); expect(a.up).toBeLessThan(2.6);
+    // 訓練場へ移した直後、次のコマで鷹が付いてくるまでは元の場所を指す(描く前に直る)。止まって、かつ体のそばに来てから測る
+    let a; await expect.poll(async () => { a = await hawk(page); return a.sit && a.off < 1.1; }, { timeout: 60_000 }).toBe(true);
+    expect(a.off).toBeLessThan(1.1); expect(a.up).toBeGreaterThan(1.2); expect(a.up).toBeLessThan(2.6);
     await field(page);
     await expect.poll(async () => { const h = await hawk(page); return !h.sit && h.shown && h.up > 2.7 && h.off < 3; }, { timeout: 40_000 }).toBe(true);
     expect(errors).toEqual([]);
