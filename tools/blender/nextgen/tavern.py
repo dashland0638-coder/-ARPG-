@@ -353,8 +353,8 @@ def felt_hat(mat, band):
     return g
 
 
-HOOD = [(2.690, .0015, .036, .033), (2.686, .058, .104, -.030), (2.660, .114, .176, -.104), (2.610, .162, .236, -.166), (2.540, .194, .280, -.206), (2.460, .208, .300, -.222), (2.400, .212, .300, -.226),
-        (2.300, .212, .268, -.222), (2.200, .212, .232, -.212), (2.120, .232, .212, -.208), (2.060, .308, .216, -.240), (2.000, .396, .252, -.282)]
+HOOD = [(2.690, .0005, .0355, -.0345), (2.686, .058, .104, -.030), (2.660, .114, .176, -.104), (2.610, .162, .236, -.166), (2.540, .194, .280, -.206), (2.460, .208, .300, -.222), (2.400, .212, .300, -.226),
+        (2.300, .212, .268, -.222), (2.200, .212, .232, -.212), (2.120, .238, .214, -.212), (2.060, .322, .226, -.256), (2.000, .412, .270, -.300)]
 
 
 def raised_hood(mat, lining):
@@ -370,8 +370,8 @@ def raised_hood(mat, lining):
     P = body_grid(HOOD, az, y * np.ones_like(az), 0, p=2.05)
     P = push(P, d)
     g = cloth(P, .022, mat, lining, inner='full', hem=(1, 1, 0, 0), deep=.002)
+    g.map(lambda V: np.c_[V[:, 0], np.minimum(V[:, 1], 2.688), V[:, 2]])      # the lining does not come out at the crown
     g.P = P
-    g.merge(rivet(Frame((0, 2.684, -.001), (0, 1, 0), (0, 0, 1)), .034, .007, mat, 13))       # closes the crown
     # the rolled edge
     e = np.vstack([P[7:16, 0][::-1], (P[7, 0] + P[7, -1])[None] / 2, P[7:16, -1]])
     q = catmull(e, 41)
@@ -486,7 +486,7 @@ def traveler():
     o.put('clasp', c, RIGID('waist'), 1.2)
     hem = [(66, .34), (110, .26), (150, .30), (180, .26), (212, .30), (250, .26), (294, .34)]
     bk = [(y, x - .040 * k, zf, zb + .034 * k) for (y, x, zf, zb) in WA.CLOAK for k in (float(smooth(1.30, 1.62, y)),)]   # under the cape, not through it
-    P2 = MG._panel(66, 294, (70, 290), 2.02, hem, .026, 'mantle', 41, 19, 'mantle_in', fold=.030, freq=4.5, ph=.9, table=bk, th=.024)
+    P2 = MG._panel(66, 294, (70, 290), 2.02, hem, .026, 'mantle', 41, 19, 'mantle_in', fold=.030, freq=4.5, ph=.9, table=bk, th=.032)
     o.put('cloak', P2, _behind, .8)
     o.legs('cloth', True)
     o.put('mug', mug(CUP), RIGID('prop'), .9)

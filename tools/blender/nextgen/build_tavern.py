@@ -46,6 +46,7 @@ POSES = {
 }
 CUP = (.2191, 1.268, .010)                      # tavern.py CUP
 TRIS, TRIS_S = 10500, 900
+TRIS_OF = {'traveler': 14000}      # wide plain cloth folds: fewer faces let the lining show through
 T0 = time.time()
 
 
@@ -372,7 +373,7 @@ def build(a, mk):
             BN.cut(fc, fc2)
             carry_normals(full, fc)
             bpy.data.objects.remove(full, do_unlink=True)
-        BN.cut(body, a.tris - M.triangles(fc))
+        BN.cut(body, TRIS_OF.get(o['name'].split('_')[0], a.tris) - M.triangles(fc))
         BN.match_border(body, fc)
         low = M.join([body, fc], o['name'])
         BN.strip_small(far, .12)

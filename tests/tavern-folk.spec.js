@@ -54,6 +54,10 @@ test('道の後の酒場: 仲間 3 人が新しい姿で隅の卓に立つ。歩
   await toTown(page, NEXT, true);
   await expect.poll(() => page.evaluate(() => window.__tf.now().map(k => k.who)), { timeout: 30000 })
     .toEqual(expect.arrayContaining(['archer_stand', 'mage_stand', 'warrior_stand']));
+  // 部屋(壁は x ±8.7・z 6.3〜23.7)の中に、離れて立つ
+  const party = (await page.evaluate(() => window.__tf.now())).filter(k => /^(warrior|mage|archer)_stand$/.test(k.who));
+  for (const k of party) { expect(Math.abs(k.x), k.who).toBeLessThan(8.2); expect(k.z, k.who).toBeGreaterThan(6.8); }
+  for (const a of party) for (const b of party) if (a !== b) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(1);
   const w = await page.evaluate(() => window.__tf.walk());
   expect(w.max).toBeGreaterThan(0.2);
   expect(w.rest).toBe(0);

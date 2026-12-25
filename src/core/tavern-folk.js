@@ -7,7 +7,7 @@ const S = (o) => Object.freeze(Object.assign(o, { people: Object.freeze(o.people
 export const TAVERN_FOLK = Object.freeze({
   // 加入前の影の旅人は、客の一人として同じ組に入れる(ここだけ別の作り・別の質感にしない)
   folk: S({
-    status: 'review', url: 'dev-review/tavern_folk.glb', source: 'art/characters/tavern/review/tavern_folk.glb', bytes: 2052492, version: '49daf58868ad',
+    status: 'review', url: 'dev-review/tavern_folk.glb', source: 'art/characters/tavern/review/tavern_folk.glb', bytes: 2105428, version: 'b142006ebf2f',
     people: { traveler: ['sit', 'stand'], barkeep: ['stand'], smith: ['stand'], scholar: ['sit'], hunter: ['sit'], carter: ['sit'] },
   }),
   cast: S({
@@ -16,7 +16,7 @@ export const TAVERN_FOLK = Object.freeze({
   }),
 });
 /* 1 体の三角形・影の三角形と、1 組の容量の上限 */
-export const TAVERN_FOLK_BUDGET = Object.freeze({ tris: 10600, shadowTris: 1500, bytes: 2_800_000, textureMax: 2048 });
+export const TAVERN_FOLK_BUDGET = Object.freeze({ tris: 14100, shadowTris: 1500, bytes: 2_800_000, textureMax: 2048 });
 
 export function folkDef(search, set){
   const d = TAVERN_FOLK[set];

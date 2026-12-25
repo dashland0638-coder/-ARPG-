@@ -151,6 +151,14 @@
       if(e.status !== 'ready') return;
       const f = createFolk(e, who + '_' + pose, Object.assign({phase}, opts));
       old.forEach(o=>{ o.visible = false; });
+      if(pose === 'sit') f.root.position.z = -0.14;   // 腰を椅子の中ほどへ
+      /* 影だまりを裾と靴より下へ(今までは 0.04 浮いていて、新しい裾と靴底に紫がかぶる)。地面とは offset で分ける */
+      const pool = g.userData.pool;
+      if(pool){
+        const y = 0.012, off = pool.userData.offset;
+        if(off){ pool.position.y += y - off.y; off.y = y; } else pool.position.y = y;
+        Object.assign(pool.material, {polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-2});
+      }
       g.add(f.root);
       if(g.userData.whenDressed) g.userData.whenDressed();
       g.userData.folk = who + '_' + pose;
@@ -277,7 +285,8 @@
       ], {kind:'book'});
       return;
     }
-    [['warrior', -1.3, 1.0], ['mage', 1.4, 1.1], ['archer', 1.2, -1.2]].forEach(([key, dx, dz])=>{
+    /* 卓は北東の隅。東と北は壁なので、部屋の側に並ぶ */
+    [['warrior', -1.45, 0.75], ['mage', -1.35, -0.75], ['archer', -0.2, 1.6]].forEach(([key, dx, dz])=>{
       const f = buildCastFigure(key);
       f.position.set(tableX + dx, 0, tableZ + dz);
       f.rotation.y = Math.atan2(-dx, -dz);   // 卓のほうを向いて立つ
