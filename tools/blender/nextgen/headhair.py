@@ -193,11 +193,11 @@ def ear():
             ring.append(c + np.array([out * (.45 + .55 * lobe) + tilt, u * sc + .002 * (1 - sc), -b * sc]))
         st.append(ring)
     P = np.array(st)
-    g = cloth(P[::1], .002, 'skin', wrap=True, inner=None, hem=(0, 0, 0, 0), flip=True)
+    g = cloth(P[::1], .002, 'skin', wrap=True, inner=None, hem=(0, 0, 0, 0))
     n = P.shape[1]
     ce = P[-1].mean(0)
     V = np.vstack([P[-1], [ce]])
-    g.merge(Geo().add(V, [[i, (i + 1) % n, n] for i in range(n)], 'skin', [[(V[k][2], V[k][1] - 80) for k in (i, (i + 1) % n, n)] for i in range(n)]))
+    g.merge(Geo().add(V, [[(i + 1) % n, i, n] for i in range(n)], 'skin', [[(V[k][2], V[k][1] - 80) for k in ((i + 1) % n, i, n)] for i in range(n)]))
     return g.map(to_world)
 
 
