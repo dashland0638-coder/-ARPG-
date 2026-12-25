@@ -672,19 +672,20 @@
     /* CHARACTER-REBUILD-004-C K2: ?dev=1&body=sheet で剣士の系列(剣士・戦騎士)を設定画の体(makeSheetRowFor)で
        組み立てる(盗賊・弓師・魔法使いは比較用の新しい姿 costume=next の時だけ)。BUILD.warrior は K8 まで今の行。新メイン衣装の GLB は今の体の骨格なので、この体では付けない(レガシーで見せる) */
     /* 新しい姿(REVIEW_NEXT、通常プレイ)の 4 基礎職も設定画の体。上位職・影の旅人・顔確認モードの比較(試作の体型・前の頭)は今の行 */
-    const jobLook = state.job && REVIEW_JOBS[state.job] && REVIEW_JOBS[state.job].classKey === buildKey && jobLookOn(location.search, state.job) ? REVIEW_JOBS[state.job].look : null;   // 上位職の新しい姿(戦騎士)
+    const jobLook = state.job && REVIEW_JOBS[state.job] && REVIEW_JOBS[state.job].classKey === buildKey && jobLookOn(location.search, state.job) ? REVIEW_JOBS[state.job].look : charLookDef(location.search, classDef.charKey) ? classDef.charKey : null;   // 上位職の新しい姿(戦騎士)
     const lookKey = jobLook || buildKey;
     const nextBody = (!state.job || !!jobLook) && !sheetBodySuppressed && !devHeadCompare && (!!jobLook || !!REVIEW_NEXT[buildKey]) && nextLookOn(location.search) && !nextLookBroken(lookKey);
     const sheetBody = nextBody || (sheetBodyRequested() && buildKey === 'warrior');
     const B = sheetBody ? makeSheetRowFor(lookKey) : (BUILD[buildKey] || BUILD.warrior);
     checkBuild(sheetBody ? buildKey + ':sheet' : buildKey, B);
+    const oldWanderer = classDef.charKey === 'wanderer' && !sheetBody;   // 今までの影の旅人の体(DEC-034)。新しい姿は、足首・歩行の層を 8 職と同じに持つ
     /* CHARACTER-VIS-002 T-1(DEC-036): 4職だけが選ぶ頭・顔の改善(頭の下半分の丸い断面、
        角の目立たない目、頭へ埋まる首)。影の旅人(charKey)は既定のまま(DEC-034 の完成形、AD-3) */
-    const softHead = classDef.charKey !== 'wanderer';
+    const softHead = !oldWanderer;
     /* VISUAL-REBUILD-001 VR-1(DEC-048): 剣士の系列だけが素材の差し込み(character-shading.js)と細い暗色の
        輪郭線を持つ。影の旅人(charKey)は対象外。どの質感を使うかは applyPlayerPalette() が配色表の行で
        決める(VR1_PALETTE_KEYS)。CHARACTER-REBUILD-001 W2(DEC-050)で 8 職すべてへ広げた */
-    const vr1Build = classDef.charKey !== 'wanderer';   // CHARACTER-REBUILD-001 W2(DEC-050): 8 職すべて
+    const vr1Build = !oldWanderer;   // CHARACTER-REBUILD-001 W2(DEC-050): 8 職すべて
     /* VISUAL-REBUILD-001 VR-2a(DEC-049 H-4 = A): 体の部位を 12〜14 点・6〜9 段の断面(core/body-shape-vr2.js)にし、
        手を 1 メッシュの握りの手にする。骨の長さ・ピボット・BUILD は変えない。CHARACTER-REBUILD-001 で剣士の系列から
        8 職へ広げた(影の旅人は今のまま) */
@@ -795,7 +796,7 @@
     /* 足首(CHARACTER-BODY-001 A): 4 職はブーツ・つま先・足首の帯を足首のピボットの子にし、毎フレームの姿勢の最後に
        足首の角度の規則(core/foot-pose.js、updateFootPose)を当てる。影の旅人は対象外(今までどおり膝の子)。
        ピボットは足首の高さ ANKLE_PIVOT_Y(world、ブーツの中)。ブーツの寸法・置き方(足の裏が床)は今のまま */
-    const useAnkle = classDef.charKey !== 'wanderer';
+    const useAnkle = !oldWanderer;
     const ANKLE_PIVOT_Y = 0.08;
     const ankles = [];
     [[legL,kneeL,-B.stanceW],[legR,kneeR,B.stanceW]].forEach(([hip,knee,x])=>{

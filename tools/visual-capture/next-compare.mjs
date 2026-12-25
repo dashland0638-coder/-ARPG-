@@ -3,6 +3,7 @@
      node tools/visual-capture/next-compare.mjs <出力フォルダ> <A|B|C|D|E>
    出力: <モデル>-<絵>.png(front / q45 / side / back / face / faceq45 / faceside / idle / stance / run / attack1〜3 /
    jump / game / game-stance)と <モデル>-metrics.json(描画回数・三角形・読み込みの時間・JS のメモリ) */
+import { SWITCH, become, card } from './wanderer.mjs';
 import { chromium } from 'playwright';
 import fs from 'fs';
 import { REVIEW_MODELS } from '../../src/core/character-costume.js';
@@ -19,16 +20,17 @@ page.on('pageerror', e => errors.push(e.message));
 await page.route('**://fonts.googleapis.com/**', r => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
 await page.route('**/__legacy-core-concatenated.js*', async route => {
   const r = await route.fetch();
-  await route.fulfill({ response: r, body: (await r.text()) + `\n;window.__vc = { state, THREE, get scene(){return scene;}, get renderer(){return renderer;}, get camera(){return camera;}, get player(){return player;}, get P(){return playerMixerParts;}, get enemies(){return typeof enemies === 'undefined' ? null : enemies;}, get guest(){return guestCompanion;}, syncCostumes, armWeaponNow, attackInputDown, attackInputUp };` });
+  await route.fulfill({ response: r, body: (await r.text()) + SWITCH + `\n;window.__vc = { state, THREE, get scene(){return scene;}, get renderer(){return renderer;}, get camera(){return camera;}, get player(){return player;}, get P(){return playerMixerParts;}, get enemies(){return typeof enemies === 'undefined' ? null : enemies;}, get guest(){return guestCompanion;}, syncCostumes, armWeaponNow, attackInputDown, attackInputUp };` });
 });
 await page.goto((process.env.VC_BASE || 'http://localhost:5173/') + model.query);
 await page.waitForFunction(() => document.getElementById('title-screen').style.display === 'flex', null, { timeout: 30000 });
 await page.click('#open-testmode-btn');
 await page.click('#testmode-rules-grid [data-test-rules="legacy"]');
-await page.click('.class-card[data-key="' + CHAR + '"]');
+await page.click('.class-card[data-key="' + card(CHAR) + '"]');
 if (process.env.JOB) await page.click('#testmode-job-grid .testmode-job-card:nth-child(2)');   // JOB=1: その上位職
 await page.click('#testmode-start-btn');
 await page.waitForFunction(() => window.__vc && window.__vc.player && window.__vc.state.weapon, null, { timeout: 60000 });
+await become(page, CHAR);
 if (KEY === 'E' || (KEY === 'B' && CHAR === 'warrior')) await page.waitForFunction(() => window.__costume.info().active === 'main', null, { timeout: 40000 })
   .catch(async e => { console.error(JSON.stringify(await page.evaluate(() => ({ i: window.__costume.info(), p: window.__costume.problems() }))), errors); throw e; });
 await page.evaluate(() => { document.documentElement.dataset.faceBlink = 'off'; });

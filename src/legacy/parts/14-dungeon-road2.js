@@ -870,6 +870,7 @@
      姿と遅れる影は旧道と同じ(buildRoadTravelerFigure / trackPreJoinShadow)。名前は出さない(DEC-004 N-4)。
      帯はエリア 4 の幅いっぱい ―― 北へ歩けば必ず通る(出会わずに加入の先へは行けない) */
   function road2SetupMeeting(){
+    preloadBaseLook(ROAD_JOINER);   // 道へ入った時に読み始める。加入の瞬間には読み終わっている
     road2Stranger = buildRoadTravelerFigure(true);
     const y = road2GroundAt(ROAD2_STRANGER_POS.x, ROAD2_STRANGER_POS.z) ?? 1;
     road2Stranger.position.set(ROAD2_STRANGER_POS.x, y, ROAD2_STRANGER_POS.z);
@@ -1005,7 +1006,7 @@
     // 片づけた姿の GPU の資源を返す(エリアの行き来・支援の交代のたびに作り直すため)
     road2CompanionFigs.forEach(f=>{
       if(f.parent) f.parent.remove(f);
-      if(f.traverse) f.traverse(o=>{ if(o.geometry && o.geometry.dispose) o.geometry.dispose(); if(o.material && o.material.dispose) o.material.dispose(); });
+      if(f.traverse) f.traverse(o=>{ if(o.userData.folkShared) return; if(o.geometry && o.geometry.dispose) o.geometry.dispose(); if(o.material && o.material.dispose) o.material.dispose(); });
     });
     road2CompanionFigs = [];
     const camp = ROAD2_CAMPS.find(k=> k.area === road2CompanionArea);

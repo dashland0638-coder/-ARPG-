@@ -64,7 +64,8 @@ test('空中(plant 0)は今までどおり足首を曲げない。接地との�
 test('ゲーム側: 4 職だけ足首のピボット(影の旅人は膝の子のまま)、毎フレームの姿勢の最後に当てる', () => {
   const player = read('src/legacy/parts/06-player-enemy.js');
   const loop = read('src/legacy/parts/13-update-loop.js');
-  assert.match(player, /const useAnkle = classDef\.charKey !== 'wanderer';/);
+  assert.match(player, /const useAnkle = !oldWanderer;/);
+  assert.match(player, /const oldWanderer = classDef\.charKey === 'wanderer' && !sheetBody;/);   // 今までの影の旅人の体だけ。新しい姿は足首を持つ
   assert.match(player, /playerMixerParts\.ankleL = useAnkle \? ankles\[0\] : null;/);
   assert.match(player, /playerMixerParts\.footHeelToToe = \(0\.18 \+ 0\.10\/2\) - \(0\.03 - 0\.26\/2\);/);
   // 回避の間は曲げない(接地の重みの目標が 0)

@@ -60,6 +60,8 @@ def choose(char):
     ID, SPEC, WEAPONS, PARTS = char + '_next', char + '_sheet', C.weapons, C.parts
     AUX = [(n, p, C.AUX_POS.get(n, q)) for n, p, q in AUX]
     MA.TABLE.update(C.COLOURS)
+    MA.FADE.update(getattr(C, 'FADE', {}))                                    # before the materials are built
+    MA.SHEEN = getattr(C, 'SHEEN', MA.SHEEN)
     C.face_style()
 
 
@@ -108,6 +110,16 @@ def reduce(ob, ratio):
         dm.vertex_group_factor = 10.0
     M.apply_modifiers(ob)
     ob.data.validate(clean_customdata=False)                                # the reduction can leave a doubled facet
+
+
+def cut(ob, target):
+    """reduce to a triangle count. One pass can stop early (torn cloth: many facets that would fold over), so ask again from what it left"""
+    for _ in range(5):
+        n = M.triangles(ob)
+        if n <= target * 1.02:
+            break
+        reduce(ob, target / n)
+        log('  cut', ob.name, n, '->', M.triangles(ob))
 
 
 def match_border(ob, face, tol=.0015):
@@ -371,7 +383,7 @@ def main():
     ap.add_argument('--size', type=int, default=2048)
     ap.add_argument('--tile', type=int, default=640)
     ap.add_argument('--draft', action='store_true', help='1024 atlas, few AO samples')
-    ap.add_argument('--char', default='warrior', choices=('warrior', 'rogue', 'archer', 'mage', 'warknight', 'hawkeye', 'archmage', 'berserker'))
+    ap.add_argument('--char', default='warrior', choices=('warrior', 'rogue', 'archer', 'mage', 'warknight', 'hawkeye', 'archmage', 'berserker', 'wanderer'))
     ap.add_argument('--out')
     ap.add_argument('--lod0', type=int, default=42000)   # archer: 41000 (the arrow and the long bow take the rest of the budget)
     ap.add_argument('--lod1', type=int, default=18000)
@@ -498,13 +510,13 @@ def main():
         strip_small(lod, small)
         if suffix == 'LOD2':                                                 # a far shadow: every triangle goes to the outline
             lod.vertex_groups.remove(lod.vertex_groups[KEEP])
-        reduce(lod, min(1.0, target / M.triangles(lod)))
+        cut(lod, target)
         if suffix == 'LOD1':
             log('jaw line', suffix, match_border(lod, face), 'corners')
         lod.data.name = lod.name
         lods.append(lod)
     if a.lod0 and full > a.lod0:                                             # after the copies: every LOD is cut from the full mesh
-        reduce(body, a.lod0 / full)
+        cut(body, a.lod0)
     log('jaw line', match_border(body, face), 'corners')
     for ob in (body, *lods):
         if KEEP in ob.vertex_groups:

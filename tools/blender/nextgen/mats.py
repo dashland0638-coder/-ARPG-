@@ -34,6 +34,10 @@ TABLE = {
 }
 
 
+SHEEN = 0xc09a7a                               # the band of light on the hair
+FADE = {}                                      # cloth that changes colour toward its hem: name -> (colour, reach in metres, strength)
+
+
 def build(name):
     col, c2, edge, stitch, rough, metal, grain, kind = TABLE[name]
     m = _new('N_' + name)
@@ -63,6 +67,10 @@ def build(name):
         qu, qv = uv('pdim')
         du, dv = n.math('MINIMUM', pu, qu), n.math('MINIMUM', pv, qv)
         d = n.math('MINIMUM', du, dv)
+        if name in FADE:
+            col2, reach, k = FADE[name]
+            q = n.math('ADD', qv, n.math('MULTIPLY', n.math('SUBTRACT', slow, .5), reach * .5))
+            c = n.mix(n.math('MULTIPLY', ss(q, reach, .0), k), c, srgb(col2))
         fine = n.noise(n.coord(), 26.0 if kind != 'cloth' else 60.0, 3.0, .6)
         c = n.mix(n.math('MULTIPLY', ss(fine, .45, .75), .22), c, two)
         c = n.mix(n.math('MULTIPLY', ss(fine, .52, .25), .14), c, ed)
@@ -112,7 +120,7 @@ def build(name):
         c = n.mix(n.math('MULTIPLY', ss(sf, .48, .34), .42), c, two)
         c = n.mix(n.math('MULTIPLY', ss(sf, .56, .72), .30), c, ed)
         band = n.math('MULTIPLY', ss(v, .16, .34), ss(v, .56, .38))
-        c = n.mix(n.math('MULTIPLY', band, .20), c, srgb(0xc09a7a))
+        c = n.mix(n.math('MULTIPLY', band, .20), c, srgb(SHEEN))
         height = n.math('ADD', n.math('MULTIPLY', st, .6), n.math('MULTIPLY', sf, .4))
         ro = n.math('ADD', n.math('MULTIPLY', st, .20), rough - .10)
     if isinstance(c, tuple):

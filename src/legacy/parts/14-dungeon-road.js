@@ -130,7 +130,63 @@
     g.add(pool);
     g.userData.pool = pool;
     g.userData.wandererPreJoin = true;
+    dressFolk(g, 'folk', 'traveler', seated ? 'sit' : 'stand', {turn:0.03});
     return g;
+  }
+
+  /* 酒場の人物・加入前の影の旅人・立っている仲間を、新しい姿(core/tavern-folk.js)に着せ替える。
+     今までの簡易な形は隠すだけで残す(読めない時・以前の姿の URL ではそのまま出る)。
+     影だまり(userData.pool)と灯りは残す。位置・向き・当たり・会話には触れない */
+  let folkFigures = [];
+  let folkSerial = 0;
+  function folkUrl(def){
+    return ((import.meta.env && import.meta.env.BASE_URL) || '/').replace(/\/$/, '') + '/' + def.url + '?v=' + def.version;   // 版が変わったら、古いキャッシュを読まない
+  }
+  function dressFolk(g, set, who, pose, opts){
+    const def = folkDef(location.search, set);
+    if(!def || !def.people[who]) return;
+    const url = folkUrl(def), old = g.children.filter(o=> o !== g.userData.pool && !o.isLight);
+    const phase = (folkSerial++ % 12) * 2.7;
+    const put = (e)=>{
+      if(e.status !== 'ready') return;
+      const f = createFolk(e, who + '_' + pose, Object.assign({phase}, opts));
+      old.forEach(o=>{ o.visible = false; });
+      if(pose === 'sit') f.root.position.z = -0.14;   // 腰を椅子の中ほどへ
+      /* 影だまりを裾と靴より下へ(今までは 0.04 浮いていて、新しい裾と靴底に紫がかぶる)。地面とは offset で分ける */
+      const pool = g.userData.pool;
+      if(pool){
+        const y = 0.012, off = pool.userData.offset;
+        if(off){ pool.position.y += y - off.y; off.y = y; } else pool.position.y = y;
+        Object.assign(pool.material, {polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-2});
+      }
+      g.add(f.root);
+      if(g.userData.whenDressed) g.userData.whenDressed();
+      g.userData.folk = who + '_' + pose;
+      folkFigures.push({g, f, seen:false, age:0, x:NaN, z:NaN});
+    };
+    const st = folkSetState(url);
+    if(st && st.status === 'ready') put(st); else loadFolkSet(url, def.people).then(put);
+  }
+  /* 酒場へ着いた時に両方の組を先に読む(登場の途中で姿が替わらないように) */
+  function preloadFolk(){
+    ['folk', 'cast'].forEach(set=>{ const d = folkDef(location.search, set); if(d) loadFolkSet(folkUrl(d), d.people); });
+  }
+  /* 影の代役の登録(syncCostumes から毎フレーム。止まっている画面でも影は消えない) */
+  function castFolkShadows(){
+    folkFigures.forEach(k=>{ if(k.seen) k.f.castShadow(); });
+  }
+  /* 呼吸と、動いた分だけの足の運び。シーンから外れた人物は忘れる */
+  function updateFolkFigures(dt){
+    for(let i = folkFigures.length - 1; i >= 0; i--){
+      const k = folkFigures[i];
+      let top = k.g;
+      while(top.parent) top = top.parent;
+      k.age += dt;
+      if(top !== scene){ if(k.seen || k.age > 5) folkFigures.splice(i, 1); continue; }
+      const p = k.g.position, v = k.seen && dt > 0 ? Math.hypot(p.x - k.x, p.z - k.z) / dt : 0;
+      k.seen = true; k.x = p.x; k.z = p.z;
+      k.f.update(dt, folkStride(v < 6 ? v : 0));   // 置き直し(瞬間移動)は歩きにしない
+    }
   }
 
   /* 加入前の人物の影は、本人よりわずかに遅れて動く(DEC-004 N-4)。
@@ -153,6 +209,7 @@
                          trail:[{t:0, x:fig.position.x, y:fig.position.y, z:fig.position.z}]});
   }
   function updatePreJoinFigures(dt){
+    updateFolkFigures(dt);
     for(let i = preJoinFigures.length - 1; i >= 0; i--){
       const f = preJoinFigures[i];
       if(!f.fig.parent){ scene.remove(f.pool); preJoinFigures.splice(i, 1); continue; }
@@ -207,6 +264,7 @@
       hilt.rotation.z = 0.3;
       g.add(hilt);
     }
+    dressFolk(g, 'cast', classKey, 'stand', {turn:0.035});
     return g;
   }
 
@@ -227,7 +285,8 @@
       ], {kind:'book'});
       return;
     }
-    [['warrior', -1.3, 1.0], ['mage', 1.4, 1.1], ['archer', 1.2, -1.2]].forEach(([key, dx, dz])=>{
+    /* 卓は北東の隅。東と北は壁なので、部屋の側に並ぶ */
+    [['warrior', -1.45, 0.75], ['mage', -1.35, -0.75], ['archer', -0.2, 1.6]].forEach(([key, dx, dz])=>{
       const f = buildCastFigure(key);
       f.position.set(tableX + dx, 0, tableZ + dz);
       f.rotation.y = Math.atan2(-dx, -dz);   // 卓のほうを向いて立つ

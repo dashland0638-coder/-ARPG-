@@ -248,9 +248,13 @@ export function makeArchmageSheetRow(){ return makeSheetRow('mage', ARCHMAGE_SHE
 export const BERSERKER_SHEET_BODY = Object.freeze(Object.assign({}, SWORDSMAN_SHEET_BODY, { shoulder_joint_x: 0.3050 }));
 export function makeBerserkerSheetRow(){ return makeSheetRow('rogue', BERSERKER_SHEET_BODY); }
 
+/* CHARACTER-REBUILD-NEXT 影の旅人: 設定画(メイン 9 人の図の影の旅人)の靴底〜顎・ベルト・膝・肩の比は剣士の測定値と一致する。BUILD.wanderer(今までの姿)は変えない */
+export const WANDERER_SHEET_BODY = Object.freeze(Object.assign({}, SWORDSMAN_SHEET_BODY));
+export function makeWandererSheetRow(){ return makeSheetRow('warrior', WANDERER_SHEET_BODY); }
+
 /** 設定画の体で組む職 → 行(?dev=1&body=sheet)。無い職は null(今の BUILD のまま) */
 export function makeSheetRowFor(classKey){
-  return classKey === 'warrior' ? makeSwordsmanSheetRow() : classKey === 'rogue' ? makeRogueSheetRow() : classKey === 'archer' ? makeArcherSheetRow() : classKey === 'mage' ? makeMageSheetRow() : classKey === 'warknight' ? makeWarknightSheetRow() : classKey === 'hawkeye' ? makeHawkeyeSheetRow() : classKey === 'archmage' ? makeArchmageSheetRow() : classKey === 'berserker' ? makeBerserkerSheetRow() : null;
+  return classKey === 'warrior' ? makeSwordsmanSheetRow() : classKey === 'wanderer' ? makeWandererSheetRow() : classKey === 'rogue' ? makeRogueSheetRow() : classKey === 'archer' ? makeArcherSheetRow() : classKey === 'mage' ? makeMageSheetRow() : classKey === 'warknight' ? makeWarknightSheetRow() : classKey === 'hawkeye' ? makeHawkeyeSheetRow() : classKey === 'archmage' ? makeArchmageSheetRow() : classKey === 'berserker' ? makeBerserkerSheetRow() : null;
 }
 
 function makeSheetRow(classKey, D){

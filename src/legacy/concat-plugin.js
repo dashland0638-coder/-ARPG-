@@ -69,6 +69,7 @@ import { createMotionNext } from '../render/motion-next.js';
 import { weaponSwingCue, scheduledSwingSfxDelay } from '../core/weapon-sfx.js';
 import { pickSoftLockTarget, holdsSoftLock, SOFT_LOCK_TURN_RATE } from '../core/soft-lock.js';
 import { MAGE_AGILE, MAGE_ARM, MAGE_ATTACK_STEP, MAGE_AUX, MAGE_BODY, MAGE_DODGE, MAGE_HOLD, MAGE_REST, STAFF, boltShown, buildMageClips, mageClipName, mageGait, mageOrigin, mageSwingClip } from '../core/motion-next-mage.js';
+import { WANDERER_AGILE, WANDERER_ARM, WANDERER_ATTACK_STEP, WANDERER_AUX, WANDERER_BODY, WANDERER_DODGE_NEXT, WANDERER_HOLD, WANDERER_REST, buildWandererNextClips, wandererClipName, wandererGait } from '../core/motion-next-wanderer.js';
 import { BERSERKER_AGILE, BERSERKER_ARM, BERSERKER_ATTACK_STEP, BERSERKER_AUX, BERSERKER_BODY, BERSERKER_DODGE, BERSERKER_HOLD, BERSERKER_REST, BERSERKER_SHEATH, BERSERKER_STOW, berserkerClipName, berserkerGait, buildBerserkerClips } from '../core/motion-next-berserker.js';
 import { KNIGHT_AGILE, KNIGHT_ARM, KNIGHT_ATTACK_STEP, KNIGHT_AUX, KNIGHT_BODY, KNIGHT_DODGE, KNIGHT_DRAW, KNIGHT_HOLD, KNIGHT_REST, KNIGHT_SHEATH, buildKnightClips, knightClipName, knightGait } from '../core/motion-next-warknight.js';
 import { archerDistanceBonusMul } from '../core/archer-distance.js';
@@ -76,6 +77,8 @@ import { HAWKEYE_AGILE, HAWKEYE_ARM, HAWKEYE_ATTACK_STEP, HAWKEYE_AUX, HAWKEYE_B
 import { ARCHMAGE_AGILE, ARCHMAGE_ARM, ARCHMAGE_ATTACK_STEP, ARCHMAGE_AUX, ARCHMAGE_BODY, ARCHMAGE_DODGE, ARCHMAGE_HOLD, ARCHMAGE_REST, BOOK, archmageClipName, archmageGait, archmageOrigin, archmageSwingClip, buildArchmageClips } from '../core/motion-next-archmage.js';
 import { HAWK_MARK, HAWK_SKILL, HAWK_ULT, ORBIT, diveTime, divePoint, hawkAloft, justRelease, orbitPoint, pickPrey, ultMarks } from '../core/hawk.js';
 import { createHawk, createHawkMark } from '../render/hawk.js';
+import { folkDef, folkStride } from '../core/tavern-folk.js';
+import { createFolk, folkSetState, loadFolkSet } from '../render/tavern-folk.js';
 import { MAGE_CAST, CAST_CANCEL_CD, CAST_CHAIN, CAST_CYCLE_K, isCastClip, CAST_SEEK, castGrow, castPlan, castSink, castSteer, castTarget } from '../core/mage-cast.js';
 import { BOW_ULT, ASSIST, drawRatio, drawPose, assistYaw, shotReach } from '../core/bow-ult.js';
 import { MAGE_IMPACT_AOE_RADIUS, mageImpactAoeDamage } from '../core/mage-impact-aoe.js';
@@ -378,7 +381,7 @@ import { simDeltaSeconds, simTimeScale } from '../core/sim-time.js';
 import {
   COSTUME_MAIN, COSTUME_LEGACY, MAIN_COSTUMES, defaultCostume, hasMainCostume, sanitizeCostumes,
   selectedCostume, activeCostume, toggledCostumes, mainCostumeRequested, costumeLabel, costumeAssetPath, costumeMarker,
-  REVIEW_COSTUMES, REVIEW_NEXT, REVIEW_JOBS, jobLookOn, reviewCostumeRequested, reviewNextRequested, nextLookOn, reviewCostumeDef, REVIEW_FACES, REVIEW_TEXFACES, REVIEW_MODELS, reviewModelRequested,
+  REVIEW_COSTUMES, REVIEW_NEXT, REVIEW_JOBS, jobLookOn, charLookDef, reviewCostumeRequested, reviewNextRequested, nextLookOn, reviewCostumeDef, REVIEW_FACES, REVIEW_TEXFACES, REVIEW_MODELS, reviewModelRequested,
 } from '../core/character-costume.js';
 import { loadHybridHead, hybridHeadState, applyHybridHead } from '../render/hybrid-head.js';
 import { createPlateFace } from '../render/plate-face.js';

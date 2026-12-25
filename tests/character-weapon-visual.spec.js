@@ -126,7 +126,7 @@ test.describe('武器・上位職の装飾の輪郭線(CHARACTER-VIS-001 T-7)', 
     await page.addInitScript(([key, payload]) => { localStorage.setItem(key, payload); },
       ['soulforge_save_v1', JSON.stringify(saveWith('rogue',
         { mansion: 1, duskvillage: 1, ghostship: 1, clocktower: 1, road: 1 }, { smithJoined: true, smithGreeted: true }))]);
-    await openGame(page);
+    await openGame(page, { query: '&costume=old' });   // 以前の体の部品・配色を測る(新しい姿は GLB、DEC-067 N-56)。読み込み失敗の時に出る体
     await page.click('#cc-continue-btn');
     await expect(page.locator('#hud')).toHaveClass(/active/, { timeout: 20_000 });
     await dismissIntroDialogue(page);

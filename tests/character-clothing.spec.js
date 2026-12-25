@@ -81,7 +81,7 @@ test.describe('衣服の構築(4基礎職・上位4職・影の旅人)', () => {
     };
     await page.addInitScript(([key, payload]) => { localStorage.setItem(key, payload); },
       ['soulforge_save_v1', JSON.stringify(save)]);
-    await openGame(page);
+    await openGame(page, { query: '&costume=old' });   // 以前の体の部品・配色を測る(新しい姿は GLB、DEC-067 N-56)。読み込み失敗の時に出る体
     await page.click('#cc-continue-btn');
     await expect(page.locator('#hud')).toHaveClass(/active/, { timeout: 20_000 });
     await dismissIntroDialogue(page);

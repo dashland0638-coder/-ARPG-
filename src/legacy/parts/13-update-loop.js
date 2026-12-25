@@ -1773,9 +1773,9 @@
     if(stepDustCD > 0) return;
     _stepAt.copy(at);
     if(!motionNext()) spawnLandingDust(_stepAt, 0.26 + run * 0.22);
-    else if(run > 0.5) spawnLandingDust(_stepAt, 0.26 + run * 0.22, AGILE.dustRun);   // 軽い足運び: 歩きは煙を出さず、走りも小さく
+    else if(run > 0.5 && !motionNextQuiet()) spawnLandingDust(_stepAt, 0.26 + run * 0.22, AGILE.dustRun);   // 軽い足運び: 歩きは煙を出さず、走りも小さく。影の旅人は足音も煙も立てない
     stepDustCD = 0.10;
-    if(!state.dodging) playFootstep(run);
+    if(!state.dodging && !motionNextQuiet()) playFootstep(run);
   }
   /* groundY(root ローカルの地面の高さ)を渡したときだけ、接地の補正(B、core/leg-ik.js)をかける: 地面より下に沈んだ
      足だけ股・膝を直す(体の下降は変えない)。渡さない = 補正しない(空中・回避・顔確認モードの「接地off」)。
@@ -1981,7 +1981,7 @@
       if(half !== lastStrideHalf){
         lastStrideHalf = half;
         const plant = (half % 2 === 0) ? P.kneeR : P.kneeL;
-        if(plant && stepDustCD <= 0){
+        if(plant && stepDustCD <= 0 && !motionNextQuiet()){
           plant.getWorldPosition(_stepAt);
           _stepAt.y = state.pos.y;
           spawnLandingDust(_stepAt, 0.26 + run*0.22);
@@ -1993,7 +1993,7 @@
            そのまま使う。踏んだ場所の材質は surfaceAt() が答え、材質が
            登録されていないダンジョンでは何も鳴らない
            (playFootstep、02-world-common.js) */
-        if(!state.dodging) playFootstep(run);
+        if(!state.dodging && !motionNextQuiet()) playFootstep(run);
       }
     } else lastStrideHalf = -999;
     stepDustCD = Math.max(0, stepDustCD - dt);

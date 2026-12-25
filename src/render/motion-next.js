@@ -545,6 +545,38 @@ export function createMotionNext(cfg = {}){
     bkOut.open = bkOpen; bkOut.page = page; return bkOut;
   }
 
+  /* 武器の無い両手(影の旅人)。x: { dt, drawn(構えの度合い), clip(この表の型の 1 コマ、無ければ null), aim(型の無い溜め・狙いの途中か), victory, act } */
+  const hdA = { L: V(), R: V() }, hdB = { L: V(), R: V() }, hdPole = { L: V().set(-0.62, -0.72, -0.30), R: V().set(0.62, -0.72, -0.30) }, hdW = V();
+  function gripHands(x){
+    wristW.L = wristW.R = 0;
+    if(!P || !saved || !now) return;
+    const HO = cfg.hold, u = x.drawn, C = x.clip, busy = !!C || x.aim, run = now.run * now.move, walk = now.move, s0 = now.s;
+    const low = busy ? 0 : Math.max(run, now.key === 'dodge' || now.key === 'air' ? 1 : 0), still = (1 - walk) * (1 - low);
+    wi.copy(P.waist.quaternion).invert();
+    for(const s of ['L', 'R']){
+      const S = s === 'R' ? 1 : -1, o = pair[s], h = hdA[s], t = hdB[s], hk = 'h' + s, bk = 'b' + s, rk = 'r' + s;
+      let rise = 0;
+      if(busy){ const D = C || HO.aim; h.fromArray(D[hk]); t.fromArray(D[bk]); rise = D[rk]; }
+      else if(x.victory){ h.fromArray(HO.victory[hk]); t.fromArray(HO.victory[bk]); }
+      else {
+        h.fromArray(HO.rest[hk]).lerp(e.fromArray(HO.guard[hk]), u); t.fromArray(HO.rest[bk]).lerp(e.fromArray(HO.guard[bk]), u);
+        if(low > 0){ h.lerp(e.fromArray(HO.run[hk]), low); t.lerp(e.fromArray(HO.run[bk]), low); }
+        h.z += -S * s0 * (B0.holdWalk * walk + B0.holdRun * run);                 // 腕は脚と逆に、わずかに
+        h.y += 0.007 * Math.sin(clock * 1.4 + S * 0.5) * still;
+        if(x.act && s === 'L') { h.y -= x.act.el * 0.10; h.z -= x.act.el * 0.10; }   // 会話の手ぶりは右手だけ
+      }
+      // 切り替わりの慣性(手の位置と向き、指先の起こし)
+      t.normalize();
+      if(o.pending && o.ok){ o.op.copy(o.p).sub(h); o.oq.setFromUnitVectors(t, o.t || t); o.or = (o.r || 0) - rise; o.on = true; }
+      o.pending = false;
+      if(wBlend > 0 && o.on){ h.addScaledVector(o.op, wBlend); t.applyQuaternion(q1.copy(I).slerp(o.oq, wBlend)); rise += o.or * wBlend; }
+      o.p.copy(h); (o.t || (o.t = V())).copy(t); o.r = rise; o.ok = true;
+      arm(s, h.applyQuaternion(wi), t.applyQuaternion(wi), 1, hdPole[s], null, rise > 0.01 ? hdW.set(0, 3 * rise, 0).applyQuaternion(wi) : null);
+      last['arm' + s].copy(P['arm' + s].quaternion); last['elbow' + s].copy(P['elbow' + s].quaternion);
+    }
+    P.waist.updateMatrixWorld(true);
+  }
+
   /* 盾と片手剣(戦騎士): R の手(絵の左手)が盾、L の手が剣。剣は背中の留め具から抜く。
      x: { dt, drawn, root, clip(この表の型の 1 コマ、無ければ null), aim(型の無い溜め・狙いの途中か), victory, act } */
   const shP = V(), shQ = Q(), shX = V(), swP = V(), swQ = Q(), kPole = V(), kPoleL = V(), kHand = { p: [0, 0, 0], b: [0, 1, 0], e: [1, 0, 0] };
@@ -743,5 +775,5 @@ export function createMotionNext(cfg = {}){
     begin(); P = null; haveLast = false; bkOpen = 0; bowS.handOk = bowS.hOn = false; bowS.rel = 9; bowS.dPrev = 0; if(turnL) turnL.ok = turnL.on = false; drawU = 1; gripped = false; swingQ.identity(); wLast.ok = false; wOff.on = wOff.pending = false; for(const s of ['R', 'L']) pair[s].ok = pair[s].on = pair[s].pending = false; now = null; root.ok = false; key = ''; height = null; turnS = 0; shift.y = shift.z = 0; wristW.L = wristW.R = 0;
     for(const k of Object.keys(sim)) delete sim[k];
   }
-  return { begin, pose, grip, gripPair, gripBow, gripStaff, gripBook, gripShield, releasePair, seat, get gripped(){ return gripped; }, shiftStep, auxBegin, aux, reset };
+  return { begin, pose, grip, gripPair, gripBow, gripStaff, gripBook, gripHands, gripShield, releasePair, seat, get gripped(){ return gripped; }, shiftStep, auxBegin, aux, reset };
 }

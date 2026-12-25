@@ -20,7 +20,8 @@ import { test, expect } from '@playwright/test';
 import { watchErrors, openGame, dismissIntroDialogue } from './helpers.js';
 
 const PROBE = `
-;window.__cvb = (function(){
+;window.__game = { get player(){ return player; }, get parts(){ return playerMixerParts; } };
+window.__cvb = (function(){
   const f = (x)=> (Math.round(x*1000)/1000).toFixed(3);
   function matSig(m){
     if(!m) return '-';
@@ -187,9 +188,8 @@ test.describe('描画の量の予算(4基礎職・上位4職)', () => {
   }
 });
 
-test('影の旅人: 加入後・加入前(立ち・座り)・影の手の形が T-0 の記録値と一致し、描画の量も同じ', async ({ page }) => {
-  test.setTimeout(120_000);
-  const errors = watchErrors(page);
+/* 影の旅人は職の一覧に無いので、道の章まで進んだセーブから始める */
+async function continueAsWanderer(page, next = false){
   const save = {
     v: 2, selectedClass: 'rogue', selectedGender: 'male', selectedPersonality: 'cautious',
     playerName: '—', allocPoints: { vit: 0, str: 0, mag: 0, mnd: 0, agi: 0, foc: 0 },
@@ -209,11 +209,17 @@ test('影の旅人: 加入後・加入前(立ち・座り)・影の手の形が 
     const res = await route.fetch();
     await route.fulfill({ response: res, body: (await res.text()) + PROBE });
   });
-  await openGame(page);
+  await openGame(page, { query: next ? '' : '&costume=old' });
   await page.click('#cc-continue-btn');
   await expect(page.locator('#hud')).toHaveClass(/active/, { timeout: 20_000 });
   await dismissIntroDialogue(page);
   await expect(page.locator('#hud-name')).toContainText('影の旅人');
+}
+
+test('影の旅人: 加入後・加入前(立ち・座り)・影の手の形が T-0 の記録値と一致し、描画の量も同じ', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = watchErrors(page);
+  await continueAsWanderer(page);
   await page.waitForFunction(() => /** @type {any} */ (window).__cvb);
   await page.waitForTimeout(700);
   const m = await readMesh(page);
@@ -225,4 +231,39 @@ test('影の旅人: 加入後・加入前(立ち・座り)・影の手の形が 
   expect(sig.prejoinSeated, '加入前の姿(酒場の座り)の形').toBe(WANDERER.sig.prejoinSeated);
   expect(sig.hand, '影の手の形').toBe(WANDERER.sig.hand);
   expect(errors, `コンソールエラーが無いこと:\n${errors.join('\n')}`).toEqual([]);
+});
+
+/* CHARACTER-REBUILD-NEXT: 新しい影の旅人(通常プレイの姿、DEC-067 N-56)の描画の量 */
+test('影の旅人(新しい姿): 描画の量が上限の内。武器は持たない', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = watchErrors(page);
+  await continueAsWanderer(page, true);
+  await expect.poll(() => page.evaluate(() => document.documentElement.dataset.costume || 'legacy'), { timeout: 40_000 }).toMatch(/^main:wanderer_next:/);
+  await page.waitForTimeout(700);
+  const m = await readMesh(page);
+  if (process.env.CVB_PRINT) console.log('CVB_MESH 影の旅人(新) ' + JSON.stringify(m));
+  expect(m.tris).toBeLessThanOrEqual(35000);
+  expect(m.body).toBeLessThanOrEqual(3);
+  expect(m.mats).toBeLessThanOrEqual(3);
+  // 武器の部品は無い。攻撃すると右手(L の骨)が上がり、影の手が出る
+  const me = () => page.evaluate(() => {
+    const g = /** @type {any} */ (window).__game, V = g.player.position.constructor; let n = 0;
+    g.parts.weapon.traverse(o => { if (o.isMesh && o.visible) n++; }); g.player.updateMatrixWorld(true);
+    return { weapon: n, ankle: !!g.parts.ankleL, hand: g.player.worldToLocal(g.parts.elbowL.localToWorld(new V(0, -0.15, 0))).y };
+  });
+  const rest = await me();
+  expect(rest).toMatchObject({ weapon: 0, ankle: true });
+  await page.keyboard.press('KeyJ');
+  await expect.poll(async () => (await me()).hand - rest.hand, { timeout: 15_000, intervals: [40] }).toBeGreaterThan(0.35);
+  expect(errors, `コンソールエラーが無いこと:\n${errors.join('\n')}`).toEqual([]);
+});
+
+test('影の旅人: 新しい姿を読めなければ、今までの体で遊べる(console.error に URL)', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = watchErrors(page);
+  await page.route('**/wanderer_next.glb*', r => r.abort());
+  await continueAsWanderer(page, true);
+  await expect.poll(() => errors.some(e => e.includes('[costume]') && e.includes('wanderer_next.glb')), { timeout: 30_000 }).toBe(true);
+  await expect.poll(async () => (await page.evaluate(() => { const g = /** @type {any} */ (window).__game; return g.player.visible && !g.parts.ankleL; })), { timeout: 20_000 }).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.dataset.costume || 'legacy')).toBe('legacy');
 });
