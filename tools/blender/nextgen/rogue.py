@@ -681,9 +681,9 @@ def weapons():
 
 def face_style():
     """sharp grey-brown eyes a little closed, dark straight brows, a small closed mouth"""
-    FP.IRIS = (0x3d3230, 0x6e5d54, 0x94816f, 0x211a19, 0x120e0e)
+    FP.IRIS = (0x51433f, 0x8a766a, 0xb39d88, 0x211a19, 0x120e0e)
     FP.BROW, FP.BROW_TH = 0x352b29, .78
-    FP.MOUTH, FP.LIP, FP.BLUSH = .76, .85, .75
-    FP.EYE.update(w=30.6, h=18.8, x=27.6)
+    FP.MOUTH, FP.LIP, FP.BLUSH = .76, 1.4, 1.6
+    FP.EYE.update(w=29.6, h=18.8, x=27.6)
     FP.EXP['neutral'].update(up=.74, lo=.84, slant=.5, brow=(.2, .2, -.3), mouth=dict(w=12.4, curve=.1, open=0))
-    FP.style(skin=0xecb9a0, IRIS_R=1.24, IRIS_H=1.14, LASH=1.2)
+    FP.style(skin=0xe8b093, IRIS_R=1.24, IRIS_H=1.14, LASH=1.4, IRIS_UP=1.8)

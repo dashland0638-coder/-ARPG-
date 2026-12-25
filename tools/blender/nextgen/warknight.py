@@ -761,7 +761,7 @@ def face_style():
     """narrow grey-blue eyes under straight brows, a firm mouth"""
     FP.IRIS = (0x4a4f55, 0x747b80, 0xa7adae, 0x26292e, 0x15171b)
     FP.BROW, FP.BROW_TH = 0x6d543f, 1.05
-    FP.MOUTH, FP.LIP, FP.BLUSH = .92, .85, .9
+    FP.MOUTH, FP.LIP, FP.BLUSH = .92, 1.2, 1.3
     FP.EYE.update(w=27.6, h=11.2, x=26.8, tilt=6.0)
     FP.EXP['neutral'].update(up=.78, lo=.72, slant=1.5, brow=(-3.4, 1.3, -.3), mouth=dict(w=14.2, curve=-.9, open=0))
-    FP.style(skin=0xe9b596, IRIS_R=1.0, IRIS_H=1.1, LASH=1.1)
+    FP.style(skin=0xe5ad8a, IRIS_R=1.0, IRIS_H=1.1, LASH=1.2, IRIS_UP=1.2)

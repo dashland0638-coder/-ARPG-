@@ -750,13 +750,13 @@ def parts():
 
 def face_style():
     """clear grey-green eyes, long lashes, slim brown brows, a small mouth"""
-    FP.IRIS = (0x4f554a, 0x87907c, 0xb3b795, 0x2a2e28, 0x171a17)
+    FP.IRIS = (0x596252, 0x98a28b, 0xc6cba8, 0x2a2e28, 0x171a17)
     FP.BROW, FP.BROW_TH = 0x5b3d31, .68
-    FP.MOUTH, FP.LIP, FP.BLUSH = .74, 1.25, 1.6
-    FP.EYE.update(w=31.0, h=18.6, x=27.6)
+    FP.MOUTH, FP.LIP, FP.BLUSH = .74, 1.7, 2.4
+    FP.EYE.update(w=29.6, h=18.6, x=27.6)
     FP.EXP['neutral'].update(up=.80, lo=.84, slant=.6, brow=(1.6, .2, .3), mouth=dict(w=12.0, curve=-.1, open=0))
     # the art: soft full cheeks down to the mouth, a small chin; nose and mouth a little higher than the swordsman's
     HH.WIDTH = [(178, 1.0), (192, .95), (204, .90), (216, .885), (232, .875), (244, .865), (252, .835), (258, .795), (264, .735), (270, .675), (276, .63), (281, .62)]
     HH.RISE = [(222, 0.0), (238, 3.4), (246, 3.4), (257, 3.2), (266, 2.6), (272, 2.4), (277, 2.4), (281, 2.4)]
     HH.NOSE = .40
-    FP.style(skin=0xefba9e, IRIS_R=1.30, IRIS_H=1.16, LASH=1.25)
+    FP.style(skin=0xeab294, IRIS_R=1.30, IRIS_H=1.16, LASH=1.45, IRIS_UP=2.0)

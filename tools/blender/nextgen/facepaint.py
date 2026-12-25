@@ -32,6 +32,7 @@ BLUSH = 1.7                                  # the resting cheeks
 WHITE = 0xe6dad2                             # the white of the eye: never brighter than the skin's light, or the eyes stare
 IRIS_R = 1.12                                # size of the iris, in every expression
 IRIS_H = 1.12                                # its height to its width
+IRIS_UP = .7                                # the iris sits this far above the middle: the upper lid covers its top
 LASH = 1.0                                   # weight of the upper lash line
 EYE = dict(x=27.2, row=212.6, w=28.2, h=14.4, tilt=5.5)
 
@@ -124,7 +125,7 @@ def eye(cv, side, e):
     cv.c = cv.c * (1 - k) + wh * k
     # iris: brown, dark rim and top, amber light pooled below
     g = e.get('gaze', (0, 0))
-    ia, ib = a - w * .485 - g[0], b - .7 - g[1]
+    ia, ib = a - w * .485 - g[0], b - IRIS_UP - g[1]
     R = 7.15 * IRIS_R * e.get('iris', 1.0)
     q = np.hypot(ia, ib / IRIS_H) / R
     th = np.arctan2(ib, ia)
@@ -134,8 +135,8 @@ def eye(cv, side, e):
     ir = mixk(rgb(IRIS[2]), .55 * np.exp(-((ib / R + .62) / .20) ** 2 - (ia / R / .50) ** 2))
     ir = mixk(rgb(IRIS[3]), .30 * (.5 + .5 * np.sin(th * 21)) * sstep(.35, .6, q) * sstep(1, .8, q))
     ir = mixk(rgb(IRIS[4]), .92 * sstep(.76, .98, q))
-    ir = mixk(rgb(IRIS[4]), .75 * sstep(-.05, .85, ib / R))
-    ir = mixk(rgb(0x120806), sstep(.47, .39, q))
+    ir = mixk(rgb(IRIS[4]), .80 * sstep(-.10, .70, ib / R))
+    ir = mixk(rgb(0x120806), .96 * sstep(.44, .30, np.hypot(ia, ib / 1.32) / R))       # a soft upright pupil: a hard round one stares
     k = (op * inside((q - 1) * R, .32))[..., None]
     cv.c = cv.c * (1 - k) + ir * k
     for ha, hb, hr, al in ((-2.5, 3.0, 1.75, .96), (2.7, -3.2, .85, .6), (-.8, -4.6, .6, .5)):
@@ -180,9 +181,9 @@ def mouth(cv, m):
         cv.over(rgb(0xe39584), .62 * LIP * sstep(5.0 * (1 - ua ** 1.8) + .05, 1.2 * (1 - ua ** 1.8), r - ln) * (r > ln) * (np.abs(x) < w))
         cv.over([1, .90, .84], .30 * np.exp(-(x / 4.2) ** 2 - ((r - ln - 2.5) / .9) ** 2))
         cv.mul(rgb(0xcf937e), .42 * np.exp(-(x / 7.5) ** 2 - ((r - ln - 7.4) / 1.5) ** 2))
-        th = np.interp(ua, [0, .6, .95, 1], [.85, .75, .5, .1])
+        th = np.interp(ua, [0, .6, .95, 1], [1.0, .85, .55, .1])
         d = np.maximum(np.abs(r - ln) - th * .5, (np.abs(x) - w))
-        cv.over(rgb(0x7a3b30), .92 * inside(d, .33))
+        cv.over(rgb(0x6e3028), .95 * inside(d, .36))
         cv.mul(rgb(0xc07a66), .5 * np.exp(-((np.abs(x) - w - .4) / 1.1) ** 2 - ((r - (256.0 - m['curve'] * .65)) / 1.1) ** 2))
         return
     top = base - op * .32 * np.maximum(0, 1 - ua ** 2.4)

@@ -16,6 +16,7 @@ ap.add_argument('out')
 ap.add_argument('--az', default='0,40,90')
 ap.add_argument('--exp', default='neutral')
 ap.add_argument('--size', type=int, default=460)
+ap.add_argument('--near', type=float, default=1.62, help='distance of the camera')
 a = ap.parse_args()
 B.choose(a.char)
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -77,16 +78,16 @@ sc.camera = cam
 cam.data.lens = 85
 sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN'))
 sc.collection.objects.link(sun)
-sun.data.energy, sun.data.angle = 2.2, .5
+sun.data.energy, sun.data.angle = 3.0, .5
 sc.render.engine = 'CYCLES'
 sc.cycles.samples, sc.cycles.use_denoising = 24, False
 sc.view_settings.view_transform = 'Standard'
 sc.render.resolution_x = sc.render.resolution_y = a.size
-C = Vector((0, -.06, 2.40))
+C = Vector((0, -.06, 2.40 if a.near > 1.3 else 2.37))
 out = []
 for i, z in enumerate(float(x) for x in a.az.split(',')):
     r = math.radians(z)
-    cam.location = C + Vector((math.sin(r), -math.cos(r), 0)) * 1.62
+    cam.location = C + Vector((math.sin(r), -math.cos(r), 0)) * a.near
     cam.rotation_euler = (C - cam.location).to_track_quat('-Z', 'Y').to_euler()
     s = r - .6
     sun.rotation_euler = (-Vector((math.sin(s), -math.cos(s), .9))).to_track_quat('-Z', 'Y').to_euler()

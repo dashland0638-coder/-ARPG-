@@ -134,8 +134,8 @@ export const REVIEW_NEXT = Object.freeze({
   warrior: Object.freeze({
     id: 'warrior_next', status: 'ready', label: '剣士・新世代',
     url: 'models/characters/warrior/warrior_next.glb', source: 'public/models/characters/warrior/warrior_next.glb',
-    file: 'warrior_next.glb', commit: 'REBUILD-NEXT', bytes: 2182192,
-    version: '996d259a211f', design: 'next-014b', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
+    file: 'warrior_next.glb', commit: 'REBUILD-NEXT', bytes: 2180712,
+    version: '77cd14f5566c', design: 'next-014b', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
     // 見た目は左腰の剣(抜いて使う)。weaponKey は差し替える先のゲームの武器の種類のまま(判定・性能は大剣)
     weaponKey: 'greatsword', weaponNode: 'weapon_sword', hipSword: true,
     budget: Object.freeze({ tris: 46500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 5, textureMax: 2048, bytes: 2_800_000 }),
@@ -144,8 +144,8 @@ export const REVIEW_NEXT = Object.freeze({
   rogue: Object.freeze({
     id: 'rogue_next', status: 'ready', label: '盗賊・新世代',
     url: 'models/characters/rogue/rogue_next.glb', source: 'public/models/characters/rogue/rogue_next.glb',
-    file: 'rogue_next.glb', commit: 'REBUILD-NEXT', bytes: 2090916,
-    version: 'ecb07b9e8762', design: 'next-rogue-01', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
+    file: 'rogue_next.glb', commit: 'REBUILD-NEXT', bytes: 2102812,
+    version: '1b210a83cf95', design: 'next-rogue-01', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
     weaponKey: 'dualblades', weaponNode: 'weapon_knife', offhandNode: 'weapon_dagger',
     budget: Object.freeze({ tris: 46500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 6, textureMax: 2048, bytes: 2_800_000 }),
   }),
@@ -179,8 +179,8 @@ export const REVIEW_JOBS = Object.freeze({
   battleKnight: Object.freeze({
     id: 'warknight_next', status: 'ready', label: '戦騎士・新世代', job: 'battleKnight', classKey: 'warrior', look: 'warknight',
     url: 'models/characters/warknight/warknight_next.glb', source: 'public/models/characters/warknight/warknight_next.glb',
-    file: 'warknight_next.glb', commit: 'REBUILD-NEXT', bytes: 2339324,
-    version: '1c90a0d9a584', design: 'next-warknight-01', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
+    file: 'warknight_next.glb', commit: 'REBUILD-NEXT', bytes: 2338476,
+    version: 'b4a6e4d61299', design: 'next-warknight-01', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
     weaponKey: 'greatsword', weaponNode: 'weapon_sword', offhandNode: 'weapon_shield', offhandOut: 0.074, shield: true, hipSword: true, follow: Object.freeze({ sheath: 'waist' }),
     lining: Object.freeze([0.035, 0.050, 0.150]),   // 外套とフードの裏の紺(線形)
     budget: Object.freeze({ tris: 46500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 6, textureMax: 2048, bytes: 2_800_000 }),
@@ -189,8 +189,8 @@ export const REVIEW_JOBS = Object.freeze({
   hawkEye: Object.freeze({
     id: 'hawkeye_next', status: 'ready', label: '鷹の目・新世代', job: 'hawkEye', classKey: 'archer', look: 'hawkeye',
     url: 'models/characters/hawkeye/hawkeye_next.glb', source: 'public/models/characters/hawkeye/hawkeye_next.glb',
-    file: 'hawkeye_next.glb', commit: 'REBUILD-NEXT', bytes: 2777952,
-    version: '4c51a344b0a5', design: 'next-hawkeye-01', atlasFace: true, meshopt: true, outline: 0.3, outlinePush: 0.16, shading: 'atlasNext',
+    file: 'hawkeye_next.glb', commit: 'REBUILD-NEXT', bytes: 2779832,
+    version: '5aa299f79159', design: 'next-hawkeye-01', atlasFace: true, meshopt: true, outline: 0.3, outlinePush: 0.16, shading: 'atlasNext',
     weaponKey: 'shortbow', weaponNode: 'weapon_bow', arrowNode: 'weapon_arrow', extraNodes: Object.freeze(['hawk_perched', 'hawk_body', 'hawk_wing', 'hawk_tip']),
     lining: Object.freeze([0.420, 0.150, 0.030]),   // 外套とフードの裏の橙(線形)。outlinePush: 重なる布と深いひだで、粗い輪郭線の殻が表へ出るので、奥へ下げる量を大きくする
     budget: Object.freeze({ tris: 50400, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 10, textureMax: 2048, bytes: 2_800_000 }),
@@ -199,8 +199,8 @@ export const REVIEW_JOBS = Object.freeze({
   archmage: Object.freeze({
     id: 'archmage_next', status: 'ready', label: '魔導士・新世代', job: 'archmage', classKey: 'mage', look: 'archmage',
     url: 'models/characters/archmage/archmage_next.glb', source: 'public/models/characters/archmage/archmage_next.glb',
-    file: 'archmage_next.glb', commit: 'REBUILD-NEXT', bytes: 1835812,
-    version: '1c0c06d82429', design: 'next-archmage-01', atlasFace: true, meshopt: true, outline: 0.3, outlinePush: 0.16, shading: 'atlasNext',
+    file: 'archmage_next.glb', commit: 'REBUILD-NEXT', bytes: 1851604,
+    version: '271d446c0290', design: 'next-archmage-01', atlasFace: true, meshopt: true, outline: 0.3, outlinePush: 0.16, shading: 'atlasNext',
     weaponKey: 'staff', weaponNode: 'weapon_book', extraNodes: Object.freeze(['book_half', 'book_page']), book: true,
     lining: Object.freeze([0.135, 0.070, 0.290]),   // 外套とフードの裏の紫(線形)
     follow: Object.freeze({ hairB: 'waist', ahoge: 'waist' }),   // 三つ編みは頭ではなく胸に付いて行く
@@ -210,8 +210,8 @@ export const REVIEW_JOBS = Object.freeze({
   berserker: Object.freeze({
     id: 'berserker_next', status: 'ready', label: 'バーサーカー・新世代', job: 'berserker', classKey: 'rogue', look: 'berserker',
     url: 'models/characters/berserker/berserker_next.glb', source: 'public/models/characters/berserker/berserker_next.glb',
-    file: 'berserker_next.glb', commit: 'REBUILD-NEXT', bytes: 2633696,
-    version: '143db0a88300', design: 'next-berserker-01', atlasFace: true, meshopt: true, outline: 0.3, outlinePush: 0.16, shading: 'atlasNext',
+    file: 'berserker_next.glb', commit: 'REBUILD-NEXT', bytes: 2630636,
+    version: '2a7baeb991eb', design: 'next-berserker-01', atlasFace: true, meshopt: true, outline: 0.3, outlinePush: 0.16, shading: 'atlasNext',
     weaponKey: 'dualblades', weaponNode: 'weapon_axe', offhandNode: 'weapon_blade', offhandTrue: true,
     lining: Object.freeze([0.048, 0.040, 0.050]), liningRed: true,   // 赤い上着と袖の裏の黒(線形)
     follow: Object.freeze({ sheath: 'waist' }),
@@ -224,8 +224,8 @@ export const REVIEW_CHARS = Object.freeze({
   wanderer: Object.freeze({
     id: 'wanderer_next', status: 'ready', label: '影の旅人・新世代', char: 'wanderer', classKey: 'warrior', look: 'wanderer',
     url: 'models/characters/wanderer/wanderer_next.glb', source: 'public/models/characters/wanderer/wanderer_next.glb',
-    file: 'wanderer_next.glb', commit: 'REBUILD-NEXT', bytes: 2786168,
-    version: '72fd0894ca9d', design: 'next-wanderer-01', atlasFace: true, meshopt: true, outline: 0.3, outlinePush: 0.16, shading: 'atlasNext',
+    file: 'wanderer_next.glb', commit: 'REBUILD-NEXT', bytes: 2787728,
+    version: 'a070e2a2b1a7', design: 'next-wanderer-01', atlasFace: true, meshopt: true, outline: 0.3, outlinePush: 0.16, shading: 'atlasNext',
     weaponKey: null,
     budget: Object.freeze({ tris: 46500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 4, textureMax: 2048, bytes: 2_800_000 }),
   }),
