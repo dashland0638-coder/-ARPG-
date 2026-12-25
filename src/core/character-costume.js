@@ -153,8 +153,8 @@ export const REVIEW_NEXT = Object.freeze({
   archer: Object.freeze({
     id: 'archer_next', status: 'ready', label: '弓師・新世代',
     url: 'models/characters/archer/archer_next.glb', source: 'public/models/characters/archer/archer_next.glb',
-    file: 'archer_next.glb', commit: 'REBUILD-NEXT', bytes: 2545020,
-    version: '5fad9ea209bf', design: 'next-archer-01', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
+    file: 'archer_next.glb', commit: 'REBUILD-NEXT', bytes: 2551536,
+    version: '9a3cd14368ef', design: 'next-archer-01', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
     weaponKey: 'shortbow', weaponNode: 'weapon_bow', arrowNode: 'weapon_arrow',
     budget: Object.freeze({ tris: 46500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 6, textureMax: 2048, bytes: 2_800_000 }),
   }),
@@ -162,8 +162,8 @@ export const REVIEW_NEXT = Object.freeze({
   mage: Object.freeze({
     id: 'mage_next', status: 'ready', label: '魔法使い・新世代',
     url: 'models/characters/mage/mage_next.glb', source: 'public/models/characters/mage/mage_next.glb',
-    file: 'mage_next.glb', commit: 'REBUILD-NEXT', bytes: 2256308,
-    version: '80cb4a10ce51', design: 'next-mage-01', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
+    file: 'mage_next.glb', commit: 'REBUILD-NEXT', bytes: 2266624,
+    version: '1b417abb11b8', design: 'next-mage-01', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
     weaponKey: 'staff', weaponNode: 'weapon_staff',
     lining: Object.freeze([0.085, 0.040, 0.175]),   // 外套と袖の裏の紫(線形)
     follow: Object.freeze({ capeR: 'elbowR' }),   // 杖を持つ手の深い袖の袋

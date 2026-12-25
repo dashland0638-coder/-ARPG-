@@ -29,12 +29,28 @@ BROW_TH = 1.0                                 # thickness of the brows
 MOUTH = 1.0                                  # width of the mouth
 LIP = 1.0                                    # strength of the lips' colour
 BLUSH = 1.7                                  # the resting cheeks
+WHITE = 0xe6dad2                             # the white of the eye: never brighter than the skin's light, or the eyes stare
+IRIS_R = 1.12                                # size of the iris, in every expression
+IRIS_H = 1.12                                # its height to its width
+LASH = 1.0                                   # weight of the upper lash line
 EYE = dict(x=27.2, row=212.6, w=28.2, h=14.4, tilt=5.5)
 
 
 def sstep(a, b, x):
     t = np.clip((x - a) / (b - a), 0, 1)
     return t * t * (3 - 2 * t)
+
+
+def style(skin=None, **k):
+    """a character's own values; skin: also the colour of the baked skin (neck, hands), so that no seam shows"""
+    for n, v in k.items():
+        if n not in globals():
+            raise KeyError(n)
+        globals()[n] = v
+    if skin is not None:
+        import mats
+        globals()['SKIN'] = rgb(skin)
+        mats.TABLE['skin'] = (skin, skin, skin, None, .58, 0, .0, 'skin')
 
 
 def rgb(h):
@@ -101,16 +117,16 @@ def eye(cv, side, e):
     d = np.maximum.reduce([b - top, bot - b, -a, a - w])
     op = inside(d, .3) * near
     # white of the eye, shaded under the upper lid and into the corners
-    wh = np.ones(a.shape + (3,)) * rgb(0xeee4dc)
-    sh = 1 - .40 * sstep(5.0, .2, top - b) - .16 * sstep(4.0, 0, a) - .18 * sstep(5.5, 0, w - a)
+    wh = np.ones(a.shape + (3,)) * rgb(WHITE)
+    sh = 1 - .46 * sstep(6.5, .2, top - b) - .20 * sstep(5.0, 0, a) - .24 * sstep(7.0, 0, w - a)
     wh = wh * (sh[..., None] ** np.array([1.0, 1.10, 1.12]))
     k = op[..., None]
     cv.c = cv.c * (1 - k) + wh * k
     # iris: brown, dark rim and top, amber light pooled below
     g = e.get('gaze', (0, 0))
     ia, ib = a - w * .485 - g[0], b - .7 - g[1]
-    R = 7.15 * e.get('iris', 1.0)
-    q = np.hypot(ia, ib / 1.05) / R
+    R = 7.15 * IRIS_R * e.get('iris', 1.0)
+    q = np.hypot(ia, ib / IRIS_H) / R
     th = np.arctan2(ib, ia)
     ir = rgb(IRIS[0]) * np.ones(a.shape + (3,))
     mixk = lambda c, m: ir * (1 - np.clip(m, 0, 1)[..., None]) + c * np.clip(m, 0, 1)[..., None]
@@ -122,12 +138,12 @@ def eye(cv, side, e):
     ir = mixk(rgb(0x120806), sstep(.47, .39, q))
     k = (op * inside((q - 1) * R, .32))[..., None]
     cv.c = cv.c * (1 - k) + ir * k
-    for ha, hb, hr, al in ((-2.5, 2.7, 1.5, .96), (2.7, -3.2, .85, .6), (-.8, -4.6, .6, .5)):
+    for ha, hb, hr, al in ((-2.5, 3.0, 1.75, .96), (2.7, -3.2, .85, .6), (-.8, -4.6, .6, .5)):
         cv.over([1, 1, .98], al * op * inside(np.hypot(ia - ha * R / 8, (ib - hb * R / 8) * .85) - hr, .35))
     # upper lash line: thin at the nose, heavy outside, running into a short wing
     ue = np.clip(a / w, 0, 1.03)
     line = np.where(a <= w, top, (a - w) * .75)
-    thick = np.interp(ue, [0, .12, .45, .85, .97, 1.03], [.4, 1.15, 1.8, 2.3, 1.6, .2])
+    thick = np.interp(ue, [0, .12, .45, .85, .97, 1.03], [.4, 1.15, 1.8, 2.3, 1.6, .2]) * LASH
     d = np.maximum(np.abs(b - line - thick * .36) - thick * .5, np.maximum(-a - .2, a - w * 1.03))
     cv.over(dark, inside(d, .3) * near)
     # lid crease, lower lash line
@@ -191,6 +207,8 @@ def mouth(cv, m):
 def paint(x, row, base, name):
     """x, row: head coordinates of the texels (wire px); base: (h, w, 3) sRGB skin (already shaded)"""
     e = EXP[name]
+    if name == 'closed':                                                      # a blink: only the lids move
+        e = dict(e, brow=EXP['neutral']['brow'], mouth=EXP['neutral']['mouth'])
     cv = Canvas(x, row, base)
     ax = np.abs(x)
     b = e.get('blush', BLUSH)

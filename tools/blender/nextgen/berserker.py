@@ -894,3 +894,4 @@ def face_style():
     FP.MOUTH, FP.LIP, FP.BLUSH = .96, .75, .6
     FP.EYE.update(w=29.0, h=12.6, x=26.8, tilt=6.2)
     FP.EXP['neutral'].update(up=.74, lo=.74, slant=2.0, brow=(-4.6, 2.2, -.6), mouth=dict(w=15.0, curve=-1.6, open=0))
+    FP.style(IRIS_R=.98, IRIS_H=1.1, LASH=1.1)

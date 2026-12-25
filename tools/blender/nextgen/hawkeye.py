@@ -591,8 +591,8 @@ def parts():
         f = float(smooth(.10, .17, p[2]) * smooth(2.50, 2.36, p[1])) * .50 * (1 - tail)
         return {'head': (1 - tail) * (1 - f), 'hairF': f, 'hairB': tail - low, 'ahoge': low}
     # the fringe: parted over her left eye, long locks swept to her right, one between the eyes
-    fr = ((572, 332, .029, -.008, .004, .014), (540, 302, .031, -.016, .005, .015), (506, 306, .032, -.026, .007, .013), (472, 326, .030, -.034, .010, .012), (448, 366, .026, -.032, .012, .011),
-          (606, 304, .029, .018, .006, .013), (634, 324, .028, .028, .010, .012), (652, 366, .026, .030, .012, .011))
+    fr = ((572, 332, .029, -.008, .004, .014), (538, 316, .033, -.018, .005, .016), (506, 308, .034, -.026, .007, .013), (472, 326, .030, -.034, .010, .012), (448, 366, .026, -.032, .012, .011),
+          (604, 312, .031, .018, .006, .013), (634, 324, .028, .028, .010, .012), (652, 366, .026, .030, .012, .011))
     tl = ((-.020, .070, -.060), (-.070, .092, -.136), (-.140, .010, -.196), (-.200, -.180, -.226), (-.240, -.400, -.236), (-.290, -.620, -.232), (-.370, -.830, -.215))
     put('hair', AR.hair(fr, braid=False, tail=tl, spread=(.150, .070), wave=.034), locks, .95)
     put('tie', tie(), lambda p, P: {'head': 1.0}, 1.1)
@@ -632,7 +632,11 @@ def face_style():
     """grey eyes narrowed a little under straight dark brows: calm, watching; a small closed mouth"""
     FP.IRIS = (0x4a4644, 0x7d7672, 0xb0a79f, 0x282423, 0x161313)
     FP.BROW, FP.BROW_TH = 0x4a3a35, .74
-    FP.MOUTH, FP.LIP, FP.BLUSH = .74, 1.0, 1.2
+    FP.MOUTH, FP.LIP, FP.BLUSH = .74, 1.25, 1.4
     FP.EYE.update(w=30.6, h=16.6, x=27.6)
-    FP.EXP['neutral'].update(up=.74, lo=.82, iris=1.16, slant=.2, brow=(1.8, -.2, .5), mouth=dict(w=11.6, curve=-.4, open=0))
-    HH.WIDTH = [(r, w * (.965 if r > 250 else 1.0)) for r, w in HH.WIDTH]
+    FP.EXP['neutral'].update(up=.74, lo=.82, slant=.2, brow=(3.6, -.8, .9), mouth=dict(w=11.6, curve=-.4, open=0))
+    # the art: soft full cheeks down to the mouth, a small chin; nose and mouth a little higher than the swordsman's
+    HH.WIDTH = [(178, 1.0), (192, .95), (204, .90), (216, .885), (232, .875), (244, .865), (252, .835), (258, .795), (264, .735), (270, .675), (276, .63), (281, .62)]
+    HH.RISE = [(222, 0.0), (238, 3.4), (246, 3.4), (257, 3.2), (266, 2.6), (272, 2.4), (277, 2.4), (281, 2.4)]
+    HH.NOSE = .40
+    FP.style(skin=0xecb699, IRIS_R=1.30, IRIS_H=1.16, LASH=1.25)
