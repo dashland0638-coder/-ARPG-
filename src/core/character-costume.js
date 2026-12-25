@@ -134,8 +134,8 @@ export const REVIEW_NEXT = Object.freeze({
   warrior: Object.freeze({
     id: 'warrior_next', status: 'ready', label: '剣士・新世代',
     url: 'models/characters/warrior/warrior_next.glb', source: 'public/models/characters/warrior/warrior_next.glb',
-    file: 'warrior_next.glb', commit: 'REBUILD-NEXT', bytes: 2180712,
-    version: '77cd14f5566c', design: 'next-014b', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
+    file: 'warrior_next.glb', commit: 'REBUILD-NEXT', bytes: 2181364,
+    version: 'b0c4e6250183', design: 'next-014b', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
     // 見た目は左腰の剣(抜いて使う)。weaponKey は差し替える先のゲームの武器の種類のまま(判定・性能は大剣)
     weaponKey: 'greatsword', weaponNode: 'weapon_sword', hipSword: true,
     budget: Object.freeze({ tris: 46500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 5, textureMax: 2048, bytes: 2_800_000 }),
@@ -144,8 +144,8 @@ export const REVIEW_NEXT = Object.freeze({
   rogue: Object.freeze({
     id: 'rogue_next', status: 'ready', label: '盗賊・新世代',
     url: 'models/characters/rogue/rogue_next.glb', source: 'public/models/characters/rogue/rogue_next.glb',
-    file: 'rogue_next.glb', commit: 'REBUILD-NEXT', bytes: 2102812,
-    version: '1b210a83cf95', design: 'next-rogue-01', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
+    file: 'rogue_next.glb', commit: 'REBUILD-NEXT', bytes: 2097120,
+    version: '6c2c73f42d9e', design: 'next-rogue-01', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
     weaponKey: 'dualblades', weaponNode: 'weapon_knife', offhandNode: 'weapon_dagger',
     budget: Object.freeze({ tris: 46500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 6, textureMax: 2048, bytes: 2_800_000 }),
   }),
@@ -153,8 +153,8 @@ export const REVIEW_NEXT = Object.freeze({
   archer: Object.freeze({
     id: 'archer_next', status: 'ready', label: '弓師・新世代',
     url: 'models/characters/archer/archer_next.glb', source: 'public/models/characters/archer/archer_next.glb',
-    file: 'archer_next.glb', commit: 'REBUILD-NEXT', bytes: 2551536,
-    version: '9a3cd14368ef', design: 'next-archer-01', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
+    file: 'archer_next.glb', commit: 'REBUILD-NEXT', bytes: 2550192,
+    version: '72c4ef79dded', design: 'next-archer-01', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
     weaponKey: 'shortbow', weaponNode: 'weapon_bow', arrowNode: 'weapon_arrow',
     budget: Object.freeze({ tris: 46500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 6, textureMax: 2048, bytes: 2_800_000 }),
   }),
