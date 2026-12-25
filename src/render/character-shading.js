@@ -113,12 +113,12 @@ const FRAG_MAP = [
 // 粗さの下限(既定 0 = 元と同じ)
 const FRAG_ROUGH = '#include <roughnessmap_fragment>\n  roughnessFactor = max( roughnessFactor, csRoughMin );';
 
-// 肌の色(明るく、暖かく、白くも金色でもない、金属でない色)だけを明るくする。設定画の「明るい肌と濃い髪」の対比(CHARACTER-REBUILD-NEXT 顔。既定 1 = 元と同じ)
+// 肌の色(明るく、暖かく、白くも金色・木の色でもない、金属でない色)だけを明るくする。設定画の「明るい肌と濃い髪」の対比(CHARACTER-REBUILD-NEXT 顔。既定 1 = 元と同じ)
 const FRAG_SKIN = [
   '#include <metalnessmap_fragment>',
   'if ( csSkinGain != 1.0 ) {',
   '  float csR = max( diffuseColor.r, 1e-4 ), csGr = diffuseColor.g / csR, csBr = diffuseColor.b / csR;',
-  '  float csSk = smoothstep( 0.32, 0.60, csR ) * smoothstep( 0.27, 0.36, csBr ) * ( 1.0 - smoothstep( 0.66, 0.80, csBr ) ) * ( 1.0 - smoothstep( 0.74, 0.86, csGr ) );',
+  '  float csSk = smoothstep( 0.32, 0.60, csR ) * smoothstep( 0.27, 0.36, csBr ) * ( 1.0 - smoothstep( 0.66, 0.80, csBr ) ) * ( 1.0 - smoothstep( 0.69, 0.76, csGr ) );',
   '  csSkinMask = csSk * ( 1.0 - metalnessFactor );',
   '  diffuseColor.rgb *= mix( 1.0, csSkinGain, csSkinMask );',
   '}',

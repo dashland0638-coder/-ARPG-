@@ -154,3 +154,17 @@ test('布の裏の色: 呼んだ素材だけが両面になる。呼ばない素
   const fs = injectCharacterShading(standardFrag), i = fs.indexOf('csLining.r >= 0.0');
   assert.ok(fs.lastIndexOf('#ifdef DOUBLE_SIDED', i) > 0 && fs.indexOf('#endif', i) > i);
 });
+
+test('肌を明るくする段: atlasNext だけに効き、ほかの役割は 1 倍のまま。差し込みは 1 回だけ', () => {
+  const m = attachCharacterShading(new THREE.MeshStandardMaterial(), v3), u = m.userData.csUniforms;
+  assert.ok(setCharacterShading(m, 'atlasNext')); assert.ok(u.csSkinGain.value > 1);
+  for (const role of Object.keys(CHARACTER_SHADING)) {
+    if (role === 'atlasNext') continue;
+    setCharacterShading(m, role);
+    assert.equal(u.csSkinGain.value, 1, `${role} の肌の倍率は 1`);
+  }
+  const fs = injectCharacterShading(standardFrag);
+  assert.equal(fs.split('#include <metalnessmap_fragment>').length, 2, '金属の段は 1 回だけ');
+  assert.ok(fs.indexOf('if ( csSkinGain != 1.0 )') > fs.indexOf('#include <metalnessmap_fragment>'), '金属かどうかを読んだ後に肌を選ぶ');
+  assert.ok(THREE.ShaderChunk.metalnessmap_fragment.includes('float metalnessFactor = metalness;'), 'metalnessFactor の名前が変わったら FRAG_SKIN を見直す');
+});

@@ -761,4 +761,4 @@ def face_style():
     HH.RISE = [(222, 0.0), (234, 5.0), (244, 5.2), (257, 3.6), (266, 2.6), (272, 2.4), (277, 2.4), (281, 2.4)]
     HH.NOSE = .40
     FP.NOSE, HH.NOSE = 0.55, 0.4
-    FP.style(skin=0xf6bfa8, IRIS_R=1.38, IRIS_H=1.16, LASH=1.35, IRIS_UP=2.0)
+    FP.style(skin=0xf6bfa8, IRIS_R=1.38, IRIS_H=1.16, IRIS_TOP=.74, LASH=1.35, IRIS_UP=2.0)

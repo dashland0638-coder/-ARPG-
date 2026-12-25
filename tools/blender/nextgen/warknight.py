@@ -41,7 +41,7 @@ COLOURS = {
     'leather': (0x5b483c, 0x44352c, 0x8a6f5b, 0xa98a62, .52, 0, .35, 'leather'),
     'leather_dk': (0x393234, 0x2b2628, 0x5f5453, None, .54, 0, .35, 'leather'),
     'boot_cap': (0x51433a, 0x3d322b, 0x7a6554, None, .44, 0, .30, 'leather'),
-    'hair': (0x7c5947, 0x53392b, 0xc09d85, None, .58, 0, .5, 'hair'),
+    'hair': (0x8f6b55, 0x604433, 0xcfac91, None, .58, 0, .5, 'hair'),
     'hair_dk': (0x735742, 0x5f4735, 0x735742, None, .75, 0, .0, 'skin'),
     'steel': (0xa9adb4, 0x83888f, 0xdde1e6, None, .30, 1, .15, 'metal'),
     'blade': (0xc9cdd3, 0xa3a8af, 0xf0f2f5, None, .40, .62, .15, 'metal'),              # the great sword: a broad face must not go black in the dark

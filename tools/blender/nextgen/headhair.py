@@ -57,7 +57,7 @@ def face_style():
     global NOSE
     import facepaint as FP
     import mats as MA
-    FP.style(skin=0xe9ad8c, LASH=1.15, NOSE=.8)
+    FP.style(skin=0xe9ad8c, LASH=1.15, NOSE=.8, BLUSH=.4)
     MA.SHEEN = 0x9a7a66
     NOSE = .6
 

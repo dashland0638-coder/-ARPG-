@@ -33,6 +33,7 @@ WHITE = 0xe6dad2                             # the white of the eye: never brigh
 IRIS_R = 1.12                                # size of the iris, in every expression
 IRIS_H = 1.12                                # its height to its width
 IRIS_UP = .7                                # the iris sits this far above the middle: the upper lid covers its top
+IRIS_TOP = .90                               # the lashes' shade over the upper half of the iris
 LASH = 1.0                                   # weight of the upper lash line
 NOSE = .8                                    # strength of the painted nose: the design art has a small shade under the tip, no bridge
 SHADE = .28                                   # the fringe's warm shade over the brows and lids
@@ -137,7 +138,7 @@ def eye(cv, side, e):
     ir = mixk(rgb(IRIS[2]), .55 * np.exp(-((ib / R + .62) / .20) ** 2 - (ia / R / .50) ** 2))
     ir = mixk(rgb(IRIS[3]), .30 * (.5 + .5 * np.sin(th * 21)) * sstep(.35, .6, q) * sstep(1, .8, q))
     ir = mixk(rgb(IRIS[4]), .92 * sstep(.76, .98, q))
-    ir = mixk(rgb(IRIS[4]), .90 * sstep(-.38, .42, ib / R))        # the upper half lies in the lashes' shade
+    ir = mixk(rgb(IRIS[4]), IRIS_TOP * sstep(-.38, .42, ib / R))        # the upper half lies in the lashes' shade
     ir = mixk(rgb(0x120806), .96 * sstep(.44, .30, np.hypot(ia, ib / 1.32) / R))       # a soft upright pupil: a hard round one stares
     k = (op * inside((q - 1) * R, .32))[..., None]
     cv.c = cv.c * (1 - k) + ir * k
