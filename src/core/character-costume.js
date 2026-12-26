@@ -233,7 +233,7 @@ export const REVIEW_CHARS = Object.freeze({
 /* CHARACTER-FACE-REBUILD-001: 顔を立体から作り直した姿(tools/blender/nextgen/facesculpt.py)の見比べ用。キー = 職(上位職は job、影の旅人は charKey)。
    new = まだ採用していない新しい顔(?dev=1&face=new。今は無い)、old = 採用した職の、作り直す前の顔(?dev=1&face=old)。
    hair = 作り直した髪(CHARACTER-HAIR-REBUILD-001、?dev=1&face=hair)。まだ採用していない(Human の確認待ち)。
-   どれも REVIEW_NEXT(上位職は REVIEW_JOBS、影の旅人は REVIEW_CHARS)の代わりに出し、体・髪・衣装・動きは同じ。GLB は PR のプレビューと開発サーバーだけに出る
+   どれも REVIEW_NEXT(上位職は REVIEW_JOBS、影の旅人は REVIEW_CHARS)の代わりに出し、体・衣装・動きは同じ(髪は hair だけが違う)。GLB は PR のプレビューと開発サーバーだけに出る
    (vite.config.js REVIEW_ASSETS)。version = sha256 の先頭 12 桁。剣士・弓師・鷹の目・戦騎士・バーサーカー・魔法使い・魔導士・影の旅人・盗賊の新しい顔は Human が採用(2026-12-26、DEC-067 N-58〜68) */
 const sculptFace = (who, k, label, bytes, version, base = REVIEW_NEXT[who], more = {}) => Object.freeze({
   ...base, ...more, sculpt: k, label, bytes, version, design: 'face-' + k,
@@ -241,24 +241,24 @@ const sculptFace = (who, k, label, bytes, version, base = REVIEW_NEXT[who], more
 });
 export const REVIEW_SCULPTS = Object.freeze({
   warrior: Object.freeze({ old: sculptFace('warrior', 'old', '剣士・作り直す前の顔', 2166480, 'e3c1954021b1'),
-    hair: sculptFace('warrior', 'hair', '剣士・新しい髪(比較用)', 0, '000000000000') }),
+    hair: sculptFace('warrior', 'hair', '剣士・新しい髪(比較用)', 2057604, '64b6722582a9') }),
   archer: Object.freeze({ old: sculptFace('archer', 'old', '弓師・作り直す前の顔', 2543828, '846d8beb65a4'),
-    hair: sculptFace('archer', 'hair', '弓師・新しい髪(比較用)', 0, '000000000000') }),
+    hair: sculptFace('archer', 'hair', '弓師・新しい髪(比較用)', 2356552, '193c01443805') }),
   hawkEye: Object.freeze({ old: sculptFace('hawkeye', 'old', '鷹の目・作り直す前の顔', 2782524, '6dc8127ae6ed', REVIEW_JOBS.hawkEye),
-    hair: sculptFace('hawkeye', 'hair', '鷹の目・新しい髪(比較用)', 0, '000000000000', REVIEW_JOBS.hawkEye) }),
+    hair: sculptFace('hawkeye', 'hair', '鷹の目・新しい髪(比較用)', 2669544, 'f4cc60231e05', REVIEW_JOBS.hawkEye) }),
   // outlinePush: 新しい顔は耳の前の継ぎ目に輪郭線が点線で出たので奥へ下げた。前の顔は元の量のまま
   battleKnight: Object.freeze({ old: sculptFace('warknight', 'old', '戦騎士・作り直す前の顔', 2312748, '93ac27c9e09b', REVIEW_JOBS.battleKnight, { outlinePush: undefined }),
-    hair: sculptFace('warknight', 'hair', '戦騎士・新しい髪(比較用)', 0, '000000000000', REVIEW_JOBS.battleKnight) }),
+    hair: sculptFace('warknight', 'hair', '戦騎士・新しい髪(比較用)', 2369884, '8a863eedcf45', REVIEW_JOBS.battleKnight) }),
   berserker: Object.freeze({ old: sculptFace('berserker', 'old', 'バーサーカー・作り直す前の顔', 2615216, '2d54d07431cd', REVIEW_JOBS.berserker),
-    hair: sculptFace('berserker', 'hair', 'バーサーカー・新しい髪(比較用)', 0, '000000000000', REVIEW_JOBS.berserker) }),
+    hair: sculptFace('berserker', 'hair', 'バーサーカー・新しい髪(比較用)', 2664516, '7122630a9e20', REVIEW_JOBS.berserker) }),
   mage: Object.freeze({ old: sculptFace('mage', 'old', '魔法使い・作り直す前の顔', 2284540, 'bc4dcac1cab6', undefined, { outlinePush: undefined }),
-    hair: sculptFace('mage', 'hair', '魔法使い・新しい髪(比較用)', 0, '000000000000') }),
+    hair: sculptFace('mage', 'hair', '魔法使い・新しい髪(比較用)', 2187352, '54f5dc8137d8') }),
   archmage: Object.freeze({ old: sculptFace('archmage', 'old', '魔導士・作り直す前の顔', 1774492, '390bcec4854b', REVIEW_JOBS.archmage),
-    hair: sculptFace('archmage', 'hair', '魔導士・新しい髪(比較用)', 0, '000000000000', REVIEW_JOBS.archmage) }),
+    hair: sculptFace('archmage', 'hair', '魔導士・新しい髪(比較用)', 1808820, 'e4200b9aa410', REVIEW_JOBS.archmage) }),
   wanderer: Object.freeze({ old: sculptFace('wanderer', 'old', '影の旅人・作り直す前の顔', 2776524, '88ec5d167bc7', REVIEW_CHARS.wanderer),
-    hair: sculptFace('wanderer', 'hair', '影の旅人・新しい髪(比較用)', 0, '000000000000', REVIEW_CHARS.wanderer) }),
+    hair: sculptFace('wanderer', 'hair', '影の旅人・新しい髪(比較用)', 2466644, '64d60b491e58', REVIEW_CHARS.wanderer) }),
   rogue: Object.freeze({ old: sculptFace('rogue', 'old', '盗賊・作り直す前の顔', 2102492, 'ee534861e7d6', undefined, { outlinePush: undefined }),
-    hair: sculptFace('rogue', 'hair', '盗賊・新しい髪(比較用)', 0, '000000000000') }),
+    hair: sculptFace('rogue', 'hair', '盗賊・新しい髪(比較用)', 2028344, 'd55404b3c281') }),
 });
 export function sculptFaceDef(search, classKey, job = null){
   try {

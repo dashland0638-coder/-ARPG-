@@ -397,10 +397,11 @@ def hair():
             add(s * a, e, s0, w * 1.06, .018, .014 + .012 * (e > -10), .016, fl * 1.15, bend=s * b, side=s * sd)
     # --- in front of the ears
     # they hang behind the eye: seen from the side the whole eye shows, as in the art
-    add(-58, -46, .30, .021, .012, .008, .010, .004, bend=-.012)
-    add(58, -46, .30, .021, .012, .008, .010, .004, bend=.012)
-    add(-71, -40, .22, .026, .014, .010, .012, .018, bend=-.014)
-    add(71, -40, .20, .026, .014, .011, .012, .016, bend=.014)
+    k = -.018 if STYLE else 0                                                # close to the temple under the raised mass: it covers the root of the ear
+    add(-60 if STYLE else -58, -46, .30, .027 if STYLE else .021, .012, .008 + k, .010, .004, bend=-.012)
+    add(60 if STYLE else 58, -46, .30, .027 if STYLE else .021, .012, .008 + k, .010, .004, bend=.012)
+    add(-71, -40, .22, .026, .014, .010 + k, .012, .018 + k * .7, bend=-.014)
+    add(71, -40, .20, .026, .014, .011 + k, .012, .016 + k * .7, bend=.014)
     # --- short locks over and behind the ears (no bare under-hair shows from the side), and one under each temple
     for s in (-1, 1):
         add(s * 97, -11, .34, .030, .014, .009, .012, .014, bend=s * .008, side=s * 5)
@@ -444,6 +445,13 @@ def hair():
 def crown_up(pts, k=.9):
     """the loops drawn on the crown stand on the raised mass"""
     return np.asarray(pts, float) + [0, STYLE['vol'] * STYLE['top'] * k, 0] if STYLE else np.asarray(pts, float)
+
+
+def squash(x, a, b):
+    """hold hair under a hat or hood: x up to a stays, all beyond comes to lie between a and b in the same order. A hard limit would lay the front and the
+    back of a lock on one another, and the game paints the back of anything pale as the lining"""
+    d = np.maximum(b - a, 1e-6)
+    return np.where(x > a, a + d * (1 - np.exp(-np.maximum(x - a, 0) / d)), x)
 
 
 def soft_normals(g):

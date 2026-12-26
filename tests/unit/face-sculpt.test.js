@@ -46,7 +46,10 @@ test('比較用の顔は ?dev=1&face=… の、その職だけに出る', () => 
 });
 
 const sculpted = Object.entries({ 剣士: REVIEW_NEXT.warrior, 弓師: REVIEW_NEXT.archer, 鷹の目: REVIEW_JOBS.hawkEye, 戦騎士: REVIEW_JOBS.battleKnight, バーサーカー: REVIEW_JOBS.berserker, 魔法使い: REVIEW_NEXT.mage, 魔導士: REVIEW_JOBS.archmage, 影の旅人: REVIEW_CHARS.wanderer, 盗賊: REVIEW_NEXT.rogue });
-for (const d of Object.values(REVIEW_SCULPTS).flatMap(o => Object.values(o))) test(`${d.label}: 公開版に入らない`, () => {
+// vite.config.js の REVIEW_ASSETS(プレビューに出す GLB)の並びを、書いてあるとおりに評価する
+const ROUTES = new Function('return ' + fs.readFileSync(path.join(root, 'vite.config.js'), 'utf8').match(/const REVIEW_ASSETS = (\[[\s\S]*?\n\]);/)[1])().map(a => a.route);
+for (const d of Object.values(REVIEW_SCULPTS).flatMap(o => Object.values(o))) test(`${d.label}: 公開版に入らず、プレビューには出る`, () => {
+  assert.ok(ROUTES.includes(d.url), d.url);
   assert.equal(fs.existsSync(path.join(root, 'public', d.url)), false);
   assert.equal(crypto.createHash('sha256').update(glb(d.source).b).digest('hex').slice(0, 12), d.version);
 });

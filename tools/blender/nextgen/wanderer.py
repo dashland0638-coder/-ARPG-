@@ -556,7 +556,7 @@ def hair():
         add(a, e - 8, .0, .033, .016, .016, .013, .010, bend=b, side=sd)
     # big locks from the crown over the temples: no step between the fringe and the top
     for s_ in (-1, 1):
-        for a, e, w, fl, b in ((52, 30, .036, .034, .018), (66, 16, .036, .046, .020), (84, 26, .034, .052, .016)):
+        for a, e, w, fl, b in (((47, 36, .021, .038, .016), (57, 20, .026, .046, .024), (68, 10, .023, .042, .012), (78, 28, .025, .056, .022), (91, 20, .024, .052, .012)) if s_ > 0 else ((43, 27, .025, .040, .022), (55, 34, .020, .050, .012), (64, 14, .026, .046, .022), (74, 25, .022, .054, .014), (87, 27, .026, .056, .020))):
             add(s_ * a, e, .0, w, .016, .024, .014, fl, bend=s_ * b, side=s_ * 9)
     g = merged(*L)
     # the thin arcs of loose hair over the crown

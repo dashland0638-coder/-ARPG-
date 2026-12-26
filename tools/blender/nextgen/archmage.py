@@ -221,7 +221,7 @@ def hair():
         for a, e, s0, wd, b in ((96, -70, .12, .036, .012), (82, -100, .14, .034, .016), (74, -78, .10, .031, .018), (88, -40, .10, .035, .012)):
             add(s * a, e, s0, wd, .016, .012, .014, .022, bend=s * b, side=s * 4, n=15)
         add(s * 60, -156 if s > 0 else -112, .14, .035, .015, .016, .018, .026, bend=s * .026, n=19)
-        add(s * 68, -132 if s > 0 else -90, .16, .033, .014, .018, .020, .060, bend=s * -.012, side=s * 5, n=17)
+        add(s * 68, -132 if s > 0 else -90, .16, .033, .014, .018, .020, .032, bend=s * -.012, side=s * 4, n=21)
         add(s * 53, -52, .14, .022, .012, .011, .010, .012, bend=s * .014)
     for a, e, bd in ((-100, -44, .02), (-84, -70, .03), (-112, -60, .01)):        # drawn down into the plait
         add(a, e, .10, .036, .017, .014, .012, .004, bend=bd, side=10, n=13)
@@ -235,12 +235,12 @@ def hair():
     V = g.V()
     az = np.degrees(np.arctan2(V[:, 0], V[:, 2]))
     t = interp(HOOD, V[:, 1])
-    rx, rz = t[..., 0] - .020, np.where(V[:, 2] > .025, t[..., 1], .025 - t[..., 2]) - .020
+    rx, rz = t[..., 0] - .014, np.where(V[:, 2] > .025, t[..., 1], .025 - t[..., 2]) - .014
     r = np.hypot(V[:, 0] / rx, np.where(V[:, 2] > .025, V[:, 2] / np.maximum(rz, .01), (.025 - V[:, 2]) / np.maximum(rz, .01)))
-    k = np.where((V[:, 1] > _hem(az) - .03) & (r > .96), .96 / np.maximum(r, .01), 1.0)
+    k = np.where(V[:, 1] > _hem(az) - .03, HH.squash(r, .80, .97) / np.maximum(r, .01), 1.0)
     V[:, 0] *= k
     V[:, 2] *= k
-    V[:, 1] = np.minimum(V[:, 1], 2.655)
+    V[:, 1] = HH.squash(V[:, 1], 2.600, 2.660)
     g.set_v(V)
     g.normals = HH.soft_normals(g)
     return g

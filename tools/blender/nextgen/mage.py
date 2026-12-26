@@ -413,11 +413,11 @@ def hair():
     r = np.hypot(V[:, 0] / .150, (V[:, 2] - BRIM[1]) / .166)
     t = np.clip((r - 1) / 1.35, 0, 1)
     B = _brim(q, t)
-    top = B[:, 1] - .018
-    k = np.where((V[:, 1] > BRIM[0] - .03) & (r > .82) & (r < 1.0), .82 / np.maximum(r, .01), 1.0)
+    top = B[:, 1] - .004
+    k = np.where((V[:, 1] > BRIM[0] - .03) & (r < 1.0), HH.squash(r, .72, .92) / np.maximum(r, .01), 1.0)
     V[:, 0] *= k
     V[:, 2] = BRIM[1] + (V[:, 2] - BRIM[1]) * k
-    V[:, 1] = np.where(r > 1.0, np.minimum(V[:, 1], top), V[:, 1])
+    V[:, 1] = np.where(r > 1.0, HH.squash(V[:, 1], top - .045, top), V[:, 1])
     g.set_v(V)
     g.normals = HH.soft_normals(g)
     return g

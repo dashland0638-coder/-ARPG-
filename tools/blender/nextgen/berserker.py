@@ -785,7 +785,7 @@ def hair():
         add(a, e, .0, .034, .017, .030, .016, .036 if a == 180 else .076, bend=b, side=sd)
     # big locks from the crown over the temples: no step between the fringe and the top
     for s_ in (-1, 1):
-        for a, e, w, fl, b in ((50, 34, .036, .034, .018), (66, 18, .037, .050, .020), (86, 28, .036, .058, .016)):
+        for a, e, w, fl, b in (((46, 40, .022, .040, .016), (57, 24, .026, .050, .024), (68, 12, .024, .046, .012), (78, 32, .026, .062, .022), (92, 22, .025, .056, .012)) if s_ > 0 else ((42, 30, .025, .044, .022), (55, 38, .021, .054, .012), (64, 16, .027, .050, .022), (74, 28, .023, .060, .014), (88, 30, .027, .062, .020))):
             add(s_ * a, e, .0, w, .017, .026, .015, fl, bend=s_ * b, side=s_ * 9)
     g = merged(*L)
     # the horns of hair that stand on the crown

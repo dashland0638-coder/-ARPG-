@@ -22,8 +22,10 @@ if len(sys.argv) > 3:                          # python install_review.py packed
     print(v, len(d))
     sys.exit()
 face = [m for m in json.loads(d[20:20 + int.from_bytes(d[12:16], 'little')])['meshes'] if m['name'].endswith('_face')][0]
-if face['primitives'][0].get('targets') and f"sculptFace('{who}', 'new'" in open(os.path.join(ROOT, 'src/core/character-costume.js'), encoding='utf-8').read():
-    sys.exit(f'{who}: this modelled face is not adopted yet. To compare it: install_review.py GLB {who} new')
+src = open(os.path.join(ROOT, 'src/core/character-costume.js'), encoding='utf-8').read()
+for k in ('new', 'hair'):                      # adopting = take its line out of REVIEW_SCULPTS first
+    if face['primitives'][0].get('targets') and f"sculptFace('{who}', '{k}'" in src:
+        sys.exit(f'{who}: this look is not adopted yet. To compare it: install_review.py GLB {who} {k}')
 JOB = {}.get(who)         # {name: 'review'}: a character that is not adopted yet, kept out of public/ and served to previews only
 out = os.path.join(ROOT, 'art/characters', who, 'review') if JOB else os.path.join(ROOT, 'public/models/characters', who)
 os.makedirs(out, exist_ok=True)

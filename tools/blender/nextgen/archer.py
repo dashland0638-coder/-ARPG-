@@ -560,8 +560,8 @@ def hair(fringe=FRINGE, braid=True, tail=TAIL, spread=(.112, .056), wave=0.0):
         at = lambda M: np.array([np.interp(x, k, M[:, d]) for d in range(3)]).T
         B_, N_ = norm(at(FB)), norm(at(FN))
         c = np.array([np.interp(x, k, fine[:, d]) for d in range(3)]).T
-        sp = np.interp(x, [0, .10, .28, .55, .80, 1], [.012, .058, .084, .092, .086, .60 * spread[0]])
-        off = B_ * (math.cos(a) * sp * q)[:, None] + N_ * (math.sin(a) * sp * q * .84)[:, None]
+        sp = np.interp(x, [0, .05, .12, .20, .32, .55, .80, 1], [.004, .018, .044, .066, .084, .092, .086, .60 * spread[0]])
+        off = B_ * (math.cos(a) * sp * q)[:, None] + N_ * (math.sin(a) * sp * q * .84 * (smooth(.0, .42, x) if math.sin(a) > 0 else 1))[:, None]   # on the inside of the arch they open late: no corner
         off += ((.016 + wave * .6) * smooth(.12, .5, x) * np.sin(8.0 * x + a * 1.7))[:, None] * np.array([1.0, .1, .6])
         off[:, 0] += (math.cos(a) * .8 - .45) * spread[1] * smooth(.45, 1.0, x)
         Q = catmull(c + off, 18)
@@ -569,7 +569,7 @@ def hair(fringe=FRINGE, braid=True, tail=TAIL, spread=(.112, .056), wave=0.0):
         N = catmull(B_ * math.cos(a) + N_ * (math.sin(a) * .9), 18)
         N = norm(N - T_ * np.sum(N * T_, 1, keepdims=True))
         Q, N = HH.turn_out(Q, N, (.75 if q < 1.1 else .95) * (.7 + .5 * rng.rand()), .62, .5 * math.sin(a * 3))
-        g.merge(HH.leaf(Q, N, .052 if q < 1.1 else .030, .030 if q < 1.1 else .017, .40))
+        g.merge(HH.leaf(Q, N, .052 if q < 1.1 else .030, .030 if q < 1.1 else .017, .14))
     # two short loops standing on the tie
     for sx, h, wd in ((-1, .060, .040), (1, .050, .046)):
         o = T + np.array([.012 * sx, .010, .012])
