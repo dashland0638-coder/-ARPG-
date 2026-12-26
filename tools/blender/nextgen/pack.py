@@ -1,4 +1,4 @@
-"""Shrink a built GLB for delivery without a visible change (python pack.py IN.glb OUT.glb).
+"""Shrink a built GLB for delivery without a visible change (python pack.py IN.glb OUT.glb [quality of the colour picture]).
 
 colour and face pictures: WebP (EXT_texture_webp). normal / occlusion-roughness-metal: JPEG kept, because WebP halves the
 chroma and these maps carry data there (measured: 30 dB, against 39-43 dB). Then pack_mesh.mjs packs the vertices (meshopt)."""
@@ -45,4 +45,6 @@ def main(src, dst):
     print(os.path.getsize(src), '->', os.path.getsize(dst))
 
 
+if len(sys.argv) > 3:
+    WEBP['base'] = int(sys.argv[3])          # the shadow wanderer: 90, to stay under 2.80 MB
 main(*sys.argv[1:3])

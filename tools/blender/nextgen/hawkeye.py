@@ -24,6 +24,7 @@ from sfchar import weights as W
 R = np.radians
 SHX = AR.SHX
 
+SHEEN = 0x8f7f7a                               # the band of light on the hair: grey-brown, as in the art
 COLOURS = {
     'olive': (0x37322f, 0x292523, 0x575049, 0x9a7a45, .86, 0, .30, 'cloth'),          # the coat, the cape
     'coat': (0x37322f, 0x292523, 0x575049, 0x9a7a45, .86, 0, .30, 'cloth'),           # the hood
@@ -38,7 +39,7 @@ COLOURS = {
     'leather_dk': (0x3d312c, 0x2d2420, 0x64524a, None, .58, 0, .35, 'leather'),
     'boot_cap': (0x51433a, 0x3d322b, 0x7a6554, None, .46, 0, .30, 'leather'),
     'gem': (0x15110f, 0x0c0a09, 0x4a4038, None, .12, 0, .0, 'skin'),                  # the hawk's eye
-    'hair': (0x65504a, 0x3f312e, 0x9c8278, None, .58, 0, .5, 'hair'),
+    'hair': (0x43322d, 0x2a1f1c, 0x745f59, None, .58, 0, .5, 'hair'),
     'hair_dk': (0x4a3a36, 0x3c2f2c, 0x4a3a36, None, .75, 0, .0, 'skin'),
     'bow': (0x4a3328, 0x35241c, 0x7c5a45, None, .38, 0, .30, 'leather'),
     'horn': (0x2f2826, 0x231d1c, 0x5a4c46, None, .42, 0, .30, 'leather'),
@@ -591,8 +592,8 @@ def parts():
         f = float(smooth(.10, .17, p[2]) * smooth(2.50, 2.36, p[1])) * .50 * (1 - tail)
         return {'head': (1 - tail) * (1 - f), 'hairF': f, 'hairB': tail - low, 'ahoge': low}
     # the fringe: parted over her left eye, long locks swept to her right, one between the eyes
-    fr = ((572, 332, .029, -.008, .004, .014), (540, 302, .031, -.016, .005, .015), (506, 306, .032, -.026, .007, .013), (472, 326, .030, -.034, .010, .012), (448, 366, .026, -.032, .012, .011),
-          (606, 304, .029, .018, .006, .013), (634, 324, .028, .028, .010, .012), (652, 366, .026, .030, .012, .011))
+    fr = ((572, 332, .029, -.008, .004, .014), (538, 316, .033, -.018, .005, .016), (506, 308, .034, -.026, .007, .013), (472, 326, .030, -.034, .010, .012), (448, 366, .026, -.032, .012, .011),
+          (604, 312, .031, .018, .006, .013), (634, 324, .028, .028, .010, .012), (652, 366, .026, .030, .012, .011))
     tl = ((-.020, .070, -.060), (-.070, .092, -.136), (-.140, .010, -.196), (-.200, -.180, -.226), (-.240, -.400, -.236), (-.290, -.620, -.232), (-.370, -.830, -.215))
     put('hair', AR.hair(fr, braid=False, tail=tl, spread=(.150, .070), wave=.034), locks, .95)
     put('tie', tie(), lambda p, P: {'head': 1.0}, 1.1)
@@ -630,9 +631,14 @@ def parts():
 
 def face_style():
     """grey eyes narrowed a little under straight dark brows: calm, watching; a small closed mouth"""
-    FP.IRIS = (0x4a4644, 0x7d7672, 0xb0a79f, 0x282423, 0x161313)
+    FP.IRIS = (0x5a5350, 0x918782, 0xc4bab0, 0x282423, 0x161313)
     FP.BROW, FP.BROW_TH = 0x4a3a35, .74
-    FP.MOUTH, FP.LIP, FP.BLUSH = .74, 1.0, 1.2
-    FP.EYE.update(w=30.6, h=16.6, x=27.6)
-    FP.EXP['neutral'].update(up=.74, lo=.82, iris=1.16, slant=.2, brow=(1.8, -.2, .5), mouth=dict(w=11.6, curve=-.4, open=0))
-    HH.WIDTH = [(r, w * (.965 if r > 250 else 1.0)) for r, w in HH.WIDTH]
+    FP.MOUTH, FP.LIP, FP.BLUSH = .74, 1.7, 2.2
+    FP.EYE.update(w=29.4, h=15.4, x=27.6)
+    FP.EXP['neutral'].update(up=.74, lo=.82, slant=.2, brow=(3.6, -.8, .9), mouth=dict(w=11.6, curve=-.4, open=0))
+    # the art: soft full cheeks down to the mouth, a small chin; nose and mouth a little higher than the swordsman's
+    HH.WIDTH = [(178, 1.0), (192, .95), (204, .90), (216, .885), (232, .875), (244, .865), (252, .835), (258, .795), (264, .735), (270, .675), (276, .63), (281, .62)]
+    HH.RISE = [(222, 0.0), (234, 5.0), (244, 5.2), (257, 3.6), (266, 2.6), (272, 2.4), (277, 2.4), (281, 2.4)]
+    HH.NOSE = .40
+    FP.NOSE, HH.NOSE = 0.55, 0.4
+    FP.style(skin=0xf5bca3, IRIS_R=1.38, IRIS_H=1.16, IRIS_TOP=.74, LASH=1.35, IRIS_UP=1.8)

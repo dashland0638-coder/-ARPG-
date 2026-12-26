@@ -271,7 +271,13 @@
   }
 
   /* 基礎職・影の旅人の新しい姿の登録(先読み用) */
-  function baseLookDef(k){ return k === 'wanderer' ? charLookDef(location.search, k) : reviewCostumeDef(location.search, k); }
+  function baseLookDef(k){ return k === 'wanderer' ? charGameLookDef(k) : gameLookDef(k, null); }
+  /* その職の姿の登録。比較用の顔(?dev=1&face=…)が読めなかった後は、その職の通常の姿(公開版には比較用の顔が無い) */
+  var _faceBroken = {};
+  function gameLookDef(k, job){
+    const d = reviewCostumeDef(location.search, k, job);
+    return d && d.sculpt && _faceBroken && _faceBroken[job || k] ? (job ? REVIEW_JOBS[job] : REVIEW_NEXT[k]) : d;
+  }
   /* 主人公が替わる前に、その人の新しい姿を読んでおく(替わった瞬間に体が消えないように)。以前の姿の URL では何もしない */
   function preloadBaseLook(k){ const d = baseLookDef(k); if(d) loadMainCostume(d); }
   /* セーブの主人公の職(セーブが無ければ剣士、上位職は null)。先読みに使うだけ */
@@ -297,7 +303,7 @@
 
   /* 転身が決まった時に、上位職の新しい姿を先に読む(組み替えの瞬間に主人公が消えないように)。無い職・以前の姿の URL では何もしない */
   function preloadJobLook(classKey, jobKey){
-    const d = jobKey && jobLookOn(location.search, jobKey) ? reviewCostumeDef(location.search, classKey, jobKey) : null;
+    const d = jobKey && jobLookOn(location.search, jobKey) ? gameLookDef(classKey, jobKey) : null;
     if(d) loadMainCostume(d);
   }
 
@@ -306,8 +312,10 @@
   function nextLookBroken(classKey){ return _nextBroken.has(classKey); }
   /* 出せなかった姿を、今までの体で組み直す(設定画の寸法のまま古い部品を出さない)。毎フレームの同期の外で呼ぶ */
   function giveUpNextLook(ad){
-    if(ad.gaveUp || ad.strict || !ad.next) return;
-    ad.gaveUp = true; _nextBroken.add(ad.def.look || ad.classKey);
+    if(ad.gaveUp || !ad.next || (ad.strict && !ad.def.sculpt)) return;
+    ad.gaveUp = true;
+    if(ad.def.sculpt) _faceBroken[ad.def.job || ad.def.char || ad.classKey] = true;
+    else _nextBroken.add(ad.def.look || ad.classKey);
     setTimeout(()=>{
       if(ad.group === player && (state.job || null) === (ad.def.job || null)){ rebuildPlayerBody(); if(state.job) applyJobPromotionVisual(); }
       else if(guestCompanion && ad.group === guestCompanion.group) syncAlliesToState();
@@ -323,12 +331,16 @@
   }
 
   /* buildPlayer() の末尾: 衣装の枠を付ける(新メインの無い職・影の旅人には付けない) */
+  function charGameLookDef(k){
+    const d = charLookDef(location.search, k);
+    return d && !_faceBroken?.[k] && sculptFaceDef(location.search, d.classKey, k) || d;
+  }
   function attachCostume(group, P, classDef){
     if(!group || !P || !classDef) return null;
     const classKey = classDef.key;
     // CHARACTER-REBUILD-004-G: ?dev=1&body=sheet&costume=review の時だけ、設定画の体の剣士へ作業用の GLB(実機確認)
     //   ?costume=next は新世代の GLB(CHARACTER-REBUILD-010、比較の E)
-    const reviewDef = P.bodySource !== 'sheet' ? null : classDef.charKey ? charLookDef(location.search, classDef.charKey) : reviewCostumeDef(location.search, classKey, state.job || null);
+    const reviewDef = P.bodySource !== 'sheet' ? null : classDef.charKey ? charGameLookDef(classDef.charKey) : gameLookDef(classKey, state.job || null);
     const review = !!reviewDef;
     // 新メインは ?dev=1&costume=main の時だけ(DEC-067 N-42)。reviewModel() = 比較の A / C / D はレガシーのまま枠だけ使う
     if((classDef.charKey && !review) || (!review && !(hasMainCostume(classKey) && (mainCostumeRequested(location.search) || reviewModel())))) return null;
@@ -344,7 +356,7 @@
       forceLegacy: false,               // 顔確認モードの比較(試作の体型・前の版の頭)はレガシーで見せる
       failed: null,                     // 複製・骨の対応に失敗した理由(以後この姿はレガシーのまま。毎フレーム再試行しない)
       swordHost: null, swordClone: null, swordHidden: [], swordXray: [],
-      next: !!reviewDef && (reviewDef === REVIEW_NEXT[classKey] || !!reviewDef.job || !!reviewDef.char),   // 採用した新しい姿(通常プレイ)
+      next: !!reviewDef && (reviewDef === REVIEW_NEXT[classKey] || !!reviewDef.job || !!reviewDef.char || !!reviewDef.sculpt),   // 採用した新しい姿(通常プレイ)
       strict: !!reviewDef && !!reviewModel(),   // 比較(B / E の URL)の間は、読めなくても古い姿を代わりに出さない
       since: performance.now(),
       review, reviewHidden: [],          // 実機確認: 作業用 GLB が出るまで姿を隠す(古い姿を代わりに出さない)

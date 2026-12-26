@@ -29,7 +29,7 @@ const tight = (i, stride) => {   // stride へ詰めた生のデータ
 };
 const done = new Set();
 for (const m of js.meshes) for (const p of m.primitives) {
-  if (p.targets || done.has(p.indices)) throw new Error('unsupported primitive: ' + m.name);
+  if (done.has(p.indices)) throw new Error('unsupported primitive: ' + m.name);
   const I = acc[p.indices], raw = tight(p.indices, SIZE[I.componentType]);
   const idx = I.componentType === 5125 ? new Uint32Array(raw.buffer) : Uint32Array.from(new Uint16Array(raw.buffer));
   const [remap, unique] = E.reorderMesh(idx, true, true);
@@ -38,6 +38,13 @@ for (const m of js.meshes) for (const p of m.primitives) {
     if (done.has(i)) throw new Error('shared accessor: ' + m.name + ' ' + k);
     done.add(i);
     const a = acc[i], stride = (SIZE[a.componentType] * NC[a.type] + 3) & ~3, src = tight(i, stride), dst = new Uint8Array(src.length);
+    for (let v = 0; v < a.count; v++) dst.set(src.subarray(v * stride, (v + 1) * stride), remap[v] * stride);
+    a.newView = pack(dst, a.count, stride, 'ATTRIBUTES', k === 'POSITION' ? 'EXPONENTIAL' : null, 34962);
+  }
+  for (const t of p.targets || []) for (const [k, i] of Object.entries(t)) {   // 表情の形: 差分も同じ並びへ
+    if (done.has(i)) throw new Error('shared accessor: ' + m.name + ' target ' + k);
+    const a = acc[i], stride = (SIZE[a.componentType] * NC[a.type] + 3) & ~3, src = tight(i, stride), dst = new Uint8Array(src.length);
+    done.add(i);
     for (let v = 0; v < a.count; v++) dst.set(src.subarray(v * stride, (v + 1) * stride), remap[v] * stride);
     a.newView = pack(dst, a.count, stride, 'ATTRIBUTES', k === 'POSITION' ? 'EXPONENTIAL' : null, 34962);
   }

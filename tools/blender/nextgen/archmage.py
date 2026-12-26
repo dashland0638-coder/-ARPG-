@@ -45,7 +45,7 @@ COLOURS = {
     'page': (0xc9bda6, 0xa89a80, 0xe6dcc8, None, .92, 0, .20, 'cloth'),
     'page_edge': (0xa39680, 0x7f745f, 0xcabd9f, None, .94, 0, .50, 'rib'),
     'ink': (0x5a4a5e, 0x463a4c, 0x7a6680, None, .90, 0, .0, 'skin'),
-    'hair': (0xc8c0c3, 0xaea4ab, 0xe9e3e3, None, .58, 0, .5, 'hair'),
+    'hair': (0xd6c5c8, 0xbba8af, 0xf1e6e6, None, .58, 0, .5, 'hair'),
     'hair_dk': (0x857b84, 0x766d76, 0x857b84, None, .75, 0, .0, 'skin'),
 }
 AUX_POS = {'capeL': (-.28, 1.74, 0.0), 'capeR': (.28, 1.74, 0.0), 'hood': (0.0, 2.12, -.18), 'hairB': (-.165, 2.02, .225), 'ahoge': (-.250, 1.58, .285), 'hairF': (0.0, 2.40, .10)}   # hairB / ahoge: the braid, upper and lower half
@@ -224,8 +224,8 @@ def hair():
         add(s * 53, -52, .14, .022, .012, .011, .010, .012, bend=s * .014)
     for a, e, bd in ((-100, -44, .02), (-84, -70, .03), (-112, -60, .01)):        # drawn down into the plait
         add(a, e, .10, .036, .017, .014, .012, .004, bend=bd, side=10, n=13)
-    for px, py, wd, bd, fl, lf in ((440, 390, .027, .010, .006, .014), (414, 362, .029, -.018, .006, .013), (382, 372, .030, -.030, .008, .012), (346, 396, .030, -.036, .014, .012), (316, 440, .027, -.030, .022, .011),
-                                   (470, 354, .029, .020, .006, .014), (504, 370, .030, .032, .010, .013), (538, 398, .029, .036, .016, .012), (566, 444, .026, .030, .022, .011),
+    for px, py, wd, bd, fl, lf in ((438, 390, .029, .010, .006, .018), (412, 376, .031, -.018, .006, .013), (382, 376, .032, -.030, .008, .012), (346, 396, .030, -.036, .014, .012), (316, 440, .027, -.030, .022, .011),
+                                   (468, 372, .031, .020, .006, .015), (504, 376, .032, .032, .010, .017), (538, 398, .029, .036, .016, .012), (566, 444, .026, .030, .022, .011),
                                    (400, 346, .016, -.030, .012, .019), (488, 340, .016, .030, .012, .019)):
         add(*ae(px, py), .05, wd, .015, lf, .013, fl, bend=bd)
     for px, py in ((360, 330), (396, 322), (434, 326), (474, 322), (512, 330)):
@@ -743,9 +743,15 @@ def parts():
 
 def face_style():
     """calm grey-violet eyes a little heavy at the lids, pale brows, a small level mouth"""
-    FP.IRIS = (0x5c4c55, 0x93807f, 0xc4aea6, 0x30262c, 0x1b1619)
-    FP.BROW, FP.BROW_TH = 0x7b6f78, .62
-    FP.MOUTH, FP.LIP, FP.BLUSH = .70, 1.0, 1.5
-    FP.EYE.update(w=30.8, h=17.6, x=27.6)
-    FP.EXP['neutral'].update(up=.74, lo=.84, iris=1.20, slant=-.2, brow=(2.4, -.6, 1.0), mouth=dict(w=11.0, curve=-.2, open=0))
-    HH.WIDTH = [(r, w * (.965 if r > 250 else 1.0)) for r, w in HH.WIDTH]
+    MA.AO['hair'] = .6                                                       # white hair: full occlusion blackens the tips
+    FP.IRIS = (0x685763, 0xa38f92, 0xd2bdb6, 0x30262c, 0x1b1619)
+    FP.BROW, FP.BROW_TH = 0x86707a, .80
+    FP.MOUTH, FP.LIP, FP.BLUSH = .70, 1.7, 2.8
+    FP.EYE.update(w=29.6, h=16.4, x=27.6)
+    FP.EXP['neutral'].update(up=.64, lo=.80, slant=-.8, brow=(5.4, -2.2, 1.5), mouth=dict(w=11.0, curve=-.2, open=0))
+    # the art: soft full cheeks down to the mouth, a small chin; nose and mouth a little higher than the swordsman's
+    HH.WIDTH = [(178, 1.0), (192, .95), (204, .90), (216, .885), (232, .875), (244, .865), (252, .835), (258, .795), (264, .735), (270, .675), (276, .63), (281, .62)]
+    HH.RISE = [(222, 0.0), (234, 5.0), (244, 5.2), (257, 3.6), (266, 2.6), (272, 2.4), (277, 2.4), (281, 2.4)]
+    HH.NOSE = .40
+    FP.NOSE, HH.NOSE = 0.55, 0.4
+    FP.style(skin=0xf4bca6, IRIS_R=1.38, IRIS_H=1.16, IRIS_TOP=.74, LASH=1.3, IRIS_UP=1.8)

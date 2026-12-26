@@ -43,6 +43,17 @@ const REVIEW_ASSETS = [
   { route: 'dev-review/warrior_wm4_sheet.glb', file: 'art/characters/warrior/review/warrior_wm4_sheet.glb' },
   { route: 'dev-review/warrior_hybrid_head.glb', file: 'art/characters/warrior/hybrid/warrior_hybrid_head.glb' },   // CHARACTER-REBUILD-006 C
   { route: 'dev-review/warrior_texface_head.glb', file: 'art/characters/warrior/texface/warrior_texface_head.glb' },   // CHARACTER-REBUILD-007 D
+  // CHARACTER-FACE-REBUILD-001: 剣士・弓師・鷹の目・戦騎士・バーサーカー・魔法使い・魔導士・影の旅人の作り直す前の顔(?dev=1&face=old)と、顔だけの比較ページ(face-studio.html)の頭・設定画
+  ...['warrior_face_old', 'archer_face_old', 'hawkeye_face_old', 'warknight_face_old', 'berserker_face_old', 'mage_face_old', 'archmage_face_old', 'wanderer_face_old'].map(n => ({ route: `dev-review/${n}.glb`, file: `art/characters/${n.split('_')[0]}/review/${n}.glb` })),
+  ...['warrior/face_old.glb', 'warrior/face_new.glb', 'warrior/art-front.jpg', 'warrior/art-q45.jpg', 'warrior/art-side.jpg',
+    'archer/face_old.glb', 'archer/face_new.glb', 'archer/art-front.jpg',
+    'hawkeye/face_old.glb', 'hawkeye/face_new.glb', 'hawkeye/art-turn.jpg',
+    'warknight/face_old.glb', 'warknight/face_new.glb', 'warknight/art-front.jpg',
+    'berserker/face_old.glb', 'berserker/face_new.glb', 'berserker/art-front.jpg',
+    'mage/face_old.glb', 'mage/face_new.glb', 'mage/art-front.jpg',
+    'archmage/face_old.glb', 'archmage/face_new.glb', 'archmage/art-front.jpg',
+    'wanderer/face_old.glb', 'wanderer/face_new.glb', 'wanderer/art-front.jpg']
+    .map(f => ({ route: 'dev-review/face/' + f, file: 'art/characters/' + f.replace('/', '/review/face/') })),
 ];
 function devReviewAssets(enabled) {
   return {
@@ -54,7 +65,7 @@ function devReviewAssets(enabled) {
         if (!a) return next();
         try {
           const buf = readFileSync(fileURLToPath(new URL(a.file, import.meta.url)));
-          res.setHeader('Content-Type', 'model/gltf-binary');
+          res.setHeader('Content-Type', a.route.endsWith('.jpg') ? 'image/jpeg' : 'model/gltf-binary');
           res.setHeader('Cache-Control', 'no-store');
           res.end(buf);
         } catch (e) { res.statusCode = 404; res.end('missing ' + a.file); }
@@ -99,6 +110,7 @@ export default defineConfig({
       input: {
         index: fileURLToPath(new URL('./index.html', import.meta.url)),
         testapp: fileURLToPath(new URL('./test/index.html', import.meta.url)),
+        ...(PREVIEW ? { facestudio: fileURLToPath(new URL('./face-studio.html', import.meta.url)) } : {}),   // 顔だけの比較。公開版には出さない
       },
     },
   },

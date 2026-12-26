@@ -31,7 +31,7 @@ COLOURS = {
     'cargo': (0x3c352e, 0x2e2823, 0x5d574d, 0x6a6252, .86, 0, .32, 'cloth'),
     'pack': (0x4c3a2e, 0x382a22, 0x7a6250, 0x8a7258, .60, 0, .35, 'leather'),
     'glass': (0x3c4754, 0x2b333d, 0x5b6875, None, .12, 0, .0, 'skin'),
-    'hair': (0x463b37, 0x231c1b, 0x7e6f69, None, .60, 0, .5, 'hair'),
+    'hair': (0x493a35, 0x251b1a, 0x816e67, None, .60, 0, .5, 'hair'),
     'hair_dk': (0x3a3231, 0x2e2827, 0x3a3231, None, .75, 0, .0, 'skin'),
     'pants': (0x2c292a, 0x211f20, 0x474344, None, .92, 0, .35, 'cloth'),
     'leather': (0x553c2d, 0x3d2a20, 0x876a50, 0x9c8060, .56, 0, .35, 'leather'),
@@ -681,8 +681,10 @@ def weapons():
 
 def face_style():
     """sharp grey-brown eyes a little closed, dark straight brows, a small closed mouth"""
-    FP.IRIS = (0x3d3230, 0x6e5d54, 0x94816f, 0x211a19, 0x120e0e)
+    FP.IRIS = (0x51433f, 0x8a766a, 0xb39d88, 0x211a19, 0x120e0e)
     FP.BROW, FP.BROW_TH = 0x352b29, .78
-    FP.MOUTH, FP.LIP, FP.BLUSH = .76, .85, .75
-    FP.EYE.update(w=30.6, h=18.8, x=27.6)
-    FP.EXP['neutral'].update(up=.74, lo=.84, iris=1.08, slant=.5, brow=(.2, .2, -.3), mouth=dict(w=12.4, curve=.1, open=0))
+    FP.MOUTH, FP.LIP, FP.BLUSH = .76, 1.4, 1.6
+    FP.EYE.update(w=29.6, h=16.8, x=27.6)
+    FP.EXP['neutral'].update(up=.72, lo=.84, slant=.5, brow=(.2, .2, -.3), mouth=dict(w=12.4, curve=.1, open=0))
+    FP.NOSE, HH.NOSE = 0.6, 0.45
+    FP.style(skin=0xf3baa1, IRIS_R=1.38, IRIS_H=1.14, IRIS_TOP=.74, LASH=1.3, IRIS_UP=1.8)

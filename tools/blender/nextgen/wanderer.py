@@ -42,7 +42,7 @@ COLOURS = {
     'boot_cap': (0x4c423e, 0x3a322f, 0x746459, None, .44, 0, .30, 'leather'),
     'gem': (0x5b3aa6, 0x3b2570, 0xb79af0, None, .10, 0, .0, 'skin'),
     'onyx': (0x2b2836, 0x1e1b28, 0x6d6688, None, .14, 0, .0, 'skin'),
-    'hair': (0x201e23, 0x141317, 0x4b434c, None, .56, 0, .5, 'hair'),
+    'hair': (0x231e20, 0x161315, 0x4e4349, None, .56, 0, .5, 'hair'),
     'hair_dk': (0x18161a, 0x131215, 0x18161a, None, .75, 0, .0, 'skin'),
 }
 AUX_POS = {}
@@ -122,7 +122,7 @@ def collar():
     return cloth(P, .013, 'dark', wrap=True, inner=5, hem=(0, 0, 1, 0))
 
 
-def mask(face):
+def mask(face, edge=None):
     """the grey cloth over the nose under the collar: it lies on the face"""
     t = face.bvh()
     n, m = 23, 9
@@ -133,8 +133,10 @@ def mask(face):
     for j, a in enumerate(az):
         d = np.array([math.sin(R(a)), 0, math.cos(R(a))])
         top = 2.336 - .010 * smooth(10, 40, abs(a)) + .012 * smooth(50, 80, abs(a))
+        if edge:                                                                  # the modelled face (facesculpt.wanderer): the cloth starts under the tip of the nose, as on the sheet
+            top = edge - .004 * smooth(10, 40, abs(a)) + .005 * math.exp(-(a / 13) ** 2)
         for i, q in enumerate(v):
-            y = top * (1 - q) + 2.185 * q
+            y = top * (1 - q) + (2.232 if edge else 2.185) * q                    # the new chin is further forward: lower down the cloth would come through the collar
             h = t.ray_cast(tuple(c0 + d * .6 + [0, max(y, 2.235), 0]), tuple(-d), .6)
             r = float(np.dot(np.array(h[0]) - c0, d)) if h[0] is not None else np.nan
             P[i, j] = (r, y, a)
@@ -682,3 +684,5 @@ def face_style():
     FP.MOUTH, FP.LIP, FP.BLUSH = .80, .8, .3
     FP.EYE.update(w=29.6, h=13.2, x=27.2, tilt=4.4)
     FP.EXP['neutral'].update(up=.70, lo=.80, slant=1.2, brow=(-2.6, 1.2, -.3), mouth=dict(w=11.6, curve=-.6, open=0))
+    FP.NOSE, HH.NOSE = 0.8, 0.6
+    FP.style(skin=0xeeb298, IRIS_R=1.06, IRIS_H=1.1, LASH=1.15, IRIS_UP=1.2)

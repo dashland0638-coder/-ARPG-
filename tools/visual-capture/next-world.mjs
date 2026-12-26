@@ -16,7 +16,7 @@ await page.route('**/__legacy-core-concatenated.js*', async route => {
   const r = await route.fetch();
   await route.fulfill({ response: r, body: (await r.text()) + `\n;window.__vc = { state, THREE, get scene(){return scene;}, get renderer(){return renderer;}, get camera(){return camera;}, get player(){return player;}, get guest(){return guestCompanion;}, get enemies(){return enemies;}, buildGuestFigure, syncCostumes };` });
 });
-await page.goto((process.env.VC_BASE || 'http://localhost:5173/') + model.query);
+await page.goto((process.env.VC_BASE || 'http://localhost:5173/') + model.query + (process.env.VC_QUERY || ''));
 await page.waitForFunction(() => document.getElementById('title-screen').style.display === 'flex', null, { timeout: 30000 });
 await page.click('#open-testmode-btn');
 await page.click('#testmode-rules-grid [data-test-rules="current"]');
@@ -42,6 +42,7 @@ const shot = (name, near) => page.evaluate(near => {
     cam = new T.PerspectiveCamera(32, 1.6, .05, 300);
     cam.position.set(p.position.x + Math.sin(a + .35) * 6.6, p.position.y + 2.2, p.position.z + Math.cos(a + .35) * 6.6);
     cam.lookAt(p.position.x + Math.sin(a + 1.2) * .9, p.position.y + 1.15, p.position.z + Math.cos(a + 1.2) * .9);
+    if (near === 'face') { cam.fov = 26; cam.updateProjectionMatrix(); cam.position.set(p.position.x + Math.sin(a + .35) * 2.6, p.position.y + 2.4, p.position.z + Math.cos(a + .35) * 2.6); cam.lookAt(p.position.x, p.position.y + 2.3, p.position.z); }
     cam.updateMatrixWorld(true);
   }
   p.updateMatrixWorld(true);
@@ -55,5 +56,6 @@ const shot = (name, near) => page.evaluate(near => {
 }, near).then(u => fs.writeFileSync(`${OUT}/${KEY}-${name}-${SCN}.png`, Buffer.from(u.split(',')[1], 'base64')));
 await shot('world', false);
 await shot('near', true);
+await shot('face', 'face');   // 顔に寄る(昼・夕・暗い屋内での肌の明るさ)
 console.log(KEY, SCN, errors.length ? errors : 'no page errors');
 await b.close();

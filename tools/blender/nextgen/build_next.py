@@ -25,6 +25,7 @@ import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 
 import facepaint as FP  # noqa: E402
+import facesculpt  # noqa: E402  (before choose(): it keeps the plain expressions)
 import garment  # noqa: E402
 import headhair  # noqa: E402
 import mats as MA  # noqa: E402
@@ -54,6 +55,7 @@ def choose(char):
     """the character to build: identity, body, parts, weapons, hanging bones"""
     global ID, SPEC, WEAPONS, PARTS, AUX, CHAR_MODULE
     if char == 'warrior':
+        headhair.face_style()
         return
     import importlib
     C = CHAR_MODULE = importlib.import_module(char)
@@ -385,6 +387,7 @@ def main():
     ap.add_argument('--draft', action='store_true', help='1024 atlas, few AO samples')
     ap.add_argument('--char', default='warrior', choices=('warrior', 'rogue', 'archer', 'mage', 'warknight', 'hawkeye', 'archmage', 'berserker', 'wanderer'))
     ap.add_argument('--out')
+    ap.add_argument('--face', choices=('new', 'old', 'B'), default='new', help='CHARACTER-FACE-REBUILD-001: new = the modelled face (facesculpt.py) where the character has one, old = the painted one, B = the other proposal for the swordsman')
     ap.add_argument('--lod0', type=int, default=42000)   # archer: 41000 (the arrow and the long bow take the rest of the budget)
     ap.add_argument('--lod1', type=int, default=18000)
     ap.add_argument('--lod2', type=int, default=4500)
@@ -405,11 +408,15 @@ def main():
     for b in spec['bones']:
         if b['name'] in ('handL', 'handR'):                                  # the wrists bend: the glove hangs on them
             b['socket'] = False
+    fs = facesculpt.use(a.char, a.face) if a.face != 'old' else None
     mats = {k: MA.build(k) for k in MA.TABLE}
     mats['face'] = mats['skin'].copy()
     mats['face'].name = 'N_face'
 
     parts = PARTS()
+    sculpt = None
+    if fs:
+        sculpt = facesculpt.install(parts, fs)
     log('modelled', sum(p['geo'].tris() * (2 if p['mirror'] else 1) for p in parts.values()), 'tris')
     single, twin, tris = [], [], {}
     face = None
@@ -453,6 +460,8 @@ def main():
     log('baked')
     occ = lambda x, w: 1 - w * (1 - np.clip(x, 0, 1))
     k = np.maximum(occ(ao[..., :1], aow[..., :1]), .32)                      # never black: the layers move apart in motion
+    if sculpt and 'skin_floor' in fs:                                        # locks close over the temples and the ears baked dark smudges into the skin
+        k = np.where(aow[..., :1] < .8, np.maximum(k, fs['skin_floor']), k)
     # contact shade: warm, not black
     shade = k ** np.array([.62, .74, .80])
     base = np.clip(col * shade, 0, 1)
@@ -475,10 +484,14 @@ def main():
         for i, q in zip(f, u):
             uv[i] = q
     T = [[f[0], f[i], f[i + 1]] for f in g.f for i in range(1, len(f) - 1)]
-    pos, mask = FP.rasterize(uv, T, np.c_[P[:, 0] / .002514, rows], a.tile)
-    fk = occ(fao, .55) ** np.array([.62, .74, .80])
-    skin = np.ones((a.tile, a.tile, 3)) * FP.SKIN * fk
-    tiles = [FP.paint(pos[..., 0], pos[..., 1], skin, e) for e in FP.EXPRESSIONS]
+    fk = occ(fao, .34 + .21 * facesculpt.tile_edge(a.tile) if sculpt else .55) ** np.array([.62, .74, .80])
+    if sculpt:                                                               # soft shade only: the bake of small folds looked like dirt
+        fk = facesculpt.soften(fk, fao)
+        tiles = [facesculpt.paint(sculpt['sculpt'], e, a.tile, fk) for e in FP.EXPRESSIONS]
+    else:
+        pos, mask = FP.rasterize(uv, T, np.c_[P[:, 0] / .002514, rows], a.tile)
+        skin = np.ones((a.tile, a.tile, 3)) * FP.SKIN * fk
+        tiles = [FP.paint(pos[..., 0], pos[..., 1], skin, e) for e in FP.EXPRESSIONS]
     sheet = np.vstack([np.hstack(tiles[i:i + 3]) for i in (0, 3, 6)])
     t_face = save(sheet, os.path.join(a.out, 'face.jpg'), 90)
     lay = face.data.uv_layers['atlas'].data
@@ -536,6 +549,9 @@ def main():
     bpy.ops.export_scene.gltf(filepath=glb, export_format='GLB', use_selection=True, export_yup=True, export_apply=True,
                               export_skins=True, export_animations=False, export_normals=True, export_tangents=False,
                               export_image_format='AUTO', export_extras=True, export_def_bones=False, export_morph=False)
+    if sculpt:
+        import glbmorph
+        log('morph targets', glbmorph.add(glb, ID + '_face', g.V(), g.normals, uv / 3 + [0, 2 / 3], sculpt['shapes']))
     quantize(glb)
     rep = INS.inspect(glb)
     import hashlib

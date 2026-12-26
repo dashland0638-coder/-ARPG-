@@ -11,6 +11,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 from sfchar.materials import N, _bsdf, _new, srgb  # noqa: E402
 
 # colour, second colour, worn-edge colour, stitch colour or None, roughness, metal, grain (bump), kind
+AO = {}                                        # how much of the baked occlusion darkens a material's colour, where it is not all
 TABLE = {
     'coat': (0x584538, 0x43342a, 0x79614d, 0x94784f, .90, 0, .30, 'cloth'),
     'tan': (0x634930, 0x4a3524, 0x876a48, 0x46311e, .72, 0, .30, 'leather'),
@@ -25,7 +26,7 @@ TABLE = {
     'grip': (0x523826, 0x3c281b, 0x765436, None, .62, 0, .3, 'leather'),
     'cord': (0x5d4633, 0x47351f, 0x7a6048, None, .8, 0, .2, 'cloth'),
     'skin': (0xe6ae8a, 0xe6ae8a, 0xe6ae8a, None, .58, 0, .0, 'skin'),
-    'hair': (0x4c342a, 0x2c1d18, 0x775644, None, .60, 0, .5, 'hair'),
+    'hair': (0x35221c, 0x1e1310, 0x634638, None, .60, 0, .5, 'hair'),
     'steel': (0xa3a8ad, 0x7d8288, 0xd6dade, None, .32, 1, .15, 'metal'),
     'gold': (0xa98450, 0x785a35, 0xd2b27c, None, .34, 1, .15, 'metal'),
     'gem': (0xa8322c, 0x7a1f1c, 0xa8322c, None, .2, 0, 0, 'skin'),
@@ -117,8 +118,8 @@ def build(name):
         n.link(n.math('ADD', n.math('MULTIPLY', u, 26.0), n.math('MULTIPLY', idu, 41.0)), fine.inputs['X'])
         n.link(n.math('MULTIPLY', v, .9), fine.inputs['Y'])
         sf = n.noise(fine.outputs['Vector'], 1.5, 2.0, .5)
-        c = n.mix(n.math('MULTIPLY', ss(sf, .48, .34), .42), c, two)
-        c = n.mix(n.math('MULTIPLY', ss(sf, .56, .72), .30), c, ed)
+        c = n.mix(n.math('MULTIPLY', ss(sf, .48, .34), .26), c, two)
+        c = n.mix(n.math('MULTIPLY', ss(sf, .56, .72), .22), c, ed)
         band = n.math('MULTIPLY', ss(v, .16, .34), ss(v, .56, .38))
         c = n.mix(n.math('MULTIPLY', band, .20), c, srgb(SHEEN))
         height = n.math('ADD', n.math('MULTIPLY', st, .6), n.math('MULTIPLY', sf, .4))
@@ -136,7 +137,7 @@ def build(name):
         n.link(n.bump(height, grain, .0025 if kind != 'hair' else .004), b.inputs['Normal'])
     m['sf_metal'] = float(metal)
     m['sf_emit'] = 0.0
-    m['sf_ao'] = .55 if name == 'skin' else 1.0
+    m['sf_ao'] = .55 if name == 'skin' else AO.get(name, .6 if kind == 'hair' else 1.0)
     return m
 
 

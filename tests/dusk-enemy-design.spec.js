@@ -237,6 +237,10 @@ test.describe('宵待ちの村の敵(W3-E): 姿・足元の輪', () => {
     test.setTimeout(900_000);
     const errors = watchErrors(page);
     await installProbe(page);
+    await page.route('**/__legacy-core-concatenated.js*', async route => {
+      const r = await route.fetch();
+      await route.fulfill({ response: r, body: `${await r.text()}\n;window.__foes = () => enemies;` });
+    });
     await openGame(page);
     /* レベル 1: レベル 30 では同行の剣士とプレイヤーがボスを数十秒で削り切り、段階が変わるたびに
        呼び出しの溜めが 0 に戻るので、分身が出る前に終わってしまう */
@@ -274,6 +278,16 @@ test.describe('宵待ちの村の敵(W3-E): 姿・足元の輪', () => {
     await page.screenshot({ path: 'test-results/dusk-enemy-boss-clone.png' });
     // 立ち止まって攻撃し続ける(狙いの補助で近い方へ向く)。分身が散るまで、散った後は本体に当たるまで
     let dispelAt = null, hpAfter = null;
+    /* 分身を斬る前に、同行の仲間が本体を倒して戦いが終わることがある(CI で時々)。分身が散るまでは本体の HP を今の値より下げない。
+       散った後は止めないので、「散らした後に本体の HP が減る」はそのまま確かめる */
+    await page.evaluate(() => {
+      const boss = window.__foes().find(e => e && e.isBoss && !e.mirrorCloneOf && e.hp > 0), floor = boss && boss.hp;
+      (function hold() {
+        if (!boss || window.__pb.events.some(e => e.text.startsWith('CLONE — DISPELLED (boss)'))) return;
+        if (boss.hp < floor) boss.hp = floor;
+        requestAnimationFrame(hold);
+      })();
+    });
     while (Date.now() < deadline) {
       if (await page.evaluate(() => document.getElementById('dialogue-overlay').classList.contains('active'))) {
         await attackUp(page);

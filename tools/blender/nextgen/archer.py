@@ -23,6 +23,7 @@ from sfchar import weights as W
 R = np.radians
 SHX = .2350
 
+SHEEN = 0xa5806c                               # the band of light on the hair
 COLOURS = {
     'olive': (0x6d684e, 0x534f3a, 0x908a6c, 0x7d7252, .84, 0, .32, 'cloth'),
     'trim': (0x7d7455, 0x645c43, 0xa3986f, 0x8f8158, .80, 0, .30, 'cloth'),
@@ -39,7 +40,7 @@ COLOURS = {
     'gem': (0x35417e, 0x262e5c, 0x7f8fd0, None, .15, 0, .0, 'skin'),
     'pearl': (0xd9d2c4, 0xbdb4a4, 0xf4efe6, None, .20, 0, .0, 'skin'),
     'glass': (0x4a525a, 0x3a4148, 0x6d757c, None, .12, 0, .0, 'skin'),
-    'hair': (0x6b4835, 0x412a20, 0xa57c5e, None, .58, 0, .5, 'hair'),
+    'hair': (0x54362d, 0x331f1b, 0x926b57, None, .58, 0, .5, 'hair'),
     'hair_dk': (0x4d3329, 0x3f2a22, 0x4d3329, None, .75, 0, .0, 'skin'),
     'bow': (0xa58f6e, 0x7c6a50, 0xe2d2b0, None, .42, 0, .30, 'leather'),
     'horn': (0x4a3f38, 0x372f2a, 0x7c6d60, None, .45, 0, .30, 'leather'),
@@ -499,8 +500,8 @@ def pulled(az, el, w, th=.011, lift=.006, puff=.006, n=12, reach=.95):
     return HH.leaf(P, N, w, th, .9, late=True)
 
 
-FRINGE = ((562, 292, .028, .004, .004, .013), (528, 276, .029, -.012, .005, .013), (496, 290, .028, -.022, .008, .012), (462, 318, .027, -.030, .010, .011),
-          (598, 262, .027, .016, .006, .014), (628, 286, .027, .026, .010, .013), (648, 326, .025, .030, .012, .012))
+FRINGE = ((556, 326, .029, .002, .004, .014), (528, 306, .031, -.016, .005, .015), (498, 296, .030, -.028, .008, .013), (466, 320, .030, -.036, .012, .012), (446, 362, .026, -.032, .014, .011),
+          (590, 300, .029, .016, .006, .014), (622, 292, .029, .028, .010, .013), (650, 330, .028, .034, .012, .012), (664, 372, .024, .030, .012, .011))
 
 
 TAIL = ((-.016, .068, -.060), (-.056, .088, -.132), (-.112, .000, -.190), (-.158, -.170, -.214), (-.188, -.360, -.214), (-.222, -.540, -.214), (-.272, -.680, -.214))
@@ -750,9 +751,14 @@ def parts():
 
 def face_style():
     """clear grey-green eyes, long lashes, slim brown brows, a small mouth"""
-    FP.IRIS = (0x4f554a, 0x87907c, 0xb3b795, 0x2a2e28, 0x171a17)
+    FP.IRIS = (0x596252, 0x98a28b, 0xc6cba8, 0x2a2e28, 0x171a17)
     FP.BROW, FP.BROW_TH = 0x5b3d31, .68
-    FP.MOUTH, FP.LIP, FP.BLUSH = .74, 1.0, 1.5
-    FP.EYE.update(w=31.0, h=18.6, x=27.6)
-    FP.EXP['neutral'].update(up=.80, lo=.84, iris=1.20, slant=.6, brow=(-.6, .6, -.2), mouth=dict(w=12.0, curve=-.1, open=0))
-    HH.WIDTH = [(r, w * (.965 if r > 250 else 1.0)) for r, w in HH.WIDTH]
+    FP.MOUTH, FP.LIP, FP.BLUSH = .74, 1.7, 2.4
+    FP.EYE.update(w=29.6, h=16.8, x=27.6)
+    FP.EXP['neutral'].update(up=.78, lo=.84, slant=.6, brow=(3.4, -.8, .8), mouth=dict(w=12.0, curve=-.1, open=0))
+    # the art: soft full cheeks down to the mouth, a small chin; nose and mouth a little higher than the swordsman's
+    HH.WIDTH = [(178, 1.0), (192, .95), (204, .90), (216, .885), (232, .875), (244, .865), (252, .835), (258, .795), (264, .735), (270, .675), (276, .63), (281, .62)]
+    HH.RISE = [(222, 0.0), (234, 5.0), (244, 5.2), (257, 3.6), (266, 2.6), (272, 2.4), (277, 2.4), (281, 2.4)]
+    HH.NOSE = .40
+    FP.NOSE, HH.NOSE = 0.55, 0.4
+    FP.style(skin=0xf6bfa8, IRIS_R=1.38, IRIS_H=1.16, IRIS_TOP=.74, LASH=1.35, IRIS_UP=2.0)

@@ -45,7 +45,7 @@ COLOURS = {
     'gem': (0x8a5fd8, 0x6a42bd, 0xc7a8ff, None, .12, 0, .0, 'skin'),
     'gem_lt': (0xb08bf0, 0x8f64dd, 0xe2cfff, None, .10, 0, .0, 'skin'),
     'sapphire': (0x5f6fc8, 0x4454a4, 0x9fb0f0, None, .12, 0, .0, 'skin'),
-    'hair': (0x9d90b2, 0x74688c, 0xcfc5dd, None, .58, 0, .5, 'hair'),
+    'hair': (0xcdb3d8, 0x9882ab, 0xeedcf4, None, .58, 0, .5, 'hair'),
     'hair_dk': (0x7a6e92, 0x6c6184, 0x7a6e92, None, .75, 0, .0, 'skin'),
     'wood': (0x54423a, 0x3e302a, 0x7a6354, None, .60, 0, .35, 'leather'),
     'bronze': (0x8f7352, 0x67523a, 0xc4a77c, None, .38, 1, .18, 'metal'),
@@ -401,8 +401,8 @@ def hair():
         add(s * 67, -146, .18, .026, .013, .014, .016, .040, bend=s * -.012, side=s * 5, n=17)
         add(s * 53, -52, .14, .022, .012, .011, .010, .012, bend=s * .014)
     # the fringe
-    for px, py, wd, bd, fl, lf in ((436, 392, .025, .004, .006, .014), (408, 356, .027, -.012, .006, .013), (376, 368, .026, -.018, .008, .012), (346, 384, .025, -.024, .012, .012), (322, 420, .023, -.022, .016, .011),
-                                   (466, 352, .026, .012, .006, .014), (496, 360, .026, .020, .010, .013), (526, 380, .024, .026, .014, .012), (548, 416, .022, .022, .016, .011)):
+    for px, py, wd, bd, fl, lf in ((436, 404, .031, .012, .006, .016), (404, 366, .025, -.008, .006, .013), (376, 386, .033, -.034, .008, .014), (342, 392, .025, -.034, .012, .012), (322, 420, .023, -.022, .016, .011),
+                                   (466, 364, .024, .020, .006, .014), (500, 380, .034, .036, .010, .015), (532, 398, .026, .034, .014, .013), (548, 416, .022, .022, .016, .011)):
         add(*ae(px, py), .06, wd, .015, lf, .013, fl, bend=bd)
     for px, py in ((360, 330), (396, 322), (434, 326), (474, 322), (512, 330)):
         add(*ae(px, py), .10, .030, .010, .003, .006, .002, bend=.004)
@@ -654,8 +654,13 @@ def parts():
 def face_style():
     """quiet grey-violet eyes, slim brows the colour of the hair's shadow, a small mouth"""
     FP.IRIS = (0x5a5470, 0x8f86ac, 0xc0b6d6, 0x2f2a3d, 0x1b1824)
-    FP.BROW, FP.BROW_TH = 0x6f6280, .66
-    FP.MOUTH, FP.LIP, FP.BLUSH = .70, 1.0, 1.7
-    FP.EYE.update(w=31.0, h=18.8, x=27.6)
-    FP.EXP['neutral'].update(up=.82, lo=.86, iris=1.20, slant=.2, brow=(.9, -.5, .7), mouth=dict(w=11.5, curve=-.1, open=0))
-    HH.WIDTH = [(r, w * (.965 if r > 250 else 1.0)) for r, w in HH.WIDTH]
+    FP.BROW, FP.BROW_TH = 0x745c74, .80
+    FP.MOUTH, FP.LIP, FP.BLUSH = .70, 1.7, 2.8
+    FP.EYE.update(w=29.6, h=17.2, x=27.6)
+    FP.EXP['neutral'].update(up=.72, lo=.86, slant=-.5, brow=(4.6, -1.6, 1.3), mouth=dict(w=11.5, curve=-.1, open=0))
+    # the art: soft full cheeks down to the mouth, a small chin; nose and mouth a little higher than the swordsman's
+    HH.WIDTH = [(178, 1.0), (192, .95), (204, .90), (216, .885), (232, .875), (244, .865), (252, .835), (258, .795), (264, .735), (270, .675), (276, .63), (281, .62)]
+    HH.RISE = [(222, 0.0), (234, 5.0), (244, 5.2), (257, 3.6), (266, 2.6), (272, 2.4), (277, 2.4), (281, 2.4)]
+    HH.NOSE = .40
+    FP.NOSE, HH.NOSE = 0.55, 0.4
+    FP.style(skin=0xf6c0ac, IRIS_R=1.38, IRIS_H=1.16, IRIS_TOP=.74, LASH=1.3, IRIS_UP=1.8)

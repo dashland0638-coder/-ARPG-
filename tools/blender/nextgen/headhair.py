@@ -52,6 +52,16 @@ RISE = [(222, 0.0), (238, 1.9), (257, 1.9), (266, .6), (272, -.4), (277, -1.3), 
 NOSE = .75                                    # how much of its own shading the nose keeps
 
 
+def face_style():
+    """the swordsman's own values (every other character's module has the same function)"""
+    global NOSE
+    import facepaint as FP
+    import mats as MA
+    FP.style(skin=0xe9ad8c, LASH=1.15, NOSE=.8, BLUSH=.4)
+    MA.SHEEN = 0x9a7a66
+    NOSE = .6
+
+
 def slim(P, rows):
     """x of head vertices (wire px or metres alike: a factor), and the rise in px. The nose and the lips keep their width"""
     k = interp([(r, w, w) for r, w in WIDTH], rows)[..., 0]
@@ -193,11 +203,11 @@ def ear():
             ring.append(c + np.array([out * (.45 + .55 * lobe) + tilt, u * sc + .002 * (1 - sc), -b * sc]))
         st.append(ring)
     P = np.array(st)
-    g = cloth(P[::1], .002, 'skin', wrap=True, inner=None, hem=(0, 0, 0, 0), flip=True)
+    g = cloth(P[::1], .002, 'skin', wrap=True, inner=None, hem=(0, 0, 0, 0))
     n = P.shape[1]
     ce = P[-1].mean(0)
     V = np.vstack([P[-1], [ce]])
-    g.merge(Geo().add(V, [[i, (i + 1) % n, n] for i in range(n)], 'skin', [[(V[k][2], V[k][1] - 80) for k in (i, (i + 1) % n, n)] for i in range(n)]))
+    g.merge(Geo().add(V, [[(i + 1) % n, i, n] for i in range(n)], 'skin', [[(V[k][2], V[k][1] - 80) for k in ((i + 1) % n, i, n)] for i in range(n)]))
     return g.map(to_world)
 
 
