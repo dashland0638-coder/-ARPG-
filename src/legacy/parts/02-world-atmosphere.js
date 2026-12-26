@@ -179,7 +179,11 @@
   /* 敵の作り直した姿(ENEMY-REBUILD-001、core/foe-figures.js)。読めたフレームで今までの絵と入れ替える。読めない時・対象外は今までの姿 */
   function wearFoeFigure(e){
     const lord = !!(e.parts && e.parts.kind === 'lord');
-    const kind = lord ? 'lord' : e.mob && e.mob.mansionKind;
+    const village = e.mob && e.mob.villageKind;
+    const echo = !!(e.echoParts || (e.parts && e.parts.kind === 'echo')), owner = echo && e.mirrorCloneOf || null;   // 村の残響と、その分身
+    if(owner && owner.figure === undefined) return;   // 分身は本体の姿が決まってから
+    if(owner && !owner.figure){ e.figure = null; return; }
+    const kind = echo ? 'echo' : lord ? 'lord' : village ? (village === 'warden' ? 'keeper' : village) : e.mob && e.mob.mansionKind;
     const def = kind ? foeFigureSet(location.search, kind) : null;
     if(!def){ e.figure = null; return; }
     const set = foeSetState(def);
@@ -187,17 +191,18 @@
     if(set.status === 'loading') return;
     e.figure = null;
     if(set.status !== 'ready') return;
-    try { e.figure = lord ? createLordFigure(set, def, e) : createFoeFigure(set, kind, def.foes[kind], e); poseFoeFigure(e, 1 / 60); }
+    try { e.figure = echo ? createEchoFigure(set, def, e, owner && owner.figure) : lord ? createLordFigure(set, def, e) : (village ? createVillageFigure : createFoeFigure)(set, kind, def.foes[kind], e); poseFoeFigure(e, 1 / 60); }
     catch(err){ console.error('[foe-figure] ' + kind, err); }
   }
   /* 作り直した姿を、ここまでに決まった軸・位置へ合わせる */
   function poseFoeFigure(e, dt){
     if(e.figure.lordly) updateLordFigure(e.figure, e, dt, baseYOf(e));
+    else if(e.figure.echo) updateEchoFigure(e.figure, e, dt);
     else updateFoeFigure(e.figure, e, dt, baseYOf(e));
   }
-  function dropFoeFigure(e){ if(!e.figure) return; if(e.figure.lordly) disposeLordFigure(e.figure); else disposeFoeFigure(e.figure); }
+  function dropFoeFigure(e){ if(!e.figure) return; if(e.figure.lordly) disposeLordFigure(e.figure); else if(e.figure.echo) disposeEchoFigure(e.figure); else disposeFoeFigure(e.figure); }
   function castFoeFigures(){
-    for(let i=0;i<enemies.length;i++){ const e = enemies[i]; if(e && e.figure && e.group.visible && !e.offFloor && e.group.position.distanceToSquared(state.pos) < 3600){ if(e.figure.lordly) castLordFigure(e.figure); else castFoeFigure(e.figure); } }
+    for(let i=0;i<enemies.length;i++){ const e = enemies[i]; if(e && e.figure && e.group.visible && !e.offFloor && e.group.position.distanceToSquared(state.pos) < 3600){ if(e.figure.lordly) castLordFigure(e.figure); else if(e.figure.proxy) castFoeFigure(e.figure); } }
   }
   function foeVisualPass(){
     for(let i=0;i<enemies.length;i++) if(enemies[i] && enemies[i].figure === undefined) wearFoeFigure(enemies[i]);

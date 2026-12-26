@@ -15,9 +15,24 @@ export const FOE_FIGURES = Object.freeze({
     status: 'ready', url: 'models/characters/foes/manor_lord.glb', source: 'public/models/characters/foes/manor_lord.glb', bytes: 1023992, version: '262df6e82e04',
     foes: Object.freeze({ lord: Object.freeze({ k: 1.25, pieces: Object.freeze(['lord_cane']) }), shade: Object.freeze({ k: 1.15 }) }),
   }),
+  // 宵待ちの村。keeper = 水門守(今までの種類の名前 warden は洋館の番人と重なる)。fade: 足元へ向かって透ける [床側の高さ, 透け終わる高さ, 床側の濃さ]
+  village: Object.freeze({
+    status: 'review', url: 'dev-review/foes/village_foes.glb', source: 'art/characters/foes/review/village_foes.glb', bytes: 1970472, version: '5f7e67af3502',
+    foes: Object.freeze({
+      mirror: Object.freeze({ k: 0.75 }), copy: Object.freeze({ k: 0.83 }), foam: Object.freeze({ k: 1, soft: true }),
+      fisher: Object.freeze({ k: 0.72, fade: Object.freeze([0.10, 0.95, 0.22]) }), keeper: Object.freeze({ k: 0.79, fade: Object.freeze([0.10, 0.95, 0.22]) }),
+    }),
+  }),
+  // 村の残響(ボス)と、重なる人影
+  echo: Object.freeze({
+    status: 'review', url: 'dev-review/foes/village_echo.glb', source: 'art/characters/foes/review/village_echo.glb', bytes: 1214456, version: '08c70b827379',
+    foes: Object.freeze({
+      echo: Object.freeze({ k: 1.55, soft: true, fade: Object.freeze([0.0, 0.75, 0.30]) }), ghost: Object.freeze({ k: 1.55, soft: true, fade: Object.freeze([1.00, 1.70, 0]) }),
+    }),
+  }),
 });
 /* 1 体の三角形・影の三角形と、1 組の容量・テクスチャの上限 */
-export const FOE_FIGURE_BUDGET = Object.freeze({ tris: 11000, bossTris: 13500, shadowTris: 1150, pieceTris: 1800, bytes: 2_800_000, textureMax: 2048 });
+export const FOE_FIGURE_BUDGET = Object.freeze({ tris: 11000, bossTris: 13500, echoTris: 15500, shadowTris: 1150, pieceTris: 1800, bytes: 2_800_000, textureMax: 2048 });
 
 export function foeFigureSet(search, kind){
   let q = null;

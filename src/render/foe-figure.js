@@ -153,7 +153,7 @@ export function makeFigure(entry, kind, parent, spec){
   xray.boundingSphere = fig.boundingSphere.clone().applyMatrix4(fig.matrixWorld).applyMatrix4(_m.copy(far.matrixWorld).invert());
   xray.frustumCulled = true;
   xray.material = foeXrayMaterial(xray.material);
-  const legs = spec.beast
+  const legs = spec.soft ? [] : spec.beast
     ? [leg(rig, 'shoulderL', 'elbowL', 'handL', -1), leg(rig, 'shoulderR', 'elbowR', 'handR', -1), leg(rig, 'hipL', 'kneeL', 'ankleL', 1), leg(rig, 'hipR', 'kneeR', 'ankleR', 1)]
     : [leg(rig, 'hipL', 'kneeL', 'ankleL', 1), leg(rig, 'hipR', 'kneeR', 'ankleR', 1)].sort((a, b) => a.side - b.side);   // [影の側(-x), 人の側(+x)]
   root.scale.setScalar(spec.k);
@@ -168,14 +168,14 @@ export function turnPiece(rig, piece, x, y, z){
 }
 
 /* en.group の中に新しい姿を建て、今までの部品の絵を外す。返す物を毎フレーム update する */
-export function createFoeFigure(entry, kind, spec, en){
+export function createFoeFigure(entry, kind, spec, en, also = []){
   const M = en.mob, group = en.group;
   const B = makeFigure(entry, kind, group, spec), { root, fig, far, proxy, xray, rig, own } = B;
   const dress = (src) => dressMaterial(src, own);
   far.parent.remove(far);
 
   // 今までの部品の絵だけを外す(軸の Group は残す)。残す物: 足元の影・炎・手元の影・猟犬の光る目
-  const keep = new Set([M.handShadow, ...(M.flames || []), ...(spec.beast && M.eyes || [])].filter(Boolean));
+  const keep = new Set([M.handShadow, ...(M.flames || []), ...(spec.beast && M.eyes || []), ...also].filter(Boolean));
   if(M.groundShadow) M.groundShadow.traverse(o => keep.add(o));
   const gone = [];
   const mine = new Set(); root.traverse(o => mine.add(o));
@@ -251,7 +251,7 @@ export function updateFoeFigure(F, en, dt, floorY){
   F.vz = toward(F.vz, far ? 0 : (dx * s + dz * c) / dt, 14, dt);
   const v = Math.hypot(F.vx, F.vz);
   F.walk = toward(F.walk, v > 0.12 ? 1 : 0, v > 0.12 ? 12 : 8, dt);
-  const legLen = (F.legs[0].h.y - F.legs[0].foot.y) * k;
+  const legLen = F.legs.length ? (F.legs[0].h.y - F.legs[0].foot.y) * k : 0.9;
   const stride = foeStride(v, legLen, F.beast);
   if(!far) F.phase = (F.phase + step / stride) % 1;
   const ux = v > 0.05 ? F.vx / v : 0, uz = v > 0.05 ? F.vz / v : 1;
@@ -259,7 +259,8 @@ export function updateFoeFigure(F, en, dt, floorY){
   const off = (floorY - g.position.y) / g.scale.y;
   F.root.position.y = Math.abs(off) < 0.4 && Math.abs(g.rotation.x) < 0.5 ? off : 0;
 
-  if(F.beast) poseBeast(F, en, M, dt, v, k, stride, ux, uz);
+  if(F.pose) F.pose(F, en, M, dt, v, k, stride, ux, uz);   // 村の 5 種(village-figure.js)
+  else if(F.beast) poseBeast(F, en, M, dt, v, k, stride, ux, uz);
   else posePerson(F, en, M, dt, v, k, stride, ux, uz);
   rig.apply();
   tint(F, en, M, dt);
@@ -427,7 +428,7 @@ function poseBeast(F, en, M, dt, v, k, stride, ux, uz){
 function tint(F, en, M, dt){
   readTint(F, en, F.fig.material, dt);
   for(const o of F.own) if(o.isMeshStandardMaterial){   // 消える・現れる間だけ透ける描き方にする
-    const see = o.opacity < 0.999;
+    const see = o.opacity < 0.999 || !!F.fade;
     if(o.transparent !== see){ o.transparent = see; o.needsUpdate = true; }
   }
   if(F.keyring && en.shieldMat){ const p = F.keyring.mesh.material; p.emissive.copy(en.shieldMat.emissive); p.emissiveIntensity = en.shieldMat.emissiveIntensity * 0.7; }

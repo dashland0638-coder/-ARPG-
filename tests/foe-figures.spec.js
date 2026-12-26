@@ -15,10 +15,12 @@ const PROBE = `
   look(){ return window.__ff.list.map(e=>{ let n = 0, skin = 0; e.group.traverse(o=>{ if(o.isMesh && o.material.visible) n++; if(o.isSkinnedMesh) skin++; });
       return {n, skin, body: e.body.material.visible, xray: e.xrayShells.length, proxy: e.figure && e.figure.proxy.visible}; }); },
   feet(i, v){ const e = window.__ff.list[i], F = e.figure, p = new THREE.Vector3(), at = ()=> F.legs.map(l=> F.rig.at(l.ankle).b.getWorldPosition(p).clone());
-    e.group.rotation.set(0, 0, 0); let sum = 0, n = 0, prev = null;
+    e.group.rotation.set(0, 0, 0); let sum = 0, n = 0, prev = null; const each = [];
+    for(let s = 0; s < 8; s++){ F.phase = s / 8; prev = null; const s0 = sum, n0 = n;   // 歩き出しの位相は 1 体ごとに違うので、8 通りを必ず通して平均を見る
     for(let f = 0; f < 150; f++){ e.group.position.z += v / 60; updateMobAnim(e, 1/60); e.group.updateMatrixWorld(true); const now = at();
       if(prev && f > 30) now.forEach((q, j)=>{ if(F.legs[j].up < 0.004){ sum += Math.hypot(q.x - prev[j].x, q.z - prev[j].z) * 60; n++; } }); prev = now; }
-    return {slip: sum / n, low: Math.min(...prev.map(q=> q.y))}; },
+    each.push((sum - s0) / (n - n0)); }
+    return {each, slip: sum / n, low: Math.min(...prev.map(q=> q.y))}; },
   flash(i){ const e = window.__ff.list[i], m = e.figure.fig.material; e.body.material.color.set(0xffffff); updateMobAnim(e, 1/60); const on = m.emissiveIntensity;
     e.body.material.color.set(e.baseColor); e.hlOn = false; updateMobAnim(e, 1/60); return [on, m.emissiveIntensity]; },
   stale(){ const e = window.__ff.list[0], m = e.figure.fig.material; e.hlOn = false; e.body.material.color.set(0xffffff); for(let i = 0; i < 24; i++) updateMobAnim(e, 1/60);
@@ -42,6 +44,7 @@ async function enter(page, query, block = false) {
 }
 
 test('通常プレイ: 5 種が新しい姿になり、当たり・数値は今までと同じ。足は滑らず、被弾の白と影腕の振りが出る', async ({ page, browser }) => {
+  test.setTimeout(120_000);   // ゲームを 2 回起動して比べる
   const neu = await enter(page, '');
   await expect.poll(() => page.evaluate(() => window.__ff.worn()), { timeout: 30000 }).toEqual([true, true, true, true, true]);
   for (const l of await page.evaluate(() => window.__ff.look())) { expect(l.skin).toBeGreaterThanOrEqual(3); expect(l.body).toBe(false); expect(l.xray).toBe(1); expect(l.proxy).toBe(false); }

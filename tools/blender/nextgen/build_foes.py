@@ -2,7 +2,7 @@
 and what it carries as a mesh of its own (warden_keyring, butler_candle). One atlas for all.
 
 python build_foes.py --preview OUT [--only servant,maid] [--az 0,40,180]
-python build_foes.py --set manor|lord --out DIR [--draft]          (then pack.py and install_foes.py)
+python build_foes.py --set manor|lord|village|echo --out DIR [--draft]          (then pack.py and install_foes.py)
 """
 import argparse
 import importlib
@@ -18,8 +18,9 @@ import numpy as np  # noqa: E402
 
 BN, BK, M, RG, W = BT.BN, BT.BK, BT.M, BT.RG, BT.W
 NAMES = ('servant', 'maid', 'hound', 'warden', 'butler')
-SETS = dict(manor=NAMES, lord=('lord', 'shade'))
-TRIS = dict(servant=9000, maid=9000, hound=9000, warden=11000, butler=9500, lord=13500, shade=7000)
+VILLAGE = ('mirror', 'copy', 'fisher', 'keeper', 'foam')
+SETS = dict(manor=NAMES, lord=('lord', 'shade'), village=VILLAGE, echo=('echo', 'ghost'))
+TRIS = dict(servant=9000, maid=9000, hound=9000, warden=11000, butler=9500, lord=13500, shade=7000, mirror=9000, copy=9000, fisher=11000, keeper=11000, foam=6000, echo=15500, ghost=4200)
 SMALL = 1100
 STANCE = dict(waist=(3, 0, 0), head=(4, 0, 0), hipL=(-3, 0, -3), hipR=(3, 0, 3), shoulderR=(-4, 0, 6), elbowR=(-16, 0, 0), shoulderL=(-4, 0, -9), elbowL=(-12, 0, 0))
 log = BT.log
@@ -29,9 +30,15 @@ def person(name):
     MA, FP = BT.fresh()
     sys.modules.pop('foes', None)
     F = importlib.import_module('foes')
+    if name in VILLAGE + SETS['echo']:
+        sys.modules.pop('village', None)
+        F = importlib.import_module('village')
     o = F.PEOPLE[name]()
     beast = getattr(o, 'beast', False)
-    if beast:
+    if getattr(o, 'creature', None):
+        beast, (J, par) = True, o.creature
+        spec = dict(rig='SF-Foe', version=1, bones=[dict(name=n, parent=p, head=J[n]) for n, p in par.items()], pos=dict(J))
+    elif beast:
         spec = dict(rig='SF-Hound', version=1, bones=[dict(name=n, parent=p, head=F.HOUND[n]) for n, p in F.HOUND_PARENT.items()], pos=dict(F.HOUND))
     else:
         spec = RG.load_spec('warrior_sheet')
@@ -117,17 +124,59 @@ def preview(a):
         if o['B']:
             o['B2'] = BN.mirrored(o['B'], n + '_B2')
         for q in objects(o):
-            BT.bend(q, o['spec'], pose_of(o), False)
+            if not o['foe'].creature:
+                BT.bend(q, o['spec'], pose_of(o), False)
         for k, p in o['pieces'].items():
             Ms = BT.matrices(o['spec'], pose_of(o))
             c = np.array(p['at'])
             c2 = (Ms['handR'] @ np.r_[c, 1])[:3]
             BT.put_coords(p['ob'].data, BT.coords(p['ob'].data) + (c2 - c) @ BT.B2T)
-        y0, y1 = (-.05, 1.55) if o['beast'] else (float(v) for v in a.y.split(','))
+        y0, y1 = (-.05, 1.10) if n == 'foam' else (-.05, 1.55) if o['beast'] else (float(v) for v in a.y.split(','))
         PV.shoot(f'{a.preview}_{n}', [float(v) for v in a.az.split(',')], y0, y1, a.px, 0, 1.45 if o['beast'] else .66, 6)
         for q in objects(o) + [p['ob'] for p in o['pieces'].values()]:
             bpy.data.objects.remove(q, do_unlink=True)
     log('done')
+
+
+def uv_of(q):
+    lay = q.data.uv_layers['atlas'].data
+    u = np.empty(len(lay) * 2, np.float32)
+    lay.foreach_get('uv', u)
+    return lay, u.reshape(-1, 2)
+
+
+def uv_cover(obs, size):
+    """which texels belong to a part (a little grown)"""
+    from PIL import Image, ImageDraw, ImageFilter
+    im = Image.new('L', (size, size), 0)
+    dr = ImageDraw.Draw(im)
+    for q in obs:
+        u = uv_of(q)[1] * size
+        for p in q.data.polygons:
+            dr.polygon([tuple(u[i]) for i in p.loop_indices], fill=255)
+    return np.array(im.filter(ImageFilter.MaxFilter(5))) > 0
+
+
+def heal_uv(q, cover):
+    """the reduction can span a facet over other parts' texels (across a seam or a torn hem): pull its far corner to the near ones"""
+    lay, u = uv_of(q)
+    q.data.calc_loop_triangles()
+    size, n = len(cover), 0
+    W3 = np.array([(i / 9, j / 9, 1 - (i + j) / 9) for i in range(10) for j in range(10 - i)])
+    for t in q.data.loop_triangles:
+        L = list(t.loops)
+        P = u[L]
+        d = np.linalg.norm(P - np.roll(P, -1, 0), axis=1)
+        if d.max() < .012:
+            continue
+        x = np.clip((W3 @ P * size).astype(int), 0, size - 1)
+        if (~cover[x[:, 1], x[:, 0]]).mean() < .03:
+            continue
+        i = int(np.argmin(d))                                                  # corners i, i+1 are near: the third one moves
+        u[L[(i + 2) % 3]] = u[L[i]]
+        n += 1
+    lay.foreach_set('uv', u.ravel())
+    return n
 
 
 def build(a):
@@ -147,6 +196,7 @@ def build(a):
         u[:, 1] *= 1 - band - .004
         lay.foreach_set('uv', u.ravel())
     log('packed, uv usage', round(BK.uv_usage(allb), 3))
+    cover = uv_cover(allb, 1024)
     rest = {}
     for i, o in enumerate(F):
         if o['B']:
@@ -163,6 +213,8 @@ def build(a):
     col, ao, aow, rough, metal, nor = (px(im[k]) for k in ('color', 'ao', 'aow', 'rough', 'metal', 'normal'))
     occ = lambda x, w: 1 - w * (1 - np.clip(x, 0, 1))
     k = np.maximum(occ(ao[..., :1], aow[..., :1]), .30)
+    if a.set in ('village', 'echo'):                                           # what a sleeve or a wrap covers at rest is seen when the arm goes back: no black stains
+        k = .46 + .54 * occ(ao[..., :1], aow[..., :1])
     base = np.clip(col * k ** np.array([.62, .74, .80]), 0, 1)
     orm = np.concatenate([k, np.clip(rough[..., :1], .04, 1), np.clip(metal[..., :1], 0, 1) * .70], -1)
     t = int(size * band)
@@ -217,6 +269,7 @@ def build(a):
         BN.cut(body, TRIS[n] - nf)
         if fc:
             BN.match_border(body, fc)
+        log(n, 'facets healed', heal_uv(body, cover))
         fig = M.join([body, fc], n) if fc else body
         BN.strip_small(far, .22)                                                      # its triangles go to the body, not to wisps and locks
         BN.cut(far, SMALL)
