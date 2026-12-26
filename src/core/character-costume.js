@@ -232,6 +232,8 @@ export const REVIEW_SCULPTS = Object.freeze({
   hawkEye: Object.freeze({ old: sculptFace('hawkeye', 'old', '鷹の目・作り直す前の顔', 2782524, '6dc8127ae6ed', REVIEW_JOBS.hawkEye) }),
   // outlinePush: 新しい顔は耳の前の継ぎ目に輪郭線が点線で出たので奥へ下げた。前の顔は元の量のまま
   battleKnight: Object.freeze({ old: sculptFace('warknight', 'old', '戦騎士・作り直す前の顔', 2312748, '93ac27c9e09b', REVIEW_JOBS.battleKnight, { outlinePush: undefined }) }),
+  // まだ採用していない(Human の確認待ち)
+  berserker: Object.freeze({ new: sculptFace('berserker', 'new', 'バーサーカー・新しい顔(比較用)', 2711088, '07b1f14b4948', REVIEW_JOBS.berserker) }),
 });
 export function sculptFaceDef(search, classKey, job = null){
   try {

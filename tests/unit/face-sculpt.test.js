@@ -24,12 +24,15 @@ test('比較用の顔は ?dev=1&face=… の、その職だけに出る', () => 
   assert.equal(at('?dev=1&face=old', 'rogue'), REVIEW_NEXT.rogue);
   assert.equal(at('?dev=1&face=new', 'warrior', 'battleKnight'), REVIEW_JOBS.battleKnight);   // 採用済み
   assert.equal(at('?dev=1&face=new', 'archer', 'hawkEye'), REVIEW_JOBS.hawkEye);
+  assert.equal(at('?dev=1&face=new', 'rogue', 'berserker'), REVIEW_SCULPTS.berserker.new);   // 確認待ち
+  for (const q of ['', '?face=new', '?dev=1', '?dev=1&face=old']) assert.equal(at(q, 'rogue', 'berserker'), REVIEW_JOBS.berserker, q);
+  assert.equal(at('?dev=1&face=new', 'rogue'), REVIEW_NEXT.rogue);
   assert.equal(at('', 'archer', 'hawkEye'), REVIEW_JOBS.hawkEye);
   assert.equal(at('?dev=1&face=new', 'archer', 'battleKnight'), REVIEW_NEXT.archer);
   assert.equal(at('?dev=1&costume=old&face=old'), null);
 });
 
-const sculpted = Object.entries({ 剣士: REVIEW_NEXT.warrior, 弓師: REVIEW_NEXT.archer, 鷹の目: REVIEW_JOBS.hawkEye, 戦騎士: REVIEW_JOBS.battleKnight });
+const sculpted = Object.entries({ 剣士: REVIEW_NEXT.warrior, 弓師: REVIEW_NEXT.archer, 鷹の目: REVIEW_JOBS.hawkEye, 戦騎士: REVIEW_JOBS.battleKnight, バーサーカー: REVIEW_SCULPTS.berserker.new });
 for (const d of Object.values(REVIEW_SCULPTS).flatMap(o => Object.values(o))) test(`${d.label}: 公開版に入らない`, () => {
   assert.equal(fs.existsSync(path.join(root, 'public', d.url)), false);
   assert.equal(crypto.createHash('sha256').update(glb(d.source).b).digest('hex').slice(0, 12), d.version);

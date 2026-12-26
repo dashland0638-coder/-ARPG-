@@ -132,6 +132,33 @@ WARKNIGHT = dict(
     exp=dict(neutral=dict(slant=1.6, mouth=dict(w=14.4, curve=-1.0, open=0)), closed=dict(mouth=dict(w=14.4, curve=-.9, open=0))),
 )
 
+# The berserker (sheet 7: main-pattern-sheet-v4.png, the head turned a little; both halves of the outline averaged). A young, strong man:
+# long eyes half shut under one heavy lash line, brows drawn hard down to the nose, a strong nose with a broad blunt tip, a flat wide mouth
+# with a full under-lip shadow, cheeks broad down to the mouth and a short rounded chin. No side view in this style: his profile is a
+# proposal, with the lips behind the line from nose to chin (DEC-067 N-61).
+BERSERKER = dict(
+    width=[(186, 60.0), (189, 60.0), (198, 58.4), (206, 54.8), (213, 50.6), (224, 47.2), (234, 43.1), (243, 38.8), (250, 35.6), (257, 33.6),
+           (264, 31.0), (270, 24.2), (274, 17.6), (277, 11.6), (278.6, 7.8)],
+    jaw=[(-20, 0), (28, .6), (37, 2.6), (46, 6.0), (56, 10.4), (66, 15.4), (74, 19.6), (81, 23.6), (88, 28), (140, 28)],
+    depth=[(186, -5.2), (188, -5.2), (192, -5.9), (198, -8.6), (205, -12.8), (212, -16.2), (222, -17.0), (232, -15.4), (241, -14.0), (248, -13.7), (254, -14.0), (260, -15.0), (265, -14.8), (269, -14.8), (273, -16.7), (276, -20.5), (278, -25.2), (278.6, -28.0)],
+    square=[(186, 2.0), (189, 2.0), (200, 2.2), (213, 2.42), (228, 2.46), (243, 2.38), (257, 2.16), (270, 1.80), (278.6, 1.65)],
+    nose=dict(height=[(200, 0), (205, .9), (210, 2.8), (216, 5.2), (222, 8.0), (228, 11.0), (232.0, 12.8), (235.5, 14.1), (238.4, 13.7), (240.6, 11.5),
+                      (242.6, 7.0), (244.4, 3.3), (246.4, .8), (247, 0)],
+              half=[(200, 6.4), (208, 5.0), (216, 4.4), (223, 4.6), (229, 5.2), (234, 5.9), (239, 6.3), (247, 6.2)],
+              wing=(6.6, 240.4, 2.3, 2.6, 1.7), nostril=(3.8, 244.0, 1.8, 1.0, -.6)),
+    masses=dict(brow=(24, 201.0, 17, 6.0, 1.2), socket=(26, 208.5, 15, 6.0, -1.8), inner=(11, 211, 4.5, 6.5, -2.0),
+                cheek=(30, 232, 16, 12, 1.0), low_cheek=(24, 250, 14, 12, .5), muzzle=(0, 252, 17, 11, .3),
+                chin=(0, 269.5, 11, 6.5, .9), crease=(0, 262.4, 10, 2.6, -.5), philtrum=(0, 249.6, 1.5, 2.2, -.4)),
+    lash=.7, skin_floor=.44, one=.90, under=26.5,
+    lips=dict(row=255.7, half=13.8, upper=1.3, lower=2.0, groove=.9),
+    eye=dict(x=26.0, row=215.4, w=26.0, h=7.3, tilt=3.4, press=2.6, hold=(3.3, 10.0), open_max=1.36, z=-23.8, yaw=23.0, rx=20.0, ry=19.0, thick=1.35, iris_up=1.3),
+    ear=dict(size=.87, row=232.6, out=24.0, z=-85.0),
+    paint=dict(skin=0xecb090, brow=0x42221c, lash=0x1c1110, lip=0x9c5c46, white=0xd6c8bc, nose_shade=.68, nose_col=0xa06650, nose_at=(243.6, 6.8), blush=.45, blush_col=0xe08468,
+               iris=(0x34201a, 0x523528, 0x80604c, 0x1d1210, 0x110c0b), iris_r=7.6, pupil=.36,
+               brow_at=((9.5, 210.4), (22, 206.0), (37, 200.8)), brow_th=(3.6, 4.4, 1.3), brow_bow=.5, lash_th=2.2, wing=1.05, low_lash=.25, mouth_th=1.9),
+    exp=dict(neutral=dict(slant=2.0, mouth=dict(w=14.8, curve=-.9, open=0)), closed=dict(mouth=dict(w=14.8, curve=-.8, open=0))),
+)
+
 OPEN_MAX = 1.10                              # how far beyond the resting face an expression may open the lids (use() sets the character's own)
 EXP0 = copy.deepcopy(FP.EXP)                 # as facepaint has them, before a character's face_style() changes them
 
@@ -140,7 +167,7 @@ def use(who, k='new'):
     """the spec of a character's modelled face; also sets the skin and the expressions for the paint.
     who has none: None. The swordsman's proposal B stays buildable (k='B')"""
     s = dict(warrior=lambda: variant('B' if k == 'B' else 'A'), archer=lambda: copy.deepcopy(ARCHER), hawkeye=lambda: copy.deepcopy(HAWKEYE),
-             warknight=lambda: copy.deepcopy(WARKNIGHT)).get(who)
+             warknight=lambda: copy.deepcopy(WARKNIGHT), berserker=lambda: copy.deepcopy(BERSERKER)).get(who)
     if s is None:
         return None
     global OPEN_MAX
