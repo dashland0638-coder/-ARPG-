@@ -817,6 +817,7 @@
     for(let i=enemies.length-1; i>=0; i--){
       const en = enemies[i];
       if(en.arenaSpawned){
+        if(en.figure) disposeFoeFigure(en.figure);
         scene.remove(en.group);
         if(en.meleeTelegraphMesh) removeTelegraphMesh(en.meleeTelegraphMesh);   // 床の予兆の弧は scene 直下
         enemies.splice(i, 1);
@@ -1274,6 +1275,7 @@
 
     // the flinch is layered on last, over whatever the mob was doing
     applyMobFlinch(en, dt, M);
+    if(en.figure) updateFoeFigure(en.figure, en, dt, baseYOf(en));   // 作り直した姿: ここまでに決まった軸を骨へ写す(ENEMY-REBUILD-001)
     if(M.foeKind){ applyFoeLean(en, M); foeLevelFloorParts(en, M); }   // 幽霊船・時計塔の敵の前のめり・よろめき(怯みの後に足す)。床に置く物は平らに戻す
   }
 
