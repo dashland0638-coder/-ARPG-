@@ -817,6 +817,7 @@
     for(let i=enemies.length-1; i>=0; i--){
       const en = enemies[i];
       if(en.arenaSpawned){
+        dropFoeFigure(en);
         scene.remove(en.group);
         if(en.meleeTelegraphMesh) removeTelegraphMesh(en.meleeTelegraphMesh);   // 床の予兆の弧は scene 直下
         enemies.splice(i, 1);
@@ -1066,7 +1067,7 @@
         return;
       }
 
-      if(en.isBoss){ updateBossAnim(en, dt); updateBossAI(en, dt); return; }
+      if(en.isBoss){ updateBossAnim(en, dt); updateBossAI(en, dt); if(en.figure) poseFoeFigure(en, dt); return; }
       keepEnemyOnFloor(en);
       if(en.atkType==='charge')      updateChargerAI(en, dt);
       else if(en.atkType==='fire')   updateFireEnemyAI(en, dt);
@@ -1168,6 +1169,7 @@
   }
 
   function updateMobAnim(en, dt){
+    if(!en.mob && en.figure){ poseFoeFigure(en, dt); return; }   // ボスの作り直した姿: ダウン中も被弾の色と姿勢を写す
     const M = en.mob;
     // 村の残響(ボス)の分身: 雑魚の歩行は持たないが、本体と同じ動きを付ける(CH1-COMP W3)
     if(!M && en.echoParts && dt > 0){ poseDuskEchoClone(en, dt); return; }
@@ -1182,7 +1184,7 @@
     else en.lastPos.copy(en.group.position);
 
     const moving = speed > 0.12;
-    en.strideT += moving ? speed*dt*2.6 : dt*1.15;
+    en.strideT += moving ? speed*dt*2.6/Math.max(1, en.group.scale.y) : dt*1.15;   // 大きい体は脚も長いぶん、歩数が少ない
     const t = en.strideT;
     const sw = moving ? Math.min(0.75, 0.16 + speed*0.10) : 0;
 
@@ -1274,6 +1276,7 @@
 
     // the flinch is layered on last, over whatever the mob was doing
     applyMobFlinch(en, dt, M);
+    if(en.figure) poseFoeFigure(en, dt);   // 作り直した姿: ここまでに決まった軸を骨へ写す(ENEMY-REBUILD-001)
     if(M.foeKind){ applyFoeLean(en, M); foeLevelFloorParts(en, M); }   // 幽霊船・時計塔の敵の前のめり・よろめき(怯みの後に足す)。床に置く物は平らに戻す
   }
 

@@ -48,8 +48,10 @@
     if(!HK || en.dead) return;
     en.hawkMarkT = Math.max(en.hawkMarkT || 0, t || HAWK_MARK.time);
     if(HK.marks.has(en)) return;
-    const b = new THREE.Box3().setFromObject(en.group), m = createHawkMark(HAWK_COLOR);
-    m.y = Math.max(1.2, Math.min(4.6, (b.max.y - en.group.position.y) || 2)) + 0.34; m.age = 0;
+    // 背丈の分かる敵はそれを使う(骨で曲がる姿は、箱を測ると頂点を全部計算する上に高さもずれる)
+    const h = en.sizeH ? en.sizeH * en.group.scale.y : en.figure ? 3.6 : new THREE.Box3().setFromObject(en.group).max.y - en.group.position.y;
+    const m = createHawkMark(HAWK_COLOR);
+    m.y = Math.max(1.2, Math.min(4.6, h || 2)) + 0.34; m.age = 0;
     scene.add(m.root); HK.marks.set(en, m);
   }
   function unmarkPrey(en){ const m = HK && HK.marks.get(en); if(m){ m.dispose(); HK.marks.delete(en); } en.hawkMarkT = 0; }

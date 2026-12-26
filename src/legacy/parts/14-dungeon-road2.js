@@ -1266,7 +1266,7 @@
       const v = ROAD2_FOES[e.kind];
       const y = road2GroundAt(e.x, e.z) ?? 0;
       const en = buildEnemy(new THREE.Vector3(e.x, y, e.z), Object.assign({roomTag:`road2${f.id}`}, v));
-      if(v.scale) en.group.scale.setScalar(v.scale);
+      if(v.scale) en.group.scale.multiplyScalar(v.scale);
       if(v.telegraph) en.chargeTelegraphOverride = v.telegraph;
       if(v.cooldown) en.chargeCooldownOverride = v.cooldown;
       if(v.look) road2DressFoe(en, v);
@@ -1280,7 +1280,7 @@
     const M = en.mob, body = en.body;
     if(M && M.fdKind) return;   // 体型は 19-foe-redesign.js の見た目の型(v.look)で作る(ROAD-ENEMY-DESIGN-001)
     if(v.look === 'roadEater'){
-      en.group.scale.set(1.05, 0.82, 1.18);   // 低く、長く
+      en.group.scale.multiply(new THREE.Vector3(1.05, 0.82, 1.18));   // 低く、長く
       if(M && M.snout) M.snout.scale.set(1, 1, 1.6);   // 長い鼻面
       if(M && M.neck){
         const strap = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.035, 5, 10), new THREE.MeshStandardMaterial({color:0x4a3220, roughness:0.9}));
@@ -1288,7 +1288,7 @@
         M.neck.add(strap);
       }
     } else if(v.look === 'moorBeast'){
-      en.group.scale.set(0.9, 0.9, 1.08);   // 細身で長い脚の、速い群れ
+      en.group.scale.multiply(new THREE.Vector3(0.9, 0.9, 1.08));   // 細身で長い脚の、速い群れ
     } else if(v.look === 'rockFang'){
       const tuskMat = new THREE.MeshStandardMaterial({color:0xd8cdb4, roughness:0.6});
       const head = (M && M.snout) || body;
@@ -1297,7 +1297,7 @@
         t.position.set(sd * 0.1, 0.02, 0.12); t.rotation.x = -0.5; head.add(t);
       });
     } else if(v.look === 'spitBeast'){
-      en.group.scale.set(1, 0.8, 1.05);
+      en.group.scale.multiply(new THREE.Vector3(1, 0.8, 1.05));
       const spineMat = new THREE.MeshStandardMaterial({color:0x5a4430, roughness:0.85});
       for(let k=0;k<4;k++){   // 背の棘の列
         const sp = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.22, 5), spineMat);
@@ -1749,6 +1749,7 @@
      段階 1「風」(突進の前に草が獣の向きへ強くなびく)/ 2「雲」(雲が朝日を隠す間だけ暗い・跳びかかりの着地点に影が先に落ちる)/
      3「朝日」(低い朝日で長く伸びる影が突進の線を示す・突進は二連)。支援の攻撃が当たると支援のほうを向く(F4-B と同じ)。
      倒すと膝をつき、立ち上がって草原の奥へ去る(殺さない)。結果画面はまだ出さない(R3-6 の結末の後) */
+  const ROAD2_BIGHORN_SCALE = 2.5;   // 主人公(2.6m)より大きい獣(以前は 2.1 で背丈が下だった)
   const ROAD2_BIGHORN = {color:0x7a6450, hp:1500, atk:42, speed:2.5, atkType:'charge', xp:420, goldBonus:[90,120], theme:'beast', look:'bigHorn',
     strongMob:true, telegraph:0.9, cooldown:1.4, midbossName:'高原の大角'};
   function road2SetupArea5(M){
@@ -1784,7 +1785,7 @@
     F.state = 'active';
     const y = road2GroundAt(P.spawn.x, P.spawn.z) ?? 8;
     const en = buildEnemy(new THREE.Vector3(P.spawn.x, y, P.spawn.z), Object.assign({roomTag:'road2Finale'}, ROAD2_BIGHORN));
-    en.group.scale.setScalar(2.1);
+    en.group.scale.setScalar(ROAD2_BIGHORN_SCALE);
     en.chargeTelegraphOverride = ROAD2_BIGHORN.telegraph; en.chargeCooldownOverride = ROAD2_BIGHORN.cooldown;
     en.road2Fight = 'F5-B'; en.road2Wave = 0; en.road2Kind = 'bigHorn';
     en.turnToAlly = GUARDIAN_FOCUS_SEC; en.allyFocusT = 0; en.allyFocusCD = 0;
@@ -1825,7 +1826,7 @@
     // 壁越しの輪郭(X-ray の殻)は戦闘の外の飾りには要らない(enemies に居ないので、見え方の処理が隠さない)
     const shells = []; fig.group.traverse(o=>{ if(o.isMesh && o.material && o.material.depthFunc === THREE.GreaterDepth) shells.push(o); });
     shells.forEach(o=>{ if(o.parent) o.parent.remove(o); });
-    fig.group.scale.setScalar(2.1); fig.group.rotation.y = en.group.rotation.y;
+    fig.group.scale.setScalar(ROAD2_BIGHORN_SCALE); fig.group.rotation.y = en.group.rotation.y;
     road2DressBigHorn(fig);
     road2AreaGroups[5].add(fig.group);
     F.yielder = fig.group; F.yieldT = 0; F.yieldFrom = at;

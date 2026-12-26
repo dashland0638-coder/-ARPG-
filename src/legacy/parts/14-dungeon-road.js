@@ -44,7 +44,7 @@
      足元の影だまり(userData.pool)は縮めない子として持ち、trackPreJoinShadow が今までどおり
      シーンへ移して 0.45 秒遅らせる(DEC-030 / DEC-031) */
   function buildRoadTravelerFigure(seated){
-    const TRAVELER_FIG_SCALE = 0.82;
+    const TRAVELER_FIG_SCALE = 1;
     const B = BUILD.wanderer;   // CHARACTER-VIS-002 T-0: 加入後と同じ独立の行(剣士の改善に巻き込まない)
     const headR = B.headR;
     const M = (c, r)=> new THREE.MeshStandardMaterial({color:c, roughness:r == null ? 0.88 : r});
@@ -151,7 +151,8 @@
       if(e.status !== 'ready') return;
       const f = createFolk(e, who + '_' + pose, Object.assign({phase}, opts));
       old.forEach(o=>{ o.visible = false; });
-      if(pose === 'sit') f.root.position.z = -0.14;   // 腰を椅子の中ほどへ
+      f.root.scale.setScalar(FOLK_SCALE[set][pose]);   // 主人公と同じ寸法
+      if(pose === 'sit') f.root.position.z = -0.17;   // 腰を椅子の中ほどへ
       /* 影だまりを裾と靴より下へ(今までは 0.04 浮いていて、新しい裾と靴底に紫がかぶる)。地面とは offset で分ける */
       const pool = g.userData.pool;
       if(pool){
@@ -277,7 +278,7 @@
     if(!scenarioClears('road')){
       const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.06, 0.16, 8),
         new THREE.MeshStandardMaterial({color:0x8a7a5a, roughness:0.6}));
-      cup.position.set(tableX - 0.15, 0.86, tableZ + 0.1);
+      cup.position.set(tableX - 0.15, 0.81, tableZ + 0.1);
       scene.add(cup);
       buildLoreNote(new THREE.Vector3(SHADOW_GUIDE_POS.x - 0.3, 0, SHADOW_GUIDE_POS.z + 0.6), '隅の卓', [
         '飲みかけの杯が残っている。',

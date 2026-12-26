@@ -3048,13 +3048,13 @@
   // 持たない(卓の周りを人が歩き回れるように、椅子自体では塞がない)
   function addStool(x, z, ry){
     const stoolMat = new THREE.MeshStandardMaterial({color:0x4a3624, roughness:0.85});
-    const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.26,0.24,0.12,10), stoolMat);
-    seat.position.set(x, 0.42, z);
+    const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.30,0.28,0.12,10), stoolMat);   // 座る人物は主人公と同じ寸法(座面の上 0.585)
+    seat.position.set(x, 0.525, z);
     seat.rotation.y = ry||0;
     seat.castShadow = true;
     scene.add(seat);
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,0.42,6), stoolMat);
-    leg.position.set(x, 0.21, z);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,0.50,6), stoolMat);
+    leg.position.set(x, 0.25, z);
     scene.add(leg);
   }
 
@@ -3064,8 +3064,8 @@
   // あるので、椅子だけの旧実装と違い上を歩いて通り抜けることはない
   function addTavernTable(x, z, radius, seatCount){
     const tableMat = new THREE.MeshStandardMaterial({color:0x3a2c1c, roughness:0.8});
-    const table = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 0.6, 12), tableMat);
-    table.position.set(x, 0.3, z);
+    const table = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 0.74, 12), tableMat);
+    table.position.set(x, 0.37, z);
     table.castShadow = true;
     scene.add(table);
     const hw = radius*0.75;
@@ -3073,8 +3073,8 @@
     const seats = [];
     for(let i=0;i<seatCount;i++){
       const a = (i/seatCount)*Math.PI*2;
-      const sx = x + Math.sin(a)*(radius+0.55);
-      const sz = z + Math.cos(a)*(radius+0.55);
+      const sx = x + Math.sin(a)*(radius+0.68);
+      const sz = z + Math.cos(a)*(radius+0.68);
       const ry = a+Math.PI; // 卓の中心を向く
       addStool(sx, sz, ry);
       seats.push({x:sx, z:sz, ry});
@@ -3148,8 +3148,8 @@
     addSeatedPatron(seatsB[0].x, seatsB[0].z, seatsB[0].ry, 0x6a4030, 'carter');
 
     // the counter, near the back, with the bartender behind it
-    const counter = new THREE.Mesh(new THREE.BoxGeometry(8,1,1.4), tableAMat);
-    counter.position.set(0, 0.5, 19);
+    const counter = new THREE.Mesh(new THREE.BoxGeometry(8,1.3,1.4), tableAMat);
+    counter.position.set(0, 0.65, 19);
     counter.castShadow = true;
     scene.add(counter);
     walls.push({minX:-4, maxX:4, minZ:18.3, maxZ:19.7});

@@ -2358,7 +2358,7 @@
   function buildEchoFigure(mat, harmful){
     const g = new THREE.Group();
     const fig = new THREE.Group();
-    fig.scale.setScalar(WARDEN_SCALE);   // 水門守の背丈に合わせる(判定の半径は 07 が別に持つ)
+    fig.scale.setScalar(WARDEN_SCALE * foeSizeScale({villageKind:'warden'}));   // 水門守の背丈に合わせる(判定の半径は 07 が別に持つ)
     g.add(fig);
     const add = (geo, x, y, z)=>{ const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.userData.noOutline = true; fig.add(m); return m; };
     add(vGeo('echo.torso', ()=> makeTrapezoidBox({topW:0.8, topD:0.46, botW:0.58, botD:0.36, height:0.74})), 0, 1.38, 0);

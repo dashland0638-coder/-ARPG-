@@ -4831,8 +4831,8 @@
 
     // Phase C(#36): 名前付き中ボス級の個体は、既存のstrongMob(1.5倍)より
     // もう一段大きくして「ただの強い雑魚ではない」ことをシルエットで示す
-    if(variant.midbossName) g.scale.setScalar(1.7);
-    else if(variant.strongMob) g.scale.setScalar(1.5); // visually larger, doesn't affect hitboxes
+    // ENEMY-REBUILD-001 E-6: 人の形の通常敵は主人公の背丈に揃える(core/foe-size.js)。見た目だけで、当たりには効かない
+    g.scale.setScalar(foeSizeScale(variant));
 
     // テストモードのカカシ(訓練用の的、2026-08-31指示: 「上位職のデバッグ
     // がしづらいのでテストモードをタイトルから入れるように新装しましょう。
@@ -4873,7 +4873,7 @@
     if(variant.flying) g.position.y = variant.flyHeight || 1.6;
     scene.add(g);
     return {
-      group:g, body, mob:M, flinch:0, hitDir:null,
+      group:g, body, mob:M, flinch:0, hitDir:null, sizeH:FOE_SIZE[foeSizeKind(variant)].h,   // 組み立てた形の背丈(体力の線の高さ)
       // 視界制限の状態(updateEnemyVisibility が毎フレーム更新する)
       xrayShells, visLevel:'visible', visAlpha:1, visMemoryT:0, visCheckT:0, visLos:true,
       finishable:false,

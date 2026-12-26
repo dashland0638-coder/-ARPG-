@@ -130,7 +130,7 @@ test.describe('公開用のビルド(dist)', () => {
     test.use({ viewport: { width: 844, height: 390 }, hasTouch: true });
 
     test('Break: ダウンの中央トーストは出ず、攻撃ボタンが「処刑」→ タップで処刑 →「攻撃」に戻る', async ({ page }) => {
-      test.setTimeout(240_000);
+      test.setTimeout(480_000);
       const errors = watchErrors(page);
       await watchNotifications(page);
       await openGame(page, { base: PROD_BASE });
@@ -141,22 +141,33 @@ test.describe('公開用のビルド(dist)', () => {
       await page.click('#arena-toggle-btn');
       await page.waitForTimeout(600);
 
-      let broke = false;
-      // 上限 45 回: Dummy は崩れるまでに 19〜23 回かかる(combat-events-layout.spec.js の EXEC_ROUNDS と同じ理由)。崩れた時点で抜ける
-      for (let i = 0; i < 45 && !broke; i++) {
-        await page.keyboard.down('KeyW'); await page.waitForTimeout(240); await page.keyboard.up('KeyW');
-        if (!(await attackDownUnlessExecutable(page))) { broke = true; break; }
-        await page.waitForTimeout(700); await attackUp(page);
-        await page.waitForTimeout(160);
-        broke = await promptVisible(page);
+      /* 処刑の窓(1.6 秒)が開いているのを確かめるのと、ボタンの表示を読むのを同じ JS の実行の中で行う。別々に読むと、
+         CI の重い shard では読むまでに窓が閉じて「攻撃」に戻っていた(PR #187 の shard 9。combat-events-layout.spec.js と同じ直し方)。
+         読む前・押す前に窓が閉じた回は、もう一度崩してやり直す。要件(表示が「処刑」・タップで処刑)は同じ */
+      let executed = false;
+      for (let attempt = 0; attempt < 3 && !executed; attempt++) {
+        let broke = false;
+        // 上限 45 回: Dummy は崩れるまでに 19〜23 回かかる(combat-events-layout.spec.js の EXEC_ROUNDS と同じ理由)。崩れた時点で抜ける
+        for (let i = 0; i < 45 && !broke; i++) {
+          await page.keyboard.down('KeyW'); await page.waitForTimeout(240); await page.keyboard.up('KeyW');
+          if (!(await attackDownUnlessExecutable(page))) { broke = true; break; }
+          await page.waitForTimeout(700); await attackUp(page);
+          await page.waitForTimeout(160);
+          broke = await promptVisible(page);
+        }
+        expect(broke, '体幹を削り切っても処刑の窓が開かない').toBe(true);
+        const btn = await page.evaluate(() => {
+          if (!document.getElementById('execute-prompt').classList.contains('show')) return null;
+          const b = document.getElementById('btn-attack');
+          return { text: b.textContent.trim(), on: b.classList.contains('is-execute') };
+        });
+        if (!btn) continue;
+        expect(btn, '窓が開いている間は攻撃ボタンが「処刑」').toEqual({ text: '処刑', on: true });
+        await page.locator('#btn-attack').tap();
+        executed = await expect.poll(() => arena(page), { timeout: 10_000 }).toContain('EXECUTION').then(() => true, () => false);
       }
-      expect(broke, '体幹を削り切っても処刑の窓が開かない').toBe(true);
-      await expect(page.locator('#btn-attack')).toHaveText('処刑');
-      await expect(page.locator('#btn-attack')).toHaveClass(/is-execute/);
+      expect(executed, 'タップで処刑になる').toBe(true);
       expect(await toasts(page), 'ダウンは中央に出ない').not.toMatch(REMOVED_TOASTS);
-
-      await page.locator('#btn-attack').tap();
-      await expect.poll(() => arena(page), { timeout: 10_000 }).toContain('EXECUTION');
       await expect.poll(() => promptVisible(page), { timeout: 30_000 }).toBe(false);
       await expect(page.locator('#btn-attack')).toHaveText('攻撃');
       await page.waitForTimeout(1500);

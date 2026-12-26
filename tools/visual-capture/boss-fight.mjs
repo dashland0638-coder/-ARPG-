@@ -22,6 +22,7 @@ const SCENES = [
   ['waterway-boss', 'waterway', 'bossdoor', 'waterwayTurtle', 10],
   ['conservatory-boss', 'conservatory', 'bossdoor', 'conservatoryBloom', 11],
   ['temple-boss', 'temple', 'bossante', 'templeGuardian', 10],
+  ['mansion-boss', 'mansion', 'bosshall', 'mansionBoss', 6, 'ch1'],   // 森の洋館の主。VC_QUERY="&foe=new" で作り直した姿
 ];
 
 const browser = await chromium.launch({
@@ -38,7 +39,7 @@ async function closeDlg(page) {
 }
 const stats = a => { const s = [...a].sort((x, y) => x - y); const q = p => +(s[Math.min(s.length - 1, Math.floor(s.length * p))] || 0).toFixed(1); return { n: s.length, p50: q(0.5), p95: q(0.95), p99: q(0.99), max: +(s[s.length - 1] || 0).toFixed(1), over33: s.filter(x => x > 33.4).length }; };
 
-for (const [name, sc, wp, key, D] of SCENES) {
+for (const [name, sc, wp, key, D, ch = 'extra'] of SCENES) {
   if (FILTER.length && !FILTER.some(f => name.includes(f))) continue;
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: DSF });
   const errors = [];
@@ -50,12 +51,12 @@ for (const [name, sc, wp, key, D] of SCENES) {
     await route.fulfill({ response: r, body: body + `\n;window.__bf = { state, THREE, get scene(){return scene;}, get renderer(){return renderer;}, get enemies(){return enemies;}, get world(){return currentWorldKey;}, get player(){return player;} };` });
   });
   try {
-    await page.goto(BASE + '?dev=1');
+    await page.goto(BASE + '?dev=1' + (process.env.VC_QUERY || ''));
     await page.waitForFunction(() => document.getElementById('title-screen').style.display === 'flex', null, { timeout: 30000 });
     await page.click('#open-testmode-btn');
     await page.click('#testmode-rules-grid [data-test-rules="current"]');
-    await page.click('#testmode-chapter-grid [data-chapter-id="extra"]').catch(async () => {
-      await page.locator('#testmode-chapter-grid .testmode-job-card', { hasText: '章外' }).click();
+    await page.click('#testmode-chapter-grid [data-chapter-id="' + ch + '"]').catch(async () => {
+      await page.locator('#testmode-chapter-grid .testmode-job-card', { hasText: ch === 'ch1' ? '第一章' : '章外' }).click();
     });
     await page.click(`#testmode-scenario-grid [data-scenario-key="${sc}"]`);
     await page.click(`#testmode-waypoint-grid [data-waypoint-id="${wp}"]`);
@@ -91,12 +92,12 @@ for (const [name, sc, wp, key, D] of SCENES) {
     // 技の溜め(special が立った瞬間)
     let tell = null;
     for (let i = 0; i < 120 && !tell; i++) {
-      tell = await page.evaluate((key) => { const g = window.__bf; g.state.hp = g.state.maxHp || g.state.hp; const b = g.enemies.find(e => e && e.key === key); return b && b.special ? b.special : null; }, key);
+      tell = await page.evaluate((key) => { const g = window.__bf; g.state.hp = g.state.maxHp || g.state.hp; const b = g.enemies.find(e => e && e.key === key); return b && b.lordState === 'windup' ? { kind: b.lordAttack } : b && b.special ? b.special : null; }, key);
       if (tell) { await page.waitForTimeout(160); await page.screenshot({ path: `${OUT}/${name}-tell.png` }); }
       else await page.waitForTimeout(100);
       await closeDlg(page);
     }
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < (key === 'mansionBoss' ? 8 : 4); i++) {
       await page.evaluate(() => { const s = window.__bf.state; s.hp = s.maxHp || s.hp; });
       await page.screenshot({ path: `${OUT}/${name}-seq${i}.png` });
       await page.waitForTimeout(300);
@@ -112,6 +113,10 @@ for (const [name, sc, wp, key, D] of SCENES) {
       phase[tag] = { phase: r.phase, ...stats(r.ft) };
       await page.waitForTimeout(400);
       await page.screenshot({ path: `${OUT}/${name}-${tag}.png` });
+      if (key === 'mansionBoss') for (let i = 0; i < 6; i++) {   // 分離・融合と、その後の攻撃
+        await page.evaluate(() => { const s = window.__bf.state; s.hp = s.maxHp || s.hp; });
+        await page.waitForTimeout(650); await page.screenshot({ path: `${OUT}/${name}-${tag}-${i}.png` });
+      }
     }
     const m = await page.evaluate(() => {
       const r = window.__bf.renderer;

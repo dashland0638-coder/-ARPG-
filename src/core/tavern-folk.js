@@ -15,6 +15,9 @@ export const TAVERN_FOLK = Object.freeze({
     people: { warrior: ['stand'], mage: ['stand'], archer: ['stand'], rogue: ['stand'] },
   }),
 });
+/* 出す時の倍率。GLB は以前の椅子に合わせて座り 0.82・立ち 0.90 に縮めて焼いてあるので、主人公と同じ寸法(1.0)へ戻す
+   (2026-12-27 のご指示「人物はサイズ感を自キャラに合わせる」)。仲間の立ち姿は初めから 1.0。椅子・卓も同じだけ高くする */
+export const FOLK_SCALE = Object.freeze({ folk: Object.freeze({ sit: 1 / 0.82, stand: 1 / 0.90 }), cast: Object.freeze({ stand: 1 }) });
 /* 1 体の三角形・影の三角形と、1 組の容量の上限 */
 export const TAVERN_FOLK_BUDGET = Object.freeze({ tris: 14100, shadowTris: 1500, bytes: 2_800_000, textureMax: 2048 });
 
