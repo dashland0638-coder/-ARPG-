@@ -1,6 +1,6 @@
 // @ts-check
 /* ENEMY-REBUILD-001: 森の洋館の敵の作り直した姿(core/foe-figures.js)。見た目だけで、当たり・AI・数値は変えない。
- *   ・?dev=1&foe=new で 5 種が新しい姿。通常プレイは今までの姿で、GLB も読まない(採用前)
+ *   ・通常プレイで 5 種が新しい姿(2026-12-27 採用)。?dev=1&foe=old は以前の姿で、GLB も読まない
  *   ・当たりの半径・数値・攻撃の状態は今までと同じ。GLB が読めない時は今までの姿のまま遊べる */
 import { test, expect } from '@playwright/test';
 import { openGame, startTestMode } from './helpers.js';
@@ -41,8 +41,8 @@ async function enter(page, query, block = false) {
   return { stats: await page.evaluate(() => window.__ff.put()), asked };
 }
 
-test('比較の URL: 5 種が新しい姿になり、当たり・数値は今までと同じ。足は滑らず、被弾の白と影腕の振りが出る', async ({ page, browser }) => {
-  const neu = await enter(page, '&foe=new');
+test('通常プレイ: 5 種が新しい姿になり、当たり・数値は今までと同じ。足は滑らず、被弾の白と影腕の振りが出る', async ({ page, browser }) => {
+  const neu = await enter(page, '');
   await expect.poll(() => page.evaluate(() => window.__ff.worn()), { timeout: 30000 }).toEqual([true, true, true, true, true]);
   for (const l of await page.evaluate(() => window.__ff.look())) { expect(l.skin).toBeGreaterThanOrEqual(3); expect(l.body).toBe(false); expect(l.xray).toBe(1); expect(l.proxy).toBe(false); }
   for (const [i, v] of [[0, 1.6], [2, 5], [3, 1.2]]) { const f = await page.evaluate(([i, v]) => window.__ff.feet(i, v), [i, v]); expect(f.slip, String(i)).toBeLessThan(0.45); expect(f.low).toBeGreaterThan(-0.05); }
@@ -59,8 +59,8 @@ test('比較の URL: 5 種が新しい姿になり、当たり・数値は今ま
   await p2.context().close();
 });
 
-test('通常プレイは今までの姿(採用前): GLB を読まない', async ({ page }) => {
-  const r = await enter(page, '');
+test('?dev=1&foe=old は以前の姿: GLB を読まない', async ({ page }) => {
+  const r = await enter(page, '&foe=old');
   await page.waitForTimeout(500);
   expect(await page.evaluate(() => window.__ff.worn())).toEqual([false, false, false, false, false]);
   expect(r.asked).toEqual([]);
@@ -68,7 +68,7 @@ test('通常プレイは今までの姿(採用前): GLB を読まない', async 
 });
 
 test('GLB が読めない時は今までの姿のまま', async ({ page }) => {
-  await enter(page, '&foe=new', true);
+  await enter(page, '', true);
   await expect.poll(() => page.evaluate(() => window.__ff.list.every(e => e.figure === null)), { timeout: 20000 }).toBe(true);
   expect((await page.evaluate(() => window.__ff.look()))[0].body).toBe(true);
 });

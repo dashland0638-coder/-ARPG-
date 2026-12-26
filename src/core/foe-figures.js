@@ -1,10 +1,10 @@
 /* 敵の作り直した姿の登録と、動きの計算(ENEMY-REBUILD-001)。GLB は tools/blender/nextgen/build_foes.py が作り、render/foe-figure.js が出す。
    見た目だけ: AI・当たり・間合い・数値は今までの物のまま(当たりの半径は今までの胴の形から測る)。
-   status 'review' の間は ?dev=1&foe=new の時だけ出す。'ready' にすると通常プレイの姿になり、?dev=1&foe=old で以前の姿。読めない時も以前の姿 */
+   status 'review' の間は ?dev=1&foe=new の時だけ出す。'ready' は通常プレイの姿で、?dev=1&foe=old で以前の姿(洋館の 5 種は 2026-12-27 に Human が採用、DEC-068 E-6)。読めない時も以前の姿 */
 export const FOE_FIGURES = Object.freeze({
   manor: Object.freeze({
-    status: 'review', url: 'dev-review/foes/manor_foes.glb', source: 'art/characters/foes/review/manor_foes.glb', bytes: 1717552, version: '8bce1f091c21',
-    // k: 型の寸法(身長 2.60)→ 今までの敵の寸法
+    status: 'ready', url: 'models/characters/foes/manor_foes.glb', source: 'public/models/characters/foes/manor_foes.glb', bytes: 1717552, version: '8bce1f091c21',
+    // k: 型の寸法(身長 2.60)→ 今までの敵の組み立ての寸法。画面での背丈は core/foe-size.js が全体に掛ける
     foes: Object.freeze({
       servant: Object.freeze({ k: 1.87 / 2.60 }), maid: Object.freeze({ k: 1.85 / 2.60 }), hound: Object.freeze({ k: 0.80, beast: true }),
       warden: Object.freeze({ k: 2.05 / 2.60 }), butler: Object.freeze({ k: 1.95 / 2.60 }),

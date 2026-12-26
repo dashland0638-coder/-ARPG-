@@ -138,7 +138,8 @@ const BUDGET = [
 ];
 const WANDERER = {
   mesh: {body:82, total:322, tris:15508, mats:16},
-  sig: {player:'ef435a21/341', prejoin:'4aeddb73/31', prejoinSeated:'4e1507f0/35', hand:'b9781fa3/8'},
+  // prejoin / prejoinSeated: 2026-12-27 の大きさ合わせ(DEC-068 E-6)で、以前の姿も 0.82 → 1.00 倍にした値。形は同じ
+  sig: {player:'ef435a21/341', prejoin:'3cdbec20/31', prejoinSeated:'c3b807d9/35', hand:'b9781fa3/8'},
 };
 
 async function readMesh(page){

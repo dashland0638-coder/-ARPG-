@@ -77,9 +77,10 @@ import { HAWKEYE_AGILE, HAWKEYE_ARM, HAWKEYE_ATTACK_STEP, HAWKEYE_AUX, HAWKEYE_B
 import { ARCHMAGE_AGILE, ARCHMAGE_ARM, ARCHMAGE_ATTACK_STEP, ARCHMAGE_AUX, ARCHMAGE_BODY, ARCHMAGE_DODGE, ARCHMAGE_HOLD, ARCHMAGE_REST, BOOK, archmageClipName, archmageGait, archmageOrigin, archmageSwingClip, buildArchmageClips } from '../core/motion-next-archmage.js';
 import { HAWK_MARK, HAWK_SKILL, HAWK_ULT, ORBIT, diveTime, divePoint, hawkAloft, justRelease, orbitPoint, pickPrey, ultMarks } from '../core/hawk.js';
 import { createHawk, createHawkMark } from '../render/hawk.js';
-import { folkDef, folkStride } from '../core/tavern-folk.js';
+import { FOLK_SCALE, folkDef, folkStride } from '../core/tavern-folk.js';
 import { createFolk, folkSetState, loadFolkSet } from '../render/tavern-folk.js';
 import { foeFigureSet } from '../core/foe-figures.js';
+import { FOE_SIZE, foeBarHeight, foeSizeKind, foeSizeScale } from '../core/foe-size.js';
 import { castFoeFigure, createFoeFigure, disposeFoeFigure, foeSetState, loadFoeSet, updateFoeFigure } from '../render/foe-figure.js';
 import { MAGE_CAST, CAST_CANCEL_CD, CAST_CHAIN, CAST_CYCLE_K, isCastClip, CAST_SEEK, castGrow, castPlan, castSink, castSteer, castTarget } from '../core/mage-cast.js';
 import { BOW_ULT, ASSIST, drawRatio, drawPose, assistYaw, shotReach } from '../core/bow-ult.js';

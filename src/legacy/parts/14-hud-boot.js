@@ -50,7 +50,7 @@
         if(oldP) oldP.style.opacity = '0';
         return;
       }
-      const v = en.group.position.clone(); v.y += en.strongMob ? 3.0 : 2.1;
+      const v = en.group.position.clone(); v.y += foeBarHeight(en.sizeH, en.group.scale.y, en.strongMob);
       v.project(camera);
       const el = mobBarFor(en);
       if(v.z > 1){

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { DUTY, FOE_FIGURES, FOE_FIGURE_BUDGET, foeFigureSet, footAt, foeStride, solveLeg } from '../../src/core/foe-figures.js';
 
-test('敵の新しい姿: 採用前は ?dev=1&foe=new だけ。通常プレイは今までの姿', () => {
+test('敵の新しい姿: 採用した組は通常プレイで出て、?dev=1&foe=old で以前の姿。採用前の組は ?dev=1&foe=new だけ', () => {
   for(const d of Object.values(FOE_FIGURES)) for(const k of Object.keys(d.foes)){
     const live = d.status === 'ready';
     assert.equal(foeFigureSet('?dev=1&foe=new', k), d);

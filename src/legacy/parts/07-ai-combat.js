@@ -1183,7 +1183,7 @@
     else en.lastPos.copy(en.group.position);
 
     const moving = speed > 0.12;
-    en.strideT += moving ? speed*dt*2.6 : dt*1.15;
+    en.strideT += moving ? speed*dt*2.6/Math.max(1, en.group.scale.y) : dt*1.15;   // 大きい体は脚も長いぶん、歩数が少ない
     const t = en.strideT;
     const sw = moving ? Math.min(0.75, 0.16 + speed*0.10) : 0;
 
