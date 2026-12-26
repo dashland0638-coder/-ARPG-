@@ -43,10 +43,11 @@ const REVIEW_ASSETS = [
   { route: 'dev-review/warrior_wm4_sheet.glb', file: 'art/characters/warrior/review/warrior_wm4_sheet.glb' },
   { route: 'dev-review/warrior_hybrid_head.glb', file: 'art/characters/warrior/hybrid/warrior_hybrid_head.glb' },   // CHARACTER-REBUILD-006 C
   { route: 'dev-review/warrior_texface_head.glb', file: 'art/characters/warrior/texface/warrior_texface_head.glb' },   // CHARACTER-REBUILD-007 D
-  // CHARACTER-FACE-REBUILD-001: 剣士の作り直す前の顔(?dev=1&face=old)・弓師の新しい顔(?dev=1&face=new)と、顔だけの比較ページ(face-studio.html)の頭・設定画
-  ...['warrior_face_old', 'archer_face_new'].map(n => ({ route: `dev-review/${n}.glb`, file: `art/characters/${n.split('_')[0]}/review/${n}.glb` })),
+  // CHARACTER-FACE-REBUILD-001: 剣士・弓師の作り直す前の顔(?dev=1&face=old)・鷹の目の新しい顔(?dev=1&face=new)と、顔だけの比較ページ(face-studio.html)の頭・設定画
+  ...['warrior_face_old', 'archer_face_old', 'hawkeye_face_new'].map(n => ({ route: `dev-review/${n}.glb`, file: `art/characters/${n.split('_')[0]}/review/${n}.glb` })),
   ...['warrior/face_old.glb', 'warrior/face_new.glb', 'warrior/art-front.jpg', 'warrior/art-q45.jpg', 'warrior/art-side.jpg',
-    'archer/face_old.glb', 'archer/face_new.glb', 'archer/art-front.jpg']
+    'archer/face_old.glb', 'archer/face_new.glb', 'archer/art-front.jpg',
+    'hawkeye/face_old.glb', 'hawkeye/face_new.glb', 'hawkeye/art-turn.jpg']
     .map(f => ({ route: 'dev-review/face/' + f, file: 'art/characters/' + f.replace('/', '/review/face/') })),
 ];
 function devReviewAssets(enabled) {

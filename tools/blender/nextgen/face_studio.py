@@ -24,8 +24,7 @@ parts = B.PARTS()
 sculpt = None
 spec = FS.use(a.char, a.face) if a.face != 'old' else None
 if spec:
-    sculpt = FS.build(spec)
-    parts['face']['geo'], parts['skull']['geo'], parts['ear']['geo'] = sculpt['face'], sculpt['skull'], FS.ear(spec)
+    sculpt = FS.install(parts, spec)
 srgb = lambda c: np.where(np.asarray(c) <= .04045, np.asarray(c) / 12.92, ((np.asarray(c) + .055) / 1.055) ** 2.4)
 
 
@@ -62,7 +61,7 @@ colour = lambda n: FP.SKIN if n in ('skin', 'face') else FP.rgb(MA.TABLE[n][0] i
 mats = {n: flat(n, colour(n)) for n in {m for p in parts.values() for m in p['geo'].m} | {'skin', 'face'}}
 groups = {'bald': [], 'hair': [], 'face': []}
 for k, p in parts.items():
-    w = {'face': 'face', 'skull': 'bald', 'ear': 'bald', 'neck': 'bald', 'hair': 'hair', 'scalp': 'hair'}.get(k)
+    w = {'face': 'face', 'skull': 'bald', 'ear': 'bald', 'earring': 'hair', 'tie': 'hair', 'neck': 'bald', 'hair': 'hair', 'scalp': 'hair'}.get(k)
     if not w:
         continue
     ob = B.to_object(k, p['geo'], mats, 1.0, getattr(p['geo'], 'normals', None))

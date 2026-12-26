@@ -81,13 +81,41 @@ ARCHER = dict(
     # her resting mouth goes down a little at the corners
     exp=dict(neutral=dict(mouth=dict(w=12.4, curve=-1.5, open=0)), closed=dict(mouth=dict(w=12.4, curve=-1.2, open=0))),
 )
+
+# The hawkeye (sheet 7, the only drawing of her: main-pattern-sheet-v4.png, turned upright; her head is turned about 14 degrees to
+# her left, so the widths were fitted to both contours at that angle). Next to the archer: taller, rounder eyes with
+# level corners, calm brows, a heavier dark lid, a higher nose, softer lips and a rounder jaw. No side view exists: her profile is a proposal.
+HAWKEYE = dict(
+    width=[(186, 59.5), (189, 59.5), (198, 58.2), (206, 56.4), (213, 54.2), (224, 50.9), (234, 47.4), (243, 43.2), (250, 40.2), (257, 37.3),
+           (264, 30.8), (270, 20.8), (274, 11.2), (277, 6.0), (278.6, 3.4)],
+    jaw=[(-20, 0), (28, .8), (36, 2.9), (45, 5.8), (52, 11.0), (62, 18.8), (73, 25.5), (84, 31), (140, 31)],
+    depth=[(186, -5.0), (188, -5.0), (192, -5.9), (198, -8.6), (205, -12.4), (212, -15.2), (222, -16.4), (232, -14.8), (241, -12.2), (248, -11.4),
+           (254, -11.6), (260, -13.2), (265, -14.8), (269, -16.2), (273, -18.6), (276, -22.2), (278, -26.4), (278.6, -28.8)],
+    square=[(186, 2.0), (189, 2.0), (200, 2.16), (213, 2.32), (228, 2.36), (243, 2.28), (257, 2.0), (270, 1.64), (278.6, 1.5)],
+    nose=dict(height=[(200, 0), (205, .5), (210, 1.7), (216, 3.6), (222, 6.2), (227, 9.4), (230.5, 11.7), (233, 12.4), (235.5, 11.3), (238, 9.0),
+                      (240.5, 5.2), (242.5, 2.6), (245.0, .8), (246, 0)],
+              half=[(200, 5.4), (208, 4.2), (216, 3.5), (224, 3.6), (230, 4.1), (235, 4.7), (240, 5.2), (246, 5.2)],
+              wing=(5.1, 238.4, 2.0, 2.4, 1.3), nostril=(3.1, 241.8, 1.5, .9, -.4)),
+    masses=dict(brow=(25, 197.5, 17, 5.5, .5), socket=(29, 207.0, 15, 6.5, -1.6), inner=(12.0, 210, 4.5, 6.5, -1.5),
+                cheek=(29, 235, 13, 10, 1.6), low_cheek=(23, 250, 12, 10, .8), muzzle=(0, 252, 16, 11, .4),
+                chin=(0, 270.5, 9, 6.0, .5), crease=(0, 263.8, 7.5, 2.8, -.3), philtrum=(0, 249.0, 1.4, 2.2, -.45)),
+    one=.94, under=25.6,
+    lips=dict(row=257.0, half=10.2, upper=1.8, lower=2.5, groove=.85),
+    eye=dict(x=27.9, row=215.2, w=27.6, h=11.7, tilt=3.6, z=-23.6, yaw=26.0, rx=18.0, ry=19.0, thick=1.3, iris_up=2.5),
+    ear=dict(size=.92, row=229.0, out=26.0),
+    paint=dict(skin=0xf4bba4, brow=0x5a3f37, lash=0x1d1615, lip=0xb4503f, white=0xdbd1cb, nose_shade=.62, blush=1.0, blush_col=0xf0897a,
+               iris=(0x2c2422, 0x4f433d, 0x8d7d6e, 0x191413, 0x0f0c0c), iris_r=8.8, pupil=.36,
+               brow_at=((13.0, 199.4), (26, 196.4), (40, 195.2)), brow_th=(2.6, 2.8, .7), brow_bow=.9, lash_th=2.4, low_lash=.35, mouth_th=1.9),
+    exp=dict(neutral=dict(mouth=dict(w=12.4, curve=-.7, open=0)), closed=dict(mouth=dict(w=12.4, curve=-.6, open=0))),
+)
+
 EXP0 = copy.deepcopy(FP.EXP)                 # as facepaint has them, before a character's face_style() changes them
 
 
 def use(who, k='new'):
     """the spec of a character's modelled face; also sets the skin and the expressions for the paint.
     who has none: None. The swordsman's proposal B stays buildable (k='B')"""
-    s = dict(warrior=lambda: variant('B' if k == 'B' else 'A'), archer=lambda: copy.deepcopy(ARCHER)).get(who)
+    s = dict(warrior=lambda: variant('B' if k == 'B' else 'A'), archer=lambda: copy.deepcopy(ARCHER), hawkeye=lambda: copy.deepcopy(HAWKEYE)).get(who)
     if s is None:
         return None
     s = s()
@@ -186,7 +214,7 @@ class Sculpt:
         if low.any():
             back = -(self.axis(row) + size(w) * c)
             w = np.where(low, self.fw(row - self.rise(back) * sst(222, 277, row)), w)
-            w = w + (np.minimum(w, 27.0 - 6.0 * sst(30, 60, np.abs(az))) - w) * sst(2, 20, np.abs(az)) * sst(265, 277.5, row)
+            w = w + (np.minimum(w, self.s.get('under', 27.0) - 6.0 * sst(30, 60, np.abs(az))) - w) * sst(2, 20, np.abs(az)) * sst(265, 277.5, row)
         r = size(w)
         return r * np.sin(np.radians(az)), self.axis(row) + r * c
 
@@ -334,7 +362,18 @@ class Sculpt:
         out = np.stack([np.sin(q), 0 * q - .12, np.cos(q)], -1)
         t = .80 * sst(240, 268, row) * sst(16, 44, np.abs(az))
         t = np.maximum(t, self.s.get('even', 0) * sst(258, 266, row))[..., None]   # a small chin: its mound shows in the outline, not as a smudge
-        return norm(n * (1 - t) + norm(out) * t)
+        n = norm(n * (1 - t) + norm(out) * t)
+        if 'one' in self.s:                                                     # the lower face is lit as one round form, as it is drawn; lips and nose keep a part of their own shade
+            # a small face shows every mound of cheek, mouth and chin as a dent: they stay in the outline only
+            down = np.interp(row, [226, 246, 258, 265, 270, 274, 277, 278.6], [.10, .02, -.08, -.20, -.40, -.70, -1.05, -1.25]) * sst(100, 50, np.abs(az))
+            q = q * (1 - .12 * sst(60, 20, np.abs(az)))
+            form = norm(np.stack([np.sin(q), 0 * q + down, np.cos(q)], -1))
+            L = self.s['lips']
+            lips = np.exp(-(x / (L['half'] * .95)) ** 4 - ((row - L['row']) / 5.0) ** 4)
+            nose = np.exp(-(x / 7.5) ** 4) * sst(249, 243, row)
+            t = (self.s['one'] * sst(222, 242, row) * (1 - .55 * np.maximum(lips, nose)))[..., None]
+            n = norm(n * (1 - t) + form * t)
+        return n
 
 
 def metres(P):
@@ -420,6 +459,11 @@ def topology(S):
         for a in np.arange(float(S.az_of(w * .93, r)) + 7, FACE_AZ - 4, 8):
             for sg in (1, -1):
                 put(sg * a, r, 5.0)
+    if 'one' in S.s:                                                       # the chin's outline: enough points for a round line
+        for r in (274.6, 271.4):
+            for x in (0, 3.2, 6.4, 9.4, 12.2, 14.8, 17.2):
+                for sg in ((1, -1) if x else (1,)):
+                    put(sg * float(S.az_of(x, r)), r, 1.6)
     for r in (276.8,):                                                 # the chin's underside
         for a in (-55, -35, -20, -12, -7, -3, 0, 3, 7, 12, 20, 35, 55):
             put(a, r, 1.2)
@@ -656,6 +700,19 @@ def skull(S):
     return g
 
 
+def install(parts, spec):
+    """put the modelled head into a character's parts; what hangs on the ear moves with it"""
+    low = lambda g: (lambda V: V[np.argmin(V[:, 1])] * [np.sign(V[:, 0].mean()), 1, 1])(g.V())
+    old = low(parts['ear']['geo'])
+    d = build(spec)
+    parts['face']['geo'], parts['skull']['geo'], parts['ear']['geo'] = d['face'], d['skull'], ear(spec)
+    if 'earring' in parts:
+        by = low(parts['ear']['geo']) - old
+        g = parts['earring']['geo']
+        g.v = [np.asarray(v) + by * [np.sign(g.V()[:, 0].mean()), 1, 1] for v in g.v]
+    return d
+
+
 # ------------------------------------------------------------------------------------------------ the paint
 
 PAINT = dict(skin=0xeaa888, brow=0x54382d, lash=0x2a1814, lip=0xc9685a, white=0xd8cbc3, blush=1.35,
@@ -719,6 +776,8 @@ def paint(S, name, size, shade=None):
     cv.over([1, .90, .82], .30 * np.exp(-((x - .8) / 1.7) ** 2 - ((row - 231.5) / 2.2) ** 2))
     cv.mul(rgb(0xd8ae98), .14 * sst(212, 201, row) * sst(182, 197, row) * sst(52, 36, ax))
     cv.mul(rgb(0x7d4a38), .36 * g(3.5, 240.9, 1.5, .8))                      # nostrils
+    if c.get('nose_shade'):                                                  # the drawn shadow under the nose: seen from the game's camera it is all there is of the nose
+        cv.mul(rgb(0xa8604a), c['nose_shade'] * np.maximum(g(0, 241.6, 5.4, 1.5), .5 * g(5.6, 238.6, 1.5, 2.2)))
     cv.mul(rgb(0xd0a084), .34 * g(0, 242.6, 4.6, 1.7))
     cv.over([1, .93, .87], .20 * g(1.0, 234.6, 2.2, 2.4))
     for sd in (1, -1):

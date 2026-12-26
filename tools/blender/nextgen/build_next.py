@@ -416,8 +416,7 @@ def main():
     parts = PARTS()
     sculpt = None
     if fs:
-        sculpt = facesculpt.build(fs)
-        parts['face']['geo'], parts['skull']['geo'], parts['ear']['geo'] = sculpt['face'], sculpt['skull'], facesculpt.ear(fs)
+        sculpt = facesculpt.install(parts, fs)
     log('modelled', sum(p['geo'].tris() * (2 if p['mirror'] else 1) for p in parts.values()), 'tris')
     single, twin, tris = [], [], {}
     face = None

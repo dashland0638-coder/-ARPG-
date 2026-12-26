@@ -153,8 +153,8 @@ export const REVIEW_NEXT = Object.freeze({
   archer: Object.freeze({
     id: 'archer_next', status: 'ready', label: '弓師・新世代',
     url: 'models/characters/archer/archer_next.glb', source: 'public/models/characters/archer/archer_next.glb',
-    file: 'archer_next.glb', commit: 'REBUILD-NEXT', bytes: 2543828,
-    version: '846d8beb65a4', design: 'next-archer-01', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
+    file: 'archer_next.glb', commit: 'REBUILD-NEXT', bytes: 2554448,
+    version: 'a97ac1e9ba76', design: 'next-archer-02-face', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
     weaponKey: 'shortbow', weaponNode: 'weapon_bow', arrowNode: 'weapon_arrow',
     budget: Object.freeze({ tris: 46500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 6, textureMax: 2048, bytes: 2_800_000 }),
   }),
@@ -218,23 +218,24 @@ export const REVIEW_JOBS = Object.freeze({
     budget: Object.freeze({ tris: 46500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 6, textureMax: 2048, bytes: 2_800_000 }),
   }),
 });
-/* CHARACTER-FACE-REBUILD-001: 顔を立体から作り直した姿(tools/blender/nextgen/facesculpt.py)の見比べ用。キー = 職。
+/* CHARACTER-FACE-REBUILD-001: 顔を立体から作り直した姿(tools/blender/nextgen/facesculpt.py)の見比べ用。キー = 職(上位職は job)。
    new = まだ採用していない新しい顔(?dev=1&face=new)、old = 採用した職の、作り直す前の顔(?dev=1&face=old)。
-   どちらも REVIEW_NEXT の代わりに出し、体・髪・衣装・動きは同じ。GLB は PR のプレビューと開発サーバーだけに出る
-   (vite.config.js REVIEW_ASSETS)。version = sha256 の先頭 12 桁。剣士の新しい顔は Human が採用(2026-12-26、DEC-067 N-58) */
-const sculptFace = (who, k, label, bytes, version) => Object.freeze({
-  ...REVIEW_NEXT[who], sculpt: k, label, bytes, version, design: 'face-' + k,
+   どちらも REVIEW_NEXT(上位職は REVIEW_JOBS)の代わりに出し、体・髪・衣装・動きは同じ。GLB は PR のプレビューと開発サーバーだけに出る
+   (vite.config.js REVIEW_ASSETS)。version = sha256 の先頭 12 桁。剣士・弓師の新しい顔は Human が採用(2026-12-26、DEC-067 N-58) */
+const sculptFace = (who, k, label, bytes, version, base = REVIEW_NEXT[who]) => Object.freeze({
+  ...base, sculpt: k, label, bytes, version, design: 'face-' + k,
   url: `dev-review/${who}_face_${k}.glb`, source: `art/characters/${who}/review/${who}_face_${k}.glb`, file: `${who}_face_${k}.glb`,
 });
 export const REVIEW_SCULPTS = Object.freeze({
   warrior: Object.freeze({ old: sculptFace('warrior', 'old', '剣士・作り直す前の顔', 2166480, 'e3c1954021b1') }),
-  archer: Object.freeze({ new: sculptFace('archer', 'new', '弓師・新しい顔(比較用)', 2554448, 'a97ac1e9ba76') }),
+  archer: Object.freeze({ old: sculptFace('archer', 'old', '弓師・作り直す前の顔', 2543828, '846d8beb65a4') }),
+  hawkEye: Object.freeze({ new: sculptFace('hawkeye', 'new', '鷹の目・新しい顔(比較用)', 2766896, '6d601e3e6c78', REVIEW_JOBS.hawkEye) }),
 });
 export function sculptFaceDef(search, classKey, job = null){
   try {
-    const q = new URLSearchParams(search || ''), of = !job && Object.hasOwn(REVIEW_SCULPTS, classKey || '') ? REVIEW_SCULPTS[classKey] : null;
+    const q = new URLSearchParams(search || ''), who = job || classKey || '', of = Object.hasOwn(REVIEW_SCULPTS, who) ? REVIEW_SCULPTS[who] : null;
     const k = q.get('face') || '';
-    return q.get('dev') === '1' && of && Object.hasOwn(of, k) ? of[k] : null;
+    return q.get('dev') === '1' && of && Object.hasOwn(of, k) && (!job || of[k].classKey === classKey) ? of[k] : null;
   } catch(e){ return null; }
 }
 
@@ -282,7 +283,7 @@ export function nextLookOn(search){
 }
 /* 作業用の GLB をその職へ付ける URL なら、その登録(B = REVIEW_COSTUMES / E = REVIEW_NEXT)。どちらでもなければ null */
 export function reviewCostumeDef(search, classKey = 'warrior', job = null){
-  if(nextLookOn(search) && job && REVIEW_JOBS[job] && REVIEW_JOBS[job].classKey === classKey) return jobLookOn(search, job) ? REVIEW_JOBS[job] : null;
+  if(nextLookOn(search) && job && REVIEW_JOBS[job] && REVIEW_JOBS[job].classKey === classKey) return jobLookOn(search, job) ? sculptFaceDef(search, classKey, job) || REVIEW_JOBS[job] : null;
   if(nextLookOn(search)) return sculptFaceDef(search, classKey, job) || REVIEW_NEXT[classKey] || null;
   return reviewCostumeRequested(search) ? REVIEW_COSTUMES[classKey] || null : null;
 }

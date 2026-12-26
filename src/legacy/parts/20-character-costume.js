@@ -276,7 +276,7 @@
   var _faceBroken = {};
   function gameLookDef(k, job){
     const d = reviewCostumeDef(location.search, k, job);
-    return d && d.sculpt && _faceBroken && _faceBroken[k] ? REVIEW_NEXT[k] : d;
+    return d && d.sculpt && _faceBroken && _faceBroken[job || k] ? (job ? REVIEW_JOBS[job] : REVIEW_NEXT[k]) : d;
   }
   /* 主人公が替わる前に、その人の新しい姿を読んでおく(替わった瞬間に体が消えないように)。以前の姿の URL では何もしない */
   function preloadBaseLook(k){ const d = baseLookDef(k); if(d) loadMainCostume(d); }
@@ -303,7 +303,7 @@
 
   /* 転身が決まった時に、上位職の新しい姿を先に読む(組み替えの瞬間に主人公が消えないように)。無い職・以前の姿の URL では何もしない */
   function preloadJobLook(classKey, jobKey){
-    const d = jobKey && jobLookOn(location.search, jobKey) ? reviewCostumeDef(location.search, classKey, jobKey) : null;
+    const d = jobKey && jobLookOn(location.search, jobKey) ? gameLookDef(classKey, jobKey) : null;
     if(d) loadMainCostume(d);
   }
 
@@ -314,7 +314,7 @@
   function giveUpNextLook(ad){
     if(ad.gaveUp || !ad.next || (ad.strict && !ad.def.sculpt)) return;
     ad.gaveUp = true;
-    if(ad.def.sculpt) _faceBroken[ad.classKey] = true;
+    if(ad.def.sculpt) _faceBroken[ad.def.job || ad.classKey] = true;
     else _nextBroken.add(ad.def.look || ad.classKey);
     setTimeout(()=>{
       if(ad.group === player && (state.job || null) === (ad.def.job || null)){ rebuildPlayerBody(); if(state.job) applyJobPromotionVisual(); }

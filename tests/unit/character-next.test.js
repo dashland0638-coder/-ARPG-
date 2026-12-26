@@ -147,7 +147,7 @@ test(KEY + ': 顔と首側の境目: ゲームで見える本体(LOD0・LOD1)の
       assert.ok(best > Math.cos(8 * Math.PI / 180), `${m.name} ${p.map(x => x.toFixed(3))} ${(Math.acos(Math.min(1, best)) * 180 / Math.PI).toFixed(1)}`);
     });
     // 立体から作った顔(facesculpt.py)の縁は、この高さより下で 27 点。1 点でも首側と離れたら隙間になる
-    if (KEY === 'warrior') assert.equal(places.size, 27, m.name);
+    if (KEY !== 'rogue') assert.equal(places.size, 27, m.name);
     else assert.ok(n >= 40, m.name + ' ' + n);
   }
 });

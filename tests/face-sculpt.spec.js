@@ -1,26 +1,29 @@
 // @ts-check
 /* CHARACTER-FACE-REBUILD-001: 立体に作り直した顔と、顔だけの比較ページ(face-studio.html)。
- *   ・剣士は採用済み。弓師は比較用で、?dev=1&face=new の時だけ dev-review/ の GLB を読む
+ *   ・剣士・弓師は採用済み。鷹の目は比較用で、?dev=1&face=new の時だけ dev-review/ の GLB を読む
  *   ・9 表情で絵と形(まぶた・口)が一緒に替わり、まばたきはまぶたの形で閉じる
  *   ・GLB が読めなければ、今までの体で遊べる */
 import { test, expect } from '@playwright/test';
 import { watchErrors, openGame } from './helpers.js';
-import { REVIEW_SCULPTS, REVIEW_NEXT } from '../src/core/character-costume.js';
+import { REVIEW_SCULPTS, REVIEW_NEXT, REVIEW_JOBS } from '../src/core/character-costume.js';
 
 async function start(page, query, who = 'warrior') {
+  const job = who === 'hawkeye';   // 上位職: 旧成長ルールで、弓師の 2 枚目のカード
   await page.route('**/__legacy-core-concatenated.js*', async route => {
     const r = await route.fetch();
     await route.fulfill({ response: r, body: `${await r.text()}\n;window.__game = { get player(){ return player; } };` });
   });
   await openGame(page, { dev: false, base: '/' + query });
   await page.click('#open-testmode-btn');
-  await page.click('.class-card[data-key="' + who + '"]');
+  if (job) await page.click('#testmode-rules-grid [data-test-rules="legacy"]');
+  await page.click('.class-card[data-key="' + (job ? 'archer' : who) + '"]');
+  if (job) await page.click('#testmode-job-grid .testmode-job-card:nth-child(2)');
   await page.click('#testmode-start-btn');
   await expect(page.locator('#hud')).toHaveClass(/active/);
 }
 const mark = d => `main:${d.id}:${d.design}:${d.version}`;
 
-for (const [who, D, query] of /** @type {const} */ ([['warrior', REVIEW_NEXT.warrior, '?dev=1'], ['archer', REVIEW_SCULPTS.archer.new, '?dev=1&face=new']]))
+for (const [who, D, query] of /** @type {const} */ ([['warrior', REVIEW_NEXT.warrior, '?dev=1'], ['archer', REVIEW_NEXT.archer, '?dev=1'], ['hawkeye', REVIEW_SCULPTS.hawkEye.new, '?dev=1&face=new']]))
 test(`${who}: 立体の顔が出て、表情とまばたきで形が替わる`, async ({ page }) => {
   test.setTimeout(120_000);
   const errors = watchErrors(page), glb = [];
@@ -46,33 +49,37 @@ test(`${who}: 立体の顔が出て、表情とまばたきで形が替わる`, 
   expect(errors).toEqual([]);
 });
 
-test('指定が無ければ今までの弓師。新しい顔が読めない時も今までの弓師(公開版には比較用の顔が無い)', async ({ page }) => {
+test('指定が無ければ今までの鷹の目。新しい顔が読めない時も今までの鷹の目(公開版には比較用の顔が無い)', async ({ page }) => {
   test.setTimeout(120_000);
-  await page.route('**/archer_face_new.glb*', route => route.fulfill({ status: 404, body: 'missing' }));
+  await page.route('**/hawkeye_face_new.glb*', route => route.fulfill({ status: 404, body: 'missing' }));
   for (const q of ['?dev=1&face=new', '?dev=1&face=new&body=sheet&costume=next']) {
-    await start(page, q, 'archer');
-    await expect(page.locator('html')).toHaveAttribute('data-costume', mark(REVIEW_NEXT.archer), { timeout: 40_000 });
+    await start(page, q, 'hawkeye');
+    await expect(page.locator('html')).toHaveAttribute('data-costume', mark(REVIEW_JOBS.hawkEye), { timeout: 40_000 });
     await page.goto('about:blank');
   }
-  await page.route('**/archer_next.glb*', route => route.fulfill({ status: 404, body: 'missing' }));   // 通常の姿も読めない時は、以前の体で遊べる
-  await start(page, '?dev=1&face=new', 'archer');
+  await page.route('**/hawkeye_next.glb*', route => route.fulfill({ status: 404, body: 'missing' }));   // 通常の姿も読めない時は、以前の体で遊べる
+  await start(page, '?dev=1&face=new', 'hawkeye');
   await expect(page.locator('html')).toHaveAttribute('data-costume', 'legacy', { timeout: 40_000 });
   await expect.poll(() => page.evaluate(() => {
     let n = 0;
     /** @type {any} */ (window).__game.player.traverse(/** @param {any} o */ o => { if (o.isMesh && o.visible && (o.layers.mask & 1)) n++; });
     return n;
   }), { timeout: 30_000 }).toBeGreaterThan(5);
-  await page.unroute('**/archer_next.glb*');
+  await page.unroute('**/hawkeye_next.glb*');
   await page.goto('about:blank');
-  await start(page, '?dev=1', 'archer');
+  await page.route('**/archer_face_old.glb*', route => route.fulfill({ status: 404, body: 'missing' }));   // 基本職も同じ
+  await start(page, '?dev=1&face=old', 'archer');
   await expect(page.locator('html')).toHaveAttribute('data-costume', mark(REVIEW_NEXT.archer), { timeout: 40_000 });
+  await page.goto('about:blank');
+  await start(page, '?dev=1', 'hawkeye');
+  await expect(page.locator('html')).toHaveAttribute('data-costume', mark(REVIEW_JOBS.hawkEye), { timeout: 40_000 });
 });
 
 test('顔だけの比較ページ: 職・顔・向き・髪・表情を切り替えられる', async ({ page }) => {
   const errors = watchErrors(page), html = page.locator('html');
   await page.setViewportSize({ width: 402, height: 874 });
   await page.goto('/face-studio.html');
-  await expect(html).toHaveAttribute('data-ready', 'archer:new:front:neutral', { timeout: 20_000 });
+  await expect(html).toHaveAttribute('data-ready', 'hawkeye:new:front:neutral', { timeout: 20_000 });
   await page.getByRole('button', { name: '剣士' }).click();
   await page.getByRole('button', { name: '作り直す前' }).click();
   await page.getByRole('button', { name: '横90°' }).click();
