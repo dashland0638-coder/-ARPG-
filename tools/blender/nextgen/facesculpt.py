@@ -186,6 +186,19 @@ MAGE = dict(
     exp=dict(neutral=dict(mouth=dict(w=12.0, curve=-.5, open=0)), closed=dict(mouth=dict(w=12.0, curve=-.4, open=0))),
 )
 
+# The archmage is the mage later on (DEC-067 N-63), and her sheet's outline measures the same: the same skull, nose and jaw. What is
+# different is what she does with it and what the sheet draws: heavier lids, warm grey eyes, brows sinking to the nose, a firmer mouth.
+def archmage():
+    s = copy.deepcopy(MAGE)
+    s['eye'].update(h=10.1, tilt=1.6, iris_up=2.6)
+    s['lips'].update(row=256.4)
+    s['paint'].update(skin=0xf5bea8, brow=0x86584c, lash=0x231a19, lip=0xb06054, blush=.75, nose_shade=.44,
+                      iris=(0x3a322f, 0x6f655f, 0xb0a598, 0x272120, 0x151111), iris_r=9.0,
+                      brow_at=((13.0, 202.6), (27, 199.4), (42, 200.2)), brow_th=(2.5, 2.8, 1.0))
+    s['exp'] = dict(neutral=dict(mouth=dict(w=12.2, curve=-1.5, open=0)), closed=dict(mouth=dict(w=12.2, curve=-1.2, open=0)))
+    return s
+
+
 OPEN_MAX = 1.10                              # how far beyond the resting face an expression may open the lids (use() sets the character's own)
 EXP0 = copy.deepcopy(FP.EXP)                 # as facepaint has them, before a character's face_style() changes them
 
@@ -194,7 +207,7 @@ def use(who, k='new'):
     """the spec of a character's modelled face; also sets the skin and the expressions for the paint.
     who has none: None. The swordsman's proposal B stays buildable (k='B')"""
     s = dict(warrior=lambda: variant('B' if k == 'B' else 'A'), archer=lambda: copy.deepcopy(ARCHER), hawkeye=lambda: copy.deepcopy(HAWKEYE),
-             warknight=lambda: copy.deepcopy(WARKNIGHT), berserker=lambda: copy.deepcopy(BERSERKER), mage=lambda: copy.deepcopy(MAGE)).get(who)
+             warknight=lambda: copy.deepcopy(WARKNIGHT), berserker=lambda: copy.deepcopy(BERSERKER), mage=lambda: copy.deepcopy(MAGE), archmage=archmage).get(who)
     if s is None:
         return None
     global OPEN_MAX

@@ -162,8 +162,8 @@ export const REVIEW_NEXT = Object.freeze({
   mage: Object.freeze({
     id: 'mage_next', status: 'ready', label: '魔法使い・新世代',
     url: 'models/characters/mage/mage_next.glb', source: 'public/models/characters/mage/mage_next.glb',
-    file: 'mage_next.glb', commit: 'REBUILD-NEXT', bytes: 2284540,
-    version: 'bc4dcac1cab6', design: 'next-mage-01', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
+    file: 'mage_next.glb', commit: 'REBUILD-NEXT', bytes: 2323100,
+    version: '82df839f6dcf', design: 'next-mage-02-face', atlasFace: true, meshopt: true, outline: 0.3, outlinePush: 0.16, shading: 'atlasNext',
     weaponKey: 'staff', weaponNode: 'weapon_staff',
     lining: Object.freeze([0.085, 0.040, 0.175]),   // 外套と袖の裏の紫(線形)
     follow: Object.freeze({ capeR: 'elbowR' }),   // 杖を持つ手の深い袖の袋
@@ -221,7 +221,7 @@ export const REVIEW_JOBS = Object.freeze({
 /* CHARACTER-FACE-REBUILD-001: 顔を立体から作り直した姿(tools/blender/nextgen/facesculpt.py)の見比べ用。キー = 職(上位職は job)。
    new = まだ採用していない新しい顔(?dev=1&face=new)、old = 採用した職の、作り直す前の顔(?dev=1&face=old)。
    どちらも REVIEW_NEXT(上位職は REVIEW_JOBS)の代わりに出し、体・髪・衣装・動きは同じ。GLB は PR のプレビューと開発サーバーだけに出る
-   (vite.config.js REVIEW_ASSETS)。version = sha256 の先頭 12 桁。剣士・弓師・鷹の目・戦騎士・バーサーカーの新しい顔は Human が採用(2026-12-26、DEC-067 N-58〜63) */
+   (vite.config.js REVIEW_ASSETS)。version = sha256 の先頭 12 桁。剣士・弓師・鷹の目・戦騎士・バーサーカー・魔法使いの新しい顔は Human が採用(2026-12-26、DEC-067 N-58〜64) */
 const sculptFace = (who, k, label, bytes, version, base = REVIEW_NEXT[who], more = {}) => Object.freeze({
   ...base, ...more, sculpt: k, label, bytes, version, design: 'face-' + k,
   url: `dev-review/${who}_face_${k}.glb`, source: `art/characters/${who}/review/${who}_face_${k}.glb`, file: `${who}_face_${k}.glb`,
@@ -233,8 +233,9 @@ export const REVIEW_SCULPTS = Object.freeze({
   // outlinePush: 新しい顔は耳の前の継ぎ目に輪郭線が点線で出たので奥へ下げた。前の顔は元の量のまま
   battleKnight: Object.freeze({ old: sculptFace('warknight', 'old', '戦騎士・作り直す前の顔', 2312748, '93ac27c9e09b', REVIEW_JOBS.battleKnight, { outlinePush: undefined }) }),
   berserker: Object.freeze({ old: sculptFace('berserker', 'old', 'バーサーカー・作り直す前の顔', 2615216, '2d54d07431cd', REVIEW_JOBS.berserker) }),
+  mage: Object.freeze({ old: sculptFace('mage', 'old', '魔法使い・作り直す前の顔', 2284540, 'bc4dcac1cab6', undefined, { outlinePush: undefined }) }),
   // まだ採用していない(Human の確認待ち)
-  mage: Object.freeze({ new: sculptFace('mage', 'new', '魔法使い・新しい顔(比較用)', 2323100, '82df839f6dcf', undefined, { outlinePush: 0.16 }) }),
+  archmage: Object.freeze({ new: sculptFace('archmage', 'new', '魔導士・新しい顔(比較用)', 1826588, '6930d98886a2', REVIEW_JOBS.archmage) }),
 });
 export function sculptFaceDef(search, classKey, job = null){
   try {
