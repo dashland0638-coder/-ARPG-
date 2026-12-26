@@ -42,7 +42,7 @@ def person(name):
                 spec['pos'][n] = pos
         for n, v in o.pos.items():
             q = spec['pos'][n]
-            spec['pos'][n] = (q[0] + o.dx, q[1], q[2]) if v == 'shift' else v
+            spec['pos'][n] = v(q) if callable(v) else (q[0] + o.dx * (1 if q[0] > 0 else -1), q[1], q[2]) if v == 'shift' else v
     for b in spec['bones']:
         b['socket'] = False
     MA.TABLE.update({k: v for k, v in MA.TABLE.items()})
@@ -59,6 +59,8 @@ def person(name):
         W.assign(ob, p['rule'], spec['pos'])
         if k == 'skull':
             BN.keep_group(ob, [v.index for v in ob.data.vertices if v.co[2] < 2.36 and v.co[1] < -.02])
+        if k == 'sockets':                                                     # stay round
+            BN.keep_group(ob, [v.index for v in ob.data.vertices])
         if k == 'face':
             face = ob
         else:
@@ -136,7 +138,7 @@ def build(a):
     allb = [q for o in F for q in (o['A'], o['B'], *[p['ob'] for p in o['pieces'].values()]) if q]
     BK.pack(allb, margin=.0012)
     faces = [o for o in F if o['face']]
-    band = 1.0 / max(len(faces), 5)
+    band = 1.0 / max(len(faces), 5) if faces else -.004
     for q in allb:
         lay = q.data.uv_layers['atlas'].data
         u = np.empty(len(lay) * 2, np.float32)

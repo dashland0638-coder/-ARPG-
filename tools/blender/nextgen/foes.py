@@ -755,8 +755,6 @@ def hound():
 
 # ------------------------------------------------------------------------------------------------ the lord of the manor and his shadow
 
-LORD_CONE = [(1.74, .200, .186, -.134), (1.60, .216, .200, -.152), (1.40, .262, .238, -.208), (1.15, .322, .284, -.284), (.85, .392, .328, -.366), (.50, .462, .372, -.452), (.05, .540, .420, -.570)]
-
 
 def cane():
     """a gold-headed black cane; origin: the fist just under its head, the tip 1.43 below. Its stone is the game's own (it glows with the wind-up)"""
@@ -775,143 +773,259 @@ def cane():
     return g
 
 
-def lord():
-    """no monster: a man of rank, tired, in a coat to the floor. His own shadow has begun to climb over the left of his face"""
-    skin(0xc2ae9c)
-    T.hair_colour(0x6d6770, .88)
-    shadow_dye(0x6a4a9c)
-    dye('livery', 0x2a2438, .74, edge=1.9)
-    dye('lapel', 0x3a2c4e, .46, edge=1.8)
-    dye('in', 0x4a2438, .8)
-    dye('waist', 0xb9ad8c, .52, edge=1.25)
-    MA.TABLE['linen'] = (0xe2dccb, 0xb8ae98, 0xf2ecdc, None, .85, 0, .3, 'skin')                # fine linen: no nap
-    dye('cloth', 0x211d2a, .85, edge=1.6)
-    MA.TABLE['gold'] = (0xb8943f, 0x7a5e28, 0xecd08a, None, .32, 1, .2, 'metal')
-    dye('sash', 0xa98a45, .50, edge=1.4)
-    MA.TABLE['cane'] = (0x1c161c, 0x100c10, 0x3a2e38, None, .28, 0, .15, 'leather')
-    o = base(.90, .94)
-    MA.TABLE['sock'] = MA.TABLE['cloth']
-    dead_eyes((0xcabd9c, 0xe8dcc0, 0xffffff, 0x9a8c6c, 0x5c5040), 0x5a545c, th=1.3, h=10.0, up=.58, tilt=1.6, slant=1.1, mouth=11.6, curve=-1.0, br=(-.6, .6, .8))
-    dark = half_taken(-26, .92)
+def ring(rows, mat, n=48, f=None, th=.012, **k):
+    """a closed skin of revolution, top first. rows: (y, half width, half depth, z); f(P, a): what happens to the round"""
+    a = np.linspace(math.pi, 3 * math.pi, n, endpoint=False)
+    P = np.array([np.stack([w * np.sin(a), np.full(n, y), z + d * np.cos(a)], -1) for y, w, d, z in rows])
+    return cloth(f(P, a) if f else P, th, mat, wrap=True, **k)
 
-    def years(x, row, im):                                                                 # not a young man: the folds beside the mouth and under the eyes
-        ax = np.abs(x)
-        line = lambda c, w, y0, y1, d=10: np.exp(-((ax - c) / w) ** 2) * FP.sstep(y0 - d, y0 + d, row) * FP.sstep(y1 + d, y1 - d, row)
-        k = .32 * line(14 + (row - 236) * .16, 1.7, 238, 256, 8)
-        k = k + .30 * np.exp(-((row - 221 - .012 * (ax - 26) ** 2) / 2.0) ** 2) * FP.sstep(12, 18, ax) * FP.sstep(42, 34, ax)
-        k = k[..., None]
-        return dark(x, row, im * (1 - k) + im * np.array([.46, .34, .36]) * k)
-    o.taint = years
-    o.put('hair', T.swept_hair(4, tip=(-26, 8), line=35, wave=.9), RIGID('head'), .9)
-    slim = T.stout(1.02, 1.0)
-    sh = o.put('shirt', T.shirt('linen', 1.44).map(slim), spined(W.torso(.35)), .8)
-    vs = T.vest('waist', 'in', 1.46, 4).map(slim).map(lambda V: np.c_[V[:, 0], V[:, 1], V[:, 2] * .995])
-    o.put('waistcoat', vs, spined(W.torso(.35)), .8)
-    o.put('collar', T.stand_collar('linen', 2.245), GA.collar_rule, .9)
-    o.put('cravat', cravat(y=2.085, big=1.12, z=.158), RIGID('waist'), 1.0)
-    o.put('pin', pad(rounded_rect(.026, .034, .010, 3), .012, .006, 'gold', Frame((0, 2.049, .222), (0, .15, 1)), True, 2), RIGID('waist'), 1.0)
-    P = coat_body(o, 'livery', 'in', T.stout(1.10, 1.08), 1.52, 30, 4)
-    g = Geo()
-    for s in (0, -1):                                                                      # a narrow gold cord along both fronts
-        e = P[:, s] + grid_normals(P)[:, s] * .010
-        g.merge(sweep(catmull(e, 30), (0, 0, 1), np.array(tube_profile(.0062, 6)), 'gold'))
-    o.put('cord', g, spined(W.torso(.45)), .9)
-    # the coat below the sash: open in front, to the floor, a train behind
-    q = np.linspace(26, 334, 29)
-    hem = [(a, float(np.interp(abs(a - 180), [0, 60, 110, 154], [.035, .045, .070, .110]))) for a in q]
-    sk = MG._panel(26, 334, (24, 336), 1.675, hem, .036, 'livery', 65, 21, 'in', fold=.026, freq=4.5, ph=.5, table=LORD_CONE, th=.020)
-    N = grid_normals(sk.P)
-    g = Geo()
-    rim = np.vstack([sk.P[1:, 0] + N[1:, 0] * .012, sk.P[-1, 1:-1] + N[-1, 1:-1] * .012, sk.P[1:, -1][::-1] + N[1:, -1][::-1] * .012])
-    g.merge(sweep(catmull(rim, 130), (0, 1, .2), np.array(tube_profile(.0085, 6)), 'gold'))
-    o.put('skirt', sk, skirt_rule, .9)
-    o.put('hemcord', g, skirt_rule, .9)
-    s_, P_, N_ = T.strap(Wrap(sh), [(a, 1.60 + .012 * math.sin(R(a))) for a in range(0, 361, 30)], .115, .012, 'sash', 40, .040)
-    for q_ in (-.052, .052):
-        s_.merge(sweep(P_ + N_ * .014 + [0, q_, 0], (0, 1, 0), np.array(tube_profile(.0075, 6)), 'gold', cap=False))
-    s_.merge(rivet(Frame((0, 1.60, float(P_[np.argmax(P_[:, 2]), 2]) + .012), (0, 0, 1)), .040, .016, 'gold', 14))
-    o.put('sash', s_, spined(W.torso(0)), 1.1)
-    # the tall collar of the coat, open in front, corded with gold
-    az = np.linspace(34, 326, 33)
-    v = np.linspace(0, 1, 7)
+
+def dense(rows, m):
+    r = np.array(rows, float)
+    t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(r, axis=0), axis=1))]
+    c = catmull(r[:, :3], m), catmull(np.c_[r[:, 3], r[:, 3], r[:, 3]] + np.c_[t, 0 * t, 0 * t], m)
+    return np.c_[c[0], c[1][:, 1]]
+
+
+HEAD_C = np.array([0, 2.700, .055])                                                        # the huge pale head of the lord
+HEAD_R = np.array([.330, .395, .315])
+
+
+def egg(mat, c, r, n=52, m=40, f=None):
+    v = np.linspace(.012, math.pi - .012, m)
+    a = np.linspace(math.pi, 3 * math.pi, n, endpoint=False)
+    P = np.array([np.stack([np.sin(t) ** .86 * np.sin(a) * (1 - .17 * smooth(.2, 1.0, -math.cos(t))), np.full(n, math.cos(t)), np.sin(t) ** .86 * np.cos(a)], -1) for t in v])
+    P = c + P * r
+    if f:
+        P = f(P)
+    return cloth(P, .01, mat, wrap=True, inner=None, hem=(0, 0, 0, 0))
+
+
+def lord():
+    """what the house has made of its master: a bell of old brocade without feet, a white collar where the neck should be, and on it a huge pale
+    face with nothing but two round lights in it. The dark has eaten the left of the face, and pours out from under the coat"""
+    skin(0xb9ab9f)
+    shadow_dye(0x7a5ab4)
+    MA.TABLE['livery'] = (0x40375a, 0x2a233e, 0x6f6294, 0x8f7fb8, .60, 0, .45, 'leather')
+    dye('lapel', 0x3a2c4e, .46, edge=1.8)
+    dye('in', 0x1c1526, .9)
+    MA.TABLE['linen'] = (0xdcd5c6, 0xa89f90, 0xf0eadc, None, .80, 0, .10, 'skin')
+    MA.TABLE['mask'] = (0xcdbfae, 0xa8988c, 0xe2d6c8, None, .62, 0, .05, 'skin')
+    MA.TABLE['socket'] = (0x1a1420, 0x0e0a12, 0x2e2438, None, .9, 0, 0, 'skin')
+    MA.TABLE['gleam'] = (0xfff6dc, 0xfff6dc, 0xffffff, None, .4, 0, 0, 'skin')
+    MA.TABLE['gold'] = (0xb8943f, 0x7a5e28, 0xecd08a, None, .32, 1, .2, 'metal')
+    MA.TABLE['lank'] = (0x211b2b, 0x120e18, 0x453a58, None, .50, 0, .3, 'leather')
+    dye('sash', 0xa98a45, .50, edge=1.4)
+    MA.TABLE['cane'] = (0x8a6c30, 0x5c471f, 0xc8a45a, None, .36, 1, .2, 'metal')
+    o = Foe()
+    dx = .175
+    # ---- the bell: shoulders, belly, and the coat that widens to the floor
+    top = dense([(1.985, .150, .140, -.005), (1.965, .260, .200, -.005), (1.905, .375, .262, -.005), (1.800, .428, .300, 0), (1.660, .432, .318, .008), (1.520, .408, .312, .010), (1.430, .392, .304, .010)], 24)
+    seam = lambda P, a: P * (1 + (.012 * np.cos(8 * a) - .008 * np.abs(np.sin(4 * a)) ** 8)[None, :, None] * [1, 0, 1])
+    o.put('coat', ring(top, 'livery', 56, seam, .014, hem=(0, 0, 0, 0), inner=None, flip=False), spined(W.torso(.25)), .9)
+    a = np.linspace(R(9), R(351), 73)
+    y = np.linspace(0, 1, 22)
     rows = []
-    for t in v:
-        rx, rz, y = np.interp(t, [0, .35, 1], [.165, .158, .205]), np.interp(t, [0, .35, 1], [.140, .136, .176]), 2.085 + .255 * t
-        k = np.abs(az - 180) / 146
-        rows.append(np.stack([rx * np.sin(R(az)), y + .030 * t * k ** 3 - .050 * k ** 2, .012 + rz * np.cos(R(az)) - .020 * t], -1))
-    cl = cloth(np.array(rows)[::-1], .014, 'lapel', 'in', inner='full', hem=(1, 1, 1, 1))
-    o.put('coatcollar', cl, GA.collar_rule, .9)
-    top = np.array(rows)
-    path = np.vstack([top[1:, 0], top[-1, 1:-1], top[1:, -1][::-1]])
-    o.put('collarcord', sweep(catmull(path, 90), (0, 0, 1), np.array(tube_profile(.0065, 6)), 'gold'), GA.collar_rule, .9)
-    o.put('sleeve', T.sleeve('livery', 1.47, 1.02, 'lapel'), WA.sleeve_rule, .85, True)
-    o.put('cuffgold', T.cuff_strap(1.535, .098, 'gold'), W.arm(), .6, True)
-    o.put('shirtcuff', T.cuff_strap(1.452, .055, 'linen'), W.arm(), .7, True)
-    o.put('arm', T.bare_arm(), W.arm(), .4, True)
-    o.put('handR', T.bare(GA.glove(curl=(40, 62, 68, 68))), GA.hand_rule, 1.0, False)
-    h = mirror(T.bare(GA.glove(curl=(8, 16, 22, 26))))
-    o.put('handL', h, lambda p, P: {'handL': 1.0} if p[1] < 1.40 else {'handL': .5, 'elbowL': .5}, 1.0, False)
-    creep_shoulder(o, (-.230, 2.050, -.02), (.120, .080, .135), 9, 13, .13)
-    o.legs('cloth')
-    straight_legs(o)
-    hand = np.array([SHX - .040, 1.330, .020])
-    o.pieces['cane'] = dict(geo=cane().map(lambda V: V + hand), at=tuple(hand))
-    shoes(o, 0x1d1a20)
-    o.height = 2.6
+    for t in y:
+        yy = 1.475 + (.040 - 1.475) * t
+        w = np.interp(t, [0, .12, .4, .75, 1], [.400, .445, .600, .775, .930])
+        d = np.interp(t, [0, .12, .4, .75, 1], [.312, .350, .480, .640, .790])
+        fold = 1 + .055 * smooth(.06, .8, t) * np.cos(9 * a + .8 * np.sin(2 * a)) + .018 * smooth(.3, 1, t) * np.cos(21 * a)
+        gap = 1 - smooth(.0, 1.0, t) * .16 * np.exp(-((np.abs(a - math.pi) - math.pi + R(9)) / .22) ** 2)
+        rag = (.045 * np.sin(11 * a) + .030 * np.sin(23 * a + 1)) * smooth(.75, 1, t)
+        rows.append(np.stack([w * fold * gap * np.sin(a), np.maximum(yy + np.abs(rag) * 1.1, .02), -.05 * t + d * fold * gap * np.cos(a)], -1))
+    P = np.array(rows)
+    o.put('skirt', cloth(P, .020, 'livery', 'in', inner=4, hem=(1, 1, 0, 1)), skirt_rule, .9)
+    N = grid_normals(P)
+    g = Geo()
+    rim = np.vstack([P[1:, 0] + N[1:, 0] * .014, P[-1, 1:-1] + N[-1, 1:-1] * .014, P[1:, -1][::-1] + N[1:, -1][::-1] * .014])
+    g.merge(sweep(catmull(rim, 170), (0, 1, .2), np.array(tube_profile(.0110, 6)), 'gold'))
+    o.put('hemcord', g, skirt_rule, .9)
+    # under it there is nobody: the dark itself, running out over the floor
+    rnd = np.random.default_rng(11)
+    void = ring([(1.46, .33, .25, 0), (1.0, .46, .36, -.01), (.5, .62, .50, -.02), (.05, .78, .64, -.04)], 'shadow_in', 30, inner=None, hem=(0, 0, 0, 0))
+    pts = [(np.array([.80 * math.sin(u), .035, -.05 + .66 * math.cos(u)]), [math.sin(u), .02, math.cos(u)]) for u in np.linspace(0, 2 * math.pi, 24, endpoint=False)]
+    void.merge(wisps(pts, .34, .060, 7, curl=.25))
+    pts = [(np.array([rnd.uniform(-.05, .05) * (1 + 2 * (1.4 - y_)), y_, .27 + .30 * (1.45 - y_)]), [rnd.uniform(-.6, .6), rnd.uniform(-.2, .7), 1.0]) for y_ in np.linspace(.25, 1.30, 9)]
+    void.merge(wisps(pts, .20, .034, 5, curl=.5))
+    o.put('void', void, skirt_rule, .8)
+    # ---- front: a strip of silk, big gold buttons; the sash
+    fr = lambda yy: float(np.interp(-yy, -top[:, 0], top[:, 3] + top[:, 2]))
+    Y = np.linspace(1.955, 1.45, 15)
+    G = np.array([[(x * float(np.interp(yy, [1.45, 1.8, 1.96], [.090, .125, .080])), yy, fr(yy) + .016 - .55 * (x * .11) ** 2 * 1.6) for x in np.linspace(-1, 1, 7)] for yy in Y])
+    g = cloth(G, .012, 'linen', inner=None)
+    for yy in (1.88, 1.76, 1.64):
+        g.merge(rivet(Frame((0, yy, fr(yy) + .020), (0, .1, 1)), .030, .014, 'gold', 12))
+    for s in (0, -1):
+        g.merge(sweep(catmull(G[:, s] + [0, 0, .004], 24), (0, 0, 1), np.array(tube_profile(.0085, 6)), 'gold'))
+    o.put('front', g, spined(W.torso(.2)), .9)
+    g = ring([(1.535, .420, .328, .010), (1.500, .436, .344, .010), (1.450, .440, .348, .010), (1.405, .428, .336, .010)], 'sash', 48, inner=None, hem=(0, 0, 0, 0))
+    for yy, w, d in ((1.538, .424, .332), (1.402, .432, .340)):
+        c = np.array([[w * math.sin(q), yy, .010 + d * math.cos(q)] for q in np.linspace(0, 2 * math.pi, 60)])
+        g.merge(sweep(c, (0, 1, 0), np.array(tube_profile(.0105, 6)), 'gold', cap=False))
+    g.merge(rivet(Frame((0, 1.470, .360), (0, 0, 1)), .062, .024, 'gold', 16))
+    o.put('sash', g, spined(W.torso(0)), 1.1)
+    # ---- a white collar, far too long: the neck cannot be seen
+    pleat = lambda P, a: P * (1 + .030 * np.cos(17 * a)[None, :, None] * [1, 0, 1])
+    o.put('collar', ring(dense([(2.360, .285, .262, .030), (2.300, .245, .226, .022), (2.180, .205, .188, .010), (2.060, .205, .186, .002), (1.950, .245, .206, 0)], 16), 'linen', 68, pleat, .014, inner='full', hem=(0, 0, 1, 0)),
+          lambda p, P: (lambda k: {'waist': 1 - k, 'head': k})(float(smooth(2.02, 2.34, p[1])) * .85), .9)
+    # ---- the face: a mask of skin. No mouth. Two round lights, not quite level
+    eyes = ((.118, 2.735, .058), (-.112, 2.715, .066))
+
+    def mask(P):
+        P = P.copy()
+        x, y_, z = P[..., 0], P[..., 1], P[..., 2]
+        f = smooth(.0, .16, z - HEAD_C[2])
+        k = .030 * np.exp(-(x / .034) ** 2 - ((y_ - 2.640) / .095) ** 2)                      # hardly a nose
+        for ex, ey, er in eyes:
+            q = np.hypot(x - ex, y_ - ey)
+            k = k - .058 * np.exp(-(q / (er * 1.70)) ** 2)
+        k = k - .022 * np.exp(-((np.abs(x) - .175) / .06) ** 2 - ((y_ - 2.560) / .085) ** 2)   # sunk cheeks
+        P[..., 2] += k * f
+        return P
+    o.put('mask', egg('mask', HEAD_C, HEAD_R, 88, 64, mask), RIGID('head'), 2.0)
+    v = np.linspace(.03, math.pi - .10, 60)
+    e = -(.42 + .11 * np.sin(v * 9) + .07 * np.sin(v * 21 + 1) + .035 * np.sin(v * 43) - .55 * smooth(.75, .1, v) + .25 * smooth(2.0, 2.9, v))
+    rows = []
+    for t, u0 in zip(v, e):                                                                # from the back of the head round the left to a ragged edge on the face
+        u = np.linspace(-math.pi * 1.06 + .16 * math.sin(t * 11) + .09 * math.sin(t * 27), u0, 34)
+        rows.append(np.stack([np.sin(t) ** .86 * np.sin(u) * (1 - .17 * smooth(.2, 1.0, -math.cos(t))), np.full(34, math.cos(t)), np.sin(t) ** .86 * np.cos(u)], -1))
+    D = mask(HEAD_C + np.array(rows) * HEAD_R)
+    n_ = norm((D - HEAD_C) / HEAD_R ** 2)
+    o.put('dark', cloth(D + n_ * .010, .008, 'shadow', inner=None, hem=(1, 1, 0, 0)), RIGID('head'), 1.2)
+    def on_face(x, y_):                                                                     # the skin of the mask under a point seen from the front
+        c = (y_ - HEAD_C[1]) / HEAD_R[1]
+        q = np.sqrt(1 - c ** 2) ** .86
+        su = (x - HEAD_C[0]) / HEAD_R[0] / q / (1 - .17 * smooth(.2, 1.0, -c))
+        return mask(np.stack([x, y_, HEAD_C[2] + HEAD_R[2] * q * np.sqrt(np.maximum(0, 1 - su ** 2))], -1))
+    g, h = Geo(), Geo()
+    t = np.linspace(0, 2 * math.pi, 40, endpoint=False)
+    for ex, ey, er in eyes:                                                                # black round the lights, laid on the skin
+        wob = 1 + .06 * np.sin(3 * t + ex * 40) + .035 * np.sin(8 * t)
+        G = np.array([on_face(ex + r * er * wob * np.cos(t), ey + r * er * wob * np.sin(t)) for r in (1.46, 1.38, .80, .10)])
+        c = on_face(np.array(ex), np.array(ey))
+        dx_, dy_ = on_face(np.array(ex + .03), np.array(ey)) - on_face(np.array(ex - .03), np.array(ey)), on_face(np.array(ex), np.array(ey + .03)) - on_face(np.array(ex), np.array(ey - .03))
+        nrm = norm(np.cross(dx_, dy_))
+        G = G + nrm * (np.array([-.004, .005, .008, .008]) + (.010 if ex < 0 else 0))[:, None, None]
+        h.merge(cloth(G[::-1], .006, 'socket', wrap=True, inner=None, hem=(0, 0, 0, 0)))
+        g.merge(pad([(er * .84 * math.cos(q), er * .84 * math.sin(q)) for q in np.linspace(0, 2 * math.pi, 26, endpoint=False)], .022, .012, 'gleam', Frame(c + nrm * (.014 if ex < 0 else .004), nrm), True, 3))
+    o.put('sockets', h, RIGID('head'), 1.2)
+    o.put('eyes', g, RIGID('head'), 1.4)
+    pts = []
+    for i in range(26):                                                                    # it clings to the head and draws upward
+        yy = 2.42 + .60 * (i % 13) / 12
+        u = math.pi + R(20) + (i // 13) * .8 + rnd.uniform(0, .7)
+        q = math.sqrt(max(.02, 1 - ((yy - HEAD_C[1]) / HEAD_R[1]) ** 2))
+        pts.append((HEAD_C * [1, 0, 1] + [HEAD_R[0] * q * math.sin(u), yy, HEAD_R[2] * q * math.cos(u)], [math.sin(u) * .7, .9, math.cos(u) * .9]))
+    o.put('creep', wisps(pts, .20, .032, 9, curl=.25), RIGID('head'), .9)
+    a_ = np.linspace(0, 2 * math.pi, 144, endpoint=False)                                  # the hair: cut flat like a lid, combed down in strands
+    cap = []
+    st = .55 * np.cos(31 * a_ + 1.3 * np.sin(3 * a_)) + .45 * np.cos(47 * a_ + 2 * np.sin(2 * a_))
+    for t, r, y_ in ((0, .02, .462), (.15, .40, .460), (.3, .70, .450), (.42, .86, .425), (.52, .94, .370), (.70, .985, .290), (.86, 1.0, .215), (1, .985, .150)):
+        q = r * (1 + .022 * st * min(1, t * 2))
+        low = smooth(.8, 1, t) * (.034 * st + .020 * np.sin(5 * a_ + 1) + .045 * smooth(.35, .9, np.cos(a_)) - .17 * smooth(.3, -.7, np.cos(a_)))
+        cap.append(np.stack([HEAD_C[0] + .332 * q * np.sin(a_), HEAD_C[1] + y_ + low, HEAD_C[2] - .012 + .322 * q * np.cos(a_)], -1))
+    o.put('hair', cloth(np.array(cap), .016, 'lank', wrap=True, inner=None, hem=(0, 0, 0, 1)), RIGID('head'), .9)
+    # ---- the arms of a man, thin, in long sleeves, hung on the outside of the bell
+    names = [n + s for n in ('shoulder', 'elbow', 'hand') for s in 'LR']
+    ky, y0 = 1.36, 1.96
+    sgn = lambda x: 1 if x > 0 else -1
+    out = lambda V: np.c_[V[:, 0] + np.where(V[:, 0] < 0, -dx, dx), np.where(V[:, 1] < y0, y0 + (V[:, 1] - y0) * ky, V[:, 1]), V[:, 2]]
+    back = lambda q: (q[0] - sgn(q[0]) * dx, y0 + (q[1] - y0) / ky if q[1] < y0 else q[1], q[2])
+
+    def moved(rule):
+        return lambda p, P: rule(back(p), {k: back(v) if k in names else v for k, v in P.items()})
+    o.put('sleeve', T.sleeve('livery', 1.45, 1.16, 'lapel').map(out), moved(WA.sleeve_rule), .85, True)
+    o.put('cuffgold', T.cuff_strap(1.520, .098, 'gold').map(out), moved(W.arm()), .6, True)
+    o.put('shirtcuff', T.cuff_strap(1.430, .065, 'linen').map(out), moved(W.arm()), .7, True)
+    o.put('arm', T.bare_arm().map(out), moved(W.arm()), .4, True)
+    o.put('handR', T.bare(GA.glove(curl=(40, 62, 68, 68))).map(out), moved(GA.hand_rule), 1.0, False)
+    o.put('handL', mirror(T.bare(GA.glove(curl=(6, 12, 16, 20)))).map(out), moved(lambda p, P: {'handL': 1.0} if p[1] < 1.40 else {'handL': .5, 'elbowL': .5}), 1.0, False)
+    creep_shoulder(o, (-.390, 1.950, -.02), (.170, .110, .200), 9, 15, .18)
+    o.p['creep_s'] = o.p.pop('creep')
+    o.put('creep', wisps(pts, .20, .032, 9, curl=.25), RIGID('head'), .9)
+    hand = np.array([SHX - .040 + dx, y0 + (1.330 - y0) * ky, .020])
+    o.pieces['cane'] = dict(geo=cane().map(lambda V: np.c_[V[:, 0] * 1.35, V[:, 1] * np.where(V[:, 1] < 0, hand[1] / 1.33, 1.0), V[:, 2] * 1.35] + hand), at=tuple(hand))
+    for n in names:
+        o.pos[n] = lambda q: tuple(float(x) for x in out(np.array([q]))[0])
+    o.pos['head'] = (0, 2.24, .02)
+    o.height = 3.1
     return o
 
 
-def shade():
-    """what has come loose from him: his own outline, too tall, bent, with arms that reach the floor; the coat runs out into the ground"""
-    skin(0x241c36)
-    T.hair_colour(0x241c36)
-    shadow_dye(0x8a63cc)
-    MA.TABLE['shadow'] = (0x1a1428, 0x0c0914, 0x8a63cc, None, .55, 0, .25, 'leather')
-    him = lord()
-    skin(0x241c36)
-    MA.TABLE['shadow'] = (0x171122, 0x0f0b18, 0x3a2b58, None, .80, 0, .10, 'cloth')
-    o = Foe()
+def blade_arm(arm, sh, elb, wr, tip):
+    """an arm that was never an arm: two poles, a knot between them, a blade to stand on"""
+    sh, elb, wr, tip = (np.asarray(v, float) for v in (sh, elb, wr, tip))
+    g = tube([sh, sh + (elb - sh) * .5 + [0, .05, 0], elb], (.115, .100, .080), 'shadow', 12, 14, .05, 2)
+    g.merge(egg('shadow', elb, np.array([.108, .118, .108]), 16, 12))
+    g.merge(egg('shadow', wr, np.array([.098, .125, .098]), 16, 12))
+    g.merge(tube([elb, (elb + wr) / 2 + [-.030, 0, -.02], wr], (.074, .070, .092), 'shadow', 12, 14, .05, 5))
+    d = norm(tip - wr)
+    side = norm(np.cross(d, [0, 0, 1.0]))
+    fw = np.cross(side, d)
+    q = catmull([wr - d * .10, wr + d * .06, wr + (tip - wr) * .5 - fw * .05, tip], 16)
+    g.merge(sweep(q, tuple(fw), np.array([(-.22, 0), (0, -1.0), (.22, 0), (0, .55)]) * .165, 'shadow', scale=lambda t: (max(.05, 1 - t ** 1.6),) * 2))
+    pts = [(elb + [-.05, .06, -.05], [-.8, .9, -.5]), (elb + [-.02, .09, .02], [-.2, 1, -.3]), (elb + [-.08, .0, .02], [-1, .4, 0]), (wr + [-.05, .05, -.04], [-.7, .9, -.6]), (sh + [-.05, .08, -.05], [-.5, 1, -.5])]
+    g.merge(wisps(pts, .22, .034, 4))
+    arm.pos.update(shoulderL=tuple(sh), elbowL=tuple(elb), handL=tuple(wr))
 
-    def warp(V):                                                                          # taller than the man, thinner, bowed over him
-        V = V.copy()
-        y = V[:, 1]
-        up = np.maximum(0, y - 1.0)
-        V[:, 0] *= 1 + .10 * smooth(1.5, 2.0, y) - .30 * smooth(2.12, 2.25, y) * smooth(2.9, 2.3, y) * .5
-        V[:, 2] += .16 * up ** 1.6
-        V[:, 1] = y + .06 * up
-        return V
-    dark = lambda g: remat(g, {m: 'shadow' for m in set(g.m)})
-    for k in ('face', 'skull', 'hair', 'collar', 'shirt', 'coat', 'coatcollar', 'skirt'):
-        q = him.p[k]
-        o.put('s' + k, dark(q['geo']).map(warp), q['rule'], .8)
-    # the open front of the coat is closed by the dark itself
-    ys = np.linspace(1.66, .03, 14)
-    P = np.array([[(x * float(np.interp(y, [0, 1.66], [.36, .15])), y, float(np.interp(y, [0, .6, 1.66], [.20, .16, .13])) - .05 * x * x + .02 * math.sin(7 * x + 5 * y)) for x in np.linspace(-1, 1, 13)] for y in ys])
-    o.put('front', cloth(P, .010, 'shadow', inner=None, flip=True, hem=(0, 0, 0, 0)).map(warp), skirt_rule, .8)
+    def rule(p, P):
+        a, b = elb - sh, wr - elb
+        k = float(smooth(-.09, .09, np.dot(np.asarray(p) - elb, norm(norm(a) + norm(b)))))
+        h = float(smooth(-.05, .05, np.dot(np.asarray(p) - wr, norm(b))))
+        return {'shoulderL': 1 - k, 'elbowL': k * (1 - h), 'handL': k * h}
+    return g, rule
+
+
+def shade():
+    """what has come loose from him: a smooth head without a face, a body that is a funnel, standing on the blades of its arms"""
+    shadow_dye(0x8a63cc)
+    MA.TABLE['shadow'] = (0x171122, 0x0f0b18, 0x3a2b58, None, .80, 0, .10, 'cloth')
+    MA.TABLE['shadow_in'] = (0x0b0812, 0x07060c, 0x1a1428, None, .9, 0, .1, 'cloth')
+    o = Foe()
     rnd = np.random.default_rng(5)
+
+    def dent(P):                                                                           # where a face was: only a hollow
+        P = P.copy()
+        P[..., 2] -= .060 * np.exp(-(P[..., 0] / .15) ** 2 - ((P[..., 1] - 2.66) / .20) ** 2) * (P[..., 2] > .2)
+        return P
+    o.put('head', egg('shadow', np.array([0, 2.700, .220]), np.array([.350, .400, .340]), 56, 42, dent), RIGID('head'), 1.0)
+    o.put('neck', tube([(0, 2.02, .06), (0, 2.20, .13), (0, 2.42, .20)], (.21, .135, .17), 'shadow', 18, 10), lambda p, P: (lambda k: {'waist': 1 - k, 'head': k})(float(smooth(2.08, 2.34, p[1]))), .8)
+    rib = lambda P, a: P * (1 + (.028 * np.cos(10 * a))[None, :, None] * [1, 0, 1])
+    o.put('trunk', ring(dense([(2.090, .170, .150, .070), (2.060, .330, .230, .060), (1.960, .440, .290, .045), (1.780, .430, .300, .020), (1.560, .340, .255, 0), (1.360, .285, .225, 0)], 22), 'shadow', 44, rib, inner=None, hem=(0, 0, 0, 0)), spined(W.torso(.25)), .9)
+    # the funnel: opens round the waist, ragged, and runs down to one point over the floor
+    n = 64
+    a = np.linspace(math.pi, 3 * math.pi, n, endpoint=False)
+    rows = []
+    for y, r in ((1.50, .740), (1.44, .690), (1.36, .600), (1.26, .515), (1.10, .430), (.90, .345), (.70, .262), (.50, .185), (.32, .115), (.18, .060), (.08, .020)):
+        up = smooth(1.30, 1.50, y)
+        rows.append(np.stack([r * (1 + .05 * np.cos(9 * a)) * np.sin(a), y + up * (.075 * np.sin(8 * a + .6) + .055 * np.sin(13 * a)), r * .84 * (1 + .05 * np.cos(9 * a)) * np.cos(a)], -1))
+    o.put('funnel', cloth(np.array(rows), .016, 'shadow', 'shadow_in', wrap=True, inner=6, hem=(0, 0, 1, 0)), skirt_rule, .9)
+    pts = [(np.array([.70 * math.sin(u), 1.46, .59 * math.cos(u)]), [math.sin(u) * .8, 1.0, math.cos(u) * .8]) for u in np.linspace(0, 2 * math.pi, 18, endpoint=False) + .1]
+    pts += [(np.array([.03 * math.sin(u), .22, .03 * math.cos(u)]), [math.sin(u) * .5, -.45, math.cos(u) * .5]) for u in (0, 1.6, 3.1, 4.7)]
+    for i in range(16):
+        u = math.pi + rnd.uniform(-1.3, 1.3)
+        y = rnd.uniform(1.75, 2.10)
+        pts.append((np.array([.40 * math.sin(u), y, .03 + .27 * math.cos(u)]), [math.sin(u) * .5, 1.0, math.cos(u) * .9]))
+    o.put('smoke', wisps(pts[:22], .26, .040, 6, curl=.20), skirt_rule, .9)
+    o.put('back', wisps(pts[22:], .32, .036, 8, curl=.2), spined(W.torso(.3)), .9)
     pts = []
-    for i in range(15):                                                                    # it smokes off the back and the hair
-        u = math.pi + rnd.uniform(-1.2, 1.2)
-        y = rnd.uniform(1.30, 2.08)
-        pts.append((np.array([.27 * math.sin(u), y + .06 * (y - 1), .16 * (y - 1) ** 1.6 + .20 * math.cos(u)]), [math.sin(u) * .35, 1.0, math.cos(u) * .9]))
-    for i in range(7):
-        x = (i - 3) * .03
-        pts.append((np.array([x, 2.60 - 2 * abs(x), .16 - .02 * abs(i - 3)]), [x * 4, .75, -1.0]))
-    o.put('smoke', wisps(pts, .30, .024, 6, curl=.16), spined(W.torso(.3)), .9)
-    pts = [(np.array([.50 * math.sin(u), .040, -.08 + .44 * math.cos(u)]), [math.sin(u), -.09, math.cos(u)]) for u in np.linspace(0, 2 * math.pi, 26, endpoint=False)]
-    o.put('floor', wisps(pts, .30, .050, 7), skirt_rule, .9)
-    # both arms: thin, two joints too long
+    for i in range(12):
+        u = math.pi + rnd.uniform(-1.5, 1.5)
+        y = rnd.uniform(-.15, .33)
+        q = math.sqrt(1 - (y / .40) ** 2)
+        pts.append((np.array([.35 * q * math.sin(u), 2.70 + y, .22 + .34 * q * math.cos(u)]), [math.sin(u) * .5, 1.0, math.cos(u)]))
+    o.put('crown', wisps(pts, .28, .036, 3, curl=.2), RIGID('head'), .9)
     arm = Foe()
-    J = ((-.262, 2.03, .165), (-.480, 1.28, .150), (-.520, .54, .330))
-    shadow_arm(arm, *J, (.098, .068, .082, .058, .062, .046), .40, 1.25, 11, .06)
-    o.put('sarmL', arm.p['sarm']['geo'], arm.p['sarm']['rule'], .9)
-    w2 = arm.p['sarm']['rule']
-    o.put('sarmR', mirror(merged(arm.p['sarm']['geo'])), lambda p, Q: {b[:-1] + 'R': x for b, x in w2((-p[0], p[1], p[2]), Q).items()}, .9)
+    J = ((-.400, 1.980, .060), (-.800, 1.700, .120), (-.880, .780, .300), (-.900, .030, .430))
+    g, rule = blade_arm(arm, *J)
+    o.put('sarmL', g, rule, .9)
+    o.put('sarmR', mirror(merged(g)), lambda p, Q: {b[:-1] + 'R': x for b, x in rule((-p[0], p[1], p[2]), Q).items()}, .9)
     for n, p in zip(('shoulder', 'elbow', 'hand'), J):
         o.pos[n + 'L'] = p
         o.pos[n + 'R'] = (-p[0], p[1], p[2])
-    o.pos['head'] = (0, 2.24, .20)
-    o.height = 2.55
+    o.pos['head'] = (0, 2.24, .14)
+    o.height = 3.1
     return o
 
 

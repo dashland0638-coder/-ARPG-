@@ -153,9 +153,9 @@ function poseLord(F, en, P, st, key, k, dt, floorY){
   F.lag = toward(F.lag, clamp(F.vz * 0.05, -0.12, 0.26), 4, dt);
   for(const l of G.legs){
     placeLeg(M, l, drop, 1);
-    const sfx = l.hip.slice(-1), flow = F.lag + 0.018 * Math.sin(T * 1.3 + l.side) + F.tw * 0.05 * l.side;
-    rig.world('clothF' + sfx, Math.min(flow * 0.5, l.ang * 0.9), 0, 0);
-    rig.world('clothB' + sfx, Math.max(flow, l.ang * 0.9), 0, 0);
+    const sfx = l.hip.slice(-1), flow = F.lag + 0.022 * Math.sin(T * 1.3 + l.side) + F.tw * 0.05 * l.side + sw * 0.035 * l.side;
+    rig.world('clothF' + sfx, Math.min(flow * 0.5, 0.02), 0, 0);   // 裾の下に足は無い。床を滑る裾が遅れてなびくだけ
+    rig.world('clothB' + sfx, Math.max(flow, -0.02), 0, 0);
   }
   sink(G, drop);
 }
@@ -176,7 +176,7 @@ function poseShade(F, en, P, st, plan, k, dt){
   G.fig.material.opacity = Math.min(0.93, o.op);
   // 腕の軸(今までの姿勢): 下げて 0.1、振り上げて 1.6
   const up = Math.max(0, -(P.shArmR ? P.shArmR.rotation.x : 0) / 0.75);
-  let raise = up, side = 0.10 + 0.04 * Math.sin(T * 0.7), bend = 0.42 + 0.10 * Math.sin(T * 0.9), tw = 0, lean = 0.04 * Math.sin(T * 0.6), rate = 7, aL = 0, aR = 0;
+  let raise = up, side = 0.03 + 0.04 * Math.sin(T * 0.7), bend = 0.06 + 0.06 * Math.sin(T * 0.9), tw = 0, lean = 0.04 * Math.sin(T * 0.6), rate = 7, aL = 0, aR = 0;
   if(alone || ph === 3){
     if(key === 'sweep' && wind){ const q = smooth(k * 1.15); side = 1.15 * q; raise = 0.75 * q; bend = 0.9 * q; tw = 0.75 * q; lean = -0.12 * q; rate = 13; }
     else if(key === 'sweep' && hit){ const q = smooth(k * 1.4); side = mix(1.15, -0.30, q); raise = mix(0.75, 1.25, q); bend = 0.08; tw = mix(0.75, -0.90, q); lean = 0.32; rate = 34; }
@@ -202,7 +202,7 @@ function poseShade(F, en, P, st, plan, k, dt){
     else if(hit || rec){ raise = 1.40; side = 0.04; bend = 0.05; lean = 0.16; rate = hit ? 34 : 6; }
   }
   o.arm = toward(o.arm, arm, rate, dt); o.out = toward(o.out, out, rate, dt);
-  o.back = toward(o.back, (alone ? 0 : ph === 3 ? 0.62 : 0.50) + o.pull, o.pull ? 9 : 5, dt);
+  o.back = toward(o.back, (alone ? 0 : ph === 3 ? 0.98 : 0.66) + o.pull, o.pull ? 9 : 5, dt);
   G.root.position.z = -o.back / Math.max(0.5, P.shade.scale.x);
   o.raise = toward(o.raise, raise, rate, dt); o.side = toward(o.side, side, rate, dt); o.bend = toward(o.bend, bend, rate, dt);
   o.tw = toward(o.tw, tw, rate, dt); o.lean = toward(o.lean, lean + clamp(o.vz * 0.045, -0.10, 0.25), rate, dt);
@@ -218,7 +218,7 @@ function poseShade(F, en, P, st, plan, k, dt){
     rig.set('elbow' + n, -o.bend, 0, 0);
     rig.set('hand' + n, -o.bend * 0.3 + 0.08 * Math.sin(T * 1.1 + sg), 0, 0);
   }
-  const drag = clamp(o.vz * 0.085, -0.25, 0.45) + 0.035 * Math.sin(T * 1.2), roll = clamp(-o.vx * 0.06, -0.25, 0.25);
+  const drag = clamp(o.vz * 0.085, -0.25, key === 'rush' && (hit || rec) ? 0.10 : 0.45) + 0.035 * Math.sin(T * 1.2), roll = clamp(-o.vx * 0.06, -0.25, 0.25);
   rig.world('clothBL', Math.max(drag, 0), 0, roll); rig.world('clothBR', Math.max(drag + 0.02 * Math.sin(T * 1.7), 0), 0, roll);
   rig.world('clothFL', drag * 0.5, 0, roll); rig.world('clothFR', drag * 0.5, 0, roll);
 }
