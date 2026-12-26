@@ -144,8 +144,8 @@ export const REVIEW_NEXT = Object.freeze({
   rogue: Object.freeze({
     id: 'rogue_next', status: 'ready', label: '盗賊・新世代',
     url: 'models/characters/rogue/rogue_next.glb', source: 'public/models/characters/rogue/rogue_next.glb',
-    file: 'rogue_next.glb', commit: 'REBUILD-NEXT', bytes: 2102492,
-    version: 'ee534861e7d6', design: 'next-rogue-01', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
+    file: 'rogue_next.glb', commit: 'REBUILD-NEXT', bytes: 2119168,
+    version: '2b4235e1a00d', design: 'next-rogue-02-face', atlasFace: true, meshopt: true, outline: 0.3, outlinePush: 0.16, shading: 'atlasNext',
     weaponKey: 'dualblades', weaponNode: 'weapon_knife', offhandNode: 'weapon_dagger',
     budget: Object.freeze({ tris: 46500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 6, textureMax: 2048, bytes: 2_800_000 }),
   }),
@@ -231,9 +231,9 @@ export const REVIEW_CHARS = Object.freeze({
   }),
 });
 /* CHARACTER-FACE-REBUILD-001: 顔を立体から作り直した姿(tools/blender/nextgen/facesculpt.py)の見比べ用。キー = 職(上位職は job、影の旅人は charKey)。
-   new = まだ採用していない新しい顔(?dev=1&face=new)、old = 採用した職の、作り直す前の顔(?dev=1&face=old)。
+   new = まだ採用していない新しい顔(?dev=1&face=new。今は無い)、old = 採用した職の、作り直す前の顔(?dev=1&face=old)。
    どちらも REVIEW_NEXT(上位職は REVIEW_JOBS、影の旅人は REVIEW_CHARS)の代わりに出し、体・髪・衣装・動きは同じ。GLB は PR のプレビューと開発サーバーだけに出る
-   (vite.config.js REVIEW_ASSETS)。version = sha256 の先頭 12 桁。剣士・弓師・鷹の目・戦騎士・バーサーカー・魔法使い・魔導士・影の旅人の新しい顔は Human が採用(2026-12-26、DEC-067 N-58〜66) */
+   (vite.config.js REVIEW_ASSETS)。version = sha256 の先頭 12 桁。剣士・弓師・鷹の目・戦騎士・バーサーカー・魔法使い・魔導士・影の旅人・盗賊の新しい顔は Human が採用(2026-12-26、DEC-067 N-58〜68) */
 const sculptFace = (who, k, label, bytes, version, base = REVIEW_NEXT[who], more = {}) => Object.freeze({
   ...base, ...more, sculpt: k, label, bytes, version, design: 'face-' + k,
   url: `dev-review/${who}_face_${k}.glb`, source: `art/characters/${who}/review/${who}_face_${k}.glb`, file: `${who}_face_${k}.glb`,
@@ -248,8 +248,7 @@ export const REVIEW_SCULPTS = Object.freeze({
   mage: Object.freeze({ old: sculptFace('mage', 'old', '魔法使い・作り直す前の顔', 2284540, 'bc4dcac1cab6', undefined, { outlinePush: undefined }) }),
   archmage: Object.freeze({ old: sculptFace('archmage', 'old', '魔導士・作り直す前の顔', 1774492, '390bcec4854b', REVIEW_JOBS.archmage) }),
   wanderer: Object.freeze({ old: sculptFace('wanderer', 'old', '影の旅人・作り直す前の顔', 2776524, '88ec5d167bc7', REVIEW_CHARS.wanderer) }),
-  // まだ採用していない(Human の確認待ち)
-  rogue: Object.freeze({ new: sculptFace('rogue', 'new', '盗賊・新しい顔(比較用)', 2119168, '2b4235e1a00d', undefined, { outlinePush: 0.16 }) }),
+  rogue: Object.freeze({ old: sculptFace('rogue', 'old', '盗賊・作り直す前の顔', 2102492, 'ee534861e7d6', undefined, { outlinePush: undefined }) }),
 });
 export function sculptFaceDef(search, classKey, job = null){
   try {
