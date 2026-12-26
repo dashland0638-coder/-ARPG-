@@ -1,6 +1,6 @@
 // @ts-check
 /* CHARACTER-FACE-REBUILD-001: 立体に作り直した顔と、顔だけの比較ページ(face-studio.html)。
- *   ・剣士・弓師・鷹の目・戦騎士・バーサーカー・魔法使い・魔導士・影の旅人は採用済み。作り直す前の顔は ?dev=1&face=old の時だけ dev-review/ の GLB を読む
+ *   ・剣士・弓師・鷹の目・戦騎士・バーサーカー・魔法使い・魔導士・影の旅人・盗賊は採用済み。作り直す前の顔は ?dev=1&face=old の時だけ dev-review/ の GLB を読む
  *   ・9 表情で絵と形(まぶた・口)が一緒に替わり、まばたきはまぶたの形で閉じる
  *   ・GLB が読めなければ、今までの体で遊べる */
 import { test, expect } from '@playwright/test';
@@ -25,7 +25,7 @@ async function start(page, query, who = 'warrior') {
 }
 const mark = d => `main:${d.id}:${d.design}:${d.version}`;
 
-for (const [who, D, query] of /** @type {const} */ ([['warrior', REVIEW_NEXT.warrior, '?dev=1'], ['archer', REVIEW_NEXT.archer, '?dev=1'], ['hawkeye', REVIEW_JOBS.hawkEye, '?dev=1'], ['warknight', REVIEW_JOBS.battleKnight, '?dev=1'], ['berserker', REVIEW_JOBS.berserker, '?dev=1'], ['mage', REVIEW_NEXT.mage, '?dev=1'], ['archmage', REVIEW_JOBS.archmage, '?dev=1'], ['wanderer', REVIEW_CHARS.wanderer, '?dev=1']]))
+for (const [who, D, query] of /** @type {const} */ ([['warrior', REVIEW_NEXT.warrior, '?dev=1'], ['archer', REVIEW_NEXT.archer, '?dev=1'], ['hawkeye', REVIEW_JOBS.hawkEye, '?dev=1'], ['warknight', REVIEW_JOBS.battleKnight, '?dev=1'], ['berserker', REVIEW_JOBS.berserker, '?dev=1'], ['mage', REVIEW_NEXT.mage, '?dev=1'], ['archmage', REVIEW_JOBS.archmage, '?dev=1'], ['wanderer', REVIEW_CHARS.wanderer, '?dev=1'], ['rogue', REVIEW_NEXT.rogue, '?dev=1']]))
 test(`${who}: 立体の顔が出て、表情とまばたきで形が替わる`, async ({ page }) => {
   test.setTimeout(120_000);
   const errors = watchErrors(page), glb = [];
@@ -90,7 +90,7 @@ test('顔だけの比較ページ: 職・顔・向き・髪・表情を切り替
   const errors = watchErrors(page), html = page.locator('html');
   await page.setViewportSize({ width: 402, height: 874 });
   await page.goto('/face-studio.html');
-  await expect(html).toHaveAttribute('data-ready', 'wanderer:new:front:neutral', { timeout: 20_000 });
+  await expect(html).toHaveAttribute('data-ready', 'rogue:new:front:neutral', { timeout: 20_000 });
   await page.getByRole('button', { name: '剣士' }).click();
   await page.getByRole('button', { name: '作り直す前' }).click();
   await page.getByRole('button', { name: '横90°' }).click();
