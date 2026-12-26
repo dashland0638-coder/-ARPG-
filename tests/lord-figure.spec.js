@@ -1,6 +1,6 @@
 // @ts-check
 /* ENEMY-REBUILD-001: 館の主と、その影の作り直した姿(render/lord-figure.js)。見た目だけで、当たり・AI・数値・時間は変えない。
- *   ・採用前は ?dev=1&foe=new の時だけ。通常プレイは今までの姿で、GLB も読まない
+ *   ・通常プレイで新しい姿(2026-12-27 採用)。?dev=1&foe=old は以前の姿で、GLB も読まない
  *   ・分離中は主が離れた場所に残り、影が敵の位置にいる。倒れる時・GLB が読めない時も止まらない */
 import { test, expect } from '@playwright/test';
 import { openGame, startTestMode, watchErrors } from './helpers.js';
@@ -42,10 +42,10 @@ async function enter(page, query, block = false) {
 }
 const lf = (page, name) => page.evaluate(n => /** @type {any} */ (window).__lf[n](), name);
 
-test('?dev=1&foe=new: 主と影が新しい姿。当たり・数値は今までと同じで、杖の振り・分離・被弾・転倒が動く', async ({ page, browser }) => {
+test('主と影が新しい姿。当たり・数値は今までと同じで、杖の振り・分離・被弾・転倒が動く', async ({ page, browser }) => {
   test.setTimeout(120_000);
   const errors = watchErrors(page);
-  const neu = await enter(page, '&foe=new');
+  const neu = await enter(page, '');
   await expect.poll(() => lf(page, 'worn'), { timeout: 30000 }).toBe(true);
   const s = await lf(page, 'seen');
   expect(s.skin).toBeGreaterThanOrEqual(4); expect(s.body).toBe(false); expect(s.gem).toBe(true); expect(s.cane).toBe(true);
@@ -63,7 +63,7 @@ test('?dev=1&foe=new: 主と影が新しい姿。当たり・数値は今まで�
   await page.waitForTimeout(1500);
   expect(errors, errors.join('\n')).toEqual([]);
   const p2 = await (await browser.newContext()).newPage();
-  const old = await enter(p2, '');
+  const old = await enter(p2, '&foe=old');
   expect(neu.stats).toEqual(old.stats);
   await expect.poll(() => lf(p2, 'worn')).toBe(false);
   expect((await lf(p2, 'seen')).body).toBe(true);
@@ -71,8 +71,8 @@ test('?dev=1&foe=new: 主と影が新しい姿。当たり・数値は今まで�
   await p2.context().close();
 });
 
-test('GLB が読めない時は今までの姿のまま', async ({ page }) => {
-  await enter(page, '&foe=new', true);
+test('GLB が読めない時は以前の姿のまま', async ({ page }) => {
+  await enter(page, '', true);
   await expect.poll(() => lf(page, 'worn'), { timeout: 20000 }).toBe(false);
   expect((await lf(page, 'seen')).body).toBe(true);
 });
