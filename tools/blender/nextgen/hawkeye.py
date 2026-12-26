@@ -39,7 +39,7 @@ COLOURS = {
     'leather_dk': (0x3d312c, 0x2d2420, 0x64524a, None, .58, 0, .35, 'leather'),
     'boot_cap': (0x51433a, 0x3d322b, 0x7a6554, None, .46, 0, .30, 'leather'),
     'gem': (0x15110f, 0x0c0a09, 0x4a4038, None, .12, 0, .0, 'skin'),                  # the hawk's eye
-    'hair': (0x43322d, 0x2a1f1c, 0x745f59, None, .58, 0, .5, 'hair'),
+    'hair': (0x43322d, 0x2a1f1c, 0x745f59, None, .58, 0, .5, 'tuft'),
     'hair_dk': (0x4a3a36, 0x3c2f2c, 0x4a3a36, None, .75, 0, .0, 'skin'),
     'bow': (0x4a3328, 0x35241c, 0x7c5a45, None, .38, 0, .30, 'leather'),
     'horn': (0x2f2826, 0x231d1c, 0x5a4c46, None, .42, 0, .30, 'leather'),

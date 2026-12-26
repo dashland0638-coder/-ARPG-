@@ -42,7 +42,7 @@ COLOURS = {
     'leather': (0x57443a, 0x40322b, 0x86695a, 0x9a8060, .54, 0, .35, 'leather'),
     'leather_dk': (0x3b3334, 0x2b2627, 0x625654, None, .56, 0, .35, 'leather'),
     'boot_cap': (0x51433a, 0x3d322b, 0x7a6554, None, .44, 0, .30, 'leather'),
-    'hair': (0x683633, 0x3f2124, 0x945049, None, .58, 0, .5, 'hair'),
+    'hair': (0x683633, 0x3f2124, 0x945049, None, .58, 0, .5, 'tuft'),
     'hair_dk': (0x5a2a2a, 0x482122, 0x5a2a2a, None, .75, 0, .0, 'skin'),
     'steel': (0xa9adb4, 0x83888f, 0xdde1e6, None, .36, .75, .15, 'metal'),
     'iron': (0x5d5a5c, 0x474547, 0x8b8788, None, .46, .55, .25, 'metal'),
@@ -740,6 +740,7 @@ CROWN = (6.0, 70.0)
 
 def hair():
     """thick red hair swept up and out: every tip is a hook; the fringe falls to a point between the brows"""
+    HH.style(short=.03)
     L = []
     add = lambda *a, **k: L.append(HH.lock(*a, start=k.pop('start', CROWN), **k))
     for i, a in enumerate((-150, -132, -122, 122, 132, 150, 180, -166, 166)):
@@ -782,6 +783,10 @@ def hair():
     add(*ae(1110, 48), .02, .036, .019, .020, .017, .050, bend=.024, side=9)
     for a, e, b, sd in ((-104, 40, .012, -12), (-140, 38, .014, -12), (112, 42, -.012, 12), (150, 38, .012, 12), (180, 48, .012, 16), (-60, 50, -.014, -12), (66, 50, .014, 10)):
         add(a, e, .0, .034, .017, .030, .016, .036 if a == 180 else .076, bend=b, side=sd)
+    # big locks from the crown over the temples: no step between the fringe and the top
+    for s_ in (-1, 1):
+        for a, e, w, fl, b in ((50, 34, .036, .034, .018), (66, 18, .037, .050, .020), (86, 28, .036, .058, .016)):
+            add(s_ * a, e, .0, w, .017, .026, .015, fl, bend=s_ * b, side=s_ * 9)
     g = merged(*L)
     # the horns of hair that stand on the crown
     b0 = HH.surf([CROWN[0]], [CROWN[1]])[0]
@@ -793,7 +798,7 @@ def hair():
                         ([b0 + [.054, -.036, .000], p(1108, 32, -.010), p(1113.5, 27.5, -.020), p(1111.5, 20.5, -.026)], .027, .0),
                         ([b0 + [-.010, -.016, -.030], p(1078, 19, -.075), p(1074, 14, -.105), p(1070, 11, -.150)], .030, -.8),
                         ([b0 + [.020, -.020, -.040], p(1092, 21, -.090), p(1095, 17, -.125), p(1093, 12, -.165)], .028, -.8)):
-        Q = catmull(np.array(pts), 9)
+        Q = catmull(HH.crown_up(pts), 9)
         T = norm(np.gradient(Q, axis=0))
         f = np.array([0, .25 - z1, 1.0])                                        # the flat of the hook faces the front: no twist along it
         N = norm(f - T * (T @ f)[:, None])

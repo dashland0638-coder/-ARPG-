@@ -45,7 +45,7 @@ COLOURS = {
     'page': (0xc9bda6, 0xa89a80, 0xe6dcc8, None, .92, 0, .20, 'cloth'),
     'page_edge': (0xa39680, 0x7f745f, 0xcabd9f, None, .94, 0, .50, 'rib'),
     'ink': (0x5a4a5e, 0x463a4c, 0x7a6680, None, .90, 0, .0, 'skin'),
-    'hair': (0xd6c5c8, 0xbba8af, 0xf1e6e6, None, .58, 0, .5, 'hair'),
+    'hair': (0xd6c5c8, 0xbba8af, 0xf1e6e6, None, .58, 0, .5, 'tuft'),
     'hair_dk': (0x857b84, 0x766d76, 0x857b84, None, .75, 0, .0, 'skin'),
 }
 AUX_POS = {'capeL': (-.28, 1.74, 0.0), 'capeR': (.28, 1.74, 0.0), 'hood': (0.0, 2.12, -.18), 'hairB': (-.165, 2.02, .225), 'ahoge': (-.250, 1.58, .285), 'hairF': (0.0, 2.40, .10)}   # hairB / ahoge: the braid, upper and lower half
@@ -212,6 +212,7 @@ def braid():
 def hair():
     """silver: a long fringe over the brows with its longest tips between the eyes, locks down both cheeks to the collar; on her right everything
     is gathered into the plait. Nothing reaches the hood"""
+    HH.style(vol=.004, short=.03)
     L = []
     top = (4.0, 74.0)
     add = lambda *a, **k: L.append(HH.lock(*a, start=k.pop('start', top), **k))

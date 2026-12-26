@@ -31,7 +31,7 @@ COLOURS = {
     'cargo': (0x3c352e, 0x2e2823, 0x5d574d, 0x6a6252, .86, 0, .32, 'cloth'),
     'pack': (0x4c3a2e, 0x382a22, 0x7a6250, 0x8a7258, .60, 0, .35, 'leather'),
     'glass': (0x3c4754, 0x2b333d, 0x5b6875, None, .12, 0, .0, 'skin'),
-    'hair': (0x493a35, 0x251b1a, 0x816e67, None, .60, 0, .5, 'hair'),
+    'hair': (0x493a35, 0x251b1a, 0x816e67, None, .60, 0, .5, 'tuft'),
     'hair_dk': (0x3a3231, 0x2e2827, 0x3a3231, None, .75, 0, .0, 'skin'),
     'pants': (0x2c292a, 0x211f20, 0x474344, None, .92, 0, .35, 'cloth'),
     'leather': (0x553c2d, 0x3d2a20, 0x876a50, 0x9c8060, .56, 0, .35, 'leather'),
@@ -177,6 +177,7 @@ def ae(px, py):
 
 def hair(hd):
     """what the hood leaves open: the fringe parted beside the nose, long locks down both sides to the jaw and below it"""
+    HH.style(vol=.004, curl=1.05)
     L = []
     top = (4.0, 80.0)
     add = lambda *a, **k: L.append(HH.lock(*a, start=top, **k))

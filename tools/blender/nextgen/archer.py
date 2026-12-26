@@ -40,7 +40,7 @@ COLOURS = {
     'gem': (0x35417e, 0x262e5c, 0x7f8fd0, None, .15, 0, .0, 'skin'),
     'pearl': (0xd9d2c4, 0xbdb4a4, 0xf4efe6, None, .20, 0, .0, 'skin'),
     'glass': (0x4a525a, 0x3a4148, 0x6d757c, None, .12, 0, .0, 'skin'),
-    'hair': (0x54362d, 0x331f1b, 0x926b57, None, .58, 0, .5, 'hair'),
+    'hair': (0x54362d, 0x331f1b, 0x926b57, None, .58, 0, .5, 'tuft'),
     'hair_dk': (0x4d3329, 0x3f2a22, 0x4d3329, None, .75, 0, .0, 'skin'),
     'bow': (0xa58f6e, 0x7c6a50, 0xe2d2b0, None, .42, 0, .30, 'leather'),
     'horn': (0x4a3f38, 0x372f2a, 0x7c6d60, None, .45, 0, .30, 'leather'),
@@ -510,6 +510,7 @@ TAIL = ((-.016, .068, -.060), (-.056, .088, -.132), (-.112, .000, -.190), (-.158
 def hair(fringe=FRINGE, braid=True, tail=TAIL, spread=(.112, .056), wave=0.0):
     """brown, combed back into a high ponytail that falls to the shoulder blades on the right; a swept fringe parted over the
     middle, long locks before the ears, a braid from the right temple to the tie"""
+    HH.style(vol=.012, th=1.2, short=.02)
     L = []
     top = (4.0, 66.0)
     add = lambda *a, **k: L.append(HH.lock(*a, start=k.pop('start', top), **k))
@@ -543,27 +544,37 @@ def hair(fringe=FRINGE, braid=True, tail=TAIL, spread=(.112, .056), wave=0.0):
     u = norm(np.array([0, 1.0, -.62]))
     rng = np.random.RandomState(11)
     core = np.array([T] + [T + np.array(q) for q in tail])
-    k = np.linspace(0, 1, 8)
-    for i in range(25):
-        a = i * 2.399
-        q = math.sqrt((i + .5) / 25)
-        ln = .80 + .20 * rng.rand() - .14 * q
-        c = np.array([np.interp(np.linspace(0, ln, 8), k, core[:, d]) for d in range(3)]).T
-        sp = np.interp(np.linspace(0, ln, 8), [0, .14, .34, .62, .85, 1], [.014, .052, .084, .094, .090, spread[0]])
-        off = np.stack([np.cos(a) * sp * q * 1.05, np.sin(a) * sp * q * .20, np.sin(a) * sp * q * .85], 1)
-        off[:3, 1] += math.sin(a) * sp[:3] * q * .7
-        off[-2:, 0] += np.array([.014, spread[1]]) * (math.cos(a) * 1.2 - .5) * (.6 + rng.rand())
-        if wave:                                                              # loose waves toward the ends
-            u = np.linspace(0, 1, 8)
-            off += (wave * u ** 1.5 * np.sin(7.5 * u + a))[:, None] * np.array([1.0, .1, .5])
-        Q = catmull(c + off, 19)
-        N = norm(np.stack([np.full(19, math.cos(a) * .9), np.full(19, .25), np.full(19, math.sin(a) * .8 - .35)], 1))
-        g.merge(HH.leaf(Q, N, .040 + .012 * rng.rand(), .018, .45))
+    fine = catmull(core, 60)
+    FT = norm(np.gradient(fine, axis=0))                                      # across the bundle: side, and away from the head / the back
+    FB = norm(np.cross(FT, np.array([0, .35, 1.0])))
+    FB = FB * np.sign(FB[-1, 0])
+    FN = np.cross(FT, FB)
+    FN = FN * np.sign(FN[-1, 2])
+    k = np.linspace(0, 1, 60)
+    # full locks round a core: each arches off the tie, runs in a slow S and turns out at its tip; short ones leave the bundle on the way
+    LOCKS = [(j * 2 * math.pi / 5 + .5, .32, .97) for j in range(5)] + [(j * 2 * math.pi / 9, 1.0, (1.0, .84, .93, .78, .97, .88, .72, .92, .82)[j]) for j in range(9)] + [(a, 1.34, ln) for a, ln in ((2.6, .56), (3.5, .44), (4.4, .62), (1.5, .50), (5.6, .52))]
+    for a, q, ln in LOCKS:
+        n = 14
+        t = np.linspace(0, 1, n)
+        x = ln * t ** 1.45                                                    # closer steps where it arches off the tie
+        at = lambda M: np.array([np.interp(x, k, M[:, d]) for d in range(3)]).T
+        B_, N_ = norm(at(FB)), norm(at(FN))
+        c = np.array([np.interp(x, k, fine[:, d]) for d in range(3)]).T
+        sp = np.interp(x, [0, .10, .28, .55, .80, 1], [.012, .058, .084, .092, .086, .60 * spread[0]])
+        off = B_ * (math.cos(a) * sp * q)[:, None] + N_ * (math.sin(a) * sp * q * .84)[:, None]
+        off += ((.016 + wave * .6) * smooth(.12, .5, x) * np.sin(8.0 * x + a * 1.7))[:, None] * np.array([1.0, .1, .6])
+        off[:, 0] += (math.cos(a) * .8 - .45) * spread[1] * smooth(.45, 1.0, x)
+        Q = catmull(c + off, 18)
+        T_ = norm(np.gradient(Q, axis=0))
+        N = catmull(B_ * math.cos(a) + N_ * (math.sin(a) * .9), 18)
+        N = norm(N - T_ * np.sum(N * T_, 1, keepdims=True))
+        Q, N = HH.turn_out(Q, N, (.75 if q < 1.1 else .95) * (.7 + .5 * rng.rand()), .62, .5 * math.sin(a * 3))
+        g.merge(HH.leaf(Q, N, .052 if q < 1.1 else .030, .030 if q < 1.1 else .017, .40))
     # two short loops standing on the tie
     for sx, h, wd in ((-1, .060, .040), (1, .050, .046)):
         o = T + np.array([.012 * sx, .010, .012])
         q = catmull([o, o + [sx * wd * .35, h * .8, .006], o + [sx * wd, h, .0], o + [sx * wd * 1.15, h * .35, -.012], o + [sx * wd * .3, -.004, -.014]], 14)
-        g.merge(HH.leaf(q, np.tile([0, .25, 1.0], (14, 1)), .017, .010, .9, late=True))
+        g.merge(HH.leaf(q, np.tile([0, .25, 1.0], (14, 1)), .024, .014, .9, late=True))
     g.normals = HH.soft_normals(g)
     return g
 

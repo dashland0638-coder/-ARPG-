@@ -230,14 +230,43 @@ def dir_of(az, el):
     return np.array([math.cos(e) * math.sin(a), math.sin(e), math.cos(e) * math.cos(a)])
 
 
+STYLE = None                                 # the full, curling locks (CHARACTER-HAIR-REBUILD-001); None: the flat blades of before (tavern folk)
+TUFT = np.array([(-1, 0), (-.74, .56), (-.30, .95), (.16, 1.0), (.62, .70), (1, 0), (.0, -.42)])
+
+
+def style(**k):
+    """vol: how far the mass stands off the skull (m), kept from the brow; w / th: size of the locks; curl: how far a tip turns
+    out (rad at flick .05); at: where along the lock the turn begins; wave: sideways S"""
+    global STYLE
+    STYLE = dict(vol=.030, w=1.25, th=1.45, curl=1.55, at=.44, wave=1.35, brow=.12, top=1.0, short=.10, nape=1.0) | k
+
+
+def turn_out(P, N, ang, at, sweep_=0.0):
+    """roll the end of a lock about its own width: the steps after `at` are turned from the way it runs towards N (out), so the
+    tip keeps its length and hooks; sweep_: the same, sideways"""
+    d = np.diff(P, axis=0)
+    u = np.linspace(0, 1, len(d))
+    q = np.clip((u - at) / (1 - at), 0, 1) ** 1.25
+    T = norm(d)
+    n = norm(N[:-1] - T * np.sum(N[:-1] * T, 1, keepdims=True))
+    b = np.cross(T, n)
+    L = np.linalg.norm(d, axis=1, keepdims=True)
+    a, c = (ang * q)[:, None], (sweep_ * q)[:, None]
+    D = norm((T * np.cos(a) + n * np.sin(a)) * np.cos(c) + b * np.sin(c))
+    o = np.vstack([P[:1], P[:1] + np.cumsum(D * L, 0)])
+    n2 = n * np.cos(a) - T * np.sin(a)
+    return o, np.vstack([n2, n2[-1:]])
+
+
 CROWN = (32.0, 66.0)                         # where every lock grows from (front, a little to +x)
 PROF = np.array([(-1, 0), (-.66, .62), (-.22, 1.0), (.18, .80), (.52, .86), (.84, .42), (1, 0), (0, -.30)])
 
 
-def lock(az, el, s0=0.0, w=.034, th=.016, lift=.006, puff=.012, flick=.02, bend=0.0, turn=0.0, side=0.0, n=13, start=None, root=.55):
+def lock(az, el, s0=0.0, w=.034, th=.016, lift=.006, puff=.012, flick=.02, bend=0.0, turn=0.0, side=0.0, n=None, start=None, root=.55):
     """One lock. (az, el): where its tip lies; s0: how far along the way from the crown it starts; lift: height of its
     base over the scalp; puff: arch in the middle; flick: how far the tip leaves the head; bend: sideways curve (m);
     side: extra azimuth the tip swings; turn: roll of the section (rad)"""
+    n = n or (14 if STYLE else 13)
     # the way: a great circle from the crown to the head's equator over this azimuth, then straight down
     a, eq = dir_of(*(start or CROWN)), max(el, 0.0)
     b = dir_of(az, eq)
@@ -245,6 +274,9 @@ def lock(az, el, s0=0.0, w=.034, th=.016, lift=.006, puff=.012, flick=.02, bend=
     down = math.radians(eq - el)
     t = np.linspace(0, 1, n)
     q = s0 + (1 - s0) * t
+    front = float(smooth(66, 34, abs((az + 180) % 360 - 180)) * smooth(40, 14, el))        # a lock whose tip lies on the brow
+    if STYLE:
+        q = s0 + (1 - s0 - STYLE['short'] * front) * t
     r = np.linspace(0, 1, 80)
     d1 = r * (om + down)
     k = np.minimum(d1 / om, 1.0)
@@ -261,6 +293,21 @@ def lock(az, el, s0=0.0, w=.034, th=.016, lift=.006, puff=.012, flick=.02, bend=
     te = surf(A, E + e) - surf(A, E - e)
     N = np.cross(ta, te)
     N = norm(N * np.sign(np.sum(N * (S - CC), 1, keepdims=True)))
+    if STYLE:
+        st = STYLE
+        vol = st['vol'] * (.55 + .45 * smooth(0, .16, q)) * (1 - (1 - st['brow']) * front * smooth(.12, .70, t)) * (st['top'] if el > 30 else 1)
+        low = smooth(-20, -80, E)                                             # the nape stays by the neck
+        h = lift + vol * (1 - (.8 if st['nape'] else 1.0) * low) + puff * (.55 if el > 30 else 1.0) * np.sin(np.pi * np.minimum(1, t * 1.05))
+        P = S + N * h[:, None]
+        T = norm(np.gradient(P, axis=0))
+        k = bend * st['wave']
+        P = P + np.cross(T, N) * (k * np.sin(np.pi * t) + k * -.6 * t ** 2)[:, None]
+        P, N = turn_out(P, N, st['curl'] * (1 - .45 * front) * (st['nape'] if el < -40 else 1) * min(1.25, (flick / .05) ** .8), st['at'] + .16 * front, -np.sign(bend) * .35 * min(1, flick / .03))
+        if turn:
+            B = np.cross(norm(np.gradient(P, axis=0)), N)
+            r = turn * t
+            N = N * np.cos(r)[:, None] + B * np.sin(r)[:, None]
+        return leaf(P, N, w * st['w'] * (1 + .22 * float(smooth(.03, .06, flick))), th * st['th'], root)
     h = lift + puff * np.sin(np.pi * np.minimum(1, t * 1.05)) + flick * np.maximum(0, (t - .40) / .60) ** 2.0
     P = S + N * h[:, None]
     T = norm(np.gradient(P, axis=0))
@@ -273,13 +320,14 @@ def lock(az, el, s0=0.0, w=.034, th=.016, lift=.006, puff=.012, flick=.02, bend=
     return leaf(P, N, w, th, root)
 
 
-def leaf(P, N, w, th, root=.55, prof=PROF, late=False):
+def leaf(P, N, w, th, root=.55, prof=None, late=False):
+    prof = TUFT if prof is None and STYLE else PROF if prof is None else prof
     def sc(t):
         if late:
             q = (1 - .42 * t) * (1 if t < .72 else max(.03, 1 - ((t - .72) / .28) ** 1.6))
             return q, max(q, .1)
         a = root + (1 - root) * math.sin(min(1, t / .42) * math.pi / 2)
-        b = 1.0 if t < .42 else max(0.0, 1 - ((t - .42) / .58) ** 1.75)
+        b = 1.0 if t < .42 else max(0.0, 1 - ((t - .42) / .58) ** (1.4 if STYLE else 1.75))
         return (max(a * b, .012), max((.6 + .4 * math.sin(min(1, t / .35) * math.pi / 2)) * b ** .8, .02))
     g = sweep(P, N, prof * [w, th], 'hair', scale=sc)
     # puv: u across (0..1), v root..tip (0..1): streaks run along the lock, tips are lighter
@@ -385,12 +433,17 @@ def hair():
     p = lambda X, Y, z: ((X - 612) * s, CHIN + (1030 - Y) * s, z)
     base = surf([CROWN[0]], [CROWN[1]])[0]
     z = base[2]
-    Q = catmull([base + [0, -.004, 0], p(716, 205, z + .004), p(662, 108, z + .006), p(560, 74, z + .004), p(452, 104, z - .002), p(372, 160, z - .006), p(372, 208, z - .004), p(420, 236, z + .004), p(486, 226, z + .010)], 26)
+    Q = catmull(crown_up([base + [0, -.004, 0], p(716, 205, z + .004), p(662, 108, z + .006), p(560, 74, z + .004), p(452, 104, z - .002), p(372, 160, z - .006), p(372, 208, z - .004), p(420, 236, z + .004), p(486, 226, z + .010)], 1.6), 26)
     N = norm(np.cross(frames(Q, (0, 0, 1))[0], np.tile([0, 0, 1.0], (26, 1))) + np.array([0, 0, .55]))
     N = N * np.sign(np.sum(N * (Q - np.array(p(560, 170, z))), 1, keepdims=True))
-    g.merge(leaf(Q, N, .025, .010, .9, late=True))
+    g.merge(leaf(Q, N, .036 if STYLE else .025, .014 if STYLE else .010, .9, late=True))
     g.normals = soft_normals(g)
     return g
+
+
+def crown_up(pts, k=.9):
+    """the loops drawn on the crown stand on the raised mass"""
+    return np.asarray(pts, float) + [0, STYLE['vol'] * STYLE['top'] * k, 0] if STYLE else np.asarray(pts, float)
 
 
 def soft_normals(g):
@@ -402,7 +455,8 @@ def soft_normals(g):
         q = V[f]
         a = sum(np.cross(q[i] - q[0], q[i + 1] - q[0]) for i in range(1, len(f) - 1))
         N[f] += a
-    return norm(norm(N) * .55 + norm(V - CC) * .55 + np.array([0, .15, 0]))
+    k = (.95, .30) if STYLE else (.55, .55)
+    return norm(norm(N) * k[0] + norm(V - CC) * k[1] + np.array([0, .15, 0]))
 
 
 def parts():

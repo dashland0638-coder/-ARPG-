@@ -45,7 +45,7 @@ COLOURS = {
     'gem': (0x8a5fd8, 0x6a42bd, 0xc7a8ff, None, .12, 0, .0, 'skin'),
     'gem_lt': (0xb08bf0, 0x8f64dd, 0xe2cfff, None, .10, 0, .0, 'skin'),
     'sapphire': (0x5f6fc8, 0x4454a4, 0x9fb0f0, None, .12, 0, .0, 'skin'),
-    'hair': (0xcdb3d8, 0x9882ab, 0xeedcf4, None, .58, 0, .5, 'hair'),
+    'hair': (0xcdb3d8, 0x9882ab, 0xeedcf4, None, .58, 0, .5, 'tuft'),
     'hair_dk': (0x7a6e92, 0x6c6184, 0x7a6e92, None, .75, 0, .0, 'skin'),
     'wood': (0x54423a, 0x3e302a, 0x7a6354, None, .60, 0, .35, 'leather'),
     'bronze': (0x8f7352, 0x67523a, 0xc4a77c, None, .38, 1, .18, 'metal'),
@@ -382,6 +382,7 @@ def ae(px, py):
 def hair():
     """pale lavender, to the shoulders: a soft fringe to the brows with its longest tip between the eyes, full sides that turn out at
     the cheek, long thin locks before the ears down to the collar"""
+    HH.style(vol=.006, curl=1.05)
     L = []
     top = (6.0, 74.0)
     add = lambda *a, **k: L.append(HH.lock(*a, start=k.pop('start', top), **k))
