@@ -210,8 +210,8 @@ export const REVIEW_JOBS = Object.freeze({
   berserker: Object.freeze({
     id: 'berserker_next', status: 'ready', label: 'バーサーカー・新世代', job: 'berserker', classKey: 'rogue', look: 'berserker',
     url: 'models/characters/berserker/berserker_next.glb', source: 'public/models/characters/berserker/berserker_next.glb',
-    file: 'berserker_next.glb', commit: 'REBUILD-NEXT', bytes: 2615216,
-    version: '2d54d07431cd', design: 'next-berserker-01', atlasFace: true, meshopt: true, outline: 0.3, outlinePush: 0.16, shading: 'atlasNext',
+    file: 'berserker_next.glb', commit: 'REBUILD-NEXT', bytes: 2711088,
+    version: '07b1f14b4948', design: 'next-berserker-02-face', atlasFace: true, meshopt: true, outline: 0.3, outlinePush: 0.16, shading: 'atlasNext',
     weaponKey: 'dualblades', weaponNode: 'weapon_axe', offhandNode: 'weapon_blade', offhandTrue: true,
     lining: Object.freeze([0.048, 0.040, 0.050]), liningRed: true,   // 赤い上着と袖の裏の黒(線形)
     follow: Object.freeze({ sheath: 'waist' }),
@@ -221,7 +221,7 @@ export const REVIEW_JOBS = Object.freeze({
 /* CHARACTER-FACE-REBUILD-001: 顔を立体から作り直した姿(tools/blender/nextgen/facesculpt.py)の見比べ用。キー = 職(上位職は job)。
    new = まだ採用していない新しい顔(?dev=1&face=new)、old = 採用した職の、作り直す前の顔(?dev=1&face=old)。
    どちらも REVIEW_NEXT(上位職は REVIEW_JOBS)の代わりに出し、体・髪・衣装・動きは同じ。GLB は PR のプレビューと開発サーバーだけに出る
-   (vite.config.js REVIEW_ASSETS)。version = sha256 の先頭 12 桁。剣士・弓師・鷹の目・戦騎士の新しい顔は Human が採用(2026-12-26、DEC-067 N-58〜61) */
+   (vite.config.js REVIEW_ASSETS)。version = sha256 の先頭 12 桁。剣士・弓師・鷹の目・戦騎士・バーサーカーの新しい顔は Human が採用(2026-12-26、DEC-067 N-58〜63) */
 const sculptFace = (who, k, label, bytes, version, base = REVIEW_NEXT[who], more = {}) => Object.freeze({
   ...base, ...more, sculpt: k, label, bytes, version, design: 'face-' + k,
   url: `dev-review/${who}_face_${k}.glb`, source: `art/characters/${who}/review/${who}_face_${k}.glb`, file: `${who}_face_${k}.glb`,
@@ -232,8 +232,9 @@ export const REVIEW_SCULPTS = Object.freeze({
   hawkEye: Object.freeze({ old: sculptFace('hawkeye', 'old', '鷹の目・作り直す前の顔', 2782524, '6dc8127ae6ed', REVIEW_JOBS.hawkEye) }),
   // outlinePush: 新しい顔は耳の前の継ぎ目に輪郭線が点線で出たので奥へ下げた。前の顔は元の量のまま
   battleKnight: Object.freeze({ old: sculptFace('warknight', 'old', '戦騎士・作り直す前の顔', 2312748, '93ac27c9e09b', REVIEW_JOBS.battleKnight, { outlinePush: undefined }) }),
+  berserker: Object.freeze({ old: sculptFace('berserker', 'old', 'バーサーカー・作り直す前の顔', 2615216, '2d54d07431cd', REVIEW_JOBS.berserker) }),
   // まだ採用していない(Human の確認待ち)
-  berserker: Object.freeze({ new: sculptFace('berserker', 'new', 'バーサーカー・新しい顔(比較用)', 2711088, '07b1f14b4948', REVIEW_JOBS.berserker) }),
+  mage: Object.freeze({ new: sculptFace('mage', 'new', '魔法使い・新しい顔(比較用)', 2323100, '82df839f6dcf', undefined, { outlinePush: 0.16 }) }),
 });
 export function sculptFaceDef(search, classKey, job = null){
   try {

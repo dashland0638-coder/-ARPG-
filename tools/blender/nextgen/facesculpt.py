@@ -159,6 +159,33 @@ BERSERKER = dict(
     exp=dict(neutral=dict(slant=2.0, mouth=dict(w=14.8, curve=-.9, open=0)), closed=dict(mouth=dict(w=14.8, curve=-.8, open=0))),
 )
 
+# The mage (sheet 7: main-pattern-sheet-v4.png, a front view whose head leans about 5 degrees; turned upright, both halves of the outline
+# averaged). A young woman: large calm eyes set wide under a soft heavy lash, thin arched red-brown brows, a small nose whose bridge
+# hardly shows, a small mouth, full cheeks and a short round chin. No side view: her profile is a proposal behind the E line (DEC-067 N-61).
+# The archmage is the same person later on (N-63).
+MAGE = dict(
+    width=[(186, 59.5), (189, 59.5), (198, 58.4), (206, 56.8), (213, 54.6), (224, 51.0), (234, 46.2), (243, 42.8), (250, 40.6), (257, 38.0),
+           (264, 32.2), (270, 24.0), (274, 15.2), (277, 8.4), (278.6, 5.2)],
+    jaw=[(-20, 0), (28, .8), (36, 3.0), (45, 6.6), (52, 10.6), (62, 17.0), (73, 24.6), (84, 31), (140, 31)],
+    depth=[(186, -5.0), (188, -5.0), (192, -5.7), (198, -8.2), (205, -11.8), (212, -14.2), (222, -15.0), (232, -14.4), (241, -13.7), (248, -14.2), (254, -15.1), (260, -16.3), (265, -16.1), (269, -15.9), (273, -17.9), (276, -21.6), (278, -26.2), (278.6, -28.8)],
+    square=[(186, 2.0), (189, 2.0), (200, 2.16), (213, 2.32), (228, 2.36), (243, 2.28), (257, 2.05), (270, 1.76), (278.6, 1.62)],
+    nose=dict(height=[(202, 0), (207, .3), (212, 1.0), (218, 2.4), (224, 4.8), (230, 8.5), (233.5, 11.0), (236, 11.8), (238.4, 11.0), (240.6, 8.8),
+                      (242.8, 4.8), (244.6, 2.3), (246.4, .7), (247, 0)],
+              half=[(202, 5.4), (210, 4.2), (218, 3.5), (225, 3.6), (231, 4.0), (236, 4.5), (241, 4.9), (247, 4.9)],
+              wing=(4.8, 240.8, 1.9, 2.3, 1.1), nostril=(2.9, 243.8, 1.4, .9, -.4)),
+    masses=dict(brow=(25, 198.0, 17, 5.5, .3), socket=(30, 207.5, 15, 6.0, -1.3), inner=(12.5, 210, 4.5, 6.5, -1.2),
+                cheek=(29, 235, 16, 13, 1.2), low_cheek=(23, 250, 14, 12, .7), muzzle=(0, 252, 16, 11, .2),
+                chin=(0, 270.5, 9, 6.0, .5), crease=(0, 264.2, 7.5, 2.8, -.3), philtrum=(0, 249.4, 1.4, 2.2, -.4)),
+    smooth_lid=.85, one=.90, under=25.6, lash=.8, hairline=(16, 50, 66),
+    lips=dict(row=256.9, half=10.2, upper=1.6, lower=2.1, groove=.8),
+    eye=dict(x=29.2, row=215.2, w=28.6, h=11.5, tilt=2.6, z=-22.6, yaw=27.0, rx=18.0, ry=19.0, thick=1.3, iris_up=2.2),
+    ear=dict(size=.86, row=231.0, out=22.0),
+    paint=dict(skin=0xf6c0ac, brow=0x8a5a50, lash=0x211820, lip=0xb85c4e, white=0xdcd2d0, nose_shade=.38, nose_col=0xc98d7a, blush=.85, blush_col=0xf48f80,
+               iris=(0x2b2834, 0x5a566b, 0x9c98ae, 0x1d1a25, 0x121017), iris_r=9.3, pupil=.34,
+               brow_at=((14.0, 201.6), (28, 200.2), (43, 200.6)), brow_th=(2.2, 2.7, 1.0), brow_bow=.5, brow_arc=1, lash_th=2.6, low_lash=.35, mouth_th=1.5),
+    exp=dict(neutral=dict(mouth=dict(w=12.0, curve=-.5, open=0)), closed=dict(mouth=dict(w=12.0, curve=-.4, open=0))),
+)
+
 OPEN_MAX = 1.10                              # how far beyond the resting face an expression may open the lids (use() sets the character's own)
 EXP0 = copy.deepcopy(FP.EXP)                 # as facepaint has them, before a character's face_style() changes them
 
@@ -167,7 +194,7 @@ def use(who, k='new'):
     """the spec of a character's modelled face; also sets the skin and the expressions for the paint.
     who has none: None. The swordsman's proposal B stays buildable (k='B')"""
     s = dict(warrior=lambda: variant('B' if k == 'B' else 'A'), archer=lambda: copy.deepcopy(ARCHER), hawkeye=lambda: copy.deepcopy(HAWKEYE),
-             warknight=lambda: copy.deepcopy(WARKNIGHT), berserker=lambda: copy.deepcopy(BERSERKER)).get(who)
+             warknight=lambda: copy.deepcopy(WARKNIGHT), berserker=lambda: copy.deepcopy(BERSERKER), mage=lambda: copy.deepcopy(MAGE)).get(who)
     if s is None:
         return None
     global OPEN_MAX
@@ -411,6 +438,10 @@ class Sculpt:
         m = norm(np.cross((plain(az + e, row) - plain(az - e, row)) * k, (plain(az, row - g) - plain(az, row + g)) * k))
         w = ((.34 + .36 * sst(233, 238, row) * sst(250, 246, row)) * np.exp(-(x / 11.0) ** 2) * sst(200, 210, row) * sst(248, 240, row))[..., None]
         n = norm(n * (1 - w) + m * w)
+        if self.s.get('smooth_lid') and (ex or {}).get('shut'):                 # a closed lid is one round form: the ring of its opening leaves no pleats
+            a, b = self.eye_ab(np.abs(x), np.broadcast_to(row, np.shape(x)))
+            w = self.s['smooth_lid'] * sst(-9, 0, a) * sst(self.s['eye']['w'] + 9, self.s['eye']['w'], a) * sst(-13, -8, b) * sst(20, 11, b)
+            n = norm(n * (1 - w[..., None]) + m * w[..., None])
         low = .30 * sst(236, 254, row) * sst(286, 270, row) * sst(84, 40, np.abs(az))
         n = norm(n + np.stack([0 * low, low, 0 * low], -1))
         # under the jaw the skin turns to the neck: a soft shade, not a groove
@@ -859,7 +890,7 @@ def paint(S, name, size, shade=None):
         on = k * (a > -8) * (a < w + 9)
         cv.mul(rgb(0xdcb09c), .16 * on * np.exp(-((a - w * .5) / 15) ** 2 - ((b - t - 3.2) / 3.4) ** 2))           # the lid
         cv.mul(rgb(0xe0a08c), .36 * on * np.exp(-((a - w * .45) / 12) ** 2 - ((b - l + 2.4) / 2.2) ** 2))          # under the eye
-        cv.mul(rgb(0xb88674), .42 * on * inside(np.abs(b - t - 4.3 - .4 * q) - .20, .45) * sst(.06, .3, q) * sst(1.0, .86, q))   # crease
+        cv.mul(rgb(0xb88674), (.42 if not S.s.get('smooth_lid') or name == 'neutral' else .24) * on * inside(np.abs(b - t - 4.3 - .4 * q) - .20, .45) * sst(.06, .3, q) * sst(1.0, .86, q))   # crease
         out = (a > w)
         hole = np.maximum.reduce([b - t, l - b, -a, a - w])
         up = b > (t + l) / 2
@@ -879,7 +910,8 @@ def paint(S, name, size, shade=None):
         (x0, r0), (x1, r1), (x2, r2) = c['brow_at']
         i, o, bow = e['brow']
         m = np.clip((bx - x0) / (x2 - x0), 0, 1)
-        cen = np.interp(bx, [x0, x1, x2], [r0 - i, r1 - (i + o) / 2, r2 - o]) - (c['brow_bow'] + bow) * np.sin(np.pi * m)
+        knots = [x0, x1, x2], [r0 - i, r1 - (i + o) / 2, r2 - o]
+        cen = (np.polyval(np.polyfit(*knots, 2), np.clip(bx, x0, x2)) if c.get('brow_arc') else np.interp(bx, *knots)) - (c['brow_bow'] + bow) * np.sin(np.pi * m)
         th = np.interp(m, [0, .5, 1], c['brow_th'])
         hairs = .5 + .5 * np.sin((bx * 1.5 + (r - cen) * 1.3) * 3.1)
         d = np.maximum(np.abs(r - cen) - th * .55, np.maximum(x0 - bx, bx - x2))
@@ -943,6 +975,15 @@ def paint(S, name, size, shade=None):
     dk = (np.abs(u - DARK_UV[0]) < .06) & (v < .135)
     cv.c[dk] = rgb(c['lash'])
     if shade is not None:
+        if S.s.get('smooth_lid') and (e.get('shut') or e.get('shut_side')):      # the shade was baked with the eye open: drawn out over the lid it makes stripes
+            shade = np.broadcast_to(shade, cv.c.shape).copy()
+            for sd in ((1, -1) if e.get('shut') else (e['shut_side'],)):
+                a, b = S.eye_ab(ax, row)
+                t, _ = S.lids(a)
+                k = (x * sd > 0) & (ax < 62) & (row > 186) & (row < 240)
+                f = k * sst(-6, 1, a) * sst(ex['w'] + 6, ex['w'] - 1, a) * sst(-1, .3, b - t) * sst(12, 7, b - t)
+                rest = np.median(shade[k & (b - t > 5) & (b - t < 11) & (a > 4) & (a < ex['w'] - 4)], 0)
+                shade = shade * (1 - f[..., None]) + rest * f[..., None]
         cv.c = cv.c * shade
     return np.clip(keep_skin(cv.c, 1 - tile_edge(size)[..., 0], v), 0, 1)
 

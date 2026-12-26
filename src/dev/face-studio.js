@@ -1,13 +1,13 @@
 /* CHARACTER-FACE-REBUILD-001: 顔だけを見比べるページ(face-studio.html)。
    開発サーバーと PR のプレビューだけに出る(vite.config.js)。ゲーム本体・公開版には入らない。
-   頭の GLB は tools/blender/nextgen/face_studio.py が書く。?char=warrior|archer|hawkeye|warknight|berserker&face=old|new&view=front|turn|q45|side&expr=… */
+   頭の GLB は tools/blender/nextgen/face_studio.py が書く。?char=warrior|archer|hawkeye|warknight|berserker|mage&face=old|new&view=front|turn|q45|side&expr=… */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { ATLAS_FACE_EXPRESSIONS } from '../core/atlas-face-spec.js';
 import { createAtlasFace } from '../render/atlas-face.js';
 
 const BASE = import.meta.env.BASE_URL + 'dev-review/face/';
-const CHARS = { warrior: '剣士', archer: '弓師', hawkeye: '鷹の目', warknight: '戦騎士', berserker: 'バーサーカー' };
+const CHARS = { warrior: '剣士', archer: '弓師', hawkeye: '鷹の目', warknight: '戦騎士', berserker: 'バーサーカー', mage: '魔法使い' };
 const FACES = { old: '作り直す前', new: '新しい顔' };
 /* 設定画の切り抜き(600×600)で測った位置: 目の線とあご先の y、顔の中心の x(正面)か鼻先の x(斜め・横) */
 const VIEWS = {
@@ -16,12 +16,12 @@ const VIEWS = {
   q45: { label: '斜め45°', az: 45, eye: 327, chin: 520, tip: 446 },
   side: { label: '横90°', az: 90, eye: 327, chin: 518, tip: 505 },
 };
-const LINES = { warrior: { 目: 327, 鼻の下: 402, 口: 455, あご先: 521 }, archer: { 目: 327, 鼻の下: 423, 口: 456, あご先: 520 }, hawkeye: { 目: 327, 鼻の下: 418, 口: 456, あご先: 520 }, warknight: { 目: 327, 鼻の下: 414, 口: 453, あご先: 520 }, berserker: { 目: 327, 鼻の下: 418, 口: 452, あご先: 520 } };
-const ART = { warrior: ['front', 'q45', 'side'], archer: ['front'], hawkeye: ['turn'], warknight: ['front'], berserker: ['front'] };   // 設定画のある向き
+const LINES = { warrior: { 目: 327, 鼻の下: 402, 口: 455, あご先: 521 }, archer: { 目: 327, 鼻の下: 423, 口: 456, あご先: 520 }, hawkeye: { 目: 327, 鼻の下: 418, 口: 456, あご先: 520 }, warknight: { 目: 327, 鼻の下: 414, 口: 453, あご先: 520 }, berserker: { 目: 327, 鼻の下: 418, 口: 452, あご先: 520 }, mage: { 目: 327, 鼻の下: 419, 口: 456, あご先: 520 } };
+const ART = { warrior: ['front', 'q45', 'side'], archer: ['front'], hawkeye: ['turn'], warknight: ['front'], berserker: ['front'], mage: ['front'] };   // 設定画のある向き
 const EXPR = ['無表情', '喜び', '驚き', '怒り', '悲しみ', '決意', '目を閉じる', '被弾', '痛み'];
-const CHIN_Y = 2.2110, EYE = { warrior: 2.3683, archer: 2.3594, hawkeye: 2.3594, warknight: 2.3650, berserker: 2.3650 };   // あご先と目の線の高さ(m)。facesculpt.py の行 278.6 / 213.4 に、職ごとの頭の大きさを掛けた値
+const CHIN_Y = 2.2110, EYE = { warrior: 2.3683, archer: 2.3594, hawkeye: 2.3594, warknight: 2.3650, berserker: 2.3650, mage: 2.3594 };   // あご先と目の線の高さ(m)。facesculpt.py の行 278.6 / 213.4 に、職ごとの頭の大きさを掛けた値
 const q = new URLSearchParams(location.search);
-const st = { char: q.get('char') in CHARS ? q.get('char') : 'berserker', face: q.get('face') in FACES ? q.get('face') : 'new', view: q.get('view') in VIEWS ? q.get('view') : 'front', expr: q.get('expr') || 'neutral',
+const st = { char: q.get('char') in CHARS ? q.get('char') : 'mage', face: q.get('face') in FACES ? q.get('face') : 'new', view: q.get('view') in VIEWS ? q.get('view') : 'front', expr: q.get('expr') || 'neutral',
   hair: q.get('hair') !== '0', over: q.get('over') === '1', lines: q.get('lines') === '1', clay: q.get('clay') === '1', spin: 0 };
 
 const $ = s => document.querySelector(s);
