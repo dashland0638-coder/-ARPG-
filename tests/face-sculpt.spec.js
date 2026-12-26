@@ -51,12 +51,12 @@ test(`${who}: 立体の顔が出て、表情とまばたきで形が替わる`, 
   expect(errors).toEqual([]);
 });
 
-// CHARACTER-HAIR-REBUILD-001: 作り直した髪は ?dev=1&face=hair の時だけ(確認待ち)。束ね髪・帽子・上位職・影の旅人を 1 体ずつ
-for (const [who, key] of [['mage', 'mage'], ['hawkeye', 'hawkEye'], ['wanderer', 'wanderer']]) test(`${who}: 新しい髪は比較用の URL で出る`, async ({ page }) => {
+// CHARACTER-HAIR-REBUILD-001: 新しい髪は採用済み。作り直す前の髪は ?dev=1&face=prev の時だけ。束ね髪・帽子・上位職・影の旅人を 1 体ずつ
+for (const [who, key] of [['mage', 'mage'], ['hawkeye', 'hawkEye'], ['wanderer', 'wanderer']]) test(`${who}: 作り直す前の髪は比較用の URL で出る`, async ({ page }) => {
   test.setTimeout(120_000);
   const errors = watchErrors(page);
-  await start(page, '?dev=1&face=hair', who);
-  await expect(page.locator('html')).toHaveAttribute('data-costume', mark(REVIEW_SCULPTS[key].hair), { timeout: 40_000 });
+  await start(page, '?dev=1&face=prev', who);
+  await expect(page.locator('html')).toHaveAttribute('data-costume', mark(REVIEW_SCULPTS[key].prev), { timeout: 40_000 });
   expect(errors).toEqual([]);
 });
 

@@ -134,8 +134,8 @@ export const REVIEW_NEXT = Object.freeze({
   warrior: Object.freeze({
     id: 'warrior_next', status: 'ready', label: '剣士・新世代',
     url: 'models/characters/warrior/warrior_next.glb', source: 'public/models/characters/warrior/warrior_next.glb',
-    file: 'warrior_next.glb', commit: 'REBUILD-NEXT', bytes: 2274120,
-    version: 'a74dbc14fa39', design: 'next-015-face', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
+    file: 'warrior_next.glb', commit: 'REBUILD-NEXT', bytes: 2051576,
+    version: 'dd13ae875849', design: 'next-warrior-hair-01', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
     // 見た目は左腰の剣(抜いて使う)。weaponKey は差し替える先のゲームの武器の種類のまま(判定・性能は大剣)
     weaponKey: 'greatsword', weaponNode: 'weapon_sword', hipSword: true,
     budget: Object.freeze({ tris: 46500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 5, textureMax: 2048, bytes: 2_800_000 }),
@@ -144,8 +144,8 @@ export const REVIEW_NEXT = Object.freeze({
   rogue: Object.freeze({
     id: 'rogue_next', status: 'ready', label: '盗賊・新世代',
     url: 'models/characters/rogue/rogue_next.glb', source: 'public/models/characters/rogue/rogue_next.glb',
-    file: 'rogue_next.glb', commit: 'REBUILD-NEXT', bytes: 2119168,
-    version: '2b4235e1a00d', design: 'next-rogue-02-face', atlasFace: true, meshopt: true, outline: 0.3, outlinePush: 0.16, shading: 'atlasNext',
+    file: 'rogue_next.glb', commit: 'REBUILD-NEXT', bytes: 2028344,
+    version: 'd55404b3c281', design: 'next-rogue-hair-01', atlasFace: true, meshopt: true, outline: 0.3, outlinePush: 0.16, shading: 'atlasNext',
     weaponKey: 'dualblades', weaponNode: 'weapon_knife', offhandNode: 'weapon_dagger',
     budget: Object.freeze({ tris: 46500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 6, textureMax: 2048, bytes: 2_800_000 }),
   }),
@@ -153,8 +153,8 @@ export const REVIEW_NEXT = Object.freeze({
   archer: Object.freeze({
     id: 'archer_next', status: 'ready', label: '弓師・新世代',
     url: 'models/characters/archer/archer_next.glb', source: 'public/models/characters/archer/archer_next.glb',
-    file: 'archer_next.glb', commit: 'REBUILD-NEXT', bytes: 2552992,
-    version: 'e6be49eb580c', design: 'next-archer-03-face', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
+    file: 'archer_next.glb', commit: 'REBUILD-NEXT', bytes: 2354436,
+    version: '2018580e1f23', design: 'next-archer-hair-01', atlasFace: true, meshopt: true, outline: 0.3, shading: 'atlasNext',
     weaponKey: 'shortbow', weaponNode: 'weapon_bow', arrowNode: 'weapon_arrow',
     budget: Object.freeze({ tris: 46500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 6, textureMax: 2048, bytes: 2_800_000 }),
   }),
@@ -162,8 +162,8 @@ export const REVIEW_NEXT = Object.freeze({
   mage: Object.freeze({
     id: 'mage_next', status: 'ready', label: '魔法使い・新世代',
     url: 'models/characters/mage/mage_next.glb', source: 'public/models/characters/mage/mage_next.glb',
-    file: 'mage_next.glb', commit: 'REBUILD-NEXT', bytes: 2323100,
-    version: '82df839f6dcf', design: 'next-mage-02-face', atlasFace: true, meshopt: true, outline: 0.3, outlinePush: 0.16, shading: 'atlasNext',
+    file: 'mage_next.glb', commit: 'REBUILD-NEXT', bytes: 2177608,
+    version: '0a784a220d99', design: 'next-mage-hair-01', atlasFace: true, meshopt: true, outline: 0.3, outlinePush: 0.16, shading: 'atlasNext',
     weaponKey: 'staff', weaponNode: 'weapon_staff',
     lining: Object.freeze([0.085, 0.040, 0.175]),   // 外套と袖の裏の紫(線形)
     follow: Object.freeze({ capeR: 'elbowR' }),   // 杖を持つ手の深い袖の袋
@@ -179,8 +179,8 @@ export const REVIEW_JOBS = Object.freeze({
   battleKnight: Object.freeze({
     id: 'warknight_next', status: 'ready', label: '戦騎士・新世代', job: 'battleKnight', classKey: 'warrior', look: 'warknight',
     url: 'models/characters/warknight/warknight_next.glb', source: 'public/models/characters/warknight/warknight_next.glb',
-    file: 'warknight_next.glb', commit: 'REBUILD-NEXT', bytes: 2466088,
-    version: '55fe8ad92a14', design: 'next-warknight-02-face', atlasFace: true, meshopt: true, outline: 0.3, outlinePush: 0.16, shading: 'atlasNext',
+    file: 'warknight_next.glb', commit: 'REBUILD-NEXT', bytes: 2369884,
+    version: '8a863eedcf45', design: 'next-warknight-hair-01', atlasFace: true, meshopt: true, outline: 0.3, outlinePush: 0.16, shading: 'atlasNext',
     weaponKey: 'greatsword', weaponNode: 'weapon_sword', offhandNode: 'weapon_shield', offhandOut: 0.074, shield: true, hipSword: true, follow: Object.freeze({ sheath: 'waist' }),
     lining: Object.freeze([0.035, 0.050, 0.150]),   // 外套とフードの裏の紺(線形)
     budget: Object.freeze({ tris: 46500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 6, textureMax: 2048, bytes: 2_800_000 }),
@@ -189,8 +189,8 @@ export const REVIEW_JOBS = Object.freeze({
   hawkEye: Object.freeze({
     id: 'hawkeye_next', status: 'ready', label: '鷹の目・新世代', job: 'hawkEye', classKey: 'archer', look: 'hawkeye',
     url: 'models/characters/hawkeye/hawkeye_next.glb', source: 'public/models/characters/hawkeye/hawkeye_next.glb',
-    file: 'hawkeye_next.glb', commit: 'REBUILD-NEXT', bytes: 2762384,
-    version: 'ca21740ee9f1', design: 'next-hawkeye-02-face', atlasFace: true, meshopt: true, outline: 0.3, outlinePush: 0.16, shading: 'atlasNext',
+    file: 'hawkeye_next.glb', commit: 'REBUILD-NEXT', bytes: 2654644,
+    version: '97420630d7eb', design: 'next-hawkeye-hair-01', atlasFace: true, meshopt: true, outline: 0.3, outlinePush: 0.16, shading: 'atlasNext',
     weaponKey: 'shortbow', weaponNode: 'weapon_bow', arrowNode: 'weapon_arrow', extraNodes: Object.freeze(['hawk_perched', 'hawk_body', 'hawk_wing', 'hawk_tip']),
     lining: Object.freeze([0.420, 0.150, 0.030]),   // 外套とフードの裏の橙(線形)。outlinePush: 重なる布と深いひだで、粗い輪郭線の殻が表へ出るので、奥へ下げる量を大きくする
     budget: Object.freeze({ tris: 50400, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 10, textureMax: 2048, bytes: 2_800_000 }),
@@ -199,8 +199,8 @@ export const REVIEW_JOBS = Object.freeze({
   archmage: Object.freeze({
     id: 'archmage_next', status: 'ready', label: '魔導士・新世代', job: 'archmage', classKey: 'mage', look: 'archmage',
     url: 'models/characters/archmage/archmage_next.glb', source: 'public/models/characters/archmage/archmage_next.glb',
-    file: 'archmage_next.glb', commit: 'REBUILD-NEXT', bytes: 1826588,
-    version: '6930d98886a2', design: 'next-archmage-02-face', atlasFace: true, meshopt: true, outline: 0.3, outlinePush: 0.16, shading: 'atlasNext',
+    file: 'archmage_next.glb', commit: 'REBUILD-NEXT', bytes: 1811184,
+    version: '2200d7f4e201', design: 'next-archmage-hair-01', atlasFace: true, meshopt: true, outline: 0.3, outlinePush: 0.16, shading: 'atlasNext',
     weaponKey: 'staff', weaponNode: 'weapon_book', extraNodes: Object.freeze(['book_half', 'book_page']), book: true,
     lining: Object.freeze([0.135, 0.070, 0.290]),   // 外套とフードの裏の紫(線形)
     follow: Object.freeze({ hairB: 'waist', ahoge: 'waist' }),   // 三つ編みは頭ではなく胸に付いて行く
@@ -210,8 +210,8 @@ export const REVIEW_JOBS = Object.freeze({
   berserker: Object.freeze({
     id: 'berserker_next', status: 'ready', label: 'バーサーカー・新世代', job: 'berserker', classKey: 'rogue', look: 'berserker',
     url: 'models/characters/berserker/berserker_next.glb', source: 'public/models/characters/berserker/berserker_next.glb',
-    file: 'berserker_next.glb', commit: 'REBUILD-NEXT', bytes: 2711088,
-    version: '07b1f14b4948', design: 'next-berserker-02-face', atlasFace: true, meshopt: true, outline: 0.3, outlinePush: 0.16, shading: 'atlasNext',
+    file: 'berserker_next.glb', commit: 'REBUILD-NEXT', bytes: 2674392,
+    version: 'fc69b4c781f3', design: 'next-berserker-hair-01', atlasFace: true, meshopt: true, outline: 0.3, outlinePush: 0.16, shading: 'atlasNext',
     weaponKey: 'dualblades', weaponNode: 'weapon_axe', offhandNode: 'weapon_blade', offhandTrue: true,
     lining: Object.freeze([0.048, 0.040, 0.050]), liningRed: true,   // 赤い上着と袖の裏の黒(線形)
     follow: Object.freeze({ sheath: 'waist' }),
@@ -224,16 +224,16 @@ export const REVIEW_CHARS = Object.freeze({
   wanderer: Object.freeze({
     id: 'wanderer_next', status: 'ready', label: '影の旅人・新世代', char: 'wanderer', classKey: 'warrior', look: 'wanderer',
     url: 'models/characters/wanderer/wanderer_next.glb', source: 'public/models/characters/wanderer/wanderer_next.glb',
-    file: 'wanderer_next.glb', commit: 'REBUILD-NEXT', bytes: 2755160,
-    version: '9064d6ec7143', design: 'next-wanderer-02-face', atlasFace: true, meshopt: true, outline: 0.3, outlinePush: 0.16, shading: 'atlasNext',
+    file: 'wanderer_next.glb', commit: 'REBUILD-NEXT', bytes: 2489792,
+    version: '14d912313ec5', design: 'next-wanderer-hair-01', atlasFace: true, meshopt: true, outline: 0.3, outlinePush: 0.16, shading: 'atlasNext',
     weaponKey: null,
     budget: Object.freeze({ tris: 46500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 4, textureMax: 2048, bytes: 2_800_000 }),
   }),
 });
 /* CHARACTER-FACE-REBUILD-001: 顔を立体から作り直した姿(tools/blender/nextgen/facesculpt.py)の見比べ用。キー = 職(上位職は job、影の旅人は charKey)。
    new = まだ採用していない新しい顔(?dev=1&face=new。今は無い)、old = 採用した職の、作り直す前の顔(?dev=1&face=old)。
-   hair = 作り直した髪(CHARACTER-HAIR-REBUILD-001、?dev=1&face=hair)。まだ採用していない(Human の確認待ち)。
-   どれも REVIEW_NEXT(上位職は REVIEW_JOBS、影の旅人は REVIEW_CHARS)の代わりに出し、体・衣装・動きは同じ(髪は hair だけが違う)。GLB は PR のプレビューと開発サーバーだけに出る
+   prev = 顔は今と同じで、作り直す前の髪(CHARACTER-HAIR-REBUILD-001、?dev=1&face=prev)。新しい髪は Human が採用(2026-12-26、DEC-067 N-70)。
+   どれも REVIEW_NEXT(上位職は REVIEW_JOBS、影の旅人は REVIEW_CHARS)の代わりに出し、体・衣装・動きは同じ(old は顔と髪、prev は髪だけが違う)。GLB は PR のプレビューと開発サーバーだけに出る
    (vite.config.js REVIEW_ASSETS)。version = sha256 の先頭 12 桁。剣士・弓師・鷹の目・戦騎士・バーサーカー・魔法使い・魔導士・影の旅人・盗賊の新しい顔は Human が採用(2026-12-26、DEC-067 N-58〜68) */
 const sculptFace = (who, k, label, bytes, version, base = REVIEW_NEXT[who], more = {}) => Object.freeze({
   ...base, ...more, sculpt: k, label, bytes, version, design: 'face-' + k,
@@ -241,24 +241,24 @@ const sculptFace = (who, k, label, bytes, version, base = REVIEW_NEXT[who], more
 });
 export const REVIEW_SCULPTS = Object.freeze({
   warrior: Object.freeze({ old: sculptFace('warrior', 'old', '剣士・作り直す前の顔', 2166480, 'e3c1954021b1'),
-    hair: sculptFace('warrior', 'hair', '剣士・新しい髪(比較用)', 2051576, 'dd13ae875849') }),
+    prev: sculptFace('warrior', 'prev', '剣士・作り直す前の髪', 2274120, 'a74dbc14fa39') }),
   archer: Object.freeze({ old: sculptFace('archer', 'old', '弓師・作り直す前の顔', 2543828, '846d8beb65a4'),
-    hair: sculptFace('archer', 'hair', '弓師・新しい髪(比較用)', 2354436, '2018580e1f23') }),
+    prev: sculptFace('archer', 'prev', '弓師・作り直す前の髪', 2552992, 'e6be49eb580c') }),
   hawkEye: Object.freeze({ old: sculptFace('hawkeye', 'old', '鷹の目・作り直す前の顔', 2782524, '6dc8127ae6ed', REVIEW_JOBS.hawkEye),
-    hair: sculptFace('hawkeye', 'hair', '鷹の目・新しい髪(比較用)', 2654644, '97420630d7eb', REVIEW_JOBS.hawkEye) }),
+    prev: sculptFace('hawkeye', 'prev', '鷹の目・作り直す前の髪', 2762384, 'ca21740ee9f1', REVIEW_JOBS.hawkEye) }),
   // outlinePush: 新しい顔は耳の前の継ぎ目に輪郭線が点線で出たので奥へ下げた。前の顔は元の量のまま
   battleKnight: Object.freeze({ old: sculptFace('warknight', 'old', '戦騎士・作り直す前の顔', 2312748, '93ac27c9e09b', REVIEW_JOBS.battleKnight, { outlinePush: undefined }),
-    hair: sculptFace('warknight', 'hair', '戦騎士・新しい髪(比較用)', 2369884, '8a863eedcf45', REVIEW_JOBS.battleKnight) }),
+    prev: sculptFace('warknight', 'prev', '戦騎士・作り直す前の髪', 2466088, '55fe8ad92a14', REVIEW_JOBS.battleKnight) }),
   berserker: Object.freeze({ old: sculptFace('berserker', 'old', 'バーサーカー・作り直す前の顔', 2615216, '2d54d07431cd', REVIEW_JOBS.berserker),
-    hair: sculptFace('berserker', 'hair', 'バーサーカー・新しい髪(比較用)', 2674392, 'fc69b4c781f3', REVIEW_JOBS.berserker) }),
+    prev: sculptFace('berserker', 'prev', 'バーサーカー・作り直す前の髪', 2711088, '07b1f14b4948', REVIEW_JOBS.berserker) }),
   mage: Object.freeze({ old: sculptFace('mage', 'old', '魔法使い・作り直す前の顔', 2284540, 'bc4dcac1cab6', undefined, { outlinePush: undefined }),
-    hair: sculptFace('mage', 'hair', '魔法使い・新しい髪(比較用)', 2177608, '0a784a220d99') }),
+    prev: sculptFace('mage', 'prev', '魔法使い・作り直す前の髪', 2323100, '82df839f6dcf') }),
   archmage: Object.freeze({ old: sculptFace('archmage', 'old', '魔導士・作り直す前の顔', 1774492, '390bcec4854b', REVIEW_JOBS.archmage),
-    hair: sculptFace('archmage', 'hair', '魔導士・新しい髪(比較用)', 1811184, '2200d7f4e201', REVIEW_JOBS.archmage) }),
+    prev: sculptFace('archmage', 'prev', '魔導士・作り直す前の髪', 1826588, '6930d98886a2', REVIEW_JOBS.archmage) }),
   wanderer: Object.freeze({ old: sculptFace('wanderer', 'old', '影の旅人・作り直す前の顔', 2776524, '88ec5d167bc7', REVIEW_CHARS.wanderer),
-    hair: sculptFace('wanderer', 'hair', '影の旅人・新しい髪(比較用)', 2489792, '14d912313ec5', REVIEW_CHARS.wanderer) }),
+    prev: sculptFace('wanderer', 'prev', '影の旅人・作り直す前の髪', 2755160, '9064d6ec7143', REVIEW_CHARS.wanderer) }),
   rogue: Object.freeze({ old: sculptFace('rogue', 'old', '盗賊・作り直す前の顔', 2102492, 'ee534861e7d6', undefined, { outlinePush: undefined }),
-    hair: sculptFace('rogue', 'hair', '盗賊・新しい髪(比較用)', 2028344, 'd55404b3c281') }),
+    prev: sculptFace('rogue', 'prev', '盗賊・作り直す前の髪', 2119168, '2b4235e1a00d') }),
 });
 export function sculptFaceDef(search, classKey, job = null){
   try {
