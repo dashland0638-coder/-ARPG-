@@ -199,6 +199,26 @@ def archmage():
     return s
 
 
+# The shadow wanderer (sheet 7: main-pattern-sheet-v4.png, a front view leaning about 4 degrees; turned upright). A man: nearly black eyes
+# half shut under a heavy flat lid, thin dark brows drawn down close over them, a slim nose, lean cheeks. The sheet shows him only down to
+# the tip of the nose, where a grey cloth begins; nose base, mouth and chin are a proposal behind the E line (N-61), seen only in the studio.
+def wanderer():
+    s = copy.deepcopy(WARKNIGHT)
+    s['width'] = [(186, 59.5), (189, 59.5), (198, 57.2), (206, 53.4), (213, 49.8), (224, 45.8), (234, 42.2), (243, 38.8), (250, 36.0), (257, 33.0),
+                  (264, 29.4), (270, 22.0), (274, 14.0), (277, 9.0), (278.6, 6.3)]
+    s['nose'].update(half=[(198, 5.8), (206, 4.5), (214, 3.9), (222, 4.0), (228, 4.4), (233, 5.0), (238, 5.5), (246, 5.5)])
+    s['eye'].update(x=26.4, row=215.2, w=25.4, h=8.2, tilt=1.0, press=2.8, iris_up=1.7)
+    s['ear'].update(size=.86, row=230.5, out=38.0, z=-81.0)
+    s['masses'].update(brow=(23, 202.0, 17, 7.0, .8), cheek=(29, 231, 14, 10, 1.1))
+    s['paint'].update(skin=0xeeb196, brow=0x2a2023, lash=0x15100f, lip=0x9f6350, white=0xc9bdb6, blush=.25, nose_shade=.62,
+                      iris=(0x120f0e, 0x231e1b, 0x4a4038, 0x0b0909, 0x060505), iris_r=7.9,
+                      brow_at=((10.5, 209.8), (22, 206.0), (37, 203.4)), brow_th=(2.7, 3.2, .9), lash_th=2.1, low_lash=.3)
+    s.update(smooth_lid=True, mask=2.309)                                      # mask: the height of the cloth's upper edge, right under the tip of the nose
+    s['exp'] = dict(neutral=dict(slant=1.4, mouth=dict(w=12.6, curve=-.7, open=0)), closed=dict(mouth=dict(w=12.6, curve=-.6, open=0)))
+    s.pop('hairline')
+    return s
+
+
 OPEN_MAX = 1.10                              # how far beyond the resting face an expression may open the lids (use() sets the character's own)
 EXP0 = copy.deepcopy(FP.EXP)                 # as facepaint has them, before a character's face_style() changes them
 
@@ -207,7 +227,7 @@ def use(who, k='new'):
     """the spec of a character's modelled face; also sets the skin and the expressions for the paint.
     who has none: None. The swordsman's proposal B stays buildable (k='B')"""
     s = dict(warrior=lambda: variant('B' if k == 'B' else 'A'), archer=lambda: copy.deepcopy(ARCHER), hawkeye=lambda: copy.deepcopy(HAWKEYE),
-             warknight=lambda: copy.deepcopy(WARKNIGHT), berserker=lambda: copy.deepcopy(BERSERKER), mage=lambda: copy.deepcopy(MAGE), archmage=archmage).get(who)
+             warknight=lambda: copy.deepcopy(WARKNIGHT), berserker=lambda: copy.deepcopy(BERSERKER), mage=lambda: copy.deepcopy(MAGE), archmage=archmage, wanderer=wanderer).get(who)
     if s is None:
         return None
     global OPEN_MAX
@@ -820,6 +840,9 @@ def install(parts, spec):
         new = np.radians(np.where(k > 0, 88 - (88 - el) * (1 - k + k * (88 - el1) / (88 - edge)), el))
         az = np.arctan2(Q[:, 0], Q[:, 2])
         g.v = list(HH.CC + np.stack([np.cos(new) * np.sin(az), np.sin(new), np.cos(new) * np.cos(az)], 1) * r[:, None] * R)
+    if 'mask' in spec:                                                         # his cloth is laid on the new face
+        import wanderer as WA
+        parts['mask']['geo'] = WA.mask(WA.merged(d['face'], d['skull']), spec['mask'])
     if 'earring' in parts:
         by = low(parts['ear']['geo']) - old
         g = parts['earring']['geo']

@@ -199,8 +199,8 @@ export const REVIEW_JOBS = Object.freeze({
   archmage: Object.freeze({
     id: 'archmage_next', status: 'ready', label: '魔導士・新世代', job: 'archmage', classKey: 'mage', look: 'archmage',
     url: 'models/characters/archmage/archmage_next.glb', source: 'public/models/characters/archmage/archmage_next.glb',
-    file: 'archmage_next.glb', commit: 'REBUILD-NEXT', bytes: 1774492,
-    version: '390bcec4854b', design: 'next-archmage-01', atlasFace: true, meshopt: true, outline: 0.3, outlinePush: 0.16, shading: 'atlasNext',
+    file: 'archmage_next.glb', commit: 'REBUILD-NEXT', bytes: 1826588,
+    version: '6930d98886a2', design: 'next-archmage-02-face', atlasFace: true, meshopt: true, outline: 0.3, outlinePush: 0.16, shading: 'atlasNext',
     weaponKey: 'staff', weaponNode: 'weapon_book', extraNodes: Object.freeze(['book_half', 'book_page']), book: true,
     lining: Object.freeze([0.135, 0.070, 0.290]),   // 外套とフードの裏の紫(線形)
     follow: Object.freeze({ hairB: 'waist', ahoge: 'waist' }),   // 三つ編みは頭ではなく胸に付いて行く
@@ -218,33 +218,6 @@ export const REVIEW_JOBS = Object.freeze({
     budget: Object.freeze({ tris: 46500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 6, textureMax: 2048, bytes: 2_800_000 }),
   }),
 });
-/* CHARACTER-FACE-REBUILD-001: 顔を立体から作り直した姿(tools/blender/nextgen/facesculpt.py)の見比べ用。キー = 職(上位職は job)。
-   new = まだ採用していない新しい顔(?dev=1&face=new)、old = 採用した職の、作り直す前の顔(?dev=1&face=old)。
-   どちらも REVIEW_NEXT(上位職は REVIEW_JOBS)の代わりに出し、体・髪・衣装・動きは同じ。GLB は PR のプレビューと開発サーバーだけに出る
-   (vite.config.js REVIEW_ASSETS)。version = sha256 の先頭 12 桁。剣士・弓師・鷹の目・戦騎士・バーサーカー・魔法使いの新しい顔は Human が採用(2026-12-26、DEC-067 N-58〜64) */
-const sculptFace = (who, k, label, bytes, version, base = REVIEW_NEXT[who], more = {}) => Object.freeze({
-  ...base, ...more, sculpt: k, label, bytes, version, design: 'face-' + k,
-  url: `dev-review/${who}_face_${k}.glb`, source: `art/characters/${who}/review/${who}_face_${k}.glb`, file: `${who}_face_${k}.glb`,
-});
-export const REVIEW_SCULPTS = Object.freeze({
-  warrior: Object.freeze({ old: sculptFace('warrior', 'old', '剣士・作り直す前の顔', 2166480, 'e3c1954021b1') }),
-  archer: Object.freeze({ old: sculptFace('archer', 'old', '弓師・作り直す前の顔', 2543828, '846d8beb65a4') }),
-  hawkEye: Object.freeze({ old: sculptFace('hawkeye', 'old', '鷹の目・作り直す前の顔', 2782524, '6dc8127ae6ed', REVIEW_JOBS.hawkEye) }),
-  // outlinePush: 新しい顔は耳の前の継ぎ目に輪郭線が点線で出たので奥へ下げた。前の顔は元の量のまま
-  battleKnight: Object.freeze({ old: sculptFace('warknight', 'old', '戦騎士・作り直す前の顔', 2312748, '93ac27c9e09b', REVIEW_JOBS.battleKnight, { outlinePush: undefined }) }),
-  berserker: Object.freeze({ old: sculptFace('berserker', 'old', 'バーサーカー・作り直す前の顔', 2615216, '2d54d07431cd', REVIEW_JOBS.berserker) }),
-  mage: Object.freeze({ old: sculptFace('mage', 'old', '魔法使い・作り直す前の顔', 2284540, 'bc4dcac1cab6', undefined, { outlinePush: undefined }) }),
-  // まだ採用していない(Human の確認待ち)
-  archmage: Object.freeze({ new: sculptFace('archmage', 'new', '魔導士・新しい顔(比較用)', 1826588, '6930d98886a2', REVIEW_JOBS.archmage) }),
-});
-export function sculptFaceDef(search, classKey, job = null){
-  try {
-    const q = new URLSearchParams(search || ''), who = job || classKey || '', of = Object.hasOwn(REVIEW_SCULPTS, who) ? REVIEW_SCULPTS[who] : null;
-    const k = q.get('face') || '';
-    return q.get('dev') === '1' && of && Object.hasOwn(of, k) && (!job || of[k].classKey === classKey) ? of[k] : null;
-  } catch(e){ return null; }
-}
-
 /* 職の表に無い主人公(charKey を持つ影の旅人)の新しい姿。形は REVIEW_JOBS と同じ。武器は無い(DEC-034) */
 export const REVIEW_CHARS = Object.freeze({
   // 影の旅人: Human が採用(2026-12-25、DEC-067 N-56)
@@ -257,6 +230,34 @@ export const REVIEW_CHARS = Object.freeze({
     budget: Object.freeze({ tris: 46500, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 4, textureMax: 2048, bytes: 2_800_000 }),
   }),
 });
+/* CHARACTER-FACE-REBUILD-001: 顔を立体から作り直した姿(tools/blender/nextgen/facesculpt.py)の見比べ用。キー = 職(上位職は job、影の旅人は charKey)。
+   new = まだ採用していない新しい顔(?dev=1&face=new)、old = 採用した職の、作り直す前の顔(?dev=1&face=old)。
+   どちらも REVIEW_NEXT(上位職は REVIEW_JOBS、影の旅人は REVIEW_CHARS)の代わりに出し、体・髪・衣装・動きは同じ。GLB は PR のプレビューと開発サーバーだけに出る
+   (vite.config.js REVIEW_ASSETS)。version = sha256 の先頭 12 桁。剣士・弓師・鷹の目・戦騎士・バーサーカー・魔法使い・魔導士の新しい顔は Human が採用(2026-12-26、DEC-067 N-58〜65) */
+const sculptFace = (who, k, label, bytes, version, base = REVIEW_NEXT[who], more = {}) => Object.freeze({
+  ...base, ...more, sculpt: k, label, bytes, version, design: 'face-' + k,
+  url: `dev-review/${who}_face_${k}.glb`, source: `art/characters/${who}/review/${who}_face_${k}.glb`, file: `${who}_face_${k}.glb`,
+});
+export const REVIEW_SCULPTS = Object.freeze({
+  warrior: Object.freeze({ old: sculptFace('warrior', 'old', '剣士・作り直す前の顔', 2166480, 'e3c1954021b1') }),
+  archer: Object.freeze({ old: sculptFace('archer', 'old', '弓師・作り直す前の顔', 2543828, '846d8beb65a4') }),
+  hawkEye: Object.freeze({ old: sculptFace('hawkeye', 'old', '鷹の目・作り直す前の顔', 2782524, '6dc8127ae6ed', REVIEW_JOBS.hawkEye) }),
+  // outlinePush: 新しい顔は耳の前の継ぎ目に輪郭線が点線で出たので奥へ下げた。前の顔は元の量のまま
+  battleKnight: Object.freeze({ old: sculptFace('warknight', 'old', '戦騎士・作り直す前の顔', 2312748, '93ac27c9e09b', REVIEW_JOBS.battleKnight, { outlinePush: undefined }) }),
+  berserker: Object.freeze({ old: sculptFace('berserker', 'old', 'バーサーカー・作り直す前の顔', 2615216, '2d54d07431cd', REVIEW_JOBS.berserker) }),
+  mage: Object.freeze({ old: sculptFace('mage', 'old', '魔法使い・作り直す前の顔', 2284540, 'bc4dcac1cab6', undefined, { outlinePush: undefined }) }),
+  archmage: Object.freeze({ old: sculptFace('archmage', 'old', '魔導士・作り直す前の顔', 1774492, '390bcec4854b', REVIEW_JOBS.archmage) }),
+  // まだ採用していない(Human の確認待ち)
+  wanderer: Object.freeze({ new: sculptFace('wanderer', 'new', '影の旅人・新しい顔(比較用)', 2755160, '9064d6ec7143', REVIEW_CHARS.wanderer) }),
+});
+export function sculptFaceDef(search, classKey, job = null){
+  try {
+    const q = new URLSearchParams(search || ''), who = job || classKey || '', of = Object.hasOwn(REVIEW_SCULPTS, who) ? REVIEW_SCULPTS[who] : null;
+    const k = q.get('face') || '';
+    return q.get('dev') === '1' && of && Object.hasOwn(of, k) && (!job || of[k].classKey === classKey) ? of[k] : null;
+  } catch(e){ return null; }
+}
+
 /** 影の旅人の新しい姿の登録。出さない時・ほかの職は null */
 export function charLookDef(search, charKey){
   const d = charKey && Object.prototype.hasOwnProperty.call(REVIEW_CHARS, charKey) ? REVIEW_CHARS[charKey] : null;

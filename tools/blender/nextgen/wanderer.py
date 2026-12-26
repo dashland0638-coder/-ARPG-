@@ -122,7 +122,7 @@ def collar():
     return cloth(P, .013, 'dark', wrap=True, inner=5, hem=(0, 0, 1, 0))
 
 
-def mask(face):
+def mask(face, edge=None):
     """the grey cloth over the nose under the collar: it lies on the face"""
     t = face.bvh()
     n, m = 23, 9
@@ -133,8 +133,10 @@ def mask(face):
     for j, a in enumerate(az):
         d = np.array([math.sin(R(a)), 0, math.cos(R(a))])
         top = 2.336 - .010 * smooth(10, 40, abs(a)) + .012 * smooth(50, 80, abs(a))
+        if edge:                                                                  # the modelled face (facesculpt.wanderer): the cloth starts under the tip of the nose, as on the sheet
+            top = edge - .004 * smooth(10, 40, abs(a)) + .005 * math.exp(-(a / 13) ** 2)
         for i, q in enumerate(v):
-            y = top * (1 - q) + 2.185 * q
+            y = top * (1 - q) + (2.232 if edge else 2.185) * q                    # the new chin is further forward: lower down the cloth would come through the collar
             h = t.ray_cast(tuple(c0 + d * .6 + [0, max(y, 2.235), 0]), tuple(-d), .6)
             r = float(np.dot(np.array(h[0]) - c0, d)) if h[0] is not None else np.nan
             P[i, j] = (r, y, a)

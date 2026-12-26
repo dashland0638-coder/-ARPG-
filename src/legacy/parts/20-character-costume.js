@@ -271,7 +271,7 @@
   }
 
   /* 基礎職・影の旅人の新しい姿の登録(先読み用) */
-  function baseLookDef(k){ return k === 'wanderer' ? charLookDef(location.search, k) : gameLookDef(k, null); }
+  function baseLookDef(k){ return k === 'wanderer' ? charGameLookDef(k) : gameLookDef(k, null); }
   /* その職の姿の登録。比較用の顔(?dev=1&face=…)が読めなかった後は、その職の通常の姿(公開版には比較用の顔が無い) */
   var _faceBroken = {};
   function gameLookDef(k, job){
@@ -314,7 +314,7 @@
   function giveUpNextLook(ad){
     if(ad.gaveUp || !ad.next || (ad.strict && !ad.def.sculpt)) return;
     ad.gaveUp = true;
-    if(ad.def.sculpt) _faceBroken[ad.def.job || ad.classKey] = true;
+    if(ad.def.sculpt) _faceBroken[ad.def.job || ad.def.char || ad.classKey] = true;
     else _nextBroken.add(ad.def.look || ad.classKey);
     setTimeout(()=>{
       if(ad.group === player && (state.job || null) === (ad.def.job || null)){ rebuildPlayerBody(); if(state.job) applyJobPromotionVisual(); }
@@ -331,12 +331,16 @@
   }
 
   /* buildPlayer() の末尾: 衣装の枠を付ける(新メインの無い職・影の旅人には付けない) */
+  function charGameLookDef(k){
+    const d = charLookDef(location.search, k);
+    return d && !_faceBroken?.[k] && sculptFaceDef(location.search, d.classKey, k) || d;
+  }
   function attachCostume(group, P, classDef){
     if(!group || !P || !classDef) return null;
     const classKey = classDef.key;
     // CHARACTER-REBUILD-004-G: ?dev=1&body=sheet&costume=review の時だけ、設定画の体の剣士へ作業用の GLB(実機確認)
     //   ?costume=next は新世代の GLB(CHARACTER-REBUILD-010、比較の E)
-    const reviewDef = P.bodySource !== 'sheet' ? null : classDef.charKey ? charLookDef(location.search, classDef.charKey) : gameLookDef(classKey, state.job || null);
+    const reviewDef = P.bodySource !== 'sheet' ? null : classDef.charKey ? charGameLookDef(classDef.charKey) : gameLookDef(classKey, state.job || null);
     const review = !!reviewDef;
     // 新メインは ?dev=1&costume=main の時だけ(DEC-067 N-42)。reviewModel() = 比較の A / C / D はレガシーのまま枠だけ使う
     if((classDef.charKey && !review) || (!review && !(hasMainCostume(classKey) && (mainCostumeRequested(location.search) || reviewModel())))) return null;
