@@ -710,7 +710,7 @@
       M.foeTrail.forEach((tr, i)=>{
         const s = h[Math.min(h.length - 1, 5 + i * 6)];
         tr.visible = show && !en.offFloor && !en.dead && en.group.visible;
-        if(s) { tr.position.set(s.x, s.y, s.z); tr.rotation.y = s.r; }
+        if(s) { tr.position.set(s.x, s.y, s.z); tr.rotation.y = s.r; tr.scale.setScalar(en.group.scale.y); }
       });
     }
   }

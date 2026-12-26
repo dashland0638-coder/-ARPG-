@@ -10,9 +10,14 @@ export const FOE_FIGURES = Object.freeze({
       warden: Object.freeze({ k: 2.05 / 2.60 }), butler: Object.freeze({ k: 1.95 / 2.60 }),
     }),
   }),
+  // 館の主と、その影。k: 主は身の丈 3.5 m(強い敵の並び)、影は主の後ろから覆いかぶさる大きさ(今までの拡大 1.12〜1.40 倍はそのまま掛かる)
+  lord: Object.freeze({
+    status: 'review', url: 'dev-review/foes/manor_lord.glb', source: 'art/characters/foes/review/manor_lord.glb', bytes: 942076, version: 'aa12fe964746',
+    foes: Object.freeze({ lord: Object.freeze({ k: 1.35, pieces: Object.freeze(['lord_cane']) }), shade: Object.freeze({ k: 1.15 }) }),
+  }),
 });
 /* 1 体の三角形・影の三角形と、1 組の容量・テクスチャの上限 */
-export const FOE_FIGURE_BUDGET = Object.freeze({ tris: 11000, shadowTris: 1150, pieceTris: 1800, bytes: 2_800_000, textureMax: 2048 });
+export const FOE_FIGURE_BUDGET = Object.freeze({ tris: 11000, bossTris: 13500, shadowTris: 1150, pieceTris: 1800, bytes: 2_800_000, textureMax: 2048 });
 
 export function foeFigureSet(search, kind){
   let q = null;

@@ -367,7 +367,7 @@ export function makeSkinnedOutline(src, skeleton, opts){
 }
 export function makeSkinnedXray(src, skeleton, opts){
   const s = skinnedShell(src, skeleton, skinnedXrayMaterial(opts));
-  s.userData.isXray = true;
+  s.userData.isXray = true; s.renderOrder = -0.03;   // 透ける敵の影(-0.02 / -0.01)より先
   s.name = 'costume-xray';
   return s;
 }

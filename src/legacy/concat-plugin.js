@@ -82,6 +82,7 @@ import { createFolk, folkSetState, loadFolkSet } from '../render/tavern-folk.js'
 import { foeFigureSet } from '../core/foe-figures.js';
 import { FOE_SIZE, foeBarHeight, foeSizeKind, foeSizeScale } from '../core/foe-size.js';
 import { castFoeFigure, createFoeFigure, disposeFoeFigure, foeSetState, loadFoeSet, updateFoeFigure } from '../render/foe-figure.js';
+import { castLordFigure, createLordFigure, disposeLordFigure, updateLordFigure } from '../render/lord-figure.js';
 import { MAGE_CAST, CAST_CANCEL_CD, CAST_CHAIN, CAST_CYCLE_K, isCastClip, CAST_SEEK, castGrow, castPlan, castSink, castSteer, castTarget } from '../core/mage-cast.js';
 import { BOW_ULT, ASSIST, drawRatio, drawPose, assistYaw, shotReach } from '../core/bow-ult.js';
 import { MAGE_IMPACT_AOE_RADIUS, mageImpactAoeDamage } from '../core/mage-impact-aoe.js';

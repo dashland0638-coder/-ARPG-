@@ -2,7 +2,7 @@
 and what it carries as a mesh of its own (warden_keyring, butler_candle). One atlas for all.
 
 python build_foes.py --preview OUT [--only servant,maid] [--az 0,40,180]
-python build_foes.py --out DIR [--draft]          (then pack.py and install_foes.py)
+python build_foes.py --set manor|lord --out DIR [--draft]          (then pack.py and install_foes.py)
 """
 import argparse
 import importlib
@@ -18,7 +18,8 @@ import numpy as np  # noqa: E402
 
 BN, BK, M, RG, W = BT.BN, BT.BK, BT.M, BT.RG, BT.W
 NAMES = ('servant', 'maid', 'hound', 'warden', 'butler')
-TRIS = dict(servant=9000, maid=9000, hound=9000, warden=11000, butler=9500)
+SETS = dict(manor=NAMES, lord=('lord', 'shade'))
+TRIS = dict(servant=9000, maid=9000, hound=9000, warden=11000, butler=9500, lord=13500, shade=7000)
 SMALL = 1100
 STANCE = dict(waist=(3, 0, 0), head=(4, 0, 0), hipL=(-3, 0, -3), hipR=(3, 0, 3), shoulderR=(-4, 0, 6), elbowR=(-16, 0, 0), shoulderL=(-4, 0, -9), elbowL=(-12, 0, 0))
 log = BT.log
@@ -250,18 +251,19 @@ def build(a):
     bpy.ops.object.select_all(action='DESELECT')
     for q in done:
         q.select_set(True)
-    glb = os.path.join(out, 'manor_foes.glb')
+    glb = os.path.join(out, 'foes.glb')
     bpy.ops.export_scene.gltf(filepath=glb, export_format='GLB', use_selection=True, export_yup=True, export_apply=True, export_skins=True, export_animations=False, export_normals=True,
                               export_tangents=False, export_image_format='AUTO', export_extras=True, export_def_bones=False, export_morph=False)
     BN.quantize(glb)
-    with open(os.path.join(out, 'manor_foes.report.json'), 'w') as f:
+    with open(os.path.join(out, 'foes.report.json'), 'w') as f:
         json.dump(dict(bytes=os.path.getsize(glb), tris=rep), f, indent=1)
     log('glb', os.path.getsize(glb), rep)
 
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
-    ap.add_argument('--only', default=','.join(NAMES))
+    ap.add_argument('--set', default='manor')
+    ap.add_argument('--only')
     ap.add_argument('--preview')
     ap.add_argument('--az', default='0,40,180')
     ap.add_argument('--y', default='-0.05,2.85')
@@ -270,6 +272,6 @@ if __name__ == '__main__':
     ap.add_argument('--size', type=int, default=2048)
     ap.add_argument('--out')
     a = ap.parse_args()
-    a.names = a.only.split(',')
+    a.names = a.only.split(',') if a.only else list(SETS[a.set])
     bpy.ops.wm.read_factory_settings(use_empty=True)
     preview(a) if a.preview else build(a)

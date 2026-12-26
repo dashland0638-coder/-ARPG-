@@ -22,7 +22,7 @@ export function loadFoeSet(def){
   }).then(gltf => {
     gltf.scene.updateMatrixWorld(true);
     gltf.scene.traverse(o => { if(o.name && !e.nodes.has(o.name)) e.nodes.set(o.name, o); });
-    for(const k of Object.keys(def.foes)) for(const n of ['rig_' + k, k, k + '_S']) if(!e.nodes.has(n)) throw new Error('missing ' + n);
+    for(const k of Object.keys(def.foes)) for(const n of ['rig_' + k, k, k + '_S', ...(def.foes[k].pieces || [])]) if(!e.nodes.has(n)) throw new Error('missing ' + n);
     gltf.scene.traverse(o => {
       const mt = o.isMesh && o.material;
       if(!mt) return;
@@ -56,8 +56,8 @@ function foeXrayMaterial(base){
 }
 
 const _e = new THREE.Euler(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3(), _m = new THREE.Matrix4();
-const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-const toward = (x, to, rate, dt) => x + (to - x) * (1 - Math.exp(-rate * dt));
+export const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+export const toward = (x, to, rate, dt) => x + (to - x) * (1 - Math.exp(-rate * dt));
 
 /* 5 体が同じ骨の名前を持つので、読み込みが付けた番号(hipL_2)を外す */
 const bone = (n) => n.replace(/_\d+$/, '');
@@ -104,7 +104,7 @@ function leg(rig, hip, knee, ankle, bend){
     t: [a.pos.y - h.pos.y, a.pos.z - h.pos.z], h: h.pos, foot: a.pos, sx: 0, sz: 0, tx: 0, tz: 0, lift: 0 };
 }
 
-function pieceOn(rig, bone, src, mat){
+export function pieceOn(rig, bone, src, mat){
   const r = rig.at(bone), at = src.userData.at;
   const g = new THREE.Group();   // 型の座標と同じ向きの置き場
   const hold = new THREE.Group();
@@ -119,13 +119,22 @@ function pieceOn(rig, bone, src, mat){
   return { g, mesh: m, bone: r };
 }
 
-/* en.group の中に新しい姿を建て、今までの部品の絵を外す。返す物を毎フレーム update する */
-export function createFoeFigure(entry, kind, spec, en){
-  const M = en.mob, group = en.group;
-  const rigSrc = entry.nodes.get('rig_' + kind);
+/* キャラクターと同じ塗りの材質(1 体ごとの写し)。own = 被弾の色・透けを後で書くための控え */
+export function dressMaterial(src, own){
+  const m = src.material.clone();
+  attachCharacterShading(m, (x, y, z) => new THREE.Vector3(x, y, z));
+  setCharacterShading(m, 'atlasNext');
+  m.emissive.setHex(0x000000);
+  m.forceSinglePass = true;   // 透ける間も 1 回で描く
+  own.push(m);
+  return m;
+}
+
+/* 骨で曲がる 1 体(本体・影の代役・壁越しの影)を parent の中に建てる */
+export function makeFigure(entry, kind, parent, spec){
   const root = new THREE.Group();
   root.name = 'foe-figure';
-  const inst = cloneSkinned(rigSrc);
+  const inst = cloneSkinned(entry.nodes.get('rig_' + kind));
   root.add(inst);
   root.updateMatrixWorld(true);
   let fig = null, far = null;
@@ -133,16 +142,7 @@ export function createFoeFigure(entry, kind, spec, en){
   if(!fig || !far) throw new Error('foe figure ' + kind + ': no mesh');
   const rig = new Rig(inst, root);
   const own = [];
-  const dress = (src) => {
-    const m = src.material.clone();
-    attachCharacterShading(m, (x, y, z) => new THREE.Vector3(x, y, z));
-    setCharacterShading(m, 'atlasNext');
-    m.emissive.setHex(0x000000);
-    m.forceSinglePass = true;   // 透ける間も 1 回で描く
-    own.push(m);
-    return m;
-  };
-  fig.material = dress(fig);
+  fig.material = dressMaterial(fig, own);
   fig.castShadow = false; fig.receiveShadow = false;
   // 曲がっても収まる大きさの球で、画面の外の 1 体は描かない
   _m.copy(fig.matrixWorld).invert();
@@ -153,26 +153,41 @@ export function createFoeFigure(entry, kind, spec, en){
   xray.boundingSphere = fig.boundingSphere.clone().applyMatrix4(fig.matrixWorld).applyMatrix4(_m.copy(far.matrixWorld).invert());
   xray.frustumCulled = true;
   xray.material = foeXrayMaterial(xray.material);
+  const legs = spec.beast
+    ? [leg(rig, 'shoulderL', 'elbowL', 'handL', -1), leg(rig, 'shoulderR', 'elbowR', 'handR', -1), leg(rig, 'hipL', 'kneeL', 'ankleL', 1), leg(rig, 'hipR', 'kneeR', 'ankleR', 1)]
+    : [leg(rig, 'hipL', 'kneeL', 'ankleL', 1), leg(rig, 'hipR', 'kneeR', 'ankleR', 1)].sort((a, b) => a.side - b.side);   // [影の側(-x), 人の側(+x)]
+  root.scale.setScalar(spec.k);
+  parent.add(root);
+  return { kind, root, fig, far, proxy, xray, rig, own, spec, legs };
+}
+
+/* 手の持ち物の向きを、腕の動きに関わらず型の座標で決める */
+export function turnPiece(rig, piece, x, y, z){
+  _q.setFromEuler(_e.set(x, y, z, 'YXZ'));
+  piece.g.quaternion.copy(_q2.copy(piece.bone.D).invert()).multiply(_q);
+}
+
+/* en.group の中に新しい姿を建て、今までの部品の絵を外す。返す物を毎フレーム update する */
+export function createFoeFigure(entry, kind, spec, en){
+  const M = en.mob, group = en.group;
+  const B = makeFigure(entry, kind, group, spec), { root, fig, far, proxy, xray, rig, own } = B;
+  const dress = (src) => dressMaterial(src, own);
   far.parent.remove(far);
 
   // 今までの部品の絵だけを外す(軸の Group は残す)。残す物: 足元の影・炎・手元の影・猟犬の光る目
   const keep = new Set([M.handShadow, ...(M.flames || []), ...(spec.beast && M.eyes || [])].filter(Boolean));
   if(M.groundShadow) M.groundShadow.traverse(o => keep.add(o));
   const gone = [];
-  group.traverse(o => { if(o.isMesh && !keep.has(o) && o !== en.body) gone.push(o); });
+  const mine = new Set(); root.traverse(o => mine.add(o));
+  group.traverse(o => { if(o.isMesh && !keep.has(o) && !mine.has(o) && o !== en.body) gone.push(o); });
   gone.forEach(o => { if(o.parent) o.parent.remove(o); });
   en.body.material.visible = false;   // 胴は当たりの半径・被弾の色・溜めの膨らみの基準なので、絵だけ消して残す
   en.body.castShadow = false;
   if(en.xrayShells){ en.xrayShells.length = 0; en.xrayShells.push(xray); }
   xray.visible = en.visLevel !== 'hidden';
 
-  root.scale.setScalar(spec.k);
-  group.add(root);
   const F = { kind, root, fig, far, proxy, xray, rig, own, spec, beast: !!spec.beast, phase: Math.random(), walk: 0, vx: 0, vz: 0, px: group.position.x, pz: group.position.z,
-    time: Math.random() * 9, bendR: 0.28, bendL: 0.2, crouch: 0, lag: 0, swing: 0, jaw: 0, pitch: 0, white: 0, cock: 0, keyring: null, candle: null, self: null };
-  F.legs = spec.beast
-    ? [leg(rig, 'shoulderL', 'elbowL', 'handL', -1), leg(rig, 'shoulderR', 'elbowR', 'handR', -1), leg(rig, 'hipL', 'kneeL', 'ankleL', 1), leg(rig, 'hipR', 'kneeR', 'ankleR', 1)]
-    : [leg(rig, 'hipL', 'kneeL', 'ankleL', 1), leg(rig, 'hipR', 'kneeR', 'ankleR', 1)].sort((a, b) => a.side - b.side);   // [影の側(-x), 人の側(+x)]
+    time: Math.random() * 9, bendR: 0.28, bendL: 0.2, crouch: 0, lag: 0, swing: 0, jaw: 0, pitch: 0, white: 0, cock: 0, keyring: null, candle: null, self: null, legs: B.legs };
 
   const kr = entry.nodes.get(kind + '_keyring');
   if(kr && M.keyring) F.keyring = pieceOn(rig, 'handR', kr, dress(kr));
@@ -210,7 +225,7 @@ export function createFoeFigure(entry, kind, spec, en){
       s.bind(far.skeleton, far.bindMatrix);
       s.bindMode = 'detached';
       s.bindMatrixInverse.identity();
-      s.frustumCulled = false; s.userData.noOutline = true; s.renderOrder = i ? 0.02 : 0.01;
+      s.frustumCulled = false; s.userData.noOutline = true; s.renderOrder = i ? -0.01 : -0.02;   // 剣の軌跡など、手前の透ける物より先に描く
       s.updateMatrixWorld = function(){ if(this.parent) this.matrixWorld.multiplyMatrices(this.parent.matrixWorld, _m.copy(group.matrixWorld).invert()); };
       M.shadowSelf.add(s);
       F.self = s;
@@ -219,10 +234,11 @@ export function createFoeFigure(entry, kind, spec, en){
   return F;
 }
 
-export function castFoeFigure(F, on = true){ if(on) registerShadowProxy(F.proxy); }
+export function castFoeFigure(F){ registerShadowProxy(F.proxy); }
 
 /* AI が動かした軸を読んで骨へ写す。floorY = その敵の床の高さ */
 export function updateFoeFigure(F, en, dt, floorY){
+  if(!(dt > 0)) return;
   const M = en.mob, g = en.group, rig = F.rig, k = F.spec.k * g.scale.y;
   F.time += dt;
   // ---- 進んだ量(ワープは歩きに数えない) ----
@@ -250,7 +266,7 @@ export function updateFoeFigure(F, en, dt, floorY){
 }
 
 /* 足を床に着けたまま腰の高さを決め、脚を解く。drop = 沈み(型の寸法) */
-function solveLegs(F, dt, k, stride, ux, uz, drop, phases, lift){
+export function solveLegs(F, dt, k, stride, ux, uz, drop, phases, lift){
   const rig = F.rig, half = stride / k, w = F.walk;
   let need = drop;
   for(let i = 0; i < F.legs.length; i++){
@@ -266,7 +282,7 @@ function solveLegs(F, dt, k, stride, ux, uz, drop, phases, lift){
   }
   return need;
 }
-function placeLeg(F, L, drop, dir){
+export function placeLeg(F, L, drop, dir){
   const rig = F.rig;
   const y = L.t[0] + drop + L.up, z = L.t[1] + L.fz;
   const side = Math.atan2(L.fx, -y), yy = -Math.hypot(y, L.fx);
@@ -376,7 +392,7 @@ function posePerson(F, en, M, dt, v, k, stride, ux, uz){
 }
 
 /* 沈みは骨の根元の位置で入れる(足は placeLeg が床に残す) */
-function sink(F, drop){
+export function sink(F, drop){
   const r = F.rig.at('root');
   _v.set(0, -drop, 0).applyQuaternion(_q.copy(F.rig.base).invert());
   r.b.position.copy(r.lp).add(_v);
@@ -409,17 +425,20 @@ function poseBeast(F, en, M, dt, v, k, stride, ux, uz){
 
 /* 被弾の白・交戦の光は、今までどおり胴の材質へ書かれる。それを読んで全身へ薄く写す */
 function tint(F, en, M, dt){
-  const b = en.body.material, m = F.fig.material;
-  const white = b.color.r > 0.99 && b.color.g > 0.99 && b.color.b > 0.99;
-  F.white = white ? F.white + dt : 0;   // 倒した一撃の白は胴に残ったままになるので、長さで切る(湧き直しても光らない)
+  readTint(F, en, F.fig.material, dt);
   for(const o of F.own) if(o.isMeshStandardMaterial){   // 消える・現れる間だけ透ける描き方にする
     const see = o.opacity < 0.999;
     if(o.transparent !== see){ o.transparent = see; o.needsUpdate = true; }
   }
+  if(F.keyring && en.shieldMat){ const p = F.keyring.mesh.material; p.emissive.copy(en.shieldMat.emissive); p.emissiveIntensity = en.shieldMat.emissiveIntensity * 0.7; }
+}
+export function readTint(F, en, m, dt){
+  const b = en.body.material;
+  const white = b.color.r > 0.99 && b.color.g > 0.99 && b.color.b > 0.99;
+  F.white = white ? F.white + dt : 0;   // 倒した一撃の白は胴に残ったままになるので、長さで切る(湧き直しても光らない)
   if(white && F.white < 0.2){ m.emissive.setRGB(1, 1, 1); m.emissiveIntensity = 0.62; }
   else if(en.hlOn){ m.emissive.copy(b.emissive); m.emissiveIntensity = clamp((b.emissiveIntensity - (en.baseEmissiveI || 0)) * 0.30, 0, 0.4); }
   else m.emissiveIntensity = 0;
-  if(F.keyring && en.shieldMat){ const p = F.keyring.mesh.material; p.emissive.copy(en.shieldMat.emissive); p.emissiveIntensity = en.shieldMat.emissiveIntensity * 0.7; }
 }
 
 /* この 1 体だけの物(骨のテクスチャ)を捨てる。形とテクスチャは共有。材質は捨てない: 最後の 1 つを捨てると次に作る時に組み直しで止まる */

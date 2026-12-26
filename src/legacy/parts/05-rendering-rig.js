@@ -2978,7 +2978,7 @@
     targets.forEach(m=>{
       // userData.xrayGeometry: 壁越しの黄色い影だけ粗い形で描く(DEC-039 の頭: 細かい顔の形は影には要らない)
       const shell = new THREE.Mesh(m.userData.xrayGeometry || m.geometry, mat);
-      shell.userData.isXray = true;
+      shell.userData.isXray = true; shell.renderOrder = -0.03;   // 透ける敵の影(-0.02 / -0.01)より先
       shell.castShadow = false;
       shell.receiveShadow = false;
       m.add(shell);
