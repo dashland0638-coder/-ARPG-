@@ -1,24 +1,26 @@
 /* CHARACTER-FACE-REBUILD-001: 顔だけを見比べるページ(face-studio.html)。
    開発サーバーと PR のプレビューだけに出る(vite.config.js)。ゲーム本体・公開版には入らない。
-   頭の GLB は tools/blender/nextgen/face_studio.py が書く。?face=old|A|B&view=front|q45|side&expr=… */
+   頭の GLB は tools/blender/nextgen/face_studio.py が書く。?char=warrior|archer&face=old|new&view=front|q45|side&expr=… */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { ATLAS_FACE_EXPRESSIONS } from '../core/atlas-face-spec.js';
 import { createAtlasFace } from '../render/atlas-face.js';
 
 const BASE = import.meta.env.BASE_URL + 'dev-review/face/';
-const FACES = { old: '前の版(#184)', A: '新・A 肖像寄り', B: '新・B 三面図寄り' };
+const CHARS = { warrior: '剣士', archer: '弓師' };
+const FACES = { old: '作り直す前', new: '新しい顔' };
 /* 設定画の切り抜き(600×600)で測った位置: 目の線とあご先の y、顔の中心の x(正面)か鼻先の x(斜め・横) */
 const VIEWS = {
   front: { label: '正面', az: 0, eye: 327, chin: 522, x: 302 },
   q45: { label: '斜め45°', az: 45, eye: 327, chin: 520, tip: 446 },
   side: { label: '横90°', az: 90, eye: 327, chin: 518, tip: 505 },
 };
-const LINES = { 目: 327, 鼻の下: 402, 口: 455, あご先: 521 };
+const LINES = { warrior: { 目: 327, 鼻の下: 402, 口: 455, あご先: 521 }, archer: { 目: 327, 鼻の下: 423, 口: 456, あご先: 520 } };
+const ART = { warrior: ['front', 'q45', 'side'], archer: ['front'] };   // 設定画のある向き
 const EXPR = ['無表情', '喜び', '驚き', '怒り', '悲しみ', '決意', '目を閉じる', '被弾', '痛み'];
-const EYE_Y = 2.3683, CHIN_Y = 2.2100;   // 目の線とあご先の高さ(m)。facesculpt.py の行 213.4 / 278.6
+const CHIN_Y = 2.2110, EYE = { warrior: 2.3683, archer: 2.3594 };   // あご先と目の線の高さ(m)。facesculpt.py の行 278.6 / 213.4 に、職ごとの頭の大きさを掛けた値
 const q = new URLSearchParams(location.search);
-const st = { face: q.get('face') in FACES ? q.get('face') : 'A', view: q.get('view') in VIEWS ? q.get('view') : 'front', expr: q.get('expr') || 'neutral',
+const st = { char: q.get('char') in CHARS ? q.get('char') : 'archer', face: q.get('face') in FACES ? q.get('face') : 'new', view: q.get('view') in VIEWS ? q.get('view') : 'front', expr: q.get('expr') || 'neutral',
   hair: q.get('hair') !== '0', over: q.get('over') === '1', lines: q.get('lines') === '1', clay: q.get('clay') === '1', spin: 0 };
 
 const $ = s => document.querySelector(s);
@@ -38,7 +40,7 @@ let cur = null;
 
 async function load(k){
   if(loaded[k]) return loaded[k];
-  const g = (await new GLTFLoader().loadAsync(BASE + 'face_' + k.toLowerCase() + '.glb')).scene;
+  const g = (await new GLTFLoader().loadAsync(BASE + k + '.glb')).scene;
   const h = { root: g, face: g.getObjectByName('face'), hair: g.getObjectByName('hair'), mats: new Map() };
   h.ctl = createAtlasFace(h.face);
   g.traverse(o => { if(o.isMesh) h.mats.set(o, o.material); });
@@ -56,7 +58,7 @@ function draw(){
   if(canvas.width !== Math.floor(s * renderer.getPixelRatio())) renderer.setSize(s, s, false);
   const V = VIEWS[st.view], az = (V.az + st.spin) * Math.PI / 180;
   // 設定画と同じ倍率: 目の線からあご先までの長さを合わせる
-  const px = (EYE_Y - CHIN_Y) / (V.chin - V.eye), half = 300 * px, cy = EYE_Y + (V.eye - 300) * px;
+  const EYE_Y = EYE[cur.char], px = (EYE_Y - CHIN_Y) / (V.chin - V.eye), half = 300 * px, cy = EYE_Y + (V.eye - 300) * px;
   Object.assign(cam, { left: -half, right: half, top: half, bottom: -half });
   cam.updateProjectionMatrix();
   // 横は正面が画面の右を向くよう、-x の側から見る
@@ -71,20 +73,24 @@ function draw(){
 }
 
 async function apply(){
-  const k = st.face, h = await load(k).catch(e => { $('#note').textContent = '読み込めませんでした: ' + e.message; });
-  if(!h || k !== st.face) return;   // 読み込みの間に別の顔が選ばれた
+  const k = st.char + '/face_' + st.face, h = await load(k).catch(e => { $('#note').textContent = '読み込めませんでした: ' + e.message; });
+  if(!h || k !== st.char + '/face_' + st.face) return;   // 読み込みの間に別の顔が選ばれた
   if(cur && cur !== h) scene.remove(cur.root);
   cur = h;
-  h.key = k;
+  h.key = st.char + ':' + st.face;
+  h.char = st.char;
   scene.add(h.root);
   h.ctl.set(st.expr, { instant: true });
   h.hair.visible = st.hair;
   h.root.traverse(o => { if(o.isMesh) o.material = st.clay ? clay : h.mats.get(o); });
   $('#views').classList.toggle('over', st.over);
   $('#art').style.opacity = st.over ? $('#mix').value / 100 : 1;
-  $('#art img').src = BASE + 'art-' + st.view + '.jpg';
-  $('#model span').textContent = FACES[st.face];
-  const svg = st.lines ? Object.entries(LINES).map(([k, y]) => `<path d="M0 ${y}H600" stroke="#ffd27a" stroke-width="1.5" stroke-dasharray="6 5"/><text x="596" y="${y - 5}" text-anchor="end" font-size="16" fill="#ffd27a">${k}</text>`).join('') : '';
+  const art = ART[st.char].includes(st.view);
+  $('#art img').hidden = !art;
+  if(art) $('#art img').src = BASE + st.char + '/art-' + st.view + '.jpg';
+  $('#art span').textContent = art ? '設定画' : 'この向きの設定画はありません';
+  $('#model span').textContent = CHARS[st.char] + '・' + FACES[st.face];
+  const svg = st.lines ? Object.entries(LINES[st.char]).map(([k, y]) => `<path d="M0 ${y}H600" stroke="#ffd27a" stroke-width="1.5" stroke-dasharray="6 5"/><text x="596" y="${y - 5}" text-anchor="end" font-size="16" fill="#ffd27a">${k}</text>`).join('') : '';
   document.querySelectorAll('svg').forEach(e => { e.innerHTML = svg; });
   document.querySelectorAll('button').forEach(b => { const [k, v] = [b.dataset.key, b.dataset.val]; b.setAttribute('aria-pressed', String(v === undefined ? !!st[k] : st[k] === v)); });
 }
@@ -97,6 +103,7 @@ function button(row, key, val, label){
   b.onclick = () => { if(val === undefined) st[key] = !st[key]; else st[key] = val; if(key === 'view') st.spin = 0; apply(); };
   $(`[data-k="${row}"]`).append(b);
 }
+Object.entries(CHARS).forEach(([k, l]) => button('char', 'char', k, l));
 Object.entries(FACES).forEach(([k, l]) => button('face', 'face', k, l));
 Object.entries(VIEWS).forEach(([k, v]) => button('view', 'view', k, v.label));
 [['hair', '髪'], ['clay', '粘土(形だけ)'], ['over', '重ねる'], ['lines', '目印の線']].forEach(([k, l]) => button('show', k, undefined, l));

@@ -1,5 +1,5 @@
 /* 顔だけを、通常の姿・同じカメラ・同じ光で撮る(顔の調整の前後比較)。開発サーバーを先に起動: npx vite --port 5173 --strictPort
-     node tools/visual-capture/faces.mjs <出力フォルダ> <職>   出力: <職>-face / faceq45 / faceside / mid.png(VC_QUERY='&face=A' で比較用の顔) */
+     node tools/visual-capture/faces.mjs <出力フォルダ> <職>   出力: <職>-face / faceq45 / faceside / mid.png(VC_QUERY='&face=new' で比較用の顔)。弓を持つ職は構えで顔が横を向くので、顔の正面から撮る facefront も出す */
 import { SWITCH, become, card } from './wanderer.mjs';
 import { chromium } from 'playwright';
 import fs from 'fs';
@@ -55,7 +55,7 @@ const shot = (name, yaw, y, d, up = .06, fov = 26) => page.evaluate(([yaw, y, d,
 // 鷹は顔にかぶるので隠す
 await page.evaluate(() => window.__vc.scene.traverse(o => { if (/hawk_/.test(o.name)) o.visible = false; }));
 const side = CARD === 'archer' || CARD === 'mage' ? -1 : 1, y = CARD === 'rogue' && !JOB ? 2.33 : 2.38;
-for (const [n, a] of [['face', 0], ['faceq45', 40 * side], ['faceside', 90 * side]]) await shot(n, a, y, 1.9, .02);
+for (const [n, a] of [['face', 0], ['faceq45', 40 * side], ['faceside', 90 * side], ...(CARD === 'archer' ? [['facefront', 22]] : [])]) await shot(n, a, y, 1.9, .02);
 await shot('mid', 20 * side, 2.0, 5.2, .1);
 // VC_EXPR=1: 9 表情と、まばたきの途中(形のある顔だけ)
 if (process.env.VC_EXPR) {

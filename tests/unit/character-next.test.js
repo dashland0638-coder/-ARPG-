@@ -137,15 +137,18 @@ test(KEY + ': 顔と首側の境目: ゲームで見える本体(LOD0・LOD1)の
   for (const m of mesh(/_body/).filter(m => !/_LOD2/.test(m.name))) {
     const bp = vec3(at(m).POSITION), bn = vec3(at(m).NORMAL);
     let n = 0;
+    const places = new Set();
     P.forEach((p, i) => {
       if (p[1] > 2.33) return;                                                      // あごの線だけ(上は髪の下)
       const near = bp.map((q, k) => [k, Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2])]).filter(x => x[1] < 0.0005);
       if (!near.length) return;
-      n++;
+      n++; places.add(p.map(x => x.toFixed(4)).join());
       const best = Math.max(...near.map(([k]) => (bn[k][0] * N[i][0] + bn[k][1] * N[i][1] + bn[k][2] * N[i][2]) / Math.hypot(...bn[k]) / Math.hypot(...N[i])));
       assert.ok(best > Math.cos(8 * Math.PI / 180), `${m.name} ${p.map(x => x.toFixed(3))} ${(Math.acos(Math.min(1, best)) * 180 / Math.PI).toFixed(1)}`);
     });
-    assert.ok(n >= 40, m.name + ' ' + n);
+    // 立体から作った顔(facesculpt.py)の縁は、この高さより下で 27 点。1 点でも首側と離れたら隙間になる
+    if (KEY === 'warrior') assert.equal(places.size, 27, m.name);
+    else assert.ok(n >= 40, m.name + ' ' + n);
   }
 });
 }

@@ -1,4 +1,4 @@
-// CHARACTER-FACE-REBUILD-001: 立体に作り直した顔の剣士(比較用)。通常プレイの姿は変わらない
+// CHARACTER-FACE-REBUILD-001: 立体に作り直した顔。剣士は採用済み、ほかは比較用(?dev=1&face=new)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -12,27 +12,41 @@ import { blinkAmount, BLINK_SHAPE_MS, createAtlasFace } from '../../src/render/a
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const glb = f => { const b = fs.readFileSync(path.join(root, f)); return { b, js: JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8')) }; };
 
-test('?dev=1&face=A / B の剣士だけに出る', () => {
+test('比較用の顔は ?dev=1&face=… の、その職だけに出る', () => {
   const at = (q, k = 'warrior', job = null) => reviewCostumeDef(q, k, job);
-  assert.equal(at('?dev=1&face=A'), REVIEW_SCULPTS.A);
-  assert.equal(at('?dev=1&face=B'), REVIEW_SCULPTS.B);
-  for (const q of ['', '?face=A', '?dev=1', '?dev=1&face=Z', '?dev=1&face=constructor', '?dev=0&face=A']) assert.equal(at(q), REVIEW_NEXT.warrior, q);
-  assert.equal(at('?dev=1&face=A', 'rogue'), REVIEW_NEXT.rogue);
-  assert.equal(at('?dev=1&face=A', 'warrior', 'battleKnight'), REVIEW_JOBS.battleKnight);
-  assert.equal(at('?dev=1&costume=old&face=A'), null);
+  assert.equal(at('?dev=1&face=old'), REVIEW_SCULPTS.warrior.old);
+  assert.equal(at('?dev=1&face=new', 'archer'), REVIEW_SCULPTS.archer.new);
+  assert.equal(at('?dev=1&face=new'), REVIEW_NEXT.warrior);   // 採用済み
+  assert.equal(at('?dev=1&face=old', 'archer'), REVIEW_NEXT.archer);
+  for (const q of ['', '?face=old', '?dev=1', '?dev=1&face=A', '?dev=1&face=constructor', '?dev=0&face=old']) assert.equal(at(q), REVIEW_NEXT.warrior, q);
+  assert.equal(at('?dev=1&face=old', 'rogue'), REVIEW_NEXT.rogue);
+  assert.equal(at('?dev=1&face=old', 'warrior', 'battleKnight'), REVIEW_JOBS.battleKnight);
+  assert.equal(at('?dev=1&face=new', 'archer', 'hawkEye'), REVIEW_JOBS.hawkEye);
+  assert.equal(at('?dev=1&costume=old&face=old'), null);
 });
 
-for (const [k, d] of Object.entries(REVIEW_SCULPTS)) test(`顔 ${k}: 版・容量・表情の形`, () => {
+const sculpted = Object.entries({ 剣士: REVIEW_NEXT.warrior, 弓師: REVIEW_SCULPTS.archer.new });
+for (const d of Object.values(REVIEW_SCULPTS).flatMap(o => Object.values(o))) test(`${d.label}: 公開版に入らない`, () => {
+  assert.equal(fs.existsSync(path.join(root, 'public', d.url)), false);
+  assert.equal(crypto.createHash('sha256').update(glb(d.source).b).digest('hex').slice(0, 12), d.version);
+});
+for (const [k, d] of sculpted) test(`${k}の立体の顔: 版・容量・表情の形`, () => {
   const { b, js } = glb(d.source);
   assert.equal(crypto.createHash('sha256').update(b).digest('hex').slice(0, 12), d.version);
   assert.equal(b.length, d.bytes);
   assert.ok(b.length <= d.budget.bytes, `${b.length} bytes`);
-  assert.equal(fs.existsSync(path.join(root, 'public', d.url)), false);
   const m = js.meshes.find(q => /_face$/.test(q.name));
   assert.deepEqual(m.extras.targetNames, ATLAS_FACE_EXPRESSIONS.slice(1));   // 無表情 = 元の形
   assert.equal(m.primitives[0].targets.length, 8);
   const tris = js.accessors[m.primitives[0].indices].count / 3;
   assert.ok(tris < 3200, `${tris} tris`);
+});
+
+test('まだ採用していない顔は、通常の姿に入っていない', () => {
+  for (const [who, o] of Object.entries(REVIEW_SCULPTS)) {
+    const face = glb(REVIEW_NEXT[who].source).js.meshes.find(q => /_face$/.test(q.name)).primitives[0];
+    assert.equal(!!face.targets, !o.new, who);
+  }
 });
 
 test('まばたき: 閉じて開き、終わりは 0', () => {

@@ -1,5 +1,5 @@
 """The heads for the face comparison page (face-studio.html, previews and the dev server only): no clothes, the hair apart, flat colours.
-python face_studio.py CHAR OUT.glb [--face A|B]    without --face: the painted face of before. Nodes: face, bald, hair"""
+python face_studio.py CHAR OUT.glb [--face old|B]    old: the painted face of before. Nodes: face, bald, hair"""
 import argparse, io, json, math, os, struct, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.dirname(HERE)]
@@ -7,6 +7,7 @@ import bpy
 import numpy as np
 from PIL import Image
 import build_next as B
+import facesculpt as FS
 import facepaint as FP
 import mats as MA
 from sfchar import model as M
@@ -14,17 +15,15 @@ from sfchar import model as M
 ap = argparse.ArgumentParser()
 ap.add_argument('char')
 ap.add_argument('out')
-ap.add_argument('--face', choices=('A', 'B'))
+ap.add_argument('--face', choices=('new', 'old', 'B'), default='new')
 ap.add_argument('--tile', type=int, default=512)
 a = ap.parse_args()
 B.choose(a.char)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 parts = B.PARTS()
 sculpt = None
-if a.face:
-    import facesculpt as FS
-    spec = FS.variant(a.face)
-    FP.style(skin=dict(FS.PAINT, **spec.get('paint', {}))['skin'])
+spec = FS.use(a.char, a.face) if a.face != 'old' else None
+if spec:
     sculpt = FS.build(spec)
     parts['face']['geo'], parts['skull']['geo'], parts['ear']['geo'] = sculpt['face'], sculpt['skull'], FS.ear(spec)
 srgb = lambda c: np.where(np.asarray(c) <= .04045, np.asarray(c) / 12.92, ((np.asarray(c) + .055) / 1.055) ** 2.4)

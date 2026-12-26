@@ -25,6 +25,7 @@ import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 
 import facepaint as FP  # noqa: E402
+import facesculpt  # noqa: E402  (before choose(): it keeps the plain expressions)
 import garment  # noqa: E402
 import headhair  # noqa: E402
 import mats as MA  # noqa: E402
@@ -386,7 +387,7 @@ def main():
     ap.add_argument('--draft', action='store_true', help='1024 atlas, few AO samples')
     ap.add_argument('--char', default='warrior', choices=('warrior', 'rogue', 'archer', 'mage', 'warknight', 'hawkeye', 'archmage', 'berserker', 'wanderer'))
     ap.add_argument('--out')
-    ap.add_argument('--face', choices=('A', 'B'), help='CHARACTER-FACE-REBUILD-001: the modelled face (facesculpt.py) in place of the painted one')
+    ap.add_argument('--face', choices=('new', 'old', 'B'), default='new', help='CHARACTER-FACE-REBUILD-001: new = the modelled face (facesculpt.py) where the character has one, old = the painted one, B = the other proposal for the swordsman')
     ap.add_argument('--lod0', type=int, default=42000)   # archer: 41000 (the arrow and the long bow take the rest of the budget)
     ap.add_argument('--lod1', type=int, default=18000)
     ap.add_argument('--lod2', type=int, default=4500)
@@ -407,16 +408,14 @@ def main():
     for b in spec['bones']:
         if b['name'] in ('handL', 'handR'):                                  # the wrists bend: the glove hangs on them
             b['socket'] = False
+    fs = facesculpt.use(a.char, a.face) if a.face != 'old' else None
     mats = {k: MA.build(k) for k in MA.TABLE}
     mats['face'] = mats['skin'].copy()
     mats['face'].name = 'N_face'
 
     parts = PARTS()
     sculpt = None
-    if a.face:
-        import facesculpt
-        fs = facesculpt.variant(a.face)
-        FP.style(skin=dict(facesculpt.PAINT, **fs.get('paint', {}))['skin'])       # the baked skin (neck, ears, hands) has the same colour
+    if fs:
         sculpt = facesculpt.build(fs)
         parts['face']['geo'], parts['skull']['geo'], parts['ear']['geo'] = sculpt['face'], sculpt['skull'], facesculpt.ear(fs)
     log('modelled', sum(p['geo'].tris() * (2 if p['mirror'] else 1) for p in parts.values()), 'tris')

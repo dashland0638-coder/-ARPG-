@@ -12,6 +12,7 @@ Units: wire px of sheet 4's head (.002514 m): x from the centre line, row downwa
 z from the tip of the nose (0) backwards. The distance from the eye line to the chin is 66 px.
 Everything that makes a person is in a Spec: each character has its own (never a copy with another colour).
 """
+import copy
 import math
 import os
 import sys
@@ -53,10 +54,57 @@ SPEC = dict(
 )
 
 
+# The archer (sheet 7, the only drawing of her face: main-pattern-sheet-v4.png, turned upright, eye line to chin = 66).
+# Against the swordsman: eyes wider and further apart, thin brows close to them, a short flat nose, a small mouth lower down,
+# full cheeks to the mouth and then a small chin. There is no side view: her profile is a proposal (flatter brow and nose).
+ARCHER = dict(
+    width=[(186, 59.5), (189, 59.5), (198, 58.0), (206, 55.6), (213, 53.4), (224, 49.6), (234, 46.6), (243, 43.0), (250, 41.0), (257, 37.0),
+           (264, 31.4), (270, 23.6), (274, 17.0), (277, 11.0), (278.6, 7.8)],
+    jaw=[(-20, 0), (26, 0), (36, 2.6), (45, 7.4), (52, 12), (62, 19), (73, 25.5), (84, 31), (140, 31)],
+    depth=[(186, -5.0), (188, -5.0), (192, -5.7), (198, -8.2), (205, -11.8), (212, -14.4), (222, -15.6), (232, -14.2), (241, -11.6), (248, -11.0),
+           (254, -11.8), (260, -14.8), (265, -16.8), (269, -17.6), (273, -19.4), (276, -22.4), (278, -26.4), (278.6, -28.6)],
+    square=[(186, 2.0), (189, 2.0), (200, 2.18), (213, 2.36), (228, 2.40), (243, 2.32), (257, 2.12), (270, 1.95), (278.6, 1.85)],
+    nose=dict(height=[(200, 0), (205, .4), (210, 1.3), (216, 2.8), (222, 5.0), (228, 8.6), (231.5, 11.6), (233.5, 12.2), (236, 11.2), (238.5, 8.8),
+                      (241, 5.4), (243, 2.8), (245.0, .9), (246, 0)],
+              half=[(200, 5.6), (208, 4.4), (216, 3.7), (224, 3.8), (230, 4.2), (235, 4.7), (240, 5.1), (246, 5.1)],
+              wing=(5.0, 239.2, 2.0, 2.4, 1.3), nostril=(3.0, 242.6, 1.5, .9, -.65)),
+    masses=dict(brow=(25, 198.0, 17, 5.5, .4), socket=(30, 207.5, 15, 6.0, -1.4), inner=(12.0, 210, 4.5, 6.5, -1.3),
+                cheek=(30, 234, 13, 10, 2.3), low_cheek=(23, 249, 11, 9, 1.5), muzzle=(0, 252, 15, 10, .9),
+                chin=(0, 270.5, 9, 6.0, .5), crease=(0, 263.8, 7.5, 2.8, -.3), philtrum=(0, 248.6, 1.4, 2.2, -.45)),
+    calm=5.0, even=.72,                                                                  # a small chin bends the jaw more: broad steps for its normals
+    lips=dict(row=256.6, half=10.6, upper=1.7, lower=2.2, groove=.85),
+    eye=dict(x=29.6, row=215.8, w=29.4, h=11.6, tilt=5.5, z=-23.0, yaw=27.0, rx=18.0, ry=19.0, thick=1.3, iris_up=2.5),
+    ear=dict(size=.84, row=232.0, out=20.0),
+    paint=dict(skin=0xf3b8a1, brow=0x5f4236, lash=0x261a18, lip=0xbd584e, white=0xdcd2cc, blush=.8, blush_col=0xf48b7c,
+               iris=(0x3c413b, 0x676e63, 0x999f8d, 0x242724, 0x161816), iris_r=8.6, pupil=.34,
+               brow_at=((13.0, 201.6), (26, 197.6), (41, 193.6)), brow_th=(2.0, 2.4, 1.0), brow_bow=.9, lash_th=1.9, low_lash=.35, mouth_th=1.5),
+    # her resting mouth goes down a little at the corners
+    exp=dict(neutral=dict(mouth=dict(w=12.4, curve=-1.5, open=0)), closed=dict(mouth=dict(w=12.4, curve=-1.2, open=0))),
+)
+EXP0 = copy.deepcopy(FP.EXP)                 # as facepaint has them, before a character's face_style() changes them
+
+
+def use(who, k='new'):
+    """the spec of a character's modelled face; also sets the skin and the expressions for the paint.
+    who has none: None. The swordsman's proposal B stays buildable (k='B')"""
+    s = dict(warrior=lambda: variant('B' if k == 'B' else 'A'), archer=lambda: copy.deepcopy(ARCHER)).get(who)
+    if s is None:
+        return None
+    s = s()
+    FP.style(skin=dict(PAINT, **s.get('paint', {}))['skin'])                    # the baked skin (neck, ears, hands) has the same colour
+    if who == 'warrior':                                                      # with the paint's own colour the game takes the shaded neck for cloth and leaves it dark (keep_skin)
+        import mats
+        mats.TABLE['skin'] = (0xe9ad8c,) * 3 + mats.TABLE['skin'][3:]
+    FP.EXP.clear()
+    FP.EXP.update(copy.deepcopy(EXP0))
+    for n, q in s.get('exp', {}).items():
+        FP.EXP[n].update(q)
+    return s
+
+
 def variant(k):
-    """the proposals for the swordsman. A: the portraits (straight brows, narrow jaw). B: the bald model heads of the same
-    sheets (rounder cheeks, taller eyes, calm brows)"""
-    import copy
+    """the proposals for the swordsman. A: the portraits (straight brows, narrow jaw), adopted. B: the bald model heads of the
+    same sheets (rounder cheeks, taller eyes, calm brows)"""
     s = copy.deepcopy(SPEC)
     if k == 'B':
         s['width'] = [(r, w + 2.2 * math.exp(-((r - 254) / 14) ** 2)) for r, w in s['width']]
@@ -107,6 +155,7 @@ class Sculpt:
         self.fw, self.fz, self.fn = soft(spec['width']), soft(spec['depth']), soft(spec['square'])
         self.nh, self.nw = soft(spec['nose']['height'], .9), soft(spec['nose']['half'])
         self.open = self.outline()
+        self.jaw = pchip(spec.get('jaw', [(-20, 0), (26, 0), (36, 2.0), (51, 10.5), (62, 20), (73, 28), (84, 31), (140, 31)]))
         self.back = pchip([(186, 60), (200, 58.5), (212, 55), (226, 46), (240, 36), (256, 30), (278.6, 27)])
 
     # ---- the plain head
@@ -219,10 +268,9 @@ class Sculpt:
         z = z - .6 * np.exp(-((ax - h - .6) / 2.4) ** 2 - ((row - c) / 2.0) ** 2)
         return z
 
-    @staticmethod
-    def rise(back):
+    def rise(self, back):
         """how far the jaw's lower edge lies above the chin, by the depth behind the nose tip (side view of the sheet)"""
-        return pchip([(-20, 0), (26, 0), (36, 2.0), (51, 10.5), (62, 20), (73, 28), (84, 31), (140, 31)])(np.clip(back, -20, 140))
+        return self.jaw(np.clip(back, -20, 140))
 
     @staticmethod
     def dip(x):
@@ -259,7 +307,7 @@ class Sculpt:
                 z1 = z1 + (lid - z1) * np.exp(-(d / 2.4) ** 2)
                 z1 = z1 - (0 if (ex or {}).get('shut') else .12) * np.exp(-((b - self.lids(a, ex)[0] - 4.2) / .8) ** 2) * sst(2, 8, a) * sst(33, 24, a)   # the crease
                 z = z.copy()
-                z[near] = z1
+                z[near] = z0 + (z1 - z0) * sst(FACE_AZ - 1, FACE_AZ - 14, np.abs(np.broadcast_to(az, z.shape)[near]))    # nothing of the eye at the border: the skull does not know it
         # the jaw line rises towards the ears: the chin alone is the lowest place
         row = row - self.rise(-z) * sst(222, 277, row)
         return np.stack(np.broadcast_arrays(x, row, z), -1)
@@ -268,7 +316,8 @@ class Sculpt:
         k = np.array([1, -1, 1])                                                # rows run downwards
         wide = 1.0 if (ex or {}).get('shut') else sst(262, 272, np.broadcast_arrays(np.asarray(row, float), az)[0])   # broad steps on the lids and under the jaw
         side = sst(24, 46, np.abs(np.broadcast_arrays(np.asarray(az, float), row)[0])) * sst(228, 246, np.broadcast_arrays(np.asarray(row, float), az)[0])
-        e, g = .35 + 2.2 * wide + 6.0 * side, .30 + 2.0 * wide + 6.0 * side        # the cheek's side has no folds of its own
+        calm = self.s.get('calm', 0) * sst(12, 26, np.abs(np.broadcast_arrays(np.asarray(az, float), row)[0])) * sst(246, 258, np.broadcast_arrays(np.asarray(row, float), az)[0])
+        e, g = .35 + 2.2 * wide + 6.0 * side + calm, .30 + 2.0 * wide + 6.0 * side + calm        # the cheek's side has no folds of its own
         along = (self.point(az + e, row, ex, loop) - self.point(az - e, row, ex, loop)) * k
         up = (self.point(az, row - g, ex, loop) - self.point(az, row + g, ex, loop)) * k
         n = norm(np.cross(along, up))
@@ -283,7 +332,8 @@ class Sculpt:
         # under the jaw the skin turns to the neck: a soft shade, not a groove
         q = np.radians(az)
         out = np.stack([np.sin(q), 0 * q - .12, np.cos(q)], -1)
-        t = (.80 * sst(240, 268, row) * sst(16, 44, np.abs(az)))[..., None]
+        t = .80 * sst(240, 268, row) * sst(16, 44, np.abs(az))
+        t = np.maximum(t, self.s.get('even', 0) * sst(258, 266, row))[..., None]   # a small chin: its mound shows in the outline, not as a smudge
         return norm(n * (1 - t) + norm(out) * t)
 
 
@@ -349,7 +399,7 @@ def topology(S):
                 nrm *= np.sign((nrm * (L - c)).sum(1))[:, None]
                 L = L + nrm * off
             az = S.az_of(L[:, 0], L[:, 1])
-            ids = [put(side * a, r, .9 + off * .33, off == 0) for a, r in zip(az, L[:, 1])]
+            ids = [put(side * a, r, .9 + off * .33, off == 0) for a, r in zip(az, L[:, 1]) if not off or a < FACE_AZ - 3]    # wide eyes: not past the face's border
             if not off:
                 rim[side] = ids
                 edges += [(ids[i], ids[(i + 1) % len(ids)]) for i in range(len(ids))]
@@ -510,6 +560,9 @@ def build(spec=SPEC):
     a, b = np.meshgrid(e['w'] / 2 + np.linspace(-.5, .5, nx) * e['w'] * BALL['over'], BALL['up'] + np.linspace(-.5, .5, ny) * e['h'] * 1.32)
     x, r = S.eye_xr(a.ravel(), b.ravel())
     z = S.eyeball(x, r)
+    t, l = S.lids(a.ravel())
+    hid = (a.ravel() < 0) | (a.ravel() > e['w']) | (b.ravel() > t) | (b.ravel() < l)
+    z = z - .9 * hid * np.maximum(0, S.dist(x, r, S.open) - 1.8)               # behind the lids it sinks: it must not come through the skin at the corners
     g = lambda q, w: (S.eyeball(*q) - S.eyeball(*w)) / .2
     nb = norm(np.stack([-g((x + .1, r), (x - .1, r)), g((x, r + .1), (x, r - .1)), np.ones(len(x))], 1))
     balls = []
@@ -546,7 +599,13 @@ def build(spec=SPEC):
         full, fulln = P.copy(), N.copy()
         full[:len(q)], fulln[:len(q)] = q, nq
         shapes[name] = (M(full), fulln)
-    return dict(face=G, skull=skull(S), shapes=shapes, sculpt=S)
+    sk = skull(S)
+    K, n = sk.V(), 2 * len(border()[0]) + 2 * (len(border()[1]) - 2)          # the border comes first in the face mesh
+    for name, q in [('neutral', M(P))] + [(k, v[0]) for k, v in shapes.items()]:
+        gap = max(np.linalg.norm(K - v, axis=1).min() for v in q[:n])
+        if gap > 4e-4:
+            raise SystemExit(f'a gap of {gap * 1000:.1f} mm between the face and the skull ({name})')
+    return dict(face=G, skull=sk, shapes=shapes, sculpt=S)
 
 
 def skull(S):
@@ -655,7 +714,7 @@ def paint(S, name, size, shade=None):
     cv = FP.Canvas(x, row, np.ones((size, size, 3)) * rgb(c['skin']))
     g = lambda px, pr, sx, sr: np.exp(-((ax - px) / sx) ** 2 - ((row - pr) / sr) ** 2)
     # the skin: blood under the cheeks, nose and chin, as in the portraits
-    cv.over(rgb(0xf89a70), (.40 * c['blush'] + (.25 if name == 'joy' else 0)) * g(28, 230, 14.5, 7.5))
+    cv.over(rgb(c.get('blush_col', 0xf89a70)), (.40 * c['blush'] + (.25 if name == 'joy' else 0)) * g(28, 230, 14.5, 7.5))
     cv.over(rgb(0xf8967c), .20 * g(0, 231.5, 8, 5) + .10 * g(0, 272, 9, 5))
     cv.over([1, .90, .82], .30 * np.exp(-((x - .8) / 1.7) ** 2 - ((row - 231.5) / 2.2) ** 2))
     cv.mul(rgb(0xd8ae98), .14 * sst(212, 201, row) * sst(182, 197, row) * sst(52, 36, ax))
@@ -675,7 +734,7 @@ def paint(S, name, size, shade=None):
         out = (a > w)
         hole = np.maximum.reduce([b - t, l - b, -a, a - w])
         up = b > (t + l) / 2
-        line = np.interp(a / w, [-.02, .08, .4, .8, 1.0, 1.10], [.1, .9, 1.7, 2.1, 1.7, .1])                    # the lash line over the opening
+        line = np.interp(a / w, [-.02, .08, .4, .8, 1.0, 1.10], [.1, .9, 1.7, 2.1, 1.7, .1]) * (1.0 if e.get('shut') or e.get('shut_side') == sd else c.get('lash_th', 1.0))                    # the lash line over the opening
         edge = np.where(out, (a - w) * .5, t)
         d = np.maximum(b - edge - line, np.where(out, edge - .5 - b, -1))
         cv.over(rgb(c['lash']), on * np.where(up | out, inside(np.maximum(d, np.maximum(-a - .3, a - w * 1.10)), .35), 0))
@@ -684,7 +743,7 @@ def paint(S, name, size, shade=None):
         for i, f in enumerate(np.linspace(.36, .95, 9)):                      # single lower lashes
             a0, L = w * f, 1.5 + .5 * (i % 2)
             h = l - .4 - b
-            cv.over(rgb(c['lash']), .55 * on * ~up * inside(np.abs(a - a0 - h * .45 * (f - .15)) - .22 * np.clip(1 - h / L, 0, 1), .28) * (h > 0) * (h < L))
+            cv.over(rgb(c['lash']), .55 * c.get('low_lash', 1.0) * on * ~up * inside(np.abs(a - a0 - h * .45 * (f - .15)) - .22 * np.clip(1 - h / L, 0, 1), .28) * (h > 0) * (h < L))
         cv.over(rgb(0xd98a78), .7 * on * np.exp(-((a - .3) / 1.6) ** 2 - (b / 1.3) ** 2))                          # the tear duct
         # the brow: drawn where it stays, although the skin under it is pulled down with the lid
         r, bx = (row, ax) if name == 'neutral' else (at[..., 1], at[..., 0])
@@ -714,7 +773,7 @@ def paint(S, name, size, shade=None):
         cv.over(rgb(c['lip']) * .55 + np.array([.42, .32, .29]), .70 * inside(np.maximum(row - ln - 5.0 * full ** .8, ln - row), .9) * (z < 1))
         cv.over([1, .90, .85], .26 * np.exp(-((x - 1) / 3.4) ** 2 - ((row - ln - 2.7) / .8) ** 2))
         cv.mul(rgb(0xcf937e), .36 * np.exp(-(x / 7.0) ** 2 - ((row - ln - 7.4) / 1.5) ** 2))
-        th = np.interp(z, [0, .6, .95, 1.03], [.40, .42, .30, .05])
+        th = np.interp(z, [0, .6, .95, 1.03], [.40, .42, .30, .05]) * c.get('mouth_th', 1.0)
         cv.over(rgb(0x6a2f27), .84 * inside(np.maximum(np.abs(row - ln) - th, ax - h * 1.03), .35) * (.45 + .55 * sst(1.0, .55, z)))
         cv.mul(rgb(0xc08470), .22 * np.exp(-((ax - h - .4) / 1.2) ** 2 - ((row - ln) / 1.2) ** 2))
     FP.MOUTH, FP.LIP = old
@@ -807,6 +866,6 @@ def ear(spec=SPEC):
         N[f] += np.cross(W[f[1]] - W[f[0]], W[f[2]] - W[f[0]])
     if N[c][0] < 0:
         F, N = [f[::-1] for f in F], -N
-    g = Geo().add(W, F, 'skin', [[(W[i][2], W[i][1] - 80 - (3 if i < n else 0)) for i in f] for f in F])
+    g = Geo().add(W, F, 'skin', [[(W[i][2], W[i][1] - 80 - (3 if min(f) < n else 0)) for i in f] for f in F])
     g.normals = norm(N)
     return g
