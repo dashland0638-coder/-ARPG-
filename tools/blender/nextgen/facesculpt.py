@@ -223,11 +223,39 @@ OPEN_MAX = 1.10                              # how far beyond the resting face a
 EXP0 = copy.deepcopy(FP.EXP)                 # as facepaint has them, before a character's face_style() changes them
 
 
+# The thief (sheet 7: main-pattern-sheet-v4.png, a front view leaning 2.6 degrees, turned upright; both halves of the outline agree within
+# 2 px). A boy with a girl's fine features (DEC-067 N-67): the sheet's soft oval and short round chin, low heavy lids over near-black eyes,
+# but level, fuller brows, a clear underside of the nose, a flat wide mouth and little red. His head is upright 6.5% shorter than wide in
+# the game (headhair.configure(.925, .865)), so every width here is the sheet's / 1.069. No side view exists: his profile is a proposal.
+ROGUE = dict(
+    width=[(186, 59.5), (189, 59.5), (198, 57.8), (206, 56.0), (213, 53.8), (224, 49.4), (234, 44.6), (243, 41.0), (250, 39.4), (257, 37.8),
+           (264, 32.2), (270, 23.2), (274, 15.4), (277, 8.8), (278.6, 5.2)],
+    jaw=[(-20, 0), (28, .8), (36, 2.8), (45, 5.6), (52, 10.2), (62, 16.9), (73, 24.6), (84, 31), (140, 31)],
+    depth=[(186, -5.0), (188, -5.0), (192, -5.8), (198, -8.3), (205, -11.9), (212, -14.4), (222, -15.4), (232, -14.7), (241, -13.9), (248, -14.4), (254, -15.3), (260, -16.4), (265, -16.1), (269, -15.8), (273, -17.8), (276, -21.6), (278, -26.2), (278.6, -28.8)],
+    square=[(186, 2.0), (189, 2.0), (200, 2.16), (213, 2.32), (228, 2.36), (243, 2.28), (257, 2.05), (270, 1.76), (278.6, 1.62)],
+    nose=dict(height=[(201, 0), (206, .4), (211, 1.3), (217, 2.9), (223, 5.3), (229, 9.0), (233.5, 12.0), (236.4, 12.9), (239, 11.9), (241.4, 9.2),
+                      (243.4, 4.8), (245.2, 2.2), (246.8, .7), (247.4, 0)],
+              half=[(201, 5.4), (209, 4.2), (217, 3.6), (224, 3.7), (231, 4.2), (236, 4.8), (241, 5.2), (247, 5.2)],
+              wing=(5.1, 241.4, 2.0, 2.4, 1.2), nostril=(3.1, 244.4, 1.5, .9, -.5)),
+    masses=dict(brow=(25, 198.0, 17, 5.5, .6), socket=(29, 207.5, 15, 6.0, -1.5), inner=(12.0, 210, 4.5, 6.5, -1.3),
+                cheek=(31, 232, 17, 14, 1.2), low_cheek=(22, 250, 13, 11, .6), muzzle=(0, 252, 16, 11, .2),
+                chin=(0, 270.5, 9, 6.0, .5), crease=(0, 264.0, 7.5, 2.8, -.4), philtrum=(0, 249.6, 1.4, 2.2, -.45)),
+    smooth_lid=.85, one=.92, one_from=(211, 228), under=25.6, lash=.9,
+    lips=dict(row=256.8, half=11.0, upper=1.5, lower=2.0, groove=.85),
+    eye=dict(x=28.1, row=215.4, w=27.6, h=10.2, tilt=2.4, z=-23.2, yaw=26.0, rx=18.0, ry=19.0, thick=1.3, iris_up=2.6),
+    ear=dict(size=.92, row=229.0, out=24.0),
+    paint=dict(skin=0xf3bba5, brow=0x4a3631, lash=0x1a1415, lip=0xa9584a, white=0xdad0cb, nose_shade=.62, blush=.35, blush_col=0xf39a86,
+               iris=(0x231d1c, 0x453a35, 0x85776d, 0x151110, 0x0d0a0a), iris_r=8.6, iris_w=.935, pupil=.36,
+               brow_at=((12.0, 204.2), (27, 199.8), (41, 198.4)), brow_th=(2.8, 3.3, 1.2), brow_bow=.6, brow_arc=1, lash_th=2.3, low_lash=.4, mouth_th=1.8),
+    exp=dict(neutral=dict(mouth=dict(w=12.6, curve=-.4, open=0)), closed=dict(mouth=dict(w=12.6, curve=-.3, open=0))),
+)
+
+
 def use(who, k='new'):
     """the spec of a character's modelled face; also sets the skin and the expressions for the paint.
     who has none: None. The swordsman's proposal B stays buildable (k='B')"""
     s = dict(warrior=lambda: variant('B' if k == 'B' else 'A'), archer=lambda: copy.deepcopy(ARCHER), hawkeye=lambda: copy.deepcopy(HAWKEYE),
-             warknight=lambda: copy.deepcopy(WARKNIGHT), berserker=lambda: copy.deepcopy(BERSERKER), mage=lambda: copy.deepcopy(MAGE), archmage=archmage, wanderer=wanderer).get(who)
+             warknight=lambda: copy.deepcopy(WARKNIGHT), berserker=lambda: copy.deepcopy(BERSERKER), mage=lambda: copy.deepcopy(MAGE), archmage=archmage, wanderer=wanderer, rogue=lambda: copy.deepcopy(ROGUE)).get(who)
     if s is None:
         return None
     global OPEN_MAX
@@ -491,7 +519,7 @@ class Sculpt:
             L = self.s['lips']
             lips = np.exp(-(x / (L['half'] * .95)) ** 4 - ((row - L['row']) / 5.0) ** 4)
             nose = np.exp(-(x / 7.5) ** 4) * sst(249, 243, row)
-            t = (self.s['one'] * sst(222, 242, row) * (1 - .55 * np.maximum(lips, nose)))[..., None]
+            t = (self.s['one'] * sst(*self.s.get('one_from', (222, 242)), row) * (1 - .55 * np.maximum(lips, nose)))[..., None]
             n = norm(n * (1 - t) + form * t)
         return n
 
@@ -988,6 +1016,7 @@ def paint(S, name, size, shade=None):
         wh = wh * np.stack([np.ones(a.shape), 1 - .05 * sst(7, 0, a), 1 - .07 * sst(7, 0, a)], -1)
         gz = (0, 0) if shut else e.get('gaze', (0, 0))
         ia, ib = a - ex['w'] * .50 - gz[0], b - ex.get('iris_up', 2.4) - gz[1]
+        ia = ia / c.get('iris_w', 1)                                         # round again where the head is scaled wider than high
         R = c['iris_r'] * (1 if shut else max(e.get('iris', 1), .94))
         rr, th = np.hypot(ia, ib) / R, np.arctan2(ib, ia)
         I = c['iris']
