@@ -1,11 +1,11 @@
 // @ts-check
 /* CHARACTER-FACE-REBUILD-001: 立体に作り直した顔と、顔だけの比較ページ(face-studio.html)。
- *   ・剣士・弓師・鷹の目は採用済み。戦騎士は比較用で、?dev=1&face=new の時だけ dev-review/ の GLB を読む
+ *   ・剣士・弓師・鷹の目・戦騎士は採用済み。作り直す前の顔は ?dev=1&face=old の時だけ dev-review/ の GLB を読む
  *   ・9 表情で絵と形(まぶた・口)が一緒に替わり、まばたきはまぶたの形で閉じる
  *   ・GLB が読めなければ、今までの体で遊べる */
 import { test, expect } from '@playwright/test';
 import { watchErrors, openGame } from './helpers.js';
-import { REVIEW_SCULPTS, REVIEW_NEXT, REVIEW_JOBS } from '../src/core/character-costume.js';
+import { REVIEW_NEXT, REVIEW_JOBS } from '../src/core/character-costume.js';
 
 async function start(page, query, who = 'warrior') {
   const job = { hawkeye: 'archer', warknight: 'warrior' }[who];   // 上位職: 旧成長ルールで、元の職の 2 枚目のカード
@@ -23,7 +23,7 @@ async function start(page, query, who = 'warrior') {
 }
 const mark = d => `main:${d.id}:${d.design}:${d.version}`;
 
-for (const [who, D, query] of /** @type {const} */ ([['warrior', REVIEW_NEXT.warrior, '?dev=1'], ['archer', REVIEW_NEXT.archer, '?dev=1'], ['hawkeye', REVIEW_JOBS.hawkEye, '?dev=1'], ['warknight', REVIEW_SCULPTS.battleKnight.new, '?dev=1&face=new']]))
+for (const [who, D, query] of /** @type {const} */ ([['warrior', REVIEW_NEXT.warrior, '?dev=1'], ['archer', REVIEW_NEXT.archer, '?dev=1'], ['hawkeye', REVIEW_JOBS.hawkEye, '?dev=1'], ['warknight', REVIEW_JOBS.battleKnight, '?dev=1']]))
 test(`${who}: 立体の顔が出て、表情とまばたきで形が替わる`, async ({ page }) => {
   test.setTimeout(120_000);
   const errors = watchErrors(page), glb = [];
@@ -49,16 +49,16 @@ test(`${who}: 立体の顔が出て、表情とまばたきで形が替わる`, 
   expect(errors).toEqual([]);
 });
 
-test('指定が無ければ今までの戦騎士。新しい顔が読めない時も今までの戦騎士(公開版には比較用の顔が無い)', async ({ page }) => {
+test('指定が無ければ採用した顔。比較用の前の顔が読めない時も採用した顔(公開版には比較用の顔が無い)', async ({ page }) => {
   test.setTimeout(120_000);
-  await page.route('**/warknight_face_new.glb*', route => route.fulfill({ status: 404, body: 'missing' }));
-  for (const q of ['?dev=1&face=new', '?dev=1&face=new&body=sheet&costume=next']) {
+  await page.route('**/warknight_face_old.glb*', route => route.fulfill({ status: 404, body: 'missing' }));
+  for (const q of ['?dev=1&face=old', '?dev=1&face=old&body=sheet&costume=next']) {
     await start(page, q, 'warknight');
     await expect(page.locator('html')).toHaveAttribute('data-costume', mark(REVIEW_JOBS.battleKnight), { timeout: 40_000 });
     await page.goto('about:blank');
   }
   await page.route('**/warknight_next.glb*', route => route.fulfill({ status: 404, body: 'missing' }));   // 通常の姿も読めない時は、以前の体で遊べる
-  await start(page, '?dev=1&face=new', 'warknight');
+  await start(page, '?dev=1&face=old', 'warknight');
   await expect(page.locator('html')).toHaveAttribute('data-costume', 'legacy', { timeout: 40_000 });
   await expect.poll(() => page.evaluate(() => {
     let n = 0;

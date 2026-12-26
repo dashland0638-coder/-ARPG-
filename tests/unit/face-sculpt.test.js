@@ -1,4 +1,4 @@
-// CHARACTER-FACE-REBUILD-001: 立体に作り直した顔。剣士・弓師は採用済み、ほかは比較用(?dev=1&face=new)
+// CHARACTER-FACE-REBUILD-001: 立体に作り直した顔。採用した顔は通常の姿、作り直す前の顔は ?dev=1&face=old
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -17,19 +17,19 @@ test('比較用の顔は ?dev=1&face=… の、その職だけに出る', () => 
   assert.equal(at('?dev=1&face=old'), REVIEW_SCULPTS.warrior.old);
   assert.equal(at('?dev=1&face=old', 'archer'), REVIEW_SCULPTS.archer.old);
   assert.equal(at('?dev=1&face=old', 'archer', 'hawkEye'), REVIEW_SCULPTS.hawkEye.old);
-  assert.equal(at('?dev=1&face=new', 'warrior', 'battleKnight'), REVIEW_SCULPTS.battleKnight.new);
+  assert.equal(at('?dev=1&face=old', 'warrior', 'battleKnight'), REVIEW_SCULPTS.battleKnight.old);
   assert.equal(at('?dev=1&face=new'), REVIEW_NEXT.warrior);   // 採用済み
   assert.equal(at('?dev=1&face=new', 'archer'), REVIEW_NEXT.archer);
   for (const q of ['', '?face=old', '?dev=1', '?dev=1&face=A', '?dev=1&face=constructor', '?dev=0&face=old']) assert.equal(at(q), REVIEW_NEXT.warrior, q);
   assert.equal(at('?dev=1&face=old', 'rogue'), REVIEW_NEXT.rogue);
-  assert.equal(at('?dev=1&face=old', 'warrior', 'battleKnight'), REVIEW_JOBS.battleKnight);
+  assert.equal(at('?dev=1&face=new', 'warrior', 'battleKnight'), REVIEW_JOBS.battleKnight);   // 採用済み
   assert.equal(at('?dev=1&face=new', 'archer', 'hawkEye'), REVIEW_JOBS.hawkEye);
   assert.equal(at('', 'archer', 'hawkEye'), REVIEW_JOBS.hawkEye);
   assert.equal(at('?dev=1&face=new', 'archer', 'battleKnight'), REVIEW_NEXT.archer);
   assert.equal(at('?dev=1&costume=old&face=old'), null);
 });
 
-const sculpted = Object.entries({ 剣士: REVIEW_NEXT.warrior, 弓師: REVIEW_NEXT.archer, 鷹の目: REVIEW_JOBS.hawkEye, 戦騎士: REVIEW_SCULPTS.battleKnight.new });
+const sculpted = Object.entries({ 剣士: REVIEW_NEXT.warrior, 弓師: REVIEW_NEXT.archer, 鷹の目: REVIEW_JOBS.hawkEye, 戦騎士: REVIEW_JOBS.battleKnight });
 for (const d of Object.values(REVIEW_SCULPTS).flatMap(o => Object.values(o))) test(`${d.label}: 公開版に入らない`, () => {
   assert.equal(fs.existsSync(path.join(root, 'public', d.url)), false);
   assert.equal(crypto.createHash('sha256').update(glb(d.source).b).digest('hex').slice(0, 12), d.version);
