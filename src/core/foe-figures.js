@@ -1,6 +1,6 @@
 /* 敵の作り直した姿の登録と、動きの計算(ENEMY-REBUILD-001)。GLB は tools/blender/nextgen/build_foes.py が作り、render/foe-figure.js が出す。
    見た目だけ: AI・当たり・間合い・数値は今までの物のまま(当たりの半径は今までの胴の形から測る)。
-   status 'review' の間は ?dev=1&foe=new の時だけ出す。'ready' は通常プレイの姿で、?dev=1&foe=old で以前の姿(洋館の 5 種と館の主は 2026-12-27 に Human が採用、DEC-068 E-6 / E-7)。読めない時も以前の姿 */
+   status 'review' の間は ?dev=1&foe=new の時だけ出す。'ready' は通常プレイの姿で、?dev=1&foe=old で以前の姿(洋館と宵待ちの村の敵・ボスは 2026-12-27 に Human が採用、DEC-068 E-6 / E-7 / E-11)。読めない時も以前の姿 */
 export const FOE_FIGURES = Object.freeze({
   manor: Object.freeze({
     status: 'ready', url: 'models/characters/foes/manor_foes.glb', source: 'public/models/characters/foes/manor_foes.glb', bytes: 1717552, version: '8bce1f091c21',
@@ -17,7 +17,7 @@ export const FOE_FIGURES = Object.freeze({
   }),
   // 宵待ちの村。keeper = 水門守(今までの種類の名前 warden は洋館の番人と重なる)。fade: 足元へ向かって透ける [床側の高さ, 透け終わる高さ, 床側の濃さ]
   village: Object.freeze({
-    status: 'review', url: 'dev-review/foes/village_foes.glb', source: 'art/characters/foes/review/village_foes.glb', bytes: 1970472, version: '5f7e67af3502',
+    status: 'ready', url: 'models/characters/foes/village_foes.glb', source: 'public/models/characters/foes/village_foes.glb', bytes: 1970472, version: '5f7e67af3502',
     foes: Object.freeze({
       mirror: Object.freeze({ k: 0.75 }), copy: Object.freeze({ k: 0.83 }), foam: Object.freeze({ k: 1, soft: true }),
       fisher: Object.freeze({ k: 0.72, fade: Object.freeze([0.10, 0.95, 0.22]) }), keeper: Object.freeze({ k: 0.79, fade: Object.freeze([0.10, 0.95, 0.22]) }),
@@ -25,7 +25,7 @@ export const FOE_FIGURES = Object.freeze({
   }),
   // 村の残響(ボス)と、重なる人影
   echo: Object.freeze({
-    status: 'review', url: 'dev-review/foes/village_echo.glb', source: 'art/characters/foes/review/village_echo.glb', bytes: 1214456, version: '08c70b827379',
+    status: 'ready', url: 'models/characters/foes/village_echo.glb', source: 'public/models/characters/foes/village_echo.glb', bytes: 1214456, version: '08c70b827379',
     foes: Object.freeze({
       echo: Object.freeze({ k: 1.55, soft: true, fade: Object.freeze([0.0, 0.75, 0.30]) }), ghost: Object.freeze({ k: 1.55, soft: true, fade: Object.freeze([1.00, 1.70, 0]) }),
     }),

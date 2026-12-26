@@ -1,6 +1,6 @@
 // @ts-check
 /* ENEMY-REBUILD-001: 宵待ちの村の敵 5 種と、ボス「村の残響」・その分身の作り直した姿(render/village-figure.js・echo-figure.js)。見た目だけで、当たり・数値は変えない。
- *   ・まだ比較用: ?dev=1&foe=new だけで新しい姿。通常プレイは以前の姿で、GLB も読まない
+ *   ・通常プレイで新しい姿(2026-12-27 採用)。?dev=1&foe=old は以前の姿で、GLB も読まない
  *   ・分身は本体の材質を使う(姿で本体が分からない)。GLB が読めない時は以前の姿のまま */
 import { test, expect } from '@playwright/test';
 import { openGame, startTestMode, watchErrors } from './helpers.js';
@@ -37,10 +37,10 @@ async function enter(page, query, block = false) {
 const vf = (page, name) => page.evaluate(n => /** @type {any} */ (window).__vf[n](), name);
 const all = v => Array(6).fill(v);
 
-test('foe=new で 5 種とボスが新しい姿。当たり・数値は今までと同じで、分身・透け・被弾が動く', async ({ page, browser }) => {
+test('5 種とボスが新しい姿。当たり・数値は今までと同じで、分身・透け・被弾が動く', async ({ page, browser }) => {
   test.setTimeout(120_000);
   const errors = watchErrors(page);
-  const neu = await enter(page, '&foe=new');
+  const neu = await enter(page, '');
   await expect.poll(() => vf(page, 'worn'), { timeout: 30000 }).toEqual(all(true));
   expect(await vf(page, 'body')).toBe(false);
   const f = await vf(page, 'flash');
@@ -52,15 +52,15 @@ test('foe=new で 5 種とボスが新しい姿。当たり・数値は今まで
   await page.waitForTimeout(800);
   expect(errors, errors.join('\n')).toEqual([]);
   const p2 = await (await browser.newContext()).newPage();
-  const old = await enter(p2, '');
+  const old = await enter(p2, '&foe=old');
   expect(neu.stats).toEqual(old.stats);
   expect(await vf(p2, 'worn')).toEqual(all(false));
-  expect(old.asked, '通常プレイでは読まない').toEqual([]);
+  expect(old.asked, '以前の姿では読まない').toEqual([]);
   await p2.context().close();
 });
 
 test('GLB が読めない時は以前の姿のまま', async ({ page }) => {
-  await enter(page, '&foe=new', true);
+  await enter(page, '', true);
   await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__vf.list.every(e => e.figure === null)), { timeout: 20000 }).toBe(true);
   expect(await vf(page, 'body')).toBe(true);
 });

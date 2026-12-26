@@ -15,7 +15,7 @@ await page.route('**/__legacy-core-concatenated.js*', async route => {
   await route.fulfill({ response: r, body: await r.text() + `\n;window.__vw = { state, THREE, get enemies(){ return enemies; }, foeVisualPass, updateMobAnim, updateBossAnim, poseFoeFigure, castFoeFigures, spawnBossMirrorClone, duskEchoOpenCore, buildBoss,
     make: [buildDuskMirrorShade, buildDuskCopyShade, buildDuskFisher, buildDuskWardenEcho, buildDuskFoam], get player(){ return player; }, get scene(){ return scene; }, get renderer(){ return renderer; }, get camera(){ return camera; } };` });
 });
-await page.goto(BASE + '?dev=1' + (OLD ? '' : '&foe=new'));
+await page.goto(BASE + '?dev=1' + (OLD ? '&foe=old' : '&foe=new'));
 await page.waitForFunction(() => document.getElementById('title-screen').style.display === 'flex', null, { timeout: 30000 });
 await page.click('#open-testmode-btn');
 await page.click('#testmode-scenario-grid .testmode-job-card[data-scenario-key="duskvillage"]');

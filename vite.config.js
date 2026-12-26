@@ -57,8 +57,6 @@ const REVIEW_ASSETS = [
     'wanderer/face_old.glb', 'wanderer/face_new.glb', 'wanderer/art-front.jpg',
     'rogue/face_old.glb', 'rogue/face_new.glb', 'rogue/art-front.jpg']
     .map(f => ({ route: 'dev-review/face/' + f, file: 'art/characters/' + f.replace('/', '/review/face/') })),
-  { route: 'dev-review/foes/village_echo.glb', file: 'art/characters/foes/review/village_echo.glb' },
-  { route: 'dev-review/foes/village_foes.glb', file: 'art/characters/foes/review/village_foes.glb' },   // ENEMY-REBUILD-001 宵待ちの村
 ];
 function devReviewAssets(enabled) {
   return {
