@@ -1,0 +1,756 @@
+"""ENEMY-REBUILD-001: the foes of the manor in the forest, from the same cloth, leather and faces as the player characters.
+
+No design sheet exists; what they are comes from MANSION_SCENARIO.md and the figures they replace: people of the house in a tidy livery,
+each with one part taken by the shadow. servant: the left arm. maid: the face. warden: the whole left side, a huge key ring in the right
+hand. butler: tall and thin, a candelabrum in the right hand, the left arm. hound: half the face and the left shoulder.
+build_foes.py poses, bakes and exports them. +x is their right side.
+"""
+import math
+
+import numpy as np
+
+import facepaint as FP
+import garment as GA
+import headhair as HH
+import mage as MG
+import mats as MA
+import tavern as T
+import wanderer as WA
+from garment import TORSO, body_grid, crease, push, skirt_rule, spined
+from geo import Frame, Geo, Wrap, catmull, cloth, grid_normals, merged, norm, pad, rivet, rounded_rect, smooth, strap_profile, sweep, tube_profile
+from sfchar import weights as W
+from tavern import RIGID, dye, remat
+
+R = np.radians
+SHX = WA.SHX
+
+
+def shadow_dye(edge=0x7a5cae):
+    """what the shadow is made of: nearly black, a violet light on its rims"""
+    MA.TABLE['shadow'] = (0x241c36, 0x130e1f, edge, None, .50, 0, .25, 'leather')
+    MA.TABLE['shadow_in'] = (0x0a0810, 0x07060c, 0x15111f, None, .9, 0, .1, 'cloth')
+
+
+def tube(path, radii, mat, n=11, m=22, wob=.0, seed=0, flat=1.0, up=(0, 0, 1)):
+    """a limb along a curve; radii: at even distances; wob: uneven like something that is not quite solid"""
+    p = catmull(path, m)
+    r = np.interp(np.linspace(0, 1, m), np.linspace(0, 1, len(radii)), radii)
+    g = sweep(p, up, np.array(tube_profile(1.0, n)), mat, scale=lambda t: (float(np.interp(t, np.linspace(0, 1, m), r)),) * 2, edge=False)
+    if wob:
+        V = g.V().copy()
+        c = np.repeat(p, n, 0)
+        d = V[:len(c)] - c
+        a = np.arctan2(d[:, 2], d[:, 0])
+        t = np.repeat(np.linspace(0, 1, m), n)
+        k = 1 + wob * (np.sin(3 * a + 13 * t + seed) + .6 * np.sin(5 * a - 21 * t + 2 * seed))
+        V[:len(c)] = c + d * k[:, None] * [1, 1, flat]
+        g.v, g.n = [V], len(V)
+    return g
+
+
+def wisp(p0, d, L, w, mat='shadow', bend=(0, 0, 0), n=9):
+    """a flame-like strand of shadow that leaves a surface"""
+    p0, d = np.asarray(p0, float), norm(np.asarray(d, float))
+    b = np.asarray(bend, float)
+    q = catmull([p0 - d * w * .6, p0 + d * L * .35 - b * .35, p0 + d * L * .72 + b * .25, p0 + d * L + b * 1.3], n)
+    s = np.cross(d, [0, 0, 1.0])
+    s = s if np.linalg.norm(s) > .2 else np.array([1.0, 0, 0])
+    return sweep(q, s, np.array(tube_profile(1.0, 6)) * [w * 1.9, w * .85], mat, scale=lambda t: (max(.03, (1 - t) ** .62 * (.45 + .55 * math.sin(min(1, t / .35) * 1.57))),) * 2)
+
+
+def wisps(pts, L, w, seed=0, mat='shadow'):
+    rnd = np.random.default_rng(seed)
+    g = Geo()
+    for o, d in pts:
+        g.merge(wisp(o, np.asarray(d, float) + rnd.uniform(-.25, .25, 3), L * rnd.uniform(.7, 1.3), w * rnd.uniform(.8, 1.2), mat, rnd.uniform(-.45, .45, 3) * L))
+    return g
+
+
+# ------------------------------------------------------------------------------------------------ the arm of shadow
+
+def shadow_arm(o, sh, elb, wrist, r=(.085, .070, .078, .060, .062, .042), claw=.24, spread=1.0, seed=1, wob=.07):
+    """left (-x): shoulder -> elbow -> wrist, a wide hand with long claws. The joints of the arm are moved to it (Person.pos)"""
+    sh, elb, wrist = (np.asarray(v, float) for v in (sh, elb, wrist))
+    g = tube([sh + [.035, .02, 0], sh, (sh + elb) / 2 + [-.012, 0, .006], elb, (elb + wrist) / 2 + [-.006, 0, .012], wrist], r, 'shadow', 12, 26, wob, seed)
+    d = norm(wrist - elb)
+    pm = wrist + d * .055
+    g.merge(tube([wrist - d * .03, wrist + d * .02, pm, pm + d * .045], (r[-1] * .95, r[-1] * 1.2, r[-1] * 1.45, r[-1] * 1.0), 'shadow', 11, 9, .03, seed, .72))
+    for i, (z, L, k) in enumerate(((.050, .86, 1), (.018, 1.0, 1), (-.016, .96, 1), (-.048, .80, 1), (.066, .62, 0))):
+        a = pm + d * (.028 if k else -.02) + [(.008 if k else .026), 0, z * r[-1] / .042 * .9]
+        e = d * claw * L
+        out = np.array([-.035 if k else .02, 0, z * .55 * spread])
+        g.merge(sweep(catmull([a, a + e * .34 + out * .9, a + e * .70 + out * 1.1, a + e + out * .5 + [.030, 0, 0]], 10), (0, 0, 1), np.array(tube_profile(1.0, 6)) * r[-1] * .36, 'shadow',
+                      scale=lambda t: (max(.04, (1 - t ** 2.2)) * (1 + .22 * math.sin(t * 9)),) * 2))
+    rnd = np.random.default_rng(seed)
+    pts = []
+    for t in np.linspace(.08, .42, 5):                                                     # it frays backward and upward
+        p = catmull([sh, elb, wrist], 30)[int(t * 29)]
+        a = rnd.uniform(0, 6.28)
+        n = np.array([math.cos(a) * .7 - .3, 0, math.sin(a) * .5 - .5])
+        rr = float(np.interp(t, np.linspace(0, 1, 5), r[1:]))
+        pts.append((p + norm(n) * rr * .7, n * .7 + [0, 1.0, 0]))
+    g.merge(wisps(pts, r[0] * 1.7, r[0] * .20, seed))
+    o.pos.update(shoulderL=tuple(sh), elbowL=tuple(elb), handL=tuple(wrist))
+
+    def rule(p, P):
+        k = float(smooth(elb[1] + .09, elb[1] - .09, p[1]))
+        h = float(smooth(wrist[1] + .04, wrist[1] - .04, p[1]))
+        return {'shoulderL': 1 - k, 'elbowL': k * (1 - h), 'handL': k * h}
+    o.put('sarm', g, rule, .9)
+    return g
+
+
+def creep_shoulder(o, c, r, seed=3, n=16, L=.15, down=.0):
+    """the shadow climbs over the cloth: a cap of ragged strands on the left shoulder"""
+    c = np.asarray(c, float)
+    g = Geo()
+    u, v = np.meshgrid(np.linspace(0, 2 * math.pi, 18, endpoint=False), np.linspace(.02, 1, 8))
+    e = 1 + .10 * np.sin(3 * u + 5 * v) + .16 * v ** 2 * np.sin(5 * u + seed)
+    th = v * 1.62 * e
+    P = np.stack([c[0] + r[0] * np.sin(th) * np.cos(u), c[1] + r[1] * np.cos(th), c[2] + r[2] * np.sin(th) * np.sin(u)], -1)
+    g.merge(cloth(P[:, ::-1], .012, 'shadow', wrap=True, inner=2, hem=(0, 0, 0, 1)))
+    pts = []
+    rnd = np.random.default_rng(seed)
+    for i in range(n):
+        a = 2 * math.pi * i / n + rnd.uniform(-.1, .1)
+        d = np.array([math.cos(a), 0, math.sin(a)])
+        t = 1.40
+        p = c + np.array([r[0] * math.sin(t) * d[0], r[1] * math.cos(t), r[2] * math.sin(t) * d[2]])
+        pts.append((p, d * .30 + [.45 if d[0] > 0 else 0, -.9 - down, 0]))
+    for i in range(5):
+        a = rnd.uniform(0, 6.28)
+        pts.append((c + np.array([r[0] * .5 * math.cos(a), r[1] * .8, r[2] * .5 * math.sin(a)]), [-.4, 1.0, -.6]))
+    g.merge(wisps(pts, L, .026, seed))
+    o.put('creep', g, spined(W.torso(.8)), .9)
+    return g
+
+
+# ------------------------------------------------------------------------------------------------ the livery
+
+def one_sided(o, name, geo, rule, boost=1.0):
+    """only the right (+x) half of a pair"""
+    return o.put(name, geo, rule, boost, False)
+
+
+def right_arm(o, coat, cuff, hand='linen', end=1.46, wide=1.0, curl=(20, 44, 58, 60)):
+    one_sided(o, 'sleeveR', T.sleeve(coat, end, wide, cuff), WA.sleeve_rule, .85)
+    one_sided(o, 'shirtcuff', T.cuff_strap(end - .012, .052, 'linen'), W.arm(), .7)
+    one_sided(o, 'armR', T.bare_arm(), W.arm(), .4)
+    h = GA.glove(curl=curl)
+    one_sided(o, 'handR', T.bare(h) if hand == 'skin' else remat(T.bare(h), {'skin': hand}), GA.hand_rule, 1.0)
+
+
+def torn_sleeve(o, mat, y=1.90, wide=1.0, seed=0, x=0):
+    """-x: what is left of the left sleeve: a cap that ends in rags over the shadow"""
+    g = T.sleeve(mat, y, wide)
+    rnd = np.random.default_rng(seed)
+    f = rnd.uniform(0, 6.28, 3)
+
+    def m(V):
+        V = V.copy()
+        a = np.arctan2(V[:, 0] - SHX, V[:, 2])
+        k = smooth(y + .09, y, V[:, 1])
+        V[:, 1] += k * (.050 * np.sin(3 * a + f[0]) + .035 * np.sin(7 * a + f[1]) + .02 * np.sin(13 * a + f[2]))
+        V[:, 0] = SHX + x + (V[:, 0] - SHX) * (1 + .10 * k)
+        V[:, 2] *= 1 + .10 * k
+        return V
+    g = g.map(m)
+    g = mirror(g)
+    o.put('sleeveL', g, WA.sleeve_rule, .85)
+
+
+def mirror(g):
+    V = g.V() * [-1, 1, 1]
+    g.v = [V]
+    for n in ('f', 'uv', 'puv', 'pdim'):
+        a = getattr(g, n)
+        if a:
+            setattr(g, n, [list(q)[::-1] if q is not None else q for q in a])
+    return g
+
+
+def lapels(P, mat, w=.075, n=9, k=.62):
+    """turned-back fronts of an open coat, laid on its two front edges"""
+    N = grid_normals(P)
+    g = Geo()
+    m = max(4, int(len(P) * k))
+    for s in (0, -1):
+        e = P[:m, s]
+        d = norm(P[:m, 3 if s == 0 else -4] - e)
+        t = np.linspace(0, 1, m)
+        b = w * (np.interp(t, [0, .16, .30, .42, 1], [.72, .95, 1.10, .92, .10]))
+        G = np.stack([e + d * (b * q)[:, None] + N[:m, s] * (.014 + .010 * math.sin(math.pi * q)) for q in np.linspace(-.05, 1, 5)], 1)
+        G = G if s == 0 else G[:, ::-1]
+        g.merge(cloth(G, .007, mat, inner='full', hem=(1, 1, 1, 1)))
+    return g
+
+
+def cravat(mat='linen', y=2.075, big=1.0, bow=False, z=.150):
+    """a white neckcloth, or a small bow"""
+    g = Geo()
+    if bow:
+        for s in (-1, 1):
+            q = catmull([(0, y, z + .020), (s * .030 * big, y + .006, z + .026), (s * .066 * big, y + .002, z + .012)], 8)
+            g.merge(sweep(q, (0, 0, 1), np.array([(-1, 0), (0, -.34), (1, 0), (0, .34)]) * .026 * big, mat, scale=lambda t: (.35 + .75 * t, 1)))
+        g.merge(pad(rounded_rect(.024, .030, .008, 2), .014, .005, mat, Frame((0, y, z + .022), (0, .1, 1)), True, 2))
+        return g
+    az = np.linspace(-30, 30, 9)
+    rows = [(y, .052, .030), (y - .03, .058, .034), (y - .07, .052, .036), (y - .12, .060, .034), (y - .17, .070, .026), (y - .20, .066, .018)]
+    P = np.array([[(big * hw * math.sin(R(a * 3)) * .99, yy - .010 * abs(math.sin(R(a * 3))), z + d + .012 * math.cos(R(a * 6)) - .30 * (y - yy) * 0 + .16 * (y - yy)) for a in az] for yy, hw, d in rows])
+    g.merge(cloth(P, .008, mat, inner='full', hem=(1, 1, 1, 1)))
+    g.merge(pad(rounded_rect(.052, .036, .012, 3), .020, .008, mat, Frame((0, y, z + .036), (0, .15, 1)), True, 2))
+    return g
+
+
+def tails(mat, lining, ys, wide=(112, 178), th=.018, off=.030, ph=0.0, rag=0.0, top=1.63):
+    """two swallow tails behind; ys: the height of the outer and the inner corner"""
+    g = Geo()
+    for s in (0, 1):
+        a0, a1 = wide if s == 0 else (360 - wide[1], 360 - wide[0])
+        lo = [(a0, ys[0]), ((a0 + a1) / 2, (ys[0] + ys[1]) / 2 - .03), (a1, ys[1])] if s == 0 else [(a0, ys[1]), ((a0 + a1) / 2, (ys[0] + ys[1]) / 2 - .03), (a1, ys[0])]
+        if rag:
+            q = np.linspace(a0, a1, 13)
+            b = np.interp(q, *np.array(lo).T) + rag * np.where(np.arange(13) % 2, 1, -.5) * (.6 + .4 * np.sin(5.0 * np.arange(13) + s))
+            lo = list(zip(q, b))
+        g.merge(MG._panel(a0, a1, (a0 - 6 if s == 0 else a0, a1 if s == 0 else a1 + 6), top, lo, off, mat, 21, 15, lining, fold=.012, freq=4.0, ph=ph + s, table=WA.CONE, th=th))
+    return g
+
+
+def coat_body(o, mat, lining, fat=None, hem=1.50, open_=20, buttons=4):
+    v = T.vest(mat, lining, hem, open_)
+    P = v.P
+    if fat:
+        P = fat(P.reshape(-1, 3)).reshape(P.shape)
+        v = v.map(fat)
+    v.merge(lapels(P, 'lapel'))
+    o.put('coat', v, spined(W.torso(.45)), .9)
+    if buttons:
+        N = grid_normals(P)
+        g = Geo()
+        for c, s in ((5, 1), (-6, -1)):
+            for i in np.linspace(3, len(P) - 2, buttons).round().astype(int):
+                g.merge(rivet(Frame(P[i, c] + N[i, c] * .004, N[i, c]), .012, .006, 'brass', 9))
+        o.put('buttons', g, spined(W.torso(.45)), 1.0)
+    return P
+
+
+class Foe(T.Person):
+    """pos: joints that differ from the common skeleton; taint: how the shadow lies on the painted face (x, row in the face's pixels, skin image) -> image"""
+
+    def __init__(self):
+        super().__init__()
+        self.pos, self.taint, self.height, self.pieces = {}, None, 1.9, {}
+
+
+def base(k, ky=None):
+    b = T._base(k, ky)
+    o = Foe()
+    o.p.update(b.p)
+    return o
+
+
+def half_taken(edge=-14, strength=1.0, tone=(.085, .068, .125)):
+    """the left half of the face (-x) under the shadow, its border ragged"""
+    def f(x, row, im):
+        e = edge + 5 * np.sin(row * .11) + 3.2 * np.sin(row * .31 + 1) + 1.6 * np.sin(row * .83)
+        k = FP.sstep(e + 5, e - 11, x) * strength
+        t = 4 * np.sin(x * .23) + 2.5 * np.sin(x * .61 + 2)                          # it stays inside the painted face: tongues at the brow and before the ear
+        k = k * FP.sstep(156 + t, 178 + t, row) * FP.sstep(-79 + .6 * t, -60 + .6 * t + 4 * np.sin(row * .2), x)
+        vein = np.zeros_like(x)
+        for a, p, w in ((.16, .3, 7), (.13, 2.1, 9), (.19, 4.0, 6)):
+            c = e + 9 + 8 * np.sin(row * a * .6 + p) + 2.5 * np.sin(row * a * 2.3)
+            vein = np.maximum(vein, np.exp(-((x - c) / .9) ** 2) * (.5 + .5 * np.sin(row * .09 + p)))
+        k2 = np.clip(k + .55 * vein * strength, 0, 1)[..., None]
+        return im * (1 - k2) + np.array(tone) * k2
+    return f
+
+
+def dead_eyes(glow=(0xb9a6d8, 0xd9ccec, 0xffffff, 0x8f7fb0, 0x5a4d74), brow=0x2a2430, **k):
+    a = dict(th=1.1, w=26.5, h=10.5, tilt=1.0, up=.66, lo=.70, slant=.9, mouth=11.0, curve=-1.2, lip=.30, blush=0.0, br=(-.4, .8, .6))
+    a.update(k)
+    T._faces(glow, brow, **a)
+
+
+# ------------------------------------------------------------------------------------------------ five of the house
+
+def servant():
+    skin(0xb9a99c)
+    T.hair_colour(0x2b2530)
+    shadow_dye()
+    dye('livery', 0x46425a, .86, edge=1.6)
+    dye('lapel', 0x2c2a3c, .7, edge=1.7)
+    dye('in', 0x211e2c)
+    dye('waist', 0x6b5d49, .8, edge=1.3)
+    dye('linen', 0xc3b9a6, .92, edge=1.12)
+    dye('cloth', 0x34313f)
+    o = base(.94)
+    MA.TABLE['sock'] = (0xa39a8c, 0x857d72, 0xb8b0a2, None, .9, 0, .3, 'cloth')
+    dead_eyes()
+    o.taint = half_taken(-30, .85)
+    o.put('hair', T.swept_hair(4, tip=(-24, 6), line=39, wave=.8), RIGID('head'), .9)
+    slim = T.stout(.95, .94)
+    sh = o.put('shirt', T.shirt('waist', 1.44).map(slim), spined(W.torso(.35)), .8)
+    o.put('collar', T.stand_collar('linen', 2.185), GA.collar_rule, .8)
+    o.put('cravat', cravat(), RIGID('waist'), 1.0)
+    coat_body(o, 'livery', 'in', hem=1.52, open_=24)
+    o.put('tails', tails('livery', 'in', (1.10, .86)), T._behind, .9)
+    right_arm(o, 'livery', 'lapel', wide=1.0)
+    torn_sleeve(o, 'livery', 1.86, 1.08, 5)
+    shadow_arm(o, (-.285, 2.01, .0), (-.335, 1.36, -.02), (-.345, .80, .04))
+    creep_shoulder(o, (-.225, 2.035, -.005), (.115, .085, .125), 3, 14, .15)
+    o.legs('cloth')
+    shoes(o)
+    o.height = 1.87
+    return o
+
+
+def maid():
+    skin(0xc4b3a8)
+    T.hair_colour(0x231e2a)
+    shadow_dye()
+    dye('dress', 0x343a4c, .88, edge=1.6)
+    dye('in', 0x1b1d28)
+    dye('linen', 0xd6d0c2, .93, edge=1.10)
+    dye('cloth', 0x23242e)
+    o = base(.915)
+    dead_eyes()
+
+    def void(x, row, im):                                                                  # nothing where the face was; the skin only at its edge
+        d = np.hypot(x / 47.0, (row - 230) / 58.0) + .035 * np.sin(np.arctan2(row - 226, x) * 7) + .02 * np.sin(np.arctan2(row - 226, x) * 17)
+        k = FP.sstep(1.0, .90, d)[..., None]
+        ring = (np.exp(-((d - .96) / .05) ** 2) * .5)[..., None]
+        out = im * (1 - ring) + np.array([.23, .16, .30]) * ring
+        return out * (1 - k) + np.array([.020, .016, .034]) * k
+    o.taint = void
+    o.hollow = (.026, .018)
+    o.put('hair', T.swept_hair(6, tip=(-10, -4), line=36, bun=True), RIGID('head'), .9)
+    slim = T.stout(.90, .92)
+    sh = o.put('shirt', T.shirt('dress', 1.60).map(slim), spined(W.torso(.35)), .8)
+    o.put('collar', T.stand_collar('linen', 2.170), GA.collar_rule, .8)
+    sk = o.put('skirt', T.skirt('dress', 'in', 1.66, .13, fold=.034), T._lap, .9)
+    ap = T.apron('linen', merged(sh), 1.94, low=1.52, pocket=False)
+    for a0, a1 in ((318, 402),):                                                           # its long front lies on the skirt
+        lo = MG._panel(a0, a1, (a0 + 6, a1 - 6), 1.615, [(a0, .74), (a0 + 12, .60), (360, .54), (a1 - 12, .60), (a1, .74)], .062, 'linen', 27, 17, None, fold=.016, freq=4.5, ph=.4, table=WA.CONE, th=.010)
+        ap.merge(lo)
+        N = grid_normals(lo.P)
+        rim = np.vstack([lo.P[2:, 0], lo.P[-1, 1:-1], lo.P[2:, -1][::-1]])
+        out = np.vstack([-(lo.P[2:, 1] - lo.P[2:, 0]), lo.P[-1, 1:-1] - lo.P[-2, 1:-1], -(lo.P[2:, -2] - lo.P[2:, -1])[::-1]])
+        rn = np.vstack([N[2:, 0], N[-1, 1:-1], N[2:, -1][::-1]])
+        k = 4 * len(rim)
+        rim, out, rn = catmull(rim, k), norm(np.stack([np.interp(np.linspace(0, 1, k), np.linspace(0, 1, len(out)), out[:, i]) for i in range(3)], 1)), norm(np.stack([np.interp(np.linspace(0, 1, k), np.linspace(0, 1, len(rn)), rn[:, i]) for i in range(3)], 1))
+        ap.merge(cloth(np.array([[rim[i] + out[i] * .055 * q + rn[i] * (.004 + .013 * q * math.sin(i * 1.1)) for q in (0, .5, 1)] for i in range(k)]), .005, 'linen', inner='full', flip=True, hem=(1, 1, 1, 1)))
+    o.put('apron', ap, T._front, 1.0)
+    # frilled shoulder straps
+    fr = Geo()
+    for s in (-1, 1):
+        c = catmull([(s * .100, 1.93, .185), (s * .150, 2.04, .150), (s * .172, 2.105, .020), (s * .150, 2.03, -.115), (s * .085, 1.86, -.160), (s * .045, 1.66, -.150)], 41)
+        t = np.linspace(0, 1, 41)
+        w = np.array([s * 1.0, .30, 0])
+        P = np.array([[c[i] + w * (.050 * math.sin(math.pi * min(1, .12 + t[i]) * .95) * q) + np.array([0, .014, 0]) * q * math.sin(i * 1.05) for q in (0, .5, 1)] for i in range(41)])
+        fr.merge(cloth(P, .006, 'linen', inner='full', flip=s < 0, hem=(1, 1, 1, 1)))
+    o.put('frill', fr, spined(W.torso(.4)), .9)
+    # the bow behind
+    bw = Geo()
+    for s in (-1, 1):
+        q = catmull([(0, 1.615, -.150), (s * .085, 1.665, -.185), (s * .155, 1.625, -.180), (s * .080, 1.575, -.185), (0, 1.600, -.160)], 15)
+        bw.merge(sweep(q, (0, 0, 1), strap_profile(.055, .006), 'linen', edge=True))
+        q = catmull([(s * .01, 1.600, -.165), (s * .050, 1.42, -.215), (s * .070, 1.16, -.255)], 11)
+        bw.merge(sweep(q, (0, 0, -1), strap_profile(.060, .006), 'linen', edge=True))
+    o.put('bow', bw, T._behind, .9)
+    o.put('sleeve', T.sleeve('dress', 1.47, .98, 'linen'), WA.sleeve_rule, .85, True)
+    o.put('arm', T.bare_arm(), W.arm(), .4, True)
+    o.put('hand', T.bare_hand(curl=(8, 18, 26, 28)), GA.hand_rule, 1.0, True)
+    # the frilled band on the hair
+    c = HH.CC
+    cp = Geo()
+    a = np.linspace(-82, 82, 45)
+    for e, h, r in ((62, .052, 1.10), (54, .030, 1.09)):
+        P = np.array([[(c[0] + HH.RX * (r + .03 * q) * math.sin(R(x)), c[1] + HH.RY * r * math.cos(R(x)) * math.sin(R(e)) + h * q * (.9 + .25 * math.sin(i * 1.3)) + .0,
+                        c[2] + HH.RZ * r * math.cos(R(x)) * math.cos(R(e)) + .016 * q + .008 * q * math.cos(i * 1.3)) for i, x in enumerate(a)] for q in (1, .5, 0)])
+        cp.merge(cloth(P, .006, 'linen', inner='full', hem=(1, 1, 1, 1)))
+    o.put('cap', cp, RIGID('head'), .9)
+    o.legs('cloth', True)
+    for n in ('shin', 'boot'):                                                              # small steps under the long skirt
+        o.p[n]['geo'] = o.p[n]['geo'].map(lambda V: np.c_[.118 + (V[:, 0] - .169) * .84, V[:, 1], V[:, 2] * .88 - .01])
+    shoes(o)
+    o.height = 1.85
+    return o
+
+
+def keyring():
+    """the great ring in the fist, its keys as long as a forearm; origin: the middle of the fist"""
+    g = Geo()
+    A = np.linspace(0, 2 * math.pi, 29)
+    c = np.array([0, -.135, 0])
+    ring = c + np.stack([np.zeros(29), .150 * np.cos(A), .150 * np.sin(A)], 1)
+    g.merge(sweep(ring, norm(ring - c), np.array(tube_profile(.020, 8)), 'key', cap=False))
+    for a, L, k in ((-62, .36, 1.0), (-30, .46, 1.15), (0, .54, 1.3), (28, .44, 1.1), (58, .34, .95)):
+        t = math.pi + R(a) * .72
+        o = c + np.array([.022 * math.sin(a), .150 * math.cos(t), .150 * math.sin(t)])
+        d = norm(np.array([.10 * math.sin(a * 1.7), -1, .28 * math.sin(R(a))]))
+        s = norm(np.cross(d, [1.0, 0, 0]))
+        x = np.cross(s, d)
+        at = lambda u, v, w=0.0: o + d * u + s * v + x * w
+        B = np.linspace(0, 2 * math.pi, 15)
+        bow = np.array([at(.040 * k + .046 * k * math.cos(q), .050 * k * math.sin(q)) for q in B])
+        g.merge(sweep(bow, norm(bow - at(.040 * k, 0)), np.array(tube_profile(.0105 * k, 6)), 'key', cap=False))
+        g.merge(sweep([at(.080 * k, 0), at(.10 * k, 0), at(L * .97, 0), at(L, 0)], x, np.array(tube_profile(.0125 * k, 7)), 'key'))
+        g.merge(sweep([at(.092 * k, 0), at(.112 * k, 0)], x, np.array(tube_profile(.021 * k, 8)), 'key'))
+        for u, w in ((.80, .060), (.90, .082), (.965, .058)):
+            g.merge(sweep([at(L * u, 0), at(L * u, w * k)], d, np.array([(-.007, -.017), (.007, -.017), (.007, .017), (-.007, .017)]) * k, 'key'))
+    return g.map(lambda V: V * 1.22)
+
+
+def warden():
+    skin(0xa89786)
+    T.hair_colour(0x231f28)
+    shadow_dye(0x7f5fb6)
+    dye('livery', 0x413b4c, .90, edge=1.6)
+    dye('lapel', 0x2a2735, .8, edge=1.6)
+    dye('in', 0x1d1a25)
+    dye('waist', 0x5b4c3d, .85, edge=1.3)
+    dye('linen', 0xa99e88, .93, edge=1.15)
+    dye('cloth', 0x2f2b36)
+    MA.TABLE['key'] = (0xb0965a, 0x7a6238, 0xdcc68c, None, .38, 1, .2, 'metal')
+    o = base(.96, .94)
+    dead_eyes(th=1.6, h=9.6, up=.60, slant=1.4, mouth=12.5, curve=-1.8, br=(-1.6, 1.0, .4))
+    o.taint = half_taken(-8, 1.0)
+    face = o.p['face']['geo']
+    o.put('hair', T.short_hair(9, .9, puff=1.5), RIGID('head'), .9)
+    o.put('beard', T.beard(merged(face, o.p['skull']['geo']), .55, .004, False), RIGID('head'), 1.0)
+    big = T.stout(1.30, 1.28, .030)
+    sh = o.put('shirt', T.shirt('waist', 1.42, .03).map(big), spined(W.torso(.35)), .8)
+    o.put('collar', T.stand_collar('linen', 2.200), GA.collar_rule, .8)
+    o.put('cravat', cravat(y=2.05, big=1.1, z=.165), RIGID('waist'), 1.0)
+    P = coat_body(o, 'livery', 'in', big, 1.50, 24, 3)
+    o.put('belt', T.belt(sh, 1.56, .085, 'leather_dk', .030, 0), spined(W.torso(0)), 1.1)
+    rag = [(a, y) for a, y in zip(np.linspace(38, 322, 27), .80 + .10 * np.sin(np.arange(27) * 2.4) + .07 * np.sin(np.arange(27) * 5.1))]
+    sk = MG._panel(38, 322, (36, 324), 1.66, rag, .040, 'livery', 65, 17, 'in', fold=.030, freq=4.0, ph=.4, table=[(y, x * 1.26, a * 1.18, b * 1.18) for y, x, a, b in WA.CONE], th=.022)
+    o.put('skirt', sk, skirt_rule, .9)
+    wide = lambda V: np.c_[(V[:, 0] - SHX) * 1.34 + SHX + .055, V[:, 1], V[:, 2] * 1.32]
+    right_arm(o, 'livery', 'lapel', 'skin', wide=1.1)
+    for n in ('sleeveR', 'shirtcuff', 'armR', 'handR'):
+        o.p[n]['geo'] = o.p[n]['geo'].map(wide)
+    for j, y in (('shoulderR', None), ('elbowR', None), ('handR', None)):
+        o.pos[j] = 'shift'
+    o.dx = .055
+    torn_sleeve(o, 'livery', 1.88, 1.35, 2, .05)
+    shadow_arm(o, (-.350, 2.00, .0), (-.440, 1.24, -.03), (-.450, .60, .05), (.160, .150, .160, .125, .130, .084), .34, seed=4, wob=.09)
+    creep_shoulder(o, (-.270, 2.050, -.02), (.215, .150, .205), 5, 20, .26, .3)
+    # the mantle of shadow down the left of the back
+    q = np.linspace(168, 268, 17)
+    lo = [(a, .92 + .14 * math.sin(i * 2.2) + .05 * math.sin(i * 5)) for i, a in enumerate(q)]
+    CAPE = [(2.13, .20, .16, -.17), (2.06, .32, .20, -.24), (1.95, .40, .23, -.27), (1.75, .42, .25, -.30), (1.45, .43, .27, -.34), (1.0, .46, .28, -.40), (.7, .48, .30, -.44)]
+    o.put('mantle', MG._panel(168, 268, (165, 268), 2.08, lo, .050, 'shadow', 33, 17, 'shadow_in', fold=.034, freq=4.6, ph=1.0, table=CAPE, th=.024), T._behind, .9)
+    o.legs('cloth')
+    for n in ('pants', 'shin', 'boot'):
+        o.p[n]['geo'] = o.p[n]['geo'].map(lambda V: np.c_[.012 + V[:, 0] * 1.18, V[:, 1], V[:, 2] * 1.20])
+    hand = np.array([SHX - .035 + .055, 1.325, .012])
+    o.pieces['keyring'] = dict(geo=keyring().map(lambda V: np.c_[V[:, 0] * .42 + V[:, 2] * .907, V[:, 1], V[:, 2] * .42 - V[:, 0] * .907] + hand), at=tuple(hand))
+    shoes(o, 0x2c2628)
+    o.height = 2.05
+    return o
+
+
+def candelabrum():
+    """three arms; origin: the fist round its stem. FLAMES: where the wicks are"""
+    g = Geo()
+    A = np.arange(0, 360, 24.0)
+    lathe = lambda rows, c=(0, 0, 0), m='key': cloth(np.array([np.stack([c[0] + r * np.sin(R(A)), np.full(len(A), c[1] + y), c[2] + r * np.cos(R(A))], -1) for y, r in rows]), .004, m, wrap=True, inner=None, hem=(0, 0, 0, 0))
+    g.merge(lathe([(.330, .002), (.326, .016), (.315, .020), (.300, .014), (.285, .013), (.20, .012), (.185, .022), (.170, .024), (.155, .013), (.06, .014), (.045, .021), (.030, .015),
+                   (-.045, .014), (-.060, .024), (-.075, .024), (-.090, .013), (-.150, .015), (-.165, .030), (-.180, .036), (-.192, .070), (-.205, .088), (-.222, .092), (-.228, .092), (-.230, .002)]))
+    for s in (-1, 1):
+        q = catmull([(s * .010, .190, 0), (s * .055, .150, 0), (s * .115, .165, 0), (s * .140, .220, 0), (s * .140, .262, 0)], 17)
+        g.merge(sweep(q, (0, 0, 1), np.array(tube_profile(.0095, 7)), 'key'))
+    FL = []
+    for x, y in ((-.140, .262), (0, .325), (.140, .262)):
+        g.merge(lathe([(.040, .020), (.036, .030), (.018, .032), (.006, .018), (-.004, .010), (-.008, .002)], (x, y, 0)))
+        L = .115 if x else .150
+        w = lathe([(L, .002), (L, .012), (L - .008, .0155), (.05, .0165), (.030, .018), (.022, .017)], (x, y, 0), 'wax')
+        for a, d in ((40, .05), (190, .075), (300, .035)):
+            w.merge(sweep(catmull([(x + .0155 * math.sin(R(a)), y + L - .006, .0155 * math.cos(R(a))), (x + .019 * math.sin(R(a)), y + L - d * .6, .019 * math.cos(R(a))), (x + .018 * math.sin(R(a)), y + L - d, .018 * math.cos(R(a)))], 6),
+                          (math.sin(R(a)), 0, math.cos(R(a))), np.array(tube_profile(.0046, 5)), 'wax'))
+        g.merge(w)
+        FL.append((x, y + L + .004, 0))
+    return g, FL
+
+
+def butler():
+    skin(0xbcaea2)
+    T.hair_colour(0x4a4650)
+    shadow_dye(0x4a3a70)
+    dye('livery', 0x24222d, .70, edge=2.1)
+    dye('lapel', 0x15141b, .42, edge=2.4)
+    dye('in', 0x3a2430)
+    dye('waist', 0x33303c, .6, edge=1.8)
+    dye('linen', 0xdedacd, .92, edge=1.08)
+    dye('wax', 0xd9cfb8, .55, edge=1.1)
+    dye('cloth', 0x1f1d26, .85, edge=1.6)
+    MA.TABLE['key'] = (0x9a7f48, 0x66502c, 0xd2b778, None, .36, 1, .2, 'metal')
+    o = base(.90, .93)
+    MA.TABLE['sock'] = MA.TABLE['cloth']
+    dead_eyes(th=.8, h=9.8, up=.60, tilt=2.5, slant=.6, mouth=10.5, curve=-.4, br=(.6, .0, .8))
+    o.taint = half_taken(-15, 1.0)
+    o.put('hair', T.swept_hair(8, tip=(-20, 6), line=41, wave=.45), RIGID('head'), .9)
+    slim = T.stout(.86, .86)
+    sh = o.put('shirt', T.shirt('linen', 1.44).map(slim), spined(W.torso(.35)), .8)
+    vs = T.vest('waist', 'in', 1.47, 5).map(slim).map(lambda V: np.c_[V[:, 0] * 1.0, V[:, 1], V[:, 2] * .995])
+    o.put('waistcoat', vs, spined(W.torso(.35)), .8)
+    o.put('collar', T.stand_collar('linen', 2.195), GA.collar_rule, .8)
+    o.put('bow', cravat('lapel', 2.090, 1.0, True, .142), RIGID('waist'), 1.0)
+    coat_body(o, 'livery', 'in', T.stout(.93, .95), 1.52, 32, 3)
+    o.put('tails', tails('livery', 'in', (.88, .40), (108, 178), .020), T._behind, .9)
+    thin = lambda V: np.c_[(V[:, 0] - SHX) * .90 + SHX, V[:, 1], V[:, 2] * .90]
+    right_arm(o, 'livery', 'lapel', 'linen', wide=.92, curl=(34, 58, 66, 66))
+    for n in ('sleeveR', 'shirtcuff', 'armR'):
+        o.p[n]['geo'] = o.p[n]['geo'].map(thin)
+    torn_sleeve(o, 'livery', 1.90, .95, 7)
+    shadow_arm(o, (-.275, 2.02, .0), (-.320, 1.30, -.03), (-.330, .66, .05), (.070, .056, .062, .048, .050, .036), .32, seed=6, wob=.06)
+    creep_shoulder(o, (-.215, 2.040, -.005), (.100, .078, .112), 7, 14, .17)
+    o.legs('cloth')
+    straight_legs(o)
+    hand = np.array([SHX - .040, 1.330, .020])
+    c, fl = candelabrum()
+    o.pieces['candle'] = dict(geo=c.map(lambda V: V + hand), at=tuple(hand), flames=[tuple(hand + f) for f in np.array(fl)])
+    shoes(o, 0x1d1b22)
+    o.height = 1.95
+    return o
+
+
+def skin(c):
+    T.skin(c)
+
+
+def straight_legs(o, hem=.115):
+    """slim trousers that fall straight to the shoe, in place of the gathered ones"""
+    def fit(V, ax, want):
+        V = V.copy()
+        y = V[:, 1]
+        q = np.linspace(y.min(), y.max(), 26)
+        rad = np.array([np.quantile(np.r_[np.hypot(V[m, 0] - ax(a), V[m, 2]), .02], .85) for a, m in ((a, np.abs(y - a) < .05) for a in q)])
+        f = np.minimum(1, np.interp(y, q, want(q) / rad))
+        f = f + (1 - f) * smooth(1.10, 1.30, y)
+        V[:, 0] = ax(y) + (V[:, 0] - ax(y)) * f
+        V[:, 2] = V[:, 2] * f
+        return V
+    ax = lambda y: np.interp(y, [.1, .8, 1.25], [.158, .140, .115])
+    g = o.p['pants']['geo']
+    y0 = g.V()[:, 1].min()
+    g = g.map(lambda V: np.c_[V[:, 0], np.where(V[:, 1] < .95, hem + (V[:, 1] - y0) * (.95 - hem) / (.95 - y0), V[:, 1]), V[:, 2]])
+    o.p['pants']['geo'] = g.map(lambda V: fit(V, ax, lambda y: np.interp(y, [.1, .4, .78, 1.0, 1.25], [.098, .092, .098, .118, .140])))
+    o.p['shin']['geo'] = o.p['shin']['geo'].map(lambda V: fit(V, ax, lambda y: 0 * y + .060))
+
+    def low(V):                                                                    # the shaft goes up inside the trousers, a narrower last
+        V = V.copy()
+        k = smooth(.10, .20, V[:, 1])
+        for i, c in ((0, .158), (2, .0)):
+            V[:, i] = c + (V[:, i] - c) * (1 - .45 * k) * (.88 if i == 0 else 1)
+        return V
+    o.p['boot']['geo'] = o.p['boot']['geo'].map(low)
+    o.p['shin']['geo'].m = ['cloth'] * len(o.p['shin']['geo'].m)
+
+
+def shoes(o, col=0x26222a):
+    dye('shoe', col, .42, 'leather', edge=2.0)
+    MA.TABLE['shoe'] = MA.TABLE['shoe'][:4] + (.42, 0, .2, 'leather')
+    g = o.p['boot']['geo']
+    g.m = ['shoe'] * len(g.m)
+
+
+# ------------------------------------------------------------------------------------------------ the hound
+
+HOUND = dict(root=(0, .98, -.10), waist=(0, 1.00, .10), head=(0, 1.24, .62), jaw=(0, 1.21, .80),
+             shoulderL=(-.150, .98, .40), elbowL=(-.155, .62, .34), handL=(-.155, .17, .40), shoulderR=(.150, .98, .40), elbowR=(.155, .62, .34), handR=(.155, .17, .40),
+             hipL=(-.140, .98, -.52), kneeL=(-.160, .66, -.40), ankleL=(-.155, .36, -.68), hipR=(.140, .98, -.52), kneeR=(.160, .66, -.40), ankleR=(.155, .36, -.68),
+             tail=(0, 1.09, -.72), tail2=(0, .86, -1.02))
+HOUND_PARENT = dict(root=None, waist='root', head='waist', jaw='head', shoulderL='waist', elbowL='shoulderL', handL='elbowL', shoulderR='waist', elbowR='shoulderR', handR='elbowR',
+                    hipL='root', kneeL='hipL', ankleL='kneeL', hipR='root', kneeR='hipR', ankleR='kneeR', tail='root', tail2='tail')
+
+
+def _loft(rows, mat, n=28, wrap_cap=True, f=None):
+    """rings round a spine that runs along z: (z, y middle, half width, up, down)"""
+    a = np.linspace(0, 2 * math.pi, n, endpoint=False)
+    P = []
+    for z, y, w, up, dn in rows:
+        s, c = np.sin(a), np.cos(a)
+        P.append(np.stack([w * np.sign(s) * np.abs(s) ** .92, y + np.where(c > 0, up * c, dn * c), np.full(n, z)], -1))
+    P = np.array(P)
+    if f:
+        P = f(P, a)
+    return P
+
+
+def _dense(rows, m):
+    r = np.array(rows, float)
+    t = np.linspace(0, 1, len(r))
+    return catmull_rows(r, m)
+
+
+def catmull_rows(r, m):
+    E = np.vstack([2 * r[0] - r[1], r, 2 * r[-1] - r[-2]])
+    out = []
+    for q in np.linspace(0, len(r) - 1, m):
+        i = min(int(q), len(r) - 2)
+        t = q - i
+        a, b, c, d = E[i], E[i + 1], E[i + 2], E[i + 3]
+        out.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    return np.array(out)
+
+
+def fur(P, N, d, w, n=5):
+    q = catmull([P - N * .010, P + d * .45 + N * .014, P + d + N * .004], n)
+    return sweep(q, N, np.array([(-1, 0), (0, -.25), (1, 0), (.45, .26), (-.45, .26)]) * w, 'pelt', scale=lambda t: (max(.04, (1 - t) ** .6 * (.5 + .5 * math.sin(min(1, t / .4) * 1.57))),) * 2)
+
+
+def hound():
+    shadow_dye(0x7f5fb6)
+    MA.TABLE['pelt'] = (0x4d423d, 0x332b2a, 0x7a6a5e, None, .82, 0, .5, 'leather')
+    MA.TABLE['nose'] = (0x1a1518, 0x120e11, 0x3a3034, None, .35, 0, .3, 'leather')
+    MA.TABLE['tooth'] = (0xcfc4a8, 0xa89a7c, 0xe4dcc6, None, .5, 0, .1, 'leather')
+    MA.TABLE['gum'] = (0x4a2a30, 0x33191f, 0x6a3c44, None, .5, 0, .1, 'leather')
+    MA.TABLE['eye'] = (0xff5a38, 0xff5a38, 0xff5a38, None, .3, 0, 0, 'skin')
+    o = Foe()
+    o.beast = True
+    #        z     y     w     up    down
+    rows = [(-.80, 1.04, .010, .012, .012), (-.785, 1.04, .075, .070, .080), (-.70, 1.02, .135, .115, .160), (-.56, 1.00, .168, .150, .190), (-.38, 1.01, .150, .140, .140),
+            (-.18, 1.03, .142, .128, .150), (.04, 1.02, .168, .140, .230), (.24, 1.00, .188, .178, .285), (.40, 1.01, .182, .215, .290), (.54, 1.05, .150, .200, .240), (.62, 1.10, .120, .170, .200), (.68, 1.13, .060, .110, .120), (.70, 1.14, .006, .010, .010)]
+    r = _dense(rows, 34)
+
+    def ribs(P, a):
+        z = P[..., 2]
+        side = np.abs(np.sin(a))[None] ** 3
+        k = smooth(-.24, -.10, z) * smooth(.34, .18, z) * side
+        P = P.copy()
+        P[..., 0] *= 1 + .055 * k * np.sin(z * 62 + 2.2 * np.cos(a))
+        sp = np.exp(-((a[None] + math.pi) % (2 * math.pi) - math.pi) ** 2 / .03)
+        P[..., 1] += .012 * sp * (.5 + .5 * np.sin(z * 58)) * smooth(-.75, -.6, z)
+        sh = np.exp(-((z - .38) / .10) ** 2 - ((P[..., 1] - 1.05) / .13) ** 2) * np.sign(P[..., 0]) * .022
+        hp = np.exp(-((z + .55) / .11) ** 2 - ((P[..., 1] - 1.00) / .14) ** 2) * np.sign(P[..., 0]) * .024
+        P[..., 0] += sh + hp
+        return P
+    P = _loft(r, 'pelt', 30, f=ribs)
+    body = cloth(P[::-1], .01, 'pelt', wrap=True, inner=None, hem=(0, 0, 0, 0))
+
+    def spine(p, Q):
+        z = p[2]
+        a = float(smooth(-.22, .10, z))
+        h = float(smooth(.50, .66, z))
+        return {'root': 1 - a, 'waist': a * (1 - h), 'head': a * h}
+    # neck: from the withers forward and up to the skull
+    nk = tube([(0, 1.06, .44), (0, 1.13, .56), (0, 1.20, .66), (0, 1.245, .75)], (.185, .155, .128, .108), 'pelt', 20, 14, up=(0, 1, 0))
+    nk = nk.map(lambda V: np.c_[V[:, 0] * .84, V[:, 1], V[:, 2]])
+    o.put('body', merged(body, nk), spine, .8)
+    # skull, muzzle and jaw
+    hd = _dense([(.640, 1.255, .012, .012, .012), (.650, 1.255, .078, .072, .080), (.70, 1.262, .108, .098, .100), (.765, 1.265, .112, .098, .092), (.825, 1.255, .098, .078, .070), (.875, 1.240, .072, .054, .048),
+                 (.94, 1.226, .056, .042, .036), (1.02, 1.214, .049, .036, .032), (1.075, 1.206, .043, .034, .028), (1.100, 1.204, .028, .024, .018), (1.106, 1.204, .004, .004, .004)], 34)
+
+    def brows(P, a):
+        P = P.copy()
+        x, y, z = P[..., 0], P[..., 1], P[..., 2]
+        P[..., 1] += .022 * np.exp(-((z - .845) / .028) ** 2 - ((np.abs(x) - .060) / .026) ** 2) * (y > 1.26)
+        P[..., 0] -= np.sign(x) * .026 * np.exp(-((z - .872) / .020) ** 2 - ((y - 1.262) / .020) ** 2)
+        P[..., 1] += .006 * np.exp(-((z - .96) / .03) ** 2) * (y > 1.24) * np.sin(z * 260)
+        return P
+    H = _loft(hd, 'pelt', 26, f=brows)
+    head = cloth(H[::-1], .01, 'pelt', wrap=True, inner=None, hem=(0, 0, 0, 0))
+    head.merge(pad(rounded_rect(.052, .034, .013, 3), .022, .010, 'nose', Frame((0, 1.222, 1.090), (0, .25, 1)), True, 2))
+    for s in (-1, 1):                                                                       # ears: folded, one torn
+        e = catmull([(s * .072, 1.330, .690), (s * .118, 1.352, .668), (s * .152, 1.300, .672), (s * .160, 1.212, .700)], 11)
+        head.merge(sweep(e, (s * .5, .55, .75), np.array([(-1, 0), (-.5, -.12), (.5, -.12), (1, 0), (.5, .16), (-.5, .16)]) * .058, 'pelt', scale=lambda t: (max(.06, (.55 + .45 * math.sin(math.pi * min(1, .15 + 1.2 * t))) * (1 - max(0, t - .45) / .55) ** .6), max(.12, 1 - t * .6))))
+        for z, L in ((1.064, .042), (1.030, .024), (.998, .026), (.966, .022)):              # upper teeth
+            q = np.array([(s * np.interp(z, [.96, 1.07], [.047, .028]), 1.190, z), (s * np.interp(z, [.96, 1.07], [.049, .031]), 1.190 - L * .6, z + .003), (s * np.interp(z, [.96, 1.07], [.047, .030]), 1.190 - L, z - .002)])
+            head.merge(sweep(q, (0, 0, 1), np.array(tube_profile(.0072, 5)), 'tooth', scale=lambda t: (max(.05, 1 - t),) * 2))
+    head.merge(cloth(np.array([[(x, 1.186, z) for x in np.linspace(-w, w, 5)] for z, w in ((1.07, .030), (1.0, .040), (.92, .046), (.84, .058))]), .006, 'gum', inner='full', flip=True))
+    o.put('head', head, RIGID('head'), 1.4)
+    jw = _dense([(.800, 1.178, .010, .010, .010), (.812, 1.176, .058, .016, .032), (.88, 1.160, .050, .012, .028), (.97, 1.146, .040, .010, .023), (1.040, 1.140, .033, .010, .020), (1.068, 1.140, .020, .010, .012), (1.072, 1.140, .004, .004, .004)], 16)
+    jaw = cloth(_loft(jw, 'pelt', 18)[::-1], .01, 'pelt', wrap=True, inner=None, hem=(0, 0, 0, 0))
+    for s in (-1, 1):
+        for z, L in ((1.048, .040), (1.012, .020), (.98, .022)):
+            x = np.interp(z, [.98, 1.05], [.032, .022])
+            jaw.merge(sweep(np.array([(s * x, 1.146, z), (s * x, 1.146 + L * .6, z + .002), (s * x * .96, 1.146 + L, z)]), (0, 0, 1), np.array(tube_profile(.0065, 5)), 'tooth', scale=lambda t: (max(.05, 1 - t),) * 2))
+    o.put('jaw', jaw, RIGID('jaw'), 1.2)
+    ey = Geo()
+    A = np.arange(0, 360, 40.0)
+    for s in (-1, 1):
+        c = np.array([s * .066, 1.268, .868])
+        d = norm(np.array([s * .62, .12, 1.0]))
+        ey.merge(pad([(.0125 * math.cos(t), .0085 * math.sin(t)) for t in np.linspace(0, 6.283, 10, endpoint=False)], .007, .0045, 'eye', Frame(c, d), True, 2))
+    o.put('eyes', ey, RIGID('head'), 1.0)
+    # legs
+    for s, side in ((1, 'R'), (-1, 'L')):
+        J = HOUND
+        f = tube([(s * .060, 1.13, .36), (s * .118, 1.05, .40), (s * .146, .86, .41), J['elbow' + side], (s * .152, .40, .39), J['hand' + side], (s * .156, .06, .435)], (.012, .098, .100, .068, .046, .039, .038, .040, .030), 'pelt', 14, 30)
+        b = tube([(s * .050, 1.13, -.56), (s * .110, 1.03, -.55), (s * .145, .86, -.50), J['knee' + side], (s * .158, .50, -.55), J['ankle' + side], (s * .152, .16, -.655), (s * .152, .055, -.61)], (.012, .110, .132, .110, .070, .046, .038, .034, .036, .028), 'pelt', 14, 34)
+        for g, x, y, z, k in ((f, s * .155, .17, .40, 'f'), (b, s * .152, .16, -.655, 'b')):
+            for i, dx in enumerate((-.038, -.013, .013, .038)):
+                t = .012 * (1 - abs(dx) / .04)
+                q = catmull([(x + dx * .45, y - .035, z - .012), (x + dx * .85, y - .080, z + .028 + t), (x + dx * 1.12, .034, z + .098 + t), (x + dx * 1.12, .022, z + .125 + t)], 9)
+                g.merge(sweep(q, (0, 1, 0), np.array(tube_profile(1.0, 8)) * .022, 'pelt', scale=lambda t: (1.05 - .25 * t,) * 2))
+                c = np.array([x + dx * 1.12, .030, z + .122 + t])
+                g.merge(sweep([c, c + [0, .003, .024], c + [0, -.020, .046]], (0, 1, 0), np.array(tube_profile(1.0, 5)) * .0085, 'nose', scale=lambda t: (max(.08, 1 - t),) * 2))
+            g.merge(pad([(.046 * math.cos(t), .050 * math.sin(t)) for t in np.linspace(0, 6.283, 14, endpoint=False)], .035, .012, 'nose', Frame((x, .002, z + .045), (0, 1, 0), (0, 0, 1)), True, 1))
+        J1 = ('shoulder', 'elbow', 'hand') if True else None
+
+        def lr(js, top, mid, low):
+            def rule(p, Q):
+                a, b_ = float(smooth(mid + .09, mid - .09, p[1])), float(smooth(low + .05, low - .05, p[1]))
+                k = float(smooth(top - .10, top + .10, p[1])) * .75
+                w = {js[0]: (1 - a) * (1 - k), js[1]: a * (1 - b_), js[2]: a * b_}
+                w['waist' if js[0].startswith('sh') else 'root'] = (1 - a) * k
+                return w
+            return rule
+        o.put('leg_f' + side, f, lr([j + side for j in ('shoulder', 'elbow', 'hand')], .98, .62, .17), .8)
+        o.put('leg_b' + side, b, lr([j + side for j in ('hip', 'knee', 'ankle')], .98, .66, .36), .8)
+    # tail: fur to the bend, shadow from there
+    t1 = tube([(0, 1.07, -.72), (0, 1.02, -.86), (0, .86, -1.02)], (.050, .040, .032), 'pelt', 10, 10)
+    t2 = tube([(0, .875, -1.01), (0, .74, -1.12), (0, .64, -1.28), (0, .63, -1.42)], (.036, .034, .022, .004), 'shadow', 10, 14, .10, 2)
+    t2.merge(wisps([((0, .80, -1.08), (.3, .3, -1)), ((0, .72, -1.15), (-.4, .4, -1)), ((0, .66, -1.24), (.3, .5, -1))], .12, .016, 4))
+    o.put('tail', t1, RIGID('tail'), .8)
+    o.put('tail2', t2, RIGID('tail2'), .8)
+    # hackles along the neck and back
+    rnd = np.random.default_rng(11)
+    fu = Geo()
+    for z in np.linspace(-.62, .70, 32):
+        y = float(np.interp(z, [-.70, -.56, -.38, -.18, .04, .24, .40, .54, .62, .70], [1.13, 1.15, 1.15, 1.155, 1.16, 1.175, 1.222, 1.262, 1.300, 1.335]))
+        L = float(np.interp(z, [-.6, -.2, .2, .45, .7], [.10, .10, .15, .20, .14]))
+        for x in (-.045, 0, .045):
+            n = norm(np.array([x * 9, 1, 0]))
+            fu.merge(fur(np.array([x + rnd.uniform(-.012, .012), y - abs(x) * .22, z + rnd.uniform(-.015, .015)]), n, np.array([x * .5, .035, -1]) * L * rnd.uniform(.8, 1.25), .034))
+    for z, y, w in [(q, float(np.interp(q, [.36, .56, .70], [.76, .90, 1.05])), .0) for q in np.linspace(.36, .70, 12)]:   # the ruff under the throat
+        for x in (-.07, -.025, .025, .07):
+            fu.merge(fur(np.array([x, y + abs(x) * .4, z]), norm(np.array([x * 6, -.6, .7])), np.array([x * .5, -.085, -.02]) * rnd.uniform(1.0, 1.7), .030))
+    o.put('fur', fu, spine, .7)
+    # what the shadow holds: the left half of the face, and the left shoulder
+    k = H.copy()
+    c0 = np.stack([np.zeros(H.shape[:2]), np.repeat(hd[:, 1:2], H.shape[1], 1), H[..., 2]], -1)
+    k = c0 + (H - c0) * 1.0 + norm(H - c0) * .009
+    j = np.linspace(0, 2 * math.pi, 26, endpoint=False)
+    sel = np.where(np.sin(j) < -.12)[0]
+    M = k[3:26][:, sel]
+    M[..., 0] += .012 * np.sin(M[..., 2] * 70)[...] * (np.abs(M[..., 0]) < .03)
+    mask = cloth(M[::-1], .010, 'shadow', inner='full', hem=(1, 1, 1, 1))
+    mask.merge(wisps([((-.10, 1.30, .74), (-.6, .8, -1)), ((-.105, 1.25, .72), (-.9, .2, -1)), ((-.09, 1.33, .78), (-.3, 1, -.9)), ((-.06, 1.34, .72), (-.1, 1, -1)), ((-.095, 1.20, .75), (-.8, -.4, -.9)), ((-.05, 1.29, .90), (-.4, .8, -.6))], .13, .020, 6))
+    c = np.array([-.092, 1.262, .866])
+    mask.merge(pad([(.017 * math.cos(t), .012 * math.sin(t)) for t in np.linspace(0, 6.283, 10, endpoint=False)], .012, .006, 'eye', Frame(c, (-.75, .15, 1)), True, 2))
+    o.put('mask', mask, RIGID('head'), 1.0)
+    pts = []
+    for i in range(26):
+        z, u = rnd.uniform(.16, .56), rnd.uniform(0, 1)
+        y = 1.17 - .34 * u
+        x = -float(np.interp(y, [.82, .95, 1.10, 1.18], [.150, .200, .175, .080]))
+        pts.append(((x, y, z), (-.55, .55 - .6 * u, -1)))
+    sh = wisps(pts, .17, .034, 9)
+    Q = r[24:32]
+    G = _loft(Q, 'shadow', 30, f=ribs)
+    a = np.linspace(0, 2 * math.pi, 30, endpoint=False)
+    sel = np.where((np.sin(a) < -.10))[0]
+    G = G[:, sel] + np.array([-.012, .0, 0])
+    G[..., 0] -= .006
+    sh.merge(cloth(G[::-1], .012, 'shadow', inner='full', hem=(1, 1, 1, 1)))
+    o.put('shoulder', sh, spine, .9)
+    o.height = None
+    o.scale = .72
+    return o
+
+
+PEOPLE = dict(servant=servant, maid=maid, warden=warden, butler=butler, hound=hound)

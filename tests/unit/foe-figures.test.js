@@ -1,0 +1,62 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+import { DUTY, FOE_FIGURES, FOE_FIGURE_BUDGET, foeFigureSet, footAt, foeStride, solveLeg } from '../../src/core/foe-figures.js';
+
+test('敵の新しい姿: 採用前は ?dev=1&foe=new だけ。通常プレイは今までの姿', () => {
+  for(const d of Object.values(FOE_FIGURES)) for(const k of Object.keys(d.foes)){
+    const live = d.status === 'ready';
+    assert.equal(foeFigureSet('?dev=1&foe=new', k), d);
+    assert.equal(foeFigureSet('?dev=1&foe=old', k), null);
+    for(const q of ['', '?dev=1', '?foe=new', '?foe=old']) assert.equal(foeFigureSet(q, k), live ? d : null, q);
+    assert.equal(d.source.startsWith('public/'), live);
+  }
+  assert.equal(foeFigureSet('?dev=1&foe=new', 'nobody'), null);
+});
+
+test('敵の GLB: 登録した容量・版と同じで、体・影の形・持ち物・骨が揃い、予算に収まる', () => {
+  for(const d of Object.values(FOE_FIGURES)){
+    const b = fs.readFileSync(new URL('../../' + d.source, import.meta.url));
+    assert.equal(b.length, d.bytes);
+    assert.equal(crypto.createHash('sha256').update(b).digest('hex').slice(0, 12), d.version);
+    assert.ok(b.length <= FOE_FIGURE_BUDGET.bytes);
+    const js = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8'));
+    assert.equal(js.materials.length, 1);
+    const by = new Map(js.nodes.map(n => [n.name, n]));
+    const under = (n, out = []) => { (n.children || []).forEach(c => { out.push(js.nodes[c].name); under(js.nodes[c], out); }); return out; };
+    for(const [k, s] of Object.entries(d.foes)){
+      const names = under(by.get('rig_' + k));
+      for(const m of [k, k + '_S', 'waist', 'head', 'shoulderL', 'elbowL', 'handL', 'shoulderR', 'elbowR', 'handR', 'hipL', 'kneeL', 'ankleL', 'hipR', 'kneeR', 'ankleR', ...(s.beast ? ['jaw', 'tail', 'tail2'] : [])]) assert.ok(names.includes(m), k + ' ' + m);
+    }
+    assert.ok(by.get('warden_keyring') && by.get('butler_candle').extras.flames.length === 9);
+    for(const n of js.nodes.filter(o => o.mesh !== undefined)){
+      const tris = js.meshes[n.mesh].primitives.reduce((a, p) => a + js.accessors[p.indices].count / 3, 0);
+      const top = n.name.endsWith('_S') ? FOE_FIGURE_BUDGET.shadowTris : n.extras.at ? FOE_FIGURE_BUDGET.pieceTris : FOE_FIGURE_BUDGET.tris;
+      assert.ok(tris <= top, `${n.name} ${tris}`);
+    }
+  }
+});
+
+test('脚を解く: 足首は目標に着き、膝は決めた側へ曲がる。届かない目標は脚が伸びきる', () => {
+  const a = [-0.50, 0.01], b = [-0.70, -0.02];
+  const rot = (v, t) => [v[0] * Math.cos(t) - v[1] * Math.sin(t), v[0] * Math.sin(t) + v[1] * Math.cos(t)];
+  for(const bend of [1, -1]) for(const t of [[-1.10, 0], [-1.0, 0.4], [-1.05, -0.35], [-0.7, 0.2]]){
+    const [p, q] = solveLeg(a, b, t, bend), A = rot(a, p), B = rot(b, q);
+    assert.ok(Math.hypot(A[0] + B[0] - t[0], A[1] + B[1] - t[1]) < 1e-6);
+    assert.ok(bend * (A[1] - t[1] * A[0] / t[0]) > 0);   // +z = 前
+  }
+  const [p, q] = solveLeg(a, b, [-3, 0], 1), A = rot(a, p), B = rot(b, q);
+  assert.ok(Math.abs(Math.hypot(A[0] + B[0], A[1] + B[1]) - 1.2) < 0.01);
+});
+
+test('歩き: 床に着いた足は体と同じ速さで後ろへ動く(滑らない)。速いほど歩幅が大きい', () => {
+  const v = 2.2, S = foeStride(v, 0.9), h = 1e-4;
+  for(let p = 0.02; p < DUTY - 0.02; p += 0.05){
+    assert.equal(footAt(p).up, 0);
+    assert.ok(Math.abs((footAt(p + h).f - footAt(p).f) / h * S * (v / S) + v) < 1e-6);
+  }
+  assert.ok(footAt((1 + DUTY) / 2).up > 0.99);
+  assert.ok(Math.abs(footAt(0.9999).f - footAt(0).f) < 1e-3 && Math.abs(footAt(DUTY - 1e-6).f - footAt(DUTY).f) < 1e-3);
+  assert.ok(foeStride(4, 0.9) > S && S > foeStride(0.5, 0.9));
+});

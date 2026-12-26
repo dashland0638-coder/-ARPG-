@@ -176,7 +176,24 @@
   /* 敵・ボスの見た目をキャラクターの作法へ揃える(ENEMY-VISUAL-UNIFY-001、render/foe-shading.js)。
      敵はいろいろな所で作られ、後から足される(召喚・分身・残像)ので、作る所ではなく毎フレームの見回りで 1 体 1 回だけ当てる */
   const _foeV3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  /* 敵の作り直した姿(ENEMY-REBUILD-001、core/foe-figures.js)。読めたフレームで今までの絵と入れ替える。読めない時・対象外は今までの姿 */
+  function wearFoeFigure(e){
+    const kind = e.mob && e.mob.mansionKind;
+    const def = kind ? foeFigureSet(location.search, kind) : null;
+    if(!def){ e.figure = null; return; }
+    const set = foeSetState(def);
+    if(!set){ loadFoeSet(def); return; }
+    if(set.status === 'loading') return;
+    e.figure = null;
+    if(set.status !== 'ready') return;
+    try { e.figure = createFoeFigure(set, kind, def.foes[kind], e); updateFoeFigure(e.figure, e, 1 / 60, baseYOf(e)); }
+    catch(err){ console.error('[foe-figure] ' + kind, err); }
+  }
+  function castFoeFigures(){
+    for(let i=0;i<enemies.length;i++){ const e = enemies[i]; if(e && e.figure && e.group.visible && !e.offFloor && e.group.position.distanceToSquared(state.pos) < 3600) castFoeFigure(e.figure); }
+  }
   function foeVisualPass(){
+    for(let i=0;i<enemies.length;i++) if(enemies[i] && enemies[i].figure === undefined) wearFoeFigure(enemies[i]);
     for(let i=0;i<enemies.length;i++){
       const e = enemies[i];
       if(e && e.group && !e.group.userData.foeVisual) applyFoeVisual(e.group, _foeV3);

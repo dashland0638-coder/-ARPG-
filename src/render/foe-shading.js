@@ -27,7 +27,7 @@ export function applyFoeVisual(group, makeVec3){
   group.userData.foeVisual = out;
   const seen = new Set();
   group.traverse(o => {
-    if(!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh) return;
+    if(!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || o.userData.foeFigure) return;
     // 輪郭線・透視の殻(addOutline / addXrayShell)は素材は今のまま。形は、本体の箱を面取りへ替えた時だけ合わせる:
     //  輪郭線 → 面取りの細い面を抜いた殻(押し出した線が稜で割れる元の見え方のまま。2026-08-31 の指示・Out of Scope)
     //  透視   → 本体と同じ面取りの箱(壁越しの影の形 = 本体の形)

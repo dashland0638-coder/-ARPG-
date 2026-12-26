@@ -52,6 +52,12 @@ const SPECS = [
   { name: 'conservatory-fire', v: T(0x6f9c4a, 'fire', { theme: 'plant', projColor: 0xa8ff5a }) },
   { name: 'conservatory-turret', v: T(0x7a8a72, 'turret', { theme: 'plant', projColor: 0xa8c88a }) },
   { name: 'conservatory-midboss', v: T(0x8a9c3a, 'charge', { theme: 'plant', strongMob: true, guardian: true, midbossName: '実験体' }) },
+  // 森の洋館(第一章①)
+  { name: 'mansion-servant', mansion: 'servant' },
+  { name: 'mansion-maid', mansion: 'maid' },
+  { name: 'mansion-hound', mansion: 'hound' },
+  { name: 'mansion-warden', mansion: 'warden' },
+  { name: 'mansion-butler', mansion: 'butler' },
   // 訓練場・Arena の既定の獣
   { name: 'arena-charge', v: T(0x8a3a3a, 'charge') },
   // ボス
@@ -74,7 +80,7 @@ await page.route('**/__legacy-core-concatenated.js*', async route => {
   const r = await route.fetch();
   const body = await r.text();
   await route.fulfill({ response: r, body: body + `\n;window.__fs = { state, THREE, buildEnemy, buildBoss,
-    road2DressFoe, road2DressBigHorn, ROAD2_FOES, ROAD2_GUARDIAN_FOE, ROAD2_BIGHORN,
+    road2DressFoe, road2DressBigHorn, ROAD2_FOES, ROAD2_GUARDIAN_FOE, ROAD2_BIGHORN, mansionEnemyVariant,
     applyFoeVisual: (g)=> applyFoeVisual(g, (x,y,z)=> new THREE.Vector3(x,y,z)),
     get scene(){return scene;}, get renderer(){return renderer;}, get player(){return player;} };` });
 });
@@ -110,6 +116,8 @@ for (const S of SPECS) {
         if (v.scale) en.group.scale.setScalar(v.scale);
         if (v.look) g.road2DressFoe(en, v);
       }
+    } else if (S.mansion) {
+      en = g.buildEnemy(at.clone(), g.mansionEnemyVariant(S.mansion, { hp: 100, atk: 1, xp: 0 }));
     } else {
       en = g.buildEnemy(at.clone(), S.v);
     }
