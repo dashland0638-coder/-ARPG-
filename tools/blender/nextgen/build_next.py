@@ -460,6 +460,8 @@ def main():
     log('baked')
     occ = lambda x, w: 1 - w * (1 - np.clip(x, 0, 1))
     k = np.maximum(occ(ao[..., :1], aow[..., :1]), .32)                      # never black: the layers move apart in motion
+    if sculpt and 'skin_floor' in fs:                                        # locks close over the temples and the ears baked dark smudges into the skin
+        k = np.where(aow[..., :1] < .8, np.maximum(k, fs['skin_floor']), k)
     # contact shade: warm, not black
     shade = k ** np.array([.62, .74, .80])
     base = np.clip(col * shade, 0, 1)

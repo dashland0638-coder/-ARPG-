@@ -189,8 +189,8 @@ export const REVIEW_JOBS = Object.freeze({
   hawkEye: Object.freeze({
     id: 'hawkeye_next', status: 'ready', label: '鷹の目・新世代', job: 'hawkEye', classKey: 'archer', look: 'hawkeye',
     url: 'models/characters/hawkeye/hawkeye_next.glb', source: 'public/models/characters/hawkeye/hawkeye_next.glb',
-    file: 'hawkeye_next.glb', commit: 'REBUILD-NEXT', bytes: 2782524,
-    version: '6dc8127ae6ed', design: 'next-hawkeye-01', atlasFace: true, meshopt: true, outline: 0.3, outlinePush: 0.16, shading: 'atlasNext',
+    file: 'hawkeye_next.glb', commit: 'REBUILD-NEXT', bytes: 2766896,
+    version: '6d601e3e6c78', design: 'next-hawkeye-02-face', atlasFace: true, meshopt: true, outline: 0.3, outlinePush: 0.16, shading: 'atlasNext',
     weaponKey: 'shortbow', weaponNode: 'weapon_bow', arrowNode: 'weapon_arrow', extraNodes: Object.freeze(['hawk_perched', 'hawk_body', 'hawk_wing', 'hawk_tip']),
     lining: Object.freeze([0.420, 0.150, 0.030]),   // 外套とフードの裏の橙(線形)。outlinePush: 重なる布と深いひだで、粗い輪郭線の殻が表へ出るので、奥へ下げる量を大きくする
     budget: Object.freeze({ tris: 50400, lod1Tris: 18500, lod2Tris: 4600, materials: 2, meshes: 10, textureMax: 2048, bytes: 2_800_000 }),
@@ -221,15 +221,17 @@ export const REVIEW_JOBS = Object.freeze({
 /* CHARACTER-FACE-REBUILD-001: 顔を立体から作り直した姿(tools/blender/nextgen/facesculpt.py)の見比べ用。キー = 職(上位職は job)。
    new = まだ採用していない新しい顔(?dev=1&face=new)、old = 採用した職の、作り直す前の顔(?dev=1&face=old)。
    どちらも REVIEW_NEXT(上位職は REVIEW_JOBS)の代わりに出し、体・髪・衣装・動きは同じ。GLB は PR のプレビューと開発サーバーだけに出る
-   (vite.config.js REVIEW_ASSETS)。version = sha256 の先頭 12 桁。剣士・弓師の新しい顔は Human が採用(2026-12-26、DEC-067 N-58) */
-const sculptFace = (who, k, label, bytes, version, base = REVIEW_NEXT[who]) => Object.freeze({
-  ...base, sculpt: k, label, bytes, version, design: 'face-' + k,
+   (vite.config.js REVIEW_ASSETS)。version = sha256 の先頭 12 桁。剣士・弓師・鷹の目の新しい顔は Human が採用(2026-12-26、DEC-067 N-58〜60) */
+const sculptFace = (who, k, label, bytes, version, base = REVIEW_NEXT[who], more = {}) => Object.freeze({
+  ...base, ...more, sculpt: k, label, bytes, version, design: 'face-' + k,
   url: `dev-review/${who}_face_${k}.glb`, source: `art/characters/${who}/review/${who}_face_${k}.glb`, file: `${who}_face_${k}.glb`,
 });
 export const REVIEW_SCULPTS = Object.freeze({
   warrior: Object.freeze({ old: sculptFace('warrior', 'old', '剣士・作り直す前の顔', 2166480, 'e3c1954021b1') }),
   archer: Object.freeze({ old: sculptFace('archer', 'old', '弓師・作り直す前の顔', 2543828, '846d8beb65a4') }),
-  hawkEye: Object.freeze({ new: sculptFace('hawkeye', 'new', '鷹の目・新しい顔(比較用)', 2766896, '6d601e3e6c78', REVIEW_JOBS.hawkEye) }),
+  hawkEye: Object.freeze({ old: sculptFace('hawkeye', 'old', '鷹の目・作り直す前の顔', 2782524, '6dc8127ae6ed', REVIEW_JOBS.hawkEye) }),
+  // outlinePush: 顔が細くなり、耳の前の継ぎ目に輪郭線が点線で出たので、ほかの上位職と同じだけ奥へ下げる
+  battleKnight: Object.freeze({ new: sculptFace('warknight', 'new', '戦騎士・新しい顔(比較用)', 2466148, '8b84bd922883', REVIEW_JOBS.battleKnight, { outlinePush: 0.16 }) }),
 });
 export function sculptFaceDef(search, classKey, job = null){
   try {

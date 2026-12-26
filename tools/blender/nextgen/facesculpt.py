@@ -109,16 +109,47 @@ HAWKEYE = dict(
     exp=dict(neutral=dict(mouth=dict(w=12.4, curve=-.7, open=0)), closed=dict(mouth=dict(w=12.4, curve=-.6, open=0))),
 )
 
+# The war knight (sheet 7: main-pattern-sheet-v4.png, a front view; eye line to chin = 66, the chin's last px lies behind the collar).
+# A grown man: narrow stern eyes whose lids press down towards the nose, straight brows that sink to it, the longest and strongest nose
+# so far with a clear underside, a wide straight mouth and a lean jaw that stays broad to a blunt chin. No side view: his profile is a proposal.
+WARKNIGHT = dict(
+    width=[(186, 59.5), (189, 59.5), (198, 57.4), (206, 53.8), (213, 51.0), (224, 47.4), (234, 43.9), (243, 40.0), (250, 37.4), (257, 34.7),
+           (264, 31.4), (270, 23.3), (274, 14.4), (277, 9.3), (278.6, 6.5)],
+    jaw=[(-20, 0), (28, .7), (37, 2.4), (46, 4.7), (56, 7.8), (66, 11.6), (74, 16.6), (81, 23.6), (88, 28), (140, 28)],
+    depth=[(186, -5.0), (188, -5.0), (192, -5.9), (198, -9.0), (205, -13.4), (212, -16.2), (222, -17.4), (232, -16.0), (241, -13.2), (248, -12.0),
+           (254, -12.0), (260, -13.4), (265, -14.4), (269, -15.2), (273, -17.2), (276, -20.8), (278, -25.4), (278.6, -28.0)],
+    square=[(186, 2.0), (189, 2.0), (200, 2.2), (213, 2.42), (228, 2.46), (243, 2.40), (257, 2.18), (270, 1.80), (278.6, 1.65)],
+    nose=dict(height=[(198, 0), (203, .9), (208, 2.8), (214, 5.4), (220, 8.4), (226, 11.8), (230.5, 14.0), (234.0, 15.3), (237.0, 14.4), (239.4, 11.8),
+                      (241.5, 7.2), (243.5, 3.4), (245.5, .8), (246, 0)],
+              half=[(198, 6.2), (206, 4.8), (214, 4.2), (222, 4.3), (228, 4.8), (233, 5.4), (238, 5.9), (246, 5.9)],
+              wing=(6.3, 239.4, 2.2, 2.6, 1.7), nostril=(3.6, 243.0, 1.7, 1.0, -.6)),
+    masses=dict(brow=(24, 200.0, 17, 6.0, .9), socket=(27, 207.5, 15, 6.0, -1.8), inner=(11.5, 210, 4.5, 6.5, -1.9),
+                cheek=(30, 231, 14, 10, 1.4), low_cheek=(23, 249, 12, 10, .5), muzzle=(0, 252, 17, 11, .4),
+                chin=(0, 269.5, 11, 6.5, .9), crease=(0, 263.0, 9, 2.6, -.4), philtrum=(0, 249.0, 1.5, 2.4, -.5)),
+    lash=.7, skin_floor=.44, hairline=(28, 54, 66), one=.90, under=26.5,
+    lips=dict(row=255.9, half=13.4, upper=1.4, lower=2.0, groove=.85),
+    eye=dict(x=27.4, row=214.4, w=26.6, h=8.2, tilt=3.0, press=2.4, hold=(3.3, 10.0), open_max=1.32, z=-23.8, yaw=23.0, rx=20.0, ry=19.0, thick=1.35, iris_up=1.2),
+    ear=dict(size=.98, row=228.0, out=24.0),
+    paint=dict(skin=0xf0b79b, brow=0x533524, lash=0x1b1614, lip=0xa9674f, white=0xd8d0cc, nose_shade=.74, nose_col=0x9c6a52, nose_at=(242.8, 6.4), blush=.35, blush_col=0xe88a74,
+               iris=(0x2c3339, 0x4d5860, 0x828d92, 0x1b1f24, 0x101215), iris_r=7.6, pupil=.36,
+               brow_at=((10.5, 207.0), (24, 203.6), (40, 200.2)), brow_th=(2.8, 3.4, 1.0), brow_bow=.6, lash_th=1.45, wing=1.07, low_lash=.25, mouth_th=1.7),
+    exp=dict(neutral=dict(slant=1.6, mouth=dict(w=14.4, curve=-1.0, open=0)), closed=dict(mouth=dict(w=14.4, curve=-.9, open=0))),
+)
+
+OPEN_MAX = 1.10                              # how far beyond the resting face an expression may open the lids (use() sets the character's own)
 EXP0 = copy.deepcopy(FP.EXP)                 # as facepaint has them, before a character's face_style() changes them
 
 
 def use(who, k='new'):
     """the spec of a character's modelled face; also sets the skin and the expressions for the paint.
     who has none: None. The swordsman's proposal B stays buildable (k='B')"""
-    s = dict(warrior=lambda: variant('B' if k == 'B' else 'A'), archer=lambda: copy.deepcopy(ARCHER), hawkeye=lambda: copy.deepcopy(HAWKEYE)).get(who)
+    s = dict(warrior=lambda: variant('B' if k == 'B' else 'A'), archer=lambda: copy.deepcopy(ARCHER), hawkeye=lambda: copy.deepcopy(HAWKEYE),
+             warknight=lambda: copy.deepcopy(WARKNIGHT)).get(who)
     if s is None:
         return None
+    global OPEN_MAX
     s = s()
+    OPEN_MAX = s['eye'].get('open_max', 1.10)
     FP.style(skin=dict(PAINT, **s.get('paint', {}))['skin'])                    # the baked skin (neck, ears, hands) has the same colour
     if who == 'warrior':                                                      # with the paint's own colour the game takes the shaded neck for cloth and leaves it dark (keep_skin)
         import mats
@@ -247,6 +278,8 @@ class Sculpt:
         u = np.clip(a / e['w'], 0, 1)
         s = np.sin(np.pi * u ** .86)
         top = e['h'] * .66 * np.maximum(s, 0) ** .66
+        if 'press' in e:                                                       # a stern eye: the upper lid is lower towards the nose
+            top = top - e['press'] * np.clip(1 - u * 1.25, 0, 1) * np.maximum(s, 0) ** .5
         bot = -e['h'] * .34 * np.maximum(np.sin(np.pi * u ** 1.25), 0) ** .85
         if ex.get('shut'):
             m = -e['h'] * (.17 if ex['shut'] == 1 else .10) * np.maximum(np.sin(np.pi * u), 0) ** .8
@@ -261,7 +294,7 @@ class Sculpt:
         t0, l0 = self.lids(a)
         t1, l1 = self.lids(a, ex)
         over = lambda q, w, w1: np.clip((w1 - q) / (w1 - w), 0, 1)
-        return np.where(b >= (t0 + l0) / 2, b + (t1 - t0) * over(b - t0, 1.8, 8.6), b + (l1 - l0) * over(l0 - b, .8, 8.0))
+        return np.where(b >= (t0 + l0) / 2, b + (t1 - t0) * over(b - t0, *self.s['eye'].get('hold', (1.8, 8.6))), b + (l1 - l0) * over(l0 - b, .8, 8.0))
 
     def eyeball(self, x, row):
         """depth of the eyeball's front under (x, row), +x eye"""
@@ -392,7 +425,7 @@ def shape_of(name, side):
     else:
         n = FP.EXP['neutral']
         for k in ('up', 'lo'):
-            ex[k] = min(ex.get(k, n[k]) / n[k], 1.10)
+            ex[k] = min(ex.get(k, n[k]) / n[k], OPEN_MAX)
     if e.get('shut'):
         ex = dict(shut=e['shut'])
     if e.get('shut_side') == side:
@@ -630,6 +663,8 @@ def build(spec=SPEC):
     W = M(P)
     fn = np.cross(W[T[:, 1]] - W[T[:, 0]], W[T[:, 2]] - W[T[:, 0]])
     bad = ((fn * N[T].mean(1)).sum(1) < 0) & (kind[T].max(1) != 2)
+    if (bad & (kind[T].max(1) == 0)).any():                                 # the skin folds over itself: a hole in the chin's underside
+        raise SystemExit(f'{(bad & (kind[T].max(1) == 0)).sum()} triangles of the face are folded over: check width, square and jaw at the chin')
     T[bad] = T[bad][:, ::-1]
     G = Geo().add(W, [list(t) for t in T], 'face', [[tuple(uv[i]) for i in t] for t in T])
     G.normals = N
@@ -706,6 +741,18 @@ def install(parts, spec):
     old = low(parts['ear']['geo'])
     d = build(spec)
     parts['face']['geo'], parts['skull']['geo'], parts['ear']['geo'] = d['face'], d['skull'], ear(spec)
+    if 'hairline' in spec:                                                     # (from, to azimuth, elevation): the dark under-hair ends higher where the parted hair shows the forehead
+        import headhair as HH
+        a0, a1, el1 = spec['hairline']
+        g, R = parts['scalp']['geo'], np.array([HH.RX, HH.RY, HH.RZ])
+        Q = (g.V() - HH.CC) / R
+        r = np.linalg.norm(Q, axis=1)
+        q, el = np.degrees(np.arctan2(np.abs(Q[:, 0]), Q[:, 2])), np.degrees(np.arcsin(np.clip(Q[:, 1] / r, -1, 1)))
+        edge = np.interp(q, [0, 25, 45, 58, 70], [46, 44, 30, 10, -10])                                     # headhair.scalp
+        k = sst(a0 - 8, a0, q) * sst(a1 + 8, a1, q) * (el < 87)
+        new = np.radians(np.where(k > 0, 88 - (88 - el) * (1 - k + k * (88 - el1) / (88 - edge)), el))
+        az = np.arctan2(Q[:, 0], Q[:, 2])
+        g.v = list(HH.CC + np.stack([np.cos(new) * np.sin(az), np.sin(new), np.cos(new) * np.cos(az)], 1) * r[:, None] * R)
     if 'earring' in parts:
         by = low(parts['ear']['geo']) - old
         g = parts['earring']['geo']
@@ -777,7 +824,7 @@ def paint(S, name, size, shade=None):
     cv.mul(rgb(0xd8ae98), .14 * sst(212, 201, row) * sst(182, 197, row) * sst(52, 36, ax))
     cv.mul(rgb(0x7d4a38), .36 * g(3.5, 240.9, 1.5, .8))                      # nostrils
     if c.get('nose_shade'):                                                  # the drawn shadow under the nose: seen from the game's camera it is all there is of the nose
-        cv.mul(rgb(0xa8604a), c['nose_shade'] * np.maximum(g(0, 241.6, 5.4, 1.5), .5 * g(5.6, 238.6, 1.5, 2.2)))
+        cv.mul(rgb(c.get('nose_col', 0xa8604a)), c['nose_shade'] * np.maximum(g(0, c.get('nose_at', (241.6, 5.4))[0], c.get('nose_at', (241.6, 5.4))[1], 1.5), .5 * g(c.get('nose_at', (0, 5.4))[1] + .2, c.get('nose_at', (241.6, 0))[0] - 3.0, 1.5, 2.2)))
     cv.mul(rgb(0xd0a084), .34 * g(0, 242.6, 4.6, 1.7))
     cv.over([1, .93, .87], .20 * g(1.0, 234.6, 2.2, 2.4))
     for sd in (1, -1):
@@ -793,10 +840,10 @@ def paint(S, name, size, shade=None):
         out = (a > w)
         hole = np.maximum.reduce([b - t, l - b, -a, a - w])
         up = b > (t + l) / 2
-        line = np.interp(a / w, [-.02, .08, .4, .8, 1.0, 1.10], [.1, .9, 1.7, 2.1, 1.7, .1]) * (1.0 if e.get('shut') or e.get('shut_side') == sd else c.get('lash_th', 1.0))                    # the lash line over the opening
+        line = np.interp(a / w, [-.02, .08, .4, .8, 1.0, c.get('wing', 1.10)], [.1, .9, 1.7, 2.1, 1.7, .1]) * (1.0 if e.get('shut') or e.get('shut_side') == sd else c.get('lash_th', 1.0))                    # the lash line over the opening
         edge = np.where(out, (a - w) * .5, t)
         d = np.maximum(b - edge - line, np.where(out, edge - .5 - b, -1))
-        cv.over(rgb(c['lash']), on * np.where(up | out, inside(np.maximum(d, np.maximum(-a - .3, a - w * 1.10)), .35), 0))
+        cv.over(rgb(c['lash']), on * np.where(up | out, inside(np.maximum(d, np.maximum(-a - .3, a - w * c.get('wing', 1.10))), .35), 0))
         cv.over(rgb(0xb8705f), .75 * on * ~up * (a > 0) * (a < w) * inside(np.maximum(l - b, b - l - 9), .4))       # the wet rim below
         cv.over(rgb(0x7a4a3a), .60 * on * ~up * inside(np.abs(b - l + .55) - np.interp(q, [0, .35, .8, 1], [.05, .16, .42, .30]), .35) * (a > w * .1) * (a < w))
         for i, f in enumerate(np.linspace(.36, .95, 9)):                      # single lower lashes

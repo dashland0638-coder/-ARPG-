@@ -16,19 +16,20 @@ test('比較用の顔は ?dev=1&face=… の、その職だけに出る', () => 
   const at = (q, k = 'warrior', job = null) => reviewCostumeDef(q, k, job);
   assert.equal(at('?dev=1&face=old'), REVIEW_SCULPTS.warrior.old);
   assert.equal(at('?dev=1&face=old', 'archer'), REVIEW_SCULPTS.archer.old);
-  assert.equal(at('?dev=1&face=new', 'archer', 'hawkEye'), REVIEW_SCULPTS.hawkEye.new);
+  assert.equal(at('?dev=1&face=old', 'archer', 'hawkEye'), REVIEW_SCULPTS.hawkEye.old);
+  assert.equal(at('?dev=1&face=new', 'warrior', 'battleKnight'), REVIEW_SCULPTS.battleKnight.new);
   assert.equal(at('?dev=1&face=new'), REVIEW_NEXT.warrior);   // 採用済み
   assert.equal(at('?dev=1&face=new', 'archer'), REVIEW_NEXT.archer);
   for (const q of ['', '?face=old', '?dev=1', '?dev=1&face=A', '?dev=1&face=constructor', '?dev=0&face=old']) assert.equal(at(q), REVIEW_NEXT.warrior, q);
   assert.equal(at('?dev=1&face=old', 'rogue'), REVIEW_NEXT.rogue);
   assert.equal(at('?dev=1&face=old', 'warrior', 'battleKnight'), REVIEW_JOBS.battleKnight);
-  assert.equal(at('?dev=1&face=old', 'archer', 'hawkEye'), REVIEW_JOBS.hawkEye);
+  assert.equal(at('?dev=1&face=new', 'archer', 'hawkEye'), REVIEW_JOBS.hawkEye);
   assert.equal(at('', 'archer', 'hawkEye'), REVIEW_JOBS.hawkEye);
-  assert.equal(at('?dev=1&face=new', 'warrior', 'hawkEye'), REVIEW_NEXT.warrior);
+  assert.equal(at('?dev=1&face=new', 'archer', 'battleKnight'), REVIEW_NEXT.archer);
   assert.equal(at('?dev=1&costume=old&face=old'), null);
 });
 
-const sculpted = Object.entries({ 剣士: REVIEW_NEXT.warrior, 弓師: REVIEW_NEXT.archer, 鷹の目: REVIEW_SCULPTS.hawkEye.new });
+const sculpted = Object.entries({ 剣士: REVIEW_NEXT.warrior, 弓師: REVIEW_NEXT.archer, 鷹の目: REVIEW_JOBS.hawkEye, 戦騎士: REVIEW_SCULPTS.battleKnight.new });
 for (const d of Object.values(REVIEW_SCULPTS).flatMap(o => Object.values(o))) test(`${d.label}: 公開版に入らない`, () => {
   assert.equal(fs.existsSync(path.join(root, 'public', d.url)), false);
   assert.equal(crypto.createHash('sha256').update(glb(d.source).b).digest('hex').slice(0, 12), d.version);
@@ -43,6 +44,8 @@ for (const [k, d] of sculpted) test(`${k}の立体の顔: 版・容量・表情�
   assert.equal(m.primitives[0].targets.length, 8);
   const tris = js.accessors[m.primitives[0].indices].count / 3;
   assert.ok(tris < 3200, `${tris} tris`);
+  const all = re => js.meshes.filter(q => re.test(q.name)).reduce((n, q) => n + q.primitives.reduce((t, r) => t + js.accessors[r.indices].count / 3, 0), 0);
+  assert.ok(all(/^(?!.*_LOD)/) <= d.budget.tris && all(/_LOD1$/) <= d.budget.lod1Tris && all(/_LOD2$/) <= d.budget.lod2Tris, '体ごとの面数');
 });
 
 test('まだ採用していない顔は、通常の姿に入っていない', () => {
