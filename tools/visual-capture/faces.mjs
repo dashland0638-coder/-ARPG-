@@ -57,6 +57,8 @@ await page.evaluate(() => window.__vc.scene.traverse(o => { if (/hawk_/.test(o.n
 const side = CARD === 'archer' || CARD === 'mage' ? -1 : 1, y = CARD === 'rogue' && !JOB ? 2.33 : 2.38;
 for (const [n, a] of [['face', 0], ['faceq45', 40 * side], ['faceside', 90 * side], ...(CARD === 'archer' ? [['facefront', 22]] : [])]) await shot(n, a, y, 1.9, .02);
 await shot('mid', 20 * side, 2.0, 5.2, .1);
+// VC_HAIR=1: 髪の全体(正面・斜め・横・斜め後ろ・後ろ)
+if (process.env.VC_HAIR) for (const [n, a] of [['h0', CARD === 'archer' ? 22 : 0], ['h45', 45 * side], ['h90', 90 * side], ['h135', 140 * side], ['h180', 180]]) await shot(n, a, y + .06, 2.7, .06);
 // VC_EXPR=1: 9 表情と、まばたきの途中(形のある顔だけ)
 if (process.env.VC_EXPR) {
   for (const e of ['neutral', 'joy', 'surprise', 'anger', 'sadness', 'determination', 'closed', 'damage', 'pain']) {

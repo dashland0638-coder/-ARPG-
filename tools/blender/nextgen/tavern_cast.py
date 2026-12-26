@@ -24,6 +24,7 @@ def make(n):
             HH = importlib.import_module('headhair')
             HH.face_style()
             p = C.parts()
+            HH.style(short=.0)                                                 # the hair of build_next.swordsman_parts: the cast are the same people
             p.update(HH.parts())
             ax, side, out, _ = C._sheath_frame()
             o = C.SHEATH_A + ax * C.SWORD_ORIGIN

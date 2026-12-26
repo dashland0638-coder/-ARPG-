@@ -26,7 +26,7 @@ TABLE = {
     'grip': (0x523826, 0x3c281b, 0x765436, None, .62, 0, .3, 'leather'),
     'cord': (0x5d4633, 0x47351f, 0x7a6048, None, .8, 0, .2, 'cloth'),
     'skin': (0xe6ae8a, 0xe6ae8a, 0xe6ae8a, None, .58, 0, .0, 'skin'),
-    'hair': (0x35221c, 0x1e1310, 0x634638, None, .60, 0, .5, 'hair'),
+    'hair': (0x35221c, 0x1e1310, 0x74523f, None, .60, 0, .5, 'tuft'),
     'steel': (0xa3a8ad, 0x7d8288, 0xd6dade, None, .32, 1, .15, 'metal'),
     'gold': (0xa98450, 0x785a35, 0xd2b27c, None, .34, 1, .15, 'metal'),
     'gem': (0xa8322c, 0x7a1f1c, 0xa8322c, None, .2, 0, 0, 'skin'),
@@ -101,6 +101,22 @@ def build(name):
             ro = n.math('SUBTRACT', ro, n.math('MULTIPLY', w, .10))
         if kind == 'metal':
             c = n.mix(n.math('MULTIPLY', ss(n.noise(n.coord(), 34.0, 3.0, .6), .5, .75), .55), c, two)
+    elif kind == 'tuft':                                                     # one full lock: dark where it leaves the head and along its edges, light to the tip
+        u, v = uv('puv')
+        idu, _ = uv('pdim')
+        cb = n.node('ShaderNodeCombineXYZ')
+        n.link(n.math('ADD', n.math('MULTIPLY', u, 3.2), n.math('MULTIPLY', idu, 13.0)), cb.inputs['X'])
+        n.link(n.math('MULTIPLY', v, .35), cb.inputs['Y'])
+        n.link(n.math('MULTIPLY', idu, 7.0), cb.inputs['Z'])
+        st = n.noise(cb.outputs['Vector'], 1.5, 1.0, .4)                       # broad soft strands
+        c = n.mix(ss(v, .02, .55), two, base)
+        c = n.mix(n.math('MULTIPLY', ss(v, .45, 1.0), .85), c, ed)
+        c = n.mix(n.math('MULTIPLY', ss(st, .50, .32), .30), c, two)
+        c = n.mix(n.math('MULTIPLY', ss(st, .52, .74), .24), c, ed)
+        rim = n.math('MINIMUM', u, n.math('SUBTRACT', 1.0, u))
+        c = n.mix(n.math('MULTIPLY', n.math('MULTIPLY', ss(rim, .16, .0), ss(v, 1.0, .6)), .45), c, two)
+        height = st
+        ro = n.math('ADD', n.math('MULTIPLY', st, .10), rough - .02)
     elif kind == 'hair':
         u, v = uv('puv')
         idu, _ = uv('pdim')
@@ -137,7 +153,7 @@ def build(name):
         n.link(n.bump(height, grain, .0025 if kind != 'hair' else .004), b.inputs['Normal'])
     m['sf_metal'] = float(metal)
     m['sf_emit'] = 0.0
-    m['sf_ao'] = .55 if name == 'skin' else AO.get(name, .6 if kind == 'hair' else 1.0)
+    m['sf_ao'] = .55 if name == 'skin' else AO.get(name, .6 if kind in ('hair', 'tuft') else 1.0)
     return m
 
 

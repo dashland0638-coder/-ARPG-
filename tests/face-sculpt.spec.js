@@ -5,7 +5,7 @@
  *   ・GLB が読めなければ、今までの体で遊べる */
 import { test, expect } from '@playwright/test';
 import { watchErrors, openGame } from './helpers.js';
-import { REVIEW_NEXT, REVIEW_JOBS, REVIEW_CHARS } from '../src/core/character-costume.js';
+import { REVIEW_NEXT, REVIEW_JOBS, REVIEW_CHARS, REVIEW_SCULPTS } from '../src/core/character-costume.js';
 
 async function start(page, query, who = 'warrior') {
   const job = { hawkeye: 'archer', warknight: 'warrior', berserker: 'rogue', archmage: 'mage' }[who];   // 上位職: 旧成長ルールで、元の職の 2 枚目のカード
@@ -48,6 +48,15 @@ test(`${who}: 立体の顔が出て、表情とまばたきで形が替わる`, 
     const f = /** @type {any} */ (window).__game.player.userData.costume.inst.faceMesh;
     return f.morphTargetInfluences[f.morphTargetDictionary.closed];
   }), { timeout: 30_000, intervals: [30] }).toBeGreaterThan(.1);
+  expect(errors).toEqual([]);
+});
+
+// CHARACTER-HAIR-REBUILD-001: 新しい髪は採用済み。作り直す前の髪は ?dev=1&face=prev の時だけ。束ね髪・帽子・上位職・影の旅人を 1 体ずつ
+for (const [who, key] of [['mage', 'mage'], ['hawkeye', 'hawkEye'], ['wanderer', 'wanderer']]) test(`${who}: 作り直す前の髪は比較用の URL で出る`, async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = watchErrors(page);
+  await start(page, '?dev=1&face=prev', who);
+  await expect(page.locator('html')).toHaveAttribute('data-costume', mark(REVIEW_SCULPTS[key].prev), { timeout: 40_000 });
   expect(errors).toEqual([]);
 });
 

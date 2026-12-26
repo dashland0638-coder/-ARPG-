@@ -11,7 +11,7 @@ export const TAVERN_FOLK = Object.freeze({
     people: { traveler: ['sit', 'stand'], barkeep: ['stand'], smith: ['stand'], scholar: ['sit'], hunter: ['sit'], carter: ['sit'] },
   }),
   cast: S({
-    status: 'ready', url: 'models/characters/tavern/tavern_cast.glb', source: 'public/models/characters/tavern/tavern_cast.glb', bytes: 1834376, version: '27d440609703',
+    status: 'ready', url: 'models/characters/tavern/tavern_cast.glb', source: 'public/models/characters/tavern/tavern_cast.glb', bytes: 1776496, version: '0325c70f004e',
     people: { warrior: ['stand'], mage: ['stand'], archer: ['stand'], rogue: ['stand'] },
   }),
 });

@@ -43,6 +43,7 @@ WEAPONS = lambda: {'weapon_sword': garment.sword()}
 
 def swordsman_parts():
     p = garment.parts()
+    headhair.style(short=.0)
     p.update(headhair.parts())
     return p
 

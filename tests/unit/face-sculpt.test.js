@@ -37,13 +37,23 @@ test('比較用の顔は ?dev=1&face=… の、その職だけに出る', () => 
   assert.equal(at('', 'archer', 'hawkEye'), REVIEW_JOBS.hawkEye);
   assert.equal(at('?dev=1&face=new', 'archer', 'battleKnight'), REVIEW_NEXT.archer);
   assert.equal(at('?dev=1&costume=old&face=old'), null);
+  // CHARACTER-HAIR-REBUILD-001: 9 キャラの作り直す前の髪は ?dev=1&face=prev の時だけ(新しい髪は採用済み)
+  for (const [k, job, who] of [['warrior'], ['archer'], ['mage'], ['rogue'], ['warrior', 'battleKnight'], ['archer', 'hawkEye'], ['mage', 'archmage'], ['rogue', 'berserker']].map(([a, b]) => [a, b || null, b || a])) {
+    assert.equal(at('?dev=1&face=prev', k, job), REVIEW_SCULPTS[who].prev, who);
+    assert.equal(at('?face=prev', k, job), job ? REVIEW_JOBS[job] : REVIEW_NEXT[k], who);
+  }
+  assert.equal(sculptFaceDef('?dev=1&face=prev', 'warrior', 'wanderer'), REVIEW_SCULPTS.wanderer.prev);
 });
 
 const sculpted = Object.entries({ 剣士: REVIEW_NEXT.warrior, 弓師: REVIEW_NEXT.archer, 鷹の目: REVIEW_JOBS.hawkEye, 戦騎士: REVIEW_JOBS.battleKnight, バーサーカー: REVIEW_JOBS.berserker, 魔法使い: REVIEW_NEXT.mage, 魔導士: REVIEW_JOBS.archmage, 影の旅人: REVIEW_CHARS.wanderer, 盗賊: REVIEW_NEXT.rogue });
-for (const d of Object.values(REVIEW_SCULPTS).flatMap(o => Object.values(o))) test(`${d.label}: 公開版に入らない`, () => {
+// vite.config.js の REVIEW_ASSETS(プレビューに出す GLB)の並びを、書いてあるとおりに評価する
+const ROUTES = new Function('return ' + fs.readFileSync(path.join(root, 'vite.config.js'), 'utf8').match(/const REVIEW_ASSETS = (\[[\s\S]*?\n\]);/)[1])().map(a => a.route);
+for (const d of Object.values(REVIEW_SCULPTS).flatMap(o => Object.values(o))) test(`${d.label}: 公開版に入らず、プレビューには出る`, () => {
+  assert.ok(ROUTES.includes(d.url), d.url);
   assert.equal(fs.existsSync(path.join(root, 'public', d.url)), false);
   assert.equal(crypto.createHash('sha256').update(glb(d.source).b).digest('hex').slice(0, 12), d.version);
 });
+sculpted.push(...Object.values(REVIEW_SCULPTS).map(o => [o.prev.label, o.prev]));
 for (const [k, d] of sculpted) test(`${k}の立体の顔: 版・容量・表情の形`, () => {
   const { b, js } = glb(d.source);
   assert.equal(crypto.createHash('sha256').update(b).digest('hex').slice(0, 12), d.version);

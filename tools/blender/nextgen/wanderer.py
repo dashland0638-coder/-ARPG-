@@ -42,7 +42,7 @@ COLOURS = {
     'boot_cap': (0x4c423e, 0x3a322f, 0x746459, None, .44, 0, .30, 'leather'),
     'gem': (0x5b3aa6, 0x3b2570, 0xb79af0, None, .10, 0, .0, 'skin'),
     'onyx': (0x2b2836, 0x1e1b28, 0x6d6688, None, .14, 0, .0, 'skin'),
-    'hair': (0x231e20, 0x161315, 0x4e4349, None, .56, 0, .5, 'hair'),
+    'hair': (0x231e20, 0x161315, 0x4e4349, None, .56, 0, .5, 'tuft'),
     'hair_dk': (0x18161a, 0x131215, 0x18161a, None, .75, 0, .0, 'skin'),
 }
 AUX_POS = {}
@@ -505,6 +505,7 @@ CROWN = (10.0, 72.0)
 
 def hair():
     """black, tangled: long locks from a parting at the crown, every end hooks outward; the fringe hangs over the eyes, its longest lock to the bridge of the nose"""
+    HH.style(short=.03, nape=0)
     L = []
     add = lambda *a, **k: L.append(HH.lock(*a, start=k.pop('start', CROWN), **k))
     for i, a in enumerate((-150, -132, -122, 122, 132, 150, 180, -166, 166)):
@@ -553,13 +554,17 @@ def hair():
     add(*ae(1367, 543), .02, .032, .017, .024, .016, .034, bend=.022, side=8)
     for a, e, b, sd in ((-104, 40, .012, -12), (-140, 38, .014, -12), (112, 42, -.012, 12), (150, 38, .012, 12), (180, 48, .012, 16)):
         add(a, e - 8, .0, .033, .016, .016, .013, .010, bend=b, side=sd)
+    # big locks from the crown over the temples: no step between the fringe and the top
+    for s_ in (-1, 1):
+        for a, e, w, fl, b in (((47, 36, .021, .038, .016), (57, 20, .026, .046, .024), (68, 10, .023, .042, .012), (78, 28, .025, .056, .022), (91, 20, .024, .052, .012)) if s_ > 0 else ((43, 27, .025, .040, .022), (55, 34, .020, .050, .012), (64, 14, .026, .046, .022), (74, 25, .022, .054, .014), (87, 27, .026, .056, .020))):
+            add(s_ * a, e, .0, w, .016, .024, .014, fl, bend=s_ * b, side=s_ * 9)
     g = merged(*L)
     # the thin arcs of loose hair over the crown
     b0 = HH.surf([CROWN[0]], [CROWN[1]])[0]
     p = lambda px, py, z=0.0: np.array([*xy(px, py), b0[2] + z])
     for pts, wd in (([b0 + [.000, -.010, .0], p(1350, 524, 0), p(1343, 520, -0.045), p(1334, 521.5, -0.085), p(1329, 529, -0.1)], .017), ([b0 + [.006, -.010, -.01], p(1355, 523, 0), p(1351, 518, -0.045), p(1343, 517, -0.085), p(1336, 518, -0.1)], .015),
                     ([b0 + [.012, -.010, .0], p(1356, 525, 0), p(1361, 523, -0.045), p(1367, 524, -0.085), p(1369, 526, -0.1)], .016)):
-        Q = catmull(np.array(pts), 13)
+        Q = catmull(HH.crown_up(pts), 13)
         T = norm(np.gradient(Q, axis=0))
         N = norm(np.cross(T, [0, 0, 1.0]) + np.array([0, 0, .5]))
         N = N * np.sign(np.sum(N * (Q - HH.CC), 1, keepdims=True))

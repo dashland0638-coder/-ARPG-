@@ -41,7 +41,7 @@ COLOURS = {
     'leather': (0x5b483c, 0x44352c, 0x8a6f5b, 0xa98a62, .52, 0, .35, 'leather'),
     'leather_dk': (0x393234, 0x2b2628, 0x5f5453, None, .54, 0, .35, 'leather'),
     'boot_cap': (0x51433a, 0x3d322b, 0x7a6554, None, .44, 0, .30, 'leather'),
-    'hair': (0x8f6b55, 0x604433, 0xcfac91, None, .58, 0, .5, 'hair'),
+    'hair': (0x8f6b55, 0x604433, 0xcfac91, None, .58, 0, .5, 'tuft'),
     'hair_dk': (0x735742, 0x5f4735, 0x735742, None, .75, 0, .0, 'skin'),
     'steel': (0xa9adb4, 0x83888f, 0xdde1e6, None, .30, 1, .15, 'metal'),
     'blade': (0xc9cdd3, 0xa3a8af, 0xf0f2f5, None, .40, .62, .15, 'metal'),              # the great sword: a broad face must not go black in the dark
@@ -612,6 +612,7 @@ CROWN = (18.0, 72.0)
 
 def hair():
     """short ash-blond curls: every tip turns out; the fringe falls to -x, one long lock to the bridge of the nose, open over the +x brow"""
+    HH.style(short=.06)
     L = []
     add = lambda *a, **k: L.append(HH.lock(*a, start=k.pop('start', CROWN), **k))
     # nape and back, lowest first; they end above the collar
@@ -669,7 +670,7 @@ def hair():
     for pts, wd in (([b0 + [0, -.006, 0], p(465, 20, .0), p(461, 15, .0), p(456, 13, .0), p(452, 14.5, -.004)], .030), ([b0 + [.006, -.006, -.01], p(470, 21, -.02), p(471, 18, -.02), p(468, 16, -.02), p(465, 16.5, -.02)], .024),
                     ([b0 + [-.02, -.004, .01], p(455, 19, .01), p(446, 18.5, .01), p(439, 20, .0), p(436, 17.5, .0)], .034), ([b0 + [.02, -.004, 0], p(474, 25, .0), p(480, 28, .0), p(484, 28, .0), p(485.5, 26, .0)], .030)):
         pts = [q + [0, .040 * min(1, i / 1.5), .02 * min(1, i)] for i, q in enumerate(pts)]     # clear of the locks under them
-        Q = catmull(np.array(pts), 13)
+        Q = catmull(HH.crown_up(pts), 13)
         T = norm(np.gradient(Q, axis=0))
         N = norm(np.cross(T, [0, 0, 1.0]) + np.array([0, 0, .5]))
         N = N * np.sign(np.sum(N * (Q - HH.CC), 1, keepdims=True))

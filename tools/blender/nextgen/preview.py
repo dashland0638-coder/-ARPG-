@@ -120,6 +120,7 @@ if __name__ == '__main__':
         P = garment.parts()
     if a.head:
         import headhair
+        headhair.style(short=.0)
         P.update(headhair.parts())
     tot = 0
     for k, d in P.items():
