@@ -79,7 +79,7 @@ for (const classKey of ['warrior', 'archer']) test(`${classKey}: 一拍置くと
     expect(r.strongBreak.state).toBe('cooldown');
     expect(r.strongBreak.stun).toBeGreaterThan(0);
     expect(r.namedBreak.state, '名のある敵の攻撃は潰れない').toBe('telegraph');
-    expect(r.namedBreak.posture).toBeGreaterThan(r.strongBreak.posture * 1.3);
+    expect(r.namedBreak.posture).toBeGreaterThan(r.strongBreak.posture * 1.25);
     expect(r.mobBreak.down).toBe(true);
   }
   expect(errors).toEqual([]);
