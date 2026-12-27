@@ -4,13 +4,14 @@ import {
   EXECUTION_HP_RATIO, EXECUTION_STYLE, EXECUTION_HITSTOP_MAX,
   isFinishable, canExecute, executionStyle, executionDamage,
 } from '../../src/core/execution.js';
+import { BOSS_SHAKE_MUL, HIT_WEIGHT } from '../../src/core/hit-weight.js';
 import { ULT_IMPACT_SHAKE, ULT_IMPACT_HITSTOP, ULT_IMPACT_HITSTOP_MAX }
   from '../../src/core/ult-clips.js';
 
 /* 通常ヒットの強さ(07-ai-combat.js の dealDamageToEnemy にある実値)。
    ここを変えたら向こうも変える ―― 階層が逆転していないかを見るための基準 */
 const NORMAL_HIT_SHAKE = 0.06;
-const NORMAL_HIT_HITSTOP = 0.016;
+const NORMAL_HIT_HITSTOP = HIT_WEIGHT[2].stop;   // 通常ヒットで一番強い「決め」
 
 const mob = (over)=> Object.assign({hp:100, hpMax:100, dead:false, isBoss:false}, over);
 
@@ -93,8 +94,9 @@ test('executionDamage は必ず削り切る', async t=>{
 test('演出の階層 ―― 通常ヒット < 必殺技 < 処刑', async t=>{
   await t.test('必殺技は通常ヒットよりはっきり強い', ()=>{
     assert.ok(ULT_IMPACT_SHAKE > NORMAL_HIT_SHAKE * 2);
+    assert.ok(ULT_IMPACT_SHAKE > HIT_WEIGHT[2].shake * BOSS_SHAKE_MUL);
     assert.ok(ULT_IMPACT_HITSTOP > NORMAL_HIT_HITSTOP);
-    assert.ok(ULT_IMPACT_HITSTOP_MAX > 0.022);   // 通常ヒットの上限より広い
+    assert.ok(ULT_IMPACT_HITSTOP_MAX > NORMAL_HIT_HITSTOP);   // 通常ヒットの上限より広い
   });
   await t.test('処刑はどの職でも必殺技より強い(ここが最大)', ()=>{
     Object.entries(EXECUTION_STYLE).forEach(([job, s])=>{
@@ -107,7 +109,7 @@ test('演出の階層 ―― 通常ヒット < 必殺技 < 処刑', async t=>{
       assert.ok(s.hitStop <= EXECUTION_HITSTOP_MAX, `${job}: ${s.hitStop}`);
     });
     assert.ok(EXECUTION_HITSTOP_MAX > ULT_IMPACT_HITSTOP_MAX);
-    assert.ok(EXECUTION_HITSTOP_MAX < 0.12, 'これ以上止めると操作が奪われて感じる');
+    assert.ok(EXECUTION_HITSTOP_MAX <= 0.12, 'これ以上止めると操作が奪われて感じる');
   });
   await t.test('重い職ほど強い(戦騎士・バーサーカーが上)', ()=>{
     assert.ok(EXECUTION_STYLE.battleKnight.shake > EXECUTION_STYLE.warrior.shake);

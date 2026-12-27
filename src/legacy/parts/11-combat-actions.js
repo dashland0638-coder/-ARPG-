@@ -149,6 +149,8 @@
       if(mageCastBroken(ps)){ cancelMageCast(); state.pendingSwing = null; state.pendingMoveSfx = null; return; }
       ps.facing = state.swingLockFacing = state.facing;   // 詠唱の間は、放つまで向きを変えられる
     }
+    // 刃が届く前に回避したら、その一振りは当たらない(音も同じ条件で鳴らない。updatePendingMoveSfx)
+    else if(state.dodging){ state.pendingSwing = null; return; }
     ps.t -= dt;
     if(ps.t <= 0){
       state.pendingSwing = null;
@@ -496,9 +498,9 @@
        即座に走らせたまま、ダメージ判定と範囲表示だけを
        「剣が敵へ届く頃合い」= クリップ長(state.swingDur、beginMove が
        たった今設定した値)の一定割合まで遅らせる。遅延を持つのは
-       JOB_SWING_IMPACT_FRAC に載っている職業だけで、他クラスの手触りは
-       1フレームも変わらない。 */
-    const hitDelay = impactFrac(state.job) * (state.swingDur || 0);
+       core/swing-timing.js の表に載っている職(戦騎士・剣士)だけで、
+       他クラスの手触りは1フレームも変わらない。 */
+    const hitDelay = impactFrac(state.job || clsKey, state.moveClip) * (state.swingDur || 0);
     if(cast) beginMageCast(cast, state.comboStage, len);   // state.castSlack を決める
     else if(hitDelay > 0){
       state.pendingSwing = {t:hitDelay, stage:state.comboStage, len, facing:state.facing};
@@ -1968,7 +1970,8 @@
   function currentExecutionTarget(){
     if(!canTryExecution()) return null;
     return pickExecutionTarget(executionCandidates(), {
-      range: executionRange(state.classDef && state.classDef.key),
+      range: executionRange(state.classDef && state.classDef.key,
+        state.classDef && state.classDef.range === 'melee' ? (state.classDef.meleeRange || 2.6) * attackRangeMul() : 0),
       aim: EXECUTION_AIM_ANGLE,
     });
   }
@@ -2270,8 +2273,8 @@
     _scratchVec.set(worldPos.x, worldPos.y + 2.1, worldPos.z);
     _scratchVec.project(camera);
     if(_scratchVec.z > 1) return;                 // behind the camera
-    const x = (_scratchVec.x*0.5+0.5)*window.innerWidth;
-    const y = (-_scratchVec.y*0.5+0.5)*window.innerHeight;
+    const x = (_scratchVec.x*0.5+0.5)*gameView().w;
+    const y = (-_scratchVec.y*0.5+0.5)*gameView().h;
     let el = dmgPool.pop();
     if(!el){
       el = document.createElement('div');
@@ -2302,8 +2305,8 @@
   function spawnPickupPopup(loot, amount){
     const vec = state.pos.clone(); vec.y += 1.9;
     vec.project(camera);
-    const x = (vec.x*0.5+0.5)*window.innerWidth;
-    const y = (-vec.y*0.5+0.5)*window.innerHeight;
+    const x = (vec.x*0.5+0.5)*gameView().w;
+    const y = (-vec.y*0.5+0.5)*gameView().h;
     const el = document.createElement('div');
     el.className = 'item-pop';
     el.style.left = x+'px'; el.style.top = y+'px';
@@ -2487,8 +2490,8 @@
     vec.project(camera);
     const n = {text, kind:'feedback', count:1, el:noticeEl(text, color, 'feedback', life)};
     n.el.classList.add('notice-actor');
-    n.el.style.left = ((vec.x*0.5+0.5)*window.innerWidth) + 'px';
-    n.el.style.top = ((-vec.y*0.5+0.5)*window.innerHeight - 22 * noticeActor.length) + 'px';
+    n.el.style.left = ((vec.x*0.5+0.5)*gameView().w) + 'px';
+    n.el.style.top = ((-vec.y*0.5+0.5)*gameView().h - 22 * noticeActor.length) + 'px';
     document.getElementById('hud').appendChild(n.el);
     noticeActor.push(n);
     n.timer = setTimeout(()=> endActor(n), life);

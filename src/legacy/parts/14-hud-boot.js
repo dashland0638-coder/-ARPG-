@@ -53,14 +53,14 @@
       const v = en.group.position.clone(); v.y += foeBarHeight(en.sizeH, en.group.scale.y, en.strongMob);
       v.project(camera);
       const el = mobBarFor(en);
-      if(v.z > 1){
+      if(v.z > 1 || v.y < -1){   // カメラの後ろ / 画面の下の外(縦画面では操作パネルの上に出てしまう)
         el.style.opacity = '0';
         const oldP = mobPostureBars.get(en);
         if(oldP) oldP.style.opacity = '0';
-        return;   // behind the camera
+        return;
       }
-      const left = (v.x*0.5+0.5)*window.innerWidth;
-      const top  = (-v.y*0.5+0.5)*window.innerHeight;
+      const left = (v.x*0.5+0.5)*gameView().w;
+      const top  = (-v.y*0.5+0.5)*gameView().h;
       el.style.left = left + 'px';
       el.style.top  = top + 'px';
       el.style.opacity = '1';
@@ -1029,7 +1029,7 @@
       return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
     }
     _promptVec.set(worldPos.x, (worldPos.y || 0) + lift, worldPos.z).project(camera);
-    const vw = window.innerWidth, vh = window.innerHeight;
+    const { w: vw, h: vh } = gameView();
     // offsetWidth は整数に切り捨てる(実際の幅は 176.297 など)。右側の矩形を避け損ねないよう、実際の幅を切り上げる(TF-03)
     const br = el.getBoundingClientRect();
     const size = { w: Math.max(el.offsetWidth, Math.ceil(br.width)), h: Math.max(el.offsetHeight, Math.ceil(br.height)) };
@@ -1050,12 +1050,21 @@
       const r = combo.getBoundingClientRect();
       avoid.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
     }
+    /* タッチ操作中(DEC-070): インタラクトは対象の上ではなく、攻撃ボタンのそばの決まった位置に出す
+       (位置は main.css の #interact-btn.docked)。処刑はこれを避ける */
+    const docked = document.getElementById('touch-controls').classList.contains('active');
+    if(it) it.classList.toggle('docked', docked);
+    if(docked && itShown){
+      it.style.left = it.style.top = '';
+      const r = it.getBoundingClientRect();
+      avoid.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
+    }
     if(executePromptShown){
       const target = currentExecutionTarget();
       const el = document.getElementById('execute-prompt');
       if(target && target.group && el) avoid.push(placePromptOverWorld(el, target.group.position, EXECUTE_PROMPT_LIFT, avoid.slice()));
     }
-    if(itShown){
+    if(itShown && !docked){
       placePromptOverWorld(it, interactTargetWorldPos() || state.pos, INTERACT_PROMPT_LIFT, avoid);
     }
   }
@@ -1490,8 +1499,8 @@
     if(hitStopCD > 0) hitStopCD = Math.max(0, hitStopCD - dt);
     // hit stop: real time still advances, the simulation just eases
     if(hitStopT > 0){
-      hitStopT = Math.max(0, hitStopT - dt);
-      dt *= HIT_STOP_SCALE;
+      const s = stepHitStop(hitStopT, dt);
+      hitStopT = s.left; dt = s.dt;
     }
     // 計測パネルもポーズ中/メニュー中に更新される(止まっている間の
     // フレーム時間も、それはそれで知りたいため)。通常プレイでは
@@ -2534,7 +2543,7 @@
     applyLegacyHudVisibility();
     // 導入会話の前に HUD の中身を今の主人公へ合わせる(UI-002-D WI-D1)
     syncHudDisplay();
-    checkOrientation();
+    // 画面の分け方(縦画面の操作パネル)は refreshTouchControls → onResize が決める
 
     // Put the player inside the tavern (or the training ground - see
     // TESTMODE_SPAWN above). The state default is (0,0,4), which is south

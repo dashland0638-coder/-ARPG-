@@ -35,6 +35,7 @@
     if(camR) camR.classList.toggle('active', mode.cameraButtons);
     syncActionZoneLayout();
     syncDialogueHint();
+    onResize();   // 縦画面の画面の分け方は、開始・パッドの抜き差しでも変わる(core/portrait-layout.js)
   }
   // 会話の「続ける」の表記を入力デバイスに合わせる(UI-002-H H-D5。表記だけで、操作は変えない)
   function syncDialogueHint(){
@@ -63,18 +64,6 @@
     tc.classList.toggle('in-combat', az.indicatorsVisible);
     tc.classList.toggle('key-labels', az.keyLabels);
   }
-
-  function checkOrientation(){
-    const overlay = document.getElementById('rotate-overlay');
-    const portrait = window.innerHeight > window.innerWidth;
-    if(isTouchDevice && state.started && portrait){
-      overlay.classList.add('active');
-    } else {
-      overlay.classList.remove('active');
-    }
-  }
-  window.addEventListener('resize', checkOrientation);
-  window.addEventListener('orientationchange', ()=>setTimeout(checkOrientation,200));
 
   (function setupJoystick(){
     const zone = document.getElementById('joy-zone');

@@ -29,6 +29,18 @@ export const JOB_SWING_ANTICIPATION = { battleKnight: 2.2 };
    攻撃SE がすべてこの1つの値を共有する。 */
 export const JOB_SWING_IMPACT_FRAC = { battleKnight: 0.45 };
 
+/* 職の鍵 × クリップごとの「刃が届く瞬間」(GXR-002-1)。値は型のキーフレーム(core/motion-next.js・CLIPS.warrior)で
+   刃が体の正面を通る所。長さを掛けた実時間は、剣士の大剣が 0.12 / 0.11 / 0.21 秒、槍が 0.09 / 0.12 秒 */
+export const CLIP_IMPACT_FRAC = {
+  warrior: { basic: 0.33, basic2: 0.34, basic4: 0.42, altBasic: 0.30, altBasic2: 0.36 },
+};
+
+/* 比較用: ?dev=1&hitsync=0 = 基本職の判定を、以前と同じ「入力と同時」に戻す */
+export function hitSyncOff(search) {
+  try { const q = new URLSearchParams(search || ''); return q.get('dev') === '1' && q.get('hitsync') === '0'; } catch (e) { return false; }
+}
+const SYNC_OFF = hitSyncOff(typeof location === 'undefined' ? '' : location.search);
+
 export function swingAnticipation(job) {
   return JOB_SWING_ANTICIPATION[job] || 0;
 }
@@ -44,9 +56,10 @@ export function clipFracAt(t, job) {
   return warpSwingT(t, swingAnticipation(job));
 }
 
-// この職の「刃が届く」実時間割合。0 = 遅延なし(入力と同時に解決する職)
-export function impactFrac(job) {
-  return JOB_SWING_IMPACT_FRAC[job] || 0;
+// 「刃が届く」実時間割合。job = 上位職の名前、無ければ型の鍵(warrior など)。0 = 遅延なし(入力と同時に解決する)
+export function impactFrac(job, clip) {
+  const byClip = !SYNC_OFF && CLIP_IMPACT_FRAC[job];
+  return JOB_SWING_IMPACT_FRAC[job] || (byClip && byClip[clip]) || 0;
 }
 
 // 判定/SEが起きる瞬間に、クリップのどこを再生しているか。
@@ -74,5 +87,5 @@ export function isBasicComboClip(clip) {
 // SEを何秒遅らせるか。0 ならその場で鳴らす。
 export function swingSfxDelay({ job, clip, swingDur }) {
   if (!isBasicComboClip(clip)) return 0;
-  return impactFrac(job) * (swingDur > 0 ? swingDur : 0);
+  return impactFrac(job, clip) * (swingDur > 0 ? swingDur : 0);
 }

@@ -69,10 +69,10 @@ test('マニフェスト', async (t) => {
   const normal = readJson('public/manifest.webmanifest');
   const tst = readJson('public/manifest-test.webmanifest');
 
-  await t.test('通常版は今までどおり(起動 URL ./、?dev=1 なし、通常のアイコン)', () => {
+  await t.test('通常版は今までどおり(向きは縦横どちらも。DEC-069)(起動 URL ./、?dev=1 なし、通常のアイコン)', () => {
     assert.deepEqual(normal, {
       name: 'ソウルフォージ・プロトタイプ', short_name: 'ソウルフォージ', description: '見下ろし型3D ARPG',
-      start_url: './', scope: './', display: 'fullscreen', orientation: 'landscape',
+      start_url: './', scope: './', display: 'fullscreen', orientation: 'any',
       background_color: '#0c0a10', theme_color: '#0c0a10',
       icons: [
         { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

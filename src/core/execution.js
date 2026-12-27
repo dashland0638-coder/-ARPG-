@@ -46,7 +46,7 @@ export function canExecute(en, opts){
 /* 演出の強さ ―― 通常ヒット < 必殺技 < 処刑
 
    以前ここには hitStop を持たせていなかった。共有の hitStop() が
-   上限 0.022 秒 + 不応期つきで、直前の通常ヒットが不応期を消費した後は
+   当時は上限 0.022 秒 + 不応期つきで、直前の通常ヒットが不応期を消費した後は
    必ず無視されるためで、「処刑のためにその上限を広げると全ヒットの
    手触りが変わる」と判断して見送っていた。
 
@@ -58,18 +58,18 @@ export function canExecute(en, opts){
    処刑は戦闘を締める一撃で、そこが最大になっていないと階層が逆転する。
    実際に逆転していないかは tests/unit/execution.test.js が検査する。 */
 export const EXECUTION_STYLE = {
-  warrior:      {label:'断ち斬り', sfx:'gsOverhead',      color:0xffd27a, shake:0.26, hitStop:0.075},
-  rogue:        {label:'影断ち',   sfx:'slashSpin',       color:0x9fe8c0, shake:0.21, hitStop:0.062},
-  mage:         {label:'祓い',     sfx:'castBig',         color:0xa8d8ff, shake:0.20, hitStop:0.068},
-  archer:       {label:'射抜き',   sfx:'bowVolley',       color:0xffe0a0, shake:0.19, hitStop:0.060},
-  battleKnight: {label:'兜断ち',   sfx:'gsChargeRelease', color:0xffc65a, shake:0.30, hitStop:0.085},
-  berserker:    {label:'叩き伏せ', sfx:'slashHeavy',      color:0xff9a7a, shake:0.28, hitStop:0.072},
-  archmage:     {label:'封 印',    sfx:'castBig',         color:0xb79bff, shake:0.22, hitStop:0.078},
-  hawkEye:      {label:'一 矢',    sfx:'bowVolley',       color:0xfff0c0, shake:0.20, hitStop:0.064},
+  warrior:      {label:'断ち斬り', sfx:'gsOverhead',      color:0xffd27a, shake:0.26, hitStop:0.115},
+  rogue:        {label:'影断ち',   sfx:'slashSpin',       color:0x9fe8c0, shake:0.21, hitStop:0.106},
+  mage:         {label:'祓い',     sfx:'castBig',         color:0xa8d8ff, shake:0.20, hitStop:0.109},
+  archer:       {label:'射抜き',   sfx:'bowVolley',       color:0xffe0a0, shake:0.19, hitStop:0.105},
+  battleKnight: {label:'兜断ち',   sfx:'gsChargeRelease', color:0xffc65a, shake:0.30, hitStop:0.120},
+  berserker:    {label:'叩き伏せ', sfx:'slashHeavy',      color:0xff9a7a, shake:0.28, hitStop:0.112},
+  archmage:     {label:'封 印',    sfx:'castBig',         color:0xb79bff, shake:0.22, hitStop:0.117},
+  hawkEye:      {label:'一 矢',    sfx:'bowVolley',       color:0xfff0c0, shake:0.20, hitStop:0.107},
 };
 
-// 処刑の hitStop に許す上限(通常ヒットの 0.022 より大きい)
-export const EXECUTION_HITSTOP_MAX = 0.09;
+// 処刑の hitStop に許す上限
+export const EXECUTION_HITSTOP_MAX = 0.12;
 
 export function executionStyle(classKey, jobKey){
   return EXECUTION_STYLE[jobKey] || EXECUTION_STYLE[classKey] || EXECUTION_STYLE.warrior;

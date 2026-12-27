@@ -102,14 +102,14 @@ export function ultImpactDelay(clip, swingDur){
 
 /* 必殺技が当たった瞬間の演出の強さ。
 
-   通常ヒット(shake 0.06 / hitStop 0.016・上限 0.022)→ 必殺技 → 処刑
+   通常ヒット(core/hit-weight.js。決めの一撃で shake 0.11 / hitStop 0.08)→ 必殺技 → 処刑
    (core/execution.js の EXECUTION_STYLE)という順に強くなる階層を作る。
    常に画面を派手にするのではなく、「今、大きな攻撃が発生した」と分かる
    瞬間だけ強くするのが狙い。tests/unit/execution.test.js がこの順序を
    機械的に検査している。 */
 export const ULT_IMPACT_SHAKE = 0.16;
-export const ULT_IMPACT_HITSTOP = 0.05;
-export const ULT_IMPACT_HITSTOP_MAX = 0.055;
+export const ULT_IMPACT_HITSTOP = 0.095;
+export const ULT_IMPACT_HITSTOP_MAX = 0.10;
 
 /* 見た目の接触フレームと、実際に当たる瞬間を一致させる時間伸縮。
 

@@ -1234,5 +1234,6 @@
      So: react to every signal a browser offers, and also check the size each
      frame, which costs two property reads. */
   let lastViewW = 0, lastViewH = 0;
+  let lastPanelH = 0, lastPortrait = false;   // 縦画面の操作パネル(core/portrait-layout.js)
 
   /* =========================================================

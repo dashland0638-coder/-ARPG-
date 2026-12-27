@@ -197,7 +197,7 @@ test.describe('顔の確認のプレビュー: ゲームの中から(CHARACTER-V
     await page.click('#set-face-preview');
     await expect(page.locator('#face-preview')).toBeVisible();
     await page.locator('#face-preview [data-fp-job]').nth(3).click();   // 上位職を組み立てても
-    // ゲームの中で縦向きにしても(縦向きの案内 #rotate-overlay が出る)プレビューが上に出て操作できる
+    // ゲームの中で縦向きにしてもプレビューが上に出て操作できる
     await page.setViewportSize({ width: 390, height: 844 });
     await page.waitForTimeout(500);
     expect(await page.evaluate(() => !!document.elementFromPoint(195, 300)?.closest('#face-preview'))).toBe(true);

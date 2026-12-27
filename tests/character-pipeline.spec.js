@@ -165,9 +165,12 @@ test.describe('CHARACTER-PIPELINE-001 剣士の新メイン衣装(Blender GLB)',
     await page.waitForTimeout(900);
 
     await page.keyboard.press('j');
-    await page.waitForTimeout(180);
-    const atk = await expectBonesOnPivots(page, '通常攻撃');
-    expect(Math.abs(atk.bones.elbowR[1] - rest.bones.elbowR[1]) + Math.abs(atk.bones.elbowL[1] - rest.bones.elbowL[1]), '腕が振られる').toBeGreaterThan(0.02);
+    /* 最初の一振りは出だしの動きが小さく、決めた時間に 1 回だけ測ると、機械の速さしだいで
+       振る前を測ってしまう。腕が振られるまで測り直す(どの瞬間も骨はピボットに付いていること) */
+    await expect.poll(async () => {
+      const atk = await expectBonesOnPivots(page, '通常攻撃');
+      return Math.abs(atk.bones.elbowR[1] - rest.bones.elbowR[1]) + Math.abs(atk.bones.elbowL[1] - rest.bones.elbowL[1]);
+    }, { message: '腕が振られる', timeout: 4000, intervals: [50] }).toBeGreaterThan(0.02);
     await page.waitForTimeout(900);
 
     await page.keyboard.press('l');

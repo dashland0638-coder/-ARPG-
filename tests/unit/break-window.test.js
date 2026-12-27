@@ -10,6 +10,7 @@ import {
 } from '../../src/core/break-window.js';
 import { TIER } from '../../src/core/enemy-tier.js';
 import { EXECUTION_HP_RATIO, EXECUTION_STYLE, EXECUTION_HITSTOP_MAX } from '../../src/core/execution.js';
+import { HIT_WEIGHT } from '../../src/core/hit-weight.js';
 import { ULT_IMPACT_SHAKE, ULT_IMPACT_HITSTOP } from '../../src/core/ult-clips.js';
 
 /* Break → Execution Window。ここが守っているのは主に3つ:
@@ -195,6 +196,9 @@ test('ターゲット選択', async t=>{
     assert.ok(executionRange('mage') > executionRange('warrior'));
     assert.ok(executionRange('archer') > executionRange('mage'));
     assert.equal(executionRange('nope'), EXECUTION_RANGE.warrior);
+    // 間合いが伸びても、崩した一撃が届いた相手には処刑も届く
+    assert.equal(executionRange('warrior', 3.6), EXECUTION_RANGE.warrior);
+    assert.ok(executionRange('warrior', 3.6 * 1.22) > 3.6 * 1.22);
     // 近接職の間合いは既存の攻撃間合い(剣士3.2 / 盗賊2.6)より広い
     assert.ok(EXECUTION_RANGE.warrior > 3.2 && EXECUTION_RANGE.rogue > 2.6);
   });
@@ -268,7 +272,7 @@ test('Execution ダメージ', async t=>{
 });
 
 test('手応えの階層 ―― 通常ヒット < Break < 必殺技 < 処刑', ()=>{
-  const NORMAL_HIT_MAX = 0.022;   // HIT_STOP_MAX(13-update-loop.js)
+  const NORMAL_HIT_MAX = HIT_WEIGHT[2].stop;
   assert.ok(BREAK_HITSTOP > NORMAL_HIT_MAX, 'Break が通常ヒットと区別できない');
   assert.ok(BREAK_HITSTOP < ULT_IMPACT_HITSTOP, 'Break が必殺技より強い');
   assert.ok(BREAK_HITSTOP <= BREAK_HITSTOP_MAX);
