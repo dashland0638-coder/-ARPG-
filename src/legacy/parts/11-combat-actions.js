@@ -545,9 +545,9 @@
     }
   }
 
-  /* 向いている先(左右 0.9m)で一番近い敵の、体の表面までの距離。踏み込みを短くするためだけに使う */
-  function lungeGap(){
-    const fx = Math.sin(state.facing), fz = Math.cos(state.facing);
+  /* 向いている先(左右 0.9m)で一番近い敵の、体の表面までの距離。踏み込みと攻撃中の歩きを短くするためだけに使う */
+  function lungeGap(yaw = state.facing){
+    const fx = Math.sin(yaw), fz = Math.cos(yaw);
     let best = Infinity;
     for(const en of enemies){
       if(en.dead || !en.group || Math.abs(en.group.position.y - state.pos.y) > 3) continue;

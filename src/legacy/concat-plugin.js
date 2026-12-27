@@ -219,7 +219,7 @@ import {
 } from '../core/wanderer-style.js';   // 影の旅人の戦い方(WANDERER-RENEWAL-001、17-wanderer-style.js)
 import { ROAD_JOINER, ROAD_JOIN_AREA, roadSupportOptions, roadCompanions, recordRoadArea, roadJoinedFromArea, roadStartCamp, sanitizeRoadArea } from '../core/road-party.js';
 import { rogueBackAttackDamageMul } from '../core/rogue-back-attack.js';
-import { attackLungeDistance, lungeFor, lungeSeconds, lungeStep, lungeFinished, lungeProgress } from '../core/attack-lunge.js';
+import { attackLungeDistance, walkFor, lungeFor, lungeSeconds, lungeStep, lungeFinished, lungeProgress } from '../core/attack-lunge.js';
 import {
   airAttackKind, isRising, enemyWeightClass, isFlying, upliftFor, upliftOffset,
   uppercutStaggerMul, UPPERCUT_DMG_MUL, UPPERCUT_HEAVY_FLINCH, UPLIFT_DURATION, FLYER_DROP_TIME,

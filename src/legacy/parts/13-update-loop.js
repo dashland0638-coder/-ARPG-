@@ -627,6 +627,11 @@
       const accelRate = inputMag>0.02 ? 14 : 20;
       state.vel.lerp(targetVel, Math.min(1, dt*accelRate));
       moveVec.copy(state.vel).multiplyScalar(dt);
+      // 近接の攻撃を続けている間は、進む先の敵の手前で足を止める(core/attack-lunge.js の walkFor)
+      if(state.classDef.meleeRange && state.grounded && (state.swinging || attackHeldStart != null)){
+        const step = moveVec.length();
+        if(step > 1e-5) moveVec.multiplyScalar(walkFor(step, lungeGap(Math.atan2(moveVec.x, moveVec.z))) / step);
+      }
     }
 
     /* バーサーカーのソフトロック(Combat Feel Phase 2)

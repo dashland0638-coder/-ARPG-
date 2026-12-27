@@ -9,6 +9,8 @@ import { watchErrors, openGame } from './helpers.js';
 const PROBE = `
 ;window.__hr = {
   get world(){ return currentWorldKey; },
+  // 敵の新しい姿(GLB)は後から届く。遅い CI で届く前に始めていた
+  get ready(){ return currentWorldKey === 'mansion' && enemies.some(e => e.figure && e.mob && e.mob.mansionKind === 'servant' && !e.dead); },
   calm(){ stopCutscene(); state.dialogueActive = false; clearSceneShot(); document.getElementById('dialogue-overlay').classList.remove('active'); },
   /* 使用人を正面 dist m に置き、押したままで 1 連撃。敵ごとの反応の最大と、敵との距離の最小を記録する */
   combo(dist, withFoe){
@@ -52,7 +54,7 @@ test('一撃ごとに、武器の向きと重さどおりに敵が仰け反る�
   await page.click('#testmode-scenario-grid [data-scenario-key="mansion"]');
   if (await page.evaluate(() => document.getElementById('testmode-start-btn').disabled)) await page.click('.class-card[data-key="warrior"]');
   await page.click('#testmode-start-btn');
-  await page.waitForFunction(() => !!(window.__hr && window.__hr.world === 'mansion'), null, { timeout: 60_000 });
+  await page.waitForFunction(() => !!(window.__hr && window.__hr.ready), null, { timeout: 60_000 });
   await page.waitForTimeout(1500);
 
   const hit = await page.evaluate(() => window.__hr.combo(2.4, true));

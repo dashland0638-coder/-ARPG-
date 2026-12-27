@@ -51,6 +51,11 @@ export function lungeFor(base, clip, gap) {
   const want = base * (LUNGE_STAGE_MUL[clip] || 1);
   return Math.max(0, Math.min(want, (gap === undefined ? Infinity : gap) - LUNGE_KEEP));
 }
+/* 攻撃を続けながら歩く時も、進む先の敵を追い越さない(スティックを倒したまま斬ると、敵を通り抜けて空振りし続けていた)。
+   move = このフレームに歩く距離。戻り値は実際に進んでよい距離。遠ざかる・横へ抜ける・回避には使わない */
+export function walkFor(move, gap) {
+  return Math.max(0, Math.min(move, gap - LUNGE_KEEP));
+}
 /* 足が先、武器が後: 当たる瞬間までに体を運び終える。当たる瞬間を持たない職は振りの長さ */
 export function lungeSeconds(swingDur, impact) {
   return Math.max(0.12, (swingDur || 0.3) * (impact > 0 ? Math.min(1, impact * 1.15) : 1));

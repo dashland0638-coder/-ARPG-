@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ATTACK_LUNGE_BY_CLASS, attackLungeDistance, lungeProgress, lungeStep, lungeFinished, lungeFor, lungeSeconds, LUNGE_KEEP,
+  ATTACK_LUNGE_BY_CLASS, attackLungeDistance, lungeProgress, lungeStep, lungeFinished, lungeFor, lungeSeconds, walkFor, LUNGE_KEEP,
 } from '../../src/core/attack-lunge.js';
 
 test('踏み込み量は剣士だけに入っていて、他職は0のまま', () => {
@@ -84,6 +84,12 @@ test('GXR-004-3: 剣士は段ごとに深く踏み込む(0.45 / 0.55 / 0.8m)。�
   assert.equal(at('basic4', 0.4), 0);
   assert.equal(at('basic4', Infinity), 0.8);
   assert.equal(lungeFor(0, 'basic4', 9), 0, '踏み込まない職はそのまま');
+});
+
+test('攻撃しながらの歩きは、敵の体の手前で止まり、後ろへは押し戻さない', () => {
+  assert.equal(walkFor(0.05, Infinity), 0.05);
+  assert.equal(walkFor(0.05, LUNGE_KEEP + 0.02).toFixed(3), '0.020');
+  assert.equal(walkFor(0.05, 0.3), 0);
 });
 
 test('GXR-004-3: 足が先。体は刃が届く瞬間までにほぼ運び終える', () => {
