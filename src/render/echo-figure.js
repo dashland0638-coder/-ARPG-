@@ -39,6 +39,8 @@ export function createEchoFigure(entry, def, en, owner){
   P.skirt.visible = false;   // 裾の軸(向きの遅れ・沈み)は読むので残す
   for(const G of [B, ...ghosts]) G.far.parent.remove(G.far);
   for(const G of ghosts) G.xray.parent.remove(G.xray);
+  // 使わない影の形は外す: 重なる人影は影を落とさない。分身も落とさない(本体との見分けの手がかり、core/dusk-enemies BOSS_CLONE_TELL)
+  for(const G of owner ? [B, ...ghosts] : ghosts) G.proxy.parent.remove(G.proxy);
   if(owner){
     B.xray.visible = owner.B.xray.visible;   // 壁越しの影も本体と同じ(無いと、壁の裏で本体が分かる)
     B.fig.material = owner.B.fig.material;
