@@ -4,7 +4,7 @@
  *
  *   処刑        処刑の対象の敵の上(ダメージ数値と同じ水平位置)に出て、画面中央 60%×60% の中に
  *               収まり、タップを受け取れる。周りのゾーン(Character / Mini-map / Action)を覆わない
- *   インタラクト 対象の上に出て、中央の領域に収まる
+ *   インタラクト タッチでは攻撃ボタンのそばの決まった位置(DEC-070)。PC では対象の上
  *   コンボ      画面下中央ではなく Action Zone の近く。処刑・Action ボタン・PC の能力表示と重ならない
  *   ボスバー / 制限時間  互いに、また Character Zone・Mini-map Zone と重ならない
  *   左下ログ    844×390 でスティックの領域に重ならず、最新 3 行だけ見える
@@ -29,6 +29,8 @@ async function setInset(page, inset) {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: inset });
 }
+/* 2 つの矩形の中心の距離(親指の移動) */
+const reach = (a, b) => Math.hypot((a.left + a.right - b.left - b.right) / 2, (a.top + a.bottom - b.top - b.bottom) / 2);
 const zoneOf = vp => ({ left: vp.width * 0.2, top: vp.height * 0.2, right: vp.width * 0.8, bottom: vp.height * 0.8 });
 const inZone = (r, z) => r.left >= z.left - 0.5 && r.top >= z.top - 0.5 && r.right <= z.right + 0.5 && r.bottom <= z.bottom + 0.5;
 
@@ -208,7 +210,7 @@ for (const vp of [
 test.describe('UI-002-D WI-D6: インタラクト(844×390・タッチ)', () => {
   test.use({ viewport: { width: 844, height: 390 }, hasTouch: true });
 
-  test('インタラクトは中央の領域の中・下中央の固定位置ではなく対象の上に出て、タップを受け取れる', async ({ page }) => {
+  test('インタラクトは攻撃ボタンのそば(親指の届く所)に 44px 以上で出て、タップを受け取れる', async ({ page }) => {
     test.setTimeout(180_000);
     const errors = watchErrors(page);
     await openGame(page);
@@ -220,12 +222,8 @@ test.describe('UI-002-D WI-D6: インタラクト(844×390・タッチ)', () => 
     expect(await walkToBartender(page), 'インタラクトが出る').toBe(true);
     await expect(page.locator('#interact-btn')).toContainText('店主');
     const it = await rectOf(page, '#interact-btn');
-    const zone = zoneOf({ width: 844, height: 390 });
-    expect(inZone(it, zone), `インタラクトは中央 60%×60% の中: ${JSON.stringify(it)}`).toBe(true);
-    // 以前の固定位置(左右中央・下 22%)ではない ―― 対象(店主)の上へ追従している
-    const oldTop = 390 - 390 * 0.22 - it.height;
-    const fixed = Math.abs((it.left + it.right) / 2 - 422) < 1 && Math.abs(it.top - oldTop) < 1;
-    expect(fixed, 'インタラクトは下中央の固定位置ではない').toBe(false);
+    expect(Math.min(it.width, it.height), '指で押せる大きさ').toBeGreaterThanOrEqual(44);
+    expect(reach(it, await rectOf(page, '#btn-attack')), `攻撃ボタンから近い: ${JSON.stringify(it)}`).toBeLessThan(190);
     for (const z of await visibleRects(page, ZONE_ITEMS)) expect(overlaps(it, z), `インタラクトと ${z.sel}`).toBe(false);
     const hit = await page.evaluate(() => {
       const el = document.getElementById('interact-btn');
@@ -336,12 +334,12 @@ for (const inset of [null, INSET]) {
   test.describe(`UI-002-D WI-D7: プロンプトと入力領域(844×390・タッチ${inset ? '・safe-area' : ''})`, () => {
     test.use({ viewport: { width: 844, height: 390 }, hasTouch: true });
 
-    test('カメラを 1 周回す間、インタラクトはスティックの領域・Action ボタンに重ならず、中央の領域の中', async ({ page }) => {
+    test('カメラを 1 周回す間、インタラクトはスティックの領域・Action ボタンに重ならず、攻撃ボタンのそばから動かない', async ({ page }) => {
       test.setTimeout(240_000);
       const errors = watchErrors(page);
       await startTavern(page, inset);
       expect(await walkToBartender(page), 'インタラクトが出る').toBe(true);
-      const zone = zoneOf({ width: 844, height: 390 });
+      const first = await rectOf(page, '#interact-btn');
       // 対象が画面の外(カメラの後ろ)・左下に来る向きを含めて回す。カメラの回転は 1.9 rad/秒(低速描画では
       // 1 フレームの dt が抑えられて遅くなる)なので、測る回数で 1 周以上を見る
       let samples = 0;
@@ -354,8 +352,9 @@ for (const inset of [null, INSET]) {
           const it = await rectOf(page, '#interact-btn');
           samples++;
           const hits = (await visibleRects(page, INPUT_ITEMS)).filter(z => overlaps(it, z));
-          const why = inZone(it, zone) && !hits.length ? '' : ` 位置の書き換え: ${await promptWrites(page)}`;
-          expect(inZone(it, zone), `インタラクトは中央の領域の中: ${JSON.stringify(it)}${why}`).toBe(true);
+          const moved = Math.abs(it.right - first.right) + Math.abs(it.bottom - first.bottom);
+          const why = moved < 1 && !hits.length ? '' : ` 位置の書き換え: ${await promptWrites(page)}`;
+          expect(moved, `インタラクトは動かない: ${JSON.stringify(it)}${why}`).toBeLessThan(1);
           for (const z of hits) {
             expect(overlaps(it, z), `インタラクトと ${z.sel}(${i}): ${JSON.stringify(it)} / ${JSON.stringify(z)}${why}`).toBe(false);
           }
@@ -395,12 +394,12 @@ test.describe('UI-002-D WI-D7: プロンプトを押している間(844×390・�
     expect(heldMoved, `押している間は動かない: ${JSON.stringify(before)} → ${JSON.stringify(held)}${heldMoved < 1 ? '' : ` 位置の書き換え: ${await promptWrites(page)}`}`).toBeLessThan(1);
     await page.mouse.up();
     await expect(page.locator('#scenario-overlay'), '離すとインタラクト(店主と話す = 出撃先の選択)が実行される').toHaveClass(/active/, { timeout: 5_000 });
-    // 離した後は対象の上へ追従を再開する(閉じてから測る)
+    // 閉じた後も同じ場所に出る(指の位置を覚えられる)
     await page.click('#scenario-close-btn');
     await expect.poll(async () => {
       const r = await rectOf(page, '#interact-btn');
-      return Math.abs(r.left - held.left) + Math.abs(r.top - held.top);
-    }, { timeout: 10_000 }).toBeGreaterThan(1);
+      return r.width ? Math.abs(r.left - held.left) + Math.abs(r.top - held.top) : 99;
+    }, { timeout: 10_000 }).toBeLessThan(1);
     expect(errors).toEqual([]);
   });
 });

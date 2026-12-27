@@ -1050,12 +1050,21 @@
       const r = combo.getBoundingClientRect();
       avoid.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
     }
+    /* タッチ操作中(DEC-070): インタラクトは対象の上ではなく、攻撃ボタンのそばの決まった位置に出す
+       (位置は main.css の #interact-btn.docked)。処刑はこれを避ける */
+    const docked = document.getElementById('touch-controls').classList.contains('active');
+    if(it) it.classList.toggle('docked', docked);
+    if(docked && itShown){
+      it.style.left = it.style.top = '';
+      const r = it.getBoundingClientRect();
+      avoid.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
+    }
     if(executePromptShown){
       const target = currentExecutionTarget();
       const el = document.getElementById('execute-prompt');
       if(target && target.group && el) avoid.push(placePromptOverWorld(el, target.group.position, EXECUTE_PROMPT_LIFT, avoid.slice()));
     }
-    if(itShown){
+    if(itShown && !docked){
       placePromptOverWorld(it, interactTargetWorldPos() || state.pos, INTERACT_PROMPT_LIFT, avoid);
     }
   }

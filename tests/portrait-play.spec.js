@@ -60,6 +60,37 @@ test('縦画面: 会話はパネルの場所に出て、操作パネルは重な
   expect(errors).toEqual([]);
 });
 
+test('インタラクトは、縦でも横でも攻撃ボタンのそばに出て、一番長い文言でも操作ボタンと重ならない', async ({ page }) => {
+  await start(page);
+  await dismissIntroDialogue(page);
+  for (const [w, h] of [[390, 844], [390, 664], [375, 553], [844, 390], [667, 375], [1180, 820]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForTimeout(500);
+    for (const text of ['読む', '扉を開ける', '使用人の回廊へ(後戻りできません)']) {
+      // 位置は出ている間だけ書かれるので、毎フレームの表示の更新の直後(同じフレーム)に測る
+      const r = await page.evaluate(t => new Promise(done => requestAnimationFrame(() => {
+        const el = document.getElementById('interact-btn');
+        el.textContent = t; el.classList.add('show', 'docked');
+        const b = el.getBoundingClientRect();
+        const others = [...document.querySelectorAll('#joy-zone, .action-btn, #btn-cam-left, #btn-cam-right, .hud-topleft, #minimap-wrap')]
+          .map(e => ({ id: e.id || e.className, r: e.getBoundingClientRect() })).filter(o => o.r.width > 0)
+          .filter(o => o.r.left < b.right && b.left < o.r.right && o.r.top < b.bottom && b.top < o.r.bottom).map(o => o.id);
+        const a = document.getElementById('btn-attack').getBoundingClientRect();
+        const at = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2) === el;
+        const fits = el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1;
+        el.classList.remove('show');
+        done({ w: b.width, h: b.height, others, at, fits, in: b.left >= 0 && b.bottom <= innerHeight && b.right <= innerWidth,
+          reach: Math.hypot((a.left + a.right - b.left - b.right) / 2, (a.top + a.bottom - b.top - b.bottom) / 2) });
+      })), text);
+      const label = `${w}×${h}「${text}」 ${JSON.stringify(r)}`;
+      expect(r.others, label).toEqual([]);
+      expect(r.at && r.fits && r.in, label).toBe(true);
+      expect(Math.min(r.w, r.h), label).toBeGreaterThanOrEqual(44);
+      expect(r.reach, label).toBeLessThan(230);
+    }
+  }
+});
+
 test('縦画面: HUD に出る数字などは、操作パネルの上に描かれない', async ({ page }) => {
   await start(page);
   await dismissIntroDialogue(page);
