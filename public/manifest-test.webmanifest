@@ -6,7 +6,7 @@
   "start_url": "./?dev=1&app=test",
   "scope": "./",
   "display": "fullscreen",
-  "orientation": "landscape",
+  "orientation": "any",
   "background_color": "#0c0a10",
   "theme_color": "#0c0a10",
   "icons": [

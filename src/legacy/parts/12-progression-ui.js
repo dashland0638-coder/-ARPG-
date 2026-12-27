@@ -2104,8 +2104,8 @@
   function spawnLevelUpPopup(){
     const vec = state.pos.clone(); vec.y += 2.4;
     vec.project(camera);
-    const x = (vec.x*0.5+0.5)*window.innerWidth;
-    const y = (-vec.y*0.5+0.5)*window.innerHeight;
+    const x = (vec.x*0.5+0.5)*gameView().w;
+    const y = (-vec.y*0.5+0.5)*gameView().h;
     const el = document.createElement('div');
     el.className = 'item-pop';
     el.style.left = x+'px'; el.style.top = y+'px';

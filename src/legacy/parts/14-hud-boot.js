@@ -53,14 +53,14 @@
       const v = en.group.position.clone(); v.y += foeBarHeight(en.sizeH, en.group.scale.y, en.strongMob);
       v.project(camera);
       const el = mobBarFor(en);
-      if(v.z > 1){
+      if(v.z > 1 || v.y < -1){   // カメラの後ろ / 画面の下の外(縦画面では操作パネルの上に出てしまう)
         el.style.opacity = '0';
         const oldP = mobPostureBars.get(en);
         if(oldP) oldP.style.opacity = '0';
-        return;   // behind the camera
+        return;
       }
-      const left = (v.x*0.5+0.5)*window.innerWidth;
-      const top  = (-v.y*0.5+0.5)*window.innerHeight;
+      const left = (v.x*0.5+0.5)*gameView().w;
+      const top  = (-v.y*0.5+0.5)*gameView().h;
       el.style.left = left + 'px';
       el.style.top  = top + 'px';
       el.style.opacity = '1';
@@ -1029,7 +1029,7 @@
       return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
     }
     _promptVec.set(worldPos.x, (worldPos.y || 0) + lift, worldPos.z).project(camera);
-    const vw = window.innerWidth, vh = window.innerHeight;
+    const { w: vw, h: vh } = gameView();
     // offsetWidth は整数に切り捨てる(実際の幅は 176.297 など)。右側の矩形を避け損ねないよう、実際の幅を切り上げる(TF-03)
     const br = el.getBoundingClientRect();
     const size = { w: Math.max(el.offsetWidth, Math.ceil(br.width)), h: Math.max(el.offsetHeight, Math.ceil(br.height)) };
@@ -2534,7 +2534,7 @@
     applyLegacyHudVisibility();
     // 導入会話の前に HUD の中身を今の主人公へ合わせる(UI-002-D WI-D1)
     syncHudDisplay();
-    checkOrientation();
+    // 画面の分け方(縦画面の操作パネル)は refreshTouchControls → onResize が決める
 
     // Put the player inside the tavern (or the training ground - see
     // TESTMODE_SPAWN above). The state default is (0,0,4), which is south

@@ -2270,8 +2270,8 @@
     _scratchVec.set(worldPos.x, worldPos.y + 2.1, worldPos.z);
     _scratchVec.project(camera);
     if(_scratchVec.z > 1) return;                 // behind the camera
-    const x = (_scratchVec.x*0.5+0.5)*window.innerWidth;
-    const y = (-_scratchVec.y*0.5+0.5)*window.innerHeight;
+    const x = (_scratchVec.x*0.5+0.5)*gameView().w;
+    const y = (-_scratchVec.y*0.5+0.5)*gameView().h;
     let el = dmgPool.pop();
     if(!el){
       el = document.createElement('div');
@@ -2302,8 +2302,8 @@
   function spawnPickupPopup(loot, amount){
     const vec = state.pos.clone(); vec.y += 1.9;
     vec.project(camera);
-    const x = (vec.x*0.5+0.5)*window.innerWidth;
-    const y = (-vec.y*0.5+0.5)*window.innerHeight;
+    const x = (vec.x*0.5+0.5)*gameView().w;
+    const y = (-vec.y*0.5+0.5)*gameView().h;
     const el = document.createElement('div');
     el.className = 'item-pop';
     el.style.left = x+'px'; el.style.top = y+'px';
@@ -2487,8 +2487,8 @@
     vec.project(camera);
     const n = {text, kind:'feedback', count:1, el:noticeEl(text, color, 'feedback', life)};
     n.el.classList.add('notice-actor');
-    n.el.style.left = ((vec.x*0.5+0.5)*window.innerWidth) + 'px';
-    n.el.style.top = ((-vec.y*0.5+0.5)*window.innerHeight - 22 * noticeActor.length) + 'px';
+    n.el.style.left = ((vec.x*0.5+0.5)*gameView().w) + 'px';
+    n.el.style.top = ((-vec.y*0.5+0.5)*gameView().h - 22 * noticeActor.length) + 'px';
     document.getElementById('hud').appendChild(n.el);
     noticeActor.push(n);
     n.timer = setTimeout(()=> endActor(n), life);

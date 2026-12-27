@@ -767,7 +767,7 @@
       /* バー 3 列(80px)+ 階層表示の列(出ていない間は幅 0)。名前は 1 行で 3 列分を使い、
          それより長い名前(上位職 ｜ 支援: 上位職 など)はバーの列を広げて収める(折り返すと
          パネルが中央へ伸びるため。Review Round 1) */
-      display:grid; grid-template-columns:repeat(3, minmax(80px, auto)) auto; column-gap:8px; row-gap:1px;
+      display:grid; grid-template-columns:minmax(128px, auto) minmax(64px, auto) minmax(48px, auto) auto; column-gap:8px; row-gap:1px;
       min-width:0; align-items:end;
     }
     /* 行の間隔は grid が受け持つ(縦 1 列用の margin は外す。テストモードの XP 行を含めて
@@ -911,7 +911,7 @@
   #btn-attack{ width:82px; height:82px; right:104px; bottom:calc(18px + env(safe-area-inset-bottom)); font-size:14px; }
   #btn-dodge{ width:58px; height:58px; right:30px; bottom:calc(110px + env(safe-area-inset-bottom)); }
   #btn-charge{ width:44px; height:44px; right:96px; bottom:calc(112px + env(safe-area-inset-bottom)); font-size:15px; z-index:var(--ui-z-local-3); }
-  #btn-skill2{ width:42px; height:42px; right:152px; bottom:calc(128px + env(safe-area-inset-bottom)); font-size:14px; z-index:var(--ui-z-local-3); }
+  #btn-skill2{ width:44px; height:44px; right:152px; bottom:calc(128px + env(safe-area-inset-bottom)); font-size:14px; z-index:var(--ui-z-local-3); }
   /* UI-002-E WI-EPI-3〜5: 承認済み glyph(inline SVG)の表示寸法。既存のボタン・器の px 値は変えない。
      Action の glyph は 24px、Weapon Badge は器と同じ 18px(HDE-EPI-05)。色は親の color を受ける */
   .ui-glyph{ display:block; flex:none; width:24px; height:24px; }
@@ -941,8 +941,8 @@
      大きさは変えない(位置だけ。V / C2)。パッド接続中のタッチ端末(表示専用)も同じ位置 */
   @media (max-height: 500px){
     #touch-controls:not(.pc-indicators) #btn-attack{ right:12px; bottom:calc(12px + env(safe-area-inset-bottom)); }
-    #touch-controls:not(.pc-indicators) #btn-jump{ right:21px; bottom:calc(104px + env(safe-area-inset-bottom)); }
-    #touch-controls:not(.pc-indicators) #btn-dodge{ right:24px; bottom:calc(172px + env(safe-area-inset-bottom)); }
+    #touch-controls:not(.pc-indicators) #btn-jump{ right:21px; bottom:calc(166px + env(safe-area-inset-bottom)); }
+    #touch-controls:not(.pc-indicators) #btn-dodge{ right:24px; bottom:calc(101px + env(safe-area-inset-bottom)); }
     #touch-controls:not(.pc-indicators) #btn-ult{ right:106px; bottom:calc(4px + env(safe-area-inset-bottom)); }
     #touch-controls:not(.pc-indicators) #btn-charge{ right:168px; bottom:calc(4px + env(safe-area-inset-bottom)); }
     #touch-controls:not(.pc-indicators) #btn-skill2{ right:222px; bottom:calc(4px + env(safe-area-inset-bottom)); }
@@ -1019,15 +1019,6 @@
   #btn-menu-touch.active{ display:flex; }
 
   /* ---------- ORIENTATION LOCK OVERLAY ---------- */
-  #rotate-overlay{
-    position:fixed; inset:0; z-index:var(--ui-z-rotate); display:none;
-    align-items:center; justify-content:center; flex-direction:column; gap:12px;
-    background:#0a0810; color:var(--text); text-align:center; padding:20px;
-  }
-  #rotate-overlay.active{ display:flex; }
-  .rotate-icon{ font-size:42px; animation:rotatehint 1.6s ease-in-out infinite; }
-  @keyframes rotatehint{ 0%,100%{ transform:rotate(0deg); } 50%{ transform:rotate(90deg); } }
-
   .dmg-pop{
     position:absolute; font-family:var(--ui-font-latin-display); font-weight:var(--ui-fw-bold); font-size:20px;
     color:#ffd580; text-shadow:0 0 6px rgba(0,0,0,0.8);
@@ -2080,3 +2071,73 @@
   /* 体型の情報の行は表示の領域の上に重ねる(横の列にして領域を削らない: CHARACTER-BODY-001 Review Minor-3) */
   #face-preview .fp-body-info{ position:absolute; top:calc(env(safe-area-inset-top) + 44px); left:env(safe-area-inset-left); z-index:1; max-width:56%; }
 }
+
+/* =========================================================
+   縦画面(GXR-007-0、DEC-069): 上 = ゲームの画面、下 = 操作パネル(高さ --pad-h)。
+   分け方と条件は core/portrait-layout.js、body.portrait-play は 05-rendering-rig.js onResize が付ける。
+   パネルの中: 上の段 = 視点・薬草・技、下の段 = 左にスティック、右に攻撃と回避(親指の届く順)。
+   ========================================================= */
+body.portrait-play #hud{ bottom:var(--pad-h); clip-path:inset(0); }   /* ダメージの数字などを操作パネルの上へはみ出させない */
+body.portrait-play #canvas-wrap{ bottom:var(--pad-h); }
+body.portrait-play #touch-controls.active{
+  top:auto; height:var(--pad-h);
+  background:linear-gradient(180deg, #17121e, #0c0a10 70%);
+  border-top:1px solid var(--panel-line); box-shadow:0 -6px 18px rgba(0,0,0,0.45);
+  pointer-events:auto; touch-action:none;   /* 隙間を触っても、後ろの画面の操作にしない */
+}
+body.portrait-play #touch-controls.active .action-zone{ left:0; right:0; width:auto; height:100%; }
+body.portrait-play #touch-controls.active .joy-zone{ left:0; width:46%; height:calc(100% - 62px); }
+body.portrait-play #touch-controls.active .joy-base{
+  width:120px; height:120px; left:calc(50% - 60px);
+  bottom:calc((100% - 120px - env(safe-area-inset-bottom)) / 2 + env(safe-area-inset-bottom));
+}
+/* 上の段(どれも 46px。右端から 必殺技・技 1・技 2・薬草、左端から視点) */
+body.portrait-play #touch-controls.active :is(#btn-ult, #btn-charge, #btn-skill2, #loot-potion-btn){ width:46px; height:46px; top:9px; bottom:auto; }
+body.portrait-play #touch-controls.active #btn-ult{ right:14px; }
+body.portrait-play #touch-controls.active #btn-charge{ right:70px; }
+body.portrait-play #touch-controls.active #btn-skill2{ right:126px; }
+body.portrait-play #touch-controls.active #loot-potion-btn{ right:182px; }
+body.portrait-play :is(#btn-cam-left, #btn-cam-right).active{ position:fixed; width:46px; height:46px; bottom:calc(var(--pad-h) - 55px); font-size:18px; }
+body.portrait-play #btn-cam-left{ left:14px; }
+body.portrait-play #btn-cam-right{ left:68px; }
+/* 下の段 */
+body.portrait-play #touch-controls.active #btn-attack{ width:92px; height:92px; right:14px; bottom:calc(12px + env(safe-area-inset-bottom)); font-size:15px; }
+body.portrait-play #touch-controls.active #btn-dodge{ width:72px; height:72px; right:114px; bottom:calc(12px + env(safe-area-inset-bottom)); font-size:14px; }
+body.portrait-play #touch-controls.active #btn-jump{ width:54px; height:54px; right:33px; bottom:calc(112px + env(safe-area-inset-bottom)); }
+body.portrait-play #touch-controls.active #btn-skill3{ right:108px; bottom:calc(112px + env(safe-area-inset-bottom)); }
+
+/* 上のゲームの画面: 左上に体力、その下にボス、右上に地図。所持品とログはパネルのすぐ上 */
+body.portrait-play .hud-zone-tl{ --hud-edge:10px; width:calc(100vw - 120px); height:auto; }
+body.portrait-play .hud-zone-tr{ --hud-edge:10px; width:auto; height:auto; }
+body.portrait-play #minimap-wrap{ width:88px; height:88px; }
+body.portrait-play .hud-topleft{ width:100%; box-sizing:border-box; gap:9px; padding:7px 10px 7px 8px; }
+body.portrait-play .hud-portrait{ width:38px; height:38px; flex:none; }
+body.portrait-play .hud-bars{
+  flex:1; min-width:0; display:grid; grid-template-columns:auto 1fr auto 1fr; column-gap:6px; row-gap:3px; align-items:center;
+}
+body.portrait-play .hud-bars .hud-name{ grid-column:1 / 5; margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+body.portrait-play .hud-bars .hud-floor{ grid-column:1 / 5; margin:0; }
+body.portrait-play .hud-bars .bar-track.hud-bar-hp{ grid-column:2 / 5; height:12px; }
+body.portrait-play .hud-bars .bar-track.xp{ grid-column:1 / 5; margin:0; }
+body.portrait-play .hud-loot{ position:fixed; left:10px; bottom:calc(var(--pad-h) + 8px); }
+body.portrait-play #loot-menu-btn{ min-width:44px; min-height:44px; justify-content:center; font-size:18px; }
+body.portrait-play #boss-bar-wrap{ top:calc(82px + env(safe-area-inset-top)); left:12px; width:calc(100vw - 128px); transform:none; }
+body.portrait-play #scenario-timer{ top:calc(150px + env(safe-area-inset-top)); left:12px; transform:none; }
+body.portrait-play #scenario-timer:not(:has(~ #boss-bar-wrap.show)){ top:calc(82px + env(safe-area-inset-top)); }
+body.portrait-play #combo-indicator{ right:14px; bottom:calc(var(--pad-h) + 12px); }
+body.portrait-play #msg-log{ left:10px; bottom:calc(var(--pad-h) + 58px); max-width:56vw; }
+body.portrait-play #msg-log .msg-log-line:nth-last-child(n+4){ display:none; }
+body.portrait-play #hud .item-pop.notice-bottom{ right:14px; bottom:calc(var(--pad-h) + 38px); max-width:60vw; }
+body.portrait-play #walk-talk{ max-width:86vw !important; margin-bottom:48px !important; }
+/* 会話はパネルの場所に出す(人物と景色を隠さない)。パネルのどこを触っても進む */
+body.portrait-play #dialogue-overlay{ padding-bottom:calc(10px + env(safe-area-inset-bottom)); background:rgba(4,3,6,0.18); }
+body.portrait-play #dialogue-overlay .dialogue-box{
+  width:calc(100vw - 20px); box-sizing:border-box; padding:16px 18px;
+  min-height:calc(var(--pad-h) - 20px - env(safe-area-inset-bottom)); max-height:60vh;
+  display:flex; flex-direction:column; background:linear-gradient(180deg, #15111c, #100d16);
+}
+body.portrait-play #dialogue-overlay .dialogue-text{ flex:1; font-size:16px; }
+/* 練習場の道具(テストモードだけ) */
+body.portrait-play .arena-toggle-btn{ position:fixed; left:128px; bottom:calc(var(--pad-h) + 8px); }
+body.portrait-play #dev-bgm-count{ left:10px !important; bottom:calc(var(--pad-h) + 64px) !important; }   /* 音の診断(?dev=1): 回避ボタンに重ねない */
+body.portrait-play #menu-overlay button{ min-height:44px; }

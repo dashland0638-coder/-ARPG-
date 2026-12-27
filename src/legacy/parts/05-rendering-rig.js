@@ -210,19 +210,28 @@
   }
   function onResize(force){
     const {w, h} = viewportSize();
-    if(!force && w === lastViewW && h === lastViewH) return;
-    lastViewW = w; lastViewH = h;
+    const lay = screenLayout({ w, h, started: state.started, isTouchDevice, gamepadConnected: gpIndex !== null });
+    if(!force && w === lastViewW && lay.viewH === lastViewH && lay.panelH === lastPanelH && lay.portrait === lastPortrait) return;
+    lastViewW = w; lastViewH = lay.viewH; lastPanelH = lay.panelH; lastPortrait = lay.portrait;
+    /* 縦画面(GXR-007-0): 下の操作パネルの高さと印。配置は main.css の body.portrait-play */
+    document.documentElement.style.setProperty('--pad-h', lay.panelH + 'px');
+    document.body.classList.toggle('portrait-play', lay.portrait);
     if(!camera || !renderer) return;
-    camera.aspect = w / Math.max(1, h);
+    camera.fov = viewFov(w / Math.max(1, lay.viewH), lay.portrait);
+    camera.aspect = w / Math.max(1, lay.viewH);
     camera.updateProjectionMatrix();
     // the canvas itself always renders at full resolution now - dot mode's
     // blockiness comes entirely from the render-target/blit pipeline in
     // renderScene(), not from shrinking this canvas, so there's no CSS
     // stretch trick here any more (see the DOT MODE comment above)
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, QUALITY_STEPS[qualityIdx].ratio));
-    renderer.setSize(w, h, true);
+    renderer.setSize(w, lay.viewH, true);
     if(dotOn()) resizeDotRenderTarget(dotScale());
-    checkOrientation();
+  }
+  /* ゲームの絵が映っている範囲の大きさ(px)。3D の点を画面の座標へ直す所はこれを使う
+     (縦画面では窓の高さから操作パネルを引いた上側だけ。それ以外は窓の全体) */
+  function gameView(){
+    return lastPortrait ? { w:lastViewW, h:lastViewH } : { w:window.innerWidth, h:window.innerHeight };
   }
 
 

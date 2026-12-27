@@ -385,6 +385,7 @@ import {
   dialogueAdvanceHint,
 } from '../core/combat-hud-visibility.js';
 import { ndcToScreen, placeAnchoredPrompt } from '../core/combat-prompt-layout.js';
+import { screenLayout, viewFov } from '../core/portrait-layout.js';
 import { simDeltaSeconds, simTimeScale } from '../core/sim-time.js';
 /* Blender 製キャラクター(CHARACTER-PIPELINE-001)。衣装の登録・選び方と、GLB をレガシーのリグへ載せる仕組み */
 import {
