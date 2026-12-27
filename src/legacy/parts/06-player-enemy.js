@@ -3637,6 +3637,7 @@
   let clockHands = [];
   let sequenceLocks = [];
   let mechTime = 0;
+  let foeTime = 0;   // 敵の時計。敵は等倍なので mechTime とは別に進む(足取りの記録・残響の遅れ)
 
   function addClockHand(cx, cz, length, period, phase, mats, baseY){
     baseY = baseY || 0;

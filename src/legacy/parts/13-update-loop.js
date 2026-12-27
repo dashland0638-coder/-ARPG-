@@ -2403,7 +2403,7 @@
   }
 
   const _shownArrow = new THREE.Vector3();
-  function updateProjectiles(dt){
+  function updateProjectiles(stepDt){
     /* 命中の処理(dealDamageToEnemy)の先で、ボス撃破 → endCombatPresentation()
        が飛翔体を全部片づけて projectiles を新しい空配列へ差し替えることがある。
        魔法使い(魔弾)でボスを倒すと必ずそうなる(WORK 12 で宵待ちの村の
@@ -2415,6 +2415,7 @@
       if(projectiles !== list) return;
       const p = list[i];
       if(!p) continue;
+      const dt = p.hostile ? stepDt / playPaceNow : stepDt;   // 敵の弾は等倍(DEC-076)
       if(p.spin) p.mesh.rotation.y += p.spin*dt;
       if(p.boomerang){
         /* The warden's hand flies out, stalls, and comes back along its own

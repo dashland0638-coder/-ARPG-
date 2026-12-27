@@ -3203,7 +3203,7 @@
         if(en.body && en.bodyScale) en.body.scale.copy(en.bodyScale);
         /* 狙う相手を決め(幻影かもしれない)、その相手の「少し前」を引く。
            幻影には過去が無いので、planNet が今の座標へ落としてくれる */
-        const past = aim.decoy ? null : positionAt(state.posHistory, mechTime, netLookback());
+        const past = aim.decoy ? null : positionAt(state.posHistory, foeTime, netLookback());
         const plan = planNet(aim, past, {observing});
         if(plan) throwMemoryNet(en, plan);
         en.netCD = PROVISIONAL_NET_CD;
@@ -3650,13 +3650,13 @@
 
     // ---- 残響を出す。delay 秒前に本体がやったことが、いま始まる ----
     const delay = echoDelay(observing);
-    const due = dueEchoes(en.keeperRecords, mechTime, delay, en.keeperPlayed);
+    const due = dueEchoes(en.keeperRecords, foeTime, delay, en.keeperPlayed);
     const cap = echoCountFor(wardenPhaseFor(en.hp / Math.max(1, en.hpMax)));
     due.forEach(rec=>{
       en.keeperPlayed.push(rec);
       if(keeperEchoes.length < cap) spawnKeeperEcho(en, rec, {source: KEEPER_ECHO_SOURCE});
     });
-    pruneRecords(en.keeperRecords, mechTime);
+    pruneRecords(en.keeperRecords, foeTime);
 
     const spot = keeperSpotFor(en, en.keeperSpot);
 
@@ -3681,7 +3681,7 @@
       if((en.keeperTrailCD = (en.keeperTrailCD || 0) - dt) <= 0){
         en.keeperTrailCD = 0.9;
         const rec = recordAction('walk', en.group.position.x, en.group.position.z,
-                                 en.group.rotation.y, mechTime);
+                                 en.group.rotation.y, foeTime);
         if(rec) en.keeperRecords.push(rec);
       }
     }
@@ -3709,7 +3709,7 @@
         en.keeperT = PROVISIONAL_OPERATE_SEC;
         en.keeperDur = en.keeperT;
         const rec = recordAction('operate', en.group.position.x, en.group.position.z,
-                                 en.group.rotation.y, mechTime);
+                                 en.group.rotation.y, foeTime);
         if(rec) en.keeperRecords.push(rec);
         sfx('woodCreak');
       }
@@ -3880,7 +3880,7 @@
          遅れて同じ場所で同じ動作がなぞられる。追ってこないので、
          離れていれば当たらない ―― 「今そこにいれば危険」だけ */
       const rec = recordAction('operate', boss.group.position.x, boss.group.position.z,
-                               boss.group.rotation.y, mechTime);
+                               boss.group.rotation.y, foeTime);
       if(rec){
         boss.duskEchoRecords = boss.duskEchoRecords || [];
         boss.duskEchoPlayed = boss.duskEchoPlayed || [];
@@ -3890,7 +3890,7 @@
     if(boss.duskEchoRecords && boss.duskEchoRecords.length){
       const observing = state.observeLightT > 0 &&
                         observeReaches(state.pos.distanceTo(boss.group.position));
-      const due = dueEchoes(boss.duskEchoRecords, mechTime, echoDelay(observing),
+      const due = dueEchoes(boss.duskEchoRecords, foeTime, echoDelay(observing),
                             boss.duskEchoPlayed);
       const cap = villageEchoPlan(phase).echoes;
       due.forEach(rec=>{
@@ -3899,7 +3899,7 @@
            W2-MB2 では水門守だけだった)。大きさ・時刻・ダメージは今のまま */
         if(keeperEchoes.length < cap) spawnKeeperEcho(boss, rec, {scale: DUSK_BOSS_ECHO_SCALE, source: BOSS_ECHO_SOURCE});
       });
-      pruneRecords(boss.duskEchoRecords, mechTime);
+      pruneRecords(boss.duskEchoRecords, foeTime);
     }
   }
 

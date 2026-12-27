@@ -963,7 +963,7 @@
   function recordAttackSnapshot(kind, dir, power){
     const snap = makeAttackSnapshot({
       kind, x: state.pos.x, z: state.pos.z,
-      dirX: dir.x, dirZ: dir.z, power, at: mechTime,
+      dirX: dir.x, dirZ: dir.z, power, at: foeTime,
     });
     if(snap) state.attackSnapshot = snap;
   }

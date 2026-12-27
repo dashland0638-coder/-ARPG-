@@ -440,7 +440,7 @@
     state.walkTo = null;
     collapsing = false; collapseT = 0;
     stopCutscene();
-    clockHands = []; sequenceLocks = []; mechTime = 0;
+    clockHands = []; sequenceLocks = []; mechTime = 0; foeTime = 0;
     state.launch = null;
     keyPickups.forEach(k=>{ if(!k.taken) scene.remove(k.group); });
     keyPickups = []; nearbyKey = null; state.hasBossKey = false;

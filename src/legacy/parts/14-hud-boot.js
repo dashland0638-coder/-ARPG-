@@ -1482,7 +1482,7 @@
      1/4 に固定する(CI-001、core/sim-time.js)。GPU の無い CI では描画の速さが機械ごとに違い、
      50ms の頭打ちのせいでゲーム内の時間の進み方まで run ごとに変わっていた。通常のプレイは 1 */
   const SIM_TIME_SCALE = simTimeScale(typeof navigator !== 'undefined' ? navigator : null);
-  let playPaceNow = 1;           // いまの速さ。読ませる掛け合いはこれで割って等倍に戻す
+  let playPaceNow = 1;           // いまの速さ。敵と、読ませる掛け合いはこれで割って等倍に戻す
   let cutsceneLastFrameMs = 0;   // 演出の実時間(CH1-EXP X-2)
   function animate(){
     onResize();   // cheap: two reads, and only acts when the viewport moved
@@ -1529,14 +1529,17 @@
       /* 数秒ぶんの足取りを控える(WORK 5)。記憶漁師が「少し前にいた場所」を
          引くためのもの。updatePlayer の直後・updateEnemies の直前に置いて
          あるので、敵が見るのは必ず「このフレームまでの足取り」になる */
-      recordPosition(state.posHistory, mechTime, state.pos.x, state.pos.y, state.pos.z);
+      recordPosition(state.posHistory, foeTime, state.pos.x, state.pos.y, state.pos.z);
       updateProjectiles(dt);
-      updateEnemies(dt);
+      // 敵と敵の弾・胞子は等倍(DEC-076)。速いのは自分の側だけ
+      const foeDt = dt / playPaceNow;
+      updateEnemies(foeDt);
       updateGauntlet(dt);
       updateThornGates(dt);
-      updateSporeZones(dt);
+      updateSporeZones(foeDt);
       if(!wasPlayable){ clearMovementInput(true); wasPlayable = true; }
       mechTime += dt;
+      foeTime += foeDt;
       updateClockHands(dt);
       updateTowerDecor(dt);   // 時計塔の機構(針の橋・歯車の昇降・鐘の足場。CLOCKTOWER-002)
       updateSequenceLocks(dt);

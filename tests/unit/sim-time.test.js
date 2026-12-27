@@ -66,6 +66,10 @@ test('legacy: animate() の dt は simDeltaSeconds(フレーム間隔, 倍率) �
   assert.match(animate, /playPaceNow = playPace\([^;]*state\.started && !state\.paused && !state\.dialogueActive && !cutscene\);/);
   for (const f of ['14-walk-talk.js', '14-dungeon-road2.js']) assert.match(fs.readFileSync(path.join(root, 'src/legacy/parts', f), 'utf8'), /stepBanter\(\w+, \(dt \|\| 0\) \/ playPaceNow/, '歩きながらの会話は等倍');
   assert.doesNotMatch(animate, /Math\.min\(0\.05, clock\.getDelta\(\)\)/);
+  // 敵と敵の弾は等倍
+  assert.match(animate, /const foeDt = dt \/ playPaceNow;\s*updateEnemies\(foeDt\);/);
+  assert.match(animate, /foeTime \+= foeDt;/);
+  assert.match(fs.readFileSync(path.join(root, 'src/legacy/parts/13-update-loop.js'), 'utf8'), /const dt = p\.hostile \? stepDt \/ playPaceNow : stepDt;/);
   const plugin = fs.readFileSync(path.join(root, 'src/legacy/concat-plugin.js'), 'utf8');
   assert.match(plugin, /import \{ simDeltaSeconds, simTimeScale, playPace \} from '\.\.\/core\/sim-time\.js';/);
 });
