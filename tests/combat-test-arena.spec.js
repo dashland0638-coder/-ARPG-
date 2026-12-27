@@ -16,8 +16,11 @@ test('Combat Test Arena: 敵選択・Spawn・Clearが一通り動作する', asy
      Clear まで通すと、既定の45秒では足りない(save-load.spec.jsのsortieケースと
      同じ事情)。実処理が遅いわけではなく手順が多いだけなので、予算だけ広げる。
      ロスターが増えるたびに手順も伸びる ―― 16種になった時点で90秒では
-     Clear まで届かなくなったので、さらに広げてある */
-  test.setTimeout(150_000);
+     Clear まで届かなくなったので、さらに広げてある。
+     洋館と村の敵を作り直した姿(ENEMY-REBUILD-001)にすると、18 種を同時に出す
+     この手順は、GPU の無い環境で約 1.45 倍かかる(手元で 39 秒 → 56 秒)。CI で
+     150 秒では Clear の手前で時間切れになったので、同じ割合で広げた */
+  test.setTimeout(225_000);
   const errors = watchErrors(page);
   await openGame(page);
 

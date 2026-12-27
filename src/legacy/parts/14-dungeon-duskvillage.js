@@ -2265,7 +2265,7 @@
       M.limbs.push({m:leg, axis:'x', base:0, amp:0.55, phase:i * Math.PI, walk:true, idle:0.03});
     });
     villageGhostHem(g, 'fisher', pal.main, 0.5, 0.33, 0.38);
-    villageGhostPool(g, 0.5);
+    M.ghostPool = villageGhostPool(g, 0.5);
     // 上半身(前へ丸めた背)
     const up = villageUpper(g, W);
     up.rotation.x = P.hunch;
@@ -2314,7 +2314,7 @@
       M.limbs.push({m:leg, axis:'x', base:0, amp:0.42, phase:i * Math.PI, walk:true, idle:0.025});
     });
     villageGhostHem(g, 'warden', pal.shade, 0.72, 0.34, 0.46);
-    villageGhostPool(g, 0.62);
+    M.ghostPool = villageGhostPool(g, 0.62);
     const up = villageUpper(g, W);
     M.upper = up; M.upperBaseX = 0.04;
     body.geometry = vGeo('warden.torso', ()=> makeTrapezoidBox({topW:P.shoulderW, topD:0.46, botW:0.58, botD:0.36, height:0.74}));
@@ -2682,7 +2682,7 @@
     const face = minor(add(head, new THREE.SphereGeometry(0.36, 12, 8), faceMat, 0, 0.34, 0.3));
     face.scale.set(1, 1.05, 0.55);
     [-0.14, 0.14].forEach(x=>{
-      const e = add(head, eyeGeo, eyeMat, x, 0.4, 0.5);
+      const e = add(head, eyeGeo, eyeMat, x, 0.4, 0.5, 'echoEye');
       e.scale.setScalar(L.eyeScale); e.castShadow = false;
       e.userData.noOutline = true;   // 小さな光の点に輪郭線の殻は要らない
     });
@@ -2772,6 +2772,7 @@
     const L = ECHO_BOSS_LOOK, T = ECHO_BOSS_TIME;
     const kk = k == null ? 0 : k;
     const s = Math.max(0, Math.min(1, slam || 0));
+    store.eKK = kk; store.eSlam = s;   // 作り直した姿(render/echo-figure.js)が読む
     const active = k != null || s > 0;   // 振りかぶり・叩き下ろしの間は、とびとびにせず毎フレーム動かす(予告を読みやすく)
     const rate = active ? 18 : 4;
     const idleL = Math.sin(t * 0.9) * 0.08, idleR = Math.sin(t * 0.9 + 1.4) * 0.08;

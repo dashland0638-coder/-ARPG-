@@ -65,7 +65,7 @@ test('主と影が新しい姿。当たり・数値は今までと同じで、�
   const p2 = await (await browser.newContext()).newPage();
   const old = await enter(p2, '&foe=old');
   expect(neu.stats).toEqual(old.stats);
-  await expect.poll(() => lf(p2, 'worn')).toBe(false);
+  await expect.poll(() => lf(p2, 'worn'), { timeout: 30000 }).toBe(false);   // 決まるのは次に描くコマ。裏で前のページも描いているので、遅い環境では 5 秒を超える
   expect((await lf(p2, 'seen')).body).toBe(true);
   expect(old.asked).toEqual([]);
   await p2.context().close();

@@ -1169,10 +1169,10 @@
   }
 
   function updateMobAnim(en, dt){
-    if(!en.mob && en.figure){ poseFoeFigure(en, dt); return; }   // ボスの作り直した姿: ダウン中も被弾の色と姿勢を写す
+    if(!en.mob && en.figure && !en.echoParts){ poseFoeFigure(en, dt); return; }   // ボスの作り直した姿: ダウン中も被弾の色と姿勢を写す
     const M = en.mob;
     // 村の残響(ボス)の分身: 雑魚の歩行は持たないが、本体と同じ動きを付ける(CH1-COMP W3)
-    if(!M && en.echoParts && dt > 0){ poseDuskEchoClone(en, dt); return; }
+    if(!M && en.echoParts && dt > 0){ poseDuskEchoClone(en, dt); if(en.figure) poseFoeFigure(en, dt); return; }
     if(!M || dt <= 0) return;
 
     // speed measured from the group, not from the AI's intent, so knockback
@@ -2591,7 +2591,7 @@
     /* 散った分身は「倒れた」ことにする。敵の一覧からは外れるが、支援AIの狙い・ソフトロックが
        この分身を持ち続けると、消えた場所を叩き続けて散る演出が繰り返された(CH1-COMP W3 で発見) */
     clone.dead = true;
-    scene.remove(clone.group);
+    scene.remove(clone.group); dropFoeFigure(clone);
     if(clone.meleeTelegraphMesh) removeTelegraphMesh(clone.meleeTelegraphMesh);   // 足元の輪(CH1-COMP W3)
     // 散った分身をソフトロックが掴んだままにしない(消えた場所へ向き続けないように)
     if(state.berserkerLock && state.berserkerLock.en === clone) state.berserkerLock = null;
@@ -2609,7 +2609,7 @@
     (real.mirrorClones || []).forEach(c=>{
       if(!c) return;
       c.dead = true;
-      scene.remove(c.group);
+      scene.remove(c.group); dropFoeFigure(c);
       if(c.meleeTelegraphMesh) removeTelegraphMesh(c.meleeTelegraphMesh);   // 足元の輪(CH1-COMP W3)
       if(state.berserkerLock && state.berserkerLock.en === c) state.berserkerLock = null;
       const idx = enemies.indexOf(c);

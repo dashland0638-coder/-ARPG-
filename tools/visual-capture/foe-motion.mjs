@@ -16,7 +16,7 @@ await page.route('**/__legacy-core-concatenated.js*', async route => {
   await route.fulfill({ response: r, body: await r.text() + `\n;window.__fs = { state, THREE, buildEnemy, mansionEnemyVariant, wearFoeFigure, updateMobAnim, meleeAttackPlan, foeSetState, foeFigureSet,
     applyFoeVisual: (g)=> applyFoeVisual(g, (x,y,z)=> new THREE.Vector3(x,y,z)), get scene(){return scene;}, get renderer(){return renderer;}, get player(){return player;} };` });
 });
-await page.goto(BASE + '?dev=1' + (OLD ? '' : '&foe=new'));
+await page.goto(BASE + '?dev=1' + (OLD ? '&foe=old' : '&foe=new'));
 await page.waitForFunction(() => document.getElementById('title-screen').style.display === 'flex', null, { timeout: 30000 });
 await page.click('#open-testmode-btn');
 await page.click('#testmode-rules-grid [data-test-rules="current"]');

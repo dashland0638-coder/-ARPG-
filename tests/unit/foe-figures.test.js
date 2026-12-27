@@ -27,13 +27,14 @@ test('敵の GLB: 登録した容量・版と同じで、体・影の形・持�
     const under = (n, out = []) => { (n.children || []).forEach(c => { out.push(js.nodes[c].name); under(js.nodes[c], out); }); return out; };
     for(const [k, s] of Object.entries(d.foes)){
       const names = under(by.get('rig_' + k));
+      if(k === 'foam'){ for(const m of [k, k + '_S', 'root', 'b1', 'b2', 'b3', 'neck', 'head']) assert.ok(names.includes(m), m); continue; }   // 泡の塊は人の骨を持たない
       for(const m of [k, k + '_S', 'waist', 'head', 'shoulderL', 'elbowL', 'handL', 'shoulderR', 'elbowR', 'handR', 'hipL', 'kneeL', 'ankleL', 'hipR', 'kneeR', 'ankleR', ...(s.beast ? ['jaw', 'tail', 'tail2'] : [])]) assert.ok(names.includes(m), k + ' ' + m);
     }
     for(const s of Object.values(d.foes)) for(const p of s.pieces || []) assert.ok(by.get(p).extras.at.length === 3, p);
     if(d === FOE_FIGURES.manor) assert.ok(by.get('warden_keyring') && by.get('butler_candle').extras.flames.length === 9);
     for(const n of js.nodes.filter(o => o.mesh !== undefined)){
       const tris = js.meshes[n.mesh].primitives.reduce((a, p) => a + js.accessors[p.indices].count / 3, 0);
-      const top = n.name.endsWith('_S') ? FOE_FIGURE_BUDGET.shadowTris : n.extras.at ? FOE_FIGURE_BUDGET.pieceTris : d === FOE_FIGURES.lord ? FOE_FIGURE_BUDGET.bossTris : FOE_FIGURE_BUDGET.tris;
+      const top = n.name.endsWith('_S') ? FOE_FIGURE_BUDGET.shadowTris : n.extras.at ? FOE_FIGURE_BUDGET.pieceTris : d === FOE_FIGURES.lord ? FOE_FIGURE_BUDGET.bossTris : d === FOE_FIGURES.echo ? FOE_FIGURE_BUDGET.echoTris : FOE_FIGURE_BUDGET.tris;
       assert.ok(tris <= top, `${n.name} ${tris}`);
     }
   }
