@@ -1,6 +1,6 @@
 // @ts-check
 /* ENEMY-REBUILD-001: 道の敵 13 種と高原の大角の作り直した姿(render/road-figure.js)。見た目だけで、当たり・数値は変えない。
- *   ・?dev=1&foe=new の時だけ新しい姿。通常プレイは以前の姿で、GLB も読まない
+ *   ・通常プレイで新しい姿(2026-12-27 採用)。?dev=1&foe=old は以前の姿で、GLB も読まない
  *   ・足は立っている間、滑らない。溜めで姿が変わる。盾は崩れると垂れる
  *   ・眠っている古き守り手の石像と、倒した後の高原の大角も同じ姿 */
 import { test, expect } from '@playwright/test';
@@ -44,7 +44,7 @@ const WORN = KINDS.map(k => k === 'beast' ? 'roadBeast' : k === 'warden' ? 'road
 test('道の敵と高原の大角が新しい姿。当たり・数値は今までと同じで、足は滑らず、溜めが読める', async ({ page, browser }) => {
   test.setTimeout(150_000);
   const errors = watchErrors(page);
-  const neu = await enter(page, '&foe=new');
+  const neu = await enter(page, '');
   await expect.poll(() => rf(page, 'worn'), { timeout: 40000 }).toEqual(WORN);
   expect(await rf(page, 'body')).toEqual(KINDS.map(() => false));
   for (const d of await rf(page, 'planted')) expect(d, '止まっている間は足が滑らない').toBeLessThan(0.02);
@@ -54,15 +54,15 @@ test('道の敵と高原の大角が新しい姿。当たり・数値は今ま�
   await page.waitForTimeout(500);
   expect(errors, errors.join('\n')).toEqual([]);
   const p2 = await (await browser.newContext()).newPage();
-  const old = await enter(p2, '');
+  const old = await enter(p2, '&foe=old');
   expect(neu.stats).toEqual(old.stats);
   expect(await rf(p2, 'worn')).toEqual(KINDS.map(() => null));
-  expect(old.asked, '通常プレイでは読まない').toEqual([]);
+  expect(old.asked, '以前の姿では読まない').toEqual([]);
   await p2.context().close();
 });
 
 test('GLB が読めない時は以前の姿のまま', async ({ page }) => {
-  await enter(page, '&foe=new', true);
+  await enter(page, '', true);
   await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__rf.list.every(e => e.figure === null)), { timeout: 20000 }).toBe(true);
   expect(await rf(page, 'body')).toEqual(KINDS.map(() => true));
 });

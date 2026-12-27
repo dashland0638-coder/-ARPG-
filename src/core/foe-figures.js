@@ -1,6 +1,6 @@
 /* 敵の作り直した姿の登録と、動きの計算(ENEMY-REBUILD-001)。GLB は tools/blender/nextgen/build_foes.py が作り、render/foe-figure.js が出す。
    見た目だけ: AI・当たり・間合い・数値は今までの物のまま(当たりの半径は今までの胴の形から測る)。
-   status 'review' の間は ?dev=1&foe=new の時だけ出す。'ready' は通常プレイの姿で、?dev=1&foe=old で以前の姿(洋館・宵待ちの村・幽霊船・時計塔の敵・ボスは 2026-12-27 に Human が採用、DEC-068 E-6 / E-7 / E-11 / E-16 / E-19)。読めない時も以前の姿 */
+   status 'review' の間は ?dev=1&foe=new の時だけ出す。'ready' は通常プレイの姿で、?dev=1&foe=old で以前の姿(洋館・宵待ちの村・幽霊船・時計塔・道の敵・ボスは 2026-12-27 に Human が採用、DEC-068 E-6 / E-7 / E-11 / E-16 / E-19)。読めない時も以前の姿 */
 export const FOE_FIGURES = Object.freeze({
   manor: Object.freeze({
     status: 'ready', url: 'models/characters/foes/manor_foes.glb', source: 'public/models/characters/foes/manor_foes.glb', bytes: 1717552, version: '8bce1f091c21',
@@ -60,7 +60,7 @@ export const FOE_FIGURES = Object.freeze({
   }),
   // 道。型の寸法(獣の肩の高さ 1 前後)→ 今までの敵の組み立ての寸法。獣は脚を床に着けて解く(render/road-figure.js)
   road: Object.freeze({
-    status: 'review', url: 'dev-review/foes/road_foes.glb', source: 'art/characters/foes/review/road_foes.glb', bytes: 2108076, version: '558009fd7ee8',
+    status: 'ready', url: 'models/characters/foes/road_foes.glb', source: 'public/models/characters/foes/road_foes.glb', bytes: 2108076, version: '558009fd7ee8',
     foes: Object.freeze({
       roadEater: Object.freeze({ k: 0.57, beast: true, road: 'beast' }), moorBeast: Object.freeze({ k: 0.56, beast: true, road: 'beast' }), roadBeast: Object.freeze({ k: 0.59, beast: true, road: 'beast' }),
       bigBeast: Object.freeze({ k: 0.70, beast: true, road: 'beast' }), rockFang: Object.freeze({ k: 0.64, beast: true, road: 'beast' }),
@@ -68,7 +68,7 @@ export const FOE_FIGURES = Object.freeze({
   }),
   // 道の射撃の獣(喉と尾の先の灯りは別の 1 枚 = lamp)と、谷の水辺の魔物
   roadDeep: Object.freeze({
-    status: 'review', url: 'dev-review/foes/road_deep.glb', source: 'art/characters/foes/review/road_deep.glb', bytes: 1856512, version: '30cc81ef99c2',
+    status: 'ready', url: 'models/characters/foes/road_deep.glb', source: 'public/models/characters/foes/road_deep.glb', bytes: 1856512, version: '30cc81ef99c2',
     foes: Object.freeze({
       spitBeast: Object.freeze({ k: 0.62, beast: true, road: 'crawl', pieces: Object.freeze(['spitBeast_lamp']) }), spitter: Object.freeze({ k: 0.62, beast: true, road: 'crawl', pieces: Object.freeze(['spitter_lamp']) }),
       waterMob: Object.freeze({ k: 0.60, soft: true, road: 'eel' }), creeper: Object.freeze({ k: 0.60, soft: true, road: 'eel' }), greatEel: Object.freeze({ k: 0.64, soft: true, road: 'eel' }),
@@ -76,7 +76,7 @@ export const FOE_FIGURES = Object.freeze({
   }),
   // 道の石の守衛(盾 = shield は今までの盾の軸に付いて動く)と、高原の大角(最終戦)
   roadStone: Object.freeze({
-    status: 'review', url: 'dev-review/foes/road_stone.glb', source: 'art/characters/foes/review/road_stone.glb', bytes: 2289540, version: '93f6dc1239dc',
+    status: 'ready', url: 'models/characters/foes/road_stone.glb', source: 'public/models/characters/foes/road_stone.glb', bytes: 2289540, version: '93f6dc1239dc',
     foes: Object.freeze({
       roadWarden: Object.freeze({ k: 0.52, beast: true, road: 'stone', pieces: Object.freeze(['roadWarden_shield', 'roadWarden_glow']) }), mossStone: Object.freeze({ k: 0.52, beast: true, road: 'stone', pieces: Object.freeze(['mossStone_shield', 'mossStone_glow']) }),
       oldGuardian: Object.freeze({ k: 0.52, beast: true, road: 'stone', pieces: Object.freeze(['oldGuardian_shield', 'oldGuardian_glow']) }), bigHorn: Object.freeze({ k: 0.54, beast: true, road: 'beast' }),
