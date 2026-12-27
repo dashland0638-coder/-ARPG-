@@ -172,12 +172,12 @@
       /* 戦闘②: 大広間。踏み込むと扉が落ちる(door.seal, roomTag と同じタグ)。
          3種が初めて揃う場所。広い部屋なので猟犬の突進が成立し、
          「前の使用人を捌く / 後ろの侍女を潰す / 突進を避ける」の
-         三つ巴をここで一度だけ体験させる。過密にならないよう、
-         配置は前2・後1・側1のまま(数は元の4体から増やしていない) */
+         三つ巴をここで一度だけ体験させる。入口(z -74)から見て正面に
+         ひとまとまりで立つ(互いに 4〜6 m。DEC-078)。数は元の4体のまま */
       {pos:new THREE.Vector3(-3.5,0,-83.5), variant:mansionEnemyVariant('servant', {hp:74, atk:15, xp:22, goldBonus:[6,10], roomTag:'manorHall'})},
       {pos:new THREE.Vector3( 2.5,0,-84), variant:mansionEnemyVariant('servant', {hp:74, atk:15, xp:22, goldBonus:[6,10], roomTag:'manorHall'})},
       {pos:new THREE.Vector3( -1,0,-89), variant:mansionEnemyVariant('maid',    {hp:62, atk:14, xp:24, goldBonus:[7,11], roomTag:'manorHall'})},
-      // 開けた側へ猟犬。突進の助走が取れる場所でないと「見てから避ける」が成立しない
+      // 猟犬は使用人の斜め後ろ。間合いの外から寄って溜めるので、突進は見てから避けられる
       {pos:new THREE.Vector3(  5,0,-87.5), variant:mansionEnemyVariant('hound',   {hp:66, atk:15, xp:26, goldBonus:[7,11], roomTag:'manorHall'})},
       /* 戦闘④: 地下奥。ボスの手前、この出撃でいちばん重い雑魚戦。
          広い石の間なので猟犬2体 + 後方に侍女。ここまでに覚えた
