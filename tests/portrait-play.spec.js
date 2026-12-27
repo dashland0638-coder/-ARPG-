@@ -6,6 +6,8 @@ import { watchErrors, openGame, dismissIntroDialogue, startTestMode } from './he
 
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
 
+test.beforeEach(() => { test.setTimeout(120_000); });   // 起動と導入の会話だけで、CI では 20 秒以上かかる
+
 const BUTTONS = ['#btn-attack', '#btn-dodge', '#btn-jump', '#btn-ult', '#btn-charge', '#loot-potion-btn', '#btn-cam-left', '#btn-cam-right'];
 const rect = (page, sel) => page.locator(sel).evaluate(el => { const r = el.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; });
 const hit = (a, b) => a.l < b.r && b.l < a.r && a.t < b.b && b.t < a.b;
@@ -16,26 +18,31 @@ async function start(page) {
   await expect(page.locator('#hud')).toHaveClass(/active/);
 }
 
+/* 矩形とタップ先を 1 回の evaluate で(同じ瞬間に)測る。1 つずつ問い合わせると、描画の遅い CI では
+   往復の待ちだけで時間切れになった(9196542 の shard 10) */
 async function checkLayout(page, label, w, h) {
-  const canvas = await rect(page, '#canvas-wrap canvas'), panel = await rect(page, '#touch-controls');
+  const HUD = ['.hud-topleft', '.hud-loot', '#minimap-wrap', '#boss-bar-wrap'];
+  const m = await page.evaluate(sels => Object.fromEntries(sels.map(sel => {
+    const r = document.querySelector(sel).getBoundingClientRect();
+    const top = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2)?.closest('.action-btn, #btn-cam-left, #btn-cam-right');
+    return [sel, { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height, top: top ? '#' + top.id : null }];
+  })), ['#canvas-wrap canvas', '#touch-controls', ...BUTTONS, '#joy-base', ...HUD]);
+  const canvas = m['#canvas-wrap canvas'], panel = m['#touch-controls'];
   expect(Math.abs(canvas.b - panel.t), `${label}: 画面とパネルの境`).toBeLessThanOrEqual(1);
   expect(panel.b).toBe(h);
   expect(canvas.h, `${label}: 画面は半分以上`).toBeGreaterThanOrEqual(h / 2 - 1);
   const rs = [];
   for (const sel of [...BUTTONS, '#joy-base']) {
-    const r = await rect(page, sel);
+    const r = m[sel];
     expect(Math.min(r.w, r.h), `${label}: ${sel} は 44px 以上`).toBeGreaterThanOrEqual(44);
     expect(r.t >= panel.t && r.b <= h && r.l >= 0 && r.r <= w, `${label}: ${sel} はパネルの中 ${JSON.stringify(r)}`).toBe(true);
     for (const [s, o] of rs) expect(hit(r, o), `${label}: ${sel} と ${s} が重なる`).toBe(false);
     rs.push([sel, r]);
-    if (sel !== '#joy-base') {
-      const top = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('.action-btn, #btn-cam-left, #btn-cam-right')?.id, [(r.l + r.r) / 2, (r.t + r.b) / 2]);
-      expect('#' + top, `${label}: ${sel} が一番上でタップを受ける`).toBe(sel);
-    }
+    if (sel !== '#joy-base') expect(r.top, `${label}: ${sel} が一番上でタップを受ける`).toBe(sel);
   }
   const hud = [];
-  for (const sel of ['.hud-topleft', '.hud-loot', '#minimap-wrap', '#boss-bar-wrap']) {
-    const r = await rect(page, sel);
+  for (const sel of HUD) {
+    const r = m[sel];
     expect(r.b <= panel.t && r.l >= 0 && r.r <= w, `${label}: ${sel} は画面の側 ${JSON.stringify(r)}`).toBe(true);
     for (const [s, o] of hud) expect(hit(r, o), `${label}: ${sel} と ${s} が重なる`).toBe(false);
     hud.push([sel, r]);
