@@ -87,7 +87,7 @@
     /* CHAPTER1-EXPERIENCE-REBUILD-001(DEC-052): 背後の探索カメラでは向きを船尾に固定しない(固定すると
        こちらへ歩くたびに顔の側から映る)。船の形は特殊俯瞰と場面カメラで読ませる。見下ろし設定では従来どおり */
     const shipAnchored = currentWorldKey === 'ghostship' && gsActive && !cameraWantsFollow();
-    if(camAutoOn && !manualCamInput && camAutoResumeT<=0 && moveMag>0.35 && !findLockOnBoss() && !shipAnchored){
+    if(camAutoOn && !manualCamInput && camAutoResumeT<=0 && moveMag>0.35 && !findLockOnBoss() && !shipAnchored && !frameTurn){
       const combatAutoRotateFactor = shouldDampenAutoCameraRotationInCombat() ? COMBAT_AUTO_CAMERA_ROTATION_FACTOR : 1;
       const desiredYaw = state.facing + Math.PI;
       // 修正案3: 進む/下がる方向への小さな向き直しは違和感が出やすいので
@@ -109,7 +109,9 @@
       let diff = ((desiredYaw - state.camYaw + Math.PI) % (Math.PI*2) + Math.PI*2) % (Math.PI*2) - Math.PI;
       const speedFactor = 0.30 + 0.70*Math.pow(Math.sin(Math.abs(diff)), 3);   // diffは[-π,π]なのでsin(|diff|)は前後で0、真横(π/2)で最大の1
       const baseDecay = 0.82*0.82*0.82;   // 真横(=従来の基準速度)での減衰定数
-      state.camYaw = lerpAngle(state.camYaw, desiredYaw, 1-Math.pow(baseDecay, speedFactor*combatAutoRotateFactor*dt));
+      /* 戦闘の間は、自動で回る速さに上限を付ける(毎秒 60 度。core/battle-framing.js)。探索では今までどおり */
+      const turnMax = cameraInFight() ? TURN_MAX_FIELD : Infinity;
+      state.camYaw = turnCamToward(state.camYaw, desiredYaw, 1-Math.pow(baseDecay, speedFactor*combatAutoRotateFactor*dt), turnMax, dt);
     }
   }
   let camAutoResumeT = 0;
@@ -3317,8 +3319,22 @@
     return best ? {enemy: best, dist: bestD} : null;
   }
 
+  /* 戦闘の画にするか。構えている間に加えて、離れた敵が攻撃を始めた時から(構えは近づくか攻撃するまで付かないので、
+     それだけだと最初の予兆を探索の画で受けることになる) */
+  let camThreatT = 0;
+  function cameraInFight(){ return (state.combatStanceT || 0) > 0 || camThreatT > 0; }
+  function stepCameraThreat(dt){
+    camThreatT = Math.max(0, camThreatT - dt);
+    for(let i=0;i<enemies.length;i++){
+      const en = enemies[i];
+      if(!en || !en.triggered || en.dormant || !en.group || !isAttacking(en)) continue;
+      const p = en.group.position;
+      if(Math.abs(p.y - state.pos.y) < 4 && Math.hypot(p.x - state.pos.x, p.z - state.pos.z) < THREAT_RANGE){ camThreatT = 1.2; return; }
+    }
+  }
   function updateBattleCamera(dt){
-    const inCombat = (state.combatStanceT || 0) > 0;
+    stepCameraThreat(dt);
+    const inCombat = cameraInFight();
     combatCamBlend = stepCombatCamBlend(combatCamBlend, inCombat, dt);
 
     let wantBonus = 0;
@@ -3334,6 +3350,104 @@
     combatDistBonus = stepDistanceBonus(combatDistBonus, wantBonus, dt);
     updateCameraMode(dt);
     applyCameraProfile(dt);
+    applyBattleFraming(dt);
+  }
+
+  /* 戦闘の構図(GXR-003-3 / 003-4、core/battle-framing.js)。自分と危ない相手の頭と足元を、HUD を除いた枠に収める。
+     距離(zoom)はここで、上下の向き(framePitch)は framePose で決める。効かせる強さ frameW は戦闘の重みと同じ */
+  let frameW = 0, bossRigW = 0, framePitch = null, frameSlide = 0, frameTurn = 0, frameTopPx = 30, frameTopT = 0, frameN = 0;
+  const camZoom = {zoom:1, hold:0}, _frame = {top:0, bottom:0, x:0}, _bossRig = {dist:0, height:0};
+  const _foes = Array.from({length:FRAME_MAX}, ()=>({x:0, z:0, y:0, h:0, d:0, hot:false})), _hot = [], _framePts = Array.from({length:FRAME_MAX+1}, ()=>({f:0, l:0, v0:0, v1:0}));
+  /* 相手の背の高さ(m)。ボスは体の部品の箱から一度だけ測る(光・影・板は数えない) */
+  const _tallBox = new THREE.Box3(), _tallOne = new THREE.Box3();
+  function foeTall(en){
+    if(en.sizeH) return en.sizeH * en.group.scale.y;
+    if(en.camTall) return en.camTall;
+    _tallBox.makeEmpty();
+    en.group.updateMatrixWorld(true);
+    en.group.traverse(o=>{
+      if(!o.isMesh || !o.visible || (o.material && o.material.transparent)) return;
+      _tallOne.setFromObject(o); _tallBox.union(_tallOne);
+    });
+    return en.camTall = _tallBox.isEmpty() ? 2.6 : Math.max(1, Math.min(7.5, _tallBox.max.y - en.group.position.y));
+  }
+  function addFrameFoe(en, d, hot){
+    // 近い順に FRAME_MAX 体まで
+    let i = frameN < FRAME_MAX ? frameN++ : FRAME_MAX - 1;
+    if(i === FRAME_MAX - 1 && frameN === FRAME_MAX && _foes[i].d && _foes[i].d <= d) return;
+    while(i > 0 && _foes[i-1].d > d){ const t = _foes[i]; _foes[i] = _foes[i-1]; _foes[i-1] = t; i--; }
+    const o = _foes[i], p = en.group.position;
+    o.x = p.x - state.pos.x; o.z = p.z - state.pos.z; o.y = p.y - state.pos.y; o.h = foeTall(en); o.d = d; o.hot = hot;
+  }
+  /* 収める相手を選ぶ: ボス(追尾中)、攻撃の最中の敵、無ければ近くの気づいている敵 */
+  function collectFrameFoes(boss){
+    frameN = 0;
+    for(let i=0;i<FRAME_MAX;i++) _foes[i].d = 0;
+    if(boss){ addFrameFoe(boss, 0.01, false); return; }   // ボスの向きは追尾が決める
+    for(let i=0;i<enemies.length;i++){
+      const en = enemies[i];
+      if(!en || en.dead || en.dormant || !en.triggered || !en.group || !en.group.visible) continue;
+      const p = en.group.position, d = Math.hypot(p.x - state.pos.x, p.z - state.pos.z);
+      if(d < 0.01 || Math.abs(p.y - state.pos.y) > 4) continue;
+      // 道の最後の大角(ボスの追尾は使わない)は、離れていても収める
+      const hot = isAttacking(en) || en.road2Kind === 'bigHorn';
+      if(d < NEAR_RANGE || (d < THREAT_RANGE && hot)) addFrameFoe(en, hot ? d * 0.5 : d, hot);   // 攻撃の最中を先に
+    }
+  }
+  /* 上の HUD の高さ(px)。ボスの体力の線が出ている時は、その下端まで */
+  function measureFrameTop(boss, dt){
+    if((frameTopT -= dt) > 0) return;
+    frameTopT = 1;
+    const wrap = boss && document.getElementById('boss-bar-wrap');
+    frameTopPx = wrap ? wrap.getBoundingClientRect().bottom : lastPortrait ? 84 : 30;
+  }
+  function applyBattleFraming(dt){
+    const boss = findLockOnBoss(), inFight = !!boss || cameraInFight();
+    frameW = stepCombatCamBlend(frameW, inFight, dt, 5, 4);
+    bossRigW = stepWeight(bossRigW, !!boss, dt, 1.0, 1.0);
+    if(frameW < 0.002){ frameW = 0; camZoom.zoom = 1; camZoom.hold = 0; framePitch = null; frameSlide = 0; frameN = 0; if(bossRigW <= 0) return; }
+    measureFrameTop(boss, dt);
+    collectFrameFoes(boss);
+    if(boss) bossRig(foeTall(boss), _bossRig);
+    if(bossRigW > 0 && _bossRig.dist > 0){
+      // 戦闘の画(距離 6・高さ 8)から、ボスの大きさに合わせた画へ。利用者の高さの設定はそのまま足す
+      const k = easeWeight(bossRigW);
+      state.camDist += (_bossRig.dist - COMBAT_CAMERA.dist) * k;
+      state.camHeight += (_bossRig.height - COMBAT_CAMERA.height) * k;
+    }
+    const v = gameView(), tanHalf = Math.tan(camera.fov * Math.PI / 360);
+    safeFrame(v.h, frameTopPx, _frame);
+    _frameRig.dist = state.camDist; _frameRig.height = state.camHeight; _frameRig.lookY = camLookY;
+    const want = inFight ? neededZoom(_foes, frameN, state.camYaw + camSwing, _frameRig, tanHalf, camera.aspect, _frame, boss ? BOSS_ZOOM_MAX : FIELD_ZOOM_MAX) : 1;
+    stepZoom(camZoom, want, dt);
+    const z = 1 + (camZoom.zoom - 1) * frameW;
+    state.camDist *= z; state.camHeight *= z;
+  }
+  const _frameRig = {dist:0, height:0, lookY:0};
+  /* 遊んでいる間の画(ボス戦・通常戦)の、見る高さと横のずれを決め直す。左右の向きは変えない */
+  function framePose(pose, dt, turnOk){
+    if(frameW <= 0){ frameTurn = 0; return; }
+    const dx = pose.lookX - pose.x, dz = pose.lookZ - pose.z, len = Math.hypot(dx, dz);
+    if(len < 0.5) return;
+    const fx = dx / len, fz = dz / len, P = state.pos;
+    const put = (o, x, y, z, h)=>{ const rx = x - pose.x, rz = z - pose.z; o.f = rx*fx + rz*fz; o.l = rz*fx - rx*fz; o.v0 = y - pose.y; o.v1 = o.v0 + h; };
+    put(_framePts[0], P.x, P.y, P.z, HERO_H);
+    for(let i=0;i<frameN;i++){ const e = _foes[i]; put(_framePts[i+1], P.x + e.x, P.y + e.y, P.z + e.z, e.h); }
+    const base = Math.atan2(pose.lookY - pose.y, len);
+    const tanHalf = Math.tan(camera.fov * Math.PI / 360);
+    const want = choosePitch(_framePts, tanHalf, _frame, base, frameN + 1);
+    framePitch = framePitch === null ? base : stepPitch(framePitch, want, dt);
+    pose.lookY = pose.y + len * Math.tan(base + (framePitch - base) * frameW);
+    frameSlide = stepSlide(frameSlide, chooseSlide(_framePts, tanHalf, camera.aspect, _frame, want, frameN + 1), dt);
+    /* それでも入らない攻撃は、向きを回して入れる(毎秒 60 度まで)。手で回した直後と、自動カメラを切っている人には回さない */
+    frameTurn = 0;
+    if(turnOk && camAutoOn && camAutoResumeT <= 0){
+      for(let i=0;i<frameN;i++) _hot[i] = _foes[i].hot;
+      frameTurn = sideToTurn(_framePts, tanHalf, camera.aspect, _frame, want, frameSlide, _hot, frameN + 1);
+      state.camYaw -= frameTurn * TURN_MAX_FIELD * dt;
+    }
+    const s = frameSlide * frameW;
+    pose.x -= fz * s; pose.z += fx * s; pose.lookX -= fz * s; pose.lookZ += fx * s;
   }
 
   const COMBAT_CAMERA_RANGE = 8;
@@ -3449,12 +3563,13 @@
       // 飛ばす。それ以外は毎フレーム、ボスの反対側へcamYawを寄せる
       if(Math.abs(dirX)>0.001 || Math.abs(dirZ)>0.001){
         const desiredYaw = Math.atan2(dirX, dirZ);
-        state.camYaw = lerpAngle(state.camYaw, desiredYaw, 1-Math.pow(0.0006,dt));
+        state.camYaw = turnCamToward(state.camYaw, desiredYaw, 1-Math.pow(0.0006,dt), TURN_MAX_BOSS, dt, TURN_DEAD_BOSS);
       }
       // 注視点もプレイヤー側だけでなくボス側へ寄せ、画面内に両方収まる
       // 時間を長くする(「注視点も操作」の要望に対応)
       playPose(pose, playCameraSpot(), P.x + (bp.x - P.x) * LOCK_ON_LOOK, P.y + (bp.y - P.y) * LOCK_ON_LOOK,
         P.z + (bp.z - P.z) * LOCK_ON_LOOK, camLookY, dt);
+      framePose(pose, dt);
       return true;
     },
     // 探索・通常戦闘。いつでも出番がある(最後の候補)
@@ -3468,6 +3583,7 @@
       }
       const P = state.pos, F = combatCamFocusOffset;
       playPose(pose, playCameraSpot(), P.x + F.x, P.y + F.y, P.z + F.z, camLookY, dt);   // 見下ろし・戦闘は COMBAT_CAMERA_Y_OFFSET と同じ 0.75、追従は胸の高さ
+      framePose(pose, dt, true);
       return true;
     },
   };
