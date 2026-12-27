@@ -77,7 +77,7 @@ function virtualClock() {
 /* 道(新)の最後の大角は isBoss の印を持たない(road2Kind で見分ける) */
 const HOOK = `
 ;window.isBossFoe = e => !!e.isBoss || e.road2Kind === 'bigHorn';
-window.__ap = { state, THREE, keys, attackInputDown, attackInputUp, tryDodge, punishWindowState,
+window.__ap = { state, THREE, keys, attackInputDown, attackInputUp, tryDodge, punishWindowState, hasLineOfSight,
   get enemies(){return enemies;}, get renderer(){return renderer;}, get camera(){return camera;}, get scene(){return scene;},
   get player(){return player;}, get world(){return currentWorldKey;}, spawnShipRoom: gsSpawnRoom, startRoadFinale: road2StartFinale };`;
 
@@ -114,7 +114,13 @@ function setup({ bot, boss }) {
     .map(e => ({ e, n: boss ? 0 : g.enemies.filter(o => alive(o) && !isBossFoe(o) && level(o, e.group.position) && flat(o.group.position, e.group.position) < 14).length }))
     .sort((a, b) => b.n - a.n || flat(a.e.group.position, S.pos) - flat(b.e.group.position, S.pos))[0]?.e;
   if (!pick) return null;
-  const b = pick.group.position, yaw = pick.group.rotation.y, D = boss ? 7 : 3.5;
+  const b = pick.group.position, D = boss ? 7 : 3.5;
+  // 敵の正面から始める。壁の裏になる時は、見通せる向きまで 45 度ずつ回す
+  let yaw = pick.group.rotation.y;
+  for (let i = 0; i < 8; i++) {
+    const y = pick.group.rotation.y + i * Math.PI / 4;
+    if (g.hasLineOfSight(b, new V(b.x + Math.sin(y) * D, b.y, b.z + Math.cos(y) * D))) { yaw = y; break; }
+  }
   S.pos.set(b.x + Math.sin(yaw) * D, b.y, b.z + Math.cos(yaw) * D);
   S.camYaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); S.facing = yaw + Math.PI;
   pick.triggered = true;
