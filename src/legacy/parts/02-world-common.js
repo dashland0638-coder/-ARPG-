@@ -392,6 +392,7 @@
     stallTriggers = [];
     road2DropFigures();
     enemies.forEach(en=>{ dropFoeFigure(en); if(en.shockRing) scene.remove(en.shockRing); if(en.chargeLane) scene.remove(en.chargeLane); if(en.meleeTelegraphMesh) removeTelegraphMesh(en.meleeTelegraphMesh); scene.remove(en.group); });
+    clearFoeMarks();      // 敵の攻撃の床の印(07)
     clearFoeFx();         // 幽霊船・時計塔の敵の床の輪・残像(ENEMY-VISUAL-001)。敵の表を空にする前に(残像は敵ごとに持つ)
     enemies = [];
     chests.forEach(c=>{ if(c.group) scene.remove(c.group); });

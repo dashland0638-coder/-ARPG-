@@ -1098,6 +1098,7 @@
   }
   // 薙ぎの床の弧(異形。近接の状態機械と同じ見た目の弧)
   function foeShowLash(en, spec, color, yaw){
+    en.foeLash = spec.lash;   // 満ちていく床の印(core/foe-marks.js)が読む
     let m = en.foeLashMesh;
     if(!m){
       m = new THREE.Mesh(new THREE.RingGeometry(spec.lash.reach - 0.14, spec.lash.reach, 28, 1, 0, spec.lash.halfAngle * 2),

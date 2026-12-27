@@ -1105,7 +1105,41 @@
     /* 段階移行の爆発の予兆も敵とは別に進む(CH1-COMP W2-4a)。ボスがダウンしている間も
        円は満ちていき、満ちた瞬間に爆発する(表示と爆発の時刻をずらさない) */
     if(bossPhaseBursts.length) updateBossPhaseBursts(dt);
+    updateFoeMarks();
   }
+
+  /* 敵の攻撃の床の印(GXR-004-1、core/foe-marks.js)。毎フレーム、全ての敵の今の状態を読んで置き直す ――
+     攻撃が潰れた・倒れた・場所が変わった時の後始末は要らない(出す敵がいなければ隠れる) */
+  var foeMarkPool = [];   // var: 起動時の disposeWorld(02)から先に呼ばれても読めるように
+  const _foeMarks = [];
+  const FOE_MARK_LIFT = 0.15;   // 洋館の床(0.08)・敷物(0.12)より上
+  // 印を置く床の高さ。feet = 敵の足元。道(新)は起伏のある地形なので、その場所の地面に合わせる
+  function foeMarkFloorY(x, z, feet){
+    const g = currentWorldKey === 'road2' ? road2GroundAt(x, z) : null;
+    return g == null ? vfxFloorAt(x, z, feet) : g;
+  }
+  function updateFoeMarks(){
+    _foeMarks.length = 0;
+    for(const en of enemies){
+      if(en.group.position.distanceToSquared(state.pos) > 3600) continue;
+      const from = _foeMarks.length;
+      foeMarksFor(en, state.pos, _foeMarks);
+      for(let i=from;i<_foeMarks.length;i++) _foeMarks[i].feet = enemyFloorY(en);
+    }
+    _foeMarks.forEach((m, i)=>{
+      const mesh = foeMarkPool[i] || (foeMarkPool[i] = createFoeMark());
+      if(!mesh.parent) scene.add(mesh);
+      const y = foeMarkFloorY(m.x, m.z, m.feet);
+      let tilt = 0;
+      if(m.kind === 'lane'){   // 坂では先を床に合わせて傾ける。段差・崖(急すぎる)では平らなまま
+        const rise = foeMarkFloorY(m.x + Math.sin(m.yaw) * m.reach, m.z + Math.cos(m.yaw) * m.reach, m.feet) - y;
+        if(Math.abs(rise) < m.reach * 0.5) tilt = Math.atan2(rise, m.reach);
+      }
+      placeFoeMark(mesh, m, y + FOE_MARK_LIFT + (i % 8) * 0.004, tilt, telegraphClock);
+    });
+    for(let i=_foeMarks.length;i<foeMarkPool.length;i++) foeMarkPool[i].visible = false;
+  }
+  function clearFoeMarks(){ if(foeMarkPool) foeMarkPool.forEach(m=> scene.remove(m)); }
 
 
   /* =========================================================
@@ -3962,17 +3996,6 @@
     }
   }
 
-  // a flat warning disc that fades in over its wind-up
-  function telegraphDisc(en, x, z, radius, color){
-    const mat = new THREE.MeshBasicMaterial({color, transparent:true, opacity:0.12,
-                  side:THREE.DoubleSide, depthWrite:false});
-    const m = new THREE.Mesh(new THREE.CircleGeometry(radius, 20), mat);
-    m.rotation.x = -Math.PI/2;
-    const gy = groundSlabs.length ? (groundYAt(x, z, en.group.position.y) || 0) : 0;
-    m.position.set(x, gy + 0.14, z);
-    return bossVfx(en, m);
-  }
-
   /* Eruption: mark several spots, then something bursts out of each one.
      The temple's colossus drops masonry; the conservatory's bloom sends up
      roots. Same timing, different mesh, and both are dodged the same way. */
@@ -3985,7 +4008,7 @@
     en.eruptR = opts.radius;
     en.eruptColor = opts.color;
     en.eruptStyle = opts.style;
-    en.eruptSpots = spots.map(s=>({x:s.x, z:s.z, disc:telegraphDisc(en, s.x, s.z, opts.radius, opts.color)}));
+    en.eruptSpots = spots.map(s=>({x:s.x, z:s.z}));   // 床の印は core/foe-marks.js がここを読む
   }
 
   function updateEruption(en, dt){
@@ -4011,16 +4034,10 @@
       });
       addShake(0.22); sfx('bigHit');
     }
-    if(!en.eruptFired){
-      const k = 1 - remain / (en.eruptWind + 0.55);
-      en.eruptSpots.forEach(s=>{ s.disc.material.opacity = 0.12 + k*0.45; });
-    } else {
+    if(en.eruptFired){
       // sink back into the floor
       const k = Math.max(0, remain / 0.55);
-      en.eruptSpots.forEach(s=>{
-        if(s.pillar) s.pillar.scale.y = Math.max(0.05, k);
-        s.disc.material.opacity = k*0.3;
-      });
+      en.eruptSpots.forEach(s=>{ if(s.pillar) s.pillar.scale.y = Math.max(0.05, k); });
     }
     if(remain <= 0){
       clearBossVfx(en);
@@ -4042,14 +4059,6 @@
     en.arcHalf = opts.halfAngle;
     const dir = new THREE.Vector3().subVectors(state.pos, en.group.position); dir.y = 0;
     en.arcFacing = Math.atan2(dir.x, dir.z);
-    const gy = groundSlabs.length ? (groundYAt(en.group.position.x, en.group.position.z, en.group.position.y) || 0) : 0;
-    const mat = new THREE.MeshBasicMaterial({color:opts.color, transparent:true, opacity:0.14,
-                  side:THREE.DoubleSide, depthWrite:false});
-    const m = new THREE.Mesh(new THREE.CircleGeometry(opts.radius, 24, 0, opts.halfAngle*2), mat);
-    m.rotation.x = -Math.PI/2;
-    m.rotation.z = -en.arcFacing - opts.halfAngle + Math.PI/2;
-    m.position.set(en.group.position.x, gy + 0.15, en.group.position.z);
-    en.arcMesh = bossVfx(en, m);
   }
 
   function updateArcSweep(en, dt){
@@ -4065,12 +4074,6 @@
         if(Math.abs(da) < en.arcHalf) bossHitPlayer(en, en.arcDmg);
       }
       addShake(0.2); sfx('bigHit');
-      if(en.arcMesh) en.arcMesh.material.opacity = 0.55;
-    } else if(!en.arcFired){
-      const k = 1 - remain / (en.arcWind + 0.4);
-      if(en.arcMesh) en.arcMesh.material.opacity = 0.14 + k*0.35;
-    } else if(en.arcMesh){
-      en.arcMesh.material.opacity = Math.max(0, remain/0.4) * 0.5;
     }
     if(remain <= 0){
       clearBossVfx(en);

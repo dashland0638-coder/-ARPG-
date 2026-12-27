@@ -591,110 +591,75 @@
     }
   }
 
-  /* The swing arc used to build a THREE.Shape, triangulate it and upload a
-     fresh buffer on every single attack - twice per attack once the follow-up
-     unlocks - and then animate the fade on its own requestAnimationFrame.
-     That triangulation is what the hitch on each swing was.
-
-     The geometry now depends only on (range, angle), of which there are a
-     handful, so it is built once per shape and cached. Meshes and materials
-     come from a small pool, and the fade runs on the main loop so it slows
-     with hit stop and stops when paused. */
+  /* 近接攻撃の斬撃の光(GXR-004-1、DEC-075)。形と通り道は core/slash-arc.js、塗りは render/slash-arc.js。
+     形は (通り道・間合い・角度・厚み) ごとに 1 度だけ作って使い回し、メッシュと材質は束から出す。
+     時間はメインループで進める(ヒットストップで遅くなり、ポーズで止まる) */
   const swingGeoCache = new Map();
   const swingPool = [];
   let activeSwings = [];
 
-  function swingGeometryFor(range, angleMax){
-    const key = range.toFixed(2) + ':' + angleMax.toFixed(3);
+  function swingGeometryFor(path, range, angleMax, band, twin){
+    const key = [path.kind, path.dir, path.h0, path.h1, path.lean, range.toFixed(2), angleMax.toFixed(3), band.toFixed(3), !!twin].join(':');
     let geo = swingGeoCache.get(key);
-    if(geo) return geo;
-    const segments = 16;
-    const shape = new THREE.Shape();
-    shape.moveTo(0,0);
-    for(let i=0;i<=segments;i++){
-      const a = -angleMax + (angleMax*2)*(i/segments);
-      shape.lineTo(Math.sin(a)*range, Math.cos(a)*range);
-    }
-    shape.lineTo(0,0);
-    geo = new THREE.ShapeGeometry(shape);
-    swingGeoCache.set(key, geo);
+    if(!geo){ geo = createSlashGeometry(slashShape(path, range, angleMax, band, twin)); swingGeoCache.set(key, geo); }
     return geo;
   }
 
-  // styleKey: 1/2/3(進行度) または 'finish'(フィニッシュ、段数はクラスで違う) または 'dodge'(回避攻撃)。
-  // 段が進むほど濃く・縁が太くなる(core/swing-fan.js)。
-  // 大きさはどの段も渡された間合い・角度のまま(= 当たる範囲。敵の体がこの扇に触れれば当たる。core/melee-hit.js)。
+  // styleKey: 1/2/3(進行度) または 'finish'(フィニッシュ、段数はクラスで違う) または 'dodge'(回避攻撃)。段が進むほど厚い。
+  // 外の縁の届く距離と左右の開きは、どの段も渡された間合い・角度のまま(= 当たる範囲。core/melee-hit.js)。
   // colorHex: 技で決まった色。null なら職の色
   function spawnMeleeSwingVFX(range, angleMax, colorHex, styleKey, at){
     if(!player) return;
     const kit = classVfxKey(state.classDef.key, state.job, vfxCharKey()), clip = (at && at.clip) || state.moveClip;
-    const geo = swingGeometryFor(range, angleMax), look = swingFanLook(kit);
+    const look = slashLook(kit), path = slashPath(kit, clip, state.usingAltWeapon);
+    const geo = swingGeometryFor(path, range, angleMax, Math.min(0.72, look.band * slashPower(styleKey)), look.edge === 1);
     const entry = swingPool.pop() || makeSwingEntry(geo);
     entry.mesh.geometry = geo;
-    entry.look = look;
     entry.finish = styleKey === 'finish';
-    entry.facing = state.facing;   // 判定と同じ向き・同じ原点(meleeHitCheck)。判定はこの瞬間の 1 回だけなので、その後に体が動いても扇は動かさない
+    entry.facing = state.facing;   // 判定と同じ向き・同じ原点(meleeHitCheck)。判定はこの瞬間の 1 回だけなので、その後に体が動いても光は動かさない
     if(at && at.yaw != null) entry.facing = at.yaw;
-    entry.at = { x: state.pos.x, y: state.pos.y, z: state.pos.z, grounded: state.grounded };
-    entry.range = range; entry.angle = angleMax;
-    entry.path = swingPath(kit, clip, state.usingAltWeapon);
-    // 当たる瞬間を持つ職は、扇が出る時に武器がもう体の前まで来ている(core/swing-timing.js)
+    entry.range = range; entry.angle = angleMax; entry.path = path;
+    // 当たる瞬間を持つ職は、光が出る時に武器がもう体の前まで来ている(core/swing-timing.js)
     entry.from = (at && at.from) || (impactFrac(state.job || rigKeyOf(state.classDef), clip) > 0 ? 0.5 : 0);
     entry.t = 0; entry.sparked = false;
-    entry.life = look.life * (entry.finish ? 1.2 : 1);
+    entry.life = look.life * (entry.finish ? 1.3 : 1);
     const U = entry.mat.uniforms;
     U.uColor.value.setHex(colorHex != null ? colorHex : look.color);
-    U.uHot.value.setHex(styleKey === 'dodge' ? 0xffffff : look.hot);
-    U.uRange.value = range; U.uAngle.value = angleMax; U.uPath.value = entry.path;
-    U.uBand.value = look.band; U.uFill.value = look.fill; U.uEdge.value = look.edge; U.uPower.value = swingFanPower(styleKey);
+    U.uHot.value.setHex(look.hot);
+    U.uShade.value.setHex(colorHex != null ? colorHex : look.shade);
+    if(colorHex != null) U.uShade.value.multiplyScalar(0.45);
+    U.uEdge.value = look.edge; U.uSeed.value = Math.random() * 40;
     paintSwing(entry);
+    entry.mesh.position.set(state.pos.x, state.grounded ? Math.max(state.pos.y, vfxFloorAt(state.pos.x, state.pos.z, state.pos.y)) : state.pos.y, state.pos.z);
+    entry.mesh.rotation.set(0, entry.facing, 0);
     scene.add(entry.mesh);   // 体の子にしない: 攻撃の沈み・踏み込み・傾きで判定の範囲からずれる
-    seatSwingOnFloor(entry);
     activeSwings.push(entry);
   }
   function makeSwingEntry(geo){
-    const mat = createSwingFanMaterial(), mesh = new THREE.Mesh(geo, mat);
+    const mat = createSlashMaterial(), mesh = new THREE.Mesh(geo, mat);
+    mesh.renderOrder = 3;
     mesh.userData.noOutline = mesh.userData.noWorldSurface = true;
     return {mesh, mat};
   }
   function paintSwing(s){
-    const k = swingFanAt(s.t, s.life, s.from), U = s.mat.uniforms;
-    U.uHead.value = k.head; U.uTail.value = k.tail; U.uFade.value = k.fade;
+    const k = slashAt(s.t, s.life, s.from), U = s.mat.uniforms;
+    U.uHead.value = k.head; U.uTail.value = k.tail;
     return k;
   }
-  /* 振り終わりの火花。扇の終わりの端(突きは正面の先)から、武器の進む向きへ */
+  /* 振り終わりの火花。光の終わりの点から、武器の進む向きへ */
   function sparkSwingEnd(s){
     s.sparked = true;
     if(!combatVfx) return;
-    const yaw = s.facing + s.path * s.angle * 0.94, r = s.range * 0.92, side = s.path || 0;
-    combatVfx.slashEnd(s.at.x + Math.sin(yaw) * r, s.mesh.position.y + 0.12, s.at.z + Math.cos(yaw) * r,
-      side ? Math.cos(yaw) * side : Math.sin(yaw), side ? -Math.sin(yaw) * side : Math.cos(yaw),
-      s.mat.uniforms.uColor.value.getHex(), s.finish ? 9 : 4);
+    const e = slashEnd(s.path, s.range, s.angle), sin = Math.sin(s.facing), cos = Math.cos(s.facing), p = s.mesh.position;
+    combatVfx.slashEnd(p.x + e.x * cos + e.z * sin, p.y + e.y, p.z - e.x * sin + e.z * cos,
+      e.dx * cos + e.dz * sin, -e.dx * sin + e.dz * cos, s.mat.uniforms.uColor.value.getHex(), s.finish ? 12 : 5);
   }
-
-  /* 扇を床に置く。原点・向きは振った瞬間のもの(判定と同じ)。坂では床に沿って傾ける。見た目だけ */
-  const SWING_FAN_LIFT = 0.15;   // 洋館の床は 0.08、敷物・文字盤は 0.12 までに張ってある。同じ高さだとちらついて欠ける
-  const _fanQ = new THREE.Quaternion(), _fanE = new THREE.Euler();
-  function seatSwingOnFloor(s){
-    const p = s.at, floor = vfxFloorAt(p.x, p.z, p.y);
-    const y0 = p.grounded ? Math.max(p.y, floor) : floor;   // 台の上(床の計算に無い足場)では足元の高さ
-    const reach = s.range, sin = Math.sin(s.facing), cos = Math.cos(s.facing);
-    const onSlab = groundSlabs.length > 0 && Math.abs(y0 - floor) < 0.3;
-    const at = onSlab ? swingFanPlane(y0, reach, side => {
-      const lx = side * reach / 2;
-      return groundYAt(p.x + sin*reach + cos*lx, p.z + cos*reach - sin*lx, y0 + reach*0.5);
-    }) : swingFanPlane(y0, 0);
-    s.mesh.position.set(p.x, at.y + SWING_FAN_LIFT, p.z);
-    s.mesh.quaternion.setFromAxisAngle(_gUpFan, s.facing).multiply(_fanQ.setFromEuler(_fanE.set(Math.PI/2 - at.pitch, at.roll, 0)));
-  }
-  const _gUpFan = new THREE.Vector3(0, 1, 0);
 
   function updateSwingVFX(dt){
     for(let i=activeSwings.length-1;i>=0;i--){
       const s = activeSwings[i];
       s.t += dt;
       const k = paintSwing(s);
-      seatSwingOnFloor(s);
       if(!s.sparked && k.head >= 1) sparkSwingEnd(s);
       if(k.done){
         if(s.mesh.parent) s.mesh.parent.remove(s.mesh);
@@ -703,9 +668,9 @@
       }
     }
   }
-  /* 描画の事前準備(05b)から: 扇のシェーダを戦闘の前に作っておく。作った 1 枚は使い回しの束へ */
-  function warmSwingFan(){
-    if(!swingPool.length) swingPool.push(makeSwingEntry(swingGeometryFor(2.6, Math.PI/2.1)));
+  /* 描画の事前準備(05b)から: 斬撃のシェーダを戦闘の前に作っておく。作った 1 つは使い回しの束へ */
+  function warmSlash(){
+    if(!swingPool.length) swingPool.push(makeSwingEntry(swingGeometryFor(slashPath('warrior', 'basic'), 3.6, Math.PI/1.7, 0.3)));
     return swingPool[0].mesh;
   }
 

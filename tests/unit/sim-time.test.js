@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  simDeltaSeconds, simTimeScale, isAutomatedBrowser,
+  simDeltaSeconds, simTimeScale, isAutomatedBrowser, playPace, PLAY_PACE,
   SIM_STEP_MAX, AUTOMATION_TIME_SCALE, AUTOMATION_MIN_FPS,
 } from '../../src/core/sim-time.js';
 
@@ -49,14 +49,23 @@ test('倍率が変わるのは navigator.webdriver === true(自動テスト)の�
   }
 });
 
+test('遊んでいる間だけ速い。会話・演出と自動テストは等倍', () => {
+  assert.ok(PLAY_PACE > 1.1 && PLAY_PACE < 1.5);
+  assert.equal(playPace({}, true), PLAY_PACE);
+  assert.equal(playPace({}, false), 1);
+  assert.equal(playPace({ webdriver: true }, true), 1);
+});
+
 test('legacy: animate() の dt は simDeltaSeconds(フレーム間隔, 倍率) だけで決まる', () => {
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
   const src = fs.readFileSync(path.join(root, 'src/legacy/parts/14-hud-boot.js'), 'utf8');
   assert.match(src, /const SIM_TIME_SCALE = simTimeScale\(typeof navigator !== 'undefined' \? navigator : null\);/);
   const a = src.indexOf('function animate(){');
   const animate = src.slice(a, src.indexOf('\n  }\n', a));
-  assert.match(animate, /let dt = simDeltaSeconds\(clock\.getDelta\(\), SIM_TIME_SCALE\);/);
+  assert.match(animate, /let dt = simDeltaSeconds\(clock\.getDelta\(\), SIM_TIME_SCALE \* playPaceNow\);/);
+  assert.match(animate, /playPaceNow = playPace\([^;]*state\.started && !state\.paused && !state\.dialogueActive && !cutscene\);/);
+  for (const f of ['14-walk-talk.js', '14-dungeon-road2.js']) assert.match(fs.readFileSync(path.join(root, 'src/legacy/parts', f), 'utf8'), /stepBanter\(\w+, \(dt \|\| 0\) \/ playPaceNow/, '歩きながらの会話は等倍');
   assert.doesNotMatch(animate, /Math\.min\(0\.05, clock\.getDelta\(\)\)/);
   const plugin = fs.readFileSync(path.join(root, 'src/legacy/concat-plugin.js'), 'utf8');
-  assert.match(plugin, /import \{ simDeltaSeconds, simTimeScale \} from '\.\.\/core\/sim-time\.js';/);
+  assert.match(plugin, /import \{ simDeltaSeconds, simTimeScale, playPace \} from '\.\.\/core\/sim-time\.js';/);
 });

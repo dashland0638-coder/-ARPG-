@@ -2076,48 +2076,6 @@
   }
 
   const _capVec = new THREE.Vector3();
-  /* 形と材質は種類・色ごとに 1 つを使い回す(EFFECT-REBUILD-001)。以前は振りかぶりのたびに new して、
-     外す時に dispose していなかった(船長と戦うほど溜まる漏れ)。船長は 1 体なので不透明度の共有でよい */
-  const gsTeleMatCache = new Map(), gsTeleGeoCache = new Map();
-  function gsTelegraphMat(color){
-    let m = gsTeleMatCache.get(color);
-    if(!m){ m = new THREE.MeshBasicMaterial({color, transparent:true, opacity:0.15, side:THREE.DoubleSide, depthWrite:false}); gsTeleMatCache.set(color, m); }
-    m.opacity = 0.15;
-    return m;
-  }
-  function gsTelegraphGeo(key, make){
-    let g = gsTeleGeoCache.get(key);
-    if(!g){ g = make(); gsTeleGeoCache.set(key, g); }
-    return g;
-  }
-  function gsMakeTelegraph(en, plan, facingYaw){
-    const g = new THREE.Group();
-    let mesh;
-    if(plan.key === 'chainPull'){
-      mesh = new THREE.Mesh(gsTelegraphGeo('pull:' + plan.halfWidth + ':' + plan.length, ()=> new THREE.PlaneGeometry(plan.halfWidth * 2, plan.length)), gsTelegraphMat(0x7ecbe8));
-      mesh.rotation.x = -Math.PI/2;
-      mesh.position.z = plan.length / 2;
-    } else if(plan.key === 'cutlass' || plan.key === 'chainSweep'){
-      const inner = plan.innerR || 0.3, outer = plan.reach || plan.outerR;
-      mesh = new THREE.Mesh(gsTelegraphGeo('fan:' + inner + ':' + outer + ':' + plan.halfAngle, ()=> new THREE.RingGeometry(inner, outer, 28, 1, -Math.PI/2 - plan.halfAngle, plan.halfAngle * 2)),
-                            gsTelegraphMat(plan.key === 'chainSweep' ? 0xff7a50 : 0xf0c890));
-      mesh.rotation.x = -Math.PI/2;
-    } else {
-      return null;
-    }
-    g.add(mesh);
-    g.userData.mesh = mesh;
-    g.position.set(en.group.position.x, 0.2, en.group.position.z);
-    g.rotation.y = facingYaw;
-    return bossVfx(en, g);
-  }
-  function gsDropTelegraph(en){
-    if(!en.capTele) return;
-    scene.remove(en.capTele);
-    if(en.vfx){ const i = en.vfx.indexOf(en.capTele); if(i >= 0) en.vfx.splice(i, 1); }
-    en.capTele = null;
-  }
-
   /* 崩された(ダウン)時と起き上がった時に、持っていた攻撃相を捨てる(07 の triggerKnockdown・復帰)。
      予兆の床の表示は clearBossVfx が外すので、相だけが残ると起き上がった瞬間に予兆なしで
      振り抜いてしまう ―― 館の主の lordEnterIdle と同じ扱い。起き上がった後は呼吸の間を置く */
@@ -2127,7 +2085,6 @@
     en.capT = 0;
     en.capAttack = null;
     en.capPull = null;
-    en.capTele = null;
     en.atkWindup = false;
     en.capAtkCD = Math.max(en.capAtkCD || 0, CAPTAIN_BREATH_SEC + 0.3);
     if(P.sweep) P.sweep.visible = false;
@@ -2173,7 +2130,6 @@
       en.capT = CAPTAIN_SHIFT_SEC;
       en.postAtkRecoveryT = 0;
       en.capCds = {};
-      gsDropTelegraph(en);
       if(want === 2){
         spawnToast('「総員、点呼!」', '#cfe0ee');
         sfx('shout'); ambienceHold(4);
@@ -2198,12 +2154,6 @@
       en.capT -= dt;
       en.atkWindup = true;
       en.group.rotation.y = Math.atan2(en.capFacing.x, en.capFacing.z);
-      if(en.capTele){
-        const k = 1 - Math.max(0, en.capT) / plan.telegraph;
-        // 確定(最後の一拍)は明滅を速める(EFFECT-REBUILD-001。見た目だけ。形・時刻はこのまま)
-        en.capTele.userData.mesh.material.opacity = Math.min(0.8, (0.15 + k * 0.4) * telegraphLook(k, 'boss', telegraphClock, _telegraphLookOut).ringOpacityMul);
-        en.capTele.position.set(en.group.position.x, 0.2, en.group.position.z);
-      }
       if(plan.key === 'chainPull' && P.chainArm) P.chainArm.rotation.x = -0.9 * (1 - en.capT / plan.telegraph);
       if(plan.key === 'rollcall' && P.lantern) P.lantern.position.y = P.lanternY + 0.5;
       if(en.capT <= 0){
@@ -2251,8 +2201,6 @@
       en.capAttack = pick;
       en.capT = plan.telegraph;
       en.capFacing.copy(toPlayer).normalize();
-      gsDropTelegraph(en);
-      en.capTele = gsMakeTelegraph(en, plan, Math.atan2(en.capFacing.x, en.capFacing.z));
       sfx(pick === 'rollcall' ? 'shout' : pick === 'cutlass' ? 'swing' : 'chainRattle');
       return;
     }
@@ -2265,7 +2213,6 @@
   }
 
   function gsCaptainStrike(en, plan){
-    gsDropTelegraph(en);
     const ox = en.group.position.x, oz = en.group.position.z;
     const facing = Math.atan2(en.capFacing.x, en.capFacing.z);
     // 振り抜きの軌跡(EFFECT-REBUILD-001): 予兆と同じ扇の内側に、床を薙ぐ三日月(見た目だけ。判定は下のまま)

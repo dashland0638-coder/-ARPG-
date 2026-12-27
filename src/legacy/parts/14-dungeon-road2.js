@@ -2221,7 +2221,7 @@
   /* 歩きながらの掛け合い: 画面の下に一行ずつ(操作を止めない)。会話・演出・戦闘の間は止めて隠す。
      表示と止める条件は共通(14-walk-talk.js walkTalkShow / walkTalkBlockNow。WALK-TALK-CH1 で共通の場所へ移した。見た目・動きは R3-1 のまま) */
   function road2UpdateBanter(dt){
-    walkTalkShow(stepBanter(road2Banter, dt || 0, !!walkTalkBlockNow()));
+    walkTalkShow(stepBanter(road2Banter, (dt || 0) / playPaceNow, !!walkTalkBlockNow()));
   }
 
   /* 羅針盤の表示(ミニマップの左。文字は出さない)。HTML の要素 1 つ(WebGL の描画は増えない) */

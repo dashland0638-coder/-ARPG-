@@ -49,8 +49,10 @@
     const perFoe = protos.map(gp => { let n = 0; gp.traverse(o => { if(o.isPointLight) n++; }); return n; }).sort((a, b) => b - a);
     const extra = perFoe.slice(0, WARMUP_MAX_LATE_FOES).reduce((a, b) => a + b, 0);
     if(extra > 0){ foeLightPad.high += extra; updateFoeLightPad(); }
-    const fan = warmSwingFan();   // 近接攻撃の扇(10-input.js)。最初の一振りで止まらないように
-    fan.visible = false; scene.add(fan);
+    const fan = warmSlash();   // 近接攻撃の斬撃の光(10-input.js)。最初の一振りで止まらないように
+    if(!foeMarkPool[0]) foeMarkPool[0] = createFoeMark();   // 敵の攻撃の床の印(07)
+    const mark = foeMarkPool[0];
+    fan.visible = mark.visible = false; scene.add(fan); scene.add(mark);
     /* ドット表示の時は描画先(dotRenderTarget、Linear)で program の鍵が変わるので、同じ描画先で作る */
     const toDot = typeof dotOn === 'function' && dotOn();
     try{

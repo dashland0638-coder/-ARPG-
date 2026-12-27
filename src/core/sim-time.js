@@ -28,6 +28,14 @@ export function simTimeScale(nav){
   return isAutomatedBrowser(nav) ? AUTOMATION_TIME_SCALE : 1;
 }
 
+/* 遊んでいる間の速さ(GXR-004-1、DEC-076)。1 = 作った時の速さ。
+   移動・攻撃・敵・弾が全て同じ比で速くなるので、間合い・跳べる距離・敵味方の強さの釣り合いは変わらない。
+   会話・メニュー・演出は 1 のまま(読む時間を縮めない)。自動テストも 1(上の倍率だけで進む) */
+export const PLAY_PACE = 1.25;
+export function playPace(nav, playing){
+  return playing && !isAutomatedBrowser(nav) ? PLAY_PACE : 1;
+}
+
 /** frameDt(秒、前のフレームからの実時間)→ このフレームで進めるシミュレーションの時間(秒) */
 export function simDeltaSeconds(frameDt, timeScale = 1){
   const f = Number.isFinite(frameDt) && frameDt > 0 ? frameDt : 0;

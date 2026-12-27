@@ -9,6 +9,7 @@
    を確かめる。 */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { foeMarksFor } from '../../src/core/foe-marks.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -254,7 +255,7 @@ test('ダウン: 予兆の途中で崩されると攻撃相は捨てられ、起
   h.api.captainAI(en, 0.3);                 // 予兆の途中
   h.api.knockdown(en);                      // 07 triggerKnockdown と同じ呼び出し
   assert.equal(en.capState, 'idle');
-  assert.equal(en.capTele, null);
+  assert.deepEqual(foeMarksFor(en, h.state.pos, []), [], '床の印も残らない');
   // 起き上がり直後: 次の攻撃は新しい予兆(windup)から始まり、予兆の時間ぶんは当たらない
   let sawWindup = false;
   for(let t = 0; t < 0.9; t += 0.05){
