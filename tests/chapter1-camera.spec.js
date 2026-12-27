@@ -21,6 +21,8 @@ const PROBE = `
     cam(){ return { dist: state.camDist, height: state.camHeight, fw: camFollowW, ow: camOverviewW, look: camLookY, blend: combatCamBlend,
       x: camera.position.x, y: camera.position.y, z: camera.position.z }; },
     stance(t){ state.combatStanceT = t; },
+    /* 探索の画だけを見るため、敵を眠らせる(気づいた敵が 14m 以内で攻撃を始めると戦闘の画になる。DEC-080) */
+    sleepFoes(){ enemies.forEach(e => { e.dormant = true; }); },
     follow(on){ camFollowOn = on; },
     rebuild(k){ buildWorld(k); },
     yaw(){ return state.camYaw; },
@@ -170,7 +172,7 @@ test.describe('第一章のカメラ(CHAPTER1-EXPERIENCE-REBUILD-001)', () => {
     // 船倉(船の中の広い部屋)で追従
     await page.evaluate(() => { window.__cc.calm(); window.__cc.stance(0); window.__cc.go(-29, 118, Math.PI / 2); });
     await page.waitForTimeout(2000);
-    await page.evaluate(() => { window.__cc.calm(); window.__cc.stance(0); });
+    await page.evaluate(() => { window.__cc.calm(); window.__cc.sleepFoes(); window.__cc.stance(0); });
     await waitCam(page, 'c.fw > 0.99 && c.ow < 0.01 && c.blend < 0.02');
     // 向きを横(船尾 π から 90°)へ回して止まっている間、船尾へ引き戻されない(見下ろし設定では戻る)
     await page.evaluate(() => window.__cc.turn(Math.PI / 2));
@@ -180,8 +182,8 @@ test.describe('第一章のカメラ(CHAPTER1-EXPERIENCE-REBUILD-001)', () => {
     // 食堂: 特殊俯瞰
     await page.evaluate(() => { window.__cc.calm(); window.__cc.stance(0); window.__cc.go(-29, 66, Math.PI); });
     await page.waitForTimeout(1500);
-    await page.evaluate(() => { window.__cc.calm(); window.__cc.stance(0); });
-    await waitCam(page, 'c.ow > 0.99');
+    await page.evaluate(() => { window.__cc.calm(); window.__cc.sleepFoes(); window.__cc.stance(0); });
+    await waitCam(page, 'c.ow > 0.99 && c.blend < 0.02');
     const c = await page.evaluate(() => window.__cc.cam());
     expect(c.height).toBeGreaterThan(12);
     expect(errors).toEqual([]);

@@ -13,6 +13,9 @@
      evade … 攻撃せず、敵から離れるように動き続ける(支援だけが戦う)
 
    使い方: node tools/baseline/autoplay.mjs <出力.json> [場所の絞り込み,...] [戦い方,...] [種の数=3]
+     AP_VIEW=844x390(画面の大きさ。390x844 なら縦画面)
+     出力の cam: tells/tellsSeen 予兆の数と画面内だった数、fit 相手の頭と足元が HUD を除いた枠に収まっていた割合(10m 以内)、
+       self 自分の背の高さが画面に占める割合の最小、edge 自分が中央 60% から外れた割合、yaw 1 秒あたりの向きの変化の最大(度)
      AP_BASE=http://localhost:5173/  AP_WORKERS=3  AP_HP=1(敵の体力の倍率。戦い方どうしの差を細かく見る時に上げる)
    テストモード(第一章ルール・決まった顔ぶれ)で測る。戦闘不能の代わりに「倒れた回数」を数えて全回復する。 */
 import { chromium } from 'playwright';
@@ -23,6 +26,7 @@ const only = s => (s || '').split(',').filter(Boolean);
 const FILTER = only(process.argv[3]), BOTS = only(process.argv[4]).length ? only(process.argv[4]) : ['hold', 'read', 'mix', 'evade'];
 const SEEDS = +(process.argv[5] || 3), WORKERS = +(process.env.AP_WORKERS || 3);
 const HPK = +(process.env.AP_HP || 1);
+const [VW, VH] = (process.env.AP_VIEW || '844x390').split('x').map(Number);   // 縦長なら縦画面(操作パネルつき)で測る
 const BASE = process.env.AP_BASE || 'http://localhost:5173/';
 
 // [名前, シナリオ, 地点, ボス戦か, 上限(ゲーム内の秒)]
@@ -82,7 +86,7 @@ const HOOK = `
 ;window.isBossFoe = e => !!e.isBoss || e.road2Kind === 'bigHorn';
 window.__ap = { state, THREE, keys, attackInputDown, attackInputUp, tryDodge, breakOpen, punishWindowState, hasLineOfSight,
   get enemies(){return enemies;}, get renderer(){return renderer;}, get camera(){return camera;}, get scene(){return scene;},
-  get player(){return player;}, get world(){return currentWorldKey;}, spawnShipRoom: gsSpawnRoom, startRoadFinale: road2StartFinale };`;
+  get player(){return player;}, get world(){return currentWorldKey;}, get shot(){return camPose.key;}, spawnShipRoom: gsSpawnRoom, startRoadFinale: road2StartFinale };`;
 
 /* 出撃先に着き(テストモードは訓練場を経由する)、戦う相手が出るまで進める。道(新)の敵は北へ歩くと出る */
 function arrive(boss) {
@@ -133,6 +137,20 @@ function setup({ bot, boss, hpK }) {
     offHits: 0, tells: 0, tellsSeen: 0, breaks: 0, knocked: 0, clips: {}, gauge: 0, killed: false, curve: [] };
   const told = new WeakMap(), down = new Set(); let wasBrk = false, last = S.hp, clip = null, dodgeAt = -1, prevSwing = 0, talk = 0, side = 1, sideT = -1, probe = { t: 0, p: S.pos.clone() };
   const onScreen = e => { const v = new V().copy(e.group.position); v.y += 1; v.project(g.camera); return v.z <= 1 && Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1; };
+  /* 相手の背の高さ。光・影・板(平たい物)を除いた、体のメッシュの箱から */
+  const tall = e => { if (e.__tall) return e.__tall; const bx = new g.THREE.Box3(), one = new g.THREE.Box3(); e.group.updateMatrixWorld(true);
+    e.group.traverse(o => { if (!o.isMesh || !o.visible || (o.material && (o.material.transparent || o.material.blending === 2))) return; one.setFromObject(o); bx.union(one); });
+    return e.__tall = Math.max(1, Math.min(8, bx.max.y - e.group.position.y)); };
+  const cv = { n: 0, fit: 0, self: 1, edge: 0, yaw: 0, last: S.camYaw, act: 0, fr: 0 };
+  const portrait = document.body.classList.contains('portrait-play'), TOP = portrait ? 0.46 : 0.68;
+  const at = (p, up) => new V(p.x, p.y + up, p.z).project(g.camera);
+  const inFrame = p => p.z <= 1 && Math.abs(p.x) <= 0.96 && p.y <= TOP && p.y >= -0.94;
+  const look = () => {
+    const q = S.camYaw, dy = Math.abs(Math.atan2(Math.sin(q - cv.last), Math.cos(q - cv.last))) * 60 * 57.3; cv.last = q; if (dy < 900 && m.t > 0.5) cv.yaw = Math.max(cv.yaw, dy);
+    if (m.t < 1 || (g.shot !== 'lockOn' && g.shot !== 'field')) return;   // 場面カメラの間は数えない
+    const a = at(S.pos, 0), b2 = at(S.pos, 2.6); cv.fr++; cv.self = Math.min(cv.self, Math.abs(b2.y - a.y) / 2); if (Math.abs(a.x) > 0.6 || Math.abs((a.y + b2.y) / 2) > 0.6) cv.edge++;
+    if (alive(pick) && flat(pick.group.position, S.pos) < 10) { cv.n++; const p = pick.group.position; if (inFrame(at(p, 0)) && inFrame(at(p, tall(pick)))) cv.fit++; }
+  };
   const go = (dx, dz) => {   // 世界の向き → 移動キー(8 方向)
     const f = -(dx * -Math.sin(S.camYaw) + dz * -Math.cos(S.camYaw)), r = dx * Math.cos(S.camYaw) - dz * Math.sin(S.camYaw), l = Math.hypot(f, r) || 1;
     g.keys.KeyW = f / l < -0.38; g.keys.KeyS = f / l > 0.38; g.keys.KeyA = r / l < -0.38; g.keys.KeyD = r / l > 0.38;
@@ -176,7 +194,8 @@ function setup({ bot, boss, hpK }) {
           }
         }
       } else stop();
-      window.__vt.step(1 / 60); m.t += 1 / 60;
+      window.__vt.step(1 / 60); m.t += 1 / 60; look();
+      m.cam = { tall: +tall(pick).toFixed(1), fit: cv.n ? +(cv.fit / cv.n).toFixed(2) : null, self: +cv.self.toFixed(3), edge: +(cv.edge / Math.max(1, cv.fr)).toFixed(2), yaw: Math.round(cv.yaw) };
       m.gauge += S.ultGauge; S.ultGauge = 0;   // 必殺ゲージの稼ぎ(この自動プレイは必殺技を使わない)
       if (S.swinging && (S.moveClip !== clip || S.swingT < prevSwing)) { clip = S.moveClip; m.clips[clip] = (m.clips[clip] || 0) + 1; }
       const pb = !!(S.pendingSwing && S.pendingSwing.brk); if (pb && !wasBrk) m.breaks++; wasBrk = pb;
@@ -202,7 +221,7 @@ const browser = await chromium.launch({ executablePath: process.env.VC_CHROME ||
   args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--headless', '--no-sandbox'] });
 
 async function run([name, sc, wp, boss, limit], bot, seed) {
-  const page = await browser.newPage({ viewport: { width: 844, height: 390 } });
+  const page = await browser.newPage({ viewport: { width: VW, height: VH }, hasTouch: VH > VW, isMobile: VH > VW });
   const errors = [], real0 = Date.now();
   page.on('pageerror', e => errors.push(e.message));
   try {
@@ -228,7 +247,7 @@ async function run([name, sc, wp, boss, limit], bot, seed) {
     while (!m) m = await page.evaluate(([l]) => window.__tick(l, 300), [limit]);
     const swings = Object.values(m.clips).reduce((a, b) => a + b, 0);
     return { name, bot, seed, killed: m.killed, sec: +m.t.toFixed(1), foes: m.foes, hits: m.hits, dmg: Math.round(m.dmg), downs: m.downs, dodges: m.dodges, breaks: m.breaks, knocked: m.knocked, gauge: Math.round(m.gauge),
-      offscreenHits: m.offHits, tells: m.tells, tellsSeen: m.tellsSeen, clips: m.clips, moves: Object.keys(m.clips).length,
+      offscreenHits: m.offHits, tells: m.tells, tellsSeen: m.tellsSeen, cam: m.cam, clips: m.clips, moves: Object.keys(m.clips).length,
       topShare: swings ? +(Math.max(...Object.values(m.clips)) / swings).toFixed(2) : null, curve: m.curve, stuck: m.stuck, errors, realSec: Math.round((Date.now() - real0) / 1000) };
   } catch (e) { return { name, bot, seed, failed: String(e).slice(0, 300), errors }; } finally { await page.close(); }
 }

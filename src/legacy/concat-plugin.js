@@ -55,7 +55,7 @@ import { punishWindowState, POST_ATTACK_RECOVERY_SEC } from '../core/punish-wind
 import { enemyTier, shouldInterruptOnBigFlinch, bigFlinchInterrupt, TIER } from '../core/enemy-tier.js';
 import { isGuardianType, shouldUseGuardianBreak, stepGuardHold, guardBreakPlan, guardBreakCancel, chargeHitRadius, chargeDamage, isFrontAttack, guardianAbsorbs, guardianDamage, GUARD_BREAK_TELEGRAPH_SEC, GUARD_BREAK_COOLDOWN_SEC, GUARD_FRONT_DAMAGE_MUL, GUARD_HOLD_SEC } from '../core/guardian-break.js';
 import { isPartyHostile, aggroOnDetect, aggroOnDamage, stepLeash } from '../core/enemy-aggro.js';
-import { createTurns, stepTurns, askTurn, keepWaiting, waitMove, stepSquadAlert } from '../core/attack-turns.js';   // 敵の攻撃の順番と群れの気づき(GXR-002-5)
+import { createTurns, stepTurns, askTurn, keepWaiting, waitMove, stepSquadAlert, isAttacking } from '../core/attack-turns.js';   // 敵の攻撃の順番と群れの気づき(GXR-002-5)
 import { resolveStaggerReaction } from '../core/combat-result.js';
 import { buildCheckAction, versionLabel, reloadMarker, reloadUrl, titleIsIdle } from '../core/build-check.js';
 import { playPerfEnabled, createPlayPerf, playPerfFrame, playPerfLine, playPerfSummary } from '../core/play-perf.js';   // 通常プレイの性能の記録(?perf=1。CHAPTER-1-FINALIZATION-002)
@@ -275,6 +275,11 @@ import {
   targetDistanceBonus, stepDistanceBonus, cameraTierParams,
   COMBAT_CAM_IN_RATE, COMBAT_CAM_OUT_RATE, COMBAT_DIST_BONUS_MAX,
 } from '../core/battle-camera.js';
+/* 戦闘の構図(GXR-003-3 / 003-4)。自分と危ない相手の頭と足元を、HUD を除いた枠に収める */
+import {
+  safeFrame, bossRig, choosePitch, neededZoom, stepZoom, stepPitch, chooseSlide, stepSlide, sideToTurn, turnCamToward,
+  HERO_H, FIELD_ZOOM_MAX, BOSS_ZOOM_MAX, THREAT_RANGE, NEAR_RANGE, FRAME_MAX, TURN_MAX_FIELD, TURN_MAX_BOSS, TURN_DEAD_BOSS,
+} from '../core/battle-framing.js';
 /* カメラの司令塔(GXR-003-1)。どの画を見せるかの優先順と、カメラへの当て方 */
 import {
   makePose, directCamera, applyCameraPose, bossTalkPose, shotPose, panPose, playPose, LOCK_ON_LOOK,

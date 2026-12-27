@@ -223,7 +223,7 @@ test('GHOSTSHIP-REBUILD-003: 船の向きを保つカメラは幽霊船の中だ
   /* CHAPTER1-EXPERIENCE-REBUILD-001(DEC-052)で仕様変更: 船尾向きの固定は「見下ろし」の探索カメラ設定の時だけ。
      背後の探索カメラでは他の場所と同じく進行方向へ回る。幽霊船の中だけ・自動カメラ OFF の人は戻さない、は従来どおり */
   assert.match(loop, /const shipAnchored = currentWorldKey === 'ghostship' && gsActive && !cameraWantsFollow\(\);/);
-  assert.match(loop, /!findLockOnBoss\(\) && !shipAnchored\)/);
+  assert.match(loop, /!findLockOnBoss\(\) && !shipAnchored && !frameTurn\)/);
   const fn = ship.slice(ship.indexOf('function gsStepCameraYaw'), ship.indexOf('function gsStepCameraYaw') + 400);
   assert.match(fn, /if\(!camAutoOn \|\|/);
   assert.match(fn, /if\(cameraWantsFollow\(\)\) return;/);
