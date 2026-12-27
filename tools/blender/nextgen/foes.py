@@ -240,6 +240,7 @@ class Foe(T.Person):
     def __init__(self):
         super().__init__()
         self.pos, self.taint, self.height, self.pieces = {}, None, 1.9, {}
+        self.skins = {}                                                                     # skinned meshes of their own (the game tints them apart)
         self.creature = None                                                                # (joints, parents) of a body that is not a person's
 
 

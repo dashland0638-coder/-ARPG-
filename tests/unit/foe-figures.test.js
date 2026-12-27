@@ -15,6 +15,22 @@ test('敵の新しい姿: 採用した組は通常プレイで出て、?dev=1&fo
   assert.equal(foeFigureSet('?dev=1&foe=new', 'nobody'), null);
 });
 
+const SHIP_BONES = {
+  phantom: ['torso', 'neck', 'skull', 'armR', 'elbow1', 'elbow2', 'blade', 'armL', 'ribbon0', 'ribbon1', 'cloak', 'tail0', 'tail1', 'tail2'],
+  drowned: ['upper', 'torso', 'neck', 'armL', 'elbowL', 'armR', 'elbowR', 'legL', 'legR', 'rag0', 'rag1', 'rag2'],
+  abyss: ['neck', 'lure', 'bulb', 'plate0', 'plate1', 'plate2', 'jaw0', 'jaw3', 'tent0', 'tip2', ...[0, 1, 2, 3, 4, 5].flatMap(i => ['hip' + i, 'knee' + i])],
+  crew: ['neck', 'armL', 'armR'],
+};
+function shipBones(js, by, under, k, s){
+  const names = under(by.get('rig_' + (s.node || k))), ex = by.get('rig_' + (s.node || k)).extras;
+  if(k === 'captain'){ for(const m of ['waist', 'chest', 'head', 'armL', 'elbowL', 'handL', 'armR', 'elbowR', 'handR', 'trail', 'skFL', 'skBR', 'sail0', 'tip2', 'mist']) assert.ok(names.includes(m), k + ' ' + m); return; }
+  const family = k.startsWith('phantom') ? 'phantom' : /[dD]rowned/.test(k) ? 'drowned' : k.startsWith('abyss') ? 'abyss' : 'crew';
+  for(const m of [...SHIP_BONES[family], ...(k === 'anchorDrowned' ? ['anchor'] : [])]){
+    assert.ok(names.some(n => n.replace(/_\d+$/, '') === m), k + ' ' + m);
+    assert.equal(ex['piv_' + m].length, 16, k + ' ' + m);
+  }
+}
+
 test('敵の GLB: 登録した容量・版と同じで、体・影の形・持ち物・骨が揃い、予算に収まる', () => {
   for(const d of Object.values(FOE_FIGURES)){
     const b = fs.readFileSync(new URL('../../' + d.source, import.meta.url));
@@ -26,15 +42,16 @@ test('敵の GLB: 登録した容量・版と同じで、体・影の形・持�
     const by = new Map(js.nodes.map(n => [n.name, n]));
     const under = (n, out = []) => { (n.children || []).forEach(c => { out.push(js.nodes[c].name); under(js.nodes[c], out); }); return out; };
     for(const [k, s] of Object.entries(d.foes)){
+      if(d === FOE_FIGURES.ship || d === FOE_FIGURES.captain){ shipBones(js, by, under, k, s); continue; }   // 骨 = 今までの組み立ての軸(ship-figure.js の AXES)
       const names = under(by.get('rig_' + k));
       if(k === 'foam'){ for(const m of [k, k + '_S', 'root', 'b1', 'b2', 'b3', 'neck', 'head']) assert.ok(names.includes(m), m); continue; }   // 泡の塊は人の骨を持たない
       for(const m of [k, k + '_S', 'waist', 'head', 'shoulderL', 'elbowL', 'handL', 'shoulderR', 'elbowR', 'handR', 'hipL', 'kneeL', 'ankleL', 'hipR', 'kneeR', 'ankleR', ...(s.beast ? ['jaw', 'tail', 'tail2'] : [])]) assert.ok(names.includes(m), k + ' ' + m);
     }
-    for(const s of Object.values(d.foes)) for(const p of s.pieces || []) assert.ok(by.get(p).extras.at.length === 3, p);
+    for(const s of Object.values(d.foes)) for(const p of s.pieces || []) assert.ok(/_(glow|sail)$/.test(p) ? by.get(p).skin !== undefined : by.get(p).extras.at.length === 3, p);   // 光る面・帆は体と同じ骨で曲がる
     if(d === FOE_FIGURES.manor) assert.ok(by.get('warden_keyring') && by.get('butler_candle').extras.flames.length === 9);
     for(const n of js.nodes.filter(o => o.mesh !== undefined)){
       const tris = js.meshes[n.mesh].primitives.reduce((a, p) => a + js.accessors[p.indices].count / 3, 0);
-      const top = n.name.endsWith('_S') ? FOE_FIGURE_BUDGET.shadowTris : n.extras.at ? FOE_FIGURE_BUDGET.pieceTris : d === FOE_FIGURES.lord ? FOE_FIGURE_BUDGET.bossTris : d === FOE_FIGURES.echo ? FOE_FIGURE_BUDGET.echoTris : FOE_FIGURE_BUDGET.tris;
+      const top = n.name.endsWith('_S') ? FOE_FIGURE_BUDGET.shadowTris : n.name === 'captain_sail' ? FOE_FIGURE_BUDGET.sailTris : n.extras.at ? FOE_FIGURE_BUDGET.pieceTris : n.name === 'captain' ? FOE_FIGURE_BUDGET.captainTris : d === FOE_FIGURES.lord ? FOE_FIGURE_BUDGET.bossTris : d === FOE_FIGURES.echo ? FOE_FIGURE_BUDGET.echoTris : FOE_FIGURE_BUDGET.tris;
       assert.ok(tris <= top, `${n.name} ${tris}`);
     }
   }
