@@ -1008,7 +1008,7 @@
     const dmg = applyIncomingDamageMul(state.debugMode ? 0 : Math.round(en.atk * mul));
     state.hp = Math.max(0, state.hp - dmg);
     spawnDamagePopup(state.pos.clone(), dmg, false, false, true);
-    flashScreen(); sfx('hurt'); addShake(shake || 0.1);
+    flashScreen(); sfx('hurt', null, null); addShake(shake || 0.1);   // null = 中央(自分の音)
     if(state.hp <= 0) triggerPlayerDown();
   }
   function foeFlatDist(a, x, z){ return Math.hypot(a.x - x, a.z - z); }
@@ -1044,7 +1044,7 @@
       en.abyssTargets.forEach((tg, i)=> foeShowRing(en, i, tg.x, tg.z, spec.spike.radius, glow, p));
       if(en.abyssT <= 0){
         en.abyssState = 'spikeHit'; en.abyssT = spec.spike.active;
-        sfx('thorn'); addShake(0.12);
+        sfx('thorn', null, en.group.position); addShake(0.12);
         if(en.abyssTargets.some(tg=> foeFlatDist(state.pos, tg.x, tg.z) <= spec.spike.radius + 0.3) && onSameFloor(enemyFloorY(en))) foeHitPlayer(en, spec.spike.damageMul, 0.14);
       }
       return;
@@ -1057,7 +1057,7 @@
     if(S === 'lashTell'){
       en.abyssT -= dt;
       if(en.abyssT <= 0){
-        en.abyssState = 'lashHit'; en.abyssT = spec.lash.active; sfx('slashHeavy');
+        en.abyssState = 'lashHit'; en.abyssT = spec.lash.active; sfx('slashHeavy', null, en.group.position);
         const bearing = Math.atan2(state.pos.x - P.x, state.pos.z - P.z);
         if(dist <= spec.lash.reach && Math.abs(angleDiff(en.abyssFacing, bearing)) <= spec.lash.halfAngle) foeHitPlayer(en, spec.lash.damageMul, 0.12);
       }
@@ -1085,7 +1085,7 @@
       en.abyssTargets = abyssSpikeTargets(state.pos.x, state.pos.z, moveYaw, spec.spike);
       en.abyssState = 'spikeTell'; en.abyssT = spec.spike.telegraph; en.abyssDur = spec.spike.telegraph;
       en.abyssCD = spec.spike.cooldown;
-      sfx('thorn');
+      sfx('thorn', null, en.group.position);
       return;
     }
     let mv = 0;

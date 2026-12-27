@@ -2132,14 +2132,14 @@
       en.capCds = {};
       if(want === 2){
         spawnToast('「総員、点呼!」', '#cfe0ee');
-        sfx('shout'); ambienceHold(4);
+        sfx('shout', null, en.group.position); ambienceHold(4);
       } else {
         spawnToast('「離さん……この鎖だけは!」', '#ffd2b0');
-        sfx('chainRattle'); addShake(0.2);
+        sfx('chainRattle', null, en.group.position); addShake(0.2);
         if(P.lantern) P.lantern.visible = false;      // 角灯を足元に置き、鎖を両手で握る
         if(P.lanternDown) P.lanternDown.visible = true;
       }
-      sfx('bossWake');
+      sfx('bossWake', null, en.group.position);
       return;
     }
     if(en.capState === 'shift'){
@@ -2201,7 +2201,7 @@
       en.capAttack = pick;
       en.capT = plan.telegraph;
       en.capFacing.copy(toPlayer).normalize();
-      sfx(pick === 'rollcall' ? 'shout' : pick === 'cutlass' ? 'swing' : 'chainRattle');
+      sfx(pick === 'rollcall' ? 'shout' : pick === 'cutlass' ? 'swing' : 'chainRattle', null, en.group.position);
       return;
     }
     if(dist > 3.0){
@@ -2220,16 +2220,16 @@
       combatVfx.groundSlash(ox, enemyFloorY(en) + 0.2, oz, facing, plan.reach || plan.outerR, plan.halfAngle, plan.key === 'chainSweep' ? 0xff7a50 : 0xf0c890, 1.3);
     }
     if(plan.key === 'cutlass'){
-      sfx('slashHeavy');
+      sfx('slashHeavy', null, en.group.position);
       if(captainFanHit(ox, oz, facing, state.pos.x, state.pos.z, plan.reach, plan.halfAngle, 0))
         lordHitPlayer(en, Math.round(en.atk * plan.damageMul), plan.shake);
     } else if(plan.key === 'chainSweep'){
-      sfx('chainRun');
+      sfx('chainRun', null, en.group.position);
       addShake(0.12);
       if(captainFanHit(ox, oz, facing, state.pos.x, state.pos.z, plan.outerR, plan.halfAngle, plan.innerR))
         lordHitPlayer(en, Math.round(en.atk * plan.damageMul), plan.shake);
     } else if(plan.key === 'chainPull'){
-      sfx('chainRun');
+      sfx('chainRun', null, en.group.position);
       gsChainWhip(en, plan);
       if(chainLineHit(ox, oz, en.capFacing.x, en.capFacing.z, plan.length, plan.halfWidth, state.pos.x, state.pos.z)){
         // 回避中・無敵中は外れる(ジャストドッジの判定は既存のまま)。当たった時だけ引き寄せる
@@ -2241,7 +2241,7 @@
         if(d.moved > 0.05) en.capPull = {sx:state.pos.x, sz:state.pos.z, tx:d.x, tz:d.z, t:0, dur:plan.pullSec};
       }
     } else if(plan.key === 'rollcall'){
-      sfx('bosunWhistle');
+      sfx('bosunWhistle', null, en.group.position);
       for(let i=0;i<plan.summon;i++){
         const a = Math.random() * Math.PI * 2;
         const p = gsV(Math.max(18, Math.min(38, ox + Math.cos(a) * 4)), Math.max(160, Math.min(180, oz + Math.sin(a) * 4)));

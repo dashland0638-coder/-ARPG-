@@ -8,6 +8,8 @@ import { state } from '../core/state.js';
 import { BGM_TRACKS, BGM_TRACK_OPTIONS, BGM_VARIANTS, BGM_CUES, BGM_CUE_OPTIONS, SFX_FILES } from './asset-manifest.js';
 import { startProceduralBgm } from './procedural-bgm.js';
 import { weaponSwingCue } from '../core/weapon-sfx.js';
+import { placeSound } from '../core/sound-space.js';
+import { createMix, duckForTalk, duckForHit, placedInput, isHeavyCue, UI_CUES } from './mix-bus.js';
 
   // asset-manifest.js entries are written as site-root-relative paths
   // ('/audio/bgm/tavern-6-complete.mp3'), but GitHub Pages serves this app from a
@@ -33,17 +35,18 @@ import { weaponSwingCue } from '../core/weapon-sfx.js';
      gesture, so the context is created lazily on the first input and
      simply stays silent until then.
   ========================================================= */
-  let audioCtx = null, masterGain = null, noiseBuffer = null;
+  let audioCtx = null, mix = null, masterGain = null, noiseBuffer = null;
   /* ?dev=1 の診断用の数(CHARACTER-VIS-002 T-2R-1 追加調査)。個人の情報は持たない */
   const audioDiag = { ctxCreated:0, playCalls:0, stopCalls:0, last:'-' };
   function noteAudio(what){ audioDiag.last = what; }
 
-  /* ---- 3つのレイヤー -------------------------------------------------
+  /* 経路の全体は mix-bus.js(BGM・SE・環境・UI の 4 系統と、全体のリミッター)。
+     ---- 3つのレイヤー -------------------------------------------------
        BGM     感情とエリアの雰囲気。登録曲は AudioBufferSource → 曲ごとの GainNode、
-               未登録(または読めない)なら procedural-bgm.js。どちらも ctx.destination へ
-               直接繋ぐ(ここの masterGain は通らない)。WebAudio が無いときだけ <audio>
+               未登録(または読めない)なら procedural-bgm.js。どちらも mix.bgm へ繋ぐ
+               (masterGain は通らない)。WebAudio が無いときだけ <audio>
        環境音   場所の存在感。ambientGain を通す。SFXより一段低い
-       SFX     プレイヤーの操作と戦闘。masterGain をそのまま通る
+       SFX     プレイヤーの操作と戦闘。mix.fx → masterGain。UI の音だけ mix.ui を通る
      環境音を masterGain の子にしてあるので、SFX音量の設定・セーブ構造は
      一切変わらない ―― 変わるのは「戦闘音に対して環境音がどれだけ引くか」
      という比率だけで、それはこの定数1つで決まる。 */
@@ -57,7 +60,15 @@ import { weaponSwingCue } from '../core/weapon-sfx.js';
   /* tone()/noise() の出力先。既定は SFX レイヤーで、ambient() が鳴らして
      いる間だけ環境音レイヤーへ差し替える(同期呼び出しなので取り違えない) */
   let sfxDest = null;
-  function dest(){ return sfxDest || masterGain; }
+  function dest(){ return sfxDest || (mix && mix.fx); }
+  /* 聞き手(自キャラの位置と画面の右の向き)。13-update-loop.js が毎フレーム入れる */
+  let ear = null;
+  function setSfxEar(x, y, z, rx, rz){ ear = ear || {}; ear.x = x; ear.y = y; ear.z = z; ear.rx = rx; ear.rz = rz; }
+  /* この間の sfx() は、場所を渡さなければここから鳴る。時計塔の敵の AI は中身を変えない決まりなので、呼ぶ側で包む */
+  let sfxHere = null;
+  function setSfxHere(at){ sfxHere = at || null; }
+  // 会話の間だけ BGM を下げる
+  function setBgmTalkDuck(on){ if(mix) duckForTalk(audioCtx, mix, on); }
 
   function initAudio(){
     if(audioCtx) return audioCtx;
@@ -65,12 +76,9 @@ import { weaponSwingCue } from '../core/weapon-sfx.js';
     if(!AC) return null;
     audioCtx = new AC();
     audioDiag.ctxCreated++;
-    masterGain = audioCtx.createGain();
-    masterGain.gain.value = state.sfxVolume != null ? state.sfxVolume : 0.5;
-    masterGain.connect(audioCtx.destination);
-    ambientGain = audioCtx.createGain();
-    ambientGain.gain.value = AMBIENT_MIX;
-    ambientGain.connect(masterGain);
+    mix = createMix(audioCtx, state.sfxVolume != null ? state.sfxVolume : 0.5, AMBIENT_MIX);
+    masterGain = mix.sfx;
+    ambientGain = mix.amb;
     // one second of white noise, reused by every percussive cue
     const len = audioCtx.sampleRate;
     noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
@@ -693,12 +701,24 @@ import { weaponSwingCue } from '../core/weapon-sfx.js';
     return cue;
   }
 
-  function sfx(name, arg){
+  /* at = 音の鳴る場所 {x,y,z}(敵・仲間・物の音)。省く・null なら中央・元の大きさ */
+  const PLACED_LIFE = 4;   // 秒。いちばん長い SE より長く取り、鳴り終わってから外す
+  function sfx(name, arg, at = sfxHere){
     if(!audioCtx || !state.sfxVolume) return;
-    const buf = sfxBufferCache.get(name);
-    if(buf){ playSfxBuffer(buf); return; }
-    const f = SFX[name];
-    if(f) try{ f(arg); }catch(e){}
+    if(isHeavyCue(name, arg)) duckForHit(audioCtx, mix);
+    const place = at ? placeSound(at, ear) : null;
+    const prev = sfxDest;
+    if(place){
+      const p = placedInput(audioCtx, mix, place);
+      sfxDest = p.input;
+      setTimeout(()=>{ try{ p.input.disconnect(); p.last.disconnect(); }catch(e){} }, PLACED_LIFE * 1000);
+    } else if(UI_CUES.has(name)) sfxDest = mix.ui;
+    try{
+      const buf = sfxBufferCache.get(name);
+      if(buf) playSfxBuffer(buf);
+      else if(SFX[name]) SFX[name](arg);
+    }catch(e){}
+    sfxDest = prev;
   }
 
   /* ---- background music (optional per-world file, generative otherwise) ---
@@ -851,7 +871,7 @@ import { weaponSwingCue } from '../core/weapon-sfx.js';
     const trim = opts && opts.gain != null ? Number(opts.gain) : 1;
     const gain = ctx.createGain();
     gain.gain.value = startGain == null ? bgmVolume() * trim : startGain;
-    gain.connect(ctx.destination);
+    gain.connect(mix.bgm);
     const src = ctx.createBufferSource();
     src.buffer = loop.buffer;
     src.loop = true;            // the whole buffer is one period
@@ -975,7 +995,7 @@ import { weaponSwingCue } from '../core/weapon-sfx.js';
         console.warn(`BGM ${key}: ${url} を読めないため手続き生成の BGM に切り替えます`, err && err.message || err);
         worldTrack = null;
         // 戦闘の曲の間なら音量 0 で始め、戻るときに上げる
-        proceduralBgm = startProceduralBgm(ctx, ctx.destination, key, worldResume ? 0 : bgmVolume());
+        proceduralBgm = startProceduralBgm(ctx, mix.bgm, key, worldResume ? 0 : bgmVolume());
         if(worldResume){ worldResume.procedural = true; worldResume.url = null; }
       });
       return;
@@ -990,7 +1010,7 @@ import { weaponSwingCue } from '../core/weapon-sfx.js';
       return;
     }
     // no track registered - generate one instead of leaving the world silent
-    if(ctx) proceduralBgm = startProceduralBgm(ctx, ctx.destination, key, vol);
+    if(ctx) proceduralBgm = startProceduralBgm(ctx, mix.bgm, key, vol);
   }
 
   /* Change the variant of the world that is playing (no-op for another world
@@ -1029,7 +1049,7 @@ import { weaponSwingCue } from '../core/weapon-sfx.js';
       if(token !== bgmToken) return;
       // keep whatever is playing; the next visit retries
       console.warn(`BGM ${key}: ${toUrl} を読めないため今の曲のままにします`, err && err.message || err);
-      if(!bgmCurrent) proceduralBgm = startProceduralBgm(ctx, ctx.destination, key, bgmVolume());
+      if(!bgmCurrent) proceduralBgm = startProceduralBgm(ctx, mix.bgm, key, bgmVolume());
     });
   }
 
@@ -1199,4 +1219,4 @@ import { weaponSwingCue } from '../core/weapon-sfx.js';
       ctx: audioCtx ? audioCtx.state : 'none', ...audioDiag };
   }
 
-export { setMusicCue, preloadMusicCue, releaseMusicCues, weaponSwing, suspendAudio, bgmDebugInfo, initAudio, resumeAudio, setSfxVolume, sfx, ambient, setBgmVolume, setBgmIntensity, playBgm, setBgmVariant, stopBgm };
+export { setSfxEar, setSfxHere, setBgmTalkDuck, setMusicCue, preloadMusicCue, releaseMusicCues, weaponSwing, suspendAudio, bgmDebugInfo, initAudio, resumeAudio, setSfxVolume, sfx, ambient, setBgmVolume, setBgmIntensity, playBgm, setBgmVariant, stopBgm };
