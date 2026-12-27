@@ -81,13 +81,8 @@
     if(manualCamInput) camAutoResumeT = 1.4;
     else if(camAutoResumeT > 0) camAutoResumeT -= dt;
     const moveMag = Math.sqrt(ix*ix + iy*iy);
-    /* 幽霊船(GHOSTSHIP-REBUILD-003)は進行方向への自動の回り込みをしない。カメラは船首 → 船尾の向きに
-       据え、船の形と「どこにいるか」を読ませる(手で回した後は 14-dungeon-ghostship.js が元の向きへ戻す)。
-       他のダンジョンは今のまま */
-    /* CHAPTER1-EXPERIENCE-REBUILD-001(DEC-052): 背後の探索カメラでは向きを船尾に固定しない(固定すると
-       こちらへ歩くたびに顔の側から映る)。船の形は特殊俯瞰と場面カメラで読ませる。見下ろし設定では従来どおり */
-    const shipAnchored = currentWorldKey === 'ghostship' && gsActive && !cameraWantsFollow();
-    if(camAutoOn && !manualCamInput && camAutoResumeT<=0 && moveMag>0.35 && !findLockOnBoss() && !shipAnchored && !frameTurn){
+    // 幽霊船も含め、全ての場所で同じように進行方向へ回る(GXR-003-2、DEC-081)
+    if(camAutoOn && !manualCamInput && camAutoResumeT<=0 && moveMag>0.35 && !findLockOnBoss() && !frameTurn){
       const combatAutoRotateFactor = shouldDampenAutoCameraRotationInCombat() ? COMBAT_AUTO_CAMERA_ROTATION_FACTOR : 1;
       const desiredYaw = state.facing + Math.PI;
       // 修正案3: 進む/下がる方向への小さな向き直しは違和感が出やすいので
@@ -3163,7 +3158,9 @@
      モードの重みは世界を作り直した瞬間に目標値へ合わせる(入場で画が飛んで見えないように)。
   ========================================================= */
   let camFollowW = 0, camOverviewW = 0, camLookY = 0.75, camCollideDist = 0;
-  let camFollowOn = true;       // 14-hud-boot.js の設定「探索カメラ」(背後 / 見下ろし)
+  let camBehindOn = false;      // 14-hud-boot.js の設定「探索カメラ」(俯瞰 = 既定 / 背後。GXR-003-2)
+  let camLowRig = VISTA_CAMERA, camIndoorW = 0;   // 低い画の置き場所(見せ場 / 背後)と、天井のある屋内の重み
+  const camAhead = {x: 0, z: 0};
   let camModeWorld = null;      // 最後にモードの重みを合わせた世界(入場の検出)
   const _camRig = {dist: 0, height: 0, lookY: 0};
   /* CAMERA-VISUAL-REBUILD-001(core/explore-camera.js):
@@ -3192,10 +3189,12 @@
     stepCrampState(camCramp, clear, lateralClearance(px, pz, state.camYaw, walls, y), dt);
   }
   function cameraWantsFollow(){
-    return worldCameraMode(currentWorldKey, {followEnabled: camFollowOn}) === 'follow';   // 訓練場・闘技場は一覧に無いので従来の見下ろし
+    if(!camBehindOn) return !!vistaZoneAt(currentWorldKey, state.pos.x, state.pos.y, state.pos.z);   // 既定は広い俯瞰。見せ場の区画だけ低い画
+    return worldCameraMode(currentWorldKey) === 'follow';   // 訓練場・闘技場は一覧に無いので従来の見下ろし
   }
   function cameraWantsOverview(){
-    return !!overviewZoneAt(currentWorldKey, state.pos.x, state.pos.z);
+    const zn = overviewZoneAt(currentWorldKey, state.pos.x, state.pos.z);
+    return !!zn && (camBehindOn || !!zn.mechanism);   // 俯瞰の設定では、仕掛けの区画だけ(ほかは広い俯瞰で形が読める)
   }
   function updateCameraMode(dt){
     /* ボスのロックオン中(LOCK_ON_RANGE 40m)は追従へ落とさない。戦闘の構え(combatStanceT)は近づくか攻撃した時しか
@@ -3203,17 +3202,20 @@
        探索の側を従来の見下ろしにしておけば、構えが切れても高い画のまま */
     if(camModeWorld !== currentWorldKey){ camCramp.cramped = false; camCramp.t = 0; camSwing = camSwingTarget = 0; }
     else updateCameraCramp(dt);
-    const wantF = cameraWantsFollow() && !findLockOnBoss(), wantO = wantF && cameraWantsOverview();
+    const boss = findLockOnBoss(), wantF = !boss && cameraWantsFollow(), wantO = !boss && cameraWantsOverview();
+    if(wantF) camLowRig = camBehindOn ? FOLLOW_CAMERA : VISTA_CAMERA;
     /* 狭い所(camCramp)では背面の追従をやめ、従来の見下ろしへ(依頼の「B. 俯瞰カメラ」)。特殊俯瞰の区画はそのまま俯瞰 */
-    const wantFollowRig = wantF && (!camCramp.cramped || wantO);
+    const wantFollowRig = wantF && (!camCramp.cramped || wantO), wantIn = cameraIndoorCeiling() !== null;
     if(camModeWorld !== currentWorldKey){
       camModeWorld = currentWorldKey;
-      camFollowW = wantFollowRig ? 1 : 0; camOverviewW = wantO ? 1 : 0; camCollideDist = 0;
+      camFollowW = wantFollowRig ? 1 : 0; camOverviewW = wantO ? 1 : 0; camIndoorW = wantIn ? 1 : 0; camCollideDist = 0; camAhead.x = camAhead.z = 0;
       updateCameraFar();
       return;
     }
     camFollowW = stepWeight(camFollowW, wantFollowRig, dt);
     camOverviewW = stepWeight(camOverviewW, wantO, dt);
+    camIndoorW = stepWeight(camIndoorW, wantIn, dt);
+    stepLookAhead(camAhead, state.vel.x, state.vel.z, state.camYaw, boss || state.dialogueActive ? 0 : (1 - combatCamBlend) * (1 - camOverviewW), dt);
     updateCameraFar();
   }
   /* 追従の間だけ、遠くの描画を霧で見えなくなる距離で切る(core/explore-camera.js followFarPlane)。
@@ -3226,7 +3228,8 @@
 
   function applyCameraProfile(dt){
     const fw = easeWeight(camFollowW), ow = easeWeight(camOverviewW);
-    const prof = cameraRigAt(fw, ow, combatCamBlend, combatDistBonus, camHeightUserOffset, _camRig);
+    const prof = cameraRigAt(fw, ow, combatCamBlend, combatDistBonus, camHeightUserOffset, _camRig,
+      camLowRig, EXPLORE_CAMERA.dist + (INDOOR_CAMERA_DIST - EXPLORE_CAMERA.dist) * easeWeight(camIndoorW));
     /* 追従カメラだけ、壁・木・建物に埋まらないよう距離を詰める(見下ろし・俯瞰・戦闘は壁の上から見るので詰めない) */
     let dist = prof.dist, rise = 0;
     const cw = fw * (1 - ow) * (1 - combatCamBlend);
@@ -3289,7 +3292,7 @@
     const ceil = cameraIndoorCeiling();
     const want = ceil !== null && !(state.dialogueBoss && !state.dialogueBoss.dead);
     camSeeAmount = dt > 0 ? stepSeeAmount(camSeeAmount, want, dt) : (want ? 1 : 0);
-    const fy = state.pos.y + Math.max(1.0, camLookY);
+    const fy = state.pos.y + Math.max(1.0, Math.min(1.5, camLookY));   // 見る点は人物より上のことがある(探索の俯瞰)
     /* 壁の手前を全部抜くのは、カメラが天井より下(壁の高さの中)にいる時だけ。見下ろし・戦闘のカメラは壁の上から
        見ているので、間の壁は円錐の分だけ透かす(画面の下の壁の列を消さない) */
     const near = camSeeAmount > 0 && ceil !== null && camera.position.y < ceil && typeof walls !== 'undefined'
@@ -3299,6 +3302,7 @@
     const below = ceil !== null && camera.position.y < ceil;
     camSeeNear = !below ? 0 : (dt > 0 ? camSeeNear + (near - camSeeNear) * (1 - Math.exp(-dt / 0.15)) : near);
     if(near === 0 && camSeeNear < 0.05) camSeeNear = 0;
+    setPlayerRimCut(camSeeAmount > 0.5 && cameraRayFraction(state.pos.x, state.pos.z, camera.position.x, camera.position.z, walls, 0, state.pos.y, isSeeWall) < 1);
     setSeeThrough(manorSeeUniforms, camera.position.x, camera.position.y, camera.position.z,
       state.pos.x, fy, state.pos.z, camSeeAmount, camSeeNear);
   }
@@ -3582,7 +3586,7 @@
         else combatCamFocusOffset.lerp(_combatThreatFocus.set(0,0,0), combatCameraLerpAlpha(0.0009, dt));
       }
       const P = state.pos, F = combatCamFocusOffset;
-      playPose(pose, playCameraSpot(), P.x + F.x, P.y + F.y, P.z + F.z, camLookY, dt);   // 見下ろし・戦闘は COMBAT_CAMERA_Y_OFFSET と同じ 0.75、追従は胸の高さ
+      playPose(pose, playCameraSpot(), P.x + F.x + camAhead.x, P.y + F.y, P.z + F.z + camAhead.z, camLookY, dt);   // 見下ろし・戦闘は COMBAT_CAMERA_Y_OFFSET と同じ 0.75、追従は胸の高さ
       framePose(pose, dt, true);
       return true;
     },
@@ -3590,7 +3594,9 @@
   /* 遊んでいる間のカメラの置き場所(ボス戦・探索・戦闘で共通)。時計塔の中では外壁の内側に留める
      (CLOCKTOWER-MAP-001。他の世界では何もしない)。段差の床にも潜らない */
   function playCameraSpot(){
-    return liftCameraAboveGround(clampTowerCamera(new THREE.Vector3().copy(state.pos).add(getCamOffset())));
+    const p = new THREE.Vector3().copy(state.pos).add(getCamOffset());
+    p.x += camAhead.x; p.z += camAhead.z;
+    return liftCameraAboveGround(clampTowerCamera(p));
   }
 
   function updateCamera(dt){

@@ -16,17 +16,19 @@
    移動はカメラ相対なので、向きの自動回転は従来どおり updateInput() だけが行う。ここが扱うのは
    距離・高さ・注視点の高さと、壁に埋まらないための距離の詰めだけ。 */
 
-import {EXPLORE_CAMERA, COMBAT_CAMERA} from './battle-camera.js';
+import {EXPLORE_CAMERA, EXPLORE_LOOK_Y, COMBAT_CAMERA} from './battle-camera.js';
 
 /* 探索の追従カメラ。後方 5.4m・高さ 2.7m(注視点への俯角 約 15°)から、胸の高さ(1.3m)を見る。
    全身が画面の中ほどに収まり、地平線より上(見上げた地形・建物)が画面の上 1/3 に入る。 */
 export const FOLLOW_CAMERA = {dist: 5.4, height: 2.7, lookY: 1.3};
 
+/* 見せ場の画(GXR-003-2)。低く引いて、行き先の建物・湖・空を見せる。VISTA_ZONES の中だけ */
+export const VISTA_CAMERA = {dist: 8.0, height: 4.2, lookY: 2.4};
 /* 特殊俯瞰。戦闘カメラより一段高く、真上寄り(俯角 約 70°)から区画の形を一度に読ませる。
    斜めに引くと手前の木の葉・壁が画面を塞ぐ(森で確かめた)ので、距離は短く高さで見せる */
 export const OVERVIEW_CAMERA = {dist: 4.6, height: 13.0, lookY: 0.6};
 
-/* 旧来の見下ろし(EXPLORE_CAMERA / COMBAT_CAMERA)が使う注視点の高さ(13-update-loop.js の
+/* 戦闘の見下ろし(COMBAT_CAMERA)が使う注視点の高さ(13-update-loop.js の
    COMBAT_CAMERA_Y_OFFSET と同じ値) */
 export const CLASSIC_LOOK_Y = 0.75;
 
@@ -86,11 +88,35 @@ export const OVERVIEW_ZONES = Object.freeze([
   // 宵待ちの村: 中央広場(四方に口があり、北の表通りは閂の門で閉ざされている ―― 回り道を読ませる)
   {world: 'duskvillage', minX: -26, maxX: 26, minZ: 332, maxZ: 370, why: 'dusk-plaza-crossroads'},
   // 宵待ちの村: 水門(仕掛け。門・柱・石垣の並びと開いた先を一度に見せる)
-  {world: 'duskvillage', minX: -12, maxX: 12, minZ: 438, maxZ: 462, why: 'dusk-sluice-mechanism'},
+  {world: 'duskvillage', minX: -12, maxX: 12, minZ: 438, maxZ: 462, why: 'dusk-sluice-mechanism', mechanism: true},
   // 幽霊船: 食堂(皿を数える ―― 卓の全体が一度に見えないと数えられない)
-  {world: 'ghostship', minX: -38, maxX: -20, minZ: 58, maxZ: 74, why: 'ghostship-mess-plates'},
+  {world: 'ghostship', minX: -38, maxX: -20, minZ: 58, maxZ: 74, why: 'ghostship-mess-plates', mechanism: true},
 ]);
 
+/* 見せ場の区画(GXR-003-2)。道は景色の描画回数の上限 60(tests/road2.spec.js)に収まる高原だけ(原野の丘は 75 で超えた)。広い俯瞰で歩くうちの、景色を見せたい短い区間だけ。minY は塔のように階が重なる場所の床の高さ */
+export const VISTA_ZONES = Object.freeze([
+  {world: 'mansion', minX: -16, maxX: 14, minZ: -42, maxZ: -27, why: 'manor-front'},
+  {world: 'duskvillage', minX: -14, maxX: 14, minZ: 286, maxZ: 311, why: 'dusk-lake'},
+  {world: 'ghostship', minX: -38, maxX: -22, minZ: 196, maxZ: 226, why: 'ship-top-deck'},
+  {world: 'clocktower', minX: -280, maxX: -244, minZ: 22, maxZ: 58, minY: 30, why: 'tower-belfry'},
+  {world: 'road2', minX: 1084, maxX: 1116, minZ: 670, maxZ: 700, why: 'highland-ring'},
+]);
+export function vistaZoneAt(worldKey, x, y, z){
+  const zn = overviewZoneAt(worldKey, x, z, VISTA_ZONES);
+  return zn && (zn.minY === undefined || y >= zn.minY) ? zn : null;
+}
+/* 走る先を多く見せる(GXR-003-2)。進む向きへ、見る点とカメラを一緒にずらす。横は画面が狭いので控えめ */
+export const LOOK_AHEAD = 2.2, LOOK_AHEAD_SIDE = 0.55, LOOK_AHEAD_RATE = 1.5;
+export function stepLookAhead(cur, vx, vz, yaw, weight, dt){
+  const sp = Math.hypot(vx, vz), k = weight * Math.min(1, sp / 4) * LOOK_AHEAD;
+  let tx = 0, tz = 0;
+  if(k > 0 && sp > 0.3){
+    const fx = -Math.sin(yaw), fz = -Math.cos(yaw), f = (vx * fx + vz * fz) / sp, s = (vz * fx - vx * fz) / sp * LOOK_AHEAD_SIDE;
+    tx = (fx * f - fz * s) * k; tz = (fz * f + fx * s) * k;
+  }
+  if(dt > 0){ const a = 1 - Math.exp(-LOOK_AHEAD_RATE * dt); cur.x += (tx - cur.x) * a; cur.z += (tz - cur.z) * a; }
+  return cur;
+}
 export function overviewZoneAt(worldKey, x, z, zones){
   const list = zones || OVERVIEW_ZONES;
   for(let i = 0; i < list.length; i++){
@@ -116,16 +142,16 @@ function mix(a, b, t){ return a + (b - a) * t; }
 
 /* 3モードを重ねた最終の距離・高さ・注視点の高さ。out を渡すと割り当てずに書く(毎フレーム呼ぶため)。
      combatBlend 0..1(battle-camera.js)、distBonus は戦闘時の追加距離、userHeight はユーザー設定 */
-export function cameraRigAt(followW, overviewW, combatBlend, distBonus, userHeight, out){
+export function cameraRigAt(followW, overviewW, combatBlend, distBonus, userHeight, out, low = FOLLOW_CAMERA, wideDist = EXPLORE_CAMERA.dist){
   const r = out || {dist: 0, height: 0, lookY: 0};
   const fw = Math.max(0, Math.min(1, followW || 0));
   const ow = Math.max(0, Math.min(1, overviewW || 0));
   const cb = Math.max(0, Math.min(1, combatBlend || 0));
   const uh = userHeight || 0;
   // 探索の画: 旧来の見下ろし → 追従(followW)→ 特殊俯瞰(overviewW)
-  let dist = mix(EXPLORE_CAMERA.dist, FOLLOW_CAMERA.dist, fw);
-  let height = mix(EXPLORE_CAMERA.height + uh, FOLLOW_CAMERA.height + uh * FOLLOW_USER_HEIGHT_SCALE, fw);
-  let lookY = mix(CLASSIC_LOOK_Y, FOLLOW_CAMERA.lookY, fw);
+  let dist = mix(wideDist, low.dist, fw);
+  let height = mix(EXPLORE_CAMERA.height + uh, low.height + uh * FOLLOW_USER_HEIGHT_SCALE, fw);
+  let lookY = mix(EXPLORE_LOOK_Y, low.lookY, fw);
   dist = mix(dist, OVERVIEW_CAMERA.dist, ow);
   height = mix(height, OVERVIEW_CAMERA.height + uh, ow);
   lookY = mix(lookY, OVERVIEW_CAMERA.lookY, ow);

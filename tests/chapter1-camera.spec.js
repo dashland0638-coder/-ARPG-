@@ -1,12 +1,13 @@
 // @ts-check
-/* 第一章の3モードカメラ(CHAPTER1-EXPERIENCE-REBUILD-001、core/explore-camera.js)を、実際の世界で確かめる。
+/* 第一章の探索カメラ(core/explore-camera.js)を、実際の世界で確かめる。既定は広い俯瞰(GXR-003-2、DEC-081)。
+ * 1〜4 は設定「探索カメラ: 背後」を選んだ時の3モードカメラ(CHAPTER1-EXPERIENCE-REBUILD-001)
  *   1. 森の洋館の森: 探索は背後の追従(低い・近い)。分かれ道では特殊俯瞰へ滑らかに移り、抜ければ追従へ戻る
  *   2. 戦闘に入ると既存の俯瞰戦闘カメラ(距離 6・高さ 8)と同じ画。終われば探索へ戻る
  *   3. 切り替えの間、カメラが 1 フレームで大きく跳ばない(瞬間移動に見えない)
  *   4. 追従カメラは壁に埋まらない。洋館の部屋の壁際では寄りすぎず(CAMERA-VISUAL-REBUILD-001: 壁の向こうへ下がり、
  *      間の壁を透かす。DEC-054)、カメラが壁の箱の中に入らない
- *   5. 設定「探索カメラ: 見下ろし」で従来の見下ろし(距離 7・高さ 8.6)。設定に残る
- *   6. 酒場は従来の見下ろしのまま
+ *   5. 既定は広い俯瞰(距離 8.2・高さ 8.9)。以前の設定 camFollowOn が残っていても俯瞰。「背後」を選べば設定に残る
+ *   6. 走ると進む先へ寄り、見せ場(洋館の正面)だけ低く引く。酒場も同じ俯瞰
  */
 import { test, expect } from '@playwright/test';
 import { watchErrors, openGame } from './helpers.js';
@@ -23,7 +24,7 @@ const PROBE = `
     stance(t){ state.combatStanceT = t; },
     /* 探索の画だけを見るため、敵を眠らせる(気づいた敵が 14m 以内で攻撃を始めると戦闘の画になる。DEC-080) */
     sleepFoes(){ enemies.forEach(e => { e.dormant = true; }); },
-    follow(on){ camFollowOn = on; },
+    behind(on){ camBehindOn = on; }, ahead(){ return Math.hypot(camAhead.x, camAhead.z); },
     rebuild(k){ buildWorld(k); },
     yaw(){ return state.camYaw; },
     turn(y){ state.camYaw = y; },
@@ -38,7 +39,7 @@ const PROBE = `
     inWall(){ const x = camera.position.x, z = camera.position.z;
       return walls.some(w => !w.noCamera && x > w.minX && x < w.maxX && z > w.minZ && z < w.maxZ); },
     see(){ return { amount: manorSeeUniforms.stAmount.value, near: manorSeeUniforms.stNear.value }; },
-    saved(){ try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}').camFollowOn; } catch(e){ return 'err'; } },
+    saved(){ try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}').camBehindOn; } catch(e){ return 'err'; } },
   };
 })();
 `;
@@ -67,6 +68,7 @@ test.describe('第一章のカメラ(CHAPTER1-EXPERIENCE-REBUILD-001)', () => {
     test.setTimeout(180_000);
     const errors = watchErrors(page);
     await enterScenario(page, 'mansion');
+    await page.evaluate(() => window.__cc.behind(true));
     // 1. 森の道の上(分かれ道から離れた所)では追従
     await page.evaluate(() => window.__cc.go(-12, -10, -1.4));
     await waitCam(page, 'c.fw > 0.99 && c.ow < 0.01 && c.blend < 0.02');
@@ -120,6 +122,7 @@ test.describe('第一章のカメラ(CHAPTER1-EXPERIENCE-REBUILD-001)', () => {
     test.setTimeout(150_000);
     const errors = watchErrors(page);
     await enterScenario(page, 'mansion');
+    await page.evaluate(() => window.__cc.behind(true));
     // 書斎(x 50..74, z -72..-52)の南の壁際で、壁の方を背にして立つ(カメラは壁の外へ出ようとする)
     for (const [x, z, yaw] of [[62, -53.2, 0], [50.8, -60, -Math.PI / 2], [73.2, -64, Math.PI / 2]]) {
       await page.evaluate(([x, z, yaw]) => { window.__cc.calm(); window.__cc.stance(0); window.__cc.go(x, z, yaw); }, [x, z, yaw]);
@@ -139,23 +142,43 @@ test.describe('第一章のカメラ(CHAPTER1-EXPERIENCE-REBUILD-001)', () => {
     expect(errors).toEqual([]);
   });
 
-  test('設定「探索カメラ: 見下ろし」で従来の見下ろし。設定に残る。酒場は見下ろしのまま', async ({ page }) => {
-    test.setTimeout(150_000);
+  test('既定は広い俯瞰。走ると先を見せ、洋館の正面だけ低く引く。「背後」は設定に残る', async ({ page }) => {
+    test.setTimeout(180_000);
     const errors = watchErrors(page);
+    // 以前の版の設定が残っている人(camFollowOn: true は、選んでいない人にも書かれていた)でも俯瞰で始まる
+    await page.addInitScript(() => { localStorage.setItem('soulforge_settings_v1', JSON.stringify({ camFollowOn: true })); });
     await enterScenario(page, 'mansion');
-    await page.evaluate(() => window.__cc.go(-12, -10, -1.4));
-    await waitCam(page, 'c.fw > 0.99 && c.blend < 0.02');
-    // 設定の button を押す(画面の操作と同じ経路)
-    await page.evaluate(() => document.getElementById('set-camfollow').click());
-    expect(await page.evaluate(() => document.getElementById('set-camfollow').textContent)).toBe('見下ろし');
-    expect(await page.evaluate(() => window.__cc.saved())).toBe(false);
-    await waitCam(page, 'c.fw < 0.01');
+    await page.evaluate(() => { window.__cc.sleepFoes(); window.__cc.go(-12, -10, -1.4); });
+    await waitCam(page, 'c.fw < 0.01 && c.ow < 0.01 && c.blend < 0.02 && c.dist > 8.1');
     let c = await page.evaluate(() => window.__cc.cam());
-    expect(c.dist).toBeCloseTo(7.0, 1);
-    expect(c.height).toBeCloseTo(8.6, 1);
+    expect(c.dist).toBeCloseTo(8.2, 1);
+    expect(c.height).toBeCloseTo(8.9, 1);
+    // 森の分かれ道でも真上からの画へは変わらない(仕掛けの区画だけ)
+    await page.evaluate(() => window.__cc.go(-24, -10, -1.4));
+    await page.waitForTimeout(1500);
+    expect((await page.evaluate(() => window.__cc.cam())).ow).toBeLessThan(0.01);
+    // 走る → 進む先へ寄る。止まれば戻る
+    await page.evaluate(() => { window.__cc.go(-12, -10, -1.4); window.__cc.walk(true); });
+    await page.waitForFunction(() => window.__cc.ahead() > 0.8, null, { timeout: 30_000 });
+    await page.evaluate(() => window.__cc.walk(false));
+    await page.waitForFunction(() => window.__cc.ahead() < 0.1, null, { timeout: 30_000 });
+    // 洋館の正面: 低く引く。境目で跳ばない
+    await page.evaluate(() => { window.__cc.calm(); window.__cc.go(-17.5, -32, -1.6); });
+    await page.waitForTimeout(2500);
+    await page.evaluate(() => { window.__cc.calm(); window.__cc.go(-15.5, -32, -1.6); });
+    expect(await page.evaluate(() => window.__cc.jumpMax(3000))).toBeLessThan(1.0);
+    await waitCam(page, 'c.fw > 0.99');
+    c = await page.evaluate(() => window.__cc.cam());
+    expect(c.height).toBeLessThan(5);
+    // 設定の button を押す(画面の操作と同じ経路)
+    const label = () => page.evaluate(() => document.getElementById('set-camfollow').textContent);
     await page.evaluate(() => document.getElementById('set-camfollow').click());
+    expect(await label()).toBe('背後');
     expect(await page.evaluate(() => window.__cc.saved())).toBe(true);
-    // 酒場へ: 従来の見下ろし
+    await page.evaluate(() => document.getElementById('set-camfollow').click());
+    expect(await label()).toBe('俯瞰');
+    expect(await page.evaluate(() => window.__cc.saved())).toBe(false);
+    // 酒場も同じ俯瞰
     await page.evaluate(() => window.__cc.rebuild('tavern'));
     await page.waitForFunction(() => window.__cc.world === 'tavern');
     await page.evaluate(() => window.__cc.stance(0));
@@ -169,12 +192,13 @@ test.describe('第一章のカメラ(CHAPTER1-EXPERIENCE-REBUILD-001)', () => {
     test.setTimeout(150_000);
     const errors = watchErrors(page);
     await enterScenario(page, 'ghostship');
+    await page.evaluate(() => window.__cc.behind(true));
     // 船倉(船の中の広い部屋)で追従
     await page.evaluate(() => { window.__cc.calm(); window.__cc.stance(0); window.__cc.go(-29, 118, Math.PI / 2); });
     await page.waitForTimeout(2000);
     await page.evaluate(() => { window.__cc.calm(); window.__cc.sleepFoes(); window.__cc.stance(0); });
     await waitCam(page, 'c.fw > 0.99 && c.ow < 0.01 && c.blend < 0.02');
-    // 向きを横(船尾 π から 90°)へ回して止まっている間、船尾へ引き戻されない(見下ろし設定では戻る)
+    // 向きを横(船尾 π から 90°)へ回して止まっている間、船尾へ引き戻されない
     await page.evaluate(() => window.__cc.turn(Math.PI / 2));
     await page.waitForTimeout(3000);
     const y = await page.evaluate(() => window.__cc.yaw());

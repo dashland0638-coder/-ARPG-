@@ -2959,6 +2959,34 @@
      背景でも人型として読め、かつ「奥にいる」感じを保てる最小値だった。
      色は 0xffe066 のまま ―― 不透明度だけで両方の背景に対応できたため。 */
   const XRAY_OPACITY = 0.16;
+  /* 自分だけは縁を光らせる(GXR-003-6)。壁・木の向こうや、透かした壁の網点の間でも、人の形がはっきり読める。
+     面がカメラから逸れるほど濃くなるので、中は塗りつぶさない。敵は今までどおり平らな影 */
+  const XRAY_RIM_VS = XRAY_VS.replace('uniform float uShrink;', 'uniform float uShrink;\nvarying vec3 vN;\nvarying vec3 vV;')
+    .replace('  vec4 clip =', '  vN = normalMatrix * normal; vV = -viewPos.xyz;\n  vec4 clip =');
+  const XRAY_RIM_FS = [
+    'uniform vec3 uColor;', 'uniform float uOpacity;', 'uniform float uRim;', 'varying vec3 vN;', 'varying vec3 vV;',
+    'void main(){',
+    '  float r = 1.0 - abs(dot(normalize(vN), normalize(vV)));',
+    '  gl_FragColor = vec4(uColor, uOpacity + uRim * r * r);',
+    '}'
+  ].join('\n');
+  let _xrayRimMat = null;
+  function xrayRimMat(){
+    if(!_xrayRimMat){
+      _xrayRimMat = xrayMat().clone();
+      _xrayRimMat.vertexShader = XRAY_RIM_VS; _xrayRimMat.fragmentShader = XRAY_RIM_FS;
+      _xrayRimMat.uniforms.uRim = {value:XRAY_RIM};
+    }
+    return _xrayRimMat;
+  }
+  /* 壁を透かして見せている間(on)は、隠れていない所にも縁の光を出す。抜いた壁の奥は暗く、人物が沈むため */
+  const XRAY_RIM = 0.6, XRAY_RIM_CUT = 0.42;
+  function setPlayerRimCut(on){
+    const m = _xrayRimMat;
+    if(!m || (m.depthFunc === THREE.AlwaysDepth) === on) return;
+    m.depthFunc = on ? THREE.AlwaysDepth : THREE.GreaterDepth;
+    m.uniforms.uOpacity.value = on ? 0 : XRAY_OPACITY; m.uniforms.uRim.value = on ? XRAY_RIM_CUT : XRAY_RIM;
+  }
   let _xrayMat = null;
   function xrayMat(){
     if(!_xrayMat){
@@ -2977,7 +3005,7 @@
   }
   function addXrayShell(root, opts){
     opts = opts || {};
-    const mat = xrayMat();
+    const mat = opts.rim ? xrayRimMat() : xrayMat();
     const targets = [];
     root.traverse(n=>{
       if(!n.isMesh || n.userData.isOutline || n.userData.isXray || n.userData.noOutline) return;

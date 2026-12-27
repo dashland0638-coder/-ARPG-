@@ -50,7 +50,7 @@ test('カメラ: 外壁の内側の面がある間だけ外壁の内側に留め
   assert.match(c, /t = Math\.max\(t, len > 0 \? Math\.min\(1, 0\.3 \/ len\) : 0\);/);
   // 1層の門の口では留めない(前庭へ出入りする所)
   assert.match(c, /if\(P\.y < 4 && P\.x >= -266 && P\.x <= -258 && P\.z > TOWER_OUT\.z1 - 3\) return p;/);
-  assert.match(fn(loop, 'playCameraSpot'), /clampTowerCamera\(new THREE\.Vector3\(\)\.copy\(state\.pos\)\.add\(getCamOffset\(\)\)\)/);
+  assert.match(fn(loop, 'playCameraSpot'), /copy\(state\.pos\)\.add\(getCamOffset\(\)\);[\s\S]*clampTowerCamera\(p\)/);
   const sources = loop.slice(loop.indexOf('const cameraSources = {'), loop.indexOf('function playCameraSpot('));
   assert.equal((sources.match(/playPose\(pose, playCameraSpot\(\),/g) || []).length, 2, 'ボスの注視・通常の追従の両方');
   assert.match(tower, /towerShell = null; towerVeil = null; towerVeilOn = false;/, '世界を捨てる時に戻す');

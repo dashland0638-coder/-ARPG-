@@ -271,7 +271,7 @@ import {
 /* 戦闘 / 非戦闘のカメラ。距離と高さのプロファイルを1つのスカラーで
    混ぜるだけで、向き(camYaw)には触れない */
 import {
-  EXPLORE_CAMERA, COMBAT_CAMERA, stepCombatCamBlend, cameraProfileAt,
+  EXPLORE_CAMERA, INDOOR_CAMERA_DIST, COMBAT_CAMERA, stepCombatCamBlend, cameraProfileAt,
   targetDistanceBonus, stepDistanceBonus, cameraTierParams,
   COMBAT_CAM_IN_RATE, COMBAT_CAM_OUT_RATE, COMBAT_DIST_BONUS_MAX,
 } from '../core/battle-camera.js';
@@ -286,7 +286,7 @@ import {
 } from '../core/camera-director.js';
 /* 探索 / 戦闘 / 特殊俯瞰の3モード(CHAPTER1-EXPERIENCE-REBUILD-001) */
 import {
-  worldCameraMode, overviewZoneAt, stepWeight, easeWeight, cameraRigAt,
+  worldCameraMode, overviewZoneAt, vistaZoneAt, stepLookAhead, VISTA_CAMERA, stepWeight, easeWeight, cameraRigAt,
   cameraRayFraction, collidedDistance, stepCollideDistance, liftAboveGround, collideRise, followFarPlane,
   FOLLOW_CAMERA, chooseSwing, stepSwing, seeThroughDistance, lateralClearance, stepCrampState, stepSeeAmount, clampBelowCeiling, SEE_RISE, seeNearDistance, clearOfWalls, isSeeWall, isSolidWall,
 } from '../core/explore-camera.js';

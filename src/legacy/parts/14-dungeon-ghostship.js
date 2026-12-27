@@ -1236,14 +1236,6 @@
     shotPose(pose, s, state.camYaw, 0.6, dt);
     return true;
   }
-  function gsStepCameraYaw(dt){
-    // 自動カメラが ON の時だけ、手で回していない間は船尾を見る向きへ戻す(船の向きを保つ)。
-    // OFF の人のカメラは触らない
-    if(!camAutoOn || camAutoResumeT > 0 || cutsceneRunning() || state.dialogueActive) return;
-    if(findLockOnBoss()) return;
-    if(cameraWantsFollow()) return;   // 背後の探索カメラは進行方向へ回る(DEC-052)
-    state.camYaw = lerpAngle(state.camYaw, Math.PI, 1 - Math.pow(0.35, dt));
-  }
 
   /* =========================================================
      会話・演出(台詞は .ai/reports/GHOSTSHIP-REBUILD-001-story-design.md §4 の意味の基準)
@@ -2007,7 +1999,6 @@
     gsUpdateCells();
     gsStepChain(dt);
     gsStepRollFigs(dt);
-    gsStepCameraYaw(dt);
     gsStepBoatswain();
   }
 
