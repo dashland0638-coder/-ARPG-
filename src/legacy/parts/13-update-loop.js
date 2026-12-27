@@ -2597,38 +2597,22 @@
      These three give it weight without touching any combat maths.
   ========================================================= */
   let wasPlayable = true;    // false while an overlay owns the screen
-  let hitStopT = 0;          // seconds of slow motion remaining
+  let hitStopT = 0;          // 停止の残り(秒)
   let hitStopCD = 0;         // refuses to re-trigger until this expires
   let shakeAmp = 0, shakeT = 0;
   const shakeOffset = new THREE.Vector3();
 
-  /* Slow time briefly on impact.
-     The first version chained: a volley of arrows or a spin through three
-     enemies re-armed the freeze faster than it expired, so the whole game
-     - the boss included - ran at a fraction of speed for as long as the
-     player kept attacking. It now has a refractory period, so a burst of
-     hits produces one punch rather than a continuous drag, and the freeze
-     itself is shorter and lighter. */
-  // Measured rather than guessed: at 0.55 the pause reads as about 16ms of
-  // stall - enough to feel the blow land, short of the "the game hitched"
-  // threshold - and sustained attacking costs only 7% of real time.
-  const HIT_STOP_SCALE = 0.62;
-  const HIT_STOP_REFRACTORY = 0.26;
-  /* 命中の瞬間に画面を一瞬だけ止める。
+  /* 命中の瞬間に、ゲームの時間をほぼ止める(core/hit-weight.js)。
 
-     通常ヒットは「連打しても止まりっぱなしにならない」ことが大事なので、
-     上限 0.022 秒 + 0.26 秒の不応期で強く抑えてある。ただし必殺技と処刑は
-     「今、大きな一撃が入った」を伝える側なので、直前の通常ヒットが不応期を
-     消費していると一切効かないという状態は都合が悪い。そこで opts で
-     不応期の無視(force)と上限の引き上げ(max)を許す ―― 省略時の挙動は
-     従来とまったく同じで、通常ヒット側は1文字も変わらない。 */
-  const HIT_STOP_MAX = 0.022;
+     続けて当て続けても止まりっぱなしにならないよう、一度止めたら STOP_REFRACTORY の間は
+     次を受け付けない(一振りで何体に当てても 1 回)。体幹崩し・必殺技・処刑は「今、大きな
+     一撃が入った」を伝える側なので、opts.force で直前の通常ヒットの不応期を越える。
+     opts.max は、設定の「強め」を掛ける前の上限 */
   function hitStop(seconds, opts){
     const o = opts || {};
     if(hitStopCD > 0 && !o.force) return;   // still inside the last one
-    const max = o.max != null ? o.max : HIT_STOP_MAX;
-    hitStopT = Math.max(hitStopT, Math.min(max, seconds * state.hitStopScale));
-    hitStopCD = HIT_STOP_REFRACTORY;
+    hitStopT = Math.max(hitStopT, Math.min(o.max != null ? o.max : seconds, seconds) * state.hitStopScale);
+    hitStopCD = STOP_REFRACTORY;
   }
   function addShake(amount){
     if(state.shakeScale === 0) return;

@@ -1499,8 +1499,8 @@
     if(hitStopCD > 0) hitStopCD = Math.max(0, hitStopCD - dt);
     // hit stop: real time still advances, the simulation just eases
     if(hitStopT > 0){
-      hitStopT = Math.max(0, hitStopT - dt);
-      dt *= HIT_STOP_SCALE;
+      const s = stepHitStop(hitStopT, dt);
+      hitStopT = s.left; dt = s.dt;
     }
     // 計測パネルもポーズ中/メニュー中に更新される(止まっている間の
     // フレーム時間も、それはそれで知りたいため)。通常プレイでは

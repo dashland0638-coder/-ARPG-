@@ -1970,7 +1970,8 @@
   function currentExecutionTarget(){
     if(!canTryExecution()) return null;
     return pickExecutionTarget(executionCandidates(), {
-      range: executionRange(state.classDef && state.classDef.key),
+      range: executionRange(state.classDef && state.classDef.key,
+        state.classDef && state.classDef.range === 'melee' ? (state.classDef.meleeRange || 2.6) * attackRangeMul() : 0),
       aim: EXECUTION_AIM_ANGLE,
     });
   }

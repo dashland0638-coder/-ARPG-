@@ -5958,8 +5958,10 @@
     // かかっているかが分かれば、結晶固有の処理を切り分けられる
     markPerfEvent('HIT');
     if(!isAlly){
-      hitStop(en.isBoss ? 0.022 : 0.016);
-      addShake(en.isBoss ? 0.09 : 0.06);
+      // 停止・揺れ・仰け反りの強さ(core/hit-weight.js)。押し出す距離は従来どおり weight で決まる
+      const feel = HIT_WEIGHT[hitWeightLevel({key: state.job || rigKeyOf(state.classDef), isFinish: !!opts.isFinish, power: weight, guarded: guardAbsorbed})];
+      hitStop(feel.stop);
+      addShake(feel.shake * (en.isBoss ? BOSS_SHAKE_MUL : 1));
       // knockback: light mobs get shoved, bosses barely register it。
       // ガード中の雑魚・砲台/石像も「据わっている」感触を出すため弾かない
       // ノックバック抑制の条件は従来どおり(向きに依存しない)。
@@ -5974,7 +5976,7 @@
         if(!en.hitDir) en.hitDir = new THREE.Vector3();
         en.hitDir.copy(from).normalize();     // pointing from the mob to whatever hit it
       }
-      en.flinch = Math.min(1.6, (en.flinch || 0) + (en.mob && en.mob.heavy ? 0.45 : weight > 1.5 ? 1.4 : 1.0));
+      en.flinch = Math.min(1.6, (en.flinch || 0) + (en.mob && en.mob.heavy ? feel.sturdy : feel.flinch));
       en.barT = 3.2;      // keep its health bar up for a few seconds
 
       // 体幹(怯み・ダウン): HPとは別軸で「技を当て続けたか」を測る。

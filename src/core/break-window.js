@@ -56,18 +56,18 @@ export const EXECUTION_WINDOW_SEC = 1.60;
 
 /* 崩した瞬間の手応え(資料15章の「小さなHitstop」)。
 
-   共有の hitStop() は上限 0.022 秒・不応期 0.26 秒つきで、**崩した一撃
+   共有の hitStop() は不応期(core/hit-weight.js)つきで、**崩した一撃
    そのもの**が直前に不応期を消費しているため、何も指定しないと Break の
    ヒットストップは必ず無視される(実際に無視されていた)。必殺技・処刑と
    同じ force/max の指定で、その1回だけ通す。
 
    値は既存の階層の隙間に置く:
-     通常ヒット 0.022 < Break 0.034 < 必殺技 0.050 < 処刑 0.060〜0.085
+     決めの一撃 0.080 < Break 0.085 < 必殺技 0.095 < 処刑 0.105〜0.120
    「崩した」は決め手ではないので必殺技より必ず小さく、しかし通常の
    一撃とは区別が付く大きさにする。tests/unit/break-window.test.js が
    この順序を固定している。 */
-export const BREAK_HITSTOP = 0.034;
-export const BREAK_HITSTOP_MAX = 0.040;
+export const BREAK_HITSTOP = 0.085;
+export const BREAK_HITSTOP_MAX = 0.090;
 
 /* 処刑が届く距離。近接職は踏み込んで decisive に、遠隔職は
    間合いを保ったまま決める(資料12章)。既存の攻撃間合い
@@ -76,9 +76,12 @@ export const BREAK_HITSTOP_MAX = 0.040;
 export const EXECUTION_RANGE = {
   warrior: 4.0, rogue: 3.6, mage: 9.0, archer: 11.0,
 };
-export function executionRange(classKey){
-  const r = EXECUTION_RANGE[classKey];
-  return r != null ? r : EXECUTION_RANGE.warrior;
+/* 近接の間合い(reach)はレベルやスフィアで伸びる。崩した一撃が届いた相手に処刑が届かない、が
+   起きないよう、伸びた後の間合いより必ず EXECUTION_REACH_MARGIN だけ広くする(DEC-072) */
+export const EXECUTION_REACH_MARGIN = 0.4;
+export function executionRange(classKey, reach){
+  const r = EXECUTION_RANGE[classKey] != null ? EXECUTION_RANGE[classKey] : EXECUTION_RANGE.warrior;
+  return reach > 0 ? Math.max(r, reach + EXECUTION_REACH_MARGIN) : r;
 }
 
 /* 狙っていると見なす角度(片側・ラジアン)。背後や画面外の敵を

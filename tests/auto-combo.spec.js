@@ -82,8 +82,10 @@ async function approachDummy(page) {
 
     await resetPops(page);
     await page.keyboard.press('KeyJ');
-    await page.waitForTimeout(450);
-    if (await pops(page) > 0) return true;
+    /* 剣は入力から 0.12 秒(ゲーム内)で届く(DEC-071)。自動テストではゲーム内の時間が実時間の 1/4 なので、
+       当たるのは約 0.5 秒後。決めた時間だけ待つと当たる前に見てしまうため、届くまで待つ */
+    const hit = await page.waitForFunction(() => window.__dmgPops > 0, null, { timeout: 1500 }).then(() => true, () => false);
+    if (hit) return true;
   }
   return false;
 }
