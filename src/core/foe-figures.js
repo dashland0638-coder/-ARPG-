@@ -41,6 +41,23 @@ export const FOE_FIGURES = Object.freeze({
       deckhand: Object.freeze({ k: 1, soft: true, node: 'crew', fade: Object.freeze([0.0, 0.80, 0.10]), pieces: Object.freeze(['crew_glow']) }),
     }),
   }),
+  // 時計塔。型の寸法は今までの組み立てのまま(骨 = 今までの軸 + 肘・足首・残響の体の切れ目)
+  clock: Object.freeze({
+    status: 'review', url: 'dev-review/foes/clock_foes.glb', source: 'art/characters/foes/review/clock_foes.glb', bytes: 2161576, version: 'ab47828f2bcd',
+    foes: Object.freeze({
+      gearSoldier: Object.freeze({ k: 1, soft: true, pieces: Object.freeze(['gearSoldier_blade', 'gearSoldier_glow']) }),
+      gearSprinter: Object.freeze({ k: 1, soft: true, pieces: Object.freeze(['gearSprinter_blade', 'gearSprinter_glow']) }),
+      gearGunner: Object.freeze({ k: 1, soft: true, pieces: Object.freeze(['gearGunner_bolt', 'gearGunner_glow']) }),
+      timeEcho: Object.freeze({ k: 1, soft: true, fade: Object.freeze([0.0, 0.70, 0.10]), pieces: Object.freeze(['timeEcho_glow']) }),
+      echoTwin: Object.freeze({ k: 1, soft: true, fade: Object.freeze([0.0, 0.70, 0.10]), pieces: Object.freeze(['echoTwin_glow']) }),
+      clockGuardian: Object.freeze({ k: 1, soft: true, pieces: Object.freeze(['clockGuardian_blade', 'clockGuardian_glow']) }),
+    }),
+  }),
+  // 止刻の残響(ボス)と、脇に座り込む管理人の影
+  clockWarden: Object.freeze({
+    status: 'review', url: 'dev-review/foes/clock_warden.glb', source: 'art/characters/foes/review/clock_warden.glb', bytes: 1620288, version: '5224ba8762dc',
+    foes: Object.freeze({ clockWarden: Object.freeze({ k: 1, soft: true, pieces: Object.freeze(['clockWarden_shade', 'clockWarden_seam', 'clockWarden_eye', 'clockWarden_glow']) }) }),
+  }),
   // 村の残響(ボス)と、重なる人影
   echo: Object.freeze({
     status: 'ready', url: 'models/characters/foes/village_echo.glb', source: 'public/models/characters/foes/village_echo.glb', bytes: 1214456, version: '08c70b827379',
@@ -50,7 +67,7 @@ export const FOE_FIGURES = Object.freeze({
   }),
 });
 /* 1 体の三角形・影の三角形と、1 組の容量・テクスチャの上限 */
-export const FOE_FIGURE_BUDGET = Object.freeze({ tris: 11000, bossTris: 13500, echoTris: 15500, captainTris: 17000, sailTris: 3600, shadowTris: 1150, pieceTris: 1800, bytes: 2_800_000, textureMax: 2048 });
+export const FOE_FIGURE_BUDGET = Object.freeze({ tris: 11000, bossTris: 13500, echoTris: 15500, captainTris: 17000, guardianTris: 12500, wardenTris: 19000, sailTris: 3600, shadowTris: 1150, pieceTris: 1900, bytes: 2_800_000, textureMax: 2048 });
 
 export function foeFigureSet(search, kind){
   let q = null;

@@ -80,6 +80,7 @@ import { createHawk, createHawkMark } from '../render/hawk.js';
 import { FOLK_SCALE, folkDef, folkStride } from '../core/tavern-folk.js';
 import { createFolk, folkSetState, loadFolkSet } from '../render/tavern-folk.js';
 import { foeFigureSet } from '../core/foe-figures.js';
+import { createClockFigure, createWardenFigure, isClockFoe, updateClockFigure } from '../render/clock-figure.js';
 import { createCaptainFigure, createShipFigure, disposeShipFigure, throwCaptainChain, updateCaptainFigure, updateShipFigure } from '../render/ship-figure.js';
 import { FOE_SIZE, foeBarHeight, foeSizeKind, foeSizeScale } from '../core/foe-size.js';
 import { castFoeFigure, createFoeFigure, disposeFoeFigure, foeSetState, loadFoeSet, updateFoeFigure } from '../render/foe-figure.js';

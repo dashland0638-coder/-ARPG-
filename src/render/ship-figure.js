@@ -32,7 +32,7 @@ const BASE = { phantom: 0.30, drowned: 0.15, abyss: 0.20, crew: 0.30 };   // 暗
 
 const REACH = { anchorDrowned: 3.2, abyssCrawler: 1.6, abyssMutant: 1.6 };
 
-const rel = (o, top) => { const m = new THREE.Matrix4(); for(; o && o !== top; o = o.parent){ o.updateMatrix(); m.premultiply(o.matrix); } return m; };
+export const rel = (o, top) => { const m = new THREE.Matrix4(); for(; o && o !== top; o = o.parent){ o.updateMatrix(); m.premultiply(o.matrix); } return m; };
 
 export function createShipFigure(entry, kind, spec, en){
   const M = en.mob, family = FAMILY[kind], node = spec.node || kind;
@@ -42,19 +42,7 @@ export function createShipFigure(entry, kind, spec, en){
   stripRaw(F);
   if(REACH[kind]) F.fig.boundingSphere.radius *= REACH[kind];   // 投げた錨・伸びる前脚も同じ 1 枚なので、体が画面の外でも描く
   F.sea = family; F.M = M; F.stamp = 0; F.w = 0;
-  // ---- 骨ごとに、軸の静止の逆行列(型に書いてある)と、骨の静止の行列 ----
-  const arm = F.root.children[0].userData.sf_foe ? F.root.children[0] : F.root.getObjectByProperty('type', 'Bone').parent, ud = arm.userData;
-  F.base = rel(arm, F.root); F.baseInv = F.base.clone().invert();
-  F.list = [];
-  const by = new Map();
-  for(const r of F.rig.order){
-    const o = ax[r.name] || null, piv = ud['piv_' + r.name];
-    if(o && !piv) throw new Error(kind + ': no rest for ' + r.name);
-    const n = { r, name: r.name, o, inv: o ? new THREE.Matrix4().fromArray(piv).invert() : null, rest: rel(r.b, F.root), S: new THREE.Matrix4(), P: new THREE.Matrix4(), W: new THREE.Matrix4(), up: r.parent ? by.get(r.parent.name) : null };
-    r.b.matrixAutoUpdate = false;
-    by.set(r.name, n); F.list.push(n);
-  }
-  F.by = by; F.cache = new Map(); F.B = new THREE.Matrix4(); F.vel = new THREE.Vector3(); F.last = null;
+  bindBones(F, ax, kind); const by = F.by;
   const m = F.fig.material;
   m.emissiveMap = m.map; F.glow = BASE[family];
   m.transparent = true; F.fade = true; m.needsUpdate = true;   // 壁越しの影の後に体を描く(先に描くと、長い腕や脚の後ろの自分の体に影の色が出る)
@@ -80,8 +68,35 @@ export function createShipFigure(entry, kind, spec, en){
   return F;
 }
 
+/* 骨ごとに、今までの軸の静止の行列(型に書いてある)と、骨の静止の行列を控える */
+export function bindBones(F, ax, kind){
+  const arm = F.root.children[0].userData.sf_foe ? F.root.children[0] : F.root.getObjectByProperty('type', 'Bone').parent, ud = arm.userData;
+  F.base = rel(arm, F.root); F.baseInv = F.base.clone().invert();
+  F.list = [];
+  const by = new Map();
+  for(const r of F.rig.order){
+    const o = ax[r.name] || null, piv = ud['piv_' + r.name];
+    if(o && !piv) throw new Error(kind + ': no rest for ' + r.name);
+    const n = { r, name: r.name, o, inv: piv ? new THREE.Matrix4().fromArray(piv).invert() : null, piv: piv ? new THREE.Matrix4().fromArray(piv) : null, rest: rel(r.b, F.root), S: new THREE.Matrix4(), P: new THREE.Matrix4(), W: new THREE.Matrix4(), up: r.parent ? by.get(r.parent.name) : null };
+    r.b.matrixAutoUpdate = false;
+    by.set(r.name, n); F.list.push(n);
+  }
+  F.by = by; F.cache = new Map(); F.B = new THREE.Matrix4(); F.vel = new THREE.Vector3(); F.last = null;
+  F.parents = F.parents || new Map();   // 絵として外した軸(歯車・針)の、外す前の親
+}
+/* 敵の群れの、今の向きと位置。solve / keepBladeUp / stepLimbs が読む */
+export function world(g){ _g.compose(g.position, _q.setFromEuler(g.rotation), g.scale); _gi.copy(_g).invert(); return _g; }
+/* 決めた行列(S = 静止からの動き)を骨へ書く */
+export function toBones(F){
+  for(const n of F.list){
+    n.W.multiplyMatrices(n.S, n.rest);
+    n.r.b.matrix.copy(n.up ? _a.copy(n.up.W).invert() : F.baseInv).multiply(n.W);
+    n.r.b.matrixWorldNeedsUpdate = true;
+  }
+}
+
 /* 型には光る所・帆も骨つきのまま入っている。複製で付いてきた塗る前の写しは外す(自分の材質で建て直す) */
-function stripRaw(B){
+export function stripRaw(B){
   const raw = [];
   B.root.traverse(o => { if(o.isSkinnedMesh && ![B.fig, B.far, B.proxy, B.xray].includes(o)) raw.push(o); });
   raw.forEach(o => { o.parent.remove(o); o.skeleton.dispose(); });
@@ -118,7 +133,7 @@ let _crewEyes = null;
 function crewEyes(){ return _crewEyes || (_crewEyes = new THREE.MeshBasicMaterial({ color: 0x9ad0e8 })); }
 
 /* 光る所(目・疑似餌・珊瑚)は別の 1 枚。色と明るさは、今までの姿勢が決めている材質(M.foeEyeMat)を毎フレーム写す(shine) */
-function glowOn(F, src, mat){
+export function glowOn(F, src, mat){
   const g = new THREE.SkinnedMesh(src.geometry, mat);
   F.fig.parent.add(g);
   g.position.copy(src.position); g.quaternion.copy(src.quaternion); g.scale.copy(src.scale);
@@ -151,22 +166,22 @@ export function disposeShipFigure(F){
   if(F.trail) F.trail.skeletons.forEach(s => s.dispose());
 }
 
-function limb(F, a, b, su, lo, home, group, ref){
+export function limb(F, a, b, su, lo, home, group, ref){
   const A = F.by.get(a), B = F.by.get(b);
   return { A, B, su, ref, group, up: A.r.pos.distanceTo(B.r.pos), lo, home: home || new THREE.Vector3(), p: null, from: new THREE.Vector3(), t: -1, w: 0, tip: new THREE.Vector3(0, -lo, 0) };
 }
 
 /* 今までの軸の行列(敵の群れの座標) */
-function axis(F, o){
+export function axis(F, o){
   if(o === F.top) return I;
   let c = F.cache.get(o);
   if(!c){ c = { m: new THREE.Matrix4(), t: -1 }; F.cache.set(o, c); }
-  if(c.t !== F.stamp){ c.t = F.stamp; o.updateMatrix(); c.m.multiplyMatrices(axis(F, o.parent), o.matrix); }
+  if(c.t !== F.stamp){ c.t = F.stamp; o.updateMatrix(); c.m.multiplyMatrices(axis(F, o.parent || F.parents.get(o)), o.matrix); }
   return c.m;
 }
 
 /* 進み。ワープは数えない */
-function track(F, g, dt){
+export function track(F, g, dt){
   const p = g.position;
   if(!F.last) F.last = p.clone();
   _d.copy(p).sub(F.last); _d.y = 0; F.last.copy(p);
@@ -178,7 +193,7 @@ function track(F, g, dt){
 }
 
 /* 足(拳)を床に残し、離れ過ぎたら組ごとに踏み替える */
-function stepLimbs(F, dt, floorY, warp, dur, near, lift){
+export function stepLimbs(F, dt, floorY, warp, dur, near, lift){
   const L = F.limbs, sp = Math.hypot(F.vel.x, F.vel.z);
   const d0 = Math.min(dur, sp > 0.3 ? Math.max(0.10, 0.55 / sp) : dur);
   for(const l of L){
@@ -199,7 +214,7 @@ function stepLimbs(F, dt, floorY, warp, dur, near, lift){
 }
 
 /* 2 本の骨を、先が目標に着くように置く。out = 膝(肘)の張る向き(敵の群れの座標)。届かない分は先の骨が伸びる */
-function solve(F, l, out){
+export function solve(F, l, out){
   const A = l.A, B = l.B;
   _h.setFromMatrixPosition(A.P);
   _k.copy(l.aim || l.tip); if(!l.aim) _k.applyMatrix4(B.P);   // 攻撃での先(今までの軸、または決めた所)
@@ -220,7 +235,7 @@ function solve(F, l, out){
 }
 /* 骨の行列: 局所の y を dir へ向け、もう 1 本の軸は今までの軸から取る(ねじれない) */
 const _c0 = new THREE.Vector3(), _c1 = new THREE.Vector3(), _c2 = new THREE.Vector3(), _pm = new THREE.Matrix4();
-function place(l, n, at, dir, len){
+export function place(l, n, at, dir, len){
   _c1.copy(dir).normalize();
   const i = l.ref === 'x' ? 0 : 2, e = n.P.elements;
   const v = i ? _c2 : _c0, w = i ? _c0 : _c2;
@@ -236,7 +251,7 @@ export function updateShipFigure(F, en, dt, floorY){
   F.top = g; F.stamp++; F.time += dt;
   const warp = track(F, g, dt);
   F.floor = floorY - 0.03;
-  _g.compose(g.position, _q.setFromEuler(g.rotation), g.scale); _gi.copy(_g).invert();
+  world(g);
   const A = POSES[F.sea](F, en, M, dt);   // 体ごとの動き(F.B)を決め、床に突く重みを返す
   // ---- 軸 → 体を足した行列 ----
   for(const n of F.list){
@@ -261,17 +276,13 @@ export function updateShipFigure(F, en, dt, floorY){
     for(const n of F.list) if(n.o && !n.done && n.up && n.up.done) n.S.multiplyMatrices(n.up.S, _a.copy(n.up.P).multiply(n.up.inv).invert()).multiply(_b.multiplyMatrices(n.P, n.inv));   // 腕に付いた物(錨・海藻)は、置き直した腕に付いていく
   }
   // ---- 骨へ ----
-  for(const n of F.list){
-    n.W.multiplyMatrices(n.S, n.rest);
-    n.r.b.matrix.copy(n.up ? _a.copy(n.up.W).invert() : F.baseInv).multiply(n.W);
-    n.r.b.matrixWorldNeedsUpdate = true;
-  }
+  toBones(F);
   shine(F, en, M, dt);
   if(F.trail){ const sk = F.fig.skeleton; F.trail.hist[F.trail.n % F.trail.hist.length].set(sk.boneMatrices.subarray(0, sk.bones.length * 16)); F.trail.n++; }
 }
 
-function keepBladeUp(F){
-  const S = F.arm[3].S;
+export function keepBladeUp(F){
+  const S = F.arm[F.arm.length - 1].S;
   _h.setFromMatrixPosition(F.arm[0].P).applyMatrix4(_g);
   let turn = 0;
   for(const p of F.edge){
@@ -288,7 +299,7 @@ function keepBladeUp(F){
 }
 
 /* 被弾の白・交戦の光は今までどおり。ふだんは自分の模様で薄く光る */
-function shine(F, en, M, dt){
+export function shine(F, en, M, dt){
   tint(F, en, M, dt);
   const m = F.fig.material;
   if(m.emissiveIntensity === 0){ m.emissive.setRGB(1, 1, 1); m.emissiveIntensity = F.glow; }
@@ -305,7 +316,7 @@ function shine(F, en, M, dt){
 }
 
 /* 体ごとの動き: (0, py, 0) を中心に回し、ずらす */
-function body(out, py, x, y, z, dx, dy, dz){
+export function body(out, py, x, y, z, dx, dy, dz){
   out.makeRotationFromEuler(_e.set(x, y, z, 'YXZ')).setPosition(0, 0, 0);
   _p.set(0, py, 0).applyMatrix4(out);
   return out.setPosition(dx - _p.x, py + dy - _p.y, dz - _p.z);
