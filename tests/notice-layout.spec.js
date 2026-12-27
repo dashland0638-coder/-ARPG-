@@ -100,11 +100,11 @@ for (const sz of SIZES) {
     for (const h of hud) expect(overlaps(long[0], h), `長い入力の理由 ${JSON.stringify(long[0])} と ${h.cls} ${JSON.stringify(h)}`).toBe(false);
 
     // 行動の結果: 頭の上に小さく(上の帯にも、記録にも入らない)
-    await notice(page, '⚡ ジャストドッジ!');
+    await notice(page, '🎯 未来を射抜いた!');
     const actor = await rectsOf(page, '#hud .item-pop.notice-actor');
     expect(actor.length).toBe(1);
     expect(actor[0].bottom - actor[0].top, '小さい(1 行)').toBeLessThan(30);
-    expect((await rectsOf(page, '#notice-band .item-pop.is-toast')).some(b => b.text.includes('ジャストドッジ'))).toBe(false);
+    expect((await rectsOf(page, '#notice-band .item-pop.is-toast')).some(b => b.text.includes('未来を射抜いた'))).toBe(false);
 
     // ボス戦: 上の帯はボスバーの下へ下がり、ボスバーに重ならない
     const boss = await page.evaluate(() => {
@@ -130,7 +130,7 @@ for (const sz of SIZES) {
     const log = await page.locator('#menu-notice-log .menu-notice-row').allTextContents();
     expect(log.join(' / ')).toContain('天井の石が軋んだ');
     expect(log.join(' / ')).toContain('仲間が旅に加わった');
-    expect(log.join(' / ')).not.toContain('ジャストドッジ');
+    expect(log.join(' / ')).not.toContain('未来を射抜いた');
     expect(log.join(' / ')).not.toContain('スタミナが足りない');
     // 背の低い画面で 1 行に収まらず切れた入力の理由は、全文が記録に残る
     if (sz.max === 2) expect(log.join(' / ')).toContain('スキル3が装着されていない(鑑定所で装着できます)');

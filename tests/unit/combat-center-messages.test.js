@@ -54,7 +54,7 @@ test('技・ダウン・処刑の処理そのものは残す', () => {
   const knock = fnBody(ai, 'triggerKnockdown');
   assert.match(knock, /openExecutionWindow\(en\)/);
   assert.match(knock, /hitStop\(BREAK_HITSTOP/);
-  assert.match(knock, /addUltGauge\(8\)/);
+  assert.match(knock, /paySkillReward\(en\.isBoss \? 'breakBoss' : 'break'/);   // 必殺ゲージ(core/skill-reward.js)
   assert.match(fnBody(combat, 'tryUppercut'), /dealDamageToEnemy\(en, dmg, false, \{staggerMul: uppercutStaggerMul\(weight\), ultGauge: 3\}\)/);
   assert.match(fnBody(combat, 'tryJumpAttack'), /state\.yVel = Math\.min\(state\.yVel, -16\)/);
   assert.match(fnBody(combat, 'landJumpAttack'), /staggerMul: 3\.0, ultGauge: 6/);
@@ -89,7 +89,5 @@ test('重要な通知は中央トーストに残す', () => {
   assert.match(ai, /spawnToast\('👻 帰港を望む船長が乗員を呼び寄せた!'\)/, '召喚');
   assert.match(ai, /spawnToast\('⚠️ 天井の石が軋んだ――落ちてくる!'\)/, 'ボスの予兆');
   assert.match(ai, /spawnToast\('⚡ 体が痺れて動けない!'\)/, '状態異常');
-  assert.match(ai, /spawnToast\('⚡ ジャストドッジ!'/, '操作の結果');
-  assert.match(ai, /spawnToast\(`🛡️ パリィ成功! HP\+\$\{healAmt\}`/, '操作の結果');
   assert.match(combat, /spawnToast\('⚠ 空中ではスキルを使えない'\)/, '操作できない理由');
 });
