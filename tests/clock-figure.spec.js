@@ -1,6 +1,6 @@
 // @ts-check
 /* ENEMY-REBUILD-001: 時計塔の敵 6 種と止刻の残響の作り直した姿(render/clock-figure.js)。見た目だけで、当たり・数値は変えない。
- *   ・比較中: ?dev=1&foe=new の時だけ新しい姿。通常プレイは以前の姿で、GLB も読まない
+ *   ・通常プレイで新しい姿(2026-12-27 採用)。?dev=1&foe=old は以前の姿で、GLB も読まない
  *   ・歯車の兵の刃は以前と同じ所を通る。番人の長針は前へ突く。足は立っている間、滑らない */
 import { test, expect } from '@playwright/test';
 import { openGame, startTestMode, watchErrors } from './helpers.js';
@@ -52,7 +52,7 @@ const all = v => Array(7).fill(v);
 test('時計塔の敵と止刻の残響が新しい姿。当たり・数値は今までと同じで、刃と足の位置が合う', async ({ page, browser }) => {
   test.setTimeout(120_000);
   const errors = watchErrors(page);
-  const neu = await enter(page, '&foe=new');
+  const neu = await enter(page, '');
   await expect.poll(() => cf(page, 'worn'), { timeout: 30000 }).toEqual(all(true));
   expect(await cf(page, 'body')).toEqual(all(false));
   const axes = await cf(page, 'axes'), seen = JSON.stringify(axes);
@@ -68,15 +68,15 @@ test('時計塔の敵と止刻の残響が新しい姿。当たり・数値は�
   await page.waitForTimeout(800);
   expect(errors, errors.join('\n')).toEqual([]);
   const p2 = await (await browser.newContext()).newPage();
-  const old = await enter(p2, '');
+  const old = await enter(p2, '&foe=old');
   expect(neu.stats).toEqual(old.stats);
   expect(await cf(p2, 'worn')).toEqual(all(false));
-  expect(old.asked, '通常プレイでは読まない').toEqual([]);
+  expect(old.asked, '以前の姿では読まない').toEqual([]);
   await p2.context().close();
 });
 
 test('GLB が読めない時は以前の姿のまま', async ({ page }) => {
-  await enter(page, '&foe=new', true);
+  await enter(page, '', true);
   await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__cf.list.concat(/** @type {any} */ (window).__cf.boss).every(e => e.figure === null)), { timeout: 20000 }).toBe(true);
   expect(await cf(page, 'body')).toEqual(all(true));
 });

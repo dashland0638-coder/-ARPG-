@@ -1,6 +1,6 @@
 /* 敵の作り直した姿の登録と、動きの計算(ENEMY-REBUILD-001)。GLB は tools/blender/nextgen/build_foes.py が作り、render/foe-figure.js が出す。
    見た目だけ: AI・当たり・間合い・数値は今までの物のまま(当たりの半径は今までの胴の形から測る)。
-   status 'review' の間は ?dev=1&foe=new の時だけ出す。'ready' は通常プレイの姿で、?dev=1&foe=old で以前の姿(洋館・宵待ちの村・幽霊船の敵・ボスは 2026-12-27 に Human が採用、DEC-068 E-6 / E-7 / E-11 / E-16)。読めない時も以前の姿 */
+   status 'review' の間は ?dev=1&foe=new の時だけ出す。'ready' は通常プレイの姿で、?dev=1&foe=old で以前の姿(洋館・宵待ちの村・幽霊船・時計塔の敵・ボスは 2026-12-27 に Human が採用、DEC-068 E-6 / E-7 / E-11 / E-16 / E-19)。読めない時も以前の姿 */
 export const FOE_FIGURES = Object.freeze({
   manor: Object.freeze({
     status: 'ready', url: 'models/characters/foes/manor_foes.glb', source: 'public/models/characters/foes/manor_foes.glb', bytes: 1717552, version: '8bce1f091c21',
@@ -43,7 +43,7 @@ export const FOE_FIGURES = Object.freeze({
   }),
   // 時計塔。型の寸法は今までの組み立てのまま(骨 = 今までの軸 + 肘・足首・残響の体の切れ目)
   clock: Object.freeze({
-    status: 'review', url: 'dev-review/foes/clock_foes.glb', source: 'art/characters/foes/review/clock_foes.glb', bytes: 2161576, version: 'ab47828f2bcd',
+    status: 'ready', url: 'models/characters/foes/clock_foes.glb', source: 'public/models/characters/foes/clock_foes.glb', bytes: 2161576, version: 'ab47828f2bcd',
     foes: Object.freeze({
       gearSoldier: Object.freeze({ k: 1, soft: true, pieces: Object.freeze(['gearSoldier_blade', 'gearSoldier_glow']) }),
       gearSprinter: Object.freeze({ k: 1, soft: true, pieces: Object.freeze(['gearSprinter_blade', 'gearSprinter_glow']) }),
@@ -55,7 +55,7 @@ export const FOE_FIGURES = Object.freeze({
   }),
   // 止刻の残響(ボス)と、脇に座り込む管理人の影
   clockWarden: Object.freeze({
-    status: 'review', url: 'dev-review/foes/clock_warden.glb', source: 'art/characters/foes/review/clock_warden.glb', bytes: 1620288, version: '5224ba8762dc',
+    status: 'ready', url: 'models/characters/foes/clock_warden.glb', source: 'public/models/characters/foes/clock_warden.glb', bytes: 1620288, version: '5224ba8762dc',
     foes: Object.freeze({ clockWarden: Object.freeze({ k: 1, soft: true, pieces: Object.freeze(['clockWarden_shade', 'clockWarden_seam', 'clockWarden_eye', 'clockWarden_glow']) }) }),
   }),
   // 村の残響(ボス)と、重なる人影
