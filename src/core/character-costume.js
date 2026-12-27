@@ -232,6 +232,7 @@ export const REVIEW_CHARS = Object.freeze({
 });
 /* CHARACTER-FACE-REBUILD-001: 顔を立体から作り直した姿(tools/blender/nextgen/facesculpt.py)の見比べ用。キー = 職(上位職は job、影の旅人は charKey)。
    new = まだ採用していない新しい顔(?dev=1&face=new。今は無い)、old = 採用した職の、作り直す前の顔(?dev=1&face=old)。
+   old・prev の GLB は手元の開発サーバーだけにある。PR のプレビューでは読めないので、今の姿のままになる(容量の上限のため)。
    prev = 顔は今と同じで、作り直す前の髪(CHARACTER-HAIR-REBUILD-001、?dev=1&face=prev)。新しい髪は Human が採用(2026-12-26、DEC-067 N-70)。
    どれも REVIEW_NEXT(上位職は REVIEW_JOBS、影の旅人は REVIEW_CHARS)の代わりに出し、体・衣装・動きは同じ(old は顔と髪、prev は髪だけが違う)。GLB は PR のプレビューと開発サーバーだけに出る
    (vite.config.js REVIEW_ASSETS)。version = sha256 の先頭 12 桁。剣士・弓師・鷹の目・戦騎士・バーサーカー・魔法使い・魔導士・影の旅人・盗賊の新しい顔は Human が採用(2026-12-26、DEC-067 N-58〜68) */

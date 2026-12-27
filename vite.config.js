@@ -40,13 +40,15 @@ const BUILD_ID = IS_BUILD ? buildId() : 'dev';
    PR のプレビュー(PREVIEW)の build と、手元の開発サーバーの時だけ dev-review/ に出す。
    main の公開版の dist には入らない。読み込みは ?dev=1&body=sheet&costume=review の時だけ(character-costume.js) */
 const REVIEW_ASSETS = [
+  /* localOnly = 比較が終わって採用済みのもの。手元の開発サーバーだけで見られる。PR のプレビューには入れない
+     (全部で 43MB あり、プレビュー 1 つの上限 100MB = scripts/assemble-pages.mjs を超えて公開できなくなった) */
   { route: 'dev-review/warrior_wm4_sheet.glb', file: 'art/characters/warrior/review/warrior_wm4_sheet.glb' },
   { route: 'dev-review/warrior_hybrid_head.glb', file: 'art/characters/warrior/hybrid/warrior_hybrid_head.glb' },   // CHARACTER-REBUILD-006 C
   { route: 'dev-review/warrior_texface_head.glb', file: 'art/characters/warrior/texface/warrior_texface_head.glb' },   // CHARACTER-REBUILD-007 D
   // CHARACTER-FACE-REBUILD-001: 剣士・弓師・鷹の目・戦騎士・バーサーカー・魔法使い・魔導士・影の旅人・盗賊の作り直す前の顔(?dev=1&face=old)と、顔だけの比較ページ(face-studio.html)の頭・設定画
   ...['warrior_face_old', 'archer_face_old', 'hawkeye_face_old', 'warknight_face_old', 'berserker_face_old', 'mage_face_old', 'archmage_face_old', 'wanderer_face_old', 'rogue_face_old',
     // CHARACTER-HAIR-REBUILD-001: 9 キャラの作り直す前の髪(?dev=1&face=prev)
-    ...['warrior', 'archer', 'hawkeye', 'warknight', 'berserker', 'mage', 'archmage', 'wanderer', 'rogue'].map(w => w + '_face_prev')].map(n => ({ route: `dev-review/${n}.glb`, file: `art/characters/${n.split('_')[0]}/review/${n}.glb` })),
+    ...['warrior', 'archer', 'hawkeye', 'warknight', 'berserker', 'mage', 'archmage', 'wanderer', 'rogue'].map(w => w + '_face_prev')].map(n => ({ localOnly: true, route: `dev-review/${n}.glb`, file: `art/characters/${n.split('_')[0]}/review/${n}.glb` })),
   ...['ship_foes', 'ship_captain'].map(n => ({ route: `dev-review/foes/${n}.glb`, file: `art/characters/foes/review/${n}.glb` })),   // ENEMY-REBUILD-001 幽霊船
   ...['warrior/face_old.glb', 'warrior/face_new.glb', 'warrior/art-front.jpg', 'warrior/art-q45.jpg', 'warrior/art-side.jpg',
     'archer/face_old.glb', 'archer/face_new.glb', 'archer/art-front.jpg',
@@ -78,6 +80,7 @@ function devReviewAssets(enabled) {
     generateBundle() {
       if (!enabled) return;
       for (const a of REVIEW_ASSETS) {
+        if (a.localOnly) continue;
         this.emitFile({ type: 'asset', fileName: a.route,
           source: readFileSync(fileURLToPath(new URL(a.file, import.meta.url))) });
       }
