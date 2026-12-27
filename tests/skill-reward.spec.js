@@ -13,6 +13,8 @@ const PROBE = `
     enemies.forEach(e=>{ e.dormant = true; });
     const lights = [], sounds = [], realReward = combatVfx.reward, out = {};
     combatVfx.reward = function(p, c, s){ lights.push(s); return realReward.call(combatVfx, p, c, s); };
+    const realDodge = combatVfx.perfectDodge;
+    combatVfx.perfectDodge = function(p, c, d, f){ lights.push('dodge'); return realDodge.call(combatVfx, p, c, d, f); };
     const mk = ()=>{ const en = buildEnemy(new THREE.Vector3(state.pos.x, state.pos.y, state.pos.z + 2.2), Object.assign({}, ROAD2_FOES.roadEater, {hp:5000, atk:0}));
       en.speed = 0; enemies.push(en); return en; };
     const reset = ()=>{ state.ultGauge = 0; state.perfectDodgeCD = 0; state.perfectDodgeWindowT = 0; state.braceCounterT = 0; lights.length = 0; updateSkillReward(1); };
@@ -38,7 +40,7 @@ const PROBE = `
     // 味方の攻撃・継続ダメージには付かない
     reset(); en = foe(); en.chargeState = 'telegraph'; dealDamageToEnemy(en, 10, true, {}); dealDamageToEnemy(en, 5, false, {isDot:true}); out.ally = read(en);
 
-    combatVfx.reward = realReward; hitStopT = 0; reset();
+    combatVfx.reward = realReward; combatVfx.perfectDodge = realDodge; hitStopT = 0; reset();
     all.forEach(e=>{ e.dead = true; e.group.visible = false; enemies.splice(enemies.indexOf(e), 1); scene.remove(e.group); });
     return out;
   },

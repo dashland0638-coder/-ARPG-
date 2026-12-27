@@ -35,5 +35,6 @@ test('光は短い間に 2 つまで。時間が経てばまた出る', () => {
   const recent = [];
   assert.deepEqual([0, 1, 2, 3].map(() => admitLight(recent, 5)), [true, true, false, false]);
   assert.ok(recent.length <= LIGHT_MAX);
+  assert.equal(admitLight(recent, 5, R.dodge.always), true, '見切りの光は押し出されない');
   assert.equal(admitLight(recent, 5 + LIGHT_WINDOW_SEC), true);
 });

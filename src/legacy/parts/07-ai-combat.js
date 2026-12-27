@@ -5659,7 +5659,10 @@
       if(l > 0.01) en.hitDir.set(dx/l, 0, dz/l);
       en.flinch = Math.min(1.6, (en.flinch||0) + r.flinch);
     }
-    if(combatVfx && admitLight(rewardLights, rewardClock)) combatVfx.reward(pos, r.color, r.size);
+    if(combatVfx && admitLight(rewardLights, rewardClock, r.always)){
+      if(kind === 'dodge') combatVfx.perfectDodge(pos, r.color, r.deep, en ? en.group.position : null);
+      else combatVfx.reward(pos, r.color, r.size);
+    }
     const before = state.ultGauge;
     addUltGauge(r.gauge);
     if(state.ultGauge > before) pulseUltButton();
@@ -5683,7 +5686,7 @@
     const open = state.perfectDodgeWindowT > 0 ? 'dodge' : (state.braceCounterT||0) > 0 ? 'brace' : null;
     if(!open || !combatVfx){ rewardGlowT = 0; return; }
     rewardGlowT -= dt;
-    if(rewardGlowT <= 0){ rewardGlowT = 0.09; combatVfx.rewardReady(projectileOrigin(), SKILL_REWARD[open].color); }
+    if(rewardGlowT <= 0){ rewardGlowT = 0.05; combatVfx.rewardReady(projectileOrigin(), SKILL_REWARD[open].color); }
   }
 
   // attacker: 素通りした攻撃の発射元の敵(分かる場合のみ、07-ai-combat.js内の

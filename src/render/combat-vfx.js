@@ -587,10 +587,34 @@ export function createCombatVfx(scene, opts){
               Math.cos(a) * 0.5, 1.6 + rnd() * 1.2, Math.sin(a) * 0.5, 0.45 + rnd() * 0.25, 0.14, -0.4, 1.0, MOTION.ascend, layers, 0.9);
     }
   }
+  /* 見切り(引きつけた回避)専用。一目で分かるように、床の色に負けない濃い縁の上へ大きな青い輪を二重に開き、
+     体の前に立つ輪と、四方へ走る光の筋を重ねる。foe = 見切られた敵(無ければ null)。敵にも短い光を置く */
+  function perfectDodge(pos, color, deep, foe){
+    const x = pos.x, y = pos.y + 1.0, z = pos.z, fy = floorAt(x, z, pos.y) + 0.07;
+    addRing(x, fy, z, 0.7, 2.7, 0.75, deep, 0.75, 'plain', {normal: true});
+    addRing(x, fy + 0.02, z, 0.6, 2.6, 0.75, color, 1.0, 'plain');
+    addRing(x, fy + 0.03, z, 0.4, 1.7, 0.6, color, 0.9, 'ripple');
+    const dx = foe ? foe.x - x : 0, dz = foe ? foe.z - z : 1, l = Math.hypot(dx, dz) || 1;
+    addRing(x, y, z, 0.5, 1.7, 0.45, color, 0.9, 'plain', {dir: {x: dx / l, z: dz / l}});
+    addFlash(x, y, z, 3.6, 0.22, color, 0.85);
+    addFlash(x, y, z, 1.8, 0.14, 0xffffff, 0.8);
+    if(foe) addFlash(foe.x, foe.y + 1.1, foe.z, 2.2, 0.28, color, 0.7);
+    const s = Math.max(8, Math.round(16 * Q.particleMul));
+    for(let i = 0; i < s; i++){
+      const a = (i + rnd() * 0.6) / s * TAU, sp = 7 + rnd() * 3;
+      addStreak(x, y, z, Math.sin(a) * sp, 0.6 + rnd() * 1.4, Math.cos(a) * sp, 0.34 + rnd() * 0.12, 0.7, 0.06, 0, 2.2, i % 3 ? color : 0xffffff, 0);
+    }
+    const n = Math.max(6, Math.round(14 * Q.particleMul));
+    for(let i = 0; i < n; i++){
+      const a = rnd() * TAU;
+      addMote(true, x + Math.cos(a) * 0.7, pos.y + 0.2 + rnd() * 0.6, z + Math.sin(a) * 0.7,
+              Math.cos(a) * 0.5, 1.8 + rnd() * 1.6, Math.sin(a) * 0.5, 0.6 + rnd() * 0.4, 0.24, -0.4, 1.0, MOTION.ascend, [0xffffff, color, deep], 1.0);
+    }
+  }
   /* 反撃が強くなっている間、手元から離れる光の粒 1 つ */
   function rewardReady(pos, color){
     addMote(true, pos.x + (rnd() - 0.5) * 0.4, pos.y + (rnd() - 0.5) * 0.4, pos.z + (rnd() - 0.5) * 0.4,
-            0, 0.7, 0, 0.45, 0.16, -0.3, 1.0, MOTION.ascend, [0xffffff, color, color], 0.9);
+            0, 0.7, 0, 0.5, 0.26, -0.3, 1.0, MOTION.ascend, [0xffffff, color, color], 0.9);
   }
 
   /* 予兆の着弾(輪が満ちた瞬間)。判定の半径 radius の内側だけ ―― 0.55R から 1.0R へ広がって消える */
@@ -909,7 +933,7 @@ export function createCombatVfx(scene, opts){
   /* 共有の形・材質(05b の事前準備・破棄しない一覧) */
   function geometries(){ return [stGeo, shGeo, crGeo, ringGeos.plain, ringGeos.ragged, ringGeos.rune, ringGeos.ripple].concat(motes.map(m=> m.geometry)); }
 
-  return { root, objects, impact, elementBurst, cast, groundSlash, boltLine, incoming, death, dust, sparkle, reward, rewardReady, drawFull, greatShot, pierce, telegraphRelease, rimSparks, trail,
+  return { root, objects, impact, elementBurst, cast, groundSlash, boltLine, incoming, death, dust, sparkle, reward, perfectDodge, rewardReady, drawFull, greatShot, pierce, telegraphRelease, rimSparks, trail,
            update, clear, setQuality, setPixelRatio, stats, geometries,
            get quality(){ return qIdx; } };
 }
