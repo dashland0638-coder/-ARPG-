@@ -940,6 +940,7 @@
     }
     if(kind === 'abyssCrawler' || kind === 'abyssMutant'){
       M.foeArms.forEach(a=> a.sh.rotation.x = -1.4 * Math.min(1, k * 2));
+      if(en.figure) poseFoeFigure(en, 1 / 60);   // 作り直した姿も脚を丸める
       en.group.position.y = en.dieBaseY - Math.max(0, k - 0.4) * 1.2;
       return true;
     }

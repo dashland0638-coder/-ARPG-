@@ -28,7 +28,7 @@ def _tail(name, P):
         'hipL': 'kneeL', 'kneeL': 'ankleL', 'hipR': 'kneeR', 'kneeR': 'ankleR',
         'shoulderL': 'elbowL', 'elbowL': 'handL', 'shoulderR': 'elbowR', 'elbowR': 'handR',
     }
-    if name in nxt:
+    if nxt.get(name) in P:
         return P[nxt[name]]
     if name in ('browL', 'browR', 'lidL', 'lidR', 'mouthL', 'mouthR', 'jaw'):
         return (x, y, z + 0.03)          # face bones (sfchar.face_rig): short, pointing forward (axis aligned)

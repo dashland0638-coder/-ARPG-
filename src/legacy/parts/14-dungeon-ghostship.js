@@ -2312,6 +2312,7 @@
   }
   // 引き寄せの鎖が伸びる見た目(短い時間だけ)
   function gsChainWhip(en, plan){
+    if(en.figure && en.figure.captain){ throwCaptainChain(en.figure, plan.length, 0.26); return; }   // 作り直した姿: 手から伸びる鎖(ENEMY-REBUILD-001)
     const m = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, plan.length, 5), gsMaterials().chain);
     m.rotation.x = Math.PI/2;
     const g = new THREE.Group();

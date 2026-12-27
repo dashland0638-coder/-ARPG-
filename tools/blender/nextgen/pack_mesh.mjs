@@ -27,6 +27,9 @@ const tight = (i, stride) => {   // stride へ詰めた生のデータ
   for (let k = 0; k < a.count; k++) out.set(bin.subarray(o + k * st, o + k * st + el), k * stride);
   return out;
 };
+// 同じ形の部品どうしは書き出しで配列を共有する: 並べ替えが要るので、使う数だけ控えを分ける
+const used = new Set(), own = (i) => { if (!used.has(i)) { used.add(i); return i; } used.add(acc.push({ ...acc[i] }) - 1); return acc.length - 1; };
+for (const m of js.meshes) for (const p of m.primitives) { p.indices = own(p.indices); for (const k of Object.keys(p.attributes)) p.attributes[k] = own(p.attributes[k]); for (const t of p.targets || []) for (const k of Object.keys(t)) t[k] = own(t[k]); }
 const done = new Set();
 for (const m of js.meshes) for (const p of m.primitives) {
   if (done.has(p.indices)) throw new Error('unsupported primitive: ' + m.name);

@@ -19,8 +19,10 @@ import numpy as np  # noqa: E402
 BN, BK, M, RG, W = BT.BN, BT.BK, BT.M, BT.RG, BT.W
 NAMES = ('servant', 'maid', 'hound', 'warden', 'butler')
 VILLAGE = ('mirror', 'copy', 'fisher', 'keeper', 'foam')
-SETS = dict(manor=NAMES, lord=('lord', 'shade'), village=VILLAGE, echo=('echo', 'ghost'))
-TRIS = dict(servant=9000, maid=9000, hound=9000, warden=11000, butler=9500, lord=13500, shade=7000, mirror=9000, copy=9000, fisher=11000, keeper=11000, foam=6000, echo=15500, ghost=4200)
+SHIP = ('phantomSailor', 'phantomEcho', 'drownedSailor', 'anchorDrowned', 'abyssCrawler', 'abyssMutant', 'captain', 'crew')
+SETS = dict(ship=SHIP[:6], captain=('captain', 'crew'), manor=NAMES, lord=('lord', 'shade'), village=VILLAGE, echo=('echo', 'ghost'))
+TRIS = dict(servant=9000, maid=9000, hound=9000, warden=11000, butler=9500, lord=13500, shade=7000, mirror=9000, copy=9000, fisher=11000, keeper=11000, foam=6000, echo=15500, ghost=4200,
+            phantomSailor=10000, phantomEcho=10000, drownedSailor=10500, anchorDrowned=11000, abyssCrawler=10500, abyssMutant=11000, captain=17000, crew=6500)
 SMALL = 1100
 STANCE = dict(waist=(3, 0, 0), head=(4, 0, 0), hipL=(-3, 0, -3), hipR=(3, 0, 3), shoulderR=(-4, 0, 6), elbowR=(-16, 0, 0), shoulderL=(-4, 0, -9), elbowL=(-12, 0, 0))
 log = BT.log
@@ -33,6 +35,10 @@ def person(name):
     if name in VILLAGE + SETS['echo']:
         sys.modules.pop('village', None)
         F = importlib.import_module('village')
+    if name in SHIP:
+        sys.modules.pop('village', None)
+        sys.modules.pop('ship', None)
+        F = importlib.import_module('ship')
     o = F.PEOPLE[name]()
     beast = getattr(o, 'beast', False)
     if getattr(o, 'creature', None):
@@ -75,10 +81,18 @@ def person(name):
     pieces = {}
     for k, p in o.pieces.items():
         pieces[k] = dict(p, ob=obj(k, p['geo'], 1.0))
+    skins = {}
+    for k, p in o.skins.items():
+        skins[k] = obj(k, p['geo'], 1.0)
+        W.assign(skins[k], p['rule'], spec['pos'])
+    glow = None
+    if getattr(o, 'glow', None):                                                   # a skinned mesh of its own: the game lights it
+        glow = obj('glow', o.glow['geo'], 1.0)
+        W.assign(glow, o.glow['rule'], spec['pos'])
     log(name, 'modelled', sum(p['geo'].tris() * (2 if p['mirror'] else 1) for p in o.p.values()), 'tris')
     A = M.join(single, name + '_A')
     B = M.join(twin, name + '_B') if twin else None
-    return dict(name=name, spec=spec, A=A, B=B, face=face, face_geo=o.p['face']['geo'] if face else None, FP=FP, foe=o, pieces=pieces, beast=beast)
+    return dict(name=name, spec=spec, A=A, B=B, face=face, face_geo=o.p['face']['geo'] if face else None, FP=FP, foe=o, pieces=pieces, beast=beast, glow=glow, skins=skins)
 
 
 def face_tile(o, size, samples):
@@ -102,7 +116,7 @@ def face_tile(o, size, samples):
 
 
 def objects(o):
-    return [q for q in (o['A'], o['B'], o.get('B2'), o['face']) if q]
+    return [q for q in (o['A'], o['B'], o.get('B2'), o['face'], *o['skins'].values()) if q]
 
 
 def pose_of(o):
@@ -127,13 +141,15 @@ def preview(a):
             if not o['foe'].creature:
                 BT.bend(q, o['spec'], pose_of(o), False)
         for k, p in o['pieces'].items():
+            if o['foe'].creature:                                             # it is modelled where it belongs
+                continue
             Ms = BT.matrices(o['spec'], pose_of(o))
             c = np.array(p['at'])
             c2 = (Ms['handR'] @ np.r_[c, 1])[:3]
             BT.put_coords(p['ob'].data, BT.coords(p['ob'].data) + (c2 - c) @ BT.B2T)
-        y0, y1 = (-.05, 1.10) if n == 'foam' else (-.05, 1.55) if o['beast'] else (float(v) for v in a.y.split(','))
-        PV.shoot(f'{a.preview}_{n}', [float(v) for v in a.az.split(',')], y0, y1, a.px, 0, 1.45 if o['beast'] else .66, 6)
-        for q in objects(o) + [p['ob'] for p in o['pieces'].values()]:
+        y0, y1 = (-.05, 1.10) if n == 'foam' else (-.05, 1.55) if o['beast'] and n not in SHIP else (float(v) for v in a.y.split(','))
+        PV.shoot(f'{a.preview}_{n}', [float(v) for v in a.az.split(',')], y0, y1, a.px, 0, 1.45 if o['beast'] and n not in SHIP else 1.0 if n in SHIP else .66, 6)
+        for q in objects(o) + [p['ob'] for p in o['pieces'].values()] + ([o['glow']] if o['glow'] else []):
             bpy.data.objects.remove(q, do_unlink=True)
     log('done')
 
@@ -184,7 +200,7 @@ def build(a):
     out = a.out
     os.makedirs(out, exist_ok=True)
     F = [person(n) for n in a.names]
-    allb = [q for o in F for q in (o['A'], o['B'], *[p['ob'] for p in o['pieces'].values()]) if q]
+    allb = [q for o in F for q in (o['A'], o['B'], *o['skins'].values(), *[p['ob'] for p in o['pieces'].values()]) if q]
     BK.pack(allb, margin=.0012)
     faces = [o for o in F if o['face']]
     band = 1.0 / max(len(faces), 5) if faces else -.004
@@ -245,7 +261,7 @@ def build(a):
             BT.put_coords(q.data, c)
             q.data.normals_split_custom_set([tuple(v) for v in nn])
             clad(q)
-        body = M.join([q for q in obs if q is not o['face']], n + '_body')
+        body = M.join([q for q in obs if q is not o['face'] and q not in o['skins'].values()], n + '_body')
         far = body.copy()
         far.data = body.data.copy()
         bpy.context.scene.collection.objects.link(far)
@@ -281,8 +297,26 @@ def build(a):
             q['sf_foe'] = n
         arm['sf_foe'] = n
         arm['height'] = o['foe'].height or 0
+        for b, m16 in getattr(o['foe'], 'pivots', {}).items():                         # the joints of the figure it replaces, at rest
+            arm['piv_' + b] = m16
         done += [fig, far, arm]
         rep[n], rep[n + '_S'] = M.triangles(fig), M.triangles(far)
+        for k2, q in o['skins'].items():
+            BN.cut(q, 3600)
+            q.name = q.data.name = f'{n}_{k2}'
+            RG.bind(q, arm)
+            q['sf_foe'] = n
+            done.append(q)
+            rep[q.name] = M.triangles(q)
+        if o['glow']:
+            q = o['glow']
+            clad(q)
+            BN.cut(q, 700)
+            q.name = q.data.name = n + '_glow'
+            RG.bind(q, arm)
+            q['sf_foe'] = n
+            done.append(q)
+            rep[q.name] = M.triangles(q)
         for k2, p in o['pieces'].items():
             q = p['ob']
             q.location.x = 0

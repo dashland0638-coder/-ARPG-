@@ -1,6 +1,6 @@
 /* 敵の作り直した姿の登録と、動きの計算(ENEMY-REBUILD-001)。GLB は tools/blender/nextgen/build_foes.py が作り、render/foe-figure.js が出す。
    見た目だけ: AI・当たり・間合い・数値は今までの物のまま(当たりの半径は今までの胴の形から測る)。
-   status 'review' の間は ?dev=1&foe=new の時だけ出す。'ready' は通常プレイの姿で、?dev=1&foe=old で以前の姿(洋館と宵待ちの村の敵・ボスは 2026-12-27 に Human が採用、DEC-068 E-6 / E-7 / E-11)。読めない時も以前の姿 */
+   status 'review' の間は ?dev=1&foe=new の時だけ出す。'ready' は通常プレイの姿で、?dev=1&foe=old で以前の姿(洋館・宵待ちの村・幽霊船の敵・ボスは 2026-12-27 に Human が採用、DEC-068 E-6 / E-7 / E-11 / E-16)。読めない時も以前の姿 */
 export const FOE_FIGURES = Object.freeze({
   manor: Object.freeze({
     status: 'ready', url: 'models/characters/foes/manor_foes.glb', source: 'public/models/characters/foes/manor_foes.glb', bytes: 1717552, version: '8bce1f091c21',
@@ -23,6 +23,24 @@ export const FOE_FIGURES = Object.freeze({
       fisher: Object.freeze({ k: 0.72, fade: Object.freeze([0.10, 0.95, 0.22]) }), keeper: Object.freeze({ k: 0.79, fade: Object.freeze([0.10, 0.95, 0.22]) }),
     }),
   }),
+  // 幽霊船。型の寸法と静止の姿勢は今までの組み立てのまま(骨 = 今までの軸)
+  ship: Object.freeze({
+    status: 'ready', url: 'models/characters/foes/ship_foes.glb', source: 'public/models/characters/foes/ship_foes.glb', bytes: 2541900, version: '8f26888699ba',
+    foes: Object.freeze({
+      phantomSailor: Object.freeze({ k: 1, soft: true, fade: Object.freeze([-0.20, 0.80, 0.12]), pieces: Object.freeze(['phantomSailor_blade', 'phantomSailor_glow']) }),
+      phantomEcho: Object.freeze({ k: 1, soft: true, fade: Object.freeze([-0.20, 0.80, 0.12]), pieces: Object.freeze(['phantomEcho_blade', 'phantomEcho_glow']) }),
+      drownedSailor: Object.freeze({ k: 1, soft: true, pieces: Object.freeze(['drownedSailor_glow']) }), anchorDrowned: Object.freeze({ k: 1, soft: true, pieces: Object.freeze(['anchorDrowned_glow']) }),
+      abyssCrawler: Object.freeze({ k: 1, soft: true, pieces: Object.freeze(['abyssCrawler_glow']) }), abyssMutant: Object.freeze({ k: 1, soft: true, pieces: Object.freeze(['abyssMutant_glow']) }),
+    }),
+  }),
+  // 帰港を望む船長(ボス)と、点呼で呼ばれる水夫の残影
+  captain: Object.freeze({
+    status: 'ready', url: 'models/characters/foes/ship_captain.glb', source: 'public/models/characters/foes/ship_captain.glb', bytes: 1667480, version: '107887b192e5',
+    foes: Object.freeze({
+      captain: Object.freeze({ k: 1, soft: true, fade: Object.freeze([0.0, 0.95, 0.10]), pieces: Object.freeze(['captain_sail', 'captain_glow', 'captain_lantern', 'captain_cutlass', 'captain_chain']) }),
+      deckhand: Object.freeze({ k: 1, soft: true, node: 'crew', fade: Object.freeze([0.0, 0.80, 0.10]), pieces: Object.freeze(['crew_glow']) }),
+    }),
+  }),
   // 村の残響(ボス)と、重なる人影
   echo: Object.freeze({
     status: 'ready', url: 'models/characters/foes/village_echo.glb', source: 'public/models/characters/foes/village_echo.glb', bytes: 1214456, version: '08c70b827379',
@@ -32,7 +50,7 @@ export const FOE_FIGURES = Object.freeze({
   }),
 });
 /* 1 体の三角形・影の三角形と、1 組の容量・テクスチャの上限 */
-export const FOE_FIGURE_BUDGET = Object.freeze({ tris: 11000, bossTris: 13500, echoTris: 15500, shadowTris: 1150, pieceTris: 1800, bytes: 2_800_000, textureMax: 2048 });
+export const FOE_FIGURE_BUDGET = Object.freeze({ tris: 11000, bossTris: 13500, echoTris: 15500, captainTris: 17000, sailTris: 3600, shadowTris: 1150, pieceTris: 1800, bytes: 2_800_000, textureMax: 2048 });
 
 export function foeFigureSet(search, kind){
   let q = null;

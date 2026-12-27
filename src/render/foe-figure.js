@@ -22,7 +22,7 @@ export function loadFoeSet(def){
   }).then(gltf => {
     gltf.scene.updateMatrixWorld(true);
     gltf.scene.traverse(o => { if(o.name && !e.nodes.has(o.name)) e.nodes.set(o.name, o); });
-    for(const k of Object.keys(def.foes)) for(const n of ['rig_' + k, k, k + '_S', ...(def.foes[k].pieces || [])]) if(!e.nodes.has(n)) throw new Error('missing ' + n);
+    for(const k of Object.keys(def.foes)) for(const n of [...((q) => ['rig_' + q, q, q + '_S'])(def.foes[k].node || k), ...(def.foes[k].pieces || [])]) if(!e.nodes.has(n)) throw new Error('missing ' + n);
     gltf.scene.traverse(o => {
       const mt = o.isMesh && o.material;
       if(!mt) return;
@@ -43,7 +43,7 @@ export function foeSetState(def){ return _sets.get(def.url) || null; }
 
 /* 燭台の炎: 角錐だった形を、丸い根元から細く立つ形にする(色・大きさ・消え方は今までどおり AI の側が決める) */
 let _flameGeo = null;
-function flameGeometry(){
+export function flameGeometry(){
   if(!_flameGeo) _flameGeo = new THREE.LatheGeometry([[0, -0.036], [0.011, -0.030], [0.017, -0.016], [0.016, 0.002], [0.010, 0.026], [0.004, 0.048], [0, 0.064]].map(p => new THREE.Vector2(p[0], p[1])), 10);
   return _flameGeo;
 }
@@ -425,7 +425,7 @@ function poseBeast(F, en, M, dt, v, k, stride, ux, uz){
 }
 
 /* 被弾の白・交戦の光は、今までどおり胴の材質へ書かれる。それを読んで全身へ薄く写す */
-function tint(F, en, M, dt){
+export function tint(F, en, M, dt){
   readTint(F, en, F.fig.material, dt);
   for(const o of F.own) if(o.isMeshStandardMaterial){   // 消える・現れる間だけ透ける描き方にする
     const see = o.opacity < 0.999 || !!F.fade;

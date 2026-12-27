@@ -12,6 +12,7 @@ export const FOE_SIZE = F({
   phantomSailor: F({ h: 2.32, n: 2.60, strong: 3.45 }), phantomEcho: F({ h: 2.32, n: 2.60, strong: 3.45 }),
   drownedSailor: F({ h: 1.41, n: 1.75, strong: 2.20 }), anchorDrowned: F({ h: 1.41, n: 1.80, strong: 2.30 }),   // 前かがみで腕が床につく姿
   abyssCrawler: F({ h: 1.24, n: 1.24, strong: 1.86 }), abyssMutant: F({ h: 1.24, n: 1.43, strong: 1.86 }),       // 幅 2.7m の多脚。もう十分に大きい
+  shipCrew: F({ h: 1.66, n: 2.50, strong: 3.10 }),   // 船長が呼ぶ水夫の残影
   // 時計塔
   gearSoldier: F({ h: 1.81, n: 2.60, strong: 3.20 }), gearSprinter: F({ h: 1.81, n: 2.50, strong: 3.10 }), gearGunner: F({ h: 1.81, n: 2.60, strong: 3.20 }),
   timeEcho: F({ h: 1.80, n: 2.50, strong: 3.10 }), echoTwin: F({ h: 1.80, n: 2.50, strong: 3.10 }),
