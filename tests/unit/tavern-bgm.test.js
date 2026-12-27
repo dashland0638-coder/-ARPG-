@@ -278,7 +278,11 @@ test('再生: 1 周ちょうどのバッファ全体を繰り返す(ループ点
   // 音量: 「中」× 曲の gain。設定が効く
   const gain = s.to;
   assert.ok(Math.abs(gain.gain.value - 0.4 * BGM_TRACK_OPTIONS.tavern.gain) < 1e-9);
-  assert.equal(gain.to.name, 'destination');
+  // 曲の GainNode → BGM の系統(会話・一撃で下がる 2 段) → リミッター → 音量の戻し → 出力(DEC-077)
+  let end = gain, hops = 0;
+  while(end.to && hops < 10){ end = end.to; hops++; }
+  assert.equal(end.name, 'destination');
+  assert.equal(hops, 5);
   audio.setBgmVolume(0.7);
   assert.ok(Math.abs(gain.gain.value - 0.7 * BGM_TRACK_OPTIONS.tavern.gain) < 1e-9);
   audio.setBgmVolume(0);

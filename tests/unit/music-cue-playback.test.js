@@ -146,8 +146,8 @@ test('手続き生成の場所: 戦闘の間は止めずに音量を 0 へ。戻
   audio.playBgm('mansion');
   const osc = log.oscillators;
   assert.ok(osc > 0);
-  // 手続き生成の出力: destination へ直接つながり、playBgm の音量(0.4)で始まる GainNode
-  const out = log.gains.find(g=>g.to && g.to.name === 'destination' && g.gain.value === 0.4 && g.gain.events.length === 0 && log.gains.indexOf(g) > 0);
+  // 手続き生成の出力: BGM の系統(2 段)を通って出力へつながり、playBgm の音量(0.4)で始まる GainNode
+  const out = log.gains.find(g=>g.to && g.to.to && g.to.to.to && g.to.to.to.name === 'destination' && g.gain.value === 0.4 && g.gain.events.length === 0 && log.gains.indexOf(g) > 0);
   assert.ok(out);
   log.at(5);
   audio.setMusicCue('battle');

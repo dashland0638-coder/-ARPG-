@@ -1082,7 +1082,7 @@
       else if(en.atkType==='fisher') updateFisherAI(en, dt);
       else if(en.atkType==='keeper') updateKeeperAI(en, dt);
       else if(en.atkType==='abyss')  updateAbyssAI(en, dt);      // 深海の異形(ENEMY-VISUAL-001、16-foes-sea-clock.js)
-      else if(en.atkType==='echo')   updateTimeEchoAI(en, dt);   // 時間の残響(同上)
+      else if(en.atkType==='echo'){ setSfxHere(en.group.position); updateTimeEchoAI(en, dt); setSfxHere(null); }   // 時間の残響(同上)
       else if(en.arenaFixedFacing)   { /* Arena の Dummy: 向きを変えない(HE-TF-01) */ }
       else                           updateWanderAI(en, dt);
       if(en.mimicVisual) updateMimicVisual(en, dt);
@@ -1887,7 +1887,7 @@
       en.body.scale.set(B.x*s, B.y*s*1.05, B.z*s);
       if(en.chargeT<=0){
         en.chargeState='dash'; en.chargeT=0.4; en.body.scale.copy(B);
-        if(en.dashSfx) sfx(en.dashSfx);   // 踏み切りの音(未指定なら今までどおり無音)
+        if(en.dashSfx) sfx(en.dashSfx, null, en.group.position);   // 踏み切りの音(未指定なら今までどおり無音)
       }
       return;
     }
@@ -1986,7 +1986,7 @@
     glow.position.copy(mesh.position);
     scene.add(mesh);
     // 敵ごとの発射音(既存のSEキーを割り当てるだけ。未指定なら今までどおり無音)
-    if(en.shotSfx) sfx(en.shotSfx);
+    if(en.shotSfx) sfx(en.shotSfx, null, en.group.position);
     projectiles.push({mesh, light: glow, dir, speed:10, life:3, dmg:en.atk, hostile:true, isElectric:!!en.isElectric});
   }
 
@@ -2267,7 +2267,7 @@
       // 影が露出した時点で、影腕はすぐ使える(Phase 2 の主武器になる)
       en.servantSweepCD = 0;
       en.butlerStepCD = BUTLER_STEP_COOLDOWN_SEC * 0.5;
-      sfx('bossWake');
+      sfx('bossWake', null, en.group.position);
       return;
     }
 
@@ -2327,7 +2327,7 @@
         en.servantState = 'strike';
         en.servantT = plan.active;
         en.servantHit = false;
-        sfx(plan.sfx || 'swing');
+        sfx(plan.sfx || 'swing', null, en.group.position);
       }
       return;
     }
@@ -2426,7 +2426,7 @@
       en.servantT = BUTLER_FADE_SEC;
       en.butlerFaded = true;
       en.butlerStepCD = BUTLER_STEP_COOLDOWN_SEC;
-      sfx('cast');
+      sfx('cast', null, en.group.position);
       return;
     }
 
@@ -2445,7 +2445,7 @@
         en.servantRecoverOverride = gb.cooldownSec; // 避けたら確実に差し返せる隙
         en.guardBreakCD = gb.specialCDSec;
         en.guardHoldT = 0;
-        sfx('anvil');   // 鍵束が鳴る。既存SEの割り当てで、新規音源は作らない
+        sfx('anvil', null, en.group.position);   // 鍵束が鳴る。既存SEの割り当てで、新規音源は作らない
       } else {
         en.servantT = plan.telegraph;
         en.servantRecoverOverride = 0;
@@ -2621,7 +2621,7 @@
     if(currentWorldKey === 'duskvillage'){
       spawnDuskRipple(clone.group.position.x, clone.group.position.z, 1.0);
     }
-    sfx('dodge');
+    sfx('dodge', null, clone.group.position);
     /* 散った分身は「倒れた」ことにする。敵の一覧からは外れるが、支援AIの狙い・ソフトロックが
        この分身を持ち続けると、消えた場所を叩き続けて散る演出が繰り返された(CH1-COMP W3 で発見) */
     clone.dead = true;
@@ -2715,7 +2715,7 @@
           for(let i=0;i<missing;i++){
             en.mirrorClones.push(spawnMirrorClone(en, Math.random()*Math.PI*2));
           }
-          sfx('dodge');
+          sfx('dodge', null, en.group.position);
         }
       }
       if(!en.mirrorSplit && mirrorShouldSplit(en.hp / en.hpMax, en.mirrorSplit)){
@@ -2728,7 +2728,7 @@
         /* 何が起きたかは画面で分かる(同じ姿が増える)ので、
            どれが本体かには触れない一言だけ添える */
         spawnToast('🌊 水面が揺れ、同じ影が増えた');
-        sfx('bossWake');
+        sfx('bossWake', null, en.group.position);
         addShake(0.12);
         if(currentWorldKey === 'duskvillage'){
           spawnDuskRipple(en.group.position.x, en.group.position.z, 1.6);
@@ -2957,7 +2957,7 @@
         // 観測の灯が効いていると、溜めが伸びて読みやすくなる
         en.copyT = PROVISIONAL_COPY_DELAY_SEC * (observing ? 1.45 : 1);
         en.copyDur = en.copyT;
-        sfx('chime');
+        sfx('chime', null, en.group.position);
       }
       return;
     }
@@ -3012,7 +3012,7 @@
     const glow = takeLight(color, 1, 3.5);
     glow.position.copy(mesh.position);
     scene.add(mesh);
-    sfx('cast');
+    sfx('cast', null, en.group.position);
     projectiles.push({mesh, light: glow, dir: new THREE.Vector3(plan.dirX, 0, plan.dirZ),
                       speed: 11, life: 2.4, dmg: plan.power, hostile: true});
   }
@@ -3095,7 +3095,7 @@
       dmg: en.atk, mesh, ring, ringMat, fill, fillMat, mat, startX: from.x, startY: from.y, startZ: from.z,
       hit: false,
     });
-    sfx('dodge');
+    sfx('dodge', null, en.group.position);
   }
 
   function updateMemoryNets(dt){
@@ -3215,7 +3215,7 @@
     if(canThrowNet(dist, en.netCD)){
       en.netWindupT = observing ? 0.72 : 0.5;   // 灯りがあると溜めも読みやすい
       en.netWindupDur = en.netWindupT;
-      sfx('chime');
+      sfx('chime', null, en.group.position);
       return;
     }
 
@@ -3245,7 +3245,7 @@
     // 向きは溜めを始めた時の相手の方向に固定する(判定は全周なので見た目だけ)
     const dx = aim.x - en.group.position.x, dz = aim.z - en.group.position.z;
     if(dx*dx + dz*dz > 1e-6) en.group.rotation.y = Math.atan2(dx, dz);
-    sfx('dodge');
+    sfx('dodge', null, en.group.position);
     emitArenaFeedback('FISHER MELEE', 'WINDUP');
     placeFisherMeleeTelegraph(en);
   }
@@ -3583,7 +3583,7 @@
     if(echo.source === KEEPER_ECHO_SOURCE) emitArenaFeedback('KEEPER ECHO', `SPAWN ${rec.kind}${echo.telegraph ? ' (telegraph)' : ''}`);
     /* 音は少し遅れて届く。鎖の音が本体より後から鳴るので、
        耳でも「後ろで同じことが起きている」と分かる */
-    if(rec.kind === 'operate') sfx('woodCreak');
+    if(rec.kind === 'operate') sfx('woodCreak', null, en.group.position);
   }
 
   function updateKeeperEchoes(dt){
@@ -3711,7 +3711,7 @@
         const rec = recordAction('operate', en.group.position.x, en.group.position.z,
                                  en.group.rotation.y, foeTime);
         if(rec) en.keeperRecords.push(rec);
-        sfx('woodCreak');
+        sfx('woodCreak', null, en.group.position);
       }
     }
 
@@ -3846,7 +3846,7 @@
       if(currentWorldKey === 'duskvillage'){
         spawnDuskRipple(boss.group.position.x, boss.group.position.z, 2.4);
       }
-      if(phase > 1){ sfx('bossWake'); addShake(0.10); }
+      if(phase > 1){ sfx('bossWake', null, boss.group.position); addShake(0.10); }
     }
 
     // ---- 足りないものを1体ずつ戻す(上限はフェーズごと) ----
@@ -3990,7 +3990,7 @@
         const g = apparitions.find(a=> a.group === e.ghost); if(g){ g.state = 'out'; }
         if(e.disc) scene.remove(e.disc);
         spawnUltimateVFX(new THREE.Vector3(e.x, en.group.position.y, e.z), {radius:TOWER_ECHO_R, vfxColor:0xd0a8ff});
-        sfx('groundBurst');
+        sfx('groundBurst', null, {x:e.x, y:en.group.position.y, z:e.z});
         if(Math.hypot(state.pos.x - e.x, state.pos.z - e.z) < TOWER_ECHO_R) bossHitPlayer(en, Math.round(en.atk*0.7));
       }
     }
@@ -4032,7 +4032,7 @@
           bossHitPlayer(en, en.eruptDmg);
         }
       });
-      addShake(0.22); sfx('bigHit');
+      addShake(0.22); sfx('bigHit', null, en.group.position);
     }
     if(en.eruptFired){
       // sink back into the floor
@@ -4073,7 +4073,7 @@
         while(da < -Math.PI) da += Math.PI*2;
         if(Math.abs(da) < en.arcHalf) bossHitPlayer(en, en.arcDmg);
       }
-      addShake(0.2); sfx('bigHit');
+      addShake(0.2); sfx('bigHit', null, en.group.position);
     }
     if(remain <= 0){
       clearBossVfx(en);
@@ -4169,7 +4169,7 @@
           en.guardT = 0;
           spawnUltimateVFX(en.group.position.clone(), {radius:7.0, vfxColor:en.baseColor});
           if(state.pos.distanceTo(en.group.position) < 7.0) bossHitPlayer(en, Math.round(en.atk*1.1));
-          addShake(0.3); sfx('bigHit');
+          addShake(0.3); sfx('bigHit', null, en.group.position);
           en.special = null; en.specialCD = 9 + Math.random()*3;
         }
         return true;
@@ -4245,7 +4245,7 @@
           if(en.body && en.body.material) en.body.material.emissiveIntensity = 0.25;
           en.hp = Math.min(en.hpMax, en.hp + en.rewindHeal);
           spawnToast('🕰️ 止刻の残響が時を巻き戻した');
-          sfx('chime');
+          sfx('chime', null, en.group.position);
           en.special = null; en.specialCD = 14 + Math.random()*4;
           clearBossVfx(en);
           return false;
@@ -4428,7 +4428,7 @@
         }
       }
       spawnToast('☁️ 母樹が胞子を吐き出した!');
-      sfx('spore');
+      sfx('spore', null, en.group.position);
       en.specialCD = 11 + Math.random()*3;
       return false;
     }
@@ -4452,7 +4452,7 @@
           projectiles.push({mesh, dir:dv, speed:9.5, life:2.4, dmg:Math.round(en.atk*0.75), hostile:true, spin:9});
         }
         spawnToast('⚙️ 歯車が飛んできた!');
-        sfx('slashSpin');
+        sfx('slashSpin', null, en.group.position);
         en.specialCD = (late ? 4 : 5.5) + Math.random()*1.5;
         return false;
       }
@@ -4466,7 +4466,7 @@
         ring.position.set(state.pos.x, en.group.position.y + 0.12, state.pos.z);
         scene.add(ring);
         en.stopRing = ring;
-        sfx('chime');
+        sfx('chime', null, en.group.position);
         return true;
       }
       if(en.specialIdx===0 && dist > 3){
@@ -4481,7 +4481,7 @@
                           dmg:Math.round(en.atk*0.85), hostile:true, spin:14,
                           boomerang:{base:15, dur:1.9}});
         spawnToast('🕰️ 止刻の残響が針を投げた!');
-        sfx('slashSpin');   // a thrown clock hand, not a sword stroke
+        sfx('slashSpin', null, en.group.position);   // a thrown clock hand, not a sword stroke
         en.specialCD = 5 + Math.random()*2;
         return false;
       }
@@ -4723,7 +4723,7 @@
       en.group.position.y = baseYOf(en) + Math.abs(Math.sin(t*1.9*rage)) * 0.06;
       // a tick, on the beat, quiet enough to be atmosphere
       const beat = Math.floor(t*1.9*rage / Math.PI);
-      if(beat !== en.lastTick){ en.lastTick = beat; if(en.triggered) sfx('tick'); }
+      if(beat !== en.lastTick){ en.lastTick = beat; if(en.triggered) sfx('tick', null, en.group.position); }
       if(P.halo) poseWardenFlair(en, P, t, dt);   // 歯車の光輪と管理人の影(ENEMY-VISUAL-001)
     }
   }
@@ -4787,7 +4787,7 @@
     spawnLandingDust(_presenceAt, 0.30);     // 壁の向こうなら壁に隠れる
     const mat = surfaceAt(ep.x, ep.z);
     const cue = mat && STEP_CUE[mat];
-    if(cue) sfx(cue, {run:0});               // 足音。run:0 で最も静かな踏み方
+    if(cue) sfx(cue, {run:0}, ep);               // 足音。run:0 で最も静かな踏み方
   }
 
   function updateEnemyVisibility(en, dt){
@@ -4944,7 +4944,7 @@
         if(dist <= LORD_ECHO.reach && Math.abs(angleDiff(fx, bearing)) <= LORD_ECHO.halfAngle){
           lordHitPlayer(en, Math.round(en.atk * LORD_ECHO.damageMul), 0.16);
         }
-        sfx('slashHeavy');
+        sfx('slashHeavy', null, en.group.position);
         en.lordEchoFlash = LORD_ECHO.active;   // 見た目側(影の腕)が読む
       }
     }
@@ -4963,7 +4963,7 @@
         // 分離した地点を覚えておく。影の移動範囲はここを中心に縛る(仕様25)
         en.lordAnchor = {x:en.group.position.x, z:en.group.position.z};
       }
-      sfx('bossWake');
+      sfx('bossWake', null, en.group.position);
       addShake(0.16);
       return;
     }
@@ -4996,7 +4996,7 @@
         en.lordState = 'strike';
         en.lordT = plan.active;
         en.lordHit = false;
-        sfx(plan.sfx || 'swing');
+        sfx(plan.sfx || 'swing', null, en.group.position);
         if(plan.projectile){
           // 影弾。既存の敵用 Projectile をそのまま撃つ
           spawnEnemyFireball(en);
@@ -5288,7 +5288,7 @@
     } else if(d < burstRadius && state.paralyzeInvulnT<=0){
       tryPerfectDodge(en);
     }
-    sfx('ultimate'); addShake(0.22);
+    sfx('ultimate', null, en.group.position); addShake(0.22);
     spawnUltimateVFX(en.group.position.clone(), {radius:burstRadius, vfxColor: en.baseColor});
     return d < burstRadius;
   }
@@ -5340,7 +5340,7 @@
     scene.add(b.ring); scene.add(b.fill);
     b.baseEmissive = en.body && en.body.material ? en.body.material.emissiveIntensity : null;
     placePhaseBurstMeshes(b, 0);
-    sfx('castAim');
+    sfx('castAim', null, en.group.position);
     emitArenaFeedback('PHASE BURST', `TELEGRAPH ${PHASE_BURST_TELEGRAPH_SEC.toFixed(1)}s r${PHASE_BURST_RADIUS}`);
   }
 
@@ -5999,7 +5999,7 @@
        属性の粒)。見た目だけ ―― weight は上の既存の値を読むだけで、ダメージ・判定・ヒットストップに触れない */
     spawnImpactVfx(contact, away, {weight, isFinish: !!opts.isFinish, isCrit, guard: guardAbsorbed, isAlly,
                                    isBoss: !!en.isBoss, executing, element: opts.vfxElement || null});
-    sfx(weight > 1.5 || en.isBoss ? 'bigHit' : 'hit', {weight, material: guardAbsorbed ? 'metal' : materialOf(en)});
+    sfx(weight > 1.5 || en.isBoss ? 'bigHit' : 'hit', {weight, material: guardAbsorbed ? 'metal' : materialOf(en)}, isAlly ? en.group.position : null);   // 自分の一撃は中央、仲間の一撃はその場所から
     // 比較対象。結晶の破壊と同じスパーク+SEを通る「普通のヒット」がどれだけ
     // かかっているかが分かれば、結晶固有の処理を切り分けられる
     markPerfEvent('HIT');
@@ -6208,7 +6208,7 @@
             }
           }
         }
-        sfx('death', {material: materialOf(en)});
+        sfx('death', {material: materialOf(en)}, en.group.position);
         grantXP(en.xp||10);
         if(!isAlly){
           // 陽気: 連続撃破カウントを進める。4秒以内に次を倒せば連鎖が続く

@@ -2648,7 +2648,7 @@
   function combatMusicTarget(){
     let target = 0;
     enemies.forEach(en=>{
-      if(en.dead || en.dormant) return;
+      if(en.dead || en.dormant || en.offFloor) return;   // 別の階の敵では戦闘の曲にしない
       const range = en.isBoss ? 14 : 8;
       const d = state.pos.distanceTo(en.group.position);
       if(d >= range) return;
@@ -2673,9 +2673,12 @@
      ボスの撃破は直ちに会話の状態(onBossDefeated → 後日談 → 結果画面)へ入るので、遊べる間だけだと
      撃破の瞬間の「ボス」のまま止まり、ボス曲が鳴り続けた(MUSIC-AUDIO-REBUILD-001-B) */
   function updateMusicCue(dt, target = combatMusicTarget()){
+    const cm = camera.matrixWorld.elements;   // 1 列目 = 画面の右
+    setSfxEar(state.pos.x, state.pos.y, state.pos.z, cm[0], cm[2]);
+    setBgmTalkDuck(!!state.dialogueActive);
     let boss = null, bossD = BOSS_RANGE, bossAlive = false;
     enemies.forEach(en=>{
-      if(!en.isBoss || en.dead) return;
+      if(!en.isBoss || en.dead || en.offFloor) return;   // 時計塔 5 層で、真上の 6 層のボスの曲が鳴っていた(GXR-008-1)
       bossAlive = true;   // 眠っている・遠いボスも「まだ倒していない」(演出の間に静けさを数えない)
       if(en.dormant) return;
       const d = state.pos.distanceTo(en.group.position);

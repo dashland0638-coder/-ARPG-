@@ -1384,7 +1384,7 @@
     m.position.set(from.x, from.y + 1.2, from.z);
     scene.add(m);
     guestArrows.push({mesh:m, target, dmg, t:0});
-    sfx('bowRelease');
+    sfx('bowRelease', null, from);
   }
   function updateGuestArrows(dt){
     for(let i=guestArrows.length-1;i>=0;i--){
