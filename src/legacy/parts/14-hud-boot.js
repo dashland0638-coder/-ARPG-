@@ -180,7 +180,7 @@
     document.getElementById('set-quality').textContent = QUALITY_STEPS[qualityIdx].label;
     document.getElementById('set-dot').textContent = DOT_STEPS[dotIdx].label;
     document.getElementById('set-hitstop').textContent = HITSTOP_STEPS[hitStopIdx].label;
-    document.getElementById('set-camfollow').textContent = camFollowOn ? '背後' : '見下ろし';
+    document.getElementById('set-camfollow').textContent = camBehindOn ? '背後' : '俯瞰';
     document.getElementById('set-camauto').textContent = camAutoOn ? 'あり' : 'なし';
     document.getElementById('set-caminvert').textContent = camInvertOn ? 'あり' : 'なし';
     document.getElementById('set-camheight').textContent = CAMHEIGHT_STEPS[camHeightIdx].label;
@@ -301,9 +301,9 @@
       refreshSettingLabels();
       sfx('ui');
     });
-    /* 探索カメラ(CHAPTER1-EXPERIENCE-REBUILD-001): 背後の追従(既定)/ 従来の見下ろし。戦闘カメラは変わらない */
+    /* 探索カメラ(CHAPTER1-EXPERIENCE-REBUILD-001): 広い俯瞰(既定)/ 背後の追従。戦闘カメラは変わらない */
     document.getElementById('set-camfollow').addEventListener('click', ()=>{
-      camFollowOn = !camFollowOn;
+      camBehindOn = !camBehindOn;
       refreshSettingLabels();
       sfx('ui');
     });

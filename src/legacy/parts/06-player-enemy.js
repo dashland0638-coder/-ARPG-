@@ -2544,7 +2544,7 @@
     // E-1 = A(DEC-048): 剣士の系列は明るい縁取りの線を付けず、細い暗色の線だけ。後から足す武器・装飾も同じ
     playerMixerParts.outlineOpts = vr1Build ? {always:true, rim:false, dark:'player'} : {always:true};
     addOutline(group, playerMixerParts.outlineOpts);
-    addXrayShell(group);   // visible through walls/terrain when they occlude the player
+    addXrayShell(group, {rim:true});   // visible through walls/terrain when they occlude the player
 
     attachCostume(group, playerMixerParts, classDef);   // 新メイン衣装(Blender の GLB、CHARACTER-PIPELINE-001)の枠。表示は syncCostumes()
     attachReviewFace(group, playerMixerParts, classDef);   // CHARACTER-REBUILD-006: ?dev=1&face=hybrid の時だけ頭を差し替える

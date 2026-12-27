@@ -107,6 +107,6 @@ test('つなぎ込み: ボスの追尾と通常戦の両方で使い、探索の
   const loop = fs.readFileSync(new URL('../../src/legacy/parts/13-update-loop.js', import.meta.url), 'utf8');
   assert.equal((loop.match(/\n {6}framePose\(pose, dt(, true)?\);/g) || []).length, 2);
   assert.match(loop, /if\(frameW <= 0\)\{ frameTurn = 0; return; \}/);
-  assert.match(loop, /!shipAnchored && !frameTurn\)/, '回す仕組みが重なって速くならない');
+  assert.match(loop, /!findLockOnBoss\(\) && !frameTurn\)/, '回す仕組みが重なって速くならない');
   assert.match(loop, /TURN_MAX_BOSS, dt, TURN_DEAD_BOSS\)/);
 });

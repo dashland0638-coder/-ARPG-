@@ -250,7 +250,7 @@ test('組み込み: 当たり判定は従来の帯(厚み 0.7m)を walls へ積�
   assert.match(loop, /allowed = Math\.min\(seeThroughDistance\(D, fSee\), solidCap\);/);
   assert.match(loop, /clearOfWalls\(px, pz, yawNow, d, walls, y, undefined, solidCap\)/);
   assert.match(MANSION_SRC, /see:true/);
-  assert.match(loop, /const wantFollowRig = wantF && \(!camCramp\.cramped \|\| wantO\);/);
+  assert.match(loop, /const wantFollowRig = wantF && \(!camCramp\.cramped \|\| wantO\), wantIn = /);
   assert.match(loop, /camFollowW = stepWeight\(camFollowW, wantFollowRig, dt\);/);
   const boot = read('14-hud-boot.js');
   assert.equal((boot.match(/updateCamera\(dt\);\n\s+updateSeeThrough\(dt\);/g) || []).length, 2, '操作中と演出中');

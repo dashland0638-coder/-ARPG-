@@ -8,12 +8,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
-  FOLLOW_CAMERA, OVERVIEW_CAMERA, CLASSIC_LOOK_Y, WORLD_CAMERA_POLICY, OVERVIEW_ZONES,
+  FOLLOW_CAMERA, VISTA_CAMERA, VISTA_ZONES, vistaZoneAt, stepLookAhead, LOOK_AHEAD, OVERVIEW_CAMERA, CLASSIC_LOOK_Y, WORLD_CAMERA_POLICY, OVERVIEW_ZONES,
   worldCameraMode, overviewZoneAt, stepWeight, easeWeight, cameraRigAt,
   cameraRayFraction, collidedDistance, stepCollideDistance, CAMERA_MIN_DIST, liftAboveGround, collideRise, COLLIDE_RISE,
   FOLLOW_USER_HEIGHT_SCALE, followFarPlane, CAMERA_FAR_DEFAULT, FOG_CULL_K,
 } from '../../src/core/explore-camera.js';
-import { EXPLORE_CAMERA, COMBAT_CAMERA } from '../../src/core/battle-camera.js';
+import { EXPLORE_CAMERA, EXPLORE_LOOK_Y, INDOOR_CAMERA_DIST, COMBAT_CAMERA } from '../../src/core/battle-camera.js';
 import { FOREST_BEATS, FOREST_PATH, distToForestPath } from '../../src/core/mansion-forest.js';
 
 const read = f => fs.readFileSync(new URL('../../src/legacy/parts/' + f, import.meta.url), 'utf8');
@@ -30,7 +30,7 @@ test('3モードの画: 追従は低く近い・俯瞰は高い・戦闘は既�
   assert.deepEqual(o, {dist: OVERVIEW_CAMERA.dist, height: OVERVIEW_CAMERA.height, lookY: OVERVIEW_CAMERA.lookY});
   assert.ok(OVERVIEW_CAMERA.height > COMBAT_CAMERA.height, '特殊俯瞰は戦闘より高い');
   // 旧来の見下ろし(追従なし)は battle-camera.js の EXPLORE_CAMERA のまま
-  assert.deepEqual(cameraRigAt(0, 0, 0, 0, 0), {dist: EXPLORE_CAMERA.dist, height: EXPLORE_CAMERA.height, lookY: CLASSIC_LOOK_Y});
+  assert.deepEqual(cameraRigAt(0, 0, 0, 0, 0), {dist: EXPLORE_CAMERA.dist, height: EXPLORE_CAMERA.height, lookY: EXPLORE_LOOK_Y});
 });
 
 test('戦闘に入りきれば、追従・俯瞰の重みに関係なく既存の戦闘カメラと同じ画(戦闘の手触りを変えない)', () => {
@@ -149,7 +149,7 @@ test('組み込み: 戦闘の距離・高さの書き手は applyCameraProfile �
   const a = loop.indexOf('function applyCameraProfile(');
   const body = loop.slice(a, loop.indexOf('\n  }\n', a));
   assert.match(body, /const fw = easeWeight\(camFollowW\), ow = easeWeight\(camOverviewW\);/);
-  assert.match(body, /cameraRigAt\(fw, ow, combatCamBlend, combatDistBonus, camHeightUserOffset, _camRig\)/);
+  assert.match(body, /cameraRigAt\(fw, ow, combatCamBlend, combatDistBonus, camHeightUserOffset, _camRig,\s+camLowRig, /);
   assert.doesNotMatch(body, /new THREE|\{dist:|\[\]/, '割り当てなし');
   // 壁で詰めるのは追従の重みだけ(見下ろし・俯瞰・戦闘は詰めない)
   assert.match(body, /const cw = fw \* \(1 - ow\) \* \(1 - combatCamBlend\);/);
@@ -157,7 +157,7 @@ test('組み込み: 戦闘の距離・高さの書き手は applyCameraProfile �
   const m = loop.slice(loop.indexOf('function updateCameraMode('), loop.indexOf('function applyCameraProfile('));
   assert.match(m, /if\(camModeWorld !== currentWorldKey\)/);
   // Review R1: ボスのロックオン中は追従へ落とさない(構えが切れても高い画のまま)
-  assert.match(m, /const wantF = cameraWantsFollow\(\) && !findLockOnBoss\(\), wantO = wantF && cameraWantsOverview\(\);/);
+  assert.match(m, /const boss = findLockOnBoss\(\), wantF = !boss && cameraWantsFollow\(\), wantO = !boss && cameraWantsOverview\(\);/);
   // 注視点の高さは見下ろし・戦闘では従来の 0.75(CLASSIC_LOOK_Y)
   assert.equal((loop.match(/playPose\(pose, playCameraSpot\(\),[^;]*, camLookY, dt\);/g) || []).length, 2, 'ボスのロックオンと通常の追従');
   assert.equal(CLASSIC_LOOK_Y, 0.75);
@@ -166,10 +166,12 @@ test('組み込み: 戦闘の距離・高さの書き手は applyCameraProfile �
   assert.match(loop, /function liftCameraAboveGround\(p\)\{\n\s+if\(camFollowW < 0\.01\) return p;/);
 });
 
-test('設定とセーブ: 探索カメラ(背後 / 見下ろし)は設定に残る。古い設定には無いので既定の「背後」', () => {
+test('設定とセーブ: 探索カメラ(俯瞰 / 背後)は設定に残る。以前の camFollowOn は読まず、既定は広い俯瞰', () => {
   const save = read('09-save-load.js');
-  assert.match(save, /camAutoOn, camInvertOn, camHeightIdx, camFollowOn/);
-  assert.match(save, /if\(typeof data\.camFollowOn === 'boolean'\)\{ camFollowOn = data\.camFollowOn; \}/);
+  assert.match(save, /camAutoOn, camInvertOn, camHeightIdx, camBehindOn/);
+  assert.match(save, /if\(typeof data\.camBehindOn === 'boolean'\)\{ camBehindOn = data\.camBehindOn; \}/);
+  assert.doesNotMatch(save, /data\.camFollowOn/);
+  assert.match(read('13-update-loop.js'), /let camBehindOn = false;/);
   const hud = read('14-hud-boot.js');
   assert.match(hud, /set-camfollow/);
   const html = fs.readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
@@ -195,4 +197,32 @@ test('追従の遠くの描画は霧で見えなくなる距離で切る(見下�
   const loop = read('13-update-loop.js');
   assert.match(loop, /const far = followFarPlane\(camFollowW \* \(1 - camOverviewW\), dens\);/);
   assert.match(loop, /if\(Math\.abs\(camera\.far - far\) > 2\)\{ camera\.far = far; camera\.updateProjectionMatrix\(\); \}/);
+});
+
+test('GXR-003-2: 見せ場は短い区画だけ。低く引いた画で、塔では階の高さも見る', () => {
+  assert.equal(VISTA_ZONES.length, 5);
+  for (const z of VISTA_ZONES) assert.ok(z.maxX - z.minX <= 36 && z.maxZ - z.minZ <= 36, z.why);
+  assert.equal(vistaZoneAt('clocktower', -260, 0, 40), null, '下の階では効かない');
+  assert.equal(vistaZoneAt('clocktower', -260, 34, 40).why, 'tower-belfry');
+  assert.equal(vistaZoneAt('mansion', 0, 0, -36).why, 'manor-front');
+  assert.equal(vistaZoneAt('mansion', 0, 0, -60), null);
+  assert.equal(vistaZoneAt('tavern', 0, 0, 0), null);
+  const v = cameraRigAt(1, 0, 0, 0, 0, null, VISTA_CAMERA);
+  assert.deepEqual(v, { ...VISTA_CAMERA });
+  assert.ok(VISTA_CAMERA.height < EXPLORE_CAMERA.height / 2);
+  assert.equal(cameraRigAt(0, 0, 0, 0, 0, null, VISTA_CAMERA, INDOOR_CAMERA_DIST).dist, INDOOR_CAMERA_DIST);
+  assert.ok(INDOOR_CAMERA_DIST < EXPLORE_CAMERA.dist, '屋内は近づく');
+  assert.equal(OVERVIEW_ZONES.filter(z => z.mechanism).length, 2, '俯瞰の設定で真上から見るのは仕掛けだけ');
+});
+
+test('GXR-003-2: 走る先を多く見せる。どの向きでも進む向きへ寄り、止まれば戻る。横は控えめ', () => {
+  const run = (vx, vz, yaw, w = 1) => { const c = { x: 0, z: 0 }; for (let i = 0; i < 600; i++) stepLookAhead(c, vx, vz, yaw, w, 1 / 60); return c; };
+  for (const yaw of [0, 1, -2.4]) {
+    const f = [-Math.sin(yaw), -Math.cos(yaw)], a = run(f[0] * 5, f[1] * 5, yaw), s = run(-f[1] * 5, f[0] * 5, yaw);
+    assert.ok(near(a.x, f[0] * LOOK_AHEAD, 1e-3) && near(a.z, f[1] * LOOK_AHEAD, 1e-3));
+    assert.ok(s.x * -f[1] + s.z * f[0] > 1 && Math.hypot(s.x, s.z) < LOOK_AHEAD * 0.6);
+  }
+  assert.deepEqual(run(5, 0, 0, 0), { x: 0, z: 0 }, '戦闘中は効かない');
+  const c = { x: 2, z: 0 }; for (let i = 0; i < 400; i++) stepLookAhead(c, 0, 0, 0, 1, 1 / 60); assert.ok(Math.abs(c.x) < 0.01);
+  const d = { x: 0, z: 0 }; stepLookAhead(d, 0, -5, 0, 1, 1 / 60); assert.ok(Math.abs(d.z) < 0.08, '急にずれない');
 });

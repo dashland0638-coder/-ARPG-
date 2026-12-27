@@ -12,6 +12,8 @@ DEC-052（CHAPTER1-EXPERIENCE-REBUILD-001: 第一章の探索 / 戦闘 / 特殊�
 
 Accepted（Human の依頼「CHAPTER1-EXPERIENCE-REBUILD-001 第一章シナリオ・探索体験・カメラシステム全面再設計」2026-12-08 §2 が方針。本記録はその実装上の決定の要約。Agent Approval）
 
+> 2026-12-27: 下の 1・4・5・6（場所ごとの既定、特殊俯瞰の区画、設定の既定値）は DEC-081 で置き換えた。設定「背後」を選んだ時は今もこの記録のとおり
+
 ## Decision
 
 1. **探索カメラ（follow）**: 第一章の場所（`mansion` / `duskvillage` / `ghostship`）の探索では、キャラの後方 5.4m・高さ 2.7m から胸の高さ（1.3m）を見る三人称追従にする（`src/core/explore-camera.js` の `FOLLOW_CAMERA`）。一人称ではない。

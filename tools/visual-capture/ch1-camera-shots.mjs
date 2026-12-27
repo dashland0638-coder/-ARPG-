@@ -7,11 +7,11 @@ const BASE = process.env.VC_BASE || 'http://localhost:5182/';
 const Q = +(process.env.VC_QUALITY ?? 0);
 const SCEN = process.env.SCEN || 'mansion';
 const OUT = process.env.OUT || 'test-results/ch1shots';
-const FOLLOW = process.env.FOLLOW !== '0';
+const FOLLOW = process.env.FOLLOW === '1';
 let PTS = JSON.parse(process.env.PTS || 'null');
 const INJECT = `
 ;(function(){ window.__cs = { get world(){ return currentWorldKey; }, setQuality(i){ qualityIdx = i; applyQualitySetting(); },
-  setFollow(on){ camFollowOn = on; }, calm(){ state.combatStanceT = 0; stopCutscene(); cutsceneHideLine(); state.dialogueActive = false; clearSceneShot(); if(typeof gsShot !== 'undefined') gsShot = null; },
+  setFollow(on){ camBehindOn = on; }, calm(){ state.combatStanceT = 0; stopCutscene(); cutsceneHideLine(); state.dialogueActive = false; clearSceneShot(); if(typeof gsShot !== 'undefined') gsShot = null; },
   pos(){ return {x: state.pos.x, y: state.pos.y, z: state.pos.z, yaw: state.camYaw}; },
   go(x,z,yaw,y){ this.calm(); if(y == null && currentWorldKey === 'road2'){ const g = road2GroundAt(x, z); y = g === null ? 0 : g; } state.pos.set(x, y == null ? state.pos.y : y, z); state.camYaw = yaw; state.facing = yaw + Math.PI; },
   cam(){ return {dist: state.camDist, height: state.camHeight, fw: camFollowW, ow: camOverviewW, look: camLookY,

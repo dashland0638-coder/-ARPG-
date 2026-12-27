@@ -1,7 +1,7 @@
 /* 戦闘 / 非戦闘カメラ(core/battle-camera.js)。
 
    ここが固定するのは「関係」であって、距離の数値そのものではない ――
-   7.0 / 8.6 / 6.0 / 8.0 は実機で詰める前提の初期値。縛るのは:
+   8.2 / 8.9 / 6.0 / 8.0 は実機で詰める前提の初期値。縛るのは:
 
      ・非戦闘の方が引いていて、寝ていること
      ・戦闘カメラが現行値(camDist 6 / camHeight 8)のままであること
@@ -29,20 +29,20 @@ test('2つのプロファイルの関係', async t=>{
     assert.equal(COMBAT_CAMERA.height, 8.0);
   });
 
-  await t.test('非戦闘の方が引いている(約1m)', ()=>{
+  await t.test('非戦闘の方が引いている(約2m)', ()=>{
     assert.ok(EXPLORE_CAMERA.dist > COMBAT_CAMERA.dist);
     const a = Math.hypot(EXPLORE_CAMERA.dist, EXPLORE_CAMERA.height);
     const b = Math.hypot(COMBAT_CAMERA.dist, COMBAT_CAMERA.height);
-    assert.ok(a - b > 0.8 && a - b < 1.5, `引き幅 ${a-b}m は狙い(約1m)から外れている`);
+    assert.ok(a - b > 1.6 && a - b < 2.6, `引き幅 ${a-b}m は狙い(約2m)から外れている`);
   });
 
   await t.test('非戦闘の方が俯角が寝ている ―― 背中の武器が見える角度', ()=>{
     const explore = deg(EXPLORE_CAMERA.height, EXPLORE_CAMERA.dist);
     const combat  = deg(COMBAT_CAMERA.height,  COMBAT_CAMERA.dist);
     assert.ok(explore < combat, `探索 ${explore}° が戦闘 ${combat}° より寝ていない`);
-    // 寝かせすぎると被弾テレグラフの視認性が落ちる。2〜4度に留める
-    assert.ok(combat - explore > 1.5 && combat - explore < 4,
-      `俯角の差 ${combat-explore}° が想定(2〜4度)の外`);
+    // 広い俯瞰(DEC-081)。戦闘へ入る時の角度の変わり方が大きすぎないよう 4〜8度に留める
+    assert.ok(combat - explore > 4 && combat - explore < 8,
+      `俯角の差 ${combat-explore}° が想定(4〜8度)の外`);
   });
 });
 

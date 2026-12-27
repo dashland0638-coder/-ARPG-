@@ -54,7 +54,8 @@ const panel = (page) => page.locator('#motion-panel');
 /* Visual Freeze のピクセル比較に使う、プレイヤーのまわりだけの矩形。
    HUD(HP バー・計測パネル・モーションパネル)は凍結と無関係に
    書き換わり続けるので、画面全体を比べても意味が無い */
-const PLAYER_CLIP = { x: 520, y: 200, width: 260, height: 320 };
+/* 探索の広い俯瞰(DEC-081)では人物が画面の中央より少し下に立つ。頭から足元までを入れ、奥で動く的は入れない */
+const PLAYER_CLIP = { x: 520, y: 320, width: 260, height: 270 };
 
 // パネルは0.5秒に1回しか書き換えないので、最初の描画を待ってから読む
 async function openMotionPanel(page) {

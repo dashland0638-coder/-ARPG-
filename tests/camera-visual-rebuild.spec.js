@@ -26,6 +26,7 @@ const PROBE = `
     arch(){ let ceil = 0; scene.traverse(o => { if(o.userData && o.userData.manorCeiling) ceil++; });
       const foyerE = walls.filter(w => !doors.some(d => d.entry === w) && Math.abs((w.minX + w.maxX) / 2 - 17) < 0.01 && w.minZ >= -66 - 0.01 && w.maxZ <= -48 + 0.01);
       return { ceil, foyerE: foyerE.map(w => +(w.maxX - w.minX).toFixed(3)) }; },
+    behind(){ camBehindOn = true; },
     stance(t){ state.combatStanceT = t; },
     /* 一定時間、毎フレームの camFollowW の向きの変化(増 → 減 → 増)の回数を数える(往復の検出) */
     flips(ms){ return new Promise(res => { let last = camFollowW, dir = 0, n = 0; const t0 = performance.now();
@@ -49,7 +50,7 @@ async function enterMansion(page) {
   await page.click('#testmode-start-btn');
   await page.waitForFunction(() => !!(window.__cv && window.__cv.world === 'mansion'), null, { timeout: 60_000 });
   await page.waitForTimeout(1500);
-  await page.evaluate(() => window.__cv.calm());
+  await page.evaluate(() => { window.__cv.behind(); window.__cv.calm(); });   // 設定「探索カメラ: 背後」の確認(既定は俯瞰。DEC-081)
 }
 const waitCam = (page, pred, timeout = 30_000) => page.waitForFunction(p => new Function('c', 'return ' + p)(window.__cv.cam()), pred, { timeout });
 
