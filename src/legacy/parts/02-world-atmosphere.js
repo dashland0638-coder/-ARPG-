@@ -186,7 +186,7 @@
     const captain = !!(e.parts && e.parts.kind === 'captain');
     const clockwork = !!(e.parts && e.parts.kind === 'clockwork' && e.parts.halo);   // 止刻の残響
     const sea = e.mob && (e.mob.foeKind || (e.mob.shipRole === 'deckhand' ? 'deckhand' : null));   // 幽霊船の敵と、船長が呼ぶ水夫の残影
-    const kind = echo ? 'echo' : lord ? 'lord' : captain ? 'captain' : clockwork ? 'clockWarden' : sea ? sea : village ? (village === 'warden' ? 'keeper' : village) : e.mob && e.mob.mansionKind;
+    const kind = echo ? 'echo' : lord ? 'lord' : captain ? 'captain' : clockwork ? 'clockWarden' : sea ? sea : village ? (village === 'warden' ? 'keeper' : village) : e.mob && (e.mob.mansionKind || roadFoeKind(e.mob.fdLook, e.atkType, !!e.shieldGroup));   // 最後は道の敵
     const def = kind ? foeFigureSet(location.search, kind) : null;
     if(!def){ e.figure = null; return; }
     const set = foeSetState(def);
@@ -194,7 +194,7 @@
     if(set.status === 'loading') return;
     e.figure = null;
     if(set.status !== 'ready') return;
-    try { e.figure = echo ? createEchoFigure(set, def, e, owner && owner.figure) : lord ? createLordFigure(set, def, e) : captain ? createCaptainFigure(set, def, e) : clockwork ? createWardenFigure(set, def, e) : (isClockFoe(kind) ? createClockFigure : sea ? createShipFigure : village ? createVillageFigure : createFoeFigure)(set, kind, def.foes[kind], e); poseFoeFigure(e, 1 / 60); }
+    try { e.figure = echo ? createEchoFigure(set, def, e, owner && owner.figure) : lord ? createLordFigure(set, def, e) : captain ? createCaptainFigure(set, def, e) : clockwork ? createWardenFigure(set, def, e) : (def.foes[kind].road ? createRoadFigure : isClockFoe(kind) ? createClockFigure : sea ? createShipFigure : village ? createVillageFigure : createFoeFigure)(set, kind, def.foes[kind], e); poseFoeFigure(e, 1 / 60); }
     catch(err){ console.error('[foe-figure] ' + kind, err); }
     if(e.figure && e.offFloor) e.group.traverse(n=>{ if(!n.isLight) n.layers.disable(0); });   // 別の階にいる間に着た姿も、階が合うまで描かない(updateEnemyFloorPresence は切り替わった時だけ見る)
   }
@@ -203,13 +203,16 @@
     if(e.figure.lordly) updateLordFigure(e.figure, e, dt, baseYOf(e));
     else if(e.figure.echo) updateEchoFigure(e.figure, e, dt);
     else if(e.figure.captain) updateCaptainFigure(e.figure, e, dt);
+    else if(e.figure.road) updateRoadFigure(e.figure, e, dt, baseYOf(e));
     else if(e.figure.clock) updateClockFigure(e.figure, e, dt, baseYOf(e));
     else if(e.figure.sea) updateShipFigure(e.figure, e, dt, baseYOf(e));
     else updateFoeFigure(e.figure, e, dt, baseYOf(e));
   }
-  function dropFoeFigure(e){ if(!e.figure) return; if(e.figure.lordly) disposeLordFigure(e.figure); else if(e.figure.echo) disposeEchoFigure(e.figure); else if(e.figure.sea || e.figure.clock) disposeShipFigure(e.figure); else disposeFoeFigure(e.figure); }
+  function dropFoeFigure(e){ if(!e.figure) return; if(e.figure.lordly) disposeLordFigure(e.figure); else if(e.figure.echo) disposeEchoFigure(e.figure); else if(e.figure.sea || e.figure.clock || e.figure.road) disposeShipFigure(e.figure); else disposeFoeFigure(e.figure); }
   function castFoeFigures(){
     for(let i=0;i<enemies.length;i++){ const e = enemies[i]; if(e && e.figure && e.group.visible && !e.offFloor && e.group.position.distanceToSquared(state.pos) < 3600){ if(e.figure.lordly) castLordFigure(e.figure); else if(e.figure.proxy) castFoeFigure(e.figure); } }
+    const y = road2Finale && road2Finale.yielderEn;   // 道を譲って去る大角は、もう敵の表に居ない
+    if(y && y.figure && y.figure.proxy) castFoeFigure(y.figure);
   }
   function foeVisualPass(){
     for(let i=0;i<enemies.length;i++) if(enemies[i] && enemies[i].figure === undefined) wearFoeFigure(enemies[i]);

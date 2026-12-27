@@ -600,7 +600,7 @@
       : fdMat(`fd.fin:${col}`, ()=> new THREE.MeshStandardMaterial({color:finCol, roughness:0.55, side:THREE.DoubleSide}));
     const bone = fdStd(FD_BONE, 0.5);
     const big = !!variant.midbossName, strong = !!variant.strongMob;
-    M.fdKind = 'eel';
+    M.fdKind = 'eel'; M.fdLook = variant.look || null;   // 道の谷の 3 種だけが名前を持つ
     M.noHorns = true; M.noFireTail = true; M.noEars = true;
     fdLegRig(g, M, 0.3, 0.3);   // 脚は作らない(M.legs は空: 歩きの振り・怯みの折れは脚を持つ敵だけに効く)
 

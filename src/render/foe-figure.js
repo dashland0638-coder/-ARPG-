@@ -175,7 +175,7 @@ export function createFoeFigure(entry, kind, spec, en, also = []){
   far.parent.remove(far);
 
   // 今までの部品の絵だけを外す(軸の Group は残す)。残す物: 足元の影・炎・手元の影・猟犬の光る目
-  const keep = new Set([M.handShadow, ...(M.flames || []), ...(spec.beast && M.eyes || []), ...also].filter(Boolean));
+  const keep = new Set([M.handShadow, ...(M.flames || []), ...(spec.beast && !spec.road && M.eyes || []), ...also].filter(Boolean));
   if(M.groundShadow) M.groundShadow.traverse(o => keep.add(o));
   const gone = [];
   const mine = new Set(); root.traverse(o => mine.add(o));
@@ -207,7 +207,7 @@ export function createFoeFigure(entry, kind, spec, en, also = []){
     w.quaternion.copy(r.rest).invert(); w.position.set(0, -0.12, 0.04).applyQuaternion(w.quaternion); w.scale.setScalar(1 / spec.k);
     M.handShadow.position.set(0, 0, 0); w.add(M.handShadow); r.b.add(w);
   }
-  if(F.beast && M.eyes){   // 猟犬の目は暗がりでも赤く見える(今までと同じ印)
+  if(F.beast && !spec.road && M.eyes){   // 猟犬の目は暗がりでも赤く見える(今までと同じ印)
     const r = rig.at('head');
     M.eyes.forEach((o, i) => {
       const w = new THREE.Group(), x = i === 0 ? -0.096 : 0.069;
