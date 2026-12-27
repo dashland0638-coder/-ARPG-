@@ -330,7 +330,9 @@ import { atmosphereFor, particleOpacity, mistOpacity } from '../core/location-at
 import { applyWorldSurface, setWorldSurface, setWorldSurfaceTime, attachWaterSurface } from '../render/world-surface.js';
 import { makeParticleField, makeGroundMist, makeContactShadows, setContactShadow, commitContactShadows, CONTACT_MAX, makeLightShafts, shaftMaterials } from '../render/atmosphere-fx.js';
 // 戦闘・環境エフェクト(EFFECT-REBUILD-001)。表は core、形と動きは render
-import { resolveImpact, classVfx, skillElement, telegraphLook, telegraphReleased, telegraphTierFor, villageRingTier, vfxQuality, swingFanPlane, swingFanLook } from '../core/vfx-profiles.js';
+import { resolveImpact, classVfx, classVfxKey, skillElement, telegraphLook, telegraphReleased, telegraphTierFor, villageRingTier, vfxQuality, swingFanPlane } from '../core/vfx-profiles.js';
+import { swingPath, swingFanLook, swingFanPower, swingFanAt } from '../core/swing-fan.js';
+import { createSwingFanMaterial } from '../render/swing-fan.js';
 import { createCombatVfx } from '../render/combat-vfx.js';
 /* VISUAL-REBUILD-001 VR-2a: 剣士の系列の体の断面(12〜14 点・6〜9 段) */
 import { vr2Sections, roundSection } from '../core/body-shape-vr2.js';

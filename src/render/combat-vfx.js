@@ -611,6 +611,14 @@ export function createCombatVfx(scene, opts){
               Math.cos(a) * 0.5, 1.8 + rnd() * 1.6, Math.sin(a) * 0.5, 0.6 + rnd() * 0.4, 0.24, -0.4, 1.0, MOTION.ascend, [0xffffff, color, deep], 1.0);
     }
   }
+  /* 近接の振り終わりの火花。(dx, dz) = 武器の進む向き */
+  function slashEnd(x, y, z, dx, dz, color, count){
+    const n = Math.max(2, Math.round(count * Q.particleMul));
+    for(let i = 0; i < n; i++){
+      const sp = 3 + rnd() * 3.5, s = (rnd() - 0.5) * 1.6;
+      addStreak(x, y, z, dx * sp - dz * s, 0.6 + rnd() * 1.6, dz * sp + dx * s, 0.16 + rnd() * 0.12, 0.32, 0.035, 7, 2, i % 3 ? color : 0xffffff, 0);
+    }
+  }
   /* 反撃が強くなっている間、手元から離れる光の粒 1 つ */
   function rewardReady(pos, color){
     addMote(true, pos.x + (rnd() - 0.5) * 0.4, pos.y + (rnd() - 0.5) * 0.4, pos.z + (rnd() - 0.5) * 0.4,
@@ -933,7 +941,7 @@ export function createCombatVfx(scene, opts){
   /* 共有の形・材質(05b の事前準備・破棄しない一覧) */
   function geometries(){ return [stGeo, shGeo, crGeo, ringGeos.plain, ringGeos.ragged, ringGeos.rune, ringGeos.ripple].concat(motes.map(m=> m.geometry)); }
 
-  return { root, objects, impact, elementBurst, cast, groundSlash, boltLine, incoming, death, dust, sparkle, reward, perfectDodge, rewardReady, drawFull, greatShot, pierce, telegraphRelease, rimSparks, trail,
+  return { root, objects, impact, elementBurst, cast, groundSlash, boltLine, incoming, death, dust, sparkle, reward, perfectDodge, rewardReady, slashEnd, drawFull, greatShot, pierce, telegraphRelease, rimSparks, trail,
            update, clear, setQuality, setPixelRatio, stats, geometries,
            get quality(){ return qIdx; } };
 }

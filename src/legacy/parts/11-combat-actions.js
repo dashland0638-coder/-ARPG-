@@ -570,7 +570,7 @@
       const staggerOpts = {staggerMul: 2.5, ultGauge: 6};
       // 影の旅人は斬撃の弧の代わりに影の手(見た目だけ。判定は従来どおり)
       if(isWandererStyle()) spawnWandererQuickHand(WANDERER_HAND_SCALE.basic);
-      else spawnMeleeSwingVFX(range, angle, state.classDef.trim, 'dodge');
+      else spawnMeleeSwingVFX(range, angle, null, 'dodge');
       if(state.classDef.cleave){
         findMeleeTargetsInArc(range, angle).forEach(t=> dealDamageToEnemy(t, dmg, false, staggerOpts));
       } else {
@@ -638,7 +638,7 @@
     const dmg = Math.round(base * UPPERCUT_DMG_MUL);
 
     if(isWandererStyle()) spawnWandererQuickHand(WANDERER_HAND_SCALE.basic);   // 影の旅人は影の手(DEC-034)
-    else spawnMeleeSwingVFX(range, angle, cdef.trim, 3);
+    else spawnMeleeSwingVFX(range, angle, null, 3);
     let landed = 0, lifted = 0, grounded = 0;
     targets.forEach(en=>{
       const weight = enemyWeightClass(en);
@@ -752,7 +752,7 @@
         castWandererCombo(stage, comboLen, dmg, staggerOpts);
         return;
       }
-      spawnMeleeSwingVFX(range, angle, state.classDef.trim, styleKey);
+      spawnMeleeSwingVFX(range, angle, null, styleKey);
       let hitTarget = null;
       if(state.classDef.cleave){
         findMeleeTargetsInArc(range, angle).forEach(t=>{ dealDamageToEnemy(t, dmg, false, staggerOpts); if(!hitTarget) hitTarget = t; });
@@ -836,8 +836,8 @@
   }
 
   /* ---- 弾のコンボ段階演出 ----
-     近接クラスは spawnMeleeSwingVFX の SWING_VFX_STYLE で段階ごとに
-     色・大きさが変わるが、魔法使い・弓師の弾は今までダメージ数値以外
+     近接クラスは spawnMeleeSwingVFX の扇(core/swing-fan.js)で段階ごとに
+     濃さ・縁の太さが変わるが、魔法使い・弓師の弾は今までダメージ数値以外
      見た目が変わらず、コンボの進行がまったく読めなかった。
      段が進むほど弾が大きく・明るく・速くなるようにし、魔法使いの
      フィニッシュ(貫通弾)だけは形そのもの(球→多面体)を変えて、通常の
@@ -1273,8 +1273,8 @@
         abilityMul: def.staggerMul,
       }));
     });
-    // 低く、前方だけを薙ぐ軌跡。円を描くVFXは使わない(回転斬りに見せない)
-    spawnSweepVFX(fwd, def.range, def.arc, 0xffd9a0);
+    // 低く、前方だけを薙ぐ軌跡。判定と同じ角度・射程の扇(通常攻撃と同じ仕組み)。円を描くVFXは使わない(回転斬りに見せない)
+    spawnMeleeSwingVFX(def.range, def.arc, null, 'finish', {yaw, clip:'crushSlash', from:0.5});
     sfx('slashHeavy');
     if(hits) addShake(0.06);
   }
@@ -1290,41 +1290,6 @@
     state.pendingSkill2 = null;
     try{ ps.fire(); }
     catch(err){ console.error('crush slash strike failed:', err); }
-  }
-
-  /* 崩し斬りの軌跡。前方の扇を床すれすれに薄く光らせるだけの一枚。
-     既存の spawnPiercingLineVFX(直線)とも旋風の円形VFXとも別にしてある
-     のは、**円を描くエフェクトを出した時点で回転斬りに見えてしまう**ため
-     (仕様 6-2)。扇は判定と同じ角度・同じ射程で、背後側には描かない。
-
-     寿命の管理は spawnPiercingLineVFX と同じ自前の rAF で済ませてある
-     (decals は焼け跡専用で形が違うため、そちらへは混ぜない)。 */
-  function spawnSweepVFX(fwd, range, arc, color){
-    const yaw = Math.atan2(fwd.x, fwd.z);
-    /* **判定と同じ**角度・射程の弧を、床すれすれに1本だけ引く。
-
-       以前は内径 0.30×射程 の広い扇を塗っていたが、それだと派手さで
-       判定の位置をごまかしてしまう(実機レビューの指摘)。いまは刃先が
-       通った帯だけ ―― 内径 0.78×射程 の細い弧 ―― にしてあるので、
-       絵に出ている線がそのまま「当たる範囲の外周」になる。 */
-    const geo = new THREE.RingGeometry(range*0.78, range, 22, 1,
-                                       Math.PI/2 - arc, arc*2);
-    const mat = new THREE.MeshBasicMaterial({color, transparent:true, opacity:0.62,
-                                             side:THREE.DoubleSide, depthWrite:false});
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.rotation.x = -Math.PI/2;
-    mesh.rotation.z = -yaw;
-    // 足元を薙いだ跡なので、腰でも胸でもなく床の高さに置く
-    mesh.position.set(state.pos.x, state.pos.y + 0.10, state.pos.z);
-    scene.add(mesh);
-    const startT = performance.now(), duration = 220;
-    function tick(){
-      const t = Math.min(1, (performance.now()-startT)/duration);
-      mat.opacity = 0.62*(1-t);
-      if(t<1){ requestAnimationFrame(tick); }
-      else { scene.remove(mesh); geo.dispose(); mat.dispose(); }
-    }
-    tick();
   }
 
   function castGroundSplit(dmg, fwd){

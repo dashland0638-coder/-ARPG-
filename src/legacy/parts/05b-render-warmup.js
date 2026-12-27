@@ -49,13 +49,15 @@
     const perFoe = protos.map(gp => { let n = 0; gp.traverse(o => { if(o.isPointLight) n++; }); return n; }).sort((a, b) => b - a);
     const extra = perFoe.slice(0, WARMUP_MAX_LATE_FOES).reduce((a, b) => a + b, 0);
     if(extra > 0){ foeLightPad.high += extra; updateFoeLightPad(); }
+    const fan = warmSwingFan();   // 近接攻撃の扇(10-input.js)。最初の一振りで止まらないように
+    fan.visible = false; scene.add(fan);
     /* ドット表示の時は描画先(dotRenderTarget、Linear)で program の鍵が変わるので、同じ描画先で作る */
     const toDot = typeof dotOn === 'function' && dotOn();
     try{
       if(toDot){ resizeDotRenderTarget(dotScale()); renderer.setRenderTarget(dotRenderTarget); }
       renderer.compile(scene, camera);
     }catch(err){ console.warn('render warmup: compile', err); }
-    finally{ if(toDot) renderer.setRenderTarget(null); }
+    finally{ if(toDot) renderer.setRenderTarget(null); scene.remove(fan); fan.visible = true; }
     /* 試作を外す。形(作り直しの共有の形は fdCache)と材質は破棄しない: 材質を dispose すると、使う物の無くなったシェーダが
        消され、戦闘で同じシェーダを作り直してしまう。試作の胴などの個別の形は一度も描いていない(GPU へ送っていない)ので、外すだけでよい */
     protos.forEach(gp => { if(gp.parent) gp.parent.remove(gp); });
