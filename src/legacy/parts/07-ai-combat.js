@@ -910,7 +910,7 @@
           en.group.rotation.x = 0; en.group.rotation.z = 0;
           en.dying = false; en.hurtT = 0;
           en.burnT = 0; en.burnDmg = 0;
-          en.lastPos = null; en.strideT = Math.random()*6.28; en.flinch = 0;
+          en.lastPos = null; en.strideT = Math.random()*6.28; en.flinch = 0; en.react = null;
           en.posture = 0; en.knockedDown = false; en.knockdownT = 0; en.postureGraceT = 0; en.bigFlinched = false;
           en.postureRecoveryDelayT = 0;
           en.postAtkRecoveryT = 0; en.arcaneBindT = 0; en.turnRateMul = 1;
@@ -1198,6 +1198,15 @@
      the side the hit came from - and the whole thing decays, so a stone
      construct barely rocks while a wisp gets thrown around. */
   const _flinchLocal = new THREE.Vector3();
+  /* 仰け反りの形(core/hit-reaction.js)。作り直した姿が骨で受ける(render/foe-figure.js)。見た目だけ */
+  function startHitReaction(en, level, stagger){
+    if(!en.figure || en.isBoss || !en.hitDir) return;
+    const swing = state.classDef && state.classDef.range === 'melee' && isBasicComboClip(state.moveClip);
+    const next = hitReaction({level, stagger, tier: enemyTier(en), toward: en.hitDir, facing: state.facing, yaw: en.group.rotation.y,
+      busy: !stagger && punishWindowState(en).midWindup || en.servantState === 'strike' || en.chargeState === 'dash',
+      path: swing ? slashPath(classVfxKey(state.classDef.key, state.job, vfxCharKey()), state.moveClip, state.usingAltWeapon) : null});
+    if(replacesReaction(en.react, next)) en.react = next;
+  }
   function applyMobFlinch(en, dt, M){
     if(en.flinch > 0) en.flinch = Math.max(0, en.flinch - dt * 3.4);
     const f = Math.min(1, en.flinch || 0);
@@ -5586,6 +5595,7 @@
     } else if(bigFlinch && opts.applyBigFlinch !== false){
       en.bigFlinched = true;
       en.hurtT = Math.max(en.hurtT||0, 0.5);   // 大怯み: 通常より長く隙ができる
+      startHitReaction(en, HEAVY, true);
       // 通常敵だけ、振りかぶりを潰して短く硬直させる(core/enemy-tier.js)。
       // 強モブ・ネームド・ボスはここを素通りする ―― 殴っているだけでは
       // 攻撃を止められない、という階層差はこの1行だけで生まれる
@@ -6046,14 +6056,15 @@
     /* 命中の形(EFFECT-REBUILD-001): 職業の武器・属性・重さで描き分ける(剣筋の三日月・衝撃の輪・破片・
        属性の粒)。見た目だけ ―― weight は上の既存の値を読むだけで、ダメージ・判定・ヒットストップに触れない */
     spawnImpactVfx(contact, away, {weight, isFinish: !!opts.isFinish, isCrit, guard: guardAbsorbed, isAlly,
-                                   isBoss: !!en.isBoss, executing, element: opts.vfxElement || null});
-    sfx(weight > 1.5 || en.isBoss ? 'bigHit' : 'hit', {weight, material: guardAbsorbed ? 'metal' : materialOf(en)}, isAlly ? en.group.position : null);   // 自分の一撃は中央、仲間の一撃はその場所から
+                                   isBoss: !!en.isBoss, executing, element: opts.vfxElement || null, material: guardAbsorbed ? null : materialOf(en)});
+    sfx(weight > 1.5 || en.isBoss ? 'bigHit' : 'hit', {weight, material: guardAbsorbed ? 'metal' : materialOf(en),
+      touch: isAlly || opts.vfxElement ? null : weaponTouch(state.job || rigKeyOf(state.classDef), state.usingAltWeapon)}, isAlly ? en.group.position : null);   // 自分の一撃は中央、仲間の一撃はその場所から
     // 比較対象。結晶の破壊と同じスパーク+SEを通る「普通のヒット」がどれだけ
     // かかっているかが分かれば、結晶固有の処理を切り分けられる
     markPerfEvent('HIT');
     if(!isAlly){
       // 停止・揺れ・仰け反りの強さ(core/hit-weight.js)。押し出す距離は従来どおり weight で決まる
-      const feel = HIT_WEIGHT[hitWeightLevel({key: state.job || rigKeyOf(state.classDef), isFinish: !!opts.isFinish, power: weight, guarded: guardAbsorbed})];
+      const feelLevel = hitWeightLevel({key: state.job || rigKeyOf(state.classDef), isFinish: !!opts.isFinish, power: weight, guarded: guardAbsorbed}), feel = HIT_WEIGHT[feelLevel];
       hitStop(feel.stop);
       addShake(feel.shake * (en.isBoss ? BOSS_SHAKE_MUL : 1));
       // knockback: light mobs get shoved, bosses barely register it。
@@ -6069,6 +6080,7 @@
       if(from.lengthSq() > 0.0001){
         if(!en.hitDir) en.hitDir = new THREE.Vector3();
         en.hitDir.copy(from).normalize();     // pointing from the mob to whatever hit it
+        startHitReaction(en, feelLevel, false);
       }
       en.flinch = Math.min(1.6, (en.flinch || 0) + (en.mob && en.mob.heavy ? feel.sturdy : feel.flinch));
       en.barT = 3.2;      // keep its health bar up for a few seconds

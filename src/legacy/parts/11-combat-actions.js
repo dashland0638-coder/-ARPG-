@@ -484,8 +484,8 @@
     if(lungeDist > 0 && state.grounded){
       state.attackLunge = {
         t: 0,
-        duration: Math.max(0.12, state.swingDur || 0.3),
-        dist: lungeDist,
+        duration: lungeSeconds(state.swingDur, impactFrac(state.job || clsKey, state.moveClip)),
+        dist: lungeFor(lungeDist, state.moveClip, lungeGap()),
         fwd: new THREE.Vector3(Math.sin(state.facing), 0, Math.cos(state.facing)),
       };
     }
@@ -545,6 +545,19 @@
     }
   }
 
+  /* 向いている先(左右 0.9m)で一番近い敵の、体の表面までの距離。踏み込みを短くするためだけに使う */
+  function lungeGap(){
+    const fx = Math.sin(state.facing), fz = Math.cos(state.facing);
+    let best = Infinity;
+    for(const en of enemies){
+      if(en.dead || !en.group || Math.abs(en.group.position.y - state.pos.y) > 3) continue;
+      const dx = en.group.position.x - state.pos.x, dz = en.group.position.z - state.pos.z, f = dx * fx + dz * fz;
+      if(f <= 0 || Math.abs(dx * fz - dz * fx) > 0.9) continue;
+      best = Math.min(best, f - (en.hitRadius || 0.4));
+    }
+    return best;
+  }
+
   /* 崩しの一撃(GXR-002-3、core/break-attack.js)。通常攻撃の後、一拍置いて押すと出る。決めの段の型を、溜めて遅く振る */
   function tryBreakAttack(){
     const clsKey = rigKeyOf(state.classDef), cd = state.classDef.atkCooldown * attackCooldownMul() * BREAK_CD_MUL;
@@ -555,7 +568,7 @@
     state.swingLockFacing = state.facing;
     if(sequenceLocks.length) tryStrikeBell(state.pos);
     const lunge = state.job === 'berserker' ? 0.6 : clsKey === 'wanderer' ? WANDERER_LUNGE : attackLungeDistance(clsKey);
-    if(lunge > 0) state.attackLunge = {t:0, duration:BREAK_DUR, dist:lunge * 1.4, fwd:new THREE.Vector3(Math.sin(state.facing), 0, Math.cos(state.facing))};
+    if(lunge > 0) state.attackLunge = {t:0, duration:BREAK_HIT, dist:lungeFor(lunge * 1.4, null, lungeGap()), fwd:new THREE.Vector3(Math.sin(state.facing), 0, Math.cos(state.facing))};
     state.pendingSwing = {t:BREAK_HIT, brk:true, facing:state.facing};
   }
   function breakStrike(){

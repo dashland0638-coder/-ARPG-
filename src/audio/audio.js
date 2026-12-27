@@ -178,6 +178,14 @@ import { createMix, duckForTalk, duckForHit, placedInput, isHeavyCue, UI_CUES } 
      渡してくる - 石を殴って肉打撃音、のような見た目と音のちぐはぐを
      防ぐための分岐。未対応/不明なmaterial(既定のflesh)は元からあった
      単一の打撃音のまま。 */
+  /* 武器の当たり方の薄い層(GXR-004-5)。材質の音に重ねる: 斬る = 刃が抜ける / 叩き割る = 低い圧 / 突く = 短い芯 / 魔力 = 響き */
+  function hitByTouch(touch, big){
+    const k = big ? 1.3 : 1;
+    if(touch === 'slash') noise(0.07*k, 0.055*k, 3400, 1300, 1.4, 0.008);
+    else if(touch === 'crush'){ tone('sine', 92, 44, 0.16*k, 0.11*k); noise(0.09*k, 0.06*k, 420, 140, 0.7, 0.006); }
+    else if(touch === 'pierce'){ noise(0.028, 0.08*k, 2300, 1500, 2.0); tone('triangle', 310, 150, 0.06*k, 0.06*k, 0.004); }
+    else if(touch === 'magic') tone('sine', 660, 330, 0.18*k, 0.04*k, 0.01);
+  }
   function hitByMaterial(material, p, big){
     if(material === 'stone'){
       if(big){ noise(0.16, 0.42, 2600, 600, 2.4); tone('square', 200, 90, 0.22, 0.22); }
@@ -422,10 +430,12 @@ import { createMix, duckForTalk, duckForHit, placedInput, isHeavyCue, UI_CUES } 
     hit(arg){
       const o = (arg && typeof arg === 'object') ? arg : { weight: arg };
       hitByMaterial(o.material, Math.min(2, o.weight || 1), false);
+      hitByTouch(o.touch, false);
     },
     bigHit(arg){
       const o = (arg && typeof arg === 'object') ? arg : { weight: arg };
       hitByMaterial(o.material, Math.min(2, o.weight || 1), true);
+      hitByTouch(o.touch, true);
     },
     /* ---- 足音 --------------------------------------------------------
        材質ごとに「低域・ノイズ感・短さ・硬さ・残響感」を作り分けてある。

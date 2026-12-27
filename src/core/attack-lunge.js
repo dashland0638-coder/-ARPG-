@@ -42,6 +42,20 @@ export function attackLungeDistance(classKey) {
   return ATTACK_LUNGE_BY_CLASS[classKey] || 0;
 }
 
+/* 段ごとの伸び(GXR-004-3)。決めほど深く踏み込む。剣士 0.45 / 0.55 / 0.8m */
+export const LUNGE_STAGE_MUL = { basic: 1, basic2: 0.55 / 0.45, basic4: 0.8 / 0.45, altBasic: 1, altBasic2: 0.7 / 0.45 };
+/* 敵の体の手前で止める距離(m)。向きは変えない: 正面の敵へ吸い付くのではなく、めり込まないように短くするだけ */
+export const LUNGE_KEEP = 1.0;
+/* gap = 正面の敵の体の表面までの距離(居なければ Infinity) */
+export function lungeFor(base, clip, gap) {
+  const want = base * (LUNGE_STAGE_MUL[clip] || 1);
+  return Math.max(0, Math.min(want, (gap === undefined ? Infinity : gap) - LUNGE_KEEP));
+}
+/* 足が先、武器が後: 当たる瞬間までに体を運び終える。当たる瞬間を持たない職は振りの長さ */
+export function lungeSeconds(swingDur, impact) {
+  return Math.max(0.12, (swingDur || 0.3) * (impact > 0 ? Math.min(1, impact * 1.15) : 1));
+}
+
 /* 踏み込みの進み具合(0→1)。イーズアウト(1-(1-t)^2)にしてあるのは、
    踏み込みは「振り始めに体重が前へ乗って、振り終わりで止まる」動きで、
    等速で滑らせると地面を滑っているように見えるため。 */

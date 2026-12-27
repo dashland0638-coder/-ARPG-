@@ -1,6 +1,7 @@
 /* 敵の作り直した姿(core/foe-figures.js の GLB)。今までの敵の組み立て(手足の軸・燭台・足元の影…)は見えない骨組みとしてそのまま残し、
    AI が動かした軸の向きを毎フレーム読んで、骨で曲がる 1 体へ写す。脚だけは床に着くように解き直す。
    three だけに依存する(state・シーンの共有変数には触れない) */
+import { reactionAt } from '../core/hit-reaction.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -259,11 +260,34 @@ export function updateFoeFigure(F, en, dt, floorY){
   const off = (floorY - g.position.y) / g.scale.y;
   F.root.position.y = Math.abs(off) < 0.4 && Math.abs(g.rotation.x) < 0.5 ? off : 0;
 
+  if(!F.pose && !F.spec.road) react(F, en, dt);   // 森の洋館の敵。道の敵は road-figure.js の brace
   if(F.pose) F.pose(F, en, M, dt, v, k, stride, ux, uz);   // 村の 5 種(village-figure.js)
   else if(F.beast) poseBeast(F, en, M, dt, v, k, stride, ux, uz);
   else posePerson(F, en, M, dt, v, k, stride, ux, uz);
   rig.apply();
   tint(F, en, M, dt);
+}
+
+/* 仰け反り(core/hit-reaction.js)。体ごと傾く分を打ち消して足を床に残し、上体・首・膝で受ける。倒れる時は体ごと */
+export const NO_REACT = Object.freeze({ x: 0, z: 0, yaw: 0, head: 0, drop: 0, w: 0, px: 0, pz: 0 });
+function react(F, en, dt){
+  const g = en.group.rotation, alive = !en.knockedDown && !en.dead && en.hp > 0, r = en.react;
+  if(r) r.t += dt;
+  const w = alive && r ? reactionAt(r) * r.depth : 0;
+  F.brace = alive && en.flinch > 0 ? 1 : toward(F.brace || 0, 0, alive ? 18 : 40, dt);
+  if(F.brace < 0.01) F.root.quaternion.identity();
+  else {
+    const baseZ = en.mob.baseRotZ || 0;
+    _q.setFromEuler(_e.set(0, g.y, baseZ, g.order));
+    _q2.setFromEuler(g).invert().multiply(_q);
+    F.root.quaternion.identity().slerp(_q2, F.brace);
+  }
+  const R = F.re || (F.re = { ...NO_REACT });
+  R.w = w;
+  if(!w){ R.x = R.z = R.yaw = R.drop = R.px = R.pz = 0; R.head = toward(R.head, 0, 12, dt); return; }
+  R.x = (r.pz * 0.68 + r.fold * 0.80) * w; R.z = -r.px * 0.62 * w; R.yaw = clamp(r.twist * 1.15 * w, -1.1, 1.1);
+  R.drop = r.drop * 0.27 * w; R.px = r.px * w; R.pz = r.pz * w;
+  R.head = toward(R.head, R.x, 16, dt);   // 頭は体より少し遅れて付いてくる
 }
 
 /* 足を床に着けたまま腰の高さを決め、脚を解く。drop = 沈み(型の寸法) */
@@ -296,6 +320,7 @@ export function placeLeg(F, L, drop, dir){
 
 function posePerson(F, en, M, dt, v, k, stride, ux, uz){
   const rig = F.rig, st = en.servantState, atk = en.servantAttack, T = F.time;
+  const R = F.re || NO_REACT;
   const act = st === 'windup' || st === 'strike' || st === 'recover' || st === 'shift' || st === 'fade' || st === 'emerge';
   const left = atk === 'sweep' || atk === 'lash';
   const maidCast = M.mansionKind === 'maid' && (en.fireCharging || (en.shotRootT || 0) > 0);
@@ -309,13 +334,15 @@ function posePerson(F, en, M, dt, v, k, stride, ux, uz){
   const [A, B] = left ? [F.legs[0], F.legs[1]] : [F.legs[1], F.legs[0]];
   A.tz = near * (0.35 + 0.65 * still); B.tz = away * (0.35 + 0.65 * still);
   A.tx = A.side * (act ? 0.05 : 0.015); B.tx = B.side * (act ? 0.05 : 0.015);
-  F.crouch = toward(F.crouch, cr, st === 'strike' ? 18 : 8, dt);
+  const soft = M.mansionKind === 'maid' ? 0.35 : 1;   // 長い裾: 膝が前掛けを突き抜けないように浅く
+  A.tz += R.pz * 0.30 * soft; B.tz -= R.pz * 0.08 * soft; A.tx += R.px * 0.16 * soft;   // 押された側へ片足が出る
+  F.crouch = toward(F.crouch, cr + R.drop * soft, R.w > 0.05 ? 26 : st === 'strike' ? 18 : 8, dt);
   const skirt = M.mansionKind === 'maid';
   const drop = solveLegs(F, dt, k, stride * (skirt ? 0.999 : 1), ux, uz, F.crouch, [0, 0.5], 0.16 + Math.min(0.12, v * 0.03));
   const sw = Math.sin((F.phase + (0.5 - DUTY / 2)) * Math.PI * 2) * F.walk;   // + = -x 側の脚が前
   // 使用人の右腕の一撃は腕の振りが小さく読めないので、体ごと引いて振りかぶり、体ごと振り込む(時間は AI のまま)
   F.cock = toward(F.cock, M.mansionKind !== 'servant' || left ? 0 : st === 'windup' ? 1 : st === 'strike' ? -0.55 : 0, st === 'windup' ? 13 : st === 'strike' ? 24 : 7, dt);
-  const tw = (M.twist || 0) + F.cock * 0.55, lean = en.body.rotation.x || 0, br = Math.sin(T * 1.55);
+  const tw = (M.twist || 0) + F.cock * 0.55 + R.yaw, lean = (en.body.rotation.x || 0) + R.x, br = Math.sin(T * 1.55);
   const run = clamp(v / (k * 4.2), 0, 1) * F.walk;
   F.pitch = toward(F.pitch, 0.05 + run * 0.20 * Math.max(0, uz) - run * 0.08 * Math.max(0, -uz), 7, dt);
   // ---- 腰 ----
@@ -324,22 +351,22 @@ function posePerson(F, en, M, dt, v, k, stride, ux, uz){
   hip.b.position.set(hip.lp.x, hip.lp.y, hip.lp.z); hip.drop = drop;
   F.rootDrop = drop;
   // ---- 上体。腕の向きは AI の軸のまま(届く所が変わらない)、体だけ付いていく ----
-  rig.world('waist', F.pitch + lean + 0.012 * br, tw + sw * 0.12, 0);
-  rig.world('spine', F.pitch + lean, tw, 0);
+  rig.world('waist', F.pitch + lean - R.x * 0.45 + 0.012 * br, tw - R.yaw * 0.4 + sw * 0.12, R.z * 0.55);
+  rig.world('spine', F.pitch + lean, tw, R.z);
   const n = M.neck.rotation;
-  rig.world('head', 0.03 + n.x * 0.6 + (F.pitch + lean) * 0.35, tw * 0.45 + n.y, n.z * 0.6 + Math.sin(T * 0.47) * 0.015);
+  rig.world('head', 0.03 + n.x * 0.6 + (F.pitch + lean - R.x) * 0.35 + R.head * 1.25, tw * 0.45 + n.y, n.z * 0.6 + R.z * 1.3 + Math.sin(T * 0.47) * 0.015);
   rig.set('eyes');
   // ---- 右腕(人のまま) ----
-  const R = M.armR.rotation, busy = act || maidCast;
-  let bend = 0.34 + run * 0.7, rx = R.x, rz = 0.05;
-  if(busy){ rz = R.z || 0.05; }
+  const A2 = M.armR.rotation, busy = act || maidCast;
+  let bend = 0.34 + run * 0.7, rx = A2.x, rz = 0.05;
+  if(busy){ rz = A2.z || 0.05; }
   if(st === 'windup' && !left) bend = M.mansionKind === 'servant' ? 1.45 : 0.95; else if(st === 'strike' && !left) bend = 0.12;
   else if(st === 'windup' || st === 'strike') bend = 0.7;
   if(M.candle && !(st === 'strike' && !left)) bend = Math.max(bend, 0.75);
   if(maidCast) bend = 0.10 - (M.foreR ? M.foreR.rotation.x : 0) * 0.6;
   F.bendR = toward(F.bendR, bend, st === 'strike' ? 22 : 9, dt);
   F.armR = busy ? (F.armR == null ? rx : toward(F.armR, rx, 26, dt)) : toward(F.armR == null ? 0 : F.armR, (M.candle ? -0.12 : 0.02) + sw * (0.34 + run * 0.35) * (M.candle ? 0.35 : 1) + 0.015 * br, 14, dt);
-  rig.world('shoulderR', F.armR - Math.max(0, F.cock) * 1.05 + (F.pitch + lean) * 0.4, tw * (busy ? 1 : 0.8), rz + 0.03);
+  rig.world('shoulderR', F.armR - Math.max(0, F.cock) * 1.05 + (F.pitch + lean) * 0.4, tw * (busy ? 1 : 0.8), rz + 0.03 + 0.62 * R.w * (busy ? 0.4 : 1));
   rig.set('elbowR', -F.bendR, 0, 0);
   rig.set('handR', 0, 0, 0);
   // ---- 左腕 ----
@@ -361,7 +388,7 @@ function posePerson(F, en, M, dt, v, k, stride, ux, uz){
     const cast = maidCast ? 1 : 0;
     F.swing = toward(F.swing, cast ? -0.62 : -sw * (0.30 + run * 0.3), 9, dt);
     F.bendL = toward(F.bendL, cast ? 1.25 : 0.34 + run * 0.6, 9, dt);
-    rig.world('shoulderL', F.swing + 0.02, tw + cast * 0.25, -0.08);
+    rig.world('shoulderL', F.swing + 0.02 + R.x * 0.5, tw + cast * 0.25, -0.08 - 0.70 * R.w);
     rig.set('elbowL', -F.bendL, 0, 0);
     rig.set('handL', 0, 0, 0);
   }
@@ -400,10 +427,10 @@ export function sink(F, drop){
 }
 
 function poseBeast(F, en, M, dt, v, k, stride, ux, uz){
-  const rig = F.rig, T = F.time, cs = en.chargeState;
+  const rig = F.rig, T = F.time, cs = en.chargeState, R = F.re || NO_REACT;
   const n = M.neck.rotation;
   const crouch = cs === 'telegraph' || cs === 'dash' ? clamp((n.x - 0.22) / 0.42, 0, 1) : 0;
-  F.crouch = toward(F.crouch, crouch * (cs === 'dash' ? 0.16 : 0.36), 12, dt);
+  F.crouch = toward(F.crouch, crouch * (cs === 'dash' ? 0.16 : 0.36) + R.drop, R.w > 0.05 ? 26 : 12, dt);
   F.jaw = toward(F.jaw, cs === 'telegraph' ? 0.30 : cs === 'dash' ? 0.46 : 0.03 + 0.03 * Math.sin(T * 2.4), 10, dt);
   const run = clamp((v / k - 3) / 4, 0, 1) * F.walk;
   F.gallop = toward(F.gallop || 0, run, 6, dt);
@@ -413,9 +440,9 @@ function poseBeast(F, en, M, dt, v, k, stride, ux, uz){
   const drop = Math.min(solveLegs(F, dt, k, stride, ux, uz, F.crouch, p, 0.13 + 0.10 * F.gallop), Math.max(F.crouch, 0.20));   // 走りで腹が床に着くほど沈まない(脚は伸び切って床を離れる)
   const wave = Math.sin(F.phase * Math.PI * 2) * F.walk;
   const pitch = 0.10 * crouch * (cs === 'telegraph' ? 1 : 0.4) + wave * 0.12 * F.gallop + Math.sin(T * 1.6) * 0.006;
-  rig.world('root', 0, 0, 0);
-  rig.world('waist', 0, 0, Math.sin(F.phase * Math.PI * 2) * 0.03 * F.walk);
-  rig.world('head', (n.x - 0.22) * 0.9 - pitch * 0.4 + 0.02 * Math.sin(T * 1.6), n.y * 0.9, 0);
+  rig.world('root', 0, 0, R.z * 0.4);
+  rig.world('waist', R.x * 0.25, R.yaw * 0.5, R.z + Math.sin(F.phase * Math.PI * 2) * 0.03 * F.walk);
+  rig.world('head', (n.x - 0.22) * 0.9 - pitch * 0.4 + R.head * 0.8 + 0.02 * Math.sin(T * 1.6), n.y * 0.9 + R.yaw, R.z * 1.3);
   rig.set('jaw', F.jaw, 0, 0);
   const t = M.tail.rotation, tt = M.tailTip.rotation;
   rig.world('tail', (t.x + 0.9) * 1.1 - 0.25 * F.gallop, t.z * 0.6, t.z * 0.35);

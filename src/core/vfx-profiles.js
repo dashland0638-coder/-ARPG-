@@ -20,6 +20,7 @@
 /* ---------------- 画質の予算 ----------------
    描画の数(InstancedMesh・Points・プールのメッシュ)は画質によらず一定。画質で変わるのは「同時に動く粒の数」だけ。
    floor は軽量でも必ず残す最低数(命中・属性の読みに要る分)。 */
+import { materialHit } from './hit-material.js';
 export const VFX_QUALITY = Object.freeze([
   Object.freeze({ label: '軽量', particleMul: 0.5, streakCap: 40, shardCap: 20, moteCap: 48, atmosphereMul: 0.5, projectileTrailStep: 3, edgeLine: true }),
   Object.freeze({ label: '標準', particleMul: 0.8, streakCap: 72, shardCap: 40, moteCap: 96, atmosphereMul: 0.8, projectileTrailStep: 2, edgeLine: true }),
@@ -185,6 +186,7 @@ export function resolveImpact(ctx){
   size = Math.min(1.9, size);
   const ally = !!ctx.isAlly;
   const guard = !!ctx.guard;
+  const mat = guard || ally ? null : materialHit(ctx.material);
   // ガードで弾かれた一撃は、職業の表現より「弾かれた」を優先する(金属の火花・輪は出すが三日月・破片は出さない)
   const kind = guard ? 'guard' : (ally ? 'ally' : im.kind);
   const color = guard ? 0xdfe8ff : (ally ? 0x8fd9ff : (elKey === 'physical' ? im.color : el.layers[1]));
@@ -205,7 +207,10 @@ export function resolveImpact(ctx){
     ring: guard ? 0.7 : (im.ring > 0 ? im.ring * size : (elKey !== 'physical' && el.ring !== 'none' ? 0.8 * size : 0)),
     flash: Math.max(0.45, im.flash * size * (ally ? 0.7 : 1)),
     // 閃光と(あれば)衝撃の輪は画質で消さない: 「当たった」の最低限の情報
-    streaks: scaledCount(base(im.streaks + (elKey === 'physical' ? 0 : 2)), q, 3),
+    streaks: scaledCount(base((im.streaks + (elKey === 'physical' ? 0 : 2)) * (mat ? mat.streak : 1)), q, 3),
+    // 相手の材質から散る物(core/hit-material.js)
+    chips: mat && mat.chips ? scaledCount(base(mat.chips), q, 1) : 0, chipColors: mat && mat.colors,
+    fromElement: mat && mat.element, fromMotes: mat && mat.motes ? scaledCount(base(mat.motes), q, 2) : 0,
     shards: guard || ally ? 0 : scaledCount(base(im.shards), q, 0),
     motes: scaledCount(base(im.motes + (elKey === 'physical' ? 0 : 6)), q, elKey === 'physical' ? 0 : 3),
     pierceLen: im.pierceLen || 0,

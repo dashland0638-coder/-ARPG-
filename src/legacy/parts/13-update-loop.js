@@ -3007,7 +3007,7 @@
     const p = resolveImpact({
       classKey: cd.key, job: state.job, charKey: vfxCharKey(), element,
       weight: o.weight, isFinish: o.isFinish, isCrit: o.isCrit, executing: o.executing,
-      guard: o.guard, isAlly: o.isAlly, isBoss: o.isBoss, qualityIdx,
+      guard: o.guard, isAlly: o.isAlly, isBoss: o.isBoss, qualityIdx, material: o.material,
     });
     combatVfx.impact(pos, dir, p);
     // 炎の一撃は床に小さな焦げ跡を残す(既存の焦げ跡のプール。上限 DECAL_MAX)
