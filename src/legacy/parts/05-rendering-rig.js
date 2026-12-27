@@ -4573,7 +4573,7 @@
     /* 音の芯を判定の瞬間に合わせる: 前置き(振り抜きの加速)を持つ SE は、その分だけ早く鳴らし始める
        (core/weapon-sfx.js の SWING_SFX_LEAD。大剣のフィニッシュ gsSwing3 は 0.07 秒) */
     const sfxDelay = cast ? cast.at : scheduledSwingSfxDelay(
-      swingSfxDelay({job: state.job, clip: state.moveClip, swingDur: state.swingDur}), moveSfxCue(sfxClip));
+      swingSfxDelay({job: state.job || rigKeyOf(state.classDef), clip: state.moveClip, swingDur: state.swingDur}), moveSfxCue(sfxClip));
     if(sfxDelay > 0){
       state.pendingMoveSfx = {t: sfxDelay, clip: sfxClip};
     } else {

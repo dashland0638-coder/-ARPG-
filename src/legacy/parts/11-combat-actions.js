@@ -149,6 +149,8 @@
       if(mageCastBroken(ps)){ cancelMageCast(); state.pendingSwing = null; state.pendingMoveSfx = null; return; }
       ps.facing = state.swingLockFacing = state.facing;   // 詠唱の間は、放つまで向きを変えられる
     }
+    // 刃が届く前に回避したら、その一振りは当たらない(音も同じ条件で鳴らない。updatePendingMoveSfx)
+    else if(state.dodging){ state.pendingSwing = null; return; }
     ps.t -= dt;
     if(ps.t <= 0){
       state.pendingSwing = null;
@@ -496,9 +498,9 @@
        即座に走らせたまま、ダメージ判定と範囲表示だけを
        「剣が敵へ届く頃合い」= クリップ長(state.swingDur、beginMove が
        たった今設定した値)の一定割合まで遅らせる。遅延を持つのは
-       JOB_SWING_IMPACT_FRAC に載っている職業だけで、他クラスの手触りは
-       1フレームも変わらない。 */
-    const hitDelay = impactFrac(state.job) * (state.swingDur || 0);
+       core/swing-timing.js の表に載っている職(戦騎士・剣士)だけで、
+       他クラスの手触りは1フレームも変わらない。 */
+    const hitDelay = impactFrac(state.job || clsKey, state.moveClip) * (state.swingDur || 0);
     if(cast) beginMageCast(cast, state.comboStage, len);   // state.castSlack を決める
     else if(hitDelay > 0){
       state.pendingSwing = {t:hitDelay, stage:state.comboStage, len, facing:state.facing};

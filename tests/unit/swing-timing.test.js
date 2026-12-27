@@ -4,8 +4,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   swingAnticipation, warpSwingT, clipFracAt, impactFrac, impactClipFrac,
-  isBasicComboClip, swingSfxDelay, JOB_SWING_IMPACT_FRAC, moveOutReady, JOB_MOVE_OUT_FRAC,
+  isBasicComboClip, swingSfxDelay, JOB_SWING_IMPACT_FRAC, moveOutReady, JOB_MOVE_OUT_FRAC, hitSyncOff,
 } from '../../src/core/swing-timing.js';
+import { buildNextClips } from '../../src/core/motion-next.js';
 
 /* CLIPS.warrior.basic(05-rendering-rig.js)の袈裟斬りは、キーフレーム
    0.00(肩に担いだ構え)から 0.20(斬り下ろし切った姿勢)までの間に
@@ -99,4 +100,29 @@ test('余韻の切り上げ: 戦騎士の通常攻撃だけ、当たりの後に
   assert.ok(JOB_MOVE_OUT_FRAC.battleKnight > impactFrac('battleKnight') + 0.1);
   assert.equal(moveOutReady(on), true);
   for (const o of [{ t: on.t - 0.01 }, { moving: false }, { attackHeld: true }, { clip: 'skill2' }, { job: 'berserker' }, { job: null }]) assert.equal(moveOutReady({ ...on, ...o }), false, JSON.stringify(o));
+});
+
+/* GXR-002-1: 剣士は、刃が体の正面を通る瞬間に当たる */
+test('剣士の通常攻撃: 当たる時刻に、刃が前を向いている', () => {
+  const dur = { basic: 0.36, basic2: 0.32, basic4: 0.494 };
+  const clips = buildNextClips({});
+  for (const [clip, frames] of [['basic', clips.basic], ['basic2', clips.basic2], ['basic4', clips.skill2]]) {
+    const f = impactFrac('warrior', clip), at = f * dur[clip];
+    assert.ok(at >= 0.10 && at <= 0.21, `${clip}: ${at.toFixed(3)} 秒`);
+    const key = frames.find(k => Math.abs(k.t - f) < 1e-9);
+    assert.ok(key && key.wep[2] > 0.8, `${clip}: その時刻の型で、刃の向き(wep)の前の成分が大きい`);
+    assert.equal(swingSfxDelay({ job: 'warrior', clip, swingDur: dur[clip] }), at, '音も同じ瞬間');
+  }
+});
+
+test('当たる時刻の表: 載っていない職・技は、入力と同時のまま', () => {
+  for (const job of ['rogue', 'mage', 'archer', 'wanderer', 'berserker', null]) assert.equal(impactFrac(job, 'basic'), 0);
+  assert.equal(impactFrac('warrior', 'dash'), 0);
+  assert.equal(impactFrac('battleKnight', 'basic'), 0.45);
+});
+
+test('以前の判定との比較は、テストモードの時だけ', () => {
+  assert.equal(hitSyncOff('?dev=1&hitsync=0'), true);
+  assert.equal(hitSyncOff('?hitsync=0'), false);
+  assert.equal(hitSyncOff('?dev=1'), false);
 });
