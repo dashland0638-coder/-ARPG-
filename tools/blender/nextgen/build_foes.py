@@ -20,9 +20,10 @@ BN, BK, M, RG, W = BT.BN, BT.BK, BT.M, BT.RG, BT.W
 NAMES = ('servant', 'maid', 'hound', 'warden', 'butler')
 VILLAGE = ('mirror', 'copy', 'fisher', 'keeper', 'foam')
 SHIP = ('phantomSailor', 'phantomEcho', 'drownedSailor', 'anchorDrowned', 'abyssCrawler', 'abyssMutant', 'captain', 'crew')
-SETS = dict(ship=SHIP[:6], captain=('captain', 'crew'), manor=NAMES, lord=('lord', 'shade'), village=VILLAGE, echo=('echo', 'ghost'))
+CLOCK = ('gearSoldier', 'gearSprinter', 'gearGunner', 'timeEcho', 'echoTwin', 'clockGuardian', 'clockWarden')
+SETS = dict(clock=CLOCK[:6], clockWarden=CLOCK[6:], ship=SHIP[:6], captain=('captain', 'crew'), manor=NAMES, lord=('lord', 'shade'), village=VILLAGE, echo=('echo', 'ghost'))
 TRIS = dict(servant=9000, maid=9000, hound=9000, warden=11000, butler=9500, lord=13500, shade=7000, mirror=9000, copy=9000, fisher=11000, keeper=11000, foam=6000, echo=15500, ghost=4200,
-            phantomSailor=10000, phantomEcho=10000, drownedSailor=10500, anchorDrowned=11000, abyssCrawler=10500, abyssMutant=11000, captain=17000, crew=6500)
+            phantomSailor=10000, phantomEcho=10000, drownedSailor=10500, anchorDrowned=11000, abyssCrawler=10500, abyssMutant=11000, captain=17000, crew=6500, gearSoldier=10500, gearSprinter=11000, gearGunner=11000, timeEcho=8500, echoTwin=8500, clockGuardian=12500, clockWarden=19000)
 SMALL = 1100
 STANCE = dict(waist=(3, 0, 0), head=(4, 0, 0), hipL=(-3, 0, -3), hipR=(3, 0, 3), shoulderR=(-4, 0, 6), elbowR=(-16, 0, 0), shoulderL=(-4, 0, -9), elbowL=(-12, 0, 0))
 log = BT.log
@@ -39,6 +40,10 @@ def person(name):
         sys.modules.pop('village', None)
         sys.modules.pop('ship', None)
         F = importlib.import_module('ship')
+    if name in CLOCK:
+        for m in ('village', 'ship', 'clock'):
+            sys.modules.pop(m, None)
+        F = importlib.import_module('clock')
     o = F.PEOPLE[name]()
     beast = getattr(o, 'beast', False)
     if getattr(o, 'creature', None):
@@ -147,8 +152,8 @@ def preview(a):
             c = np.array(p['at'])
             c2 = (Ms['handR'] @ np.r_[c, 1])[:3]
             BT.put_coords(p['ob'].data, BT.coords(p['ob'].data) + (c2 - c) @ BT.B2T)
-        y0, y1 = (-.05, 1.10) if n == 'foam' else (-.05, 1.55) if o['beast'] and n not in SHIP else (float(v) for v in a.y.split(','))
-        PV.shoot(f'{a.preview}_{n}', [float(v) for v in a.az.split(',')], y0, y1, a.px, 0, 1.45 if o['beast'] and n not in SHIP else 1.0 if n in SHIP else .66, 6)
+        y0, y1 = (-.05, 1.10) if n == 'foam' else (-.05, 1.55) if o['beast'] and n not in SHIP + CLOCK else (float(v) for v in a.y.split(','))
+        PV.shoot(f'{a.preview}_{n}', [float(v) for v in a.az.split(',')], y0, y1, a.px, 0, 1.45 if o['beast'] and n not in SHIP + CLOCK else 1.0 if n in SHIP + CLOCK else .66, 6)
         for q in objects(o) + [p['ob'] for p in o['pieces'].values()] + ([o['glow']] if o['glow'] else []):
             bpy.data.objects.remove(q, do_unlink=True)
     log('done')
@@ -231,6 +236,9 @@ def build(a):
     k = np.maximum(occ(ao[..., :1], aow[..., :1]), .30)
     if a.set in ('village', 'echo'):                                           # what a sleeve or a wrap covers at rest is seen when the arm goes back: no black stains
         k = .46 + .54 * occ(ao[..., :1], aow[..., :1])
+    if a.set == 'clock':                                                       # the same for the coats of the echoes (everything that is not metal and not dark)
+        q = occ(ao[..., :1], aow[..., :1])
+        k = np.where((metal[..., :1] < .5) & (col[..., 2:3] > .45), .55 + .45 * q, k)
     base = np.clip(col * k ** np.array([.62, .74, .80]), 0, 1)
     orm = np.concatenate([k, np.clip(rough[..., :1], .04, 1), np.clip(metal[..., :1], 0, 1) * .70], -1)
     t = int(size * band)

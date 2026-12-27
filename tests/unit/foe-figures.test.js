@@ -21,8 +21,14 @@ const SHIP_BONES = {
   abyss: ['neck', 'lure', 'bulb', 'plate0', 'plate1', 'plate2', 'jaw0', 'jaw3', 'tent0', 'tip2', ...[0, 1, 2, 3, 4, 5].flatMap(i => ['hip' + i, 'knee' + i])],
   crew: ['neck', 'armL', 'armR'],
 };
+const GEAR_BONES = ['gear', 'gear2', 'pend', 'neck', 'handM', 'armR', 'elbowR', 'blade', 'armL', 'elbowL', 'handL', 'hip0', 'knee0', 'foot0', 'hip1', 'knee1', 'foot1'];
+const ECHO_BONES = ['neck', 'crown', 'cut0', 'cut1', 'cut2', 'cut3', 'armR', 'elbowR', 'handR', 'armL', 'elbowL', 'handL'];
+const CLOCK_BONES = { gearSoldier: GEAR_BONES, gearSprinter: [...GEAR_BONES, 'rotor', 'rotor0', 'rotor1'], gearGunner: [...GEAR_BONES, 'nock'], timeEcho: ECHO_BONES, echoTwin: ECHO_BONES,
+  clockGuardian: ['handM', 'neck', 'armR', 'elbowR', 'handR', 'blade', 'armL', 'elbowL', 'handL', 'pend', 'bob', 'hip0', 'knee0', 'foot0', 'hip1', 'knee1', 'foot1'],
+  clockWarden: ['gear', 'pend', 'handL', 'handR', 'dialH', 'dialM', 'halo', 'haloS', 'shade'] };
 function shipBones(js, by, under, k, s){
   const names = under(by.get('rig_' + (s.node || k))), ex = by.get('rig_' + (s.node || k)).extras;
+  if(CLOCK_BONES[k]){ for(const m of CLOCK_BONES[k]) assert.ok(names.some(n => n.replace(/_\d+$/, '') === m) && ex['piv_' + m].length === 16, k + ' ' + m); return; }
   if(k === 'captain'){ for(const m of ['waist', 'chest', 'head', 'armL', 'elbowL', 'handL', 'armR', 'elbowR', 'handR', 'trail', 'skFL', 'skBR', 'sail0', 'tip2', 'mist']) assert.ok(names.includes(m), k + ' ' + m); return; }
   const family = k.startsWith('phantom') ? 'phantom' : /[dD]rowned/.test(k) ? 'drowned' : k.startsWith('abyss') ? 'abyss' : 'crew';
   for(const m of [...SHIP_BONES[family], ...(k === 'anchorDrowned' ? ['anchor'] : [])]){
@@ -42,16 +48,16 @@ test('敵の GLB: 登録した容量・版と同じで、体・影の形・持�
     const by = new Map(js.nodes.map(n => [n.name, n]));
     const under = (n, out = []) => { (n.children || []).forEach(c => { out.push(js.nodes[c].name); under(js.nodes[c], out); }); return out; };
     for(const [k, s] of Object.entries(d.foes)){
-      if(d === FOE_FIGURES.ship || d === FOE_FIGURES.captain){ shipBones(js, by, under, k, s); continue; }   // 骨 = 今までの組み立ての軸(ship-figure.js の AXES)
+      if([FOE_FIGURES.ship, FOE_FIGURES.captain, FOE_FIGURES.clock, FOE_FIGURES.clockWarden].includes(d)){ shipBones(js, by, under, k, s); continue; }   // 骨 = 今までの組み立ての軸(ship-figure.js の AXES)
       const names = under(by.get('rig_' + k));
       if(k === 'foam'){ for(const m of [k, k + '_S', 'root', 'b1', 'b2', 'b3', 'neck', 'head']) assert.ok(names.includes(m), m); continue; }   // 泡の塊は人の骨を持たない
       for(const m of [k, k + '_S', 'waist', 'head', 'shoulderL', 'elbowL', 'handL', 'shoulderR', 'elbowR', 'handR', 'hipL', 'kneeL', 'ankleL', 'hipR', 'kneeR', 'ankleR', ...(s.beast ? ['jaw', 'tail', 'tail2'] : [])]) assert.ok(names.includes(m), k + ' ' + m);
     }
-    for(const s of Object.values(d.foes)) for(const p of s.pieces || []) assert.ok(/_(glow|sail)$/.test(p) ? by.get(p).skin !== undefined : by.get(p).extras.at.length === 3, p);   // 光る面・帆は体と同じ骨で曲がる
+    for(const s of Object.values(d.foes)) for(const p of s.pieces || []) assert.ok(/_(glow|sail|shade|seam)$/.test(p) ? by.get(p).skin !== undefined : by.get(p).extras.at.length === 3, p);   // 光る面・帆は体と同じ骨で曲がる
     if(d === FOE_FIGURES.manor) assert.ok(by.get('warden_keyring') && by.get('butler_candle').extras.flames.length === 9);
     for(const n of js.nodes.filter(o => o.mesh !== undefined)){
       const tris = js.meshes[n.mesh].primitives.reduce((a, p) => a + js.accessors[p.indices].count / 3, 0);
-      const top = n.name.endsWith('_S') ? FOE_FIGURE_BUDGET.shadowTris : n.name === 'captain_sail' ? FOE_FIGURE_BUDGET.sailTris : n.extras.at ? FOE_FIGURE_BUDGET.pieceTris : n.name === 'captain' ? FOE_FIGURE_BUDGET.captainTris : d === FOE_FIGURES.lord ? FOE_FIGURE_BUDGET.bossTris : d === FOE_FIGURES.echo ? FOE_FIGURE_BUDGET.echoTris : FOE_FIGURE_BUDGET.tris;
+      const top = n.name.endsWith('_S') ? FOE_FIGURE_BUDGET.shadowTris : /^(captain_sail|clockWarden_(shade|seam))$/.test(n.name) ? FOE_FIGURE_BUDGET.sailTris : n.extras.at ? FOE_FIGURE_BUDGET.pieceTris : n.name === 'clockWarden' ? FOE_FIGURE_BUDGET.wardenTris : n.name === 'clockGuardian' ? FOE_FIGURE_BUDGET.guardianTris : n.name === 'captain' ? FOE_FIGURE_BUDGET.captainTris : d === FOE_FIGURES.lord ? FOE_FIGURE_BUDGET.bossTris : d === FOE_FIGURES.echo ? FOE_FIGURE_BUDGET.echoTris : FOE_FIGURE_BUDGET.tris;
       assert.ok(tris <= top, `${n.name} ${tris}`);
     }
   }

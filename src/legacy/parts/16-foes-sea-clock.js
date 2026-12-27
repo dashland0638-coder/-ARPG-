@@ -936,6 +936,7 @@
       en.group.position.y = en.dieBaseY + k * (kind.startsWith('phantom') ? 0.6 : 0.1);
       en.group.rotation.y -= kind.startsWith('phantom') ? 0.02 : 0.12;
       if(M.foeTrail) M.foeTrail.forEach(tr=> tr.visible = false);
+      if(en.figure && M.foeTwinShade) M.foeTwinShade.visible = false;   // 作り直した「もう一人」は世界の座標で描くので、縮む体に付いて来ない
       return true;
     }
     if(kind === 'abyssCrawler' || kind === 'abyssMutant'){
