@@ -283,6 +283,10 @@
   /* フィニッシュ段だけひし形にして、コンボの終端だと分かるようにする */
   .combo-pips .combo-pip.finisher{ border-radius:2px; transform:rotate(45deg); width:9px; height:9px; }
   .combo-pips .combo-pip.finisher.current{ transform:rotate(45deg) scale(1.35); }
+  /* 崩しの一撃の受付中: 決めの印だけが大きく光る */
+  #combo-indicator.break .combo-pip:not(.finisher){ opacity:0.25; }
+  #combo-indicator.break .combo-pip.finisher{ background:#ffd98a; border-color:#fff3d0; transform:rotate(45deg) scale(1.9); box-shadow:0 0 12px #ffd98a; }
+  #combo-indicator.break .combo-window-fill{ background:#ffd98a; }
   .combo-window-track{ width:64px; height:3px; border-radius:2px; background:rgba(224,216,240,0.18); overflow:hidden; }
   .combo-window-fill{ height:100%; background:var(--ember-bright); transform-origin:left; }
 

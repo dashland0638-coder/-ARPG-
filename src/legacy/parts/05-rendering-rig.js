@@ -4542,6 +4542,7 @@
     // サブ武器装備中は basic/basic2 を altBasic/altBasic2 へ透過的に差し替える。
     // 呼び出し側(tryAttack等)は常に 'basic'/'basic2' を渡すだけでよく、
     // どちらの武器の型を再生するかはここで一括して決める
+    state.breakT = 0;   // ほかの技を挟んだら、崩しの一撃の受付は閉じる(通常攻撃は tryAttack がこの後で開く)
     let want = name;
     if(state.usingAltWeapon){
       if(name==='basic') want = 'altBasic';

@@ -71,7 +71,7 @@ import * as THREE from 'three';
     uppercutUsed:false,    // 一度の滞空で切り上げを使ったか(core/uppercut.js)
     // Enemy Step(Phase H): 1回の滞空につき1度だけ踏める。着地でfalseへ戻る
     enemyStepDone:false,
-    comboStage:0, comboCount:0, comboWindowT:0, comboWindowMax:0, comboLen:0, jumpAttacking:false, jumpAttackCD:0,
+    comboStage:0, comboCount:0, comboWindowT:0, comboWindowMax:0, comboLen:0, breakT:0, commitT:0, dodgeQueued:false, jumpAttacking:false, jumpAttackCD:0,
     invulnerable:false,
     paralyzed:false, paralyzeT:0, paralyzeInvulnT:0,
     waterwayColdTimerT:0, waterwayColdTimerFired:false, lastDefeatedBossKey:null, sortied:false, hasBossKey:false, sortieKills:0,

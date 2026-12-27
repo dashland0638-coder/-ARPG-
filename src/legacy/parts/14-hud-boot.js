@@ -1088,7 +1088,13 @@
   function updateComboIndicator(){
     const wrap = document.getElementById('combo-indicator');
     if(!wrap) return;
-    const stage = state.comboStage || 0;
+    const stage = state.comboStage || 0, brk = breakLeft(state.breakT);   // brk = 今押すと崩しの一撃
+    wrap.classList.toggle('break', brk > 0);
+    if(brk > 0){
+      document.getElementById('combo-window-fill').style.transform = `scaleX(${brk})`;
+      wrap.classList.add('show');
+      return;
+    }
     if(stage <= 0){
       wrap.classList.remove('show');
       comboIndicatorShownFor = 0;

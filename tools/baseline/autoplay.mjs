@@ -1,4 +1,4 @@
-/* GXR-010-0: 戦闘の自動プレイ計測(第一章の5か所 × 通常戦・ボス × 戦い方3種 × 乱数の種)。
+/* GXR-010-0: 戦闘の自動プレイ計測(第一章の5か所 × 通常戦・ボス × 戦い方4種 × 乱数の種)。
    戦闘を変える PR の前後で同じ条件を走らせ、数値で比べるための道具。面白さの合否は人が決める。
 
    ゲームのコードは変えない(連結スクリプトの末尾に参照用の window.__ap を足すだけ)。
@@ -8,18 +8,21 @@
    戦い方
      hold  … 一番近い敵へ寄り、攻撃を押し続ける。回避しない
      read  … hold に加え、間合いにいる敵の予兆を見たら 0.2 秒後に横へ回避する
+     mix   … read に加え、通常攻撃を 1 発出したら一拍置いて崩しの一撃(core/break-attack.js)につなぎ、ダウン中は押し続ける。
+             崩しが出せる時に目の前の敵が構えたら、回避せず崩しを当てる
      evade … 攻撃せず、敵から離れるように動き続ける(支援だけが戦う)
 
    使い方: node tools/baseline/autoplay.mjs <出力.json> [場所の絞り込み,...] [戦い方,...] [種の数=3]
-     AP_BASE=http://localhost:5173/  AP_WORKERS=3
+     AP_BASE=http://localhost:5173/  AP_WORKERS=3  AP_HP=1(敵の体力の倍率。戦い方どうしの差を細かく見る時に上げる)
    テストモード(第一章ルール・決まった顔ぶれ)で測る。戦闘不能の代わりに「倒れた回数」を数えて全回復する。 */
 import { chromium } from 'playwright';
 import fs from 'node:fs';
 
 const OUT = process.argv[2] || 'autoplay.json';
 const only = s => (s || '').split(',').filter(Boolean);
-const FILTER = only(process.argv[3]), BOTS = only(process.argv[4]).length ? only(process.argv[4]) : ['hold', 'read', 'evade'];
+const FILTER = only(process.argv[3]), BOTS = only(process.argv[4]).length ? only(process.argv[4]) : ['hold', 'read', 'mix', 'evade'];
 const SEEDS = +(process.argv[5] || 3), WORKERS = +(process.env.AP_WORKERS || 3);
+const HPK = +(process.env.AP_HP || 1);
 const BASE = process.env.AP_BASE || 'http://localhost:5173/';
 
 // [名前, シナリオ, 地点, ボス戦か, 上限(ゲーム内の秒)]
@@ -77,7 +80,7 @@ function virtualClock() {
 /* 道(新)の最後の大角は isBoss の印を持たない(road2Kind で見分ける) */
 const HOOK = `
 ;window.isBossFoe = e => !!e.isBoss || e.road2Kind === 'bigHorn';
-window.__ap = { state, THREE, keys, attackInputDown, attackInputUp, tryDodge, punishWindowState, hasLineOfSight,
+window.__ap = { state, THREE, keys, attackInputDown, attackInputUp, tryDodge, breakOpen, punishWindowState, hasLineOfSight,
   get enemies(){return enemies;}, get renderer(){return renderer;}, get camera(){return camera;}, get scene(){return scene;},
   get player(){return player;}, get world(){return currentWorldKey;}, spawnShipRoom: gsSpawnRoom, startRoadFinale: road2StartFinale };`;
 
@@ -104,7 +107,7 @@ function arrive(boss) {
 }
 
 /* ページの中で 1 戦を進める(chunk 歩ずつ)。戻り値 done まで繰り返し呼ぶ */
-function setup({ bot, boss }) {
+function setup({ bot, boss, hpK }) {
   const g = window.__ap, S = g.state, V = g.THREE.Vector3;
   const alive = e => e && !e.dead && !e.dormant && e.hp > 0 && e.group && !e.mirrorCloneOf;
   const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -125,9 +128,10 @@ function setup({ bot, boss }) {
   S.camYaw = Math.atan2(Math.sin(yaw), Math.cos(yaw)); S.facing = yaw + Math.PI;
   pick.triggered = true;
   const group = boss ? [pick] : g.enemies.filter(e => alive(e) && !isBossFoe(e) && flat(e.group.position, b) < 14 && level(e, b));
+  if (hpK !== 1) for (const e of group) { e.hp *= hpK; e.hpMax *= hpK; }
   const m = window.__m = { foes: group.length, hp0: group.reduce((n, e) => n + e.hpMax, 0), t: 0, hits: 0, dmg: 0, downs: 0, dodges: 0,
-    offHits: 0, tells: 0, tellsSeen: 0, clips: {}, gauge: 0, killed: false, curve: [] };
-  const told = new WeakMap(); let last = S.hp, clip = null, dodgeAt = -1, prevSwing = 0, talk = 0, side = 1, sideT = -1, probe = { t: 0, p: S.pos.clone() };
+    offHits: 0, tells: 0, tellsSeen: 0, breaks: 0, knocked: 0, clips: {}, gauge: 0, killed: false, curve: [] };
+  const told = new WeakMap(), down = new Set(); let wasBrk = false, last = S.hp, clip = null, dodgeAt = -1, prevSwing = 0, talk = 0, side = 1, sideT = -1, probe = { t: 0, p: S.pos.clone() };
   const onScreen = e => { const v = new V().copy(e.group.position); v.y += 1; v.project(g.camera); return v.z <= 1 && Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1; };
   const go = (dx, dz) => {   // 世界の向き → 移動キー(8 方向)
     const f = -(dx * -Math.sin(S.camYaw) + dz * -Math.cos(S.camYaw)), r = dx * Math.cos(S.camYaw) - dz * Math.sin(S.camYaw), l = Math.hypot(f, r) || 1;
@@ -157,7 +161,8 @@ function setup({ bot, boss }) {
           const k = Math.floor(m.t / 4) % 2 ? 1 : -1, out = d < 4.5 ? 1 : d > 6 ? -0.6 : 0;   // 4.5〜6 の間合いを保つ
           go(-dx / d * out + -dz / d * k, -dz / d * out + dx / d * k);
         } else {
-          if (threat && bot === 'read' && dodgeAt < 0) dodgeAt = m.t + 0.2;
+          const reach0 = 3.1;
+          if (threat && (bot === 'read' || (bot === 'mix' && !(threat === near && d < reach0 && S.breakT > 0 && !S.swinging))) && dodgeAt < 0) dodgeAt = m.t + 0.2;
           if (dodgeAt >= 0 && m.t >= dodgeAt) {
             g.attackInputUp(); go(-dz / d, dx / d); window.__vt.step(1 / 60); m.t += 1 / 60;
             g.tryDodge(); if (S.dodging) m.dodges++;
@@ -167,13 +172,15 @@ function setup({ bot, boss }) {
             // 1 秒で 0.5 も進めなければ(壁・小物)、0.6 秒だけ横へ抜ける
             if (m.t - probe.t > 1) { if (d > reach && flat(S.pos, probe.p) < 0.5) { side = -side; sideT = m.t + 0.6; } probe = { t: m.t, p: S.pos.clone() }; }
             if (d > reach && m.t < sideT) go(-dz * side + dx * 0.3, dx * side + dz * 0.3); else if (d > reach) go(dx, dz); else stop();
-            if (d < reach + 1.2) g.attackInputDown(); else g.attackInputUp();
+            if (d >= reach + 1.2 || (bot === 'mix' && !near.knockedDown && S.breakT > 0 && !g.breakOpen(S.breakT))) g.attackInputUp(); else g.attackInputDown();
           }
         }
       } else stop();
       window.__vt.step(1 / 60); m.t += 1 / 60;
       m.gauge += S.ultGauge; S.ultGauge = 0;   // 必殺ゲージの稼ぎ(この自動プレイは必殺技を使わない)
       if (S.swinging && (S.moveClip !== clip || S.swingT < prevSwing)) { clip = S.moveClip; m.clips[clip] = (m.clips[clip] || 0) + 1; }
+      const pb = !!(S.pendingSwing && S.pendingSwing.brk); if (pb && !wasBrk) m.breaks++; wasBrk = pb;
+      for (const e of group) { if (e.knockedDown && !down.has(e)) { down.add(e); m.knocked++; } else if (!e.knockedDown) down.delete(e); }
       prevSwing = S.swingT; if (!S.swinging) clip = null;
       if (S.hp < last) {
         m.hits++; m.dmg += last - S.hp;
@@ -215,12 +222,12 @@ async function run([name, sc, wp, boss, limit], bot, seed) {
     let st = null;
     while (!st) { st = await page.evaluate(arrive, boss); await new Promise(k => setTimeout(k, 5)); }
     await page.waitForLoadState('networkidle');
-    const placed = await page.evaluate(setup, { bot, boss });
+    const placed = await page.evaluate(setup, { bot, boss, hpK: HPK });
     if (!placed) throw new Error('敵が見つからない: ' + st);
     let m = null;
     while (!m) m = await page.evaluate(([l]) => window.__tick(l, 300), [limit]);
     const swings = Object.values(m.clips).reduce((a, b) => a + b, 0);
-    return { name, bot, seed, killed: m.killed, sec: +m.t.toFixed(1), foes: m.foes, hits: m.hits, dmg: Math.round(m.dmg), downs: m.downs, dodges: m.dodges, gauge: Math.round(m.gauge),
+    return { name, bot, seed, killed: m.killed, sec: +m.t.toFixed(1), foes: m.foes, hits: m.hits, dmg: Math.round(m.dmg), downs: m.downs, dodges: m.dodges, breaks: m.breaks, knocked: m.knocked, gauge: Math.round(m.gauge),
       offscreenHits: m.offHits, tells: m.tells, tellsSeen: m.tellsSeen, clips: m.clips, moves: Object.keys(m.clips).length,
       topShare: swings ? +(Math.max(...Object.values(m.clips)) / swings).toFixed(2) : null, curve: m.curve, stuck: m.stuck, errors, realSec: Math.round((Date.now() - real0) / 1000) };
   } catch (e) { return { name, bot, seed, failed: String(e).slice(0, 300), errors }; } finally { await page.close(); }

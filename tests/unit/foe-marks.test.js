@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as M from '../../src/core/foe-marks.js';
 import { captainAttackPlan } from '../../src/core/ghostship-captain.js';
-import { lordAttackPlan } from '../../src/core/mansion-enemies.js';
+import { LORD_ATTACKS, lordAttackPlan } from '../../src/core/mansion-enemies.js';
 import { createFoeMark, placeFoeMark } from '../../src/render/foe-mark.js';
 
 const { foeMarksFor, foeMarkAt } = M;
@@ -21,7 +21,7 @@ const CASES = [
   ['背後からの突き', t => ({ ghostState: 'phaseIn', ghostT: t }), 0.35, [[0, 3.7]], [[0, 3.9], [1.2, 2]]],
   ['触手の薙ぎ', t => ({ abyssState: 'lashTell', abyssFacing: 0, abyssT: t, foeLash: { reach: 2.4, halfAngle: 1.2, telegraph: 0.62 } }), 0.62, [[0, 2.3]], [[0, 2.5], [0, -1]]],
   ['残響の一太刀', t => ({ echoState: 'slashTell', echoFacing: 0, echoT: t, foeLash: { reach: 2.2, halfAngle: 0.95 } }), 0.55, [[0, 2.1]], [[0, 2.3], [0, -1]]],
-  ['射撃', t => ({ fireCharging: true, fireChargeT: t, markShotDur: 0.7 }), 0.7, [[0, 5]], [[1, 5]]],
+  ['砲台の射撃', t => ({ turret: true, fireCharging: true, fireChargeT: t, markShotDur: 0.7 }), 0.7, [[0, 5]], [[1, 5]]],
   ['ボスの近接', t => ({ isBoss: true, atkWindup: true, atkWindupDur: 0.55, atkWindupT: t, atkReach: 3 }), 0.55, [[0, 3.3]], [[0, 3.5]]],
   ['のしかかり', t => ({ isBoss: true, special: 'leap', specialT: t, leapTo: { x: 0, z: 4 } }), 0.75, [[0, 8.9]], [[0, 9.1]]],
   ['身固めの爆発', t => ({ isBoss: true, special: 'guard', specialT: t }), 2.6, [[6.9, 0]], [[7.1, 0]]],
@@ -54,6 +54,8 @@ test('出さない時: 倒れた・別の階・壁の向こう・ダウン中・
   const tele = { chargeState: 'telegraph', chargeDir: F, chargeT: 0.3, visLevel: 'visible' };
   const none = o => assert.deepEqual(foeMarksFor({ group: at(0, 0), ...o }, YOU, []), []);
   none({ ...tele, dead: true }); none({ ...tele, offFloor: true }); none({ ...tele, visLevel: 'hidden' }); none({ ...tele, knockedDown: true });
+  none({ fireCharging: true, fireChargeT: 0.3, visLevel: 'visible' });   // 弾を撃つ敵: 弾そのものが見えるので床の印は出さない
+  none({ isBoss: true, lordState: 'windup', lordAttack: Object.keys(LORD_ATTACKS).find(k => LORD_ATTACKS[k].projectile), lordFacing: F, lordT: 0.3 });
   none({ chargeState: 'dash', chargeDir: F, chargeT: 0.3 }); none({});
   none({ isBoss: true, special: 'arc', arcFired: true, specialT: 0.2, arcWind: 1, arcR: 5, arcHalf: 1, arcFacing: 0 });
 });

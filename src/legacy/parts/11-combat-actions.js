@@ -161,7 +161,7 @@
          このズレを直すのが目的の機能なので、ここで取り違えては本末転倒 */
       const cur = state.facing;
       state.facing = ps.facing;
-      try { swingOnce(ps.stage, ps.len, ps.cast); }
+      try { ps.brk ? breakStrike() : swingOnce(ps.stage, ps.len, ps.cast); }
       finally { state.facing = cur; }
     }
   }
@@ -385,7 +385,7 @@
     return willDodgeAttack ? 'dodgeAttack' : 'combo';
   }
 
-  function tryAttack(){
+  function tryAttack(pressed){   // pressed = 今押した(長押しの続きではない)
     if(!state.started||state.paused||state.dialogueActive||state.dodging) return;
     if(state.executeT > 0) return;   // 処刑の再生中は通常攻撃を受け付けない(資料10章)
     if(bowDrawing()) return;         // 弓を引き絞っている間は、弦が塞がっている
@@ -429,6 +429,7 @@
     if(JOB_TRAITS[state.job] && JOB_TRAITS[state.job].onAttackInput) JOB_TRAITS[state.job].onAttackInput();
 
     if(action === 'dodgeAttack'){ tryDodgeAttack(); return; }
+    if(pressed && breakOpen(state.breakT)){ tryBreakAttack(); return; }
 
     /* 段数・クリップ・踏み込みはモーションの鍵で引く(影の旅人は 3 段の自分の型。
        WANDERER-RENEWAL-001。4 人は classDef.key のまま) */
@@ -458,6 +459,7 @@
     // beginMove() 側が altBasic/altBasic2 へ透過的に差し替えてくれる
     const clipMap = COMBO_CLIP_BY_STAGE[clsKey] || {1:'basic', 2:'basic2', 3:'basic3', 4:'basic4'};
     state.swinging = true; beginMove(cast ? cast.clip : clipMap[state.comboStage] || 'basic', null, cast);
+    state.breakT = breakTimer(swingCD);
     if(sequenceLocks.length) tryStrikeBell(state.pos);
     state.swingLockFacing = state.facing;
 
@@ -543,6 +545,52 @@
     }
   }
 
+  /* 崩しの一撃(GXR-002-3、core/break-attack.js)。通常攻撃の後、一拍置いて押すと出る。決めの段の型を、溜めて遅く振る */
+  function tryBreakAttack(){
+    const clsKey = rigKeyOf(state.classDef), cd = state.classDef.atkCooldown * attackCooldownMul() * BREAK_CD_MUL;
+    state.castSlack = 0; state.attackCD = Math.max(cd, BREAK_DUR);
+    state.comboWindowT = 0; state.comboStage = 0;
+    const clipMap = COMBO_CLIP_BY_STAGE[clsKey] || {}, clip = state.usingAltWeapon ? 'basic2' : clipMap[COMBO_LENGTH[clsKey]] || 'basic4';
+    state.swinging = true; beginMove(clip, null, {dur: BREAK_DUR, at: BREAK_HIT * 0.8});
+    state.swingLockFacing = state.facing;
+    if(sequenceLocks.length) tryStrikeBell(state.pos);
+    const lunge = state.job === 'berserker' ? 0.6 : clsKey === 'wanderer' ? WANDERER_LUNGE : attackLungeDistance(clsKey);
+    if(lunge > 0) state.attackLunge = {t:0, duration:BREAK_DUR, dist:lunge * 1.4, fwd:new THREE.Vector3(Math.sin(state.facing), 0, Math.cos(state.facing))};
+    state.pendingSwing = {t:BREAK_HIT, brk:true, facing:state.facing};
+  }
+  function breakStrike(){
+    const opts = {staggerMul: BREAK_STAGGER, ultGauge: 6, isFinish: true, breaker: true};
+    clearSkillVfxElement();
+    state.commitT = FINISH_COMMIT;
+    if(state.classDef.range !== 'melee'){
+      spawnCastVfx('finish');
+      spawnProjectile(false, {dmgMul:BREAK_DMG, staggerMul:BREAK_STAGGER, hitRMul:1.2, styleKey:'finish', ultGauge:6, isFinish:true, breaker:true});
+      return;
+    }
+    const range = (state.classDef.meleeRange || 2.6) * attackRangeMul(), angle = (state.classDef.meleeAngle || Math.PI/2.1) * attackAngleMul();
+    const dmg = Math.round((state.classDef.atk + Math.round(Math.random()*4)) * BREAK_DMG);
+    if(isWandererStyle() && !state.usingAltWeapon) spawnWandererQuickHand(WANDERER_HAND_SCALE.basic);
+    else spawnMeleeSwingVFX(range, angle, null, 'finish', {from:0.5});
+    if(state.classDef.cleave) findMeleeTargetsInArc(range, angle).forEach(t=> dealDamageToEnemy(t, dmg, false, opts));
+    else { const t = findMeleeTarget(range, angle); if(t) dealDamageToEnemy(t, dmg, false, opts); }
+    checkMimicRevealInRange(range, angle, dmg);
+  }
+  /* 毎フレーム(updatePlayer)。受付が開いた瞬間、近くに敵がいれば手元が一度光る */
+  function stepAttackCommit(dt){
+    if(state.breakT > 0){
+      const was = breakOpen(state.breakT);
+      state.breakT = Math.max(0, state.breakT - dt);
+      if(!was && breakOpen(state.breakT) && combatVfx && enemies.some(en=> !en.dead && !en.dormant && en.group.position.distanceTo(state.pos) < 9)){
+        const p = projectileOrigin();
+        for(let i = 0; i < 5; i++) combatVfx.rewardReady(p, SKILL_REWARD.push.color);
+      }
+    }
+    if(state.commitT > 0){
+      state.commitT = Math.max(0, state.commitT - dt);
+      if(state.commitT <= 0 && state.dodgeQueued){ state.dodgeQueued = false; tryDodge(); }
+    } else state.dodgeQueued = false;
+  }
+
   /* 回避攻撃: 回避のロール中〜直後(dodgeAttackWindowT)に攻撃を入力すると、
      通常より大きく踏み込み、ダメージ+50%・体幹削り+150%(通常の2.5倍)の
      一撃が出る。既存の「ダッシュ斬り」系クリップ(dash)をそのまま流用し、
@@ -552,6 +600,7 @@
     state.castSlack = 0; state.attackCD = state.classDef.atkCooldown * attackCooldownMul();
     state.comboWindowT = 0; state.comboStage = 0; // 回避攻撃はコンボと独立
     state.swinging = true; beginMove('dash');
+    state.breakT = breakTimer(state.attackCD);   // 回避攻撃からも、一拍置いて崩しへつながる
     state.swingLockFacing = state.facing;
     if(sequenceLocks.length) tryStrikeBell(state.pos);
 
@@ -730,6 +779,7 @@
     const comboMul = comboDmgMul(stage, isFinish);
     const staggerMul = comboStaggerMul(stage, isFinish);
     const specialId = equippedSpecialId();
+    if(isFinish) state.commitT = FINISH_COMMIT;
     clearSkillVfxElement();   // 通常攻撃はスキルの属性を引きずらない(EFFECT-REBUILD-001。見た目だけ)
     if(state.classDef.range==='melee'){
       const range = (state.classDef.meleeRange || 2.6) * attackRangeMul();

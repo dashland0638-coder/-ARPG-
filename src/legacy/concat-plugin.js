@@ -396,6 +396,7 @@ import {
 import { ndcToScreen, placeAnchoredPrompt } from '../core/combat-prompt-layout.js';
 import { screenLayout, viewFov } from '../core/portrait-layout.js';
 import { BOSS_SHAKE_MUL, HIT_WEIGHT, STOP_REFRACTORY, hitWeightLevel, stepHitStop } from '../core/hit-weight.js';
+import { BREAK_CD_MUL, BREAK_DMG, BREAK_DUR, BREAK_HIT, BREAK_STAGGER, FINISH_COMMIT, breakLeft, breakOpen, breakTimer, pushOutcome } from '../core/break-attack.js';
 import { SKILL_REWARD, admitLight, canPayHit, hitRewardKind } from '../core/skill-reward.js';
 import { simDeltaSeconds, simTimeScale, playPace } from '../core/sim-time.js';
 /* Blender 製キャラクター(CHARACTER-PIPELINE-001)。衣装の登録・選び方と、GLB をレガシーのリグへ載せる仕組み */

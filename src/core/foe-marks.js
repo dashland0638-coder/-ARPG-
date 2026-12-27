@@ -2,6 +2,7 @@
    約束は 1 つ: 外の枠 = 当たる範囲、塗りが枠へ届いた瞬間 = 当たる時刻。
      fan   円・扇。塗りは中心(inner があればそこ)から外の縁へ広がる
      lane  直線。塗りは根元から先へ閉じる。round = 先が丸い(体ごと突っ込む攻撃。体の当たる半径のぶん)
+   飛んでくる弾を撃つ攻撃には出さない(弾そのものが見える)。例外は砲台・石像(動かずに撃つ)だけ
    範囲と時刻は、敵の AI が判定に使っている値と残り時間から作る。ここから AI・判定へは何も書かない */
 import { meleeAttackPlan } from './enemy-profiles.js';
 import { chargeHitRadius, GUARD_BREAK_TELEGRAPH_SEC } from './guardian-break.js';
@@ -53,8 +54,7 @@ export function foeMarksFor(en, target, out){
   if(en.lordState === 'windup'){
     const p = lordAttackPlan(en.lordAttack), k = left(en.lordT, p.telegraph), yaw = yawOf(en.lordFacing);
     if(p.dash) out.push(lane(P.x, P.z, yaw, p.dashSpeed * p.active + p.hitRadius, p.hitRadius, k, { round: true }));
-    else if(p.projectile) out.push(lane(P.x, P.z, toYou, SHOT_LANE.len, SHOT_LANE.halfW, k));
-    else out.push(disc(P.x, P.z, p.reach, k, { yaw, half: p.halfAngle }));
+    else if(!p.projectile) out.push(disc(P.x, P.z, p.reach, k, { yaw, half: p.halfAngle }));
     return out;
   }
   if(en.capState === 'windup'){
@@ -88,7 +88,7 @@ export function foeMarksFor(en, target, out){
   } else if(en.foeLash && (en.abyssState === 'lashTell' || en.echoState === 'slashTell')){   // 深海の異形の触手・時間の残響の一太刀(16 の foeShowLash)
     const L = en.foeLash;
     out.push(disc(P.x, P.z, L.reach, left(en.abyssState ? en.abyssT : en.echoT, L.telegraph || TIME_ECHO.slash.telegraph), { yaw: en.abyssState ? en.abyssFacing : en.echoFacing, half: L.halfAngle }));
-  } else if(en.fireCharging){
+  } else if(en.fireCharging && en.turret){
     if(!(en.markShotDur >= en.fireChargeT)) en.markShotDur = en.fireChargeT;   // 溜めの長さは型ごとに違う。始まりの残り時間を控える
     out.push(lane(P.x, P.z, toYou, SHOT_LANE.len, SHOT_LANE.halfW, left(en.fireChargeT, en.markShotDur)));
   } else if(en.markShotDur) en.markShotDur = 0;

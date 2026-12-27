@@ -13,6 +13,7 @@ export const SKILL_REWARD = Object.freeze({
   dodge:    Object.freeze({ gauge: 12, always: true, color: 0x6fe0ff, deep: 0x1256b8, size: 2.2, flinch: 1.2 }),   // 見切り(引きつけた回避)。専用の大きな光(deep = 床に負けない縁の色)
   brace:    Object.freeze({ gauge: 12, always: true, color: 0xffe6b0, size: 1.1, flinch: 1.0 }),   // 受け流し・パリィ
   counter:  Object.freeze({ gauge: 8,  color: 0xe4f4ff, size: 1.2, flinch: 0.6 }),   // 見切り・受け流しの直後の反撃
+  push:     Object.freeze({ gauge: 10, always: true, color: 0xfff0b4, size: 1.6, flinch: 1.5 }),   // 剣士の押し勝ち(core/break-attack.js)
   windup:   Object.freeze({ gauge: 3,  color: 0xfff4cf, size: 1.0, flinch: 0.6 }),   // 振りかぶりを叩いた
   recovery: Object.freeze({ gauge: 2,  color: 0xfff4cf, size: 0.6, flinch: 0.3 }),   // 振り抜いた直後を叩いた
   break:    Object.freeze({ gauge: 13, always: true, color: 0xffffff, size: 1.5, flinch: 0 }),     // 体幹を崩した(以前は 8)

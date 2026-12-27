@@ -5607,8 +5607,8 @@
      対象そのものが無くなってしまう。
 
      ダウン(triggerKnockdown)・ノックバック・体幹の倍率には一切触らない。 */
-  function applyBigFlinchInterrupt(en){
-    const { interrupt, cancelWindup, stunSec } = bigFlinchInterrupt(en);
+  function applyBigFlinchInterrupt(en, force){
+    const { interrupt, cancelWindup, stunSec } = bigFlinchInterrupt(en, force);
     if(!interrupt) return;
 
     if(cancelWindup){
@@ -6091,7 +6091,8 @@
            振り抜きの直後)にパニッシュ窓が一度も開かず、「隙を突く」
            という約束がボス戦以外で成立していなかった */
         const {midWindup, postAttackRecovery} = punishWindowState(en);
-        const punishBonusMul = punishWindowMultiplier({midWindup, postAttackRecovery});
+        const push = pushOutcome(en, {breaker: opts.breaker, warrior: rigKeyOf(state.classDef) === 'warrior', midWindup});   // 剣士の押し勝ち
+        const punishBonusMul = punishWindowMultiplier({midWindup, postAttackRecovery}) * (push ? push.staggerMul : 1);
         punish = {midWindup, postAttackRecovery};
         if(punishBonusMul > 1){
           // 通常のヒット感触と違うと分かるよう、専用の効果音だけ足す
@@ -6102,11 +6103,17 @@
           emitArenaFeedback(midWindup ? 'WINDUP PUNISH' : 'RECOVERY PUNISH', `STAGGER ×${punishBonusMul.toFixed(1)}`);
         }
         /* 見返り(GXR-002-10)。崩した時の見返りより先に渡す。同じ敵の隙へは 0.8 秒に 1 回 */
-        payHitReward(en, counterOpen, punish, weight);
+        if(push){
+          en.rewardPaidAt = rewardClock;
+          hitStop(0.12, {force:true}); addShake(0.14); sfx('punishHit', {weight:2});
+          paySkillReward('push', en.group.position, en);
+          emitArenaFeedback('PUSH', push.cancel ? '攻撃を潰した' : `STAGGER ×${punishBonusMul.toFixed(1)}`);
+        } else payHitReward(en, counterOpen, punish, weight);
         // 大怯び/ノックダウンの閾値判定はapplyStaggerResult()に統一済み
         // (Combat Architecture Refactor Phase 1)。ここでの既定挙動
         // (大怯びでトーストを出す)は従来のまま
-        applyStaggerResult(en, staggerGain({staggerMul, classMul, abilityMul, punishBonusMul}));
+        const broke = applyStaggerResult(en, staggerGain({staggerMul, classMul, abilityMul, punishBonusMul}));
+        if(push && push.cancel && !(broke && broke.knockdown)) applyBigFlinchInterrupt(en, true);
       }
 
       if(!punish) payHitReward(en, counterOpen, null, weight);   // ダウン中などでも、見切り直後の反撃は見返りがある

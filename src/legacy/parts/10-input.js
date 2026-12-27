@@ -556,6 +556,7 @@
     // 回避はMPではなくスタミナで管理する(roadmap: 「スタミナ=戦闘技術、MP=戦略リソース」)。
     // 旧実装ではMPをごくわずか(2〜2.5)消費していたが、スタミナに一本化した
     if(!hasStamina('dodge')){ spawnToast('⚠ スタミナが足りない!'); return; }
+    if(state.commitT > 0){ state.dodgeQueued = true; return; }   // 決めの一撃の直後。明けた瞬間に出す(stepAttackCommit)
     spendStamina('dodge');
     let dx=state.moveInput.x, dz=state.moveInput.y;
     let dir;
@@ -579,7 +580,7 @@
     if(combatVfx) combatVfx.dust(state.pos, 0.8, dir);   // 見た目だけ(EFFECT-REBUILD-001)
     state.dodgeCD = 0.75;
     state.invulnerable = true;
-    state.comboWindowT = 0; state.comboStage = 0; state.comboCount = 0; // 回避で通常コンボは打ち切る
+    state.comboWindowT = 0; state.comboStage = 0; state.comboCount = 0; state.breakT = 0; // 回避で通常コンボは打ち切る
     state.justDodgedT = 1.0;   // 「回避直後」の判定窓。かげぬいの小刀のクリティカルに使う
     // 回避攻撃の判定窓。ロール中(0.2秒)+直後の余裕(0.35秒)。
     // スフィア「残影I」「疾風II」(dodgeAtkWindowSphereMul)はこの受付時間
