@@ -274,6 +274,10 @@ import {
   targetDistanceBonus, stepDistanceBonus, cameraTierParams,
   COMBAT_CAM_IN_RATE, COMBAT_CAM_OUT_RATE, COMBAT_DIST_BONUS_MAX,
 } from '../core/battle-camera.js';
+/* カメラの司令塔(GXR-003-1)。どの画を見せるかの優先順と、カメラへの当て方 */
+import {
+  makePose, directCamera, applyCameraPose, bossTalkPose, shotPose, panPose, playPose, LOCK_ON_LOOK,
+} from '../core/camera-director.js';
 /* 探索 / 戦闘 / 特殊俯瞰の3モード(CHAPTER1-EXPERIENCE-REBUILD-001) */
 import {
   worldCameraMode, overviewZoneAt, stepWeight, easeWeight, cameraRigAt,
