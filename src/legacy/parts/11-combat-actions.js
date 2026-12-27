@@ -2064,6 +2064,7 @@
     /* 一撃が届く瞬間まで、ダメージと演出を保留する。必殺技
        (pendingUlt)と同じ仕組みで、applyCombatPose が ultHitFrac を
        見てクリップの進み方を折り曲げ、見た目の接触と結果を重ねる */
+    playFinish('execute', target);
     const base = (state.classDef.atk || 1) + Math.round(Math.random()*4);
     const delay = ultImpactDelay(clip, state.swingDur);
     state.ultHitFrac = state.swingDur > 0 ? delay / state.swingDur : 0;
@@ -2115,6 +2116,7 @@
     flashScreen();
     addShake(ULT_IMPACT_SHAKE);
     hitStop(ULT_IMPACT_HITSTOP, {force:true, max:ULT_IMPACT_HITSTOP_MAX});
+    playFinish('ult', aimTarget && aimTarget.group ? aimTarget : null);
 
     const fwd = new THREE.Vector3(Math.sin(state.swingLockFacing),0,Math.cos(state.swingLockFacing));
 

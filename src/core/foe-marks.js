@@ -6,7 +6,7 @@
    範囲と時刻は、敵の AI が判定に使っている値と残り時間から作る。ここから AI・判定へは何も書かない */
 import { meleeAttackPlan } from './enemy-profiles.js';
 import { chargeHitRadius, GUARD_BREAK_TELEGRAPH_SEC } from './guardian-break.js';
-import { lordAttackPlan } from './mansion-enemies.js';
+import { lordAttackPlan, LORD_ECHO, LORD_ECHO_DELAY_SEC } from './mansion-enemies.js';
 import { captainAttackPlan } from './ghostship-captain.js';
 import { TIME_ECHO } from './sea-clock-foes.js';
 import { bossMeleeHitRadius } from './dusk-enemies.js';
@@ -51,6 +51,8 @@ export function foeMarksFor(en, target, out){
     else if(s === 'grab' && en.grabPhase === 'lash') out.push(lane(P.x, P.z, toYou, Math.min(GRAB.reach, Math.hypot(target.x - P.x, target.z - P.z) + 0.6), 0.5, left(t, GRAB.sec)));
     return out;
   }
+  // 館の主: 杖の後に遅れて来る影の一撃(段階 3)。杖の印と入れ替わりに出る
+  if(en.lordEchoT > 0 && en.lordEchoDir) out.push(disc(P.x, P.z, LORD_ECHO.reach, left(en.lordEchoT, LORD_ECHO_DELAY_SEC), { yaw: yawOf(en.lordEchoDir), half: LORD_ECHO.halfAngle }));
   if(en.lordState === 'windup'){
     const p = lordAttackPlan(en.lordAttack), k = left(en.lordT, p.telegraph), yaw = yawOf(en.lordFacing);
     if(p.dash) out.push(lane(P.x, P.z, yaw, p.dashSpeed * p.active + p.hitRadius, p.hitRadius, k, { round: true }));

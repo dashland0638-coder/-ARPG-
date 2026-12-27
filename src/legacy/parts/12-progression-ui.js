@@ -519,6 +519,7 @@
        畳む(11-combat-actions.js の endCombatPresentation)。
        ボス撃破の経路だけを通るので、通常戦闘には影響しない */
     endCombatPresentation();
+    playFinish('bossDown', boss);
     /* ボスの散り際(EFFECT-REBUILD-001): 戦闘の演出を畳んだ後に出す(畳む前に出すと一緒に消える)。
        会話の間も戦闘エフェクトは進む(14-hud-boot.js の会話の分岐の updateCombatVfx)ので、固まらずに消えていく */
     spawnDeathVfx(boss, true);

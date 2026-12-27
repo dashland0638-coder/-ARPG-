@@ -55,7 +55,7 @@ export function createLordFigure(entry, def, en){
   gem.position.set(0, 0.166, 0); P.caneGem.position.set(0, 0, 0); gem.add(P.caneGem); cane.g.add(gem);
   return { lordly: true, L, S, cane, fakes, own: own.concat(S.own), x: null, z: 0, phase: Math.random(), walk: 0, vx: 0, vz: 0, time: 0, white: 0,
     crouch: 0, lag: 0, pitch: 0, tw: 0, aR: 0.1, bR: 0.4, oR: 0.3, aL: 0.05, bL: 0.3, oL: -0.1, tip: 0, head: 0,
-    s: { x: null, z: 0, yaw: 0, back: 0.55, lean: 0, tw: 0, bend: 0.35, side: 0, sway: 0, op: 0.6, raise: 0, arm: 0, out: 0, pull: 0 } };
+    s: { x: null, z: 0, yaw: 0, back: 0.55, lean: 0, tw: 0, bend: 0.35, side: 0, sway: 0, op: 0.6, glow: 0, raise: 0, arm: 0, out: 0, pull: 0 } };
 }
 
 export function castLordFigure(F){ castFoeFigure(F.L); castFoeFigure(F.S); }
@@ -131,6 +131,8 @@ function poseLord(F, en, P, st, key, k, dt, floorY){
     const q = smooth(k * 1.5);
     aR = mix(-2.55, -0.62, q); oR = mix(0.34, 0.02, q); bR = mix(0.95, 0.10, q); tip = mix(-3.75, -1.02, smooth(k * 1.35)); tw = mix(0.62, -0.62, q); lean = mix(-0.10, 0.34, q);
     aL = mix(-0.55, 0.62, q); bL = 0.5; near = 0.42; away = -0.30; cr = 0.13; rate = 34;
+  } else if(rec && en.lordSpent && !(en.lordEchoT > 0)){   // 段階 3 の連撃を撃ち終えた: 杖へ体を預け、頭を垂れる
+    aR = -0.80; oR = 0.05; bR = 0.95; tip = -0.10; tw = 0.05; lean = 0.42 + 0.05 * Math.sin(T * 5); nod = 0.30; aL = 0.35; oL = -0.05; bL = 0.15; near = 0.20; away = -0.20; cr = 0.12; rate = 6;
   } else if(key === 'cane' && rec){
     aR = -0.60; oR = 0.04; bR = 0.22; tip = -0.95; tw = -0.42; lean = 0.24; aL = 0.40; near = 0.30; away = -0.22; cr = 0.09; rate = 5;
   } else if((key === 'lash' || key === 'sweep') && wind){   // 影の側の手を外へ引いて溜め、
@@ -200,8 +202,12 @@ function poseShade(F, en, P, st, plan, k, dt){
   G.root.position.y = -sp.y / Math.max(0.5, P.shade.scale.x);   // 低い姿勢は前屈みで見せ、裾は床の上に出しておく
   // HP が減るほど濃くなる。離れた後は人より濃い
   const hp = clamp(en.hp / en.hpMax, 0, 1);
-  o.op = toward(o.op, act || ph >= 2 ? 0.93 : 0.62 + (1 - hp) * 0.6, 3, dt);
+  /* 影の衣(core/lord-rhythm.js): 攻撃の後の隙と崩れている間は、深く入る合図に影が薄れる(離れている間は影が敵そのものなので、白く光る) */
+  const open = rec || en.knockedDown;
+  o.op = toward(o.op, open && !alone ? 0.22 : act || ph >= 2 ? 0.93 : 0.62 + (1 - hp) * 0.6, open ? 12 : 3, dt);
   G.fig.material.opacity = Math.min(0.93, o.op);
+  o.glow = toward(o.glow, open && alone ? 1 : 0, open ? 14 : 5, dt);
+  G.fig.material.emissiveIntensity = SHADE_GLOW * (1 + 1.6 * o.glow);
   // 腕の軸(今までの姿勢): 下げて 0.1、振り上げて 1.6
   const up = Math.max(0, -(P.shArmR ? P.shArmR.rotation.x : 0) / 0.75);
   if(en.lordVeil && !en.lordVeil.up){ o.op = Math.max(0, en.lordT / LORD_VEIL.sink) * 0.93; G.fig.material.opacity = o.op; G.root.position.y -= (1 - o.op / 0.93) * 1.2; }   // 床へ沈んで消える
