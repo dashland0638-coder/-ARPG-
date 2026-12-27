@@ -249,7 +249,7 @@
 
 ### GXR-005 マップ
 
-> 追加(2026-12-27、承認待ち): 扉・封印と戦闘の進行をつなぐ設計は [`MAP-COMBAT-INTEGRATION-001-design.md`](MAP-COMBAT-INTEGRATION-001-design.md)。005-1 の後、★1 の前に入れる案
+> 追加(2026-12-27、承認済み。廃村・水路・神殿は対象外): 扉・封印と戦闘の進行をつなぐ設計は [`MAP-COMBAT-INTEGRATION-001-design.md`](MAP-COMBAT-INTEGRATION-001-design.md)。005-1 の後、★1 の前に入れる
 
 **005-0 共通の材料**
 - 現状: 単純図形・無地の床
