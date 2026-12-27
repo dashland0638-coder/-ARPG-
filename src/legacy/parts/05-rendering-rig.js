@@ -3934,7 +3934,7 @@
      こうすることで、既に調整済みの(=不自然な姿勢になりにくい)データを
      流用しつつ、「この段はこの型」という明確な差別化が生まれる。
      ダメージ・体幹・VFXの数値側は comboDmgMul/comboStaggerMul/
-     SWING_VFX_STYLE 側で段階ごとに変えてあるので、モーションと数値の
+     slashPower(core/slash-arc.js)側で段階ごとに変えてあるので、モーションと数値の
      両輪でコンボの進行が伝わるようにしてある。 */
   Object.keys(CLIPS).forEach(cls=>{
     const lib = CLIPS[cls];

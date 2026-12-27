@@ -147,7 +147,7 @@ test('legacy: ワールドを建てるたびに作り直し、第一章の本編
   assert.match(walk, /marker:false/, 'ミニマップに「!」を出さない');
   assert.match(boot, /updateRoad2\(dt\);[^\n]*\n\s*updateWalkTalk\(dt\);/);
   assert.equal((boot.match(/updateWalkTalkBlocked\(dt\);/g) || []).length, 2, '演出の間と会話の窓の間');
-  assert.match(road2, /walkTalkShow\(stepBanter\(road2Banter, dt \|\| 0, !!walkTalkBlockNow\(\)\)\)/, '道(新)は同じ表示・同じ止める条件(続きから流す動きはそのまま)');
+  assert.match(road2, /walkTalkShow\(stepBanter\(road2Banter, \(dt \|\| 0\) \/ playPaceNow, !!walkTalkBlockNow\(\)\)\)/, '道(新)は同じ表示・同じ止める条件(続きから流す動きはそのまま)');
   assert.doesNotMatch(road2, /road2-banter/, '表示の id はシナリオの名前を持たない');
   assert.match(walk, /el\.id = 'walk-talk';/);
   assert.doesNotMatch(save, /walkTalk/, '保存項目は増やさない');

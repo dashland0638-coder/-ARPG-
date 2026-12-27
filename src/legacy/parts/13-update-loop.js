@@ -2403,7 +2403,7 @@
   }
 
   const _shownArrow = new THREE.Vector3();
-  function updateProjectiles(dt){
+  function updateProjectiles(stepDt){
     /* 命中の処理(dealDamageToEnemy)の先で、ボス撃破 → endCombatPresentation()
        が飛翔体を全部片づけて projectiles を新しい空配列へ差し替えることがある。
        魔法使い(魔弾)でボスを倒すと必ずそうなる(WORK 12 で宵待ちの村の
@@ -2415,6 +2415,7 @@
       if(projectiles !== list) return;
       const p = list[i];
       if(!p) continue;
+      const dt = p.hostile ? stepDt / playPaceNow : stepDt;   // 敵の弾は等倍(DEC-076)
       if(p.spin) p.mesh.rotation.y += p.spin*dt;
       if(p.boomerang){
         /* The warden's hand flies out, stalls, and comes back along its own
@@ -2990,7 +2991,7 @@
     if(combatVfx.quality !== qualityIdx) combatVfx.setQuality(qualityIdx);
     combatVfx.setPixelRatio(renderer ? renderer.getPixelRatio() * (dotOn() ? 0.5 : 1) : 1);
     if(vfxSkillElementT > 0){ vfxSkillElementT -= dt; if(vfxSkillElementT <= 0) vfxSkillElement = null; }
-    stepTelegraphClock(dt);   // 予兆の明滅の位相(07 applyTelegraphLook)
+    stepTelegraphClock(dt / playPaceNow);   // 予兆の明滅の位相(07 applyTelegraphLook)。敵の側なので等倍
     combatVfx.update(dt);
   }
   function clearCombatVfx(){

@@ -1138,7 +1138,7 @@
 
      ■ なぜ実時間で測るのか
      メインループの dt は `simDeltaSeconds(clock.getDelta(), SIM_TIME_SCALE)`
-     (通常のプレイは `Math.min(0.05, フレーム間隔)`、core/sim-time.js)で50msに
+     (通常のプレイは `Math.min(0.05, フレーム間隔 × 速さ)`、core/sim-time.js)で50msに
      頭打ちされている。シミュレーションを安定させるための正しい処理だが、
      そのぶん 2秒のフリーズも dt の上では 50ms にしか見えない ―― つまり
      dt を眺めていても停止は永遠に見つからない。ここでは performance.now()
@@ -1482,6 +1482,7 @@
      1/4 に固定する(CI-001、core/sim-time.js)。GPU の無い CI では描画の速さが機械ごとに違い、
      50ms の頭打ちのせいでゲーム内の時間の進み方まで run ごとに変わっていた。通常のプレイは 1 */
   const SIM_TIME_SCALE = simTimeScale(typeof navigator !== 'undefined' ? navigator : null);
+  let playPaceNow = 1;           // いまの速さ。敵と、読ませる掛け合いはこれで割って等倍に戻す
   let cutsceneLastFrameMs = 0;   // 演出の実時間(CH1-EXP X-2)
   function animate(){
     onResize();   // cheap: two reads, and only acts when the viewport moved
@@ -1496,7 +1497,9 @@
     const frameNowMs = performance.now();
     cutsceneRealDt = cutsceneLastFrameMs ? Math.min(0.25, Math.max(0, (frameNowMs - cutsceneLastFrameMs) / 1000)) : 0;
     cutsceneLastFrameMs = frameNowMs;
-    let dt = simDeltaSeconds(clock.getDelta(), SIM_TIME_SCALE);
+    // 遊んでいる間だけ速い(core/sim-time.js の PLAY_PACE)。会話・メニュー・演出は等倍
+    playPaceNow = playPace(typeof navigator !== 'undefined' ? navigator : null, state.started && !state.paused && !state.dialogueActive && !cutscene);
+    let dt = simDeltaSeconds(clock.getDelta(), SIM_TIME_SCALE * playPaceNow);
     if(hitStopCD > 0) hitStopCD = Math.max(0, hitStopCD - dt);
     // hit stop: real time still advances, the simulation just eases
     if(hitStopT > 0){
@@ -1515,6 +1518,7 @@
     updatePendingJoinScene();   // 酒場が描かれてから交代の会話を開く(WORK 12.1)
     /* 影の旅人の影の追撃・残像は、会話・演出が始まったら落とす(WANDERER-RENEWAL-001)。
        会話の間は下の updatePlayer が呼ばれないので、ここで見る(閉じた後に追撃が飛ばないように) */
+    if(state.dialogueActive || cutscene) clearFoeMarks();   // 会話・演出の間は敵が止まるので、床の印を残さない
     if(state.dialogueActive){ clearWandererEchoes(); if(state.ultShot) clearUltShot(); }
     if(state.started && !state.paused && state.job === 'hawkEye' || HK) updateHawk(state.paused ? 0 : dt);
     if(state.dialogueActive || state.paused) updateMageCast(0);   // 会話が始まったら詠唱を終える
@@ -1525,14 +1529,17 @@
       /* 数秒ぶんの足取りを控える(WORK 5)。記憶漁師が「少し前にいた場所」を
          引くためのもの。updatePlayer の直後・updateEnemies の直前に置いて
          あるので、敵が見るのは必ず「このフレームまでの足取り」になる */
-      recordPosition(state.posHistory, mechTime, state.pos.x, state.pos.y, state.pos.z);
+      recordPosition(state.posHistory, foeTime, state.pos.x, state.pos.y, state.pos.z);
       updateProjectiles(dt);
-      updateEnemies(dt);
+      // 敵と敵の弾・胞子は等倍(DEC-076)。速いのは自分の側だけ
+      const foeDt = dt / playPaceNow;
+      updateEnemies(foeDt);
       updateGauntlet(dt);
       updateThornGates(dt);
-      updateSporeZones(dt);
+      updateSporeZones(foeDt);
       if(!wasPlayable){ clearMovementInput(true); wasPlayable = true; }
       mechTime += dt;
+      foeTime += foeDt;
       updateClockHands(dt);
       updateTowerDecor(dt);   // 時計塔の機構(針の橋・歯車の昇降・鐘の足場。CLOCKTOWER-002)
       updateSequenceLocks(dt);

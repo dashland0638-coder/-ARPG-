@@ -128,7 +128,7 @@
     if(currentWorldKey === 'road2' || !walkTalk) return;
     if(!walkTalkWorld || currentWorldKey !== walkTalkWorld){ walkTalkHide(); return; }
     const why = walkTalkBlockNow();
-    walkTalkShow(stepBanter(walkTalk, dt || 0, !!why, why === 'hard'));
+    walkTalkShow(stepBanter(walkTalk, (dt || 0) / playPaceNow, !!why, why === 'hard'));
   }
 
   /* 会話の窓・演出の間(操作できない間の更新)。表示を隠し、話題を古くする時計だけ進める(道(新)の列は止めるだけ) */

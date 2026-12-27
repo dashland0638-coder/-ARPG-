@@ -330,7 +330,11 @@ import { atmosphereFor, particleOpacity, mistOpacity } from '../core/location-at
 import { applyWorldSurface, setWorldSurface, setWorldSurfaceTime, attachWaterSurface } from '../render/world-surface.js';
 import { makeParticleField, makeGroundMist, makeContactShadows, setContactShadow, commitContactShadows, CONTACT_MAX, makeLightShafts, shaftMaterials } from '../render/atmosphere-fx.js';
 // 戦闘・環境エフェクト(EFFECT-REBUILD-001)。表は core、形と動きは render
-import { resolveImpact, classVfx, skillElement, telegraphLook, telegraphReleased, telegraphTierFor, villageRingTier, vfxQuality, swingFanPlane, swingFanLook } from '../core/vfx-profiles.js';
+import { resolveImpact, classVfx, classVfxKey, skillElement, telegraphLook, telegraphReleased, telegraphTierFor, villageRingTier, vfxQuality } from '../core/vfx-profiles.js';
+import { slashPath, slashLook, slashPower, slashAt, slashShape, slashEnd } from '../core/slash-arc.js';
+import { createSlashMaterial, createSlashGeometry } from '../render/slash-arc.js';
+import { foeMarksFor } from '../core/foe-marks.js';
+import { createFoeMark, placeFoeMark } from '../render/foe-mark.js';
 import { createCombatVfx } from '../render/combat-vfx.js';
 /* VISUAL-REBUILD-001 VR-2a: 剣士の系列の体の断面(12〜14 点・6〜9 段) */
 import { vr2Sections, roundSection } from '../core/body-shape-vr2.js';
@@ -392,7 +396,7 @@ import { ndcToScreen, placeAnchoredPrompt } from '../core/combat-prompt-layout.j
 import { screenLayout, viewFov } from '../core/portrait-layout.js';
 import { BOSS_SHAKE_MUL, HIT_WEIGHT, STOP_REFRACTORY, hitWeightLevel, stepHitStop } from '../core/hit-weight.js';
 import { SKILL_REWARD, admitLight, canPayHit, hitRewardKind } from '../core/skill-reward.js';
-import { simDeltaSeconds, simTimeScale } from '../core/sim-time.js';
+import { simDeltaSeconds, simTimeScale, playPace } from '../core/sim-time.js';
 /* Blender 製キャラクター(CHARACTER-PIPELINE-001)。衣装の登録・選び方と、GLB をレガシーのリグへ載せる仕組み */
 import {
   COSTUME_MAIN, COSTUME_LEGACY, MAIN_COSTUMES, defaultCostume, hasMainCostume, sanitizeCostumes,

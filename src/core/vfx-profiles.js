@@ -43,7 +43,7 @@ export function scaledCount(base, qualityIdx, floor){
 
 /* ---------------- 8 職の表現 ----------------
    trail   … 刃の軌跡。band = 刃の上の帯(柄 0 → 刃先 1)、segs = 残す長さ(最大 16)、alpha = 帯の濃さ、
-             edge = 刃先の剣筋の線の濃さ、color / edgeColor = 帯と剣筋の色、echo = 残像(素早い職)
+             edge = 刃先の剣筋の線の濃さ、color / edgeColor = 帯と剣筋の色(斬撃の光 core/slash-arc.js と同じ系統)、echo = 残像(素早い職)
    impact  … 命中の形。kind は描画側の形の組み合わせ:
                cut      三日月 1 本(剣筋)+ 筋状の火花
                heavy    幅広の三日月 + 床の衝撃の輪 + 破片(重い一撃)
@@ -60,12 +60,12 @@ export function scaledCount(base, qualityIdx, floor){
 export const CLASS_VFX = Object.freeze({
   warrior: Object.freeze({
     label: '剣士', weight: 1.0,
-    trail: Object.freeze({ band: [0.30, 1.0], segs: 14, alpha: 0.30, edge: 0.85, color: 0xc9d4e6, edgeColor: 0xffffff, echo: false }),
+    trail: Object.freeze({ band: [0.30, 1.0], segs: 14, alpha: 0.30, edge: 0.85, color: 0xffb060, edgeColor: 0xfff2d8, echo: false }),
     impact: Object.freeze({ kind: 'cut', crescent: 1.25, ring: 0.0, streaks: 7, shards: 0, motes: 0, flash: 0.9, color: 0xffd7a0, hot: 0xfff6e4, life: 0.26 }),
   }),
   battleKnight: Object.freeze({
     label: '戦騎士', weight: 1.35,
-    trail: Object.freeze({ band: [0.18, 1.0], segs: 16, alpha: 0.34, edge: 0.75, color: 0xe8c878, edgeColor: 0xfff2c8, echo: false }),
+    trail: Object.freeze({ band: [0.18, 1.0], segs: 16, alpha: 0.34, edge: 0.75, color: 0xa8c4ea, edgeColor: 0xffffff, echo: false }),
     impact: Object.freeze({ kind: 'heavy', crescent: 1.55, ring: 1.35, streaks: 8, shards: 5, motes: 0, flash: 1.15, color: 0xffcf6a, hot: 0xfff4d0, life: 0.38 }),
   }),
   rogue: Object.freeze({
@@ -257,26 +257,6 @@ export const CRESCENT_HALF_ARC = 1.15;
 export function slashSpanScale(halfAngle){
   const h = Math.max(0.02, Math.min(Math.PI, Number.isFinite(halfAngle) ? halfAngle : 1));
   return h >= CRESCENT_HALF_ARC ? 1 : Math.tan(h) / Math.tan(CRESCENT_HALF_ARC);
-}
-
-/* 振りの扇の色・濃さ(倍)・長さ(秒)を職で替える。無い職は今までどおり(衣装の縁の色・0.46 秒)。
-   盗賊: 衣装の縁の暗い紫は暗い床に溶けて見えないので、刃の軌跡と同じ淡い緑にし、少し長く残す(転身後は今までどおり) */
-const SWING_FAN_LOOK = Object.freeze({
-  rogue: Object.freeze({ color: CLASS_VFX.rogue.trail.color, peakMul: 1.4, hold: 0.22, life: 0.54 }),
-});
-export function swingFanLook(classKey, job){ return (!job && SWING_FAN_LOOK[classKey]) || null; }
-
-/* 近接の振りの扇(攻撃範囲の表示)を床へ置く。振った瞬間の足元に置き、体の動きには付いて行かない
-   (判定は振った瞬間の 1 回)。床の高さと坂の傾きから、毎フレーム置き直す(見た目だけ。判定には使わない)。
-   y0 = 足元の床、ahead(s) = 足元から前へ reach・横へ s·reach/2 の床の高さ(null = 床が無い・段差で分からない)
-   返り値: { y = 扇の原点の床の高さ, pitch = 前の上り(rad), roll = +X 側の上り(rad) } */
-const SWING_FAN_MAX_SLOPE = 0.7;   // これより急な差は坂ではなく段差・壁。傾けない
-export function swingFanPlane(y0, reach, ahead){
-  const flat = { y: y0, pitch: 0, roll: 0 };
-  if(!(reach > 0)) return flat;
-  const c = ahead(0), l = ahead(-1), r = ahead(1);
-  if(![c, l, r].every(h => Number.isFinite(h) && Math.abs(h - y0) <= reach * SWING_FAN_MAX_SLOPE)) return flat;
-  return { y: y0, pitch: Math.atan((c - y0) / reach), roll: Math.atan((r - l) / reach) };
 }
 
 /* 村の足元の輪の段階。水鏡の影・分身と、それと同じ色で描くボスの近接(dusk-enemies.js RING_COLORS: bossMelee = mirror)は
