@@ -126,7 +126,7 @@ function setup({ bot, boss }) {
   pick.triggered = true;
   const group = boss ? [pick] : g.enemies.filter(e => alive(e) && !isBossFoe(e) && flat(e.group.position, b) < 14 && level(e, b));
   const m = window.__m = { foes: group.length, hp0: group.reduce((n, e) => n + e.hpMax, 0), t: 0, hits: 0, dmg: 0, downs: 0, dodges: 0,
-    offHits: 0, tells: 0, tellsSeen: 0, clips: {}, killed: false, curve: [] };
+    offHits: 0, tells: 0, tellsSeen: 0, clips: {}, gauge: 0, killed: false, curve: [] };
   const told = new WeakMap(); let last = S.hp, clip = null, dodgeAt = -1, prevSwing = 0, talk = 0, side = 1, sideT = -1, probe = { t: 0, p: S.pos.clone() };
   const onScreen = e => { const v = new V().copy(e.group.position); v.y += 1; v.project(g.camera); return v.z <= 1 && Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1; };
   const go = (dx, dz) => {   // 世界の向き → 移動キー(8 方向)
@@ -172,6 +172,7 @@ function setup({ bot, boss }) {
         }
       } else stop();
       window.__vt.step(1 / 60); m.t += 1 / 60;
+      m.gauge += S.ultGauge; S.ultGauge = 0;   // 必殺ゲージの稼ぎ(この自動プレイは必殺技を使わない)
       if (S.swinging && (S.moveClip !== clip || S.swingT < prevSwing)) { clip = S.moveClip; m.clips[clip] = (m.clips[clip] || 0) + 1; }
       prevSwing = S.swingT; if (!S.swinging) clip = null;
       if (S.hp < last) {
@@ -219,7 +220,7 @@ async function run([name, sc, wp, boss, limit], bot, seed) {
     let m = null;
     while (!m) m = await page.evaluate(([l]) => window.__tick(l, 300), [limit]);
     const swings = Object.values(m.clips).reduce((a, b) => a + b, 0);
-    return { name, bot, seed, killed: m.killed, sec: +m.t.toFixed(1), foes: m.foes, hits: m.hits, dmg: Math.round(m.dmg), downs: m.downs, dodges: m.dodges,
+    return { name, bot, seed, killed: m.killed, sec: +m.t.toFixed(1), foes: m.foes, hits: m.hits, dmg: Math.round(m.dmg), downs: m.downs, dodges: m.dodges, gauge: Math.round(m.gauge),
       offscreenHits: m.offHits, tells: m.tells, tellsSeen: m.tellsSeen, clips: m.clips, moves: Object.keys(m.clips).length,
       topShare: swings ? +(Math.max(...Object.values(m.clips)) / swings).toFixed(2) : null, curve: m.curve, stuck: m.stuck, errors, realSec: Math.round((Date.now() - real0) / 1000) };
   } catch (e) { return { name, bot, seed, failed: String(e).slice(0, 300), errors }; } finally { await page.close(); }

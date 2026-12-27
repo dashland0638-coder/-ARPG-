@@ -575,6 +575,24 @@ export function createCombatVfx(scene, opts){
     }
   }
 
+  /* 上達の見返り(GXR-002-10。見切り・隙への一撃・体幹崩し)。足元に開く輪と短い閃光、立ちのぼる少しの粒 */
+  function reward(pos, color, size){
+    const fy = floorAt(pos.x, pos.z, pos.y) + 0.07, layers = [0xffffff, color, color];
+    addRing(pos.x, fy, pos.z, 0.35 * size, 1.2 * size, 0.32, color, 0.7, 'plain');
+    addFlash(pos.x, pos.y + 1.1, pos.z, 1.5 * size, 0.12, color, 0.6);
+    const n = Math.round(6 * size * Q.particleMul);
+    for(let i = 0; i < n; i++){
+      const a = rnd() * TAU;
+      addMote(true, pos.x + Math.cos(a) * 0.5 * size, pos.y + 0.3, pos.z + Math.sin(a) * 0.5 * size,
+              Math.cos(a) * 0.5, 1.6 + rnd() * 1.2, Math.sin(a) * 0.5, 0.45 + rnd() * 0.25, 0.14, -0.4, 1.0, MOTION.ascend, layers, 0.9);
+    }
+  }
+  /* 反撃が強くなっている間、手元から離れる光の粒 1 つ */
+  function rewardReady(pos, color){
+    addMote(true, pos.x + (rnd() - 0.5) * 0.4, pos.y + (rnd() - 0.5) * 0.4, pos.z + (rnd() - 0.5) * 0.4,
+            0, 0.7, 0, 0.45, 0.16, -0.3, 1.0, MOTION.ascend, [0xffffff, color, color], 0.9);
+  }
+
   /* 予兆の着弾(輪が満ちた瞬間)。判定の半径 radius の内側だけ ―― 0.55R から 1.0R へ広がって消える */
   function telegraphRelease(x, y, z, radius, color, tierKey){
     const tier = TELEGRAPH_TIERS[tierKey] || TELEGRAPH_TIERS.normal;
@@ -891,7 +909,7 @@ export function createCombatVfx(scene, opts){
   /* 共有の形・材質(05b の事前準備・破棄しない一覧) */
   function geometries(){ return [stGeo, shGeo, crGeo, ringGeos.plain, ringGeos.ragged, ringGeos.rune, ringGeos.ripple].concat(motes.map(m=> m.geometry)); }
 
-  return { root, objects, impact, elementBurst, cast, groundSlash, boltLine, incoming, death, dust, sparkle, drawFull, greatShot, pierce, telegraphRelease, rimSparks, trail,
+  return { root, objects, impact, elementBurst, cast, groundSlash, boltLine, incoming, death, dust, sparkle, reward, rewardReady, drawFull, greatShot, pierce, telegraphRelease, rimSparks, trail,
            update, clear, setQuality, setPixelRatio, stats, geometries,
            get quality(){ return qIdx; } };
 }

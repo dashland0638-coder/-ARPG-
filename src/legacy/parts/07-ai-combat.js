@@ -5621,7 +5621,7 @@
     hitStop(0.07);
     addShake(0.10);
     sfx('perfectBrace');   // 受け流し専用(回避成功のチャイムと区別。MUSIC-AUDIO-REBUILD-001)
-    spawnToast('🛡️ 受け流し成功! 反撃の好機!', '#ffcf6a');
+    paySkillReward('brace', state.pos, attacker);
     emitArenaFeedback('PERFECT BRACE', `COUNTER WINDOW ${state.braceCounterT.toFixed(1)}s`);
   }
 
@@ -5647,6 +5647,45 @@
     }
   }
 
+  /* 上達の見返り(GXR-002-10。量と回数の上限は core/skill-reward.js)。敵の体勢・光・必殺ゲージで伝え、文字は出さない。
+     音は呼び出し側が役割ごとの既存の音を鳴らす。pos = 光の位置(足元)、en = 体勢を崩す敵(無ければ null) */
+  let rewardClock = 0, rewardGlowT = 0;
+  const rewardLights = [];
+  function paySkillReward(kind, pos, en){
+    const r = SKILL_REWARD[kind];
+    if(en && !en.dead && r.flinch > 0){
+      if(!en.hitDir) en.hitDir = new THREE.Vector3();
+      const dx = state.pos.x - en.group.position.x, dz = state.pos.z - en.group.position.z, l = Math.hypot(dx, dz);
+      if(l > 0.01) en.hitDir.set(dx/l, 0, dz/l);
+      en.flinch = Math.min(1.6, (en.flinch||0) + r.flinch);
+    }
+    if(combatVfx && admitLight(rewardLights, rewardClock)) combatVfx.reward(pos, r.color, r.size);
+    const before = state.ultGauge;
+    addUltGauge(r.gauge);
+    if(state.ultGauge > before) pulseUltButton();
+  }
+  // 増えたことが分かるよう、必殺ボタンを一瞬だけ明るくする
+  function pulseUltButton(){
+    const el = document.getElementById('btn-ult');
+    if(el && el.animate) el.animate([{filter:'brightness(1.9)'}, {filter:'brightness(1)'}], {duration:320, easing:'ease-out'});
+  }
+  // プレイヤーの一撃の見返り(反撃・振りかぶり・振り抜き直後)。反撃専用の重い音もここで鳴らす
+  function payHitReward(en, counterOpen, punish, weight){
+    const kind = hitRewardKind({counterOpen, ...punish});
+    if(!kind || !canPayHit(kind, en.rewardPaidAt, rewardClock)) return;
+    en.rewardPaidAt = rewardClock;
+    sfx('punishHit', {weight});   // 反撃専用(以前は回避成功の音を流用。MUSIC-AUDIO-REBUILD-001)
+    paySkillReward(kind, en.group.position, en);
+  }
+  // 反撃が強くなっている間(見切り 1.4 秒・受け流し 3 秒)、手元に光の粒を出す
+  function updateSkillReward(dt){
+    rewardClock += dt;
+    const open = state.perfectDodgeWindowT > 0 ? 'dodge' : (state.braceCounterT||0) > 0 ? 'brace' : null;
+    if(!open || !combatVfx){ rewardGlowT = 0; return; }
+    rewardGlowT -= dt;
+    if(rewardGlowT <= 0){ rewardGlowT = 0.09; combatVfx.rewardReady(projectileOrigin(), SKILL_REWARD[open].color); }
+  }
+
   // attacker: 素通りした攻撃の発射元の敵(分かる場合のみ、07-ai-combat.js内の
   // 各被ダメ判定から渡す)。
   function tryPerfectDodge(attacker){
@@ -5667,7 +5706,7 @@
         bracedThisCall = true;
       } else {
         sfx('perfectBrace');   // パリィ = 受け止めた音(回避成功の音とは別。MUSIC-AUDIO-REBUILD-001)
-        spawnToast(`🛡️ パリィ成功! HP+${healAmt}`, '#7ecbe8');
+        paySkillReward('brace', state.pos, attacker);
       }
     }
     if(!state.dodging || state.perfectDodgeCD > 0) return;
@@ -5692,7 +5731,7 @@
     } else {
       state.perfectDodgeWindowT = 1.4;   // この間に当てた次の一撃が強化される
       sfx('perfectDodge');
-      spawnToast('⚡ ジャストドッジ!', '#ffd27a');
+      paySkillReward('dodge', state.pos, attacker);
     }
   }
 
@@ -5807,8 +5846,9 @@
     /* テストモードの「段階 3 へ」の後、分身が出るまではボスへのダメージを止める(PR #100 の実機確認用。
        14-training-ground.js testBossHoldsDamage。テストモードの外では何もしない) */
     if(state.testMode && testBossHoldsDamage(en)) return;
-    let isCrit = false;
+    let isCrit = false, counterOpen = false;
     if(!opts.isDot && !isAlly){
+      counterOpen = state.perfectDodgeWindowT > 0 || (state.braceCounterT||0) > 0;   // 直後の applyOutgoingDamageMods が使い切る
       if(en.hawkMarkT > 0) amount = Math.round(amount * hawkMarkMul(en, opts));   // 鷹の印(24-hawk.js)
       const mods = applyOutgoingDamageMods(amount, en, opts.castK);
       amount = mods.dmg; isCrit = mods.isCrit;
@@ -5986,6 +6026,7 @@
       // 体幹ダメージが伸びる ―― 「敵を見て、隙に攻撃する」ことそのものへの
       // 見返りなので、特定の技やジョブに紐付けず全クラス共通で乗る
       // (実際の数式はcore/stagger-math.jsでユニットテスト済み)
+      let punish = null;
       if(en.postureMax && !en.knockedDown && (en.postureGraceT||0) <= 0){
         const staggerMul = (opts.staggerMul!=null) ? opts.staggerMul : 1;
         const classMul = (state.classDef && state.classDef.staggerMul) || 1;
@@ -5997,20 +6038,24 @@
            という約束がボス戦以外で成立していなかった */
         const {midWindup, postAttackRecovery} = punishWindowState(en);
         const punishBonusMul = punishWindowMultiplier({midWindup, postAttackRecovery});
+        punish = {midWindup, postAttackRecovery};
         if(punishBonusMul > 1){
           // 通常のヒット感触と違うと分かるよう、専用の効果音だけ足す
           // (見た目のスパーク色は既存のまま ―― 演出を増やしすぎない方針#36)。
           // Combat Test Arenaでは、監査#5で指摘された「内部処理のみで
           // プレイヤーが気づけない」を解消するため、実際の倍率つきで
           // 明示表示する(通常ゲームのUIはこれ以上増やさない)
-          sfx('punishHit', {weight});   // 反撃専用(以前は回避成功の音を流用。MUSIC-AUDIO-REBUILD-001)
           emitArenaFeedback(midWindup ? 'WINDUP PUNISH' : 'RECOVERY PUNISH', `STAGGER ×${punishBonusMul.toFixed(1)}`);
         }
+        /* 見返り(GXR-002-10)。崩した時の見返りより先に渡す。同じ敵の隙へは 0.8 秒に 1 回 */
+        payHitReward(en, counterOpen, punish, weight);
         // 大怯び/ノックダウンの閾値判定はapplyStaggerResult()に統一済み
         // (Combat Architecture Refactor Phase 1)。ここでの既定挙動
         // (大怯びでトーストを出す)は従来のまま
         applyStaggerResult(en, staggerGain({staggerMul, classMul, abilityMul, punishBonusMul}));
       }
+
+      if(!punish) payHitReward(en, counterOpen, null, weight);   // ダウン中などでも、見切り直後の反撃は見返りがある
 
       // 魔導士のTurn Slow(Combat Architecture Refactor Phase 2で
       // applyArchmageTurnSlow()へ抽出。JOB_TRAITS.archmage.onHitLanded
@@ -6108,7 +6153,7 @@
        必殺技・処刑と同じ force で1回だけ通す。大きさは
        通常ヒット < Break < 必殺技 < 処刑 の階層を保つ(core/break-window.js) */
     if(broke) hitStop(BREAK_HITSTOP, {force:true, max:BREAK_HITSTOP_MAX});
-    addUltGauge(8);   // 体幹を崩すこと自体が必殺ゲージの報酬になる(Phase 0との接続)
+    paySkillReward(en.isBoss ? 'breakBoss' : 'break', en.group.position, null);   // 体幹を崩すこと自体が必殺ゲージの報酬になる
     triggerBossSkills('onKnockdownHeal');
   }
 

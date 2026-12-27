@@ -92,7 +92,7 @@ test('SE の割り当て: 受け流し・パリィ・反撃・予測射撃・体
   };
   assert.ok(near(ai, 'function applyBattleKnightBrace', 'perfectBrace'), '戦騎士の受け流し');
   assert.ok(ai.includes("sfx('perfectBrace');   // パリィ"), 'パリィ');
-  assert.ok(ai.includes("sfx('punishHit', {weight});"), '反撃(WINDUP / RECOVERY PUNISH)');
+  assert.ok(ai.includes("sfx('punishHit', {weight});"), '反撃(見切り直後・WINDUP / RECOVERY PUNISH)');
   assert.ok(ai.includes("sfx('postureBreak');"), '体幹崩し(処刑の窓)');
   assert.ok(ai.includes("sfx('enemyStep');"), '踏み台');
   assert.equal((loop.match(/sfx\('predictiveHit'\)/g) || []).length, 2, '予測射撃(近接・矢)');

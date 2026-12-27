@@ -536,6 +536,7 @@
     if(state.perfectDodgeCD>0) state.perfectDodgeCD = Math.max(0, state.perfectDodgeCD - dt);
     if(state.perfectDodgeWindowT>0) state.perfectDodgeWindowT = Math.max(0, state.perfectDodgeWindowT - dt);
     if(state.braceCounterT>0) state.braceCounterT = Math.max(0, state.braceCounterT - dt);   // 戦騎士Perfect Braceの反撃猶予
+    updateSkillReward(dt);    // 上達の見返りの光(07-ai-combat.js)
     updatePendingSwing(dt);   // 戦騎士のHitタイミング同期(11-combat-actions.js)
     updatePendingMoveSfx(dt); // 攻撃SEを刃の通過へ同期させる(05-rendering-rig.js)
     updateEnemyStep();        // Enemy Step: 突進中の敵を空中から踏む(07-ai-combat.js)
