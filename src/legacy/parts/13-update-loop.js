@@ -3419,61 +3419,63 @@
     return Math.max(0, Math.min(1, 1-Math.pow(decay, Math.max(0, dt))));
   }
 
-  function updateCamera(dt){
-    // 距離と高さを先に決める。下の分岐(会話・ボス)も getCamOffset() を
-    // 通るので、ここ1箇所で全経路に効く
-    updateBattleCamera(dt);
-    if(state.dialogueActive && state.dialogueBoss && !state.dialogueBoss.dead){
-      // dramatic close-up on the boss while they're talking
-      const bp = state.dialogueBoss.group.position;
-      const desiredB = new THREE.Vector3(bp.x, bp.y+2.2, bp.z).add(
-        new THREE.Vector3(Math.sin(state.camYaw)*3.5, 0, Math.cos(state.camYaw)*3.5)
-      );
-      camera.position.lerp(desiredB, 1-Math.pow(0.00002,dt));
-      const lookAtB = bp.clone(); lookAtB.y += 1.6;
-      camera.lookAt(lookAtB);
-      return;
-    }
+  /* どの画を見せるかは core/camera-director.js の優先順で決まる(GXR-003-1)。状況を足す時は、候補をここへ 1 つ足し、
+     CAMERA_ORDER に並べる。各候補は、出番なら pose を埋めて true を返す */
+  const camPose = makePose();
+  const cameraSources = {
+    // ボスとの会話の寄り
+    bossTalk(pose, dt){
+      if(!(state.dialogueActive && state.dialogueBoss && !state.dialogueBoss.dead)) return false;
+      bossTalkPose(pose, state.dialogueBoss.group.position, state.camYaw, dt);
+      return true;
+    },
     // 幽霊船(GHOSTSHIP-REBUILD-003): 空間を見せたい場面だけ、短く見せる。他のダンジョンは通らない
-    if(currentWorldKey === 'ghostship' && ghostShipCameraShot(dt)){ camera.position.add(shakeOffset); return; }
-    if((currentWorldKey !== 'ghostship' || (sceneShot && sceneShot.face)) && sceneCameraShot(dt)){ camera.position.add(shakeOffset); return; }   // 勝利の顔の寄りは幽霊船でも(22-warrior-face.js)
-    const lockBoss = findLockOnBoss();
-    if(lockBoss){
-      const bp = lockBoss.group.position;
-      const dirX = state.pos.x - bp.x, dirZ = state.pos.z - bp.z;
+    shipShot(pose, dt){ return currentWorldKey === 'ghostship' && ghostShipCameraShot(pose, dt); },
+    // 共通の場面カメラ。勝利の顔の寄り(22-warrior-face.js)だけは幽霊船でも使う
+    sceneShot(pose, dt){
+      return (currentWorldKey !== 'ghostship' || !!(sceneShot && sceneShot.face)) && sceneCameraShot(pose, dt);
+    },
+    lockOn(pose, dt){
+      const lockBoss = findLockOnBoss();
+      if(!lockBoss) return false;
+      const bp = lockBoss.group.position, P = state.pos;
+      const dirX = P.x - bp.x, dirZ = P.z - bp.z;
       // プレイヤーとボスがほぼ重なる一瞬(ゼロベクトル)だけ向き変更を
       // 飛ばす。それ以外は毎フレーム、ボスの反対側へcamYawを寄せる
       if(Math.abs(dirX)>0.001 || Math.abs(dirZ)>0.001){
         const desiredYaw = Math.atan2(dirX, dirZ);
         state.camYaw = lerpAngle(state.camYaw, desiredYaw, 1-Math.pow(0.0006,dt));
       }
-      const desired = clampTowerCamera(new THREE.Vector3().copy(state.pos).add(getCamOffset()));
-      liftCameraAboveGround(desired);
-      camera.position.lerp(desired, 1-Math.pow(0.001,dt));
       // 注視点もプレイヤー側だけでなくボス側へ寄せ、画面内に両方収まる
       // 時間を長くする(「注視点も操作」の要望に対応)
-      const lookAt = state.pos.clone().lerp(bp, 0.3);
-      lookAt.y += camLookY;
-      camera.lookAt(lookAt);
-      camera.position.add(shakeOffset);
-      return;
-    }
-    if(!camAutoOn || camAutoResumeT > 0){
-      combatCamFocusOffset.lerp(_combatThreatFocus.set(0,0,0), combatCameraLerpAlpha(0.00002, dt));
-    } else {
-      const desiredCombatFocus = getCombatCameraFocusOffset();
-      if(desiredCombatFocus) combatCamFocusOffset.lerp(desiredCombatFocus, combatCameraLerpAlpha(0.0025, dt));
-      else combatCamFocusOffset.lerp(_combatThreatFocus.set(0,0,0), combatCameraLerpAlpha(0.0009, dt));
-    }
-    // 時計塔の中では、カメラを外壁の内側に留める(CLOCKTOWER-MAP-001。他の世界では何もしない)
-    const desired = clampTowerCamera(new THREE.Vector3().copy(state.pos).add(getCamOffset()));
-    liftCameraAboveGround(desired);
-    camera.position.lerp(desired, 1-Math.pow(0.001,dt));
-    const lookAt = state.pos.clone().add(combatCamFocusOffset); lookAt.y += camLookY;   // 見下ろし・戦闘は COMBAT_CAMERA_Y_OFFSET と同じ 0.75、追従は胸の高さ
-    camera.lookAt(lookAt);
-    // shake is applied after lookAt so the camera jolts without ever losing
-    // the player from frame centre
-    camera.position.add(shakeOffset);
+      playPose(pose, playCameraSpot(), P.x + (bp.x - P.x) * LOCK_ON_LOOK, P.y + (bp.y - P.y) * LOCK_ON_LOOK,
+        P.z + (bp.z - P.z) * LOCK_ON_LOOK, camLookY, dt);
+      return true;
+    },
+    // 探索・通常戦闘。いつでも出番がある(最後の候補)
+    field(pose, dt){
+      if(!camAutoOn || camAutoResumeT > 0){
+        combatCamFocusOffset.lerp(_combatThreatFocus.set(0,0,0), combatCameraLerpAlpha(0.00002, dt));
+      } else {
+        const desiredCombatFocus = getCombatCameraFocusOffset();
+        if(desiredCombatFocus) combatCamFocusOffset.lerp(desiredCombatFocus, combatCameraLerpAlpha(0.0025, dt));
+        else combatCamFocusOffset.lerp(_combatThreatFocus.set(0,0,0), combatCameraLerpAlpha(0.0009, dt));
+      }
+      const P = state.pos, F = combatCamFocusOffset;
+      playPose(pose, playCameraSpot(), P.x + F.x, P.y + F.y, P.z + F.z, camLookY, dt);   // 見下ろし・戦闘は COMBAT_CAMERA_Y_OFFSET と同じ 0.75、追従は胸の高さ
+      return true;
+    },
+  };
+  /* 遊んでいる間のカメラの置き場所(ボス戦・探索・戦闘で共通)。時計塔の中では外壁の内側に留める
+     (CLOCKTOWER-MAP-001。他の世界では何もしない)。段差の床にも潜らない */
+  function playCameraSpot(){
+    return liftCameraAboveGround(clampTowerCamera(new THREE.Vector3().copy(state.pos).add(getCamOffset())));
+  }
+
+  function updateCamera(dt){
+    // 距離と高さを先に決める。会話・ボスの画も getCamOffset() を通るので、ここ1箇所で全経路に効く
+    updateBattleCamera(dt);
+    applyCameraPose(camera, directCamera(cameraSources, camPose, dt), shakeOffset);
   }
 
   // keep the shadow-casting light (and its small frustum) centered on the
@@ -3511,29 +3513,22 @@
                  yaw:opts.yaw != null ? opts.yaw : null, face:!!opts.face};
   }
   function clearSceneShot(){ sceneShot = null; }
-  const _scTarget = new THREE.Vector3(), _scLook = new THREE.Vector3();
-  function sceneCameraShot(dt){
+  function sceneCameraShot(pose, dt){
     if(!sceneShot) return false;
     if(state.dialogueBoss || (typeof findLockOnBoss === 'function' && findLockOnBoss())){ sceneShot = null; return false; }
     const s = sceneShot;
     s.t += cutsceneRealDt > 0 ? Math.min(cutsceneRealDt, 0.1) : dt;
     if(s.t >= s.dur && !(s.hold && cutsceneRunning()) && !(s.holdDialogue && state.dialogueActive)){ sceneShot = null; return false; }
-    if(s.look) _scLook.set(s.look.x, s.look.y, s.look.z);
-    else _scLook.set(s.x, s.y + 0.8, s.z);
-    const yaw = s.yaw != null ? s.yaw : state.camYaw;
-    _scTarget.set(s.x + Math.sin(yaw) * s.dist, s.y + s.height, s.z + Math.cos(yaw) * s.dist);
+    shotPose(pose, s, s.yaw != null ? s.yaw : state.camYaw, 0.8, dt);
     if(s.face && groundSlabs.length){   // 勝利の顔の寄り: 坂・段の地面に潜らない
-      const g = groundYAt(_scTarget.x, _scTarget.z, state.pos.y + 1);
-      if(g !== null && _scTarget.y < g + 0.4) _scTarget.y = g + 0.4;
+      const g = groundYAt(pose.x, pose.z, state.pos.y + 1);
+      if(g !== null && pose.y < g + 0.4) pose.y = g + 0.4;
     }
     if(s.pan > 0){
       // 始めの画(今のカメラの位置とプレイヤー)から、ゆっくり加減速して移す
       if(!s.fromPos){ s.fromPos = camera.position.clone(); s.fromLook = new THREE.Vector3(state.pos.x, state.pos.y + 0.8, state.pos.z); }
-      const k = Math.min(1, s.t / s.pan), e = k * k * (3 - 2 * k);
-      camera.position.lerpVectors(s.fromPos, _scTarget, e);
-      _scLook.lerpVectors(s.fromLook, _scLook, e);
-    } else camera.position.lerp(_scTarget, 1 - Math.pow(0.004, Math.min(dt, 0.1)));
-    camera.lookAt(_scLook);
+      panPose(pose, s.fromPos, s.fromLook, s.t, s.pan);
+    }
     return true;
   }
 

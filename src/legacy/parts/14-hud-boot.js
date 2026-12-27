@@ -1447,6 +1447,7 @@
     return {
       blend: combatCamBlend, bonus: combatDistBonus,
       dist: state.camDist, height: state.camHeight,
+      shot: camPose.key,   // 今の画(core/camera-director.js の CAMERA_ORDER)
     };
   }
 

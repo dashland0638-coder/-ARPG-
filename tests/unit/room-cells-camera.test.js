@@ -119,12 +119,12 @@ test('見せてから話す: show のある出来事は、カメラで見せて�
   // 自動カメラ OFF: 見せる演出をしない(出来事はすぐ起きる)
   assert.match(fn(loop, 'function sceneCamShot(x, z, dur, opts){'), /if\(!camAutoOn\) return;/);
   // カメラは向き(camYaw)を変えない = 自動カメラ OFF の人の向きもそのまま
-  const cam = fn(loop, 'function sceneCameraShot(dt){');
+  const cam = fn(loop, 'function sceneCameraShot(pose, dt){');
   assert.doesNotMatch(cam, /state\.camYaw\s*=/);
   assert.match(cam, /state\.dialogueBoss/, 'ボスの寄りの間は割り込まない');
   // 幽霊船は既存の gsCamShot のまま(sceneCamShot は幽霊船では使わない)。
   // 例外はボス撃破の後の剣士の勝利の顔の寄り(sceneShot.face。CHARACTER-REBUILD-009、22-warrior-face.js)だけ
-  assert.match(loop, /if\(\(currentWorldKey !== 'ghostship' \|\| \(sceneShot && sceneShot\.face\)\) && sceneCameraShot\(dt\)\)/);
+  assert.match(loop, /return \(currentWorldKey !== 'ghostship' \|\| !!\(sceneShot && sceneShot\.face\)\) && sceneCameraShot\(pose, dt\);/);
   assert.doesNotMatch(ship, /sceneCamShot\(/);
 });
 

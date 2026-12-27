@@ -1225,19 +1225,15 @@
     opts = opts || {};
     gsShot = {x, z, t:0, dur:dur || 1.6, height:opts.height || 10.5, dist:opts.dist || 5.2, hold:opts.hold !== false};
   }
-  // 13-update-loop.js の updateCamera から呼ぶ(幽霊船の本編だけ)。見せている間は true
-  const _gsCamTarget = new THREE.Vector3(), _gsCamLook = new THREE.Vector3();
-  function ghostShipCameraShot(dt){
+  // 13-update-loop.js の cameraSources.shipShot から呼ぶ(幽霊船の本編だけ)。見せている間は pose を埋めて true
+  function ghostShipCameraShot(pose, dt){
     if(!gsActive || !gsShot) return false;
     const s = gsShot;
     s.t += cutsceneRealDt > 0 ? Math.min(cutsceneRealDt, 0.1) : dt;
     /* hold(既定): 演出が続く間は見せたままにする(台詞が「見ている物」を指すため)。演出が終わったら
        通常の追従へ戻る(lerp で滑らかに戻る) */
     if(s.t >= s.dur && !(s.hold && cutsceneRunning())){ gsShot = null; return false; }
-    _gsCamLook.set(s.x, 0.6, s.z);
-    _gsCamTarget.set(s.x + Math.sin(state.camYaw) * s.dist, s.height, s.z + Math.cos(state.camYaw) * s.dist);
-    camera.position.lerp(_gsCamTarget, 1 - Math.pow(0.004, Math.min(dt, 0.1)));
-    camera.lookAt(_gsCamLook);
+    shotPose(pose, s, state.camYaw, 0.6, dt);
     return true;
   }
   function gsStepCameraYaw(dt){
