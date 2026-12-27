@@ -1,6 +1,6 @@
 /* 敵の作り直した姿の登録と、動きの計算(ENEMY-REBUILD-001)。GLB は tools/blender/nextgen/build_foes.py が作り、render/foe-figure.js が出す。
    見た目だけ: AI・当たり・間合い・数値は今までの物のまま(当たりの半径は今までの胴の形から測る)。
-   status 'review' の間は ?dev=1&foe=new の時だけ出す。'ready' は通常プレイの姿で、?dev=1&foe=old で以前の姿(洋館・宵待ちの村・幽霊船・時計塔の敵・ボスは 2026-12-27 に Human が採用、DEC-068 E-6 / E-7 / E-11 / E-16 / E-19)。読めない時も以前の姿 */
+   status 'review' の間は ?dev=1&foe=new の時だけ出す。'ready' は通常プレイの姿で、?dev=1&foe=old で以前の姿(洋館・宵待ちの村・幽霊船・時計塔・道の敵・ボスは 2026-12-27 に Human が採用、DEC-068 E-6 / E-7 / E-11 / E-16 / E-19)。読めない時も以前の姿 */
 export const FOE_FIGURES = Object.freeze({
   manor: Object.freeze({
     status: 'ready', url: 'models/characters/foes/manor_foes.glb', source: 'public/models/characters/foes/manor_foes.glb', bytes: 1717552, version: '8bce1f091c21',
@@ -58,6 +58,30 @@ export const FOE_FIGURES = Object.freeze({
     status: 'ready', url: 'models/characters/foes/clock_warden.glb', source: 'public/models/characters/foes/clock_warden.glb', bytes: 1620288, version: '5224ba8762dc',
     foes: Object.freeze({ clockWarden: Object.freeze({ k: 1, soft: true, pieces: Object.freeze(['clockWarden_shade', 'clockWarden_seam', 'clockWarden_eye', 'clockWarden_glow']) }) }),
   }),
+  // 道。型の寸法(獣の肩の高さ 1 前後)→ 今までの敵の組み立ての寸法。獣は脚を床に着けて解く(render/road-figure.js)
+  road: Object.freeze({
+    status: 'ready', url: 'models/characters/foes/road_foes.glb', source: 'public/models/characters/foes/road_foes.glb', bytes: 2108076, version: '558009fd7ee8',
+    foes: Object.freeze({
+      roadEater: Object.freeze({ k: 0.57, beast: true, road: 'beast' }), moorBeast: Object.freeze({ k: 0.56, beast: true, road: 'beast' }), roadBeast: Object.freeze({ k: 0.59, beast: true, road: 'beast' }),
+      bigBeast: Object.freeze({ k: 0.70, beast: true, road: 'beast' }), rockFang: Object.freeze({ k: 0.64, beast: true, road: 'beast' }),
+    }),
+  }),
+  // 道の射撃の獣(喉と尾の先の灯りは別の 1 枚 = lamp)と、谷の水辺の魔物
+  roadDeep: Object.freeze({
+    status: 'ready', url: 'models/characters/foes/road_deep.glb', source: 'public/models/characters/foes/road_deep.glb', bytes: 1856512, version: '30cc81ef99c2',
+    foes: Object.freeze({
+      spitBeast: Object.freeze({ k: 0.62, beast: true, road: 'crawl', pieces: Object.freeze(['spitBeast_lamp']) }), spitter: Object.freeze({ k: 0.62, beast: true, road: 'crawl', pieces: Object.freeze(['spitter_lamp']) }),
+      waterMob: Object.freeze({ k: 0.60, soft: true, road: 'eel' }), creeper: Object.freeze({ k: 0.60, soft: true, road: 'eel' }), greatEel: Object.freeze({ k: 0.64, soft: true, road: 'eel' }),
+    }),
+  }),
+  // 道の石の守衛(盾 = shield は今までの盾の軸に付いて動く)と、高原の大角(最終戦)
+  roadStone: Object.freeze({
+    status: 'ready', url: 'models/characters/foes/road_stone.glb', source: 'public/models/characters/foes/road_stone.glb', bytes: 2289540, version: '93f6dc1239dc',
+    foes: Object.freeze({
+      roadWarden: Object.freeze({ k: 0.52, beast: true, road: 'stone', pieces: Object.freeze(['roadWarden_shield', 'roadWarden_glow']) }), mossStone: Object.freeze({ k: 0.52, beast: true, road: 'stone', pieces: Object.freeze(['mossStone_shield', 'mossStone_glow']) }),
+      oldGuardian: Object.freeze({ k: 0.52, beast: true, road: 'stone', pieces: Object.freeze(['oldGuardian_shield', 'oldGuardian_glow']) }), bigHorn: Object.freeze({ k: 0.54, beast: true, road: 'beast' }),
+    }),
+  }),
   // 村の残響(ボス)と、重なる人影
   echo: Object.freeze({
     status: 'ready', url: 'models/characters/foes/village_echo.glb', source: 'public/models/characters/foes/village_echo.glb', bytes: 1214456, version: '08c70b827379',
@@ -67,7 +91,7 @@ export const FOE_FIGURES = Object.freeze({
   }),
 });
 /* 1 体の三角形・影の三角形と、1 組の容量・テクスチャの上限 */
-export const FOE_FIGURE_BUDGET = Object.freeze({ tris: 11000, bossTris: 13500, echoTris: 15500, captainTris: 17000, guardianTris: 12500, wardenTris: 19000, sailTris: 3600, shadowTris: 1150, pieceTris: 1900, bytes: 2_800_000, textureMax: 2048 });
+export const FOE_FIGURE_BUDGET = Object.freeze({ tris: 11000, bossTris: 13500, echoTris: 15500, captainTris: 17000, guardianTris: 12500, hornTris: 15000, wardenTris: 19000, sailTris: 3600, shadowTris: 1150, pieceTris: 1900, bytes: 2_800_000, textureMax: 2048 });
 
 export function foeFigureSet(search, kind){
   let q = null;
@@ -78,6 +102,18 @@ export function foeFigureSet(search, kind){
     return (d.status === 'ready' ? want !== 'old' : want === 'new') ? d : null;
   }
   return null;
+}
+
+/* 道の敵の種類。今までの造形の型の名前(19-foe-redesign.js の M.fdLook)から引く。神殿・水路・温室の型は対象外。
+   既定の型 beast は突進の獣だけ(射撃の獣は掲げた尾の灯り、受け身の獣は角なしが今までの印) */
+const ROAD_KINDS = Object.freeze({ roadEater: 'roadEater', moorBeast: 'moorBeast', beast: 'roadBeast', bigBeast: 'bigBeast', rockFang: 'rockFang', spitBeast: 'spitBeast', spitter: 'spitter',
+  waterMob: 'waterMob', creeper: 'creeper', greatEel: 'greatEel', warden: 'roadWarden', mossStone: 'mossStone', oldGuardian: 'oldGuardian', bigHorn: 'bigHorn' });
+export function roadFoeKind(look, atkType, guarded){
+  const k = Object.hasOwn(ROAD_KINDS, look || '') ? ROAD_KINDS[look] : null;
+  if(!k) return null;
+  const stone = k === 'roadWarden' || k === 'mossStone' || k === 'oldGuardian';
+  if(stone !== !!guarded) return null;   // 盾を構えるのは石の守衛だけ
+  return (atkType === 'fire') === (k === 'spitBeast' || k === 'spitter') && (atkType === 'charge' || atkType === 'fire') ? k : null;
 }
 
 /* 2 本の骨の脚(横から見た面)。a, b = 太もも・すねの静止の向き [y, z]、t = 腰から足首への目標 [y, z]、

@@ -46,7 +46,6 @@ const REVIEW_ASSETS = [
   { route: 'dev-review/warrior_hybrid_head.glb', file: 'art/characters/warrior/hybrid/warrior_hybrid_head.glb' },   // CHARACTER-REBUILD-006 C
   { route: 'dev-review/warrior_texface_head.glb', file: 'art/characters/warrior/texface/warrior_texface_head.glb' },   // CHARACTER-REBUILD-007 D
   // CHARACTER-FACE-REBUILD-001: 剣士・弓師・鷹の目・戦騎士・バーサーカー・魔法使い・魔導士・影の旅人・盗賊の作り直す前の顔(?dev=1&face=old)と、顔だけの比較ページ(face-studio.html)の頭・設定画
-  // ENEMY-REBUILD-001: 時計塔の敵と止刻の残響(比較中。?dev=1&foe=new)
   ...['warrior_face_old', 'archer_face_old', 'hawkeye_face_old', 'warknight_face_old', 'berserker_face_old', 'mage_face_old', 'archmage_face_old', 'wanderer_face_old', 'rogue_face_old',
     // CHARACTER-HAIR-REBUILD-001: 9 キャラの作り直す前の髪(?dev=1&face=prev)
     ...['warrior', 'archer', 'hawkeye', 'warknight', 'berserker', 'mage', 'archmage', 'wanderer', 'rogue'].map(w => w + '_face_prev')].map(n => ({ localOnly: true, route: `dev-review/${n}.glb`, file: `art/characters/${n.split('_')[0]}/review/${n}.glb` })),

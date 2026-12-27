@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import crypto from 'node:crypto';
-import { DUTY, FOE_FIGURES, FOE_FIGURE_BUDGET, foeFigureSet, footAt, foeStride, solveLeg } from '../../src/core/foe-figures.js';
+import { DUTY, FOE_FIGURES, roadFoeKind, FOE_FIGURE_BUDGET, foeFigureSet, footAt, foeStride, solveLeg } from '../../src/core/foe-figures.js';
 
 test('敵の新しい姿: 採用した組は通常プレイで出て、?dev=1&foe=old で以前の姿。採用前の組は ?dev=1&foe=new だけ', () => {
   for(const d of Object.values(FOE_FIGURES)) for(const k of Object.keys(d.foes)){
@@ -26,6 +26,8 @@ const ECHO_BONES = ['neck', 'crown', 'cut0', 'cut1', 'cut2', 'cut3', 'armR', 'el
 const CLOCK_BONES = { gearSoldier: GEAR_BONES, gearSprinter: [...GEAR_BONES, 'rotor', 'rotor0', 'rotor1'], gearGunner: [...GEAR_BONES, 'nock'], timeEcho: ECHO_BONES, echoTwin: ECHO_BONES,
   clockGuardian: ['handM', 'neck', 'armR', 'elbowR', 'handR', 'blade', 'armL', 'elbowL', 'handL', 'pend', 'bob', 'hip0', 'knee0', 'foot0', 'hip1', 'knee1', 'foot1'],
   clockWarden: ['gear', 'pend', 'handL', 'handR', 'dialH', 'dialM', 'halo', 'haloS', 'shade'] };
+const LEGS = ['shoulder', 'elbow', 'hand', 'hip', 'knee', 'ankle'].flatMap(n => [n + 'L', n + 'R']), TRUNK = ['root', 'waist', 'head', 'jaw', 'tail', 'tail2'];
+const ROAD_BONES = { beast: [...TRUNK, ...LEGS], crawl: [...TRUNK, 'tail3', 'tail4', 'throat', ...LEGS], stone: [...TRUNK, 'rump', 'chest', 'shield', ...LEGS], eel: [...TRUNK, 'neck', 'tail3', 'tail4', 'finL', 'finR'] };
 function shipBones(js, by, under, k, s){
   const names = under(by.get('rig_' + (s.node || k))), ex = by.get('rig_' + (s.node || k)).extras;
   if(CLOCK_BONES[k]){ for(const m of CLOCK_BONES[k]) assert.ok(names.some(n => n.replace(/_\d+$/, '') === m) && ex['piv_' + m].length === 16, k + ' ' + m); return; }
@@ -50,14 +52,15 @@ test('敵の GLB: 登録した容量・版と同じで、体・影の形・持�
     for(const [k, s] of Object.entries(d.foes)){
       if([FOE_FIGURES.ship, FOE_FIGURES.captain, FOE_FIGURES.clock, FOE_FIGURES.clockWarden].includes(d)){ shipBones(js, by, under, k, s); continue; }   // 骨 = 今までの組み立ての軸(ship-figure.js の AXES)
       const names = under(by.get('rig_' + k));
+      if(s.road){ for(const m of [k, k + '_S', ...ROAD_BONES[s.road]]) assert.ok(names.includes(m), k + ' ' + m); continue; }
       if(k === 'foam'){ for(const m of [k, k + '_S', 'root', 'b1', 'b2', 'b3', 'neck', 'head']) assert.ok(names.includes(m), m); continue; }   // 泡の塊は人の骨を持たない
       for(const m of [k, k + '_S', 'waist', 'head', 'shoulderL', 'elbowL', 'handL', 'shoulderR', 'elbowR', 'handR', 'hipL', 'kneeL', 'ankleL', 'hipR', 'kneeR', 'ankleR', ...(s.beast ? ['jaw', 'tail', 'tail2'] : [])]) assert.ok(names.includes(m), k + ' ' + m);
     }
-    for(const s of Object.values(d.foes)) for(const p of s.pieces || []) assert.ok(/_(glow|sail|shade|seam)$/.test(p) ? by.get(p).skin !== undefined : by.get(p).extras.at.length === 3, p);   // 光る面・帆は体と同じ骨で曲がる
+    for(const s of Object.values(d.foes)) for(const p of s.pieces || []) assert.ok(/_(glow|sail|shade|seam|lamp|shield)$/.test(p) ? by.get(p).skin !== undefined : by.get(p).extras.at.length === 3, p);   // 光る面・帆は体と同じ骨で曲がる
     if(d === FOE_FIGURES.manor) assert.ok(by.get('warden_keyring') && by.get('butler_candle').extras.flames.length === 9);
     for(const n of js.nodes.filter(o => o.mesh !== undefined)){
       const tris = js.meshes[n.mesh].primitives.reduce((a, p) => a + js.accessors[p.indices].count / 3, 0);
-      const top = n.name.endsWith('_S') ? FOE_FIGURE_BUDGET.shadowTris : /^(captain_sail|clockWarden_(shade|seam))$/.test(n.name) ? FOE_FIGURE_BUDGET.sailTris : n.extras.at ? FOE_FIGURE_BUDGET.pieceTris : n.name === 'clockWarden' ? FOE_FIGURE_BUDGET.wardenTris : n.name === 'clockGuardian' ? FOE_FIGURE_BUDGET.guardianTris : n.name === 'captain' ? FOE_FIGURE_BUDGET.captainTris : d === FOE_FIGURES.lord ? FOE_FIGURE_BUDGET.bossTris : d === FOE_FIGURES.echo ? FOE_FIGURE_BUDGET.echoTris : FOE_FIGURE_BUDGET.tris;
+      const top = n.name.endsWith('_S') ? FOE_FIGURE_BUDGET.shadowTris : /^(captain_sail|clockWarden_(shade|seam)|\w+_(lamp|shield))$/.test(n.name) ? FOE_FIGURE_BUDGET.sailTris : n.extras.at ? FOE_FIGURE_BUDGET.pieceTris : n.name === 'clockWarden' ? FOE_FIGURE_BUDGET.wardenTris : n.name === 'bigHorn' ? FOE_FIGURE_BUDGET.hornTris : ['clockGuardian', 'oldGuardian'].includes(n.name) ? FOE_FIGURE_BUDGET.guardianTris : n.name === 'captain' ? FOE_FIGURE_BUDGET.captainTris : d === FOE_FIGURES.lord ? FOE_FIGURE_BUDGET.bossTris : d === FOE_FIGURES.echo ? FOE_FIGURE_BUDGET.echoTris : FOE_FIGURE_BUDGET.tris;
       assert.ok(tris <= top, `${n.name} ${tris}`);
     }
   }
@@ -84,4 +87,16 @@ test('歩き: 床に着いた足は体と同じ速さで後ろへ動く(滑ら�
   assert.ok(footAt((1 + DUTY) / 2).up > 0.99);
   assert.ok(Math.abs(footAt(0.9999).f - footAt(0).f) < 1e-3 && Math.abs(footAt(DUTY - 1e-6).f - footAt(DUTY).f) < 1e-3);
   assert.ok(foeStride(4, 0.9) > S && S > foeStride(0.5, 0.9));
+});
+
+test('道の敵: 今までの造形の型から種類を引く。攻撃の型と盾が合わない獣や、ほかのシナリオの型は変えない', () => {
+  assert.equal(roadFoeKind('beast', 'charge', false), 'roadBeast');
+  assert.equal(roadFoeKind('beast', 'fire', false), null);
+  assert.equal(roadFoeKind('spitter', 'fire', false), 'spitter');
+  assert.equal(roadFoeKind('spitter', 'charge', false), null);
+  assert.equal(roadFoeKind('warden', 'charge', true), 'roadWarden');
+  assert.equal(roadFoeKind('warden', 'charge', false), null);
+  assert.equal(roadFoeKind('greatEel', 'charge', false), 'greatEel');
+  assert.equal(roadFoeKind('greatEel', 'charge', true), null);
+  for(const k of [null, undefined, 'nobody', 'constructor']) assert.equal(roadFoeKind(k, 'charge', false), null);
 });

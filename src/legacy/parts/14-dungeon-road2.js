@@ -1106,9 +1106,9 @@
     rockFang:  {color:0x5a5248, hp:380, atk:38, speed:2.6, atkType:'charge', xp:150, goldBonus:[36,50], look:'rockFang',
                 strongMob:true, telegraph:0.9, cooldown:1.4},   // 岩陰の大牙: 溜めが長く、突進の後の隙も長い
     // 谷(R3-3): 水辺の魔物(川の青緑の鰻の型)・淵を這うもの(強敵)・淵の大鰻(隠しの中ボス級。強敵の枠組みで大きく、K-14)
-    waterMob:  {color:0x3e6a62, hp:170, atk:28, speed:2.4, atkType:'charge', xp:76, goldBonus:[14,20], theme:'eel', telegraph:0.7, cooldown:1.1},
-    creeper:   {color:0x2e4a46, hp:400, atk:38, speed:2.2, atkType:'charge', xp:156, goldBonus:[38,52], theme:'eel', strongMob:true, telegraph:0.9, cooldown:1.4},
-    greatEel:  {color:0x24403e, hp:820, atk:40, speed:2.0, atkType:'charge', xp:300, goldBonus:[64,88], theme:'eel', strongMob:true,   // 大きさは名前付きの中ボス級の既定(1.7、強敵の 1.5 より大きい)
+    waterMob:  {color:0x3e6a62, hp:170, atk:28, speed:2.4, atkType:'charge', xp:76, goldBonus:[14,20], theme:'eel', look:'waterMob', telegraph:0.7, cooldown:1.1},
+    creeper:   {color:0x2e4a46, hp:400, atk:38, speed:2.2, atkType:'charge', xp:156, goldBonus:[38,52], theme:'eel', look:'creeper', strongMob:true, telegraph:0.9, cooldown:1.4},
+    greatEel:  {color:0x24403e, hp:820, atk:40, speed:2.0, atkType:'charge', xp:300, goldBonus:[64,88], theme:'eel', look:'greatEel', strongMob:true,   // 大きさは名前付きの中ボス級の既定(1.7、強敵の 1.5 より大きい)
                 telegraph:1.0, cooldown:1.6, midbossName:'淵の大鰻', midbossFlavor:'淵の水が、静かに戻っていく。'},
     beast:     {color:0x6a5a44, hp:190, atk:30, speed:2.6, atkType:'charge', xp:80,  goldBonus:[16,24]},
     bigBeast:  {color:0x4e4232, hp:300, atk:34, speed:2.4, atkType:'charge', xp:120, goldBonus:[22,32], scale:1.35, look:'bigBeast'},
@@ -1196,6 +1196,7 @@
     statue.position.set(G.x, gy, G.z);
     statue.rotation.y = Math.PI;   // 来る方(南)を向いている
     road2AreaGroups[G.area].add(statue);
+    statue.userData.boxes = [body, head]; statue.userData.base = base;
     road2GuardianStatue = statue;
     // A-8 影の模様: 遺構の東の部屋の壁(調べると R4-03)。光らせない・消さない(設計 §6 の規則)
     const mark = new THREE.Group();
@@ -1320,12 +1321,39 @@
     });
   }
 
+  /* 眠っている石像も、目覚めた後と同じ姿にする(ENEMY-REBUILD-001)。目と文様はまだ光らない。読めない時は今までの石像のまま */
+  function road2DressStatue(){
+    const s = road2GuardianStatue;
+    if(!s || s.userData.dressed) return;
+    const def = foeFigureSet(location.search, 'oldGuardian');
+    if(!def){ s.userData.dressed = true; return; }
+    const set = foeSetState(def);
+    if(!set){ loadFoeSet(def); return; }
+    if(set.status === 'loading') return;
+    s.userData.dressed = true;
+    if(set.status !== 'ready') return;
+    try {
+      const g = createGuardianStatue(set, def.foes.oldGuardian);
+      g.scale.multiplyScalar(foeSizeScale(ROAD2_GUARDIAN_FOE));
+      s.add(g); s.userData.figure = g.userData.figure;
+      s.userData.boxes.concat(s.userData.base).forEach(m=>{ s.remove(m); m.geometry.dispose(); });   // 台座があると、目覚めた時に高さが変わる
+      applyFoeVisual(s, _foeV3);
+    } catch(err){ console.error('[foe-figure] statue', err); }
+  }
+
+  /* 石像と、去りかけの大角の骨を捨てる(敵の表に居ないので、世界を出る時は disposeWorld から呼ぶ) */
+  function road2DropFigures(){
+    const s = road2GuardianStatue, B = s && s.userData.figure;
+    if(B){ disposeFoeFigure(B); s.userData.figure = null; }
+    if(road2Finale && road2Finale.yielderEn){ dropFoeFigure(road2Finale.yielderEn); road2Finale.yielderEn = null; road2Finale.yielder = null; }
+  }
   /* 古き守り手: 円の中へ近づくと動き出す(一度だけ)。本編のルールでは短い一言、カメラで円を見せてから */
   function road2WakeGuardian(){
     if(road2GuardianState !== 'dormant') return;
     road2GuardianState = 'active';
     const G = ROAD2_GUARDIAN;
     const at = road2GuardianStatue ? road2GuardianStatue.position.clone() : new THREE.Vector3(G.x, road2GroundAt(G.x, G.z) ?? 5, G.z);
+    if(road2GuardianStatue && road2GuardianStatue.userData.figure){ disposeFoeFigure(road2GuardianStatue.userData.figure); road2GuardianStatue.userData.figure = null; }
     if(road2GuardianStatue){ if(road2GuardianStatue.parent) road2GuardianStatue.parent.remove(road2GuardianStatue); road2GuardianStatue = null; }
     const en = buildEnemy(at, Object.assign({roomTag:`road2${G.id}`}, ROAD2_GUARDIAN_FOE));
     en.road2Fight = G.id; en.road2Wave = 0; en.road2Kind = 'guardian';
@@ -1347,6 +1375,7 @@
   function road2UpdateGuardian(dt){
     const G = ROAD2_GUARDIAN;
     if(road2GuardianState === 'dormant'){
+      road2DressStatue();
       // 同時に 4 体まで(設計 §4): 残っている戦闘の敵が 3 体までの時だけ目覚める
       const liveFoes = road2LiveFoes();
       if(guardianMayWake({joined: road2Joined, dialogue: state.dialogueActive, y: state.pos.y, minY: G.minY,
@@ -1829,8 +1858,18 @@
     fig.group.scale.setScalar(ROAD2_BIGHORN_SCALE); fig.group.rotation.y = en.group.rotation.y;
     road2DressBigHorn(fig);
     road2AreaGroups[5].add(fig.group);
+    fig.visLevel = 'hidden'; F.yielderEn = fig;   // 作り直した姿も着る(壁越しの影は出さない)
     F.yielder = fig.group; F.yieldT = 0; F.yieldFrom = at;
     spawnLog('高原の大角は、膝をついた。');
+  }
+  function road2PoseYielder(F, dt){
+    const e = F.yielderEn;
+    if(!e) return;
+    if(e.figure === undefined) wearFoeFigure(e);
+    if(!e.figure) return;
+    const x = e.figure.xray; if(x.parent) x.parent.remove(x);   // 倒した後の飾りの姿は、壁越しの輪郭を持たない
+    e.basePos.y = F.yielder.position.y;
+    poseFoeFigure(e, dt);
   }
   function road2UpdateArea5(dt){
     const F = road2Finale;
@@ -1880,7 +1919,17 @@
     if(F.yielder){
       F.yieldT += d;
       const t = F.yieldT, g = F.yielder;
-      if(t < 2.5){ g.rotation.x = Math.min(0.35, t * 0.6); g.position.y = F.yieldFrom.y - Math.min(0.5, t * 0.4); }
+      road2PoseYielder(F, d);
+      if(F.yielderEn && F.yielderEn.figure){   // 作り直した姿: 体ごと傾けず、前脚を折って膝をつく(render/road-figure.js の kneel)
+        const w = Math.max(0, Math.min(1, (t - 3.5) / 8)), to = P.leave, hold = t < 3.5;
+        F.yielderEn.figure.kneel = t < 2.5 ? Math.min(1, t / 0.9) : Math.max(0, 1 - (t - 2.5));
+        g.rotation.x = 0;
+        g.position.x = F.yieldFrom.x + (to.x - F.yieldFrom.x) * w; g.position.z = F.yieldFrom.z + (to.z - F.yieldFrom.z) * w;
+        g.position.y = hold ? F.yieldFrom.y : road2GroundAt(g.position.x, g.position.z) ?? F.yieldFrom.y;
+        if(!hold) g.rotation.y = turnTowardAngle(g.rotation.y, Math.atan2(to.x - F.yieldFrom.x, to.z - F.yieldFrom.z), 2.2 * d);
+        if(w >= 1){ if(g.parent) g.parent.remove(g); dropFoeFigure(F.yielderEn); F.yielder = null; F.yielderEn = null; }
+      }
+      else if(t < 2.5){ g.rotation.x = Math.min(0.35, t * 0.6); g.position.y = F.yieldFrom.y - Math.min(0.5, t * 0.4); }
       else if(t < 3.5){ g.rotation.x = Math.max(0, 0.35 - (t - 2.5) * 0.35); g.position.y = F.yieldFrom.y - Math.max(0, 0.5 - (t - 2.5) * 0.5); }
       else {
         const k2 = Math.min(1, (t - 3.5) / 8), to = P.leave;

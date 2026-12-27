@@ -36,6 +36,7 @@ TABLE = {
 
 
 SHEEN = 0xc09a7a                               # the band of light on the hair
+PELT = {}                                      # an animal's coat: name -> (belly colour, its height, reach, leg colour, its height, reach)
 FADE = {}                                      # cloth that changes colour toward its hem: name -> (colour, reach in metres, strength)
 
 
@@ -101,6 +102,22 @@ def build(name):
             ro = n.math('SUBTRACT', ro, n.math('MULTIPLY', w, .10))
         if kind == 'metal':
             c = n.mix(n.math('MULTIPLY', ss(n.noise(n.coord(), 34.0, 3.0, .6), .5, .75), .55), c, two)
+    elif kind == 'pelt':                                                     # short hair: strands along the body, paler below, darker down the legs
+        lay = n.math('MULTIPLY', n.math('SUBTRACT', slow, .5), .22)
+        up = n.node('ShaderNodeSeparateXYZ')
+        n.link(n.coord(), up.inputs['Vector'])
+        y = n.math('ADD', up.outputs['Z'], lay)
+        if name in PELT:
+            belly, y0, r0, leg, y1, r1 = PELT[name]
+            c = n.mix(ss(y, y0 + r0, y0 - r0), c, srgb(belly))
+            c = n.mix(ss(y, y1 + r1, y1 - r1), c, srgb(leg))
+        st = n.noise(n.coord((58, 13, 30)), 1.0, 3.0, .62)
+        big = n.noise(n.coord((15, 4, 8)), 1.0, 2.0, .5)
+        c = n.mix(n.math('MULTIPLY', ss(big, .42, .70), .42), c, two)
+        c = n.mix(n.math('MULTIPLY', ss(st, .50, .34), .42), c, two)
+        c = n.mix(n.math('MULTIPLY', ss(st, .52, .70), .34), c, ed)
+        height = n.math('ADD', n.math('MULTIPLY', st, .8), n.math('MULTIPLY', big, .5))
+        ro = n.math('ADD', n.math('MULTIPLY', st, .10), rough - .05)
     elif kind == 'tuft':                                                     # one full lock: dark where it leaves the head and along its edges, light to the tip
         u, v = uv('puv')
         idu, _ = uv('pdim')
@@ -150,7 +167,7 @@ def build(name):
         b.inputs['Roughness'].default_value = rough
     b.inputs['Metallic'].default_value = metal
     if height is not None and grain:
-        n.link(n.bump(height, grain, .0025 if kind != 'hair' else .004), b.inputs['Normal'])
+        n.link(n.bump(height, grain, .006 if kind == 'pelt' else .0025 if kind != 'hair' else .004), b.inputs['Normal'])
     m['sf_metal'] = float(metal)
     m['sf_emit'] = 0.0
     m['sf_ao'] = .55 if name == 'skin' else AO.get(name, .6 if kind in ('hair', 'tuft') else 1.0)
