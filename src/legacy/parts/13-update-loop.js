@@ -159,7 +159,7 @@
     // 押した瞬間に1発目。2発目以降は updateHoldInputs() が attackCD を
     // 見ながら繰り返す(以前は「離した時に1発」だったので、タップの
     // 入力レスポンス自体もここで1フレーム分速くなっている)
-    tryAttack();
+    tryAttack(true);
   }
 
   function attackInputUp(){
@@ -517,6 +517,7 @@
     updateWandererEchoes(dt);     // 影の旅人の影の追撃(0.45 秒後。17-wanderer-style.js)
     updateUltBurst(dt);   // 多段必殺技の残りの段(サブ武器専用)
     if(state.dodgeCD>0) state.dodgeCD = Math.max(0,state.dodgeCD-dt);
+    stepAttackCommit(dt);   // 崩しの一撃の受付と、決めの直後の回避待ち(11-combat-actions.js)
     if(state.ultLockT>0) state.ultLockT = Math.max(0,state.ultLockT-dt);   // 発動直後の保険的ロックアウトのみ(本体はゲージ制)
     updateStamina(dt);
     if(state.invulnExtraT>0){

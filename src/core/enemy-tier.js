@@ -62,8 +62,9 @@ export function shouldInterruptOnBigFlinch(en){
 
    既に踏み込んだ突進(dash)や飛びかかり(lunge)は打ち切らない。宙で
    当たり判定だけが消えるし、読んで避ける対象そのものが無くなるため。 */
-export function bigFlinchInterrupt(en){
-  if(!shouldInterruptOnBigFlinch(en)){
+// force = 剣士の押し勝ち(core/break-attack.js)。強敵の攻撃も潰す
+export function bigFlinchInterrupt(en, force){
+  if(!force && !shouldInterruptOnBigFlinch(en)){
     return { interrupt: false, cancelWindup: false, stunSec: 0 };
   }
   const { midWindup } = punishWindowState(en);

@@ -67,7 +67,7 @@ test('処刑できる間は、攻撃の入力が処刑になる(オートコン�
   const exec = down.indexOf('if(tryExecution()) return;');
   assert.ok(exec >= 0, 'attackInputDown が tryExecution を見ていない');
   assert.ok(exec < down.indexOf('attackHeldStart = performance.now()'), '処刑の前に長押しを始めている');
-  assert.ok(exec < down.indexOf('tryAttack()'), '処刑の前に通常攻撃を出している');
+  assert.ok(exec < down.indexOf('tryAttack(true)'), '処刑の前に通常攻撃を出している');
   assert.ok(exec > down.indexOf('state.skillCharging || skillHeldStart!=null'), 'スキルの最中にも処刑を見ている');
 });
 
