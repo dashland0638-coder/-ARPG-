@@ -135,8 +135,8 @@
     spawnTaggedGroup('servantAmbush', [
       // 消えて背後へ回り込む型。屋敷の中で「見えているものが全部ではない」
       // ことを、戦闘そのもので一度だけ体験させる
-      {pos:new THREE.Vector3(88,0,80), variant:{color:0x5a5a70, hp:86, atk:19, speed:1.8, atkType:'ghost',  xp:30, goldBonus:[9,15]}},
-      {pos:new THREE.Vector3(60,0,80), variant:mansionEnemyVariant('servant', {hp:92, atk:18, xp:28, goldBonus:[9,15]})},
+      {pos:new THREE.Vector3(80,0,79), variant:{color:0x5a5a70, hp:86, atk:19, speed:1.8, atkType:'ghost',  xp:30, goldBonus:[9,15]}},
+      {pos:new THREE.Vector3(72,0,78.5), variant:mansionEnemyVariant('servant', {hp:92, atk:18, xp:28, goldBonus:[9,15]})},
       /* 侍女(遠距離)。番人の枠をそのまま引き継いでいるので、HP・攻撃力・
          XP・金は元の使用人枠のまま ―― 難易度曲線には手を触れていない。
          入口から見て奥へ置き、崩し斬りで詰める的にしてある */
@@ -172,21 +172,21 @@
       /* 戦闘②: 大広間。踏み込むと扉が落ちる(door.seal, roomTag と同じタグ)。
          3種が初めて揃う場所。広い部屋なので猟犬の突進が成立し、
          「前の使用人を捌く / 後ろの侍女を潰す / 突進を避ける」の
-         三つ巴をここで一度だけ体験させる。過密にならないよう、
-         配置は前2・後1・側1のまま(数は元の4体から増やしていない) */
-      {pos:new THREE.Vector3(-11,0,-79), variant:mansionEnemyVariant('servant', {hp:74, atk:15, xp:22, goldBonus:[6,10], roomTag:'manorHall'})},
-      {pos:new THREE.Vector3( 11,0,-79), variant:mansionEnemyVariant('servant', {hp:74, atk:15, xp:22, goldBonus:[6,10], roomTag:'manorHall'})},
-      {pos:new THREE.Vector3(  0,0,-89), variant:mansionEnemyVariant('maid',    {hp:62, atk:14, xp:24, goldBonus:[7,11], roomTag:'manorHall'})},
-      // 開けた側へ猟犬。突進の助走が取れる場所でないと「見てから避ける」が成立しない
-      {pos:new THREE.Vector3( 17,0,-88), variant:mansionEnemyVariant('hound',   {hp:66, atk:15, xp:26, goldBonus:[7,11], roomTag:'manorHall'})},
+         三つ巴をここで一度だけ体験させる。入口(z -74)から見て正面に
+         ひとまとまりで立つ(互いに 4〜6 m。DEC-078)。数は元の4体のまま */
+      {pos:new THREE.Vector3(-3.5,0,-83.5), variant:mansionEnemyVariant('servant', {hp:74, atk:15, xp:22, goldBonus:[6,10], roomTag:'manorHall'})},
+      {pos:new THREE.Vector3( 2.5,0,-84), variant:mansionEnemyVariant('servant', {hp:74, atk:15, xp:22, goldBonus:[6,10], roomTag:'manorHall'})},
+      {pos:new THREE.Vector3( -1,0,-89), variant:mansionEnemyVariant('maid',    {hp:62, atk:14, xp:24, goldBonus:[7,11], roomTag:'manorHall'})},
+      // 猟犬は使用人の斜め後ろ。間合いの外から寄って溜めるので、突進は見てから避けられる
+      {pos:new THREE.Vector3(  5,0,-87.5), variant:mansionEnemyVariant('hound',   {hp:66, atk:15, xp:26, goldBonus:[7,11], roomTag:'manorHall'})},
       /* 戦闘④: 地下奥。ボスの手前、この出撃でいちばん重い雑魚戦。
          広い石の間なので猟犬2体 + 後方に侍女。ここまでに覚えた
          「突進を横へ避けて差し返す」「撃たせてから詰める」を
          同時に要求する構成にしてある(数値は元の枠のまま) */
-      {pos:new THREE.Vector3(130,0,100), variant:mansionEnemyVariant('hound', {hp:118, atk:22, xp:38, goldBonus:[12,18], roomTag:'manorDeep', gateTag:'manorDeep'})},
-      {pos:new THREE.Vector3(150,0,100), variant:mansionEnemyVariant('hound', {hp:118, atk:22, xp:38, goldBonus:[12,18], roomTag:'manorDeep', gateTag:'manorDeep'})},
+      {pos:new THREE.Vector3(136.5,0,103), variant:mansionEnemyVariant('hound', {hp:118, atk:22, xp:38, goldBonus:[12,18], roomTag:'manorDeep', gateTag:'manorDeep'})},
+      {pos:new THREE.Vector3(143.5,0,103), variant:mansionEnemyVariant('hound', {hp:118, atk:22, xp:38, goldBonus:[12,18], roomTag:'manorDeep', gateTag:'manorDeep'})},
       // 侍女は入口寄りへ。部屋の奥を中ボスの間合いとして空けておく(仕様18)
-      {pos:new THREE.Vector3(140,0,104), variant:mansionEnemyVariant('maid',  {hp:104, atk:21, xp:36, goldBonus:[12,18], roomTag:'manorDeep', gateTag:'manorDeep'})},
+      {pos:new THREE.Vector3(140,0,107), variant:mansionEnemyVariant('maid',  {hp:104, atk:21, xp:36, goldBonus:[12,18], roomTag:'manorDeep', gateTag:'manorDeep'})},
       /* 中ボス(Phase 5-C)。もとは汎用の突進型に名前と台詞だけを乗せた
          仮実装(「燭台を提げた影」)だったものを、森の洋館専用の
          「黒衣の執事」として作り直した。HP・攻撃力・XP・金は
@@ -276,7 +276,7 @@
          数値の幅は以前の塔と同じ(下の層ほど弱い)。敵は自分の層から出ない(07 の keepEnemyOnFloor)。
          見た目と戦い方は ENEMY-VISUAL-001(16-foes-sea-clock.js の foeVariant。数値はこの表のまま) */
       // T1 時計工房(西半分): 最初の戦い。歯車機兵(溜めて叩く)と、時間の残響(残像を残して横から斬る)
-      {pos:new THREE.Vector3(-268,8,29), variant:{foe:'gearSoldier', hp:132, atk:28, xp:58, goldBonus:[17,25]}},
+      {pos:new THREE.Vector3(-266,8,53), variant:{foe:'gearSoldier', hp:132, atk:28, xp:58, goldBonus:[17,25]}},
       {pos:new THREE.Vector3(-271,8,49), variant:{foe:'timeEcho', hp:132, atk:28, xp:58, goldBonus:[17,25]}},
       // T2 縦穴の向こう岸の回廊: 機兵の射手二体(歩いては行けない。弓師が縦穴越しに射抜く ―― 盗賊の閃き)
       {pos:new THREE.Vector3(-270,16,32), variant:{foe:'gearGunner', hp:96, atk:24, xp:58, goldBonus:[17,25]}},
@@ -286,9 +286,9 @@
         midbossName:'止まった番人', midbossFlavor:'止まっていた歯車が、最後に一度だけ回って砕けた。'}},
       {pos:new THREE.Vector3(-266,26,53), variant:{foe:'gearSprinter', hp:145, atk:30, xp:64, goldBonus:[19,28]}},
       // T4 鐘楼: 分身する残響(変異)と時間の残響(鐘の振動ですくむ)、機兵の射手
-      {pos:new THREE.Vector3(-270,34,27), variant:{foe:'echoTwin', hp:152, atk:32, xp:68, goldBonus:[20,30]}},
-      {pos:new THREE.Vector3(-258,34,27), variant:{foe:'timeEcho', hp:152, atk:32, xp:68, goldBonus:[20,30]}},
-      {pos:new THREE.Vector3(-250,34,44), variant:{foe:'gearGunner', hp:138, atk:35, xp:68, goldBonus:[20,30]}},
+      {pos:new THREE.Vector3(-266,34,27), variant:{foe:'echoTwin', hp:152, atk:32, xp:68, goldBonus:[20,30]}},
+      {pos:new THREE.Vector3(-259,34,28), variant:{foe:'timeEcho', hp:152, atk:32, xp:68, goldBonus:[20,30]}},
+      {pos:new THREE.Vector3(-252,34,30), variant:{foe:'gearGunner', hp:138, atk:35, xp:68, goldBonus:[20,30]}},
       // --- the glass conservatory (Lv.22-28) ---
       {pos:new THREE.Vector3(196,0,-46), variant:{color:0x4f7a3a, hp:270, atk:46, speed:2.6, atkType:'charge', xp:118, goldBonus:[26,40]}},
       {pos:new THREE.Vector3(212,0,-40), variant:{color:0x6f9c4a, hp:240, atk:48, speed:0.9, atkType:'fire', xp:118, goldBonus:[26,40], projColor:11075418}},
@@ -834,10 +834,50 @@
     spawnLog('🧹 Arena cleared');
   }
 
+  const foeTurns = createTurns();
+  let nearFoes = [];
+  // 攻撃を始める直前に通す。false の間は waitForTurn で間合いを取って待つ
+  function mayAttack(en){ return askTurn(foeTurns, en, nearFoes); }
+  function moveFoe(en, x, z, step){
+    en.group.position.x += x * step; en.group.position.z += z * step;
+    resolveWallCollisions(en.group.position);
+  }
+  function faceFoe(en, x, z, dt){
+    en.group.rotation.y = turnTowardAngle(en.group.rotation.y, Math.atan2(x, z), turnBudget(resolveTurnRate(en), dt));
+  }
+  /* 時間の残響の AI(16-foes-sea-clock.js)は中身を変えない。消える直前の待ち時間を延ばして順番を待たせる */
+  function holdEchoTurn(en, dt){
+    if(en.echoState !== 'drift' || en.echoCD > dt) return;
+    const spec = en.mob && en.mob.foeKind === 'echoTwin' ? TIME_ECHO_TWIN : TIME_ECHO;
+    const d = Math.hypot(state.pos.x - en.group.position.x, state.pos.z - en.group.position.z);
+    if(d > Math.min(spec.blinkRange, spec.detect) || !hasLineOfSight(en.group.position, state.pos)) return;
+    if(!mayAttack(en)) en.echoCD = dt * 2;
+  }
+  // 順番待ち: プレイヤーを見たまま、横へ回り込む
+  function waitForTurn(en, dt, ring){
+    const m = waitMove(en, state.pos, nearFoes, ring);
+    moveFoe(en, m.x, m.z, en.speed * dt * 0.75 * (en.arcaneBindT > 0 ? 0.5 : 1));
+    faceFoe(en, state.pos.x - en.group.position.x, state.pos.z - en.group.position.z, dt);
+  }
+  /* 気づいている敵が、間合いの外から寄る。見えていない時と守護型(場所を守る)は寄らない。寄ったら true */
+  function chasePlayer(en, dt){
+    if(!en.triggered || en.guardian || en.dummy || !(en.speed > 0) || en.allyFocusT > 0) return false;
+    if(!hasLineOfSight(en.group.position, state.pos)) return false;
+    const dx = state.pos.x - en.group.position.x, dz = state.pos.z - en.group.position.z, d = Math.hypot(dx, dz);
+    if(d < 0.5) return false;
+    moveFoe(en, dx/d, dz/d, en.speed * dt * (en.arcaneBindT > 0 ? 0.5 : 1));
+    faceFoe(en, dx, dz, dt);
+    return true;
+  }
+
   function updateEnemies(dt){
     // 視界判定(LoS)の1フレームあたりの予算。updateEnemyVisibility 参照
     losBudget = LOS_BUDGET_PER_FRAME;
     if(presenceGlobalCD > 0) presenceGlobalCD -= dt;   // 気配の全体間隔
+    // 攻撃の順番と群れの気づき(core/attack-turns.js)。近くの敵だけを数える
+    nearFoes = enemies.filter(en=> !en.offFloor && en.group.position.distanceToSquared(state.pos) <= 3600);
+    stepTurns(foeTurns, nearFoes, dt);
+    stepSquadAlert(nearFoes, dt, (a, b)=> hasLineOfSight(a.group.position, b.group.position));
     enemies.forEach(en=>{
       // enemies far from the player belong to a different scenario's area -
       // all scenarios sit 80+ units apart, so anything past 100 units can
@@ -1082,7 +1122,7 @@
       else if(en.atkType==='fisher') updateFisherAI(en, dt);
       else if(en.atkType==='keeper') updateKeeperAI(en, dt);
       else if(en.atkType==='abyss')  updateAbyssAI(en, dt);      // 深海の異形(ENEMY-VISUAL-001、16-foes-sea-clock.js)
-      else if(en.atkType==='echo'){ setSfxHere(en.group.position); updateTimeEchoAI(en, dt); setSfxHere(null); }   // 時間の残響(同上)
+      else if(en.atkType==='echo'){ holdEchoTurn(en, dt); setSfxHere(en.group.position); updateTimeEchoAI(en, dt); setSfxHere(null); }   // 時間の残響(同上)
       else if(en.arenaFixedFacing)   { /* Arena の Dummy: 向きを変えない(HE-TF-01) */ }
       else                           updateWanderAI(en, dt);
       if(en.mimicVisual) updateMimicVisual(en, dt);
@@ -1851,6 +1891,7 @@
         // 索敵成立 = パーティへの敵対(core/enemy-aggro.js)。距離もLoS条件も
         // 既存のまま ―― 成立した事実を en.triggered に記録するだけ
         if(aggroOnDetect(en, true)) en.triggered = true;
+        if(!mayAttack(en)){ waitForTurn(en, dt, 4.6); return; }
         // Combat Test Arenaの「Windup Enemy」向け: 振りかぶりを通常より
         // 長く見せたい場合だけen.chargeTelegraphOverrideを設定する
         // (未指定の通常個体は今までどおり0.65秒)
@@ -1870,7 +1911,7 @@
         }
         en.chargeT = en.chargeTelegraphDur;
         en.chargeDir = toPlayer.clone().normalize();
-      } else {
+      } else if(!chasePlayer(en, dt)){
         updateWanderAI(en, dt);
       }
       return;
@@ -1963,7 +2004,7 @@
         const rate = turnBudget(resolveTurnRate(en), dt);
         en.group.rotation.y = turnTowardAngle(en.group.rotation.y, Math.atan2(toPlayer.x, toPlayer.z), rate);
       }
-      if(dist<13 && dist>1.5 && en.atkCD<=0 && sees){
+      if(dist<13 && dist>1.5 && en.atkCD<=0 && sees && mayAttack(en)){
         en.fireCharging = true;
         en.fireChargeT = 0.7; // wind-up: gives the player a beat to react/dodge
       }
@@ -2047,13 +2088,13 @@
       en.group.position.addScaledVector(away, en.speed*dt*1.05);
       resolveWallCollisions(en.group.position);
       // 壁に阻まれて下がれない時は無理に押し込まない(その場で撃つ側へ回す)
-      if(Math.abs(en.group.position.x-prevX)<0.001 && Math.abs(en.group.position.z-prevZ)<0.001 && en.atkCD<=0){
+      if(Math.abs(en.group.position.x-prevX)<0.001 && Math.abs(en.group.position.z-prevZ)<0.001 && en.atkCD<=0 && mayAttack(en)){
         en.fireCharging = true; en.fireChargeT = en.shotWindupSec || 0.6;
       }
     } else if(dist > KITE_MAX_RANGE){
       const dir = toPlayer.clone().normalize();
       en.group.position.addScaledVector(dir, en.speed*dt*0.7);
-    } else if(en.atkCD<=0){
+    } else if(en.atkCD<=0 && mayAttack(en)){
       // 溜めの長さだけ個体差を許す(侍女は「影が手元に集まる」のを
       // 見せたいぶん長い)。既存個体は未指定なので0.6のまま
       en.fireCharging = true; en.fireChargeT = en.shotWindupSec || 0.6;
@@ -2087,7 +2128,7 @@
     if(sees){
       const rate = turnBudget(resolveTurnRate(en), dt);
       en.group.rotation.y = turnTowardAngle(en.group.rotation.y, Math.atan2(toPlayer.x, toPlayer.z), rate);
-      if(en.atkCD<=0){ en.fireCharging = true; en.fireChargeT = 0.75; }
+      if(en.atkCD<=0 && mayAttack(en)){ en.fireCharging = true; en.fireChargeT = 0.75; }
     }
     // 視界外でも動かない ―― 徘徊(updateWanderAI)は意図的に呼ばない
   }
@@ -2151,7 +2192,7 @@
        en.jumpCD にも依存するが、クールダウンは索敵条件ではないので外す */
     const jumperSees = dist < 8 && hasLineOfSight(en.group.position, state.pos);
     if(aggroOnDetect(en, jumperSees)) en.triggered = true;
-    if(jumperSees && dist > 2.5 && en.jumpCD<=0){
+    if(jumperSees && dist > 2.5 && en.jumpCD<=0 && mayAttack(en)){
       en.jumpState = 'air';
       en.jumpT = en.jumpDur = 0.55;
       en.jumpDir = toPlayer.clone().normalize();
@@ -2404,7 +2445,7 @@
     // ---- 待機/接近 ----
     const sees = dist < prof.detectRange && hasLineOfSight(en.group.position, state.pos);
     if(aggroOnDetect(en, sees)) en.triggered = true;   // 索敵成立(既存の記録点)
-    if(!sees){ updateWanderAI(en, dt); return; }
+    if(!sees){ if(!chasePlayer(en, dt)) updateWanderAI(en, dt); return; }
 
     const rate = turnBudget(resolveTurnRate(en), dt);
     en.group.rotation.y = turnTowardAngle(en.group.rotation.y, Math.atan2(toPlayer.x, toPlayer.z), rate);
@@ -2433,6 +2474,12 @@
     const breaking = en.servantAtkCD <= 0 && shouldUseGuardianBreak(en, dist, 'idle');
     const pick = breaking ? prof.heavy
       : meleeAttackChoice(kind, {dist, heavyCD:en.servantSweepCD, atkCD:en.servantAtkCD, phase});
+    if(pick && !mayAttack(en)){
+      waitForTurn(en, dt, Math.max(3.4, meleeAttackPlan(kind, prof.light, phase).reach + 1));
+      return;
+    }
+    // 順番を待っている間は、間合いの外で横へ回り続ける(下の「詰める」で往復しない)
+    if(!pick && keepWaiting(foeTurns, en, nearFoes)){ waitForTurn(en, dt, Math.max(3.4, meleeAttackPlan(kind, prof.light, phase).reach + 1)); return; }
     if(pick){
       const plan = meleeAttackPlan(kind, pick, phase);
       en.servantState = 'windup';
@@ -2486,7 +2533,8 @@
     const dist = toPlayer.length();
     if(en.ghostState==='approach'){
       if(en.ghostCD>0) en.ghostCD -= dt;
-      if(dist > 1.4){
+      if(keepWaiting(foeTurns, en, nearFoes)) waitForTurn(en, dt, 4);
+      else if(dist > 1.4){
         const dir = toPlayer.clone().normalize();
         en.group.position.addScaledVector(dir, en.speed*dt*0.55);
         en.group.rotation.y = Math.atan2(dir.x, dir.z);
@@ -2495,7 +2543,7 @@
          敵対の記録点は回り込みを仕掛けられる間合いとLoSが揃った所 */
       const ghostSees = dist < 7.5 && hasLineOfSight(en.group.position, state.pos);
       if(aggroOnDetect(en, ghostSees)) en.triggered = true;
-      if(ghostSees && en.ghostCD<=0){
+      if(ghostSees && en.ghostCD<=0 && mayAttack(en)){
         en.ghostState = 'phaseOut'; en.ghostT = 0.5;
       }
       return;

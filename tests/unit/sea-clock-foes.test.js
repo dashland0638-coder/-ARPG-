@@ -201,6 +201,8 @@ function servantHarness(kind, dist){
     tryPerfectDodge(){}, tryConsumeOrbShield: () => false, applyIncomingDamageMul: d => d, chargeDamage: (en, d) => d,
     spawnDamagePopup(){}, flashScreen(){}, addShake(){}, triggerPlayerDown(){},
     POST_ATTACK_RECOVERY_SEC: 0.5,
+    // 攻撃の順番(GXR-002-5)。一体だけの戦いでは必ずすぐ通る
+    mayAttack: () => true, keepWaiting: () => false, waitForTurn(){}, chasePlayer: () => false, foeTurns: {}, nearFoes: [],
   };
   const names = Object.keys(stubs);
   const api = new Function(...names, src + '\nreturn { step: (en, dt) => updateShadowServantAI(en, dt), idle: en => servantEnterIdle(en) };')(...names.map(n => stubs[n]));

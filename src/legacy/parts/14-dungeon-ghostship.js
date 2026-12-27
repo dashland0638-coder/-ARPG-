@@ -1799,9 +1799,9 @@
   // 部屋ごとの敵(部屋に入ったとき、持ち場から起き上がる。倒したらこの出撃中は戻らない)
   const GS_ROOM_CREW = {
     // 前衛の溺死船員と、その陰から踏み込む亡霊船員
-    gsHold:     [{x:-30, z:112, v:()=> gsFoe('drownedSailor', 'deckhand')}, {x:-25, z:121, v:()=> gsFoe('phantomSailor', 'deckhand')}],
+    gsHold:     [{x:-30, z:114, v:()=> gsFoe('drownedSailor', 'deckhand')}, {x:-25.5, z:119, v:()=> gsFoe('phantomSailor', 'deckhand')}],
     // 亡霊船員と、奥から足元を狙う異形
-    gsQuarters: [{x:-26, z:53, v:()=> gsFoe('phantomSailor', 'deckhand')}, {x:-35, z:55, v:()=> gsFoe('abyssCrawler', 'lookout')}],
+    gsQuarters: [{x:-27, z:53, v:()=> gsFoe('phantomSailor', 'deckhand')}, {x:-34, z:55, v:()=> gsFoe('abyssCrawler', 'lookout')}],
     gsMess:     [{x:-35, z:66, v:()=> gsFoe('drownedSailor', 'steward')}, {x:-23.4, z:68, v:()=> gsFoe('phantomSailor', 'steward')}],
     // ループの後: 残像の亡霊二体と異形
     xMess:      [{x:-13, z:63, v:()=> gsFoe('phantomEcho', 'steward', {hp:75, atk:19})},
@@ -1809,8 +1809,8 @@
                  {x:-2.6, z:61, v:()=> gsFoe('abyssCrawler', 'deckhand')}],
     // 船底: 強化種の溺死船員(船大工の枠。大きく、大怯みで止まらない)
     xBilge:     [{x:14, z:52, v:()=> gsFoe('drownedSailor', 'carpenter', {gateTag:'gsCarpenter'})}],
-    xHold:      [{x:-10, z:114, v:()=> gsFoe('drownedSailor', 'deckhandB')}, {x:-4, z:124, v:()=> gsFoe('phantomEcho', 'deckhandB')},
-                 {x:-12.6, z:128, v:()=> gsFoe('abyssMutant', 'lookoutB')}],
+    xHold:      [{x:-9, z:117, v:()=> gsFoe('drownedSailor', 'deckhandB')}, {x:-4.5, z:122.5, v:()=> gsFoe('phantomEcho', 'deckhandB')},
+                 {x:-11, z:125.5, v:()=> gsFoe('abyssMutant', 'lookoutB')}],
     // 甲板長 = 錨を引く溺死船員(号笛で亡霊船員を呼ぶ)
     xRollcall:  [{x:-7, z:176, v:()=> gsFoe('anchorDrowned', 'boatswain', {gateTag:'gsBoatswain'})}],
     xAnte:      [{x:31, z:156.6, v:()=> gsFoe('abyssMutant', 'lookoutB', {hp:80, atk:18})}, {x:29.2, z:156.8, v:()=> gsFoe('phantomEcho', 'deckhandB', {atk:20})}],
