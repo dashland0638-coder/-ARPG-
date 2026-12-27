@@ -49,7 +49,6 @@ const REVIEW_ASSETS = [
   ...['warrior_face_old', 'archer_face_old', 'hawkeye_face_old', 'warknight_face_old', 'berserker_face_old', 'mage_face_old', 'archmage_face_old', 'wanderer_face_old', 'rogue_face_old',
     // CHARACTER-HAIR-REBUILD-001: 9 キャラの作り直す前の髪(?dev=1&face=prev)
     ...['warrior', 'archer', 'hawkeye', 'warknight', 'berserker', 'mage', 'archmage', 'wanderer', 'rogue'].map(w => w + '_face_prev')].map(n => ({ localOnly: true, route: `dev-review/${n}.glb`, file: `art/characters/${n.split('_')[0]}/review/${n}.glb` })),
-  ...['ship_foes', 'ship_captain'].map(n => ({ route: `dev-review/foes/${n}.glb`, file: `art/characters/foes/review/${n}.glb` })),   // ENEMY-REBUILD-001 幽霊船
   ...['warrior/face_old.glb', 'warrior/face_new.glb', 'warrior/art-front.jpg', 'warrior/art-q45.jpg', 'warrior/art-side.jpg',
     'archer/face_old.glb', 'archer/face_new.glb', 'archer/art-front.jpg',
     'hawkeye/face_old.glb', 'hawkeye/face_new.glb', 'hawkeye/art-turn.jpg',

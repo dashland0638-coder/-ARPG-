@@ -1,6 +1,6 @@
 // @ts-check
 /* ENEMY-REBUILD-001: 幽霊船の敵 6 種・水夫の残影・帰港を望む船長の作り直した姿(render/ship-figure.js)。見た目だけで、当たり・数値は変えない。
- *   ・比較用(?dev=1&foe=new の時だけ)。指定なしは以前の姿で、GLB も読まない
+ *   ・通常プレイで新しい姿(2026-12-27 採用)。?dev=1&foe=old は以前の姿で、GLB も読まない
  *   ・今までの軸を骨へ写すので、刃・拳・錨の先は以前の組み立てと同じ所に来る。異形の脚と溺死船員の拳は床に残る */
 import { test, expect } from '@playwright/test';
 import { openGame, startTestMode, watchErrors } from './helpers.js';
@@ -49,7 +49,7 @@ const all = v => Array(8).fill(v);
 test('幽霊船の敵と船長が新しい姿。当たり・数値は今までと同じで、刃と足の位置が合う', async ({ page, browser }) => {
   test.setTimeout(120_000);
   const errors = watchErrors(page);
-  const neu = await enter(page, '&foe=new');
+  const neu = await enter(page, '');
   await expect.poll(() => sf(page, 'worn'), { timeout: 30000 }).toEqual(all(true));
   expect(await sf(page, 'body')).toEqual(all(false));
   const axes = await sf(page, 'axes');
@@ -63,15 +63,15 @@ test('幽霊船の敵と船長が新しい姿。当たり・数値は今まで�
   await page.waitForTimeout(800);
   expect(errors, errors.join('\n')).toEqual([]);
   const p2 = await (await browser.newContext()).newPage();
-  const old = await enter(p2, '');
+  const old = await enter(p2, '&foe=old');
   expect(neu.stats).toEqual(old.stats);
   expect(await sf(p2, 'worn')).toEqual(all(false));
-  expect(old.asked, '指定なしでは読まない').toEqual([]);
+  expect(old.asked, '以前の姿では読まない').toEqual([]);
   await p2.context().close();
 });
 
 test('GLB が読めない時は以前の姿のまま', async ({ page }) => {
-  await enter(page, '&foe=new', true);
+  await enter(page, '', true);
   await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__sf.list.every(e => e.figure === null)), { timeout: 20000 }).toBe(true);
   expect(await sf(page, 'body')).toEqual(all(true));
 });
