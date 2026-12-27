@@ -1073,13 +1073,13 @@
     if(!sees){ updateWanderAI(en, dt); return; }
     const yaw = Math.atan2(dx, dz);
     en.group.rotation.y = turnTowardAngle(en.group.rotation.y, yaw, turnBudget(resolveTurnRate(en), dt));
-    if(dist <= spec.lash.reach * 0.95 && en.abyssLashCD <= 0){
+    if(dist <= spec.lash.reach * 0.95 && en.abyssLashCD <= 0 && mayAttack(en)){
       en.abyssState = 'lashTell'; en.abyssT = spec.lash.telegraph; en.abyssDur = spec.lash.telegraph; en.abyssFacing = yaw;
       en.abyssLashCD = spec.lash.cooldown;
       foeShowLash(en, spec, glow, yaw);
       return;
     }
-    if(dist <= spec.spike.range && en.abyssCD <= 0){
+    if(dist <= spec.spike.range && en.abyssCD <= 0 && mayAttack(en)){
       // 足元に輪(変異は三つ。三つ目は向いている先)
       const moveYaw = state.facing != null ? state.facing : yaw;
       en.abyssTargets = abyssSpikeTargets(state.pos.x, state.pos.z, moveYaw, spec.spike);

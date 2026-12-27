@@ -55,6 +55,7 @@ import { punishWindowState, POST_ATTACK_RECOVERY_SEC } from '../core/punish-wind
 import { enemyTier, shouldInterruptOnBigFlinch, bigFlinchInterrupt, TIER } from '../core/enemy-tier.js';
 import { isGuardianType, shouldUseGuardianBreak, stepGuardHold, guardBreakPlan, guardBreakCancel, chargeHitRadius, chargeDamage, isFrontAttack, guardianAbsorbs, guardianDamage, GUARD_BREAK_TELEGRAPH_SEC, GUARD_BREAK_COOLDOWN_SEC, GUARD_FRONT_DAMAGE_MUL, GUARD_HOLD_SEC } from '../core/guardian-break.js';
 import { isPartyHostile, aggroOnDetect, aggroOnDamage, stepLeash } from '../core/enemy-aggro.js';
+import { createTurns, stepTurns, askTurn, keepWaiting, waitMove, stepSquadAlert } from '../core/attack-turns.js';   // 敵の攻撃の順番と群れの気づき(GXR-002-5)
 import { resolveStaggerReaction } from '../core/combat-result.js';
 import { buildCheckAction, versionLabel, reloadMarker, reloadUrl, titleIsIdle } from '../core/build-check.js';
 import { playPerfEnabled, createPlayPerf, playPerfFrame, playPerfLine, playPerfSummary } from '../core/play-perf.js';   // 通常プレイの性能の記録(?perf=1。CHAPTER-1-FINALIZATION-002)
