@@ -2991,7 +2991,7 @@
     if(combatVfx.quality !== qualityIdx) combatVfx.setQuality(qualityIdx);
     combatVfx.setPixelRatio(renderer ? renderer.getPixelRatio() * (dotOn() ? 0.5 : 1) : 1);
     if(vfxSkillElementT > 0){ vfxSkillElementT -= dt; if(vfxSkillElementT <= 0) vfxSkillElement = null; }
-    stepTelegraphClock(dt);   // 予兆の明滅の位相(07 applyTelegraphLook)
+    stepTelegraphClock(dt / playPaceNow);   // 予兆の明滅の位相(07 applyTelegraphLook)。敵の側なので等倍
     combatVfx.update(dt);
   }
   function clearCombatVfx(){
