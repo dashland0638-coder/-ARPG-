@@ -159,6 +159,9 @@
       mansionZone('anomaly',  buildMansionAnomaly);
       mansionZone('basement', cellBatch(buildMansionBasement));
       mansionZone('lord',     cellBatch(buildMansionLordsRoom));
+      buildManorDecor();   // 飾り・敷物・床の明暗(見た目だけ。GXR-005-1)
+      liftManorShadows(mansionOutdoor.filter(o=> !(o.material && o.material.map)), MANOR_SHADOW_LIFT * 0.7);   // 荷車・墓標・門(地面は除く)
+      liftManorShadows(scene.children.filter(o=> !beforeManor.has(o) && !(manorSmith && o === manorSmith.group)), MANOR_SHADOW_LIFT);
       initRoomCells('mansion', MANSION_ROOMS, scene.children.filter(o=> !beforeManor.has(o)));
       initMansionLamps();
       /* 背面カメラとキャラの間に入った扉も、壁と同じく透かす(CAMERA-VISUAL-REBUILD-001。閉じた扉が画面を塞いでいた) */
@@ -324,7 +327,7 @@
     gsCrewCache.forEach(g=>{ if(g && g.isBufferGeometry) keep.add(g); });
     groundTelegraphGeoCache.forEach(g=>{ keep.add(g.ring); keep.add(g.fill); });
     // 森の木・岩の共有の形(render/forest-trees.js)。全区画の InstancedMesh が同じ形を使う
-    { const ft = forestTreeSharedAssets(); keep.add(ft.trunk); keep.add(ft.leaf); keep.add(ft.rock); }
+    { const ft = forestTreeSharedAssets(); keep.add(ft.leaf); keep.add(ft.bare); keep.add(ft.rock); }
     memoryNetGeoCache.forEach(g=>{ keep.add(g.net); keep.add(g.ring); keep.add(g.fill); });
     collectGeometries(sparkPool, keep);
     collectGeometries(dustPool, keep);

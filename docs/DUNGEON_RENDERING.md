@@ -106,3 +106,9 @@
 | `CAMERA-MANSION-001` | 森の洋館に「見せてから話す」カメラを入れる | **DONE**（CAMERA-001） |
 | `CAMERA-DUSKVILLAGE-001` | 宵待ちの村に「見せてから話す」カメラを入れる | **DONE**（CAMERA-001） |
 | （未起票） | 神殿・水路・温室・道の描画確認（§4） | **未確認**（時計塔は CLOCKTOWER-001 で対応） |
+
+## 森の洋館の飾り（GXR-005-1、DEC-084）
+
+- 配置は `src/core/manor-decor.js` の表 1 枚、描くのは `src/render/manor-decor.js`。部屋ごとに `solid`（物）と `glaze`（床と壁の明暗）の 2 メッシュまで
+- 当たり判定は持たない。床の明暗の高さ `MANOR_OVERLAY_Y` は、敵の攻撃の印 `FOE_MARK_LIFT` より必ず下
+- 部屋を足す・間取りを変える時は表に 1 行足す（無いと unit が落ちる）
