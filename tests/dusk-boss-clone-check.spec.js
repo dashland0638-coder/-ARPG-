@@ -84,6 +84,11 @@ test.describe('ボスの分身の実機確認(テストモードの手段)', () 
     await expect(page.locator('#arena-guest-pause-btn')).toHaveText('🤝 支援AI: 戦う');
     await page.click('#arena-info-toggle-btn');
 
+    /* 強さを ×0.5 に(テストモードの既存の手段)。段階 3 の本体は残り HP 273 で、×1 の剣士だと数発で倒れる ――
+       分身が横や後ろに出ると、当てる前に本体が倒れて確かめられなかった(PR #205 の CI) */
+    await page.click('#arena-strength-btn');
+    await expect(page.locator('#arena-strength-btn')).toHaveText('💪 強さ ×0.5');
+
     // ---- 2. 段階 2 → 段階 3 へ。段階 3 で支援AIは休止、HP は境目、ボスのバーは第3形態 ----
     await page.click('#arena-boss-phase-btn');
     await expect.poll(async () => (await events(page)).some(e => e.text === 'TEST — PHASE 2 — HP 592 / 912')).toBe(true);
@@ -102,19 +107,28 @@ test.describe('ボスの分身の実機確認(テストモードの手段)', () 
 
     // ---- 3〜4. 攻撃し続ける。分身が出るまでは HP が境目のまま。出たら散らし、本体を削る ----
     const deadline = Date.now() + 600_000;
-    let shotClone = false, hpAfter = null;
+    let shotClone = false, hpAfter = null, turn = 0;
+    const TURNS = ['KeyW', 'KeyD', 'KeyS', 'KeyA'];
     while (Date.now() < deadline) {
       if (await dialogueOpen(page)) { await attackUp(page); await sendDialogues(page); }
+      /* 分身が出た後は、散らすまで向きを順に変えながら斬る(人が分身のほうへ向き直るのと同じ)。
+         剣士の攻撃は向いている方にしか届かないので、向きを変えないと横や後ろの分身に当たらない */
+      ev = await events(page);
+      const seek = ev.some(e => e.text.startsWith('TEST — CLONE OUT')) && !ev.some(e => e.text.startsWith('CLONE — DISPELLED (boss) by player'));
+      const dir = seek ? TURNS[turn++ % TURNS.length] : null;
+      if (dir) await page.keyboard.down(dir);
       await attackDownUnlessExecutable(page);
       await page.waitForTimeout(250);
       await attackUp(page);
+      if (dir) await page.keyboard.up(dir);
       ev = await events(page);
       const html = await page.evaluate(() => document.getElementById('arena-enemy-info').innerHTML);
       if (!shotClone && /Echo Clones: [1-9]/.test(html)) { shotClone = true; await page.screenshot({ path: 'test-results/dusk-boss-clone-check-clone.png' }); }
       const playerDispel = ev.some(e => e.text.startsWith('CLONE — DISPELLED (boss) by player'));
       const hp = bossHp(html);
       if (playerDispel && hp != null && hp < heldHp) { hpAfter = hp; break; }
-      if (await page.locator('#boss-bar-wrap').evaluate(el => getComputedStyle(el).display === 'none')) break;
+      // ボスが倒れたらバーの show が外れる(display は変わらない)。待ち続けずに、下の確認で落とす
+      if (!await page.locator('#boss-bar-wrap').evaluate(el => el.classList.contains('show'))) break;
     }
     await attackUp(page);
 
