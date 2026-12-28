@@ -65,7 +65,7 @@ const PROBE = `
 
 async function enterArena(page) {
   await page.route('**/__legacy-core-concatenated.js*', async route => {
-    const res = await route.fetch();
+    const res = await route.fetch({ maxRetries: 3 });
     await route.fulfill({ response: res, body: (await res.text()) + PROBE });
   });
   await openGame(page);
@@ -163,7 +163,7 @@ test('閃き: 道のエリア 4「遺構の門」の後、影の旅人が影渡�
   test.setTimeout(600_000);
   const errors = watchErrors(page);
   await page.route('**/__legacy-core-concatenated.js*', async route => {
-    const res = await route.fetch();
+    const res = await route.fetch({ maxRetries: 3 });
     await route.fulfill({ response: res, body: (await res.text()) + PROBE });
   });
   await openGame(page);

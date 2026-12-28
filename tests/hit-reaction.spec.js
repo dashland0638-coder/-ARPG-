@@ -46,7 +46,7 @@ test('一撃ごとに、武器の向きと重さどおりに敵が仰け反る�
   test.setTimeout(180_000);
   const errors = watchErrors(page);
   await page.route('**/__legacy-core-concatenated.js*', async route => {
-    const res = await route.fetch();
+    const res = await route.fetch({ maxRetries: 3 });
     await route.fulfill({ response: res, body: (await res.text()) + PROBE });
   });
   await openGame(page);

@@ -519,6 +519,7 @@
        畳む(11-combat-actions.js の endCombatPresentation)。
        ボス撃破の経路だけを通るので、通常戦闘には影響しない */
     endCombatPresentation();
+    playFinish('bossDown', boss);
     /* ボスの散り際(EFFECT-REBUILD-001): 戦闘の演出を畳んだ後に出す(畳む前に出すと一緒に消える)。
        会話の間も戦闘エフェクトは進む(14-hud-boot.js の会話の分岐の updateCombatVfx)ので、固まらずに消えていく */
     spawnDeathVfx(boss, true);
@@ -1401,7 +1402,7 @@
     state.vel.set(0,0,0);
     state.yVel = 0; state.grounded = true; state.facing = 0;
     state.camYaw = Math.PI*0.75; // always southeast in the tavern
-    state.dodging = false; state.invulnerable = false;
+    state.dodging = false; state.dodgeAttackQueued = false; state.invulnerable = false;
     state.barrierActive = false; state.barrierT = 0;   // ダンジョンから戻る途中でバリア中だった場合の後始末
     state.braceCounterT = 0;
     state.dodgeCD = 0; state.attackCD = 0;   // 必殺ゲージは戦闘performanceの蓄積なので、酒場帰還時にリセットしない

@@ -181,6 +181,7 @@
     document.getElementById('set-dot').textContent = DOT_STEPS[dotIdx].label;
     document.getElementById('set-hitstop').textContent = HITSTOP_STEPS[hitStopIdx].label;
     document.getElementById('set-camfollow').textContent = camBehindOn ? '背後' : '俯瞰';
+    document.getElementById('set-camfinish').textContent = camFinishQuiet ? '控えめ' : '標準';
     document.getElementById('set-camauto').textContent = camAutoOn ? 'あり' : 'なし';
     document.getElementById('set-caminvert').textContent = camInvertOn ? 'あり' : 'なし';
     document.getElementById('set-camheight').textContent = CAMHEIGHT_STEPS[camHeightIdx].label;
@@ -304,6 +305,11 @@
     /* 探索カメラ(CHAPTER1-EXPERIENCE-REBUILD-001): 広い俯瞰(既定)/ 背後の追従。戦闘カメラは変わらない */
     document.getElementById('set-camfollow').addEventListener('click', ()=>{
       camBehindOn = !camBehindOn;
+      refreshSettingLabels();
+      sfx('ui');
+    });
+    document.getElementById('set-camfinish').addEventListener('click', ()=>{
+      camFinishQuiet = !camFinishQuiet;
       refreshSettingLabels();
       sfx('ui');
     });
@@ -1677,7 +1683,9 @@
       updateWalkTalkBlocked(dt);   // 会話の窓の間は掛け合いを隠す(道(新)の行も。止めた所から会話の後に続ける)
       /* 勝利の顔の寄り(CHARACTER-REBUILD-009): 撃破の流れは会話の間の分岐を通るので、ここでだけカメラを動かす。
          寄りが無い時は従来どおり動かさない。寄りの間は揺れを 0 に(撃破の前の揺れを固めて足し続けない) */
-      if(sceneShot && sceneShot.face){ shakeOffset.set(0, 0, 0); updateCamera(dt); }
+      if((sceneShot && sceneShot.face) || camFinish.kind === 'bossDown'){   // ボス撃破の寄り(GXR-003-5)も、会話へ入った後に続く
+        shakeOffset.set(0, 0, 0); updateCamera(dt);
+      }
       // controller support for reading dialogue/lore notes and the clear/down screens
       // (#25: クリア/戦闘不能画面はボス報酬選択・ステータス振り分け・
       // 「探索を続ける」等の選択肢を持つため、単なるA=決定固定ではなく

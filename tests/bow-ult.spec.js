@@ -8,7 +8,7 @@ import { openGame, watchErrors } from './helpers.js';
 async function start(page, job) {
   test.setTimeout(150_000);
   await page.route('**/__legacy-core-concatenated.js*', async route => {
-    const r = await route.fetch();
+    const r = await route.fetch({ maxRetries: 3 });
     await route.fulfill({ response: r, body: `${await r.text()}\n;window.__g = { state, get enemies(){ return enemies; }, get walls(){ return walls; }, armWeaponNow, tryUltimate, releaseUltimate };` });
   });
   await openGame(page, { dev: false, base: '/?dev=1' });

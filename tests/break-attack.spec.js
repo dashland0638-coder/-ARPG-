@@ -54,7 +54,7 @@ for (const classKey of ['warrior', 'archer']) test(`${classKey}: 一拍置くと
   test.setTimeout(120_000);
   const errors = watchErrors(page);
   await page.route('**/__legacy-core-concatenated.js*', async route => {
-    const res = await route.fetch();
+    const res = await route.fetch({ maxRetries: 3 });
     await route.fulfill({ response: res, body: (await res.text()) + PROBE });
   });
   await openGame(page);

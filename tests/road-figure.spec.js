@@ -31,7 +31,7 @@ async function enter(page, query, block = false) {
   page.on('request', r => { if (/road_(foes|deep|stone)\.glb/.test(r.url())) asked.push(r.url()); });
   if (block) await page.route(/road_(foes|deep|stone)\.glb/, r => r.abort());
   await page.route('**/__legacy-core-concatenated.js*', async route => {
-    const res = await route.fetch();
+    const res = await route.fetch({ maxRetries: 3 });
     await route.fulfill({ response: res, body: (await res.text()) + PROBE });
   });
   await openGame(page, { query });

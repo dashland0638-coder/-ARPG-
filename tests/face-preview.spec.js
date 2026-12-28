@@ -11,7 +11,7 @@ import { openGame, startTestMode, watchErrors } from './helpers.js';
 
 async function expose(page) {
   await page.route('**/__legacy-core-concatenated.js*', async route => {
-    const r = await route.fetch();
+    const r = await route.fetch({ maxRetries: 3 });
     const body = await r.text();
     await route.fulfill({ response: r, body: `${body}\n;window.__game = { state, get parts(){ return playerMixerParts; }, get player(){ return player; }, get scene(){ return scene; } };` });
   });

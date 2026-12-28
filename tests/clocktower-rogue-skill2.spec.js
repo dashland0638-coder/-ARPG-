@@ -129,7 +129,7 @@ test.describe('時計塔（第一章④）', () => {
     ];
     // 塔の中の状態を読む口(bgm-regression.spec.js と同じ作法: 連結した本体の末尾に足す)
     await page.route('**/__legacy-core-concatenated.js*', async route => {
-      const r = await route.fetch();
+      const r = await route.fetch({ maxRetries: 3 });
       const body = await r.text();
       await route.fulfill({ response: r, body: `${body}\n;window.__tower = { get guest(){ return guestCompanion; }, get enemies(){ return enemies; }, get state(){ return state; } };` });
     });

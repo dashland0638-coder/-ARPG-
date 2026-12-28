@@ -339,7 +339,7 @@ import { makeParticleField, makeGroundMist, makeContactShadows, setContactShadow
 import { resolveImpact, classVfx, classVfxKey, skillElement, telegraphLook, telegraphReleased, telegraphTierFor, villageRingTier, vfxQuality } from '../core/vfx-profiles.js';
 import { slashPath, slashLook, slashPower, slashAt, slashShape, slashEnd } from '../core/slash-arc.js';
 import { createSlashMaterial, createSlashGeometry } from '../render/slash-arc.js';
-import { foeMarksFor } from '../core/foe-marks.js';
+import { foeMarkAt, foeMarksFor } from '../core/foe-marks.js';
 import { createFoeMark, placeFoeMark } from '../render/foe-mark.js';
 import { createCombatVfx } from '../render/combat-vfx.js';
 /* VISUAL-REBUILD-001 VR-2a: 剣士の系列の体の断面(12〜14 点・6〜9 段) */
@@ -376,6 +376,8 @@ import {
 } from '../core/enemy-profiles.js';
 /* 森の洋館の敵(Phase 5-A〜5-D)。上の基盤へ洋館の数値を登録し、
    洋館固有のもの(執事のフェーズ・影移動、館の主の専用AI)を足す */
+import { makeFinish, startFinish, stepFinish, finishPose } from '../core/finish-camera.js';
+import { LORD_VEIL, LORD_CHAIN, lordHoldDamage, lordCloakMul, lordPostureMul, lordVeilReady, lordVeilSpots, lordBodySpot, lordFakeAt, lordFakeStruck, lordChains } from '../core/lord-rhythm.js';
 import {
   MAID_SHOT_WINDUP_SEC, MAID_SHOT_ROOT_SEC, WARDEN_BASE_STATS, BUTLER_BASE_STATS,
   BUTLER_PHASE_SHIFT_SEC, BUTLER_FADE_SEC, BUTLER_EMERGE_SEC, BUTLER_STEP_COOLDOWN_SEC,
@@ -386,7 +388,7 @@ import {
   LORD_ATTACK_BREATH_SEC, LORD_SHADOW_REPOSITION_SEC, LORD_SHADOW_CREEP_MAX,
   LORD_PHASE2_HP_RATIO, LORD_PHASE3_HP_RATIO,
   lordPhaseFor, lordShouldShiftPhase, lordAttackChoice, lordAttackPlan,
-  lordAttackCooldown, lordShadowTarget, lordShadowCreep,
+  lordAttackCooldown, lordShadowTarget, lordShadowCreep, LORD_SHADOW_ROOM_RADIUS,
 } from '../core/mansion-enemies.js';
 /* 幽霊船・時計塔の敵(ENEMY-VISUAL-001)。近接の器へ登録し、固有の AI(異形・残響)の数値を持つ */
 import {

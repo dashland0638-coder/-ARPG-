@@ -116,7 +116,7 @@ test('縦画面: HUD に出る数字などは、操作パネルの上に描か�
 
 test('縦画面: 画面の下へ外れた敵の HP バーは出ず、見えている敵のバーはゲームの画面の中に出る', async ({ page }) => {
   await page.route('**/__legacy-core-concatenated.js*', async route => {
-    const r = await route.fetch();
+    const r = await route.fetch({ maxRetries: 3 });
     await route.fulfill({ response: r, body: (await r.text()) + '\n;window.__bars = { get enemies(){ return enemies; }, camera, mobBars, updateMobBars };' });
   });
   await openGame(page);
@@ -145,7 +145,7 @@ test('縦画面: 画面の下へ外れた敵の HP バーは出ず、見えて�
 test('縦画面: スティックで歩け、横へ回すと今までの配置、戻すとパネルに戻る', async ({ page }) => {
   const errors = watchErrors(page);
   await page.route('**/__legacy-core-concatenated.js*', async route => {
-    const r = await route.fetch();
+    const r = await route.fetch({ maxRetries: 3 });
     await route.fulfill({ response: r, body: (await r.text()) + '\n;window.__game = { state, get camera(){ return camera; } };' });
   });
   await start(page);

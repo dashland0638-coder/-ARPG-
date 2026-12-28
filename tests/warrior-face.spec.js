@@ -48,7 +48,7 @@ const PROBE = `
     renderDialogueLine(state.dialogueLines[0]);
     document.getElementById('dialogue-overlay').classList.add('active');
   },
-  killBoss(){ const b = enemies.find(e => e.isBoss && e.hp > 0); if(!b) return null; dealDamageToEnemy(b, 1e7, false); return b.key; },
+  killBoss(){ const b = enemies.find(e => e.isBoss && e.hp > 0); if(!b) return null; if(b.lordState) b.phase = 3; /* 館の主は段階を飛ばせない(DEC-083)。最後の段階から倒す */ dealDamageToEnemy(b, 1e7, false); return b.key; },
 };
 window.__wf.frames = [];
 requestAnimationFrame(function tick(){ window.__wf.frames.push(performance.now()); requestAnimationFrame(tick); });
@@ -60,7 +60,7 @@ new MutationObserver(()=>{ if(document.getElementById('clear-overlay').classList
 
 async function probe(page) {
   await page.route('**/__legacy-core-concatenated.js*', async route => {
-    const res = await route.fetch();
+    const res = await route.fetch({ maxRetries: 3 });
     await route.fulfill({ response: res, body: (await res.text()) + PROBE });
   });
 }

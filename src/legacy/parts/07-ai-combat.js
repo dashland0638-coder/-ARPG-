@@ -4949,6 +4949,53 @@
     en.lordState = 'idle';
     en.lordAttack = null;
     en.lordT = 0;
+    en.lordVeil = null;
+    en.lordChained = false;
+    en.lordSpent = false;
+    en.atkWindup = false;
+  }
+
+  /* 影を見分ける(段階 2、core/lord-rhythm.js)。影が沈んで消え、プレイヤーの前に 3 つ立つ。
+     当たりと印を持つのは en 本体だけ。偽物は同じ姿勢の写しで、描くのは render/lord-figure.js */
+  function lordVeilStart(en){
+    en.lordState = 'veilSink'; en.lordT = LORD_VEIL.sink; en.lordAttack = null;
+    en.lordVeil = {up:false, x:0, z:0, fakes:[]};
+    sfx('dodge', null, en.group.position);
+  }
+  function lordVeilRise(en){
+    const V = en.lordVeil, c = {x:state.pos.x, z:state.pos.z}, G = en.group.position;
+    const B = en.lordAnchor || en.basePos;
+    const s = lordVeilSpots(c, Math.atan2(B.x - c.x, B.z - c.z), en.lordHome || B, LORD_SHADOW_ROOM_RADIUS, Math.floor(Math.random() * 3) % 3, Math.random() < 0.5);
+    G.x = s.real.x; G.z = s.real.z; resolveWallCollisions(G);
+    V.up = true; V.x = c.x; V.z = c.z;
+    V.fakes = s.turns.map(turn => ({turn, gone:false}));
+    en.lordFacing.set(c.x - G.x, 0, c.z - G.z).normalize();
+    en.group.rotation.y = Math.atan2(en.lordFacing.x, en.lordFacing.z);
+    en.lordState = 'windup'; en.lordAttack = 'sweep'; en.lordT = LORD_VEIL.tell;
+    en.lordVeilCD = LORD_VEIL.every;
+    sfx('bossWake', null, G);
+  }
+  function lordVeilUpdate(en){
+    const V = en.lordVeil;
+    if(!V || !V.up || !state.swinging || state.swingT < impactFrac(state.job || rigKeyOf(state.classDef), state.moveClip)) return;
+    for(const f of V.fakes){
+      if(f.gone) continue;
+      const at = lordFakeAt(V, en.group.position, f.turn);
+      if(!lordFakeStruck(at, state.pos, state.facing, 1.6)) continue;
+      f.gone = true;
+      sfx('dodge', null, _lordVec.set(at.x, en.group.position.y, at.z));
+      if(combatVfx) combatVfx.sparkle(new THREE.Vector3(at.x, en.group.position.y + 1.6, at.z), 0xa988ff, 20);
+    }
+  }
+  // 振る前の本物を斬った: 攻撃を潰し、体勢を大きく崩す
+  function lordVeilCounter(en){
+    const V = en.lordVeil;
+    if(!V || !V.up || en.lordState !== 'windup') return;
+    lordEnterIdle(en);
+    en.lordState = 'recover'; en.lordT = LORD_VEIL.counterStun; en.postAtkRecoveryT = LORD_VEIL.counterStun;
+    if(!en.knockedDown) applyStaggerResult(en, LORD_VEIL.counterPosture);
+    paySkillReward('push', en.group.position, en);
+    sfx('punishHit', {weight:2}); addShake(0.16);
   }
 
   /* 影(Phase 2)か本体(Phase 1/3)か、いま en.group がどちらに
@@ -4969,9 +5016,10 @@
     const dz = en.lordAnchor.z - en.group.position.z;
     const cs = Math.cos(-en.group.rotation.y), sn = Math.sin(-en.group.rotation.y);
     P.lord.position.set(dx * cs - dz * sn, 0, dx * sn + dz * cs);
-    // 本体は置いていかれても、影(=プレイヤー)のほうを向き続ける
+    // 本体は置いていかれても、プレイヤーのほうを向き続ける。影が 3 つの間は、本物の影を指す
+    const at = en.lordVeil && en.lordVeil.up ? en.group.position : state.pos;
     P.lord.rotation.y = -en.group.rotation.y +
-      Math.atan2(state.pos.x - en.lordAnchor.x, state.pos.z - en.lordAnchor.z);
+      Math.atan2(at.x - en.lordAnchor.x, at.z - en.lordAnchor.z);
   }
 
   function updateMansionLordAI(en, dt){
@@ -4984,6 +5032,7 @@
     for(const k in en.lordCds){ if(en.lordCds[k] > 0) en.lordCds[k] -= dt; }
     if(en.lordAtkCD > 0) en.lordAtkCD -= dt;
     if(en.lordRepositionT > 0) en.lordRepositionT -= dt;
+    if(en.lordVeilCD > 0) en.lordVeilCD -= dt;
     if(en.postAtkRecoveryT > 0) en.postAtkRecoveryT -= dt;
     updateBossBark(en, en.hp / en.hpMax);   // 既存のHP段階セリフはそのまま
 
@@ -5019,9 +5068,11 @@
       if(next === 2){
         // 分離した地点を覚えておく。影の移動範囲はここを中心に縛る(仕様25)
         en.lordAnchor = {x:en.group.position.x, z:en.group.position.z};
+        en.lordHome = {x:en.lordAnchor.x, z:en.lordAnchor.z};   // 主が動いても、縛る中心は変えない
       }
       sfx('bossWake', null, en.group.position);
       addShake(0.16);
+      playFinish('phase', en);
       return;
     }
 
@@ -5033,7 +5084,8 @@
           /* 影が戻ったので、en.group は影の位置のまま本体もそこへ戻す
              ―― 世界座標は動かさず、置いていった分身を回収する形にする */
           en.lordAnchor = null;
-        }
+          en.lordCds = Object.assign({}, LORD_CHAIN.opening);
+        } else en.lordVeilCD = LORD_VEIL.first;
         lordEnterIdle(en);
       }
       lordPinBody(en, P);
@@ -5041,6 +5093,18 @@
     }
 
     lordPinBody(en, P);
+
+    // ---- 影が消えて 3 つに増える ----
+    if(en.lordState === 'veilSink'){
+      en.lordT -= dt;
+      if(en.lordAnchor){
+        const to = lordBodySpot(state.pos, en.lordAnchor), k = Math.min(1, dt * 7);
+        en.lordAnchor.x += (to.x - en.lordAnchor.x) * k; en.lordAnchor.z += (to.z - en.lordAnchor.z) * k;
+      }
+      if(en.lordT <= 0) lordVeilRise(en);
+      return;
+    }
+    lordVeilUpdate(en);
 
     // ---- 振りかぶり: 向きを固定して溜める(ここがパニッシュ窓) ----
     if(en.lordState === 'windup'){
@@ -5086,10 +5150,20 @@
         }
       }
       if(en.lordT <= 0){
+        if(lordChains(en)){   // 段階 3: 杖をもう一度。向きだけ取り直す
+          en.lordChained = true;
+          en.lordState = 'windup'; en.lordT = LORD_CHAIN.telegraph;
+          if(dist > 0.01) en.lordFacing = toPlayer.clone().normalize();
+          sfx('cast', {weight:0.8}, en.group.position);   // 「もう一度来る」の合図
+          return;
+        }
+        en.lordVeil = null;
         en.lordState = 'recover';
-        en.lordT = plan.recovery;
+        en.lordT = en.lordChained ? LORD_CHAIN.recovery : plan.recovery;
+        en.lordSpent = en.lordChained;   // 杖に寄りかかる姿勢(render/lord-figure.js)
+        en.lordChained = false;
         // 命中・空振りどちらでも隙は同じだけ残る(全敵共通の扱い)
-        en.postAtkRecoveryT = POST_ATTACK_RECOVERY_SEC;
+        en.postAtkRecoveryT = en.lordSpent ? LORD_CHAIN.recovery : POST_ATTACK_RECOVERY_SEC;
         en.lordAtkCD = LORD_ATTACK_BREATH_SEC;
         en.lordCds[plan.key] = lordAttackCooldown(plan.key, en.phase);
         /* Phase 3 だけ、本体の一撃に影の追撃が続く(仕様16)。
@@ -5113,6 +5187,7 @@
     const rate = turnBudget(resolveTurnRate(en), dt);
     en.group.rotation.y = turnTowardAngle(en.group.rotation.y, Math.atan2(toPlayer.x, toPlayer.z), rate);
 
+    if(en.figure && en.figure.lordly && lordVeilReady(en)){ lordVeilStart(en); return; }   // 写しを描けない以前の姿では出さない
     const pick = lordAttackChoice({phase:en.phase, dist, cds:en.lordCds, atkCD:en.lordAtkCD});
     if(pick){
       const plan = lordAttackPlan(pick);
@@ -5130,7 +5205,7 @@
       if(en.lordRepositionT <= 0){
         en.lordRepositionT = LORD_SHADOW_REPOSITION_SEC;
         en.lordSide = -(en.lordSide || 1);
-        en.lordMoveTo = lordShadowTarget(state.pos, en.lordAnchor || en.basePos, en.lordSide);
+        en.lordMoveTo = lordShadowTarget(state.pos, en.lordHome || en.basePos, en.lordSide);
       }
       if(en.lordMoveTo){
         const dx = en.lordMoveTo.x - en.group.position.x;
@@ -5313,6 +5388,7 @@
   }
 
   function triggerBossPhaseSkill(en, phase){
+    playFinish('phase', en);
     const label = phase===3 ? '最後の力を振り絞った' : '闘気を纏った';
     spawnToast(`⚡ ${en.dialogueName||'敵'}が${label}!`);
     flashScreen();
@@ -5984,6 +6060,15 @@
     } else if(executing){
       amount = executionDamage(en, amount);
     }
+    /* 館の主(GXR-002-7): 影をまとう間は浅く、隙には深く入る。段階の区切りより下へは一度に減らない */
+    if(en.lordState){
+      if(!executing) amount = Math.round(amount * lordCloakMul(en));
+      const kept = lordHoldDamage(en, amount);
+      if(kept < amount && en.lordState === 'windup') lordEnterIdle(en);   // 区切りに届いたら、溜めをやめて次の段階へ移る
+      amount = kept;
+      if(amount <= 0){ if(!opts.isDot) sfx('hit', {weight:0.5, material:'ghost'}, en.group.position); return; }
+      if(!isAlly && !opts.isDot) lordVeilCounter(en);
+    }
     en.hp -= amount;
     spawnDamagePopup(en.group.position, amount, isAlly, isCrit);
     if(opts.isDot){
@@ -6066,6 +6151,7 @@
       // 停止・揺れ・仰け反りの強さ(core/hit-weight.js)。押し出す距離は従来どおり weight で決まる
       const feelLevel = hitWeightLevel({key: state.job || rigKeyOf(state.classDef), isFinish: !!opts.isFinish, power: weight, guarded: guardAbsorbed}), feel = HIT_WEIGHT[feelLevel];
       hitStop(feel.stop);
+      if(opts.isFinish && feelLevel >= HEAVY) playFinish('finish', en);
       addShake(feel.shake * (en.isBoss ? BOSS_SHAKE_MUL : 1));
       // knockback: light mobs get shoved, bosses barely register it。
       // ガード中の雑魚・砲台/石像も「据わっている」感触を出すため弾かない
@@ -6124,7 +6210,8 @@
         // 大怯び/ノックダウンの閾値判定はapplyStaggerResult()に統一済み
         // (Combat Architecture Refactor Phase 1)。ここでの既定挙動
         // (大怯びでトーストを出す)は従来のまま
-        const broke = applyStaggerResult(en, staggerGain({staggerMul, classMul, abilityMul, punishBonusMul}));
+        const cloakMul = en.lordState ? lordPostureMul(en, {breaker: !!opts.breaker, counter: counterOpen}) : 1;   // 館の主の影の衣
+        const broke = applyStaggerResult(en, staggerGain({staggerMul, classMul, abilityMul, punishBonusMul}) * cloakMul);
         if(push && push.cancel && !(broke && broke.knockdown)) applyBigFlinchInterrupt(en, true);
       }
 
@@ -6221,6 +6308,7 @@
     const broke = openExecutionWindow(en);
     // ダウンの中央トーストは出さない(CH1 中央メッセージ削減)。処刑できる間は攻撃ボタンが「処刑」に変わる
     addShake(en.isBoss ? 0.18 : 0.10);
+    playFinish('break', en);
     sfx('postureBreak');   // 体幹崩し専用(以前は大打撃 bigHit を流用。MUSIC-AUDIO-REBUILD-001)
     /* 崩した手応え。崩した一撃そのものが直前に不応期を使っているので、
        必殺技・処刑と同じ force で1回だけ通す。大きさは

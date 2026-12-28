@@ -61,7 +61,7 @@ test('斬撃の光は、全ての近接の職と段で、当たる範囲まで�
   test.setTimeout(180_000);
   const errors = watchErrors(page);
   await page.route('**/__legacy-core-concatenated.js*', async route => {
-    const res = await route.fetch();
+    const res = await route.fetch({ maxRetries: 3 });
     await route.fulfill({ response: res, body: (await res.text()) + PROBE });
   });
   await openGame(page);

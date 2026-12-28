@@ -36,7 +36,7 @@ test('時計塔 5 層: 真上の 6 層のボスの曲は鳴らない', async ({ 
   const errors = watchErrors(page);
   /* 6 層のボスの真下に立たせる(開始地点の鐘楼の端はボスから 18m より遠く、不具合が起きない) */
   await page.route('**/__legacy-core-concatenated.js*', async route => {
-    const res = await route.fetch();
+    const res = await route.fetch({ maxRetries: 3 });
     await route.fulfill({ response: res, body: (await res.text()) + `
 ;window.__under = ()=>{ const b = enemies.find(e=> e.isBoss); state.pos.set(b.group.position.x, 34, b.group.position.z);
   return { alive: !b.dead && !b.dormant, d: state.pos.distanceTo(b.group.position), range: BOSS_RANGE }; };` });

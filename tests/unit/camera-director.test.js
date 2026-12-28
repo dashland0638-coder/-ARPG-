@@ -69,7 +69,7 @@ test('会話の寄り・場面カメラ・ボス戦・探索: 移す前の計算
 
 test('配線: updateCamera は司令塔へ渡すだけ。全ての候補が登録されている', () => {
   const fn = loop.slice(loop.indexOf('function updateCamera(dt){'), loop.indexOf('function updateSunShadow('));
-  assert.match(fn, /updateBattleCamera\(dt\);\n\s+applyCameraPose\(camera, directCamera\(cameraSources, camPose, dt\), shakeOffset\);/);
+  assert.match(fn, /updateBattleCamera\(dt\);\n\s+directCamera\(cameraSources, camPose, dt\);\n\s+stepFinish\(camFinish, dt, finishInDanger\(\)\);\n\s+applyCameraPose\(camera, finishPose\(camPose, camFinish, camFinishQuiet\), shakeOffset\);/);
   assert.doesNotMatch(fn, /\bif\(/, '状況の分岐は候補の側へ置く');
   const src = loop.slice(loop.indexOf('const cameraSources = {'), loop.indexOf('function playCameraSpot(){'));
   for (const k of CAMERA_ORDER) assert.match(src, new RegExp(`\\n    ${k}\\(pose, dt\\)\\{`));

@@ -66,7 +66,7 @@ test.describe('CLOCKTOWER-MAP-001: 時計塔の視界', () => {
     test.setTimeout(600_000);
     const errors = watchErrors(page);
     await page.route('**/__legacy-core-concatenated.js*', async route => {
-      const r = await route.fetch();
+      const r = await route.fetch({ maxRetries: 3 });
       await route.fulfill({ response: r, body: `${await r.text()}\n${PROBE}` });
     });
     await openGame(page);

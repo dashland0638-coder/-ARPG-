@@ -77,6 +77,8 @@ test.describe('宵待ちの村のボス: 段階移行の爆発の予兆', () => 
       await page.waitForTimeout(500);
     }
     await page.keyboard.up('KeyJ');
+    // ダメージの数字は爆発の次のコマで出る。爆発を見てすぐ読むと、遅い機械では数字が出る前に読んでしまう。4 コマ進むまで待つ
+    await page.evaluate(() => new Promise(done => { let n = 0; const f = () => (++n >= 4 ? done() : requestAnimationFrame(f)); requestAnimationFrame(f); }));
     const ev = await page.evaluate(() => window.__pb.events);
     const summary = ev.filter(e => e.kind !== 'hit' || e.text === '30').map(e => `${e.t} ${e.kind} ${e.text}`).join('\n');
     test.info().annotations.push({ type: 'events', description: summary });

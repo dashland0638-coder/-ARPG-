@@ -11,7 +11,7 @@ import { openGame, watchErrors } from './helpers.js';
 
 async function expose(page) {
   await page.route('**/__legacy-core-concatenated.js*', async route => {
-    const r = await route.fetch(); const body = await r.text();
+    const r = await route.fetch({ maxRetries: 3 }); const body = await r.text();
     await route.fulfill({ response: r, body: `${body}\n;window.__g = { state, CLIPS, STANCE, applyPose, updateFootPose, sampleClip, legSoleLowest, rigKeyOf, CLASSES, _poseShift, get parts(){ return playerMixerParts; }, set parts(v){ playerMixerParts = v; }, get player(){ return player; },
       cast(k){ const g = {warrior:'male', mage:'female', rogue:'male', archer:'female', wanderer:'male'}[k]; switchProtagonist({classKey:k, gender:g, personality:'calm'}, true); if(player && !player.parent) scene.add(player); return state.classDef.charKey || state.classDef.key; } };` });
   });

@@ -20,7 +20,7 @@ const CLASSES = [
 
 async function startAndJump(page, key, { combat = false, job = false } = {}) {
   await page.route('**/__legacy-core-concatenated.js*', async route => {
-    const r = await route.fetch(); const body = await r.text();
+    const r = await route.fetch({ maxRetries: 3 }); const body = await r.text();
     await route.fulfill({ response: r, body: `${body}\n;window.__game = { state, armWeaponNow, THREE, Raycaster: THREE.Raycaster, get parts(){ return playerMixerParts; }, get player(){ return player; }, get camera(){ return camera; }, get landT(){ return jumpLandT; } };` });
   });
   await installVisibleBody(page);

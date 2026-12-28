@@ -145,7 +145,10 @@
 
   function attackInputDown(){
     resumeAudioFromInput();   // ゲーム開始後は音の持ち主の調整を通す(14-hud-boot.js)
-    if(!state.started||state.paused||state.dialogueActive||state.dodging||state.paralyzed) return;
+    if(!state.started||state.paused||state.dialogueActive||state.paralyzed) return;
+    /* 回避で転がっている間に押した攻撃は捨てずに預かり、転がり終わった所で回避攻撃として出す
+       (以前は捨てていたので、早めに押すと不発だった。出すのは updateHoldInputs) */
+    if(state.dodging){ state.dodgeAttackQueued = true; return; }
     if(attackHeldStart!=null) return; // already held (e.g. key auto-repeat)
     if(state.skillCharging || skillHeldStart!=null) return; // can't attack while a skill is in progress
     /* 処刑できる間は、攻撃の入力が処刑になる(CH1 中央メッセージ削減)。ボタンの表示は
@@ -177,7 +180,12 @@
     if(state.paused || state.dialogueActive || state.dodging){
       if(state.skillCharging){ state.skillCharging=false; state.skillChargeT=0; }
       attackHeldStart = null; skillHeldStart = null;
+      if(!state.dodging) state.dodgeAttackQueued = false;   // 会話・ポーズをまたいでは出さない
       return;
+    }
+    if(state.dodgeAttackQueued){
+      state.dodgeAttackQueued = false;
+      if(!state.paralyzed && state.dodgeAttackWindowT > 0 && !tryExecution()) tryAttack(true);
     }
     /* オートコンボ(STEP 3-A.2)
 
@@ -3389,10 +3397,22 @@
     o.x = p.x - state.pos.x; o.z = p.z - state.pos.z; o.y = p.y - state.pos.y; o.h = foeTall(en); o.d = d; o.hot = hot;
   }
   /* 収める相手を選ぶ: ボス(追尾中)、攻撃の最中の敵、無ければ近くの気づいている敵 */
+  const _veilFoe = {position: new THREE.Vector3()}, _veilEn = {group: _veilFoe, camTall: 0};
   function collectFrameFoes(boss){
     frameN = 0;
     for(let i=0;i<FRAME_MAX;i++) _foes[i].d = 0;
-    if(boss){ addFrameFoe(boss, 0.01, false); return; }   // ボスの向きは追尾が決める
+    if(boss){
+      addFrameFoe(boss, 0.01, false);   // ボスの向きは追尾が決める
+      // 館の主の影が 3 つの間: 主と影の全部を同じ重さで収める(画の動きで本物が分からないように)
+      const V = boss.lordVeil;
+      if(V && V.up && boss.lordAnchor){
+        const p = boss.group.position, add = (at, n)=>{ _veilFoe.position.set(at.x, p.y, at.z); addFrameFoe(_veilEn, 0.02 + n * 0.01, false); };
+        _veilEn.camTall = foeTall(boss);
+        add(boss.lordAnchor, 0);
+        V.fakes.forEach((f, i)=> add(lordFakeAt(V, p, f.turn), i + 1));
+      }
+      return;
+    }
     for(let i=0;i<enemies.length;i++){
       const en = enemies[i];
       if(!en || en.dead || en.dormant || !en.triggered || !en.group || !en.group.visible) continue;
@@ -3427,7 +3447,7 @@
     const v = gameView(), tanHalf = Math.tan(camera.fov * Math.PI / 360);
     safeFrame(v.h, frameTopPx, _frame);
     _frameRig.dist = state.camDist; _frameRig.height = state.camHeight; _frameRig.lookY = camLookY;
-    const want = inFight ? neededZoom(_foes, frameN, state.camYaw + camSwing, _frameRig, tanHalf, camera.aspect, _frame, boss ? BOSS_ZOOM_MAX : FIELD_ZOOM_MAX) : 1;
+    const want = inFight ? neededZoom(_foes, frameN, state.camYaw + camSwing, _frameRig, tanHalf, camera.aspect, _frame, boss ? (boss.lordVeil && boss.lordVeil.up ? LORD_VEIL.camMax : BOSS_ZOOM_MAX) : FIELD_ZOOM_MAX) : 1;
     stepZoom(camZoom, want, dt);
     const z = 1 + (camZoom.zoom - 1) * frameW;
     state.camDist *= z; state.camHeight *= z;
@@ -3566,7 +3586,9 @@
     lockOn(pose, dt){
       const lockBoss = findLockOnBoss();
       if(!lockBoss) return false;
-      const bp = lockBoss.group.position, P = state.pos;
+      // 影が 3 つの間は、主(影を指している)を画の中心に置く。影を追うと、画の向きで本物が分かってしまう
+      const veil = lockBoss.lordVeil && lockBoss.lordAnchor;
+      const bp = veil ? {x:lockBoss.lordAnchor.x, y:lockBoss.group.position.y, z:lockBoss.lordAnchor.z} : lockBoss.group.position, P = state.pos;
       const dirX = P.x - bp.x, dirZ = P.z - bp.z;
       // プレイヤーとボスがほぼ重なる一瞬(ゼロベクトル)だけ向き変更を
       // 飛ばす。それ以外は毎フレーム、ボスの反対側へcamYawを寄せる
@@ -3604,10 +3626,24 @@
     return liftCameraAboveGround(clampTowerCamera(p));
   }
 
+  /* 決めの演出(GXR-003-5、core/finish-camera.js): 遊んでいる間の画に、寄りと回り込みを足す。
+     床の印(_foeMarks、07-ai-combat.js)が自分の近くに出ている間は控える */
+  let camFinishQuiet = false;   // 設定「大技の演出」(標準 / 控えめ)
+  const camFinish = makeFinish();
+  function playFinish(kind, en){
+    const p = en && en.group ? en.group.position : state.pos;
+    startFinish(camFinish, kind, p, Math.sin(state.camYaw - state.facing) < 0 ? -1 : 1);
+  }
+  function finishInDanger(){
+    for(let i=0;i<_foeMarks.length;i++){ const m = _foeMarks[i]; if(m.k < 1 && Math.hypot(m.x - state.pos.x, m.z - state.pos.z) < m.reach + 2) return true; }
+    return false;
+  }
   function updateCamera(dt){
     // 距離と高さを先に決める。会話・ボスの画も getCamOffset() を通るので、ここ1箇所で全経路に効く
     updateBattleCamera(dt);
-    applyCameraPose(camera, directCamera(cameraSources, camPose, dt), shakeOffset);
+    directCamera(cameraSources, camPose, dt);
+    stepFinish(camFinish, dt, finishInDanger());
+    applyCameraPose(camera, finishPose(camPose, camFinish, camFinishQuiet), shakeOffset);
   }
 
   // keep the shadow-casting light (and its small frustum) centered on the

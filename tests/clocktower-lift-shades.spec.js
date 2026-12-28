@@ -56,7 +56,7 @@ async function closeAll(page, ms = 4000) {
 }
 async function enterTower(page, waypoint) {
   await page.route('**/__legacy-core-concatenated.js*', async route => {
-    const r = await route.fetch();
+    const r = await route.fetch({ maxRetries: 3 });
     await route.fulfill({ response: r, body: `${await r.text()}\n${PROBE}` });
   });
   await openGame(page);

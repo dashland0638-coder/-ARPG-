@@ -7,7 +7,7 @@ const NEXT = '/?dev=1&body=sheet&costume=next', OLD = '/?dev=1&costume=old';
 async function start(page, base) {
   test.setTimeout(150_000);
   await page.route('**/__legacy-core-concatenated.js*', async route => {
-    const r = await route.fetch();
+    const r = await route.fetch({ maxRetries: 3 });
     await route.fulfill({ response: r, body: `${await r.text()}\n;window.__g = { state, get enemies(){ return enemies; }, get walls(){ return walls; }, get HK(){ return HK; }, get P(){ return playerMixerParts; }, get player(){ return player; }, armWeaponNow, tryUltimate, releaseUltimate, castSkill2, dealDamageToEnemy, endCombatPresentation, THREE };` });
   });
   await openGame(page, { dev: false, base });

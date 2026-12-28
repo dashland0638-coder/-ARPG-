@@ -10,6 +10,7 @@
      read  … hold に加え、間合いにいる敵の予兆を見たら 0.2 秒後に横へ回避する
      mix   … read に加え、通常攻撃を 1 発出したら一拍置いて崩しの一撃(core/break-attack.js)につなぎ、ダウン中は押し続ける。
              崩しが出せる時に目の前の敵が構えたら、回避せず崩しを当てる
+     skill … 床の印を読み、塗りが枠へ届く直前に印の外へ避ける。隙と予兆には攻撃を続ける(上手な人の目安)
      evade … 攻撃せず、敵から離れるように動き続ける(支援だけが戦う)
 
    使い方: node tools/baseline/autoplay.mjs <出力.json> [場所の絞り込み,...] [戦い方,...] [種の数=3]
@@ -84,7 +85,7 @@ function virtualClock() {
 /* 道(新)の最後の大角は isBoss の印を持たない(road2Kind で見分ける) */
 const HOOK = `
 ;window.isBossFoe = e => !!e.isBoss || e.road2Kind === 'bigHorn';
-window.__ap = { state, THREE, keys, attackInputDown, attackInputUp, tryDodge, breakOpen, punishWindowState, hasLineOfSight,
+window.__ap = { state, THREE, keys, attackInputDown, attackInputUp, tryDodge, breakOpen, punishWindowState, hasLineOfSight, foeMarksFor, foeMarkAt,
   get enemies(){return enemies;}, get renderer(){return renderer;}, get camera(){return camera;}, get scene(){return scene;},
   get player(){return player;}, get world(){return currentWorldKey;}, get shot(){return camPose.key;}, spawnShipRoom: gsSpawnRoom, startRoadFinale: road2StartFinale };`;
 
@@ -135,7 +136,7 @@ function setup({ bot, boss, hpK }) {
   if (hpK !== 1) for (const e of group) { e.hp *= hpK; e.hpMax *= hpK; }
   const m = window.__m = { foes: group.length, hp0: group.reduce((n, e) => n + e.hpMax, 0), t: 0, hits: 0, dmg: 0, downs: 0, dodges: 0,
     offHits: 0, tells: 0, tellsSeen: 0, breaks: 0, knocked: 0, clips: {}, gauge: 0, killed: false, curve: [] };
-  const told = new WeakMap(), down = new Set(); let wasBrk = false, last = S.hp, clip = null, dodgeAt = -1, prevSwing = 0, talk = 0, side = 1, sideT = -1, probe = { t: 0, p: S.pos.clone() };
+  const told = new WeakMap(), down = new Set(); let wasBrk = false, last = S.hp, clip = null, dodgeAt = -1, skillCD = 0, prevSwing = 0, talk = 0, side = 1, sideT = -1, probe = { t: 0, p: S.pos.clone() };
   const onScreen = e => { const v = new V().copy(e.group.position); v.y += 1; v.project(g.camera); return v.z <= 1 && Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1; };
   /* 相手の背の高さ。光・影・板(平たい物)を除いた、体のメッシュの箱から */
   const tall = e => { if (e.__tall) return e.__tall; const bx = new g.THREE.Box3(), one = new g.THREE.Box3(); e.group.updateMatrixWorld(true);
@@ -181,6 +182,10 @@ function setup({ bot, boss, hpK }) {
         } else {
           const reach0 = 3.1;
           if (threat && (bot === 'read' || (bot === 'mix' && !(threat === near && d < reach0 && S.breakT > 0 && !S.swinging))) && dodgeAt < 0) dodgeAt = m.t + 0.2;
+          if (bot === 'skill' && !S.dodging && m.t > skillCD) for (const e of foes) for (const k of g.foeMarksFor(e, S.pos, [])) {
+            if (k.k < 0.74 || k.k >= 1 || g.foeMarkAt(k, S.pos.x, S.pos.z) < 0) continue;
+            dodgeAt = m.t; skillCD = m.t + 0.35;
+          }
           if (dodgeAt >= 0 && m.t >= dodgeAt) {
             g.attackInputUp(); go(-dz / d, dx / d); window.__vt.step(1 / 60); m.t += 1 / 60;
             g.tryDodge(); if (S.dodging) m.dodges++;
@@ -202,10 +207,11 @@ function setup({ bot, boss, hpK }) {
       for (const e of group) { if (e.knockedDown && !down.has(e)) { down.add(e); m.knocked++; } else if (!e.knockedDown) down.delete(e); }
       prevSwing = S.swingT; if (!S.swinging) clip = null;
       if (S.hp < last) {
-        m.hits++; m.dmg += last - S.hp;
+        m.hits++; m.dmg += last - S.hp; if (pick.lordState) { const key = `${pick.phase}:${pick.lordEchoFlash > 0 ? 'echo' : pick.lordAttack || '?'}`; (m.by = m.by || {})[key] = (m.by[key] || 0) + 1; }
         const by = foes.filter(alive).sort((a, c) => flat(a.group.position, S.pos) - flat(c.group.position, S.pos))[0];
         if (by && !onScreen(by)) m.offHits++;
       }
+      if (boss && pick.phase) { m.phase = m.phase || {}; m.phase[pick.phase] = +((m.phase[pick.phase] || 0) + 1 / 60).toFixed(3); }
       if (S.hp <= 1) { m.downs++; S.hp = S.maxHp; }
       last = S.hp;
       if (Math.floor(m.t / 5) > m.curve.length) m.curve.push(+(group.reduce((n, e) => n + Math.max(0, e.dead ? 0 : e.hp), 0) / m.hp0).toFixed(3));
@@ -248,7 +254,7 @@ async function run([name, sc, wp, boss, limit], bot, seed) {
     const swings = Object.values(m.clips).reduce((a, b) => a + b, 0);
     return { name, bot, seed, killed: m.killed, sec: +m.t.toFixed(1), foes: m.foes, hits: m.hits, dmg: Math.round(m.dmg), downs: m.downs, dodges: m.dodges, breaks: m.breaks, knocked: m.knocked, gauge: Math.round(m.gauge),
       offscreenHits: m.offHits, tells: m.tells, tellsSeen: m.tellsSeen, cam: m.cam, clips: m.clips, moves: Object.keys(m.clips).length,
-      topShare: swings ? +(Math.max(...Object.values(m.clips)) / swings).toFixed(2) : null, curve: m.curve, stuck: m.stuck, errors, realSec: Math.round((Date.now() - real0) / 1000) };
+      topShare: swings ? +(Math.max(...Object.values(m.clips)) / swings).toFixed(2) : null, curve: m.curve, phase: m.phase, by: m.by, stuck: m.stuck, errors, realSec: Math.round((Date.now() - real0) / 1000) };
   } catch (e) { return { name, bot, seed, failed: String(e).slice(0, 300), errors }; } finally { await page.close(); }
 }
 

@@ -137,7 +137,7 @@ const ROAD2_SCENERY_CALL_BUDGET = 60;
 
 async function enterRoad2(page, waypoint) {
   await page.route('**/__legacy-core-concatenated.js*', async route => {
-    const res = await route.fetch();
+    const res = await route.fetch({ maxRetries: 3 });
     await route.fulfill({ response: res, body: (await res.text()) + PROBE });
   });
   await openGame(page);

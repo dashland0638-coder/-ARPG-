@@ -187,7 +187,7 @@ test.describe('館の主(Boss)', () => {
     // --- Phase 2 まで削る ---
     const seen = fresh();
     let ratio = 1;
-    for(let i = 0; i < 70 && ratio > 0.60; i++){
+    for(let i = 0; i < 90 && ratio >= 0.65; i++){
       await attackRound(page, seen);
       ratio = await hpRatio(page);
     }
@@ -220,7 +220,7 @@ test.describe('館の主(Boss)', () => {
     // --- Phase 3 まで削る ---
     const p3 = fresh();
     ratio = await hpRatio(page);
-    for(let i = 0; i < 80 && ratio > 0.25; i++){
+    for(let i = 0; i < 100 && ratio >= 0.30; i++){
       await attackRound(page, p3);
       ratio = await hpRatio(page);
     }
