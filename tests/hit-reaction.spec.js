@@ -23,11 +23,12 @@ const PROBE = `
     const hold = () => { foe.group.position.set(withFoe ? 0 : 300, foe.group.position.y, -60 + dist); foe.group.rotation.y = Math.PI; foe.knockbackT = 0; foe.stunT = 1; foe.servantState = 'chase'; };
     foe.dormant = false;
     hold();
-    const seen = {}, z0 = state.pos.z; let gap = 99, prev = null, lastZ = z0;
+    const seen = {}, z0 = state.pos.z; let gap = 99, prev = null, lastZ = z0, wasZ = z0;   // wasZ = 1 コマ前の位置。描画が遅いと、振り始めの 1 コマで踏み込みの大半が済む
     return new Promise(res => { const t0 = performance.now(), f = () => {
       hold(); state.facing = 0;
       const clip = state.swinging ? state.moveClip : null;
-      if(clip !== prev){ if(prev) (seen[prev] = seen[prev] || {}).step = state.pos.z - lastZ; if(clip) lastZ = state.pos.z; prev = clip; }
+      if(clip !== prev){ if(prev) (seen[prev] = seen[prev] || {}).step = wasZ - lastZ; if(clip) lastZ = wasZ; prev = clip; }
+      wasZ = state.pos.z;
       if(clip === 'basic' && seen.basic4) return res({ seen, gap });
       if(performance.now() - t0 > 40000) return res({ seen, gap, timeout: true });
       if(clip && foe.react){ const F = foe.figure.re, o = seen[clip] = seen[clip] || {};
