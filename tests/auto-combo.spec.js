@@ -68,26 +68,19 @@ async function enterTraining(page) {
 /** カカシの間合い(剣士 meleeRange 3.6)に入るまで前進する。
  *  TESTMODE_SPAWN は (455,-14)、camYaw は Math.PI なので W が +Z にあたり、
  *  (455,-4) のカカシへまっすぐ近づく(guest-companion.spec.js と同じ前提)。
- *  距離を時間で決め打ちせず、「1発叩いてダメージが出たか」で到達を判定する。 */
+ *  攻撃を押したまま歩き、最初のダメージが出たら離す。攻撃を続けている間は、ゲームが相手の手前で足を止める
+ *  (DEC-080 の walkFor)ので、機械の速さによらず同じ間合いで止まる。
+ *  以前は「0.7 秒歩く → 1 発叩いて待つ」を繰り返していた。遅い機械ではこの間が「一拍置いて押す」になって崩しの
+ *  一撃(DEC-079)が出て、近づくだけでカカシの体勢が崩れる。そこで攻撃を押すと処刑になり、処刑の後に通常攻撃は
+ *  続かない(仕様)ので、押し続けても 1 発しか当たらなかった(CI の不合格)。押したままなら崩しは出ない。 */
 async function approachDummy(page) {
-  /* ソフトウェア描画(swiftshader)のヘッドレスではゲーム内時間が実時間より
-     大きく遅れるため、歩く距離を実時間で決め打ちにしない ―― 少しずつ進んでは
-     1発叩き、ダメージが出たら到達と判定する(mansion-scenario.spec.js の
-     「店主まで歩く」ループと同じ考え方)。 */
-  for (let i = 0; i < 14; i++) {
-    await page.keyboard.down('KeyW');
-    await page.waitForTimeout(700);
-    await page.keyboard.up('KeyW');
-    await page.waitForTimeout(120);
-
-    await resetPops(page);
-    await page.keyboard.press('KeyJ');
-    /* 剣は入力から 0.12 秒(ゲーム内)で届く(DEC-071)。自動テストではゲーム内の時間が実時間の 1/4 なので、
-       当たるのは約 0.5 秒後。決めた時間だけ待つと当たる前に見てしまうため、届くまで待つ */
-    const hit = await page.waitForFunction(() => window.__dmgPops > 0, null, { timeout: 1500 }).then(() => true, () => false);
-    if (hit) return true;
-  }
-  return false;
+  await resetPops(page);
+  await page.keyboard.down('KeyW');
+  await page.keyboard.down('KeyJ');
+  const hit = await page.waitForFunction(() => window.__dmgPops > 0, null, { timeout: 40_000 }).then(() => true, () => false);
+  await page.keyboard.up('KeyJ');
+  await page.keyboard.up('KeyW');
+  return hit;
 }
 
 test.describe('STEP 3-A.2 オートコンボ / 通常攻撃チャージ廃止', () => {
