@@ -377,6 +377,9 @@ import {
 } from '../core/enemy-profiles.js';
 /* 森の洋館の敵(Phase 5-A〜5-D)。上の基盤へ洋館の数値を登録し、
    洋館固有のもの(執事のフェーズ・影移動、館の主の専用AI)を足す */
+import { SEAL_DEVICES, SEAL_OPEN_DELAY, chipState } from '../core/seal-progress.js';
+import { createSealDevice } from '../render/seal-device.js';
+import { createObjectiveLedger, syncObjectiveFoes } from '../core/map-objective.js';
 import { makeFinish, startFinish, stepFinish, finishPose } from '../core/finish-camera.js';
 import { LORD_VEIL, LORD_CHAIN, lordHoldDamage, lordCloakMul, lordPostureMul, lordVeilReady, lordVeilSpots, lordBodySpot, lordFakeAt, lordFakeStruck, lordChains } from '../core/lord-rhythm.js';
 import {

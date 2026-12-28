@@ -1355,6 +1355,7 @@
     });
     itemDrops.forEach(d=>scene.remove(d.mesh)); itemDrops = [];
     projectiles.forEach(p=>scene.remove(p.mesh)); projectiles = [];
+    resetMapObjectives();
     closeAllDoors();
   }
 

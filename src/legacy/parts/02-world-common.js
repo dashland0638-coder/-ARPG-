@@ -398,6 +398,7 @@
     clearFoeMarks();      // 敵の攻撃の床の印(07)
     clearFoeFx();         // 幽霊船・時計塔の敵の床の輪・残像(ENEMY-VISUAL-001)。敵の表を空にする前に(残像は敵ごとに持つ)
     enemies = [];
+    clearMapObjectives();
     chests.forEach(c=>{ if(c.group) scene.remove(c.group); });
     chests = [];
     // 異空間の裂け目/部屋: enemies配列の一括クリア(上)で中の雑魚は既に
@@ -1908,7 +1909,7 @@
 
   function openDoor(door){
     if(!door || door.opened) return;
-    if(door.clearTag && !isRoomCleared(door.clearTag)){
+    if(door.clearTag && !isObjectiveDone(door.clearTag)){
       sfx('deny');
       spawnToast('🔒 部屋の魔物を全て倒すまで開かない!');
       return;
@@ -1956,7 +1957,7 @@
   function resetDoorState(door){
     door.locked = false;
     if(door.seal){
-      door.sealed = false;
+      door.sealed = false; door.sealWait = 0;
       door.sealSprung = false;
       closeDoor(door);
       swingOpen(door, false);
@@ -1985,7 +1986,8 @@
     return Math.hypot(Math.max(e.minX - x, 0, x - e.maxX), Math.max(e.minZ - z, 0, z - e.maxZ));
   }
   function updateDoors(dt){
-    updateSealedRooms();
+    updateSealedRooms(dt);
+    updateSealDevices(dt);
     doors.forEach(d=>{
       if(d.opened && d.openT<1){
         d.openT = Math.min(1, d.openT + dt/0.55);
@@ -2011,7 +2013,8 @@
   // Trap rooms: every doorway of the room carries a door sharing one seal tag.
   // They stand open until the player is properly inside, then all of them slam
   // at once, and all of them reopen when the last occupant falls.
-  function updateSealedRooms(){
+  function updateSealedRooms(dt){
+    syncMapObjectives();
     const sprung = new Set(), released = new Set();
     doors.forEach(d=>{
       if(!d.seal) return;
@@ -2019,12 +2022,14 @@
       if(!d.sealSprung){
         const inside = state.pos.x > s.x0 && state.pos.x < s.x1 &&
                        state.pos.z > s.z0 && state.pos.z < s.z1;
-        if(inside && !isRoomCleared(s.tag)){
+        if(inside && isObjectiveOpen(s.tag)){
           d.sealSprung = true; d.sealed = true;
           lockDoorForFight(d);
           sprung.add(s.tag);
         }
-      } else if(d.sealed && isRoomCleared(s.tag)){
+      } else if(d.sealed && isObjectiveDone(s.tag)){
+        // 装置のある部屋は、最後の光が届いてから開く
+        if(dt && sealDevices.some(q=> q.id === s.tag) && (d.sealWait = (d.sealWait||0) + dt) < SEAL_OPEN_DELAY) return;
         d.sealed = false;
         unlockDoor(d);
         swingOpen(d, true);
@@ -2100,6 +2105,82 @@
     return entry;
   }
 
+  /* ---- 進行条件の台帳(core/map-objective.js、MCI-1) ----
+     表(MAP_OBJECTIVES)に載っている部屋は台帳だけを見る。載っていない部屋は以前の判定のまま */
+  const mapObjectives = createObjectiveLedger();
+  let objectiveFoes = [];
+  let sealDevices = [];     // 封印の装置(render/seal-device.js、MCI-2)
+  function clearMapObjectives(){
+    mapObjectives.clear(); objectiveFoes = [];
+    sealDevices.forEach(d=> d.dev.dispose()); sealDevices = [];
+    updateObjectiveChip(null);
+  }
+  // 敵を置き終えた後に呼ぶ。名前は置いた順(部屋-1、部屋-2 …)
+  function beginMapObjectives(){
+    clearMapObjectives();
+    const byTag = {};
+    enemies.forEach(en=>{ if(en.roomTag && mapObjectives.known(en.roomTag)) (byTag[en.roomTag] = byTag[en.roomTag] || []).push(en); });
+    Object.keys(byTag).forEach(id=>{
+      const list = byTag[id].map((foe, i)=> ({id, name:id+'-'+(i+1), foe, retried:false}));
+      mapObjectives.begin(id, list.map(t=> t.name));
+      objectiveFoes = objectiveFoes.concat(list);
+      const spec = SEAL_DEVICES[id], room = spec && mansionRoomById(spec.room);
+      if(!room) return;
+      const dev = createSealDevice(spec); scene.add(dev.group);
+      sealDevices.push({id, dev, room, enterT:0, gainT:99, wasIn:false});
+    });
+  }
+  function resetMapObjectives(){ mapObjectives.reset(); sealDevices.forEach(d=>{ d.dev.reset(); d.enterT = 0; d.gainT = 99; d.wasIn = false; }); objectiveFoes.forEach(t=>{ t.retried = false; }); }
+  function syncMapObjectives(){
+    if(!objectiveFoes.length) return;
+    syncObjectiveFoes(mapObjectives, objectiveFoes, {
+      present: en=> enemies.includes(en) && Number.isFinite(en.group.position.x) && Number.isFinite(en.group.position.z),
+      restore: en=>{
+        en.hp = en.hpMax; en.group.position.copy(en.basePos); en.group.visible = true;
+        if(!en.group.parent) scene.add(en.group);
+        if(!enemies.includes(en)) enemies.push(en);
+      },
+      giveUp: t=> console.warn('[objective] 対象が消えたので数えて先へ進める', t.name),
+    });
+  }
+  const isSealMaster = foe=> !!foe && !!foe.butlerPhase;
+  mapObjectives.onProgress(p=>{
+    const d = sealDevices.find(q=> q.id === p.id), t = objectiveFoes.find(q=> q.name === p.name);
+    if(!d || !t) return;
+    const at = t.foe.group.position;
+    d.dev.send(Number.isFinite(at.x) ? [at.x, at.y + 1.1, at.z] : null, isSealMaster(t.foe));
+  });
+  function updateSealDevices(dt){
+    let chip = null;
+    sealDevices.forEach(d=>{
+      const r = d.room, inRoom = state.pos.x > r.x0 - 1 && state.pos.x < r.x1 + 1 && state.pos.z > r.z0 - 1 && state.pos.z < r.z1 + 1;
+      d.enterT = inRoom ? d.enterT + dt : 0; d.gainT += dt;
+      const foes = objectiveFoes.filter(t=> t.id === d.id), m = foes.find(t=> !t.foe.dead && isSealMaster(t.foe));
+      const mp = m && m.foe.group.visible ? m.foe.group.position : null;
+      const n = d.dev.update(dt, {inRoom, sinceEnter:d.enterT, fighting:foes.some(t=> !t.foe.dead && t.foe.triggered),
+        master:mp ? [mp.x, mp.y + 2.55, mp.z] : null, cam:camera.position});
+      if(n) d.gainT = 0;
+      const c = chipState({inRoom, need:mapObjectives.progress(d.id).need, lit:d.dev.lit(), sinceGain:d.gainT});
+      if(c.show) chip = c;
+    });
+    updateObjectiveChip(chip);
+  }
+  // 地図の下の進行数。灯った火の数(装置と同じ数)を、塗りつぶしと抜きの菱形と数字で出す
+  let _chipKey = '';
+  function updateObjectiveChip(c){
+    const key = c ? c.text + (c.strong ? '!' : '') : '';
+    if(key === _chipKey) return; _chipKey = key;
+    const el = document.getElementById('objective-chip'); if(!el) return;
+    el.classList.toggle('show', !!c); el.classList.toggle('strong', !!c && c.strong);
+    if(c){ const [a, b] = c.text.split(' / ').map(Number); el.textContent = '◆'.repeat(a) + '◇'.repeat(b - a) + ' ' + c.text; }
+  }
+  function isObjectiveDone(tag){ return mapObjectives.known(tag) ? mapObjectives.progress(tag).complete : isRoomCleared(tag); }
+  // まだ済んでいない(扉を落としてよい)。敵が出る前の「未開始」では落とさない
+  function isObjectiveOpen(tag){
+    if(!mapObjectives.known(tag)) return !isRoomCleared(tag);
+    const p = mapObjectives.progress(tag); return p.started && !p.complete;
+  }
+
   // true once every enemy tagged into this room has been killed
   function isRoomCleared(tag){
     return !enemies.some(en=> en.roomTag===tag && !en.dead);
@@ -2107,6 +2188,7 @@
 
   // a gate may be held by more than one enemy - every one of them must fall
   function isGateEnemyDead(key){
+    if(mapObjectives.known(key)) return mapObjectives.progress(key).complete;
     const tagged = enemies.filter(e=>e.gateTag===key);
     return tagged.length>0 ? tagged.every(e=>e.dead) : true;
   }

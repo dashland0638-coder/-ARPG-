@@ -613,6 +613,7 @@
           {dummy:true, hp:50000, atk:0, speed:0, atkType:'passive', xp:0, color:0xd9b968}));
       });
     }
+    beginMapObjectives();   // 進行条件の台帳(02-world-common.js、MCI-1)
   }
 
   /* =========================================================
