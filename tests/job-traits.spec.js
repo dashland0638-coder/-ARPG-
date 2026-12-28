@@ -202,11 +202,14 @@ test.describe('タイミング依存のJob Trait(自動リトライあり)', () 
          交戦距離判定(distToPlayer<6)をわずかに外れているため、待つだけだと
          徘徊のふらつき頼みになり不安定。少しずつ前進を繰り返しながら、
          TELEGRAPHになるまで根気強く待つ */
+      /* 周ごとに歩く向きを逆にする。遅い機械では予兆を見つける前に敵を通り過ぎて、敵が真後ろに来る。
+         真後ろ(約 99 度より外)へは向きを寄せない仕様なので、同じ向きへ歩き続けると何周しても成立しない */
+      const stepKey = cycle % 2 ? 'KeyS' : 'KeyW';
       let telegraphing = false;
       for (let i = 0; i < 15 && !telegraphing; i++) {
-        await page.keyboard.down('KeyW');
+        await page.keyboard.down(stepKey);
         await page.waitForTimeout(150);
-        await page.keyboard.up('KeyW');
+        await page.keyboard.up(stepKey);
         await page.waitForTimeout(300);
         telegraphing = await isTelegraphing();
       }

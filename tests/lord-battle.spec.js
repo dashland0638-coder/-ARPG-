@@ -38,7 +38,7 @@ const PROBE = `
 `;
 
 test('館の主: 段階を飛ばさず、影を見分け、2 連と追撃の後に隙を見せて倒れる', async ({ page }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(600_000);
   const errors = watchErrors(page);
   await page.route('**/__legacy-core-concatenated.js*', async route => {
     const res = await route.fetch({ maxRetries: 3 });
@@ -54,7 +54,8 @@ test('館の主: 段階を飛ばさず、影を見分け、2 連と追撃の後�
   await page.waitForFunction(() => !!(window.__lb && window.__lb.ready), null, { timeout: 60_000 });
   await page.waitForTimeout(800);
   await page.evaluate(() => window.__lb.start());
-  const until = fn => page.waitForFunction(fn, null, { timeout: 60_000, polling: 30 });
+  // 待つのは上限だけ。遅い機械では、影の次の回が来るまで実時間で 50 秒を超える(CI の不合格)
+  const until = fn => page.waitForFunction(fn, null, { timeout: 180_000, polling: 30 });
 
   // 1 → 2: 倒しきる量を当てても、区切りで止まって影が離れる
   const a = await page.evaluate(() => { window.__lb.hit(1e6); return window.__lb.hit(1e6); });
