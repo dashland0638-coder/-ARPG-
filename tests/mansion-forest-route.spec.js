@@ -119,7 +119,7 @@ test.describe('森の洋館の森(ENVIRONMENT-FIX-001)', () => {
     await visit(P.beats.entry); await expectLog('森へ入った');
     await visit(P.beats.cart); await expectLog('荷車が一台');
     await visit(P.beats.graves); await expectLog('小さな墓が三つ');
-    await visit(P.beats.deep); await expectLog('木々が空を塞ぎはじめた');
+    await visit(P.beats.deep); await expectLog('鳥の声が、やんだ');
     const deepMood = await page.evaluate(() => window.__fr.mood());
     await visit(P.beats.hollow); await expectLog('割れた角灯');
 
@@ -148,7 +148,7 @@ test.describe('森の洋館の森(ENVIRONMENT-FIX-001)', () => {
 
     await visit(P.beats.yard, 2000);
     await expect.poll(() => page.evaluate(() => window.__fr.busy().dialogue), { timeout: 15_000 }).toBe(true);
-    await expect(page.locator('#dialogue-text')).toContainText('前庭は手入れをやめて久しい');
+    await expect(page.locator('#dialogue-text')).toContainText('玄関まで、草が踏まれている');
     await page.evaluate(() => window.__fr.closeDialogue());
 
     // 森の深さの空気: 入口は奥より霧が薄く明るい。光源の数は変わらない

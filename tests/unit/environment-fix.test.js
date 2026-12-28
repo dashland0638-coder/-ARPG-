@@ -157,10 +157,10 @@ test('森: 減らした物 ―― 世界の縁の円筒を外し、木・岩は�
   assert.doesNotMatch(forest, /Light\(/);
 });
 
-test('森: 出来事 ―― 入口・荷車・人影・戦闘①・前庭の文言は以前のまま、墓標・森の奥・角灯・塔の初見を足した', () => {
+test('森: 出来事 ―― 入口・荷車・人影・戦闘①・前庭の文言は承認済みの表のとおり(GXR-006-2)、墓標・森の奥・角灯・塔の初見を足した', () => {
   const beats = manor.slice(manor.indexOf('  function buildForestBeats(){'), manor.indexOf('  function buildForestGraves('));
-  for(const s of ['🌲 森へ入った。洋館は、この道の先だという', '🛒 荷車が一台、道の真ん中に置き去りにされている', '🏚️ 木々の切れ間に、洋館の影が見えた',
-                  '前庭は手入れをやめて久しい。踏み固められた道だけが、玄関へ真っ直ぐ続いている。', '窓はどれも暗い。……呼んでも、返事は無さそうだ。'])
+  for(const s of ['🌲 森へ入った。町の音が、もう聞こえない', '🛒 荷車が一台。荷は、積んだままだ', '🏚️ 木々の切れ間に、洋館の影が見えた',
+                  '玄関まで、草が踏まれている。どの足跡も、館へ向かっている。', '返事は無かった。'])
     assert.ok(beats.includes(s), s);
   assert.match(beats, /spawnForestAmbush\(\);/);
   assert.match(beats, /spawnApparition\(fv\(FOREST_OMEN_POS\)/);
