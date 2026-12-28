@@ -19,7 +19,8 @@ const LEAF_TONES = {
   dead: [0x3a342c, 0x332e27, 0x2c2822],
 };
 
-/* 樅の葉: 垂れた枝の段を 4 つ重ねる。段の縁は長短の枝先で刻み、枝先を明るく、幹の側と下を暗く塗る(形 1 つ・92 三角形)。
+/* 樅の葉: 垂れた枝の段を 4 つ重ねる。段の縁は長短の枝先で刻み、枝先を明るく、幹の側と下を暗く塗る(形 1 つ・70 三角形・74 頂点。
+   頂点は段の中で共有する: 森は約 500 本あり、1 本 306 頂点の版では森の描画時間が 1.4〜1.6 倍に延びた)。
    以前の円錐 1 つと同じ箱(半径 1・高さ 1・中心が原点)に収まるので、配置の表はそのまま使える */
 function build(tris){
   const g = new THREE.BufferGeometry(), p = [], c = [];
@@ -31,33 +32,52 @@ function build(tris){
 }
 const grey = k => [k, k, k];
 function firGeometry(){
-  const T = [], tiers = [[1.0, -0.5, -0.02, 13], [0.80, -0.27, 0.18, 12], [0.58, -0.03, 0.36, 11], [0.36, 0.17, 0.5, 10]];
+  const p = [], c = [], ix = [], tiers = [[1.0, -0.5, -0.02, 9], [0.80, -0.27, 0.18, 8], [0.58, -0.03, 0.36, 7], [0.36, 0.17, 0.5, 6]];
+  const put = (v, col) => { p.push(...v); c.push(...col); return p.length / 3 - 1; };
   tiers.forEach(([r, y0, y1, n], t) => {
-    const at = i => { const a = (i / (n * 2) + t * 0.13) * Math.PI * 2, tip = i % 2 === 0, w = ((i * 7 + t * 5) % 5) / 5;
-      const R = r * (tip ? 0.86 + w * 0.14 : 0.62), y = y0 + (tip ? -0.035 * w : 0.075); return [[Math.cos(a) * R, y, Math.sin(a) * R], grey(tip ? 1.18 : 0.72)]; };
-    for(let i = 0; i < n * 2; i++){ const A = at(i), B = at((i + 1) % (n * 2)); T.push([[[0, y1, 0], B[0], A[0]], [grey(0.6 + t * 0.12), B[1], A[1]]]); }
+    const top = put([0, y1, 0], grey(0.6 + t * 0.12)), first = top + 1;
+    for(let i = 0; i < n * 2; i++){
+      const a = (i / (n * 2) + t * 0.13) * Math.PI * 2, tip = i % 2 === 0, w = ((i * 7 + t * 5) % 5) / 5;
+      const R = r * (tip ? 0.86 + w * 0.14 : 0.62), y = y0 + (tip ? -0.035 * w : 0.075);
+      put([Math.cos(a) * R, y, Math.sin(a) * R], grey(tip ? 1.18 : 0.72));
+    }
+    for(let i = 0; i < n * 2; i++) ix.push(top, first + (i + 1) % (n * 2), first + i);
   });
-  trunkInto(T, 0.115, 0.05, 0.1, [2.1, 0.78, 1.0]);
-  return build(T);
+  /* 上の段から先に描く(俯瞰では上の段が手前。下の段・幹の隠れる画素を塗らずに済む) */
+  ix.reverse(); for(let i = 0; i < ix.length; i += 3) [ix[i], ix[i + 2]] = [ix[i + 2], ix[i]];
+  trunkInto(put, ix, 0.115, 0.05, 0.1, [2.1, 0.78, 1.0]);
+  return indexed(p, c, ix);
 }
 /* 幹も同じ形の中に入れる(1 区画の木が 1 回で描ける)。葉の色を掛けて茶になる色を頂点に持つ。
    根元は箱の下(-0.92)まで伸ばす: 木ごとに丈の比が違っても必ず地面に届き、余りは地面の下に隠れる */
-function trunkInto(T, r0, r1, yTop, col){
+function trunkInto(put, ix, r0, r1, yTop, col){
+  let base = -1;
   for(let i = 0; i < 5; i++){
-    const a = i / 5 * Math.PI * 2, b = (i + 1) / 5 * Math.PI * 2, k = 0.8 + (i % 2) * 0.35, C = col.map(q => q * k);
-    const p = (t, r, y) => [Math.cos(t) * r, y, Math.sin(t) * r], A = p(a, r0, -0.92), B = p(b, r0, -0.92), c = p(b, r1, yTop), D = p(a, r1, yTop);
-    T.push([[A, D, B], [C, C, C]], [[B, D, c], [C, C, C]]);
+    const a = i / 5 * Math.PI * 2, k = 0.8 + (i % 2) * 0.35, C = col.map(q => q * k);
+    const lo = put([Math.cos(a) * r0, -0.92, Math.sin(a) * r0], C); put([Math.cos(a) * r1, yTop, Math.sin(a) * r1], C);
+    if(base < 0) base = lo;
   }
+  for(let i = 0; i < 5; i++){ const A = base + i * 2, B = base + ((i + 1) % 5) * 2; ix.push(A, A + 1, B, B, A + 1, B + 1); }
+}
+function indexed(p, c, ix){
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+  g.setIndex(ix); g.computeVertexNormals(); g.computeBoundingSphere();
+  return g;
 }
 /* 枯れ木: 葉の無い枝。細い三角の枝を螺旋に出す(同じ箱に収める) */
 function bareGeometry(){
-  const T = [], limb = (a, b, w, k) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(d[0], d[2]) || 1, sx = -d[2] / L * w, sz = d[0] / L * w;
-    const q = [[a[0] + sx, a[1], a[2] + sz], [a[0] - sx, a[1], a[2] - sz], [a[0], a[1] + w * 1.6, a[2]]];
-    for(let i = 0; i < 3; i++) T.push([[q[i], q[(i + 1) % 3], b], [grey(k), grey(k), grey(k * 1.3)]]); };
-  trunkInto(T, 0.12, 0.012, 0.5, [1, 1, 1]);
+  const p = [], c = [], ix = [], put = (v, col) => { p.push(...v); c.push(...col); return p.length / 3 - 1; };
+  const limb = (a, b, w, k) => {
+    const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(d[0], d[2]) || 1, sx = -d[2] / L * w, sz = d[0] / L * w;
+    const q = [[a[0] + sx, a[1], a[2] + sz], [a[0] - sx, a[1], a[2] - sz], [a[0], a[1] + w * 1.6, a[2]]].map(v => put(v, grey(k))), tip = put(b, grey(k * 1.3));
+    for(let i = 0; i < 3; i++) ix.push(q[i], q[(i + 1) % 3], tip);
+  };
   for(let i = 0; i < 11; i++){ const a = i * 2.4, y = -0.42 + i * 0.066, r = 1 - i * 0.065, m = [Math.cos(a) * r * 0.55, y + 0.10, Math.sin(a) * r * 0.55];
     limb([0, y, 0], [Math.cos(a) * r, y + 0.16, Math.sin(a) * r], 0.055, 0.85); limb(m, [Math.cos(a + 0.6) * r * 0.85, y + 0.24, Math.sin(a + 0.6) * r * 0.85], 0.035, 0.95); }
-  return build(T);
+  trunkInto(put, ix, 0.12, 0.012, 0.5, [1, 1, 1]);
+  return indexed(p, c, ix);
 }
 /* 岩: 角を崩した 20 面体を 1 回割り、上を向いた面に苔を置く */
 function mossRockGeometry(){
@@ -76,19 +96,28 @@ function mossRockGeometry(){
 
 /* ---- 道と下草 ---- */
 let pathMat = null, tuftMat = null;
+/* 道のむら(64×64 の乱数、線形補間・繰り返し)。画素ごとに乱数を計算し直すより、読むだけの方が軽い */
+function pathNoiseTexture(){
+  const n = 64, d = new Uint8Array(n * n * 4); let s = 20261228;
+  for(let i = 0; i < n * n; i++){ s = (s * 1664525 + 1013904223) >>> 0; d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = s >>> 24; d[i * 4 + 3] = 255; }
+  const t = new THREE.DataTexture(d, n, n);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
+  return t;
+}
 /* 土の道。縁は草へ溶ける(頂点の濃さ × 画素ごとのむら)。同じ高さに重なる帯なので、濃さは重ねず画素の捨て方(ディザ)で出す */
 export function forestPathMaterial(){
   if(pathMat) return pathMat;
   pathMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   pathMat.userData.noWorldSurface = pathMat.userData.shadowLift = true;
+  const noise = pathNoiseTexture();
   pathMat.onBeforeCompile = s => {
+    s.uniforms.uPathNoise = { value: noise };
     s.vertexShader = s.vertexShader.replace('void main() {', 'attribute float aEdge;\nvarying float vEdge;\nvarying vec2 vPw;\nvoid main() {')
       .replace('#include <project_vertex>', '#include <project_vertex>\n  vEdge = aEdge; vPw = ( modelMatrix * vec4( transformed, 1.0 ) ).xz;');
     s.fragmentShader = s.fragmentShader.replace('void main() {', `varying float vEdge;
 varying vec2 vPw;
-float fpH( vec2 p ){ p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }
-float fpN( vec2 p ){ vec2 i = floor( p ), f = fract( p ), u = f * f * ( 3.0 - 2.0 * f );
-  return mix( mix( fpH( i ), fpH( i + vec2( 1.0, 0.0 ) ), u.x ), mix( fpH( i + vec2( 0.0, 1.0 ) ), fpH( i + vec2( 1.0, 1.0 ) ), u.x ), u.y ); }
+uniform sampler2D uPathNoise;
+float fpN( vec2 p ){ return texture2D( uPathNoise, p / 64.0 ).r; }
 void main() {`).replace('#include <map_fragment>', `{
   float big = fpN( vPw * 0.55 ), mid = fpN( vPw * 2.3 + 9.0 ), fine = fpN( vPw * 11.0 );
   float e = vEdge + ( big - 0.5 ) * 0.42 + ( mid - 0.5 ) * 0.30 + ( fine - 0.5 ) * 0.22;   // 1 = 道の芯、0 = 縁
@@ -101,7 +130,7 @@ void main() {`).replace('#include <map_fragment>', `{
   diffuseColor.rgb = earth;
 }`);
   };
-  pathMat.customProgramCacheKey = () => 'forest-path-1';
+  pathMat.customProgramCacheKey = () => 'forest-path-2';
   return pathMat;
 }
 /* 頂点ではなく、道の折れ線への近さから縁の濃さを決める(帯と円が重なる所も同じ値になる)。lines: [{pts, w}]、clearings: [{x, z, r}] */

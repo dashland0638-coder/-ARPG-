@@ -35,6 +35,9 @@ const PROBE = `
     jumpMax(ms){ return new Promise(res=>{ let max = 0, last = camera.position.clone(), mt = mechTime; const t0 = performance.now();
       const f = ()=>{ const d = camera.position.distanceTo(last) * 0.04 / Math.max(0.04, mechTime - mt); mt = mechTime; if(d > max) max = d; last.copy(camera.position);
         if(performance.now() - t0 < ms) requestAnimationFrame(f); else res(max); }; requestAnimationFrame(f); }); },
+    /* カメラが止まったか(前に呼ばれた時から、ゲームの時間 0.02 秒以上で 1cm も動いていない) */
+    settled(){ const p = this._sp, t = this._st; if(p && mechTime - t < 0.02) return false;
+      this._sp = camera.position.clone(); this._st = mechTime; return !!p && p.distanceTo(this._sp) < 0.01; },
     /* カメラが壁の箱(当たり判定)の中にいるか(めり込み) */
     inWall(){ const x = camera.position.x, z = camera.position.z;
       return walls.some(w => !w.noCamera && x > w.minX && x < w.maxX && z > w.minZ && z < w.maxZ); },
@@ -164,7 +167,9 @@ test.describe('第一章のカメラ(CHAPTER1-EXPERIENCE-REBUILD-001)', () => {
     await page.waitForFunction(() => window.__cc.ahead() < 0.1, null, { timeout: 30_000 });
     // 洋館の正面: 低く引く。境目で跳ばない
     await page.evaluate(() => { window.__cc.calm(); window.__cc.go(-17.5, -32, -1.6); });
-    await page.waitForTimeout(2500);
+    /* 22m 離れた所から移した分をカメラが追い終えてから測る。決まった秒数で待つと、1 フレームに 0.5 秒かかる CI では
+       数フレームしか進まず、追いつく途中の動きを「跳び」と数えた(PR #203 で 1.29) */
+    await page.waitForFunction(() => window.__cc.settled(), null, { timeout: 60_000, polling: 'raf' });
     await page.evaluate(() => { window.__cc.calm(); window.__cc.go(-15.5, -32, -1.6); });
     expect(await page.evaluate(() => window.__cc.jumpMax(3000))).toBeLessThan(1.0);
     await waitCam(page, 'c.fw > 0.99');
