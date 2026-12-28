@@ -13,9 +13,9 @@ export const MATERIAL_HIT = Object.freeze({
 });
 export function materialHit(material) { return MATERIAL_HIT[material] || null; }
 
-/* 武器の当たり方: slash 斬る / crush 叩き割る / pierce 突く / magic 魔力。鍵は 上位職の名前、無ければ型の鍵。別の武器種は「鍵:alt」 */
+/* 武器の当たり方: slash 斬る / crush 叩き割る / pierce 突く / magic 魔力 / cleave 大剣で断つ。鍵は 上位職の名前、無ければ型の鍵。別の武器種は「鍵:alt」 */
 const TOUCH = Object.freeze({
-  warrior: 'slash', 'warrior:alt': 'pierce', battleKnight: 'crush', rogue: 'slash', berserker: 'crush', wanderer: 'slash',
+  warrior: 'cleave', 'warrior:alt': 'pierce', battleKnight: 'crush', rogue: 'slash', berserker: 'crush', wanderer: 'slash',
   archer: 'pierce', hawkEye: 'pierce', mage: 'magic', archmage: 'magic', 'mage:alt': 'slash',
 });
 export function weaponTouch(key, alt) { return (alt && TOUCH[key + ':alt']) || TOUCH[key] || 'slash'; }

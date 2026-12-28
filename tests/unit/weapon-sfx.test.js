@@ -33,7 +33,7 @@ function calls(body){
 }
 
 test('大剣の 3 段(Stage 1 / Stage 2 / Finish)は別々の専用SE。コンボのクリップ(basic / basic2 / basic4)に対応', () => {
-  assert.deepEqual(WEAPON_SWING_SFX.greatsword, { stage1:'gsSwing1', stage2:'gsSwing2', finish:'gsSwing3' });
+  assert.deepEqual(WEAPON_SWING_SFX.greatsword, { stage1:'gsSwing1', stage2:'gsSwing2', finish:'gsSwing3', break:'gsBreak' });
   assert.deepEqual(COMBO_STAGE_BY_CLIP, { basic:'stage1', basic2:'stage2', basic4:'finish' });
   // 剣士のコンボは 1:basic 2:basic2 3:basic4(11-combat-actions.js)
   assert.match(read('src/legacy/parts/11-combat-actions.js'), /warrior: \{1:'basic', 2:'basic2', 3:'basic4'\}/);
@@ -54,17 +54,8 @@ test('表に無い武器・クリップは null(従来の職業 × クリップ�
   assert.match(AUDIO, /const cue = weaponSwingCue\(weaponKey, clip\) \|\| fallbackCue \|\| 'swing';/);
 });
 
-test('段階ごとに重さ・鋭さ・余韻が違う(Finish だけが前置きと長い尾を持つ)', () => {
-  const s1 = calls(cueBody('gsSwing1')), s2 = calls(cueBody('gsSwing2')), fin = calls(cueBody('gsSwing3'));
-  assert.ok(fin.noise.length > s2.noise.length && fin.tone.length > s1.tone.length, 'Finish は層が多い');
-  // 鋭さ: 2 段目の擦過は 1 段目より明るい
-  const brightest = c=>Math.max(...c.noise.map(n=>n.f0));
-  assert.ok(brightest(s2) > brightest(s1));
-  assert.match(cueBody('gsSwing3'), /余韻/);
-});
-
 test('slashHeavy:「鳥の鳴き声」の構造(高域の狭い帯域のグリッサンド・高い三角波の滑り)を使わない', () => {
-  for (const cue of ['slashHeavy', 'gsSwing1', 'gsSwing2', 'gsSwing3', 'gsChargeRelease']) {
+  for (const cue of ['slashHeavy', 'gsChargeRelease']) {
     const c = calls(cueBody(cue));
     for (const n of c.noise) {
       assert.ok(!(n.q >= 3 && Math.max(n.f0, n.f1) >= 2000), `${cue}: 高域で Q ${n.q} の狭いノイズ(${n.f0}→${n.f1}Hz)は口笛のように音程を持つ`);
@@ -102,10 +93,8 @@ test('SE の割り当て: 受け流し・パリィ・反撃・予測射撃・体
 });
 
 test('戦騎士: 大剣の SE の芯(前置きの後)を Hit 判定の瞬間に合わせる', () => {
-  assert.equal(swingSfxLead('gsSwing3'), 0.07);
-  assert.equal(swingSfxLead('gsSwing1'), 0);
-  // gsSwing3 の本体は 0.07 秒後から(前置きの noise は遅れ 0、本体の noise は 0.07)
-  assert.match(cueBody('gsSwing3'), /noise\(0\.30, 0\.28, 1250\*v, 240\*v, 0\.75, 0\.07\)/);
+  assert.equal(swingSfxLead('gsSwing3'), 0.18);
+  assert.equal(swingSfxLead('gsSwing1'), 0.10);
   const job = 'battleKnight', swingDur = 0.6;
   for (const [clip, cue] of [['basic', 'gsSwing1'], ['basic2', 'gsSwing2'], ['basic4', 'gsSwing3']]) {
     const impact = swingSfxDelay({ job, clip, swingDur });

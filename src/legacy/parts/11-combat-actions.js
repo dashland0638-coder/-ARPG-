@@ -564,7 +564,8 @@
     state.castSlack = 0; state.attackCD = Math.max(cd, BREAK_DUR);
     state.comboWindowT = 0; state.comboStage = 0;
     const clipMap = COMBO_CLIP_BY_STAGE[clsKey] || {}, clip = state.usingAltWeapon ? 'basic2' : clipMap[COMBO_LENGTH[clsKey]] || 'basic4';
-    state.swinging = true; beginMove(clip, null, {dur: BREAK_DUR, at: BREAK_HIT * 0.8});
+    const heavy = weaponSwingCue(heldWeaponKey(), BREAK_SWING);   // 崩し専用の音を持つ武器(大剣)は、音の芯を当たる瞬間に合わせる
+    state.swinging = true; beginMove(clip, heavy ? BREAK_SWING : null, {dur: BREAK_DUR, at: heavy ? BREAK_HIT - swingSfxLead(heavy) : BREAK_HIT * 0.8});
     state.swingLockFacing = state.facing;
     if(sequenceLocks.length) tryStrikeBell(state.pos);
     const lunge = state.job === 'berserker' ? 0.6 : clsKey === 'wanderer' ? WANDERER_LUNGE : attackLungeDistance(clsKey);

@@ -20,6 +20,7 @@ export const WEAPON_SWING_SFX = {
     stage1: 'gsSwing1',
     stage2: 'gsSwing2',
     finish: 'gsSwing3',
+    break: 'gsBreak',
   },
 };
 
@@ -30,10 +31,13 @@ export const COMBO_STAGE_BY_CLIP = {
   basic4: 'finish',
 };
 
+// 崩しの一撃は決めと同じ型なので、クリップ名の代わりにこの名前で引く
+export const BREAK_SWING = 'breakSwing';
+
 /* この武器・このクリップで鳴らす SE の名前。表に無ければ null(呼び出し側が従来の割り当てへ戻す) */
 export function weaponSwingCue(weaponKey, clip) {
   const table = WEAPON_SWING_SFX[weaponKey];
-  const stage = COMBO_STAGE_BY_CLIP[clip];
+  const stage = clip === BREAK_SWING ? 'break' : COMBO_STAGE_BY_CLIP[clip];
   if (!table || !stage) return null;
   return table[stage] || null;
 }
@@ -41,12 +45,13 @@ export function weaponSwingCue(weaponKey, clip) {
 /* SE の頭から「刃が届く瞬間(音の芯)」までの秒。
    SE を判定の瞬間へ遅らせる職(戦騎士。core/swing-timing.js の swingSfxDelay)では、
    その分だけ早めに鳴らし始めて、音の芯を判定の瞬間に合わせる。
-   gsSwing3 は 0.07 秒の前置き(振り抜きの加速)の後に本体が来る。gsChargeRelease は 0.10 秒、
-   gsOverhead は 0.20 秒の溜めの後に gsSwing3(+0.07)が来る */
+   3 段と崩しは、この長さだけ風が膨らんでから芯が来る(audio/greatsword.js)。剣士の刃が届くのは
+   0.12 / 0.11 / 0.21 / 0.29 秒なので、どれもその内側。gsChargeRelease は 0.10 秒、gsOverhead は 0.27 秒 */
 export const SWING_SFX_LEAD = {
-  gsSwing1: 0,
-  gsSwing2: 0,
-  gsSwing3: 0.07,
+  gsSwing1: 0.10,
+  gsSwing2: 0.09,
+  gsSwing3: 0.18,
+  gsBreak: 0.27,
   gsChargeRelease: 0.10,
   gsOverhead: 0.27,
 };

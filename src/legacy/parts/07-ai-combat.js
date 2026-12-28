@@ -6144,6 +6144,7 @@
     spawnImpactVfx(contact, away, {weight, isFinish: !!opts.isFinish, isCrit, guard: guardAbsorbed, isAlly,
                                    isBoss: !!en.isBoss, executing, element: opts.vfxElement || null, material: guardAbsorbed ? null : materialOf(en)});
     sfx(weight > 1.5 || en.isBoss ? 'bigHit' : 'hit', {weight, material: guardAbsorbed ? 'metal' : materialOf(en),
+      blow: opts.breaker ? 'break' : opts.isFinish ? 'finish' : null,
       touch: isAlly || opts.vfxElement ? null : weaponTouch(state.job || rigKeyOf(state.classDef), state.usingAltWeapon)}, isAlly ? en.group.position : null);   // 自分の一撃は中央、仲間の一撃はその場所から
     // 比較対象。結晶の破壊と同じスパーク+SEを通る「普通のヒット」がどれだけ
     // かかっているかが分かれば、結晶固有の処理を切り分けられる
