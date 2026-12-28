@@ -145,7 +145,10 @@
 
   function attackInputDown(){
     resumeAudioFromInput();   // ゲーム開始後は音の持ち主の調整を通す(14-hud-boot.js)
-    if(!state.started||state.paused||state.dialogueActive||state.dodging||state.paralyzed) return;
+    if(!state.started||state.paused||state.dialogueActive||state.paralyzed) return;
+    /* 回避で転がっている間に押した攻撃は捨てずに預かり、転がり終わった所で回避攻撃として出す
+       (以前は捨てていたので、早めに押すと不発だった。出すのは updateHoldInputs) */
+    if(state.dodging){ state.dodgeAttackQueued = true; return; }
     if(attackHeldStart!=null) return; // already held (e.g. key auto-repeat)
     if(state.skillCharging || skillHeldStart!=null) return; // can't attack while a skill is in progress
     /* 処刑できる間は、攻撃の入力が処刑になる(CH1 中央メッセージ削減)。ボタンの表示は
@@ -177,7 +180,12 @@
     if(state.paused || state.dialogueActive || state.dodging){
       if(state.skillCharging){ state.skillCharging=false; state.skillChargeT=0; }
       attackHeldStart = null; skillHeldStart = null;
+      if(!state.dodging) state.dodgeAttackQueued = false;   // 会話・ポーズをまたいでは出さない
       return;
+    }
+    if(state.dodgeAttackQueued){
+      state.dodgeAttackQueued = false;
+      if(!state.paralyzed && state.dodgeAttackWindowT > 0 && !tryExecution()) tryAttack(true);
     }
     /* オートコンボ(STEP 3-A.2)
 

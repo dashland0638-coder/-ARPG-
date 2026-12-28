@@ -574,7 +574,7 @@
     state.hawkAssistT = TURN_ASSIST_DODGE_WINDOW;
     // 影の旅人: 元の位置に小さな影の手が一瞬(見た目だけ。距離・無敵は共通。17-wanderer-style.js、DEC-034)
     if(isWandererStyle()) spawnDodgeShadowHand();
-    state.dodging = true; sfx('dodge');
+    state.dodging = true; state.dodgeAttackQueued = false; sfx('dodge');
     state.dodgeT = 0.2;
     state.dodgeDir = dir;
     if(combatVfx) combatVfx.dust(state.pos, 0.8, dir);   // 見た目だけ(EFFECT-REBUILD-001)

@@ -232,8 +232,8 @@ test.describe('STEP 3-A.2 オートコンボ / 通常攻撃チャージ廃止', 
       await page.keyboard.press('ShiftLeft');  // 回避(tryDodge)
       await page.waitForTimeout(130);
       await page.keyboard.press('KeyJ');       // 窓内(0.55秒)の攻撃入力 = 回避攻撃
-      await page.waitForTimeout(450);
-      landed = await pops(page) > 0;
+      // 描画が遅い端末ではゲームの時間が遅れるので、当たるまで待つ(固定の 0.45 秒では見終えてしまう)
+      landed = await page.waitForFunction(() => window.__dmgPops > 0, null, { timeout: 2500 }).then(() => true, () => false);
     }
     expect(landed).toBe(true);
     expect(errors).toEqual([]);
