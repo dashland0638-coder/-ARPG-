@@ -107,7 +107,8 @@ test.describe('酒場 BGM の再生インスタンス(MUSIC-BGM-REGRESSION-001)'
 
     // 洋館へ(BGM は洋館の手続き生成へ)→ クリアして酒場へ戻る
     await page.evaluate(() => window.__game.buildWorld('mansion'));
-    await expect.poll(async () => (await live(page)).length, { timeout: 10_000 }).toBe(0);
+    // 洋館には専用の探索曲がある(DEC-087)。酒場の段は止まり、その 1 曲だけが鳴る
+    await expect.poll(async () => (await live(page)).map(v => v.url).join(), { timeout: 20_000 }).toBe('/audio/bgm/explore-manor.mp3');
     await page.evaluate(() => { window.__game.state.scenarioClears = { mansion: 1 }; window.__game.returnToTownNow(false); });
     await expect.poll(async () => (await live(page)).map(v => v.url).join(), { timeout: 20_000 }).toBe(FILE.swordsman);
     const before = (await voices(page)).length;

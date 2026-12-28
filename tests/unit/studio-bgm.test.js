@@ -1,6 +1,6 @@
 /* MUSIC-AUDIO-REBUILD-001: Studio の試作曲をゲームの BGM として書き出した音源(public/audio/bgm/)。
    書き出し: tools/music-composer/scripts/render-studio.mjs、記録: tools/music-composer/exports/studio-bgm.json
-     ・3 曲(探索 explore-dusk / 通常戦闘 battle / ボス boss-p1・p2)があり、44.1kHz ステレオ 128kbps の MP3
+     ・4 曲(探索 explore-dusk・explore-manor / 通常戦闘 battle / ボス boss-p1・p2)があり、44.1kHz ステレオ 128kbps の MP3
      ・長さ = 前 1 秒 + ループ 1 周 + 後 1 秒。ループの長さは 1/300 秒の倍数(44.1k / 48k のどちらでも整数サンプル)
      ・ゲームのループ点と音量(asset-manifest.js)が書き出しの記録と一致する。ボスの 2 つのフェーズは同じループ点・同じ音量
      ・旋律は伴奏より 3 dB 以上、環境音より 6 dB 以上大きい(過去の「環境音が旋律より大きい」の再発防止)
@@ -31,8 +31,8 @@ function mp3Header(buf){
   return null;
 }
 
-test('3 曲の音源: 44.1kHz ステレオ 128kbps、長さは前後 1 秒 + ループ 1 周', () => {
-  assert.deepEqual(meta.songs.map(s=>s.id), ['explore', 'battle', 'boss']);
+test('4 曲の音源: 44.1kHz ステレオ 128kbps、長さは前後 1 秒 + ループ 1 周', () => {
+  assert.deepEqual(meta.songs.map(s=>s.id), ['explore', 'battle', 'boss', 'manor']);
   assert.equal(meta.source.mode, 'sample');
   for(const s of meta.songs){
     assert.equal(Math.round(s.loop.period * 300), s.loop.period * 300, `${s.id}: 1/300 秒の倍数`);
@@ -54,6 +54,10 @@ test('ゲームのループ点と音量は書き出しの記録どおり。ボ�
   const ex = song('explore'), ba = song('battle'), bo = song('boss');
   assert.equal(BGM_TRACKS.duskvillage, '/audio/bgm/explore-dusk.mp3');
   assert.deepEqual(BGM_TRACK_OPTIONS.duskvillage, { loopStart:ex.loop.start, loopEnd:ex.loop.end, gain:ex.gameGain });
+  const ma = song('manor');
+  assert.equal(BGM_TRACKS.mansion, '/audio/bgm/explore-manor.mp3');
+  assert.deepEqual(BGM_TRACK_OPTIONS.mansion, { loopStart:ma.loop.start, loopEnd:ma.loop.end, gain:ma.gameGain });
+  assert.equal(ma.targetLufs, ex.targetLufs, '探索曲どうしは同じ大きさ');
   assert.equal(BGM_CUES.battle.url, '/audio/bgm/battle.mp3');
   assert.deepEqual(BGM_CUE_OPTIONS.battle, { loopStart:ba.loop.start, loopEnd:ba.loop.end, gain:ba.gameGain });
   assert.deepEqual(BGM_CUES.boss.variants, { p1:'/audio/bgm/boss-p1.mp3', p2:'/audio/bgm/boss-p2.mp3' });
