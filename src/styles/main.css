@@ -417,6 +417,15 @@
     animation:named-pulse 2.4s ease-in-out infinite;
   }
   #minimap-named.show{ display:block; }
+  /* 封印の進み(MCI-2)。灯った火の数だけ菱形が埋まる。増えた直後だけ濃く大きい */
+  #objective-chip{
+    display:none; margin-top:4px; font-size:12px; font-weight:700; letter-spacing:1px; white-space:nowrap; color:#dfe8ff; opacity:0.72;
+    text-shadow:0 0 6px rgba(0,0,0,0.95), 0 1px 2px #000; transition:transform 0.18s ease-out, opacity 0.18s;
+  }
+  #objective-chip.show{ display:block; }
+  /* 横画面は地図の左下へ出す(真下はジャンプのボタンに隠れる) */
+  body:not(.portrait-play) #objective-chip{ position:absolute; right:calc(100% + 6px); top:0; margin-top:0; transform-origin:right center; }
+  #objective-chip.strong{ opacity:1; transform:scale(1.18); }
   @keyframes named-pulse{ 0%,100%{opacity:0.55;} 50%{opacity:1;} }
 
   #screen-flash{
