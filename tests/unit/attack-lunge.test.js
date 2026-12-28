@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ATTACK_LUNGE_BY_CLASS, attackLungeDistance, lungeProgress, lungeStep, lungeFinished,
+  ATTACK_LUNGE_BY_CLASS, attackLungeDistance, lungeProgress, lungeStep, lungeFinished, lungeFor, lungeSeconds, walkFor, LUNGE_KEEP,
 } from '../../src/core/attack-lunge.js';
 
 test('踏み込み量は剣士だけに入っていて、他職は0のまま', () => {
@@ -75,4 +75,27 @@ test('踏み込みは1撃あたりの後退量を埋めきらない', () => {
   assert.ok(lunge < KNOCKBACK_DUMMY, '訓練カカシの後退量より小さい(吸い付かせない)');
   assert.ok(lunge < KNOCKBACK_MOB, '実戦ザコの後退量より小さい(吸い付かせない)');
   assert.ok(lunge > 0.2, '補助として意味のある大きさはある');
+});
+
+test('GXR-004-3: 剣士は段ごとに深く踏み込む(0.45 / 0.55 / 0.8m)。敵の体の手前 1m で止まり、後ろへは下がらない', () => {
+  const at = (clip, gap) => +lungeFor(0.45, clip, gap).toFixed(3);
+  assert.deepEqual(['basic', 'basic2', 'basic4'].map(c => at(c)), [0.45, 0.55, 0.8]);
+  assert.equal(at('basic4', LUNGE_KEEP + 0.3), 0.3);
+  assert.equal(at('basic4', 0.4), 0);
+  assert.equal(at('basic4', Infinity), 0.8);
+  assert.equal(lungeFor(0, 'basic4', 9), 0, '踏み込まない職はそのまま');
+});
+
+test('攻撃しながらの歩きは、敵の体の手前で止まり、後ろへは押し戻さない', () => {
+  assert.equal(walkFor(0.05, Infinity), 0.05);
+  assert.equal(walkFor(0.05, LUNGE_KEEP + 0.02).toFixed(3), '0.020');
+  assert.equal(walkFor(0.05, 0.3), 0);
+});
+
+test('GXR-004-3: 足が先。体は刃が届く瞬間までにほぼ運び終える', () => {
+  for (const [dur, hit] of [[0.36, 0.33], [0.5, 0.42]]) {
+    const sec = lungeSeconds(dur, hit);
+    assert.ok(sec < dur && lungeProgress(dur * hit, sec) > 0.95);
+  }
+  assert.equal(lungeSeconds(0.36, 0), 0.36);
 });

@@ -85,7 +85,7 @@ test('つなぎ込み: 別の階の敵とボスでは曲を替えない。敵の
   assert.match(loop, /if\(!en\.isBoss \|\| en\.dead \|\| en\.offFloor\) return;/);
   assert.match(loop, /setSfxEar\(state\.pos\.x, state\.pos\.y, state\.pos\.z, cm\[0\], cm\[2\]\)/);
   assert.match(loop, /setBgmTalkDuck\(!!state\.dialogueActive\)/);
-  assert.match(part('07-ai-combat.js'), /materialOf\(en\)\}, isAlly \? en\.group\.position : null\)/);
+  assert.match(part('07-ai-combat.js'), /materialOf\(en\),[\s\S]{0,200}\}, isAlly \? en\.group\.position : null\)/);
   const audio = fs.readFileSync(path.join(root, 'src/audio/audio.js'), 'utf8');
   assert.doesNotMatch(audio, /connect\((audioCtx|ctx)\.destination\)|startProceduralBgm\(ctx, ctx\.destination/, '出力へ直結しない');
 });

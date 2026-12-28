@@ -627,6 +627,11 @@
       const accelRate = inputMag>0.02 ? 14 : 20;
       state.vel.lerp(targetVel, Math.min(1, dt*accelRate));
       moveVec.copy(state.vel).multiplyScalar(dt);
+      // 近接の攻撃を続けている間は、進む先の敵の手前で足を止める(core/attack-lunge.js の walkFor)
+      if(state.classDef.meleeRange && state.grounded && (state.swinging || attackHeldStart != null)){
+        const step = moveVec.length();
+        if(step > 1e-5) moveVec.multiplyScalar(walkFor(step, lungeGap(Math.atan2(moveVec.x, moveVec.z))) / step);
+      }
     }
 
     /* バーサーカーのソフトロック(Combat Feel Phase 2)
@@ -3007,7 +3012,7 @@
     const p = resolveImpact({
       classKey: cd.key, job: state.job, charKey: vfxCharKey(), element,
       weight: o.weight, isFinish: o.isFinish, isCrit: o.isCrit, executing: o.executing,
-      guard: o.guard, isAlly: o.isAlly, isBoss: o.isBoss, qualityIdx,
+      guard: o.guard, isAlly: o.isAlly, isBoss: o.isBoss, qualityIdx, material: o.material,
     });
     combatVfx.impact(pos, dir, p);
     // 炎の一撃は床に小さな焦げ跡を残す(既存の焦げ跡のプール。上限 DECAL_MAX)

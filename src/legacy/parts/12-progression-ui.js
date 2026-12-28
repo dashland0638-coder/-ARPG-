@@ -1330,7 +1330,7 @@
         en.guardHoldT = 0; en.guardBreakCD = 0; en.guardBreak = false;
       }
       if(!en.isBoss && en.body && en.bodyScale) en.body.scale.copy(en.bodyScale);
-      en.lastPos = null; en.strideT = Math.random()*6.28; en.flinch = 0;
+      en.lastPos = null; en.strideT = Math.random()*6.28; en.flinch = 0; en.react = null;
       if(en.mob){
         en.mob.legs.forEach(l=>{ l.rotation.x = 0; l.position.y = 0.24; });
         if(en.mob.neck) en.mob.neck.rotation.set(0,0,0);

@@ -62,7 +62,7 @@ import { playPerfEnabled, createPlayPerf, playPerfFrame, playPerfLine, playPerfS
 import { telegraphLead, isTelegraphing, predictLeadPosition, canTurnAssist, assistedAimYaw, TURN_ASSIST_DODGE_WINDOW } from '../core/predictive-aim.js';
 import { meleeHitTest, surfaceDistance } from '../core/melee-hit.js';
 import { canEnemyStep, isStompableState, ENEMY_STEP_STAGGER, ENEMY_STEP_BOUNCE_VY } from '../core/enemy-step.js';
-import { clipFracAt, impactFrac, moveOutReady, swingSfxDelay } from '../core/swing-timing.js';
+import { isBasicComboClip, clipFracAt, impactFrac, moveOutReady, swingSfxDelay } from '../core/swing-timing.js';
 import { ACT, AGILE, ATTACK_STEP, attackFoot, attackLead, buildNextClips, nextGait, lungeOffRequested, phaseDistance, motionNextRequested, SHEATH, VICTORY_SWORD } from '../core/motion-next.js';
 import { ROGUE_ARM, ROGUE_ATTACK_STEP, ROGUE_BODY, ROGUE_DODGE, ROGUE_HOLD, ROGUE_STOW, buildRogueClips, rogueClipName, rogueGait, ROGUE_AGILE, rogueBounce } from '../core/motion-next-rogue.js';   // CHARACTER-REBUILD-NEXT(比較用の姿だけ)
 import { ARCHER_AGILE, ARCHER_ARM, ARCHER_ATTACK_STEP, ARCHER_AUX, ARCHER_BODY, ARCHER_DODGE, ARCHER_HOLD, archerOrigin, arrowShowOffset, ARCHER_REST, BOW, archerClipName, archerGait, buildArcherClips } from '../core/motion-next-archer.js';
@@ -219,7 +219,7 @@ import {
 } from '../core/wanderer-style.js';   // 影の旅人の戦い方(WANDERER-RENEWAL-001、17-wanderer-style.js)
 import { ROAD_JOINER, ROAD_JOIN_AREA, roadSupportOptions, roadCompanions, recordRoadArea, roadJoinedFromArea, roadStartCamp, sanitizeRoadArea } from '../core/road-party.js';
 import { rogueBackAttackDamageMul } from '../core/rogue-back-attack.js';
-import { attackLungeDistance, lungeStep, lungeFinished, lungeProgress } from '../core/attack-lunge.js';
+import { attackLungeDistance, walkFor, lungeFor, lungeSeconds, lungeStep, lungeFinished, lungeProgress } from '../core/attack-lunge.js';
 import {
   airAttackKind, isRising, enemyWeightClass, isFlying, upliftFor, upliftOffset,
   uppercutStaggerMul, UPPERCUT_DMG_MUL, UPPERCUT_HEAVY_FLINCH, UPLIFT_DURATION, FLYER_DROP_TIME,
@@ -400,7 +400,9 @@ import {
 } from '../core/combat-hud-visibility.js';
 import { ndcToScreen, placeAnchoredPrompt } from '../core/combat-prompt-layout.js';
 import { screenLayout, viewFov } from '../core/portrait-layout.js';
-import { BOSS_SHAKE_MUL, HIT_WEIGHT, STOP_REFRACTORY, hitWeightLevel, stepHitStop } from '../core/hit-weight.js';
+import { hitReaction, replacesReaction } from '../core/hit-reaction.js';
+import { weaponTouch } from '../core/hit-material.js';
+import { BOSS_SHAKE_MUL, HEAVY, HIT_WEIGHT, STOP_REFRACTORY, hitWeightLevel, stepHitStop } from '../core/hit-weight.js';
 import { BREAK_CD_MUL, BREAK_DMG, BREAK_DUR, BREAK_HIT, BREAK_STAGGER, FINISH_COMMIT, breakLeft, breakOpen, breakTimer, pushOutcome } from '../core/break-attack.js';
 import { SKILL_REWARD, admitLight, canPayHit, hitRewardKind } from '../core/skill-reward.js';
 import { simDeltaSeconds, simTimeScale, playPace } from '../core/sim-time.js';

@@ -468,6 +468,12 @@ export function createCombatVfx(scene, opts){
       const sp = 2.5 + rnd() * 3.5;
       addShard(x, y, z, Math.sin(a) * sp, 2 + rnd() * 3, Math.cos(a) * sp, 0.55 + rnd() * 0.35, 0.05 + rnd() * 0.06, SHARD_COLORS[i % SHARD_COLORS.length]);
     }
+    // 相手の材質の破片と粒(core/hit-material.js)
+    for(let i = 0; i < (p.chips || 0); i++){
+      const a = base == null ? rnd() * TAU : base + (rnd() - 0.5) * 2.0, sp = 2 + rnd() * 3.5;
+      addShard(x, y, z, Math.sin(a) * sp, 1.5 + rnd() * 2.8, Math.cos(a) * sp, 0.5 + rnd() * 0.3, 0.05 + rnd() * 0.05, p.chipColors[i % p.chipColors.length]);
+    }
+    if(p.fromMotes > 0) emitElement(x, y, z, p.fromElement, p.fromMotes, 0.9, dir);
     // 粒(属性・魔法の職業)
     if(p.motes > 0){
       const elKey = p.element !== 'physical' ? p.element : (p.kind === 'rune' || p.kind === 'arcane' ? 'arcane'
