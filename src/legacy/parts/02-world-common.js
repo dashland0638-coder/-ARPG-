@@ -2159,7 +2159,7 @@
       const mp = m && m.foe.group.visible ? m.foe.group.position : null;
       const n = d.dev.update(dt, {inRoom, sinceEnter:d.enterT, fighting:foes.some(t=> !t.foe.dead && t.foe.triggered),
         master:mp ? [mp.x, mp.y + 2.55, mp.z] : null, cam:camera.position});
-      if(n) d.gainT = 0;
+      if(n){ d.gainT = 0; const lit = d.dev.lit(); if(lit >= mapObjectives.progress(d.id).need) sfx('sealRelease'); else sfx('sealFlame', lit); }
       const c = chipState({inRoom, need:mapObjectives.progress(d.id).need, lit:d.dev.lit(), sinceGain:d.gainT});
       if(c.show) chip = c;
     });

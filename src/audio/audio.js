@@ -7,7 +7,8 @@
 import { state } from '../core/state.js';
 import { BGM_TRACKS, BGM_TRACK_OPTIONS, BGM_VARIANTS, BGM_CUES, BGM_CUE_OPTIONS, SFX_FILES } from './asset-manifest.js';
 import { startProceduralBgm } from './procedural-bgm.js';
-import { weaponSwingCue } from '../core/weapon-sfx.js';
+import { weaponSwingCue, swingSfxLead } from '../core/weapon-sfx.js';
+import { playGreatsword, cutCue, hitStackGain, HIT_STACK_SEC } from './greatsword.js';
 import { placeSound } from '../core/sound-space.js';
 import { createMix, duckForTalk, duckForHit, placedInput, isHeavyCue, UI_CUES } from './mix-bus.js';
 
@@ -126,6 +127,13 @@ import { createMix, duckForTalk, duckForHit, placedInput, isHeavyCue, UI_CUES } 
     if(masterGain) masterGain.gain.value = v;
   }
 
+  // いま鳴らしている SE 全体に掛ける大きさ(命中が重なった時だけ 1 未満)
+  let cueGain = 1, hitTimes = [];
+  function greatsword(name, lead = swingSfxLead(name)){
+    if(!audioCtx || !state.sfxVolume || !noiseBuffer) return;
+    playGreatsword(audioCtx, noiseBuffer, dest(), name, {lead, gain:cueGain});
+  }
+
   // a pitched blip: type, start hz, end hz, duration, peak gain
   function tone(type, f0, f1, dur, peak, delay){
     const ctx = audioCtx; if(!ctx || !state.sfxVolume) return;
@@ -135,7 +143,7 @@ import { createMix, duckForTalk, duckForHit, placedInput, isHeavyCue, UI_CUES } 
     osc.frequency.setValueAtTime(f0, t);
     if(f1 !== f0) osc.frequency.exponentialRampToValueAtTime(Math.max(1,f1), t+dur);
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(peak, t + dur*0.12);
+    g.gain.exponentialRampToValueAtTime(peak*cueGain, t + dur*0.12);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     osc.connect(g); g.connect(dest());
     osc.start(t); osc.stop(t + dur + 0.02);
@@ -151,7 +159,7 @@ import { createMix, duckForTalk, duckForHit, placedInput, isHeavyCue, UI_CUES } 
     flt.frequency.setValueAtTime(f0, t);
     if(f1 !== f0) flt.frequency.exponentialRampToValueAtTime(Math.max(40,f1), t+dur);
     const g = ctx.createGain();
-    g.gain.setValueAtTime(peak, t);
+    g.gain.setValueAtTime(peak*cueGain, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(flt); flt.connect(g); g.connect(dest());
     src.start(t); src.stop(t + dur + 0.02);
@@ -179,8 +187,9 @@ import { createMix, duckForTalk, duckForHit, placedInput, isHeavyCue, UI_CUES } 
      防ぐための分岐。未対応/不明なmaterial(既定のflesh)は元からあった
      単一の打撃音のまま。 */
   /* 武器の当たり方の薄い層(GXR-004-5)。材質の音に重ねる: 斬る = 刃が抜ける / 叩き割る = 低い圧 / 突く = 短い芯 / 魔力 = 響き */
-  function hitByTouch(touch, big){
+  function hitByTouch(touch, big, blow){
     const k = big ? 1.3 : 1;
+    if(touch === 'cleave'){ greatsword(cutCue(blow), 0); return; }   // 大剣: 通常・決め・崩しで別の音
     if(touch === 'slash') noise(0.07*k, 0.055*k, 3400, 1300, 1.4, 0.008);
     else if(touch === 'crush'){ tone('sine', 92, 44, 0.16*k, 0.11*k); noise(0.09*k, 0.06*k, 420, 140, 0.7, 0.006); }
     else if(touch === 'pierce'){ noise(0.028, 0.08*k, 2300, 1500, 2.0); tone('triangle', 310, 150, 0.06*k, 0.06*k, 0.004); }
@@ -276,62 +285,12 @@ import { createMix, duckForTalk, duckForHit, placedInput, isHeavyCue, UI_CUES } 
       noise(0.55, 0.22, 1400, 180, 0.6, d + 0.03);           // the collapse
       noise(0.70, 0.10, 900, 3000, 1.1, d + 0.12);           // debris raining down
     },
-    /* ---- 大剣(剣士)の斬撃 -------------------------------------------
-       旧 slashHeavy は「鳥の鳴き声のように聞こえる」という指摘の通りで、
-       原因は3本の高域グリッサンドにあった:
-         noise(0.07, 0.30, 5600→2400, Q=5.0)  Q5の狭いバンドパスを高域で
-                                              下降させると、ノイズが音程を
-                                              持った口笛になる
-         tone('triangle', 2100→1500)          倍音の細い三角波の下降
-         tone('triangle', 3150→2300)          そのさらに上のグリッサンド
-       どれも「高い音程が滑り落ちる」音で、重ねればさえずりそのもの。
-       低音側は sine 130Hz が peak 0.09 で1本あるだけなので、大剣の質量は
-       ほとんど鳴っていなかった。
-
-       作り直したこちらは主役を金属ではなく空気に置き、3層で組む:
-         Layer A 空気を切る  中低域のバンドノイズ。「シュッ」ではなく「ヴォッ」
-         Layer B 重量        さらに低い帯域のノイズ + 控えめな低音の胴
-         Layer C 金属の質感  ごく短い擦過音。音程を持たせない ―― これが
-                             「剣である」ことだけを伝え、主役にはならない
-       高域の三角波と高域の上昇ランプは1本も使っていない。
-       旧 slashHeavy / slashOverhead はそのまま残してある(盗賊の刀=altBasic
-       が使っているため。今回の変更を剣士だけに閉じ込める意図)。 */
-
-    // 1段目: 重い武器が動き出す。短く、低く、金属はほとんど無い
-    gsSwing1(){
-      const v = gsVary();
-      noise(0.15, 0.24, 820*v, 340*v, 0.85);             // A: 空気を切る
-      noise(0.19, 0.17, 250*v, 120*v, 0.70, 0.015);      // B: 質量
-      tone('sine', 104*v, 68*v, 0.18, 0.13, 0.02);       //    その胴
-      noise(0.035, 0.05, 2400*v, 1700*v, 1.1, 0.01);     // C: 鋼の擦過(音程なし)
-    },
-    // 2段目: 1段目より速度が乗る。掃引を広く、わずかに長く明るく
-    gsSwing2(){
-      const v = gsVary();
-      noise(0.17, 0.26, 1050*v, 300*v, 0.80);
-      noise(0.21, 0.18, 280*v, 115*v, 0.70, 0.015);
-      tone('sine', 112*v, 66*v, 0.20, 0.14, 0.02);
-      // 鋭さ: 1 段目より擦過を少し明るく・長く(帯域は広いまま。音程を持たせない)
-      noise(0.055, 0.07, 3000*v, 1700*v, 1.0, 0.012);
-    },
-    /* 3段目(フィニッシュ): 最後まで振り抜く。音量を上げるのではなく、
-       構造を変える ―― 刃が加速していく短い前置きを付け、掃引を長く
-       下まで落としきり、胴を1本厚くして余韻を残す。
-       前置きは 0.07 秒(core/weapon-sfx.js の SWING_SFX_LEAD。戦騎士は SE を判定の瞬間へ
-       遅らせるので、その分だけ早く鳴らし始めて本体を判定に合わせる) */
-    gsSwing3(){
-      const v = gsVary();
-      noise(0.10, 0.10, 520*v, 900*v, 0.90);             // 振りかぶり(中低域なので鳥にならない)
-      noise(0.30, 0.28, 1250*v, 240*v, 0.75, 0.07);      // A: 振り抜き本体
-      noise(0.34, 0.20, 300*v, 95*v, 0.65, 0.08);        // B: 質量
-      tone('sine', 118*v, 52*v, 0.36, 0.17, 0.085);      //    胴
-      tone('sine', 74*v, 44*v, 0.30, 0.10, 0.095);       //    その下支え
-      noise(0.05, 0.07, 2600*v, 1500*v, 1.2, 0.075);     // C: 鋼の擦過
-      tone('sawtooth', 520*v, 300*v, 0.16, 0.035, 0.09); //    中域の短い鳴り
-      // 余韻: 振り抜いた後に空気が戻る低い尾(1・2 段目には無い)
-      noise(0.45, 0.06, 420*v, 150*v, 0.6, 0.30);
-      tone('sine', 58*v, 40*v, 0.50, 0.05, 0.28);
-    },
+    /* 3 段と崩しの振り(GXR-008-4)。層の中身は greatsword.js。刃が届く瞬間に芯が来るよう、
+       SWING_SFX_LEAD 秒前から風が膨らむ */
+    gsSwing1(){ greatsword('gsSwing1'); },
+    gsSwing2(){ greatsword('gsSwing2'); },
+    gsSwing3(){ greatsword('gsSwing3'); },
+    gsBreak(){ greatsword('gsBreak'); },
     /* 武器スキル 'dash'(STEP 3-A.2 以前は攻撃ボタン長押しの溜め技。
        releaseSkill → variant 'dash' → MOVE_SFX.warrior.dash)。
        ここは長く slashDraw ―― 抜刀の音 ―― を
@@ -368,7 +327,7 @@ import { createMix, duckForTalk, duckForHit, placedInput, isHeavyCue, UI_CUES } 
     // 地割れ(groundBurst)をそのまま繋いである
     gsOverhead(){
       noise(0.20, 0.13, 420, 240, 0.70);                 // 振りかぶりの溜め
-      SFX.gsSwing3();
+      greatsword('gsSwing3', 0.07);
       SFX.groundBurst(0.30);
     },
     slashDraw(){                                             // iai: steel leaving a scabbard
@@ -430,12 +389,12 @@ import { createMix, duckForTalk, duckForHit, placedInput, isHeavyCue, UI_CUES } 
     hit(arg){
       const o = (arg && typeof arg === 'object') ? arg : { weight: arg };
       hitByMaterial(o.material, Math.min(2, o.weight || 1), false);
-      hitByTouch(o.touch, false);
+      hitByTouch(o.touch, false, o.blow);
     },
     bigHit(arg){
       const o = (arg && typeof arg === 'object') ? arg : { weight: arg };
       hitByMaterial(o.material, Math.min(2, o.weight || 1), true);
-      hitByTouch(o.touch, true);
+      hitByTouch(o.touch, true, o.blow);
     },
     /* ---- 足音 --------------------------------------------------------
        材質ごとに「低域・ノイズ感・短さ・硬さ・残響感」を作り分けてある。
@@ -534,6 +493,19 @@ import { createMix, duckForTalk, duckForHit, placedInput, isHeavyCue, UI_CUES } 
     spore(){ noise(0.34, 0.08, 500, 220, 0.7); },
     door(){ noise(0.42, 0.16, 320, 120, 0.6); tone('sine', 90, 55, 0.42, 0.14); },
     seal(){ tone('square', 220, 70, 0.36, 0.20); noise(0.30, 0.22, 600, 150, 0.7); },
+    /* 封印の装置(洋館)。倒した敵の光が届き、火が一つ灯る。n = 灯った数。数が増えるほど音が上がる(ト短調) */
+    sealFlame(n){
+      const f = [196, 233, 294, 392][Math.max(0, Math.min(3, (n || 1) - 1))];
+      noise(0.22, 0.10, 340, 900, 0.7);                      // 火が息を吸う
+      tone('sine', f, f, 0.75, 0.11, 0.03); tone('sine', f*2, f*2, 0.50, 0.075, 0.03);
+      tone('triangle', f*3, f*3, 0.24, 0.04, 0.03);
+    },
+    // 全部灯った: 和音が開き、低く封が外れる。続けて扉の音(updateSealedRooms)
+    sealRelease(){
+      noise(0.40, 0.13, 300, 1100, 0.6);
+      [196, 294, 392, 494].forEach((f,i)=>{ tone('sine', f, f, 1.25 - i*0.12, 0.10 - i*0.014, 0.04 + i*0.07); });
+      tone('sine', 98, 49, 0.62, 0.17, 0.30); noise(0.30, 0.13, 700, 160, 0.7, 0.30);
+    },
     chest(){ tone('triangle', 620, 940, 0.10, 0.16); tone('triangle', 940, 1250, 0.12, 0.14, 0.09); },
     pickup(){ tone('triangle', 880, 1320, 0.09, 0.12); },
     potion(){ tone('sine', 500, 900, 0.20, 0.16); tone('sine', 900, 1400, 0.16, 0.10, 0.14); },
@@ -723,12 +695,17 @@ import { createMix, duckForTalk, duckForHit, placedInput, isHeavyCue, UI_CUES } 
       sfxDest = p.input;
       setTimeout(()=>{ try{ p.input.disconnect(); p.last.disconnect(); }catch(e){} }, PLACED_LIFE * 1000);
     } else if(UI_CUES.has(name)) sfxDest = mix.ui;
+    if(name === 'hit' || name === 'bigHit'){
+      const now = audioCtx.currentTime;
+      hitTimes = hitTimes.filter(t=> now - t < HIT_STACK_SEC);
+      cueGain = hitStackGain(hitTimes.length); hitTimes.push(now);
+    }
     try{
       const buf = sfxBufferCache.get(name);
       if(buf) playSfxBuffer(buf);
       else if(SFX[name]) SFX[name](arg);
     }catch(e){}
-    sfxDest = prev;
+    cueGain = 1; sfxDest = prev;
   }
 
   /* ---- background music (optional per-world file, generative otherwise) ---

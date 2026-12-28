@@ -1,6 +1,6 @@
 # MCI-1（進行条件の台帳と、洋館の判定の読み替え）
 
-Status: REVIEWING（MCI-1・MCI-2）
+Status: DONE（MCI-1・MCI-2。PR #204 を merge）
 
 設計は `.ai/design/MAP-COMBAT-INTEGRATION-001-design.md`。
 
@@ -28,6 +28,6 @@ Implementation: ALLOWED
 - E2E `map-objective.spec.js`: 1 体倒すごとに、以前の判定と一致する
 
 ## Next
-- 装置の音は洋館の曲と大剣の音の段階で、初めて見た時の一言は台詞の対照表と一緒に扱う
+- 装置の音は GXR-008-4 で入れた。初めて見た時の一言は台詞の対照表と一緒に扱う
 - 執事の頭上の印は、縦画面の遠い位置では HP バーの裏に入る。見え方は iPhone で確かめる
 - MCI-3〜6（村・幽霊船・時計塔・道）は ★1 の合格後

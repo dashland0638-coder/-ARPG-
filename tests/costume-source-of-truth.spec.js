@@ -10,7 +10,7 @@
  */
 import { createHash } from 'node:crypto';
 import { test, expect } from '@playwright/test';
-import { watchErrors, openGame, dismissIntroDialogue } from './helpers.js';
+import { watchErrors, openGame, dismissIntroDialogue, startTestMode } from './helpers.js';
 import { MAIN_COSTUMES, REVIEW_JOBS, REVIEW_NEXT, COSTUME_MAIN, costumeMarker, costumeAssetPath } from '../src/core/character-costume.js';
 
 const DEF = MAIN_COSTUMES.warrior;
@@ -192,4 +192,21 @@ test.describe('CHARACTER-REBUILD-004-B 表示される衣装 = 承認された�
       JSON.stringify(problems)).toBe(true);
     expect(errors.some(e => e.includes('[costume]') && e.includes('could not attach')), errors.join('\n')).toBe(true);
   });
+});
+
+test('剣士の姿の読み込みが遅くても、待つ間にデバッグ表示がエラーを出さない', async ({ page }) => {
+  const errors = watchErrors(page);
+  let release = () => {}, held = 0; const gate = new Promise(r => { release = () => r(null); });
+  await page.route('**/warrior_next.glb*', async route => { held++; await gate; await route.continue(); });
+  await page.route('**/__legacy-core-concatenated.js*', async route => {
+    const res = await route.fetch({ maxRetries: 3 });
+    await route.fulfill({ response: res, body: (await res.text()) + '\n;window.__panel = ()=>{ state.debugMode = true; const ad = player.userData.costume; motionPanelSnapshot(); return !!ad && !ad.inst; };' });
+  });
+  await openGame(page);
+  await startTestMode(page, { classKey: 'warrior', scenario: 'mansion' });
+  await expect(page.locator('#hud')).toHaveClass(/active/);
+  const waiting = await page.evaluate(() => /** @type {any} */ (window).__panel());
+  release();
+  expect(held).toBeGreaterThan(0); expect(waiting, 'まだ姿が無い間に測った').toBe(true);
+  expect(errors).toEqual([]);
 });

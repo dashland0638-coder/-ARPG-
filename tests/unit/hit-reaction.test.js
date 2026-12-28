@@ -70,7 +70,7 @@ test('相手の材質で散る物が変わる。盾で弾いた時と仲間の�
 });
 
 test('武器の当たり方: 大剣は斬る、槍は突く、特大剣は叩き割る', () => {
-  assert.equal(weaponTouch('warrior', false), 'slash');
+  assert.equal(weaponTouch('warrior', false), 'cleave');
   assert.equal(weaponTouch('warrior', true), 'pierce');
   assert.equal(weaponTouch('battleKnight', true), 'crush');
   assert.equal(weaponTouch('mage', false), 'magic');

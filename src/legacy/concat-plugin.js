@@ -67,7 +67,7 @@ import { ACT, AGILE, ATTACK_STEP, attackFoot, attackLead, buildNextClips, nextGa
 import { ROGUE_ARM, ROGUE_ATTACK_STEP, ROGUE_BODY, ROGUE_DODGE, ROGUE_HOLD, ROGUE_STOW, buildRogueClips, rogueClipName, rogueGait, ROGUE_AGILE, rogueBounce } from '../core/motion-next-rogue.js';   // CHARACTER-REBUILD-NEXT(比較用の姿だけ)
 import { ARCHER_AGILE, ARCHER_ARM, ARCHER_ATTACK_STEP, ARCHER_AUX, ARCHER_BODY, ARCHER_DODGE, ARCHER_HOLD, archerOrigin, arrowShowOffset, ARCHER_REST, BOW, archerClipName, archerGait, buildArcherClips } from '../core/motion-next-archer.js';
 import { createMotionNext } from '../render/motion-next.js';
-import { weaponSwingCue, scheduledSwingSfxDelay } from '../core/weapon-sfx.js';
+import { weaponSwingCue, scheduledSwingSfxDelay, swingSfxLead, BREAK_SWING } from '../core/weapon-sfx.js';
 import { pickSoftLockTarget, holdsSoftLock, SOFT_LOCK_TURN_RATE } from '../core/soft-lock.js';
 import { MAGE_AGILE, MAGE_ARM, MAGE_ATTACK_STEP, MAGE_AUX, MAGE_BODY, MAGE_DODGE, MAGE_HOLD, MAGE_REST, STAFF, boltShown, buildMageClips, mageClipName, mageGait, mageOrigin, mageSwingClip } from '../core/motion-next-mage.js';
 import { WANDERER_AGILE, WANDERER_ARM, WANDERER_ATTACK_STEP, WANDERER_AUX, WANDERER_BODY, WANDERER_DODGE_NEXT, WANDERER_HOLD, WANDERER_REST, buildWandererNextClips, wandererClipName, wandererGait } from '../core/motion-next-wanderer.js';
