@@ -238,7 +238,7 @@ test.describe('宵待ちの村の敵(W3-E): 姿・足元の輪', () => {
     const errors = watchErrors(page);
     await installProbe(page);
     await page.route('**/__legacy-core-concatenated.js*', async route => {
-      const r = await route.fetch();
+      const r = await route.fetch({ maxRetries: 3 });
       await route.fulfill({ response: r, body: `${await r.text()}\n;window.__foes = () => enemies;` });
     });
     await openGame(page);

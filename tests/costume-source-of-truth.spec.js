@@ -50,7 +50,7 @@ test.describe('CHARACTER-REBUILD-004-B 表示される衣装 = 承認された�
   const NEXT_SEED = { warrior: {}, mage: { mansion: 1 }, archer: { mansion: 1, duskvillage: 1 }, rogue: { mansion: 1, duskvillage: 1, ghostship: 1 } };
   const PROBE = '\n;window.__sot = { talk(k){ startJobPromotionDialogue(upperJobFor(k)); }, promote(k){ state.pendingJobPromotionKey = k; applyPendingJobPromotion(); }, body(){ return playerMixerParts.bodySource; }, inScene(){ return scene.children.filter(o => o.userData && o.userData.costume && o === player).length; } };';
   async function continueNormal(page, key, url) {
-    await page.route('**/__legacy-core-concatenated.js*', async route => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()) + PROBE }); });
+    await page.route('**/__legacy-core-concatenated.js*', async route => { const r = await route.fetch({ maxRetries: 3 }); await route.fulfill({ response: r, body: (await r.text()) + PROBE }); });
     await page.addInitScript(save => localStorage.setItem('soulforge_save_v1', JSON.stringify(save)), { ...SEED, selectedClass: key, scenarioClears: NEXT_SEED[key], costumes: { warrior: 'legacy' } });
     await openGame(page, { dev: false, base: url });
     await page.click('#cc-continue-btn');
@@ -158,7 +158,7 @@ test.describe('CHARACTER-REBUILD-004-B 表示される衣装 = 承認された�
     const errors = watchErrors(page);
     const NEEDLE = 'ad.driver = createPivotDriver(ad.inst, pivots, ad.group, ad.group === player ? motionNextLayer() : null, ad.def.follow);';
     await page.route('**/__legacy-core-concatenated.js*', async route => {
-      const res = await route.fetch();
+      const res = await route.fetch({ maxRetries: 3 });
       const body = await res.text();
       if (!body.includes(NEEDLE)) throw new Error('attach code not found');
       await route.fulfill({ response: res, body: body.replace(NEEDLE, "throw new Error('forced attach failure');") });
@@ -178,7 +178,7 @@ test.describe('CHARACTER-REBUILD-004-B 表示される衣装 = 承認された�
     // 体の行だけ脚を 0.1 m 長くした場合(GLB は古いまま)を、照合に渡す行で再現する
     const NEEDLE = 'rigRestMismatch(ad.driver.restPos, ad.P.build)';
     await page.route('**/__legacy-core-concatenated.js*', async route => {
-      const res = await route.fetch();
+      const res = await route.fetch({ maxRetries: 3 });
       const body = await res.text();
       if (!body.includes(NEEDLE)) throw new Error('rest check not found');
       await route.fulfill({ response: res, body: body.replace(NEEDLE,

@@ -10,7 +10,7 @@ import { REVIEW_NEXT, REVIEW_JOBS, REVIEW_CHARS, REVIEW_SCULPTS } from '../src/c
 async function start(page, query, who = 'warrior') {
   const job = { hawkeye: 'archer', warknight: 'warrior', berserker: 'rogue', archmage: 'mage' }[who];   // 上位職: 旧成長ルールで、元の職の 2 枚目のカード
   await page.route('**/__legacy-core-concatenated.js*', async route => {
-    const r = await route.fetch();
+    const r = await route.fetch({ maxRetries: 3 });
     await route.fulfill({ response: r, body: `${await r.text()}\n;window.__game = { get player(){ return player; } }; window.__become = switchProtagonist;` });
   });
   await openGame(page, { dev: false, base: '/' + query });

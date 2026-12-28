@@ -39,7 +39,7 @@ async function enter(page, query, block = false) {
   page.on('request', r => { if (/clock_(foes|warden)/.test(r.url())) asked.push(r.url()); });
   if (block) await page.route(/clock_(foes|warden)\.glb/, r => r.abort());
   await page.route('**/__legacy-core-concatenated.js*', async route => {
-    const res = await route.fetch();
+    const res = await route.fetch({ maxRetries: 3 });
     await route.fulfill({ response: res, body: (await res.text()) + PROBE });
   });
   await openGame(page, { query });

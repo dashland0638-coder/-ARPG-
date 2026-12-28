@@ -18,7 +18,7 @@ for (const j of JOBS) {
     test.setTimeout(150_000);
     const errors = watchErrors(page);
     await page.route('**/__legacy-core-concatenated.js*', async route => {
-      const r = await route.fetch(); const body = await r.text();
+      const r = await route.fetch({ maxRetries: 3 }); const body = await r.text();
       await route.fulfill({ response: r, body: `${body}\n;window.__game = { state, get parts(){ return playerMixerParts; }, get player(){ return player; }, get camera(){ return camera; } };` });
     });
     await openGame(page, { query: '&costume=old' });   // 以前の体の部品を測る(通常プレイの新しい姿は DEC-067 N-42)

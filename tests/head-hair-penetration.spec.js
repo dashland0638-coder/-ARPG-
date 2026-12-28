@@ -16,7 +16,7 @@ test('8 職: 後頭部・側頭部で頭(肌)が髪・帽子より外に出な�
   test.setTimeout(240_000);
   const errors = watchErrors(page);
   await page.route('**/__legacy-core-concatenated.js*', async route => {
-    const r = await route.fetch();
+    const r = await route.fetch({ maxRetries: 3 });
     await route.fulfill({ response: r, body: `${await r.text()}\n;window.__THREE = THREE;` });
   });
   await openGame(page);

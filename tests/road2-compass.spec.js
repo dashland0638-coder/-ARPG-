@@ -67,7 +67,7 @@ const PROBE = `
 
 async function enter(page) {
   await page.route('**/__legacy-core-concatenated.js*', async route => {
-    const res = await route.fetch();
+    const res = await route.fetch({ maxRetries: 3 });
     await route.fulfill({ response: res, body: (await res.text()) + PROBE });
   });
   await openGame(page);
@@ -202,7 +202,7 @@ test('顔ぶれ: テストの選択で操作し、正規の支援がつく。野
   const errors = watchErrors(page);
   // 同行ゲストを選ばずに、剣士で入る(テストの自由選択)
   await page.route('**/__legacy-core-concatenated.js*', async route => {
-    const res = await route.fetch();
+    const res = await route.fetch({ maxRetries: 3 });
     await route.fulfill({ response: res, body: (await res.text()) + PROBE });
   });
   await openGame(page);
@@ -261,7 +261,7 @@ test('顔ぶれ: 開始地点「忘れられた山道（加入後）」から、
   test.setTimeout(600_000);
   const errors = watchErrors(page);
   await page.route('**/__legacy-core-concatenated.js*', async route => {
-    const res = await route.fetch();
+    const res = await route.fetch({ maxRetries: 3 });
     await route.fulfill({ response: res, body: (await res.text()) + PROBE });
   });
   await openGame(page);

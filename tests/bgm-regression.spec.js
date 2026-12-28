@@ -17,7 +17,7 @@ const GAIN = 0.5;   // asset-manifest.js の BGM_TRACK_OPTIONS.tavern.gain
 
 async function instrument(page) {
   await page.route('**/__legacy-core-concatenated.js*', async route => {
-    const r = await route.fetch();
+    const r = await route.fetch({ maxRetries: 3 });
     const body = await r.text();
     await route.fulfill({ response: r, body: `${body}\n;window.__game = { state, returnToTownNow, buildWorld, get world(){ return currentWorldKey; }, get hero(){ return selectedClass; } };` });
   });

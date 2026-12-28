@@ -24,7 +24,7 @@ const SEED = {
 
 async function start(page, query) {
   await page.route('**/__legacy-core-concatenated.js*', async route => {
-    const r = await route.fetch();
+    const r = await route.fetch({ maxRetries: 3 });
     const body = await r.text();
     await route.fulfill({ response: r, body: `${body}\n;window.__game = { state, CLIPS, CLIPS_UPPER, STANCE, activeStance, applyPose, updateFootPose, sampleClip, legSoleLowest, rigKeyOf, vr2GaitProfile, gaitProfileFor, attackRangeMul, BUILD, get parts(){ return playerMixerParts; }, get player(){ return player; } };` });
   });
@@ -172,7 +172,7 @@ test.describe('CHARACTER-REBUILD-004-C K2: 設定画の体(?dev=1&body=sheet)', 
    首の上端と頭の中心の距離は変わらない(頭と首の間に隙間ができない)。ここでは頭のピボットの位置を確かめる */
 async function startTestMode(page, query, job) {
   await page.route('**/__legacy-core-concatenated.js*', async route => {
-    const r = await route.fetch(); const body = await r.text();
+    const r = await route.fetch({ maxRetries: 3 }); const body = await r.text();
     await route.fulfill({ response: r, body: `${body}\n;window.__game = { state, CLIPS, CLIPS_UPPER, STANCE, activeStance, applyPose, updateFootPose, sampleClip, legSoleLowest, rigKeyOf, get parts(){ return playerMixerParts; }, get player(){ return player; } };` });
   });
   await openGame(page, { dev: false, base: '/' + query });

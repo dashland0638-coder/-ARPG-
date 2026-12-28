@@ -38,7 +38,7 @@ test('剣士: 剣が届く瞬間に 1 回だけ当たり、届く前の回避で
   test.setTimeout(180_000);
   const errors = watchErrors(page);
   await page.route('**/__legacy-core-concatenated.js*', async route => {
-    const res = await route.fetch();
+    const res = await route.fetch({ maxRetries: 3 });
     await route.fulfill({ response: res, body: (await res.text()) + PROBE });
   });
   await openGame(page);

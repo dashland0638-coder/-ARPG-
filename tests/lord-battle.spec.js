@@ -41,7 +41,7 @@ test('館の主: 段階を飛ばさず、影を見分け、2 連と追撃の後�
   test.setTimeout(240_000);
   const errors = watchErrors(page);
   await page.route('**/__legacy-core-concatenated.js*', async route => {
-    const res = await route.fetch();
+    const res = await route.fetch({ maxRetries: 3 });
     await route.fulfill({ response: res, body: (await res.text()) + PROBE });
   });
   await openGame(page);

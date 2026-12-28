@@ -23,7 +23,7 @@ const JOBS = [
 
 async function boot(page, key, upper) {
   await page.route('**/__legacy-core-concatenated.js*', async route => {
-    const r = await route.fetch(); let body = await r.text();
+    const r = await route.fetch({ maxRetries: 3 }); let body = await r.text();
     const a = '      updatePlayer(dt);\n';
     if (!body.includes(a)) throw new Error('updatePlayer の呼び出しが見つからない');
     body = body.replace(a, a + '      window.__simT = (window.__simT || 0) + dt;\n');

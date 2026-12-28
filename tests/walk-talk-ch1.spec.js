@@ -33,7 +33,7 @@ const PROBE = `
 
 async function enter(page, opts) {
   await page.route('**/__legacy-core-concatenated.js*', async route => {
-    const res = await route.fetch();
+    const res = await route.fetch({ maxRetries: 3 });
     await route.fulfill({ response: res, body: (await res.text()) + PROBE });
   });
   await openGame(page);
@@ -151,7 +151,7 @@ test('時計塔: 剣士＋魔法使いで入ると、前庭の掛け合いは出
   const errors = watchErrors(page);
   // 第一章のシナリオを選ぶと顔ぶれが揃うので、その後で選び直す
   await page.route('**/__legacy-core-concatenated.js*', async route => {
-    const res = await route.fetch();
+    const res = await route.fetch({ maxRetries: 3 });
     await route.fulfill({ response: res, body: (await res.text()) + PROBE });
   });
   await openGame(page);

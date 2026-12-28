@@ -97,7 +97,7 @@ test.describe('第一章 5 段の通し(本編)', () => {
     test.setTimeout(1_500_000);   // ローカルで約 6.5 分。CI(SwiftShader)の遅さを見込んで 25 分
     const errors = watchErrors(page);
     await page.route('**/__legacy-core-concatenated.js*', async route => {
-      const res = await route.fetch();
+      const res = await route.fetch({ maxRetries: 3 });
       await route.fulfill({ response: res, body: (await res.text()) + PROBE });
     });
     const C = (fn, ...a) => page.evaluate(([fn, a]) => /** @type {any} */ (window).__c1[fn](...a), [fn, a]);

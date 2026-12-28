@@ -30,7 +30,7 @@ test('回避中に押した攻撃が、転がり終わりに回避攻撃とし�
   test.setTimeout(120_000);
   const errors = watchErrors(page);
   await page.route('**/__legacy-core-concatenated.js*', async route => {
-    const res = await route.fetch();
+    const res = await route.fetch({ maxRetries: 3 });
     await route.fulfill({ response: res, body: (await res.text()) + PROBE });
   });
   await openGame(page);
