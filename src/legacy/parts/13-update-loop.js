@@ -3318,6 +3318,9 @@
     setPlayerRimCut(camSeeAmount > 0.5 && cameraRayFraction(state.pos.x, state.pos.z, camera.position.x, camera.position.z, walls, 0, state.pos.y, isSeeWall) < 1);
     setSeeThrough(manorSeeUniforms, camera.position.x, camera.position.y, camera.position.z,
       state.pos.x, fy, state.pos.z, camSeeAmount, camSeeNear);
+    /* 森の葉も、カメラとキャラの間に入った所だけ透かす(GXR-005-1。以前は木に隠れると黄色の影だけになった) */
+    setSeeThrough(forestSeeUniforms, camera.position.x, camera.position.y, camera.position.z,
+      state.pos.x, fy, state.pos.z, currentWorldKey === 'mansion' && ceil === null ? 1 : 0, 0);
   }
 
   /* 追加距離の相手。ボスは除く ―― ボスには専用のロックオンカメラが

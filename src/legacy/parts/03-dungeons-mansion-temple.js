@@ -332,8 +332,7 @@
     /* 踏み固められた土の道。道の折れ線から帯を起こし、折れ目に円を足して 1 つのメッシュへ溶接する
        (ドローコール 1)。地面と同じ高さで重ねるとちらつくので、少しだけ浮かせて polygonOffset もかける */
     (()=>{
-      const pathMat = new THREE.MeshStandardMaterial({color:0x4a3c2c, roughness:1,
-                        polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-1});
+      const pathMat = forestPathMaterial();
       const geos = [];
       const lines = [{pts:FOREST_PATH, w:FOREST_HALF_WIDTH*0.62}]
         .concat(FOREST_SIDE_PATHS.map(s=> ({pts:s.pts, w:s.half*0.55})));
@@ -341,24 +340,25 @@
         for(let i=0;i<L.pts.length-1;i++){
           const [ax,az] = L.pts[i], [bx,bz] = L.pts[i+1];
           const len = Math.hypot(bx-ax, bz-az);
-          const g = new THREE.PlaneGeometry(L.w*2, len, 1, 1);
+          const g = new THREE.PlaneGeometry(L.w*2.5, len, 1, 1);
           g.rotateX(-Math.PI/2);
           g.rotateY(Math.atan2(bx-ax, bz-az));
           g.translate((ax+bx)/2, 0.02, (az+bz)/2);
           geos.push(g);
-          const c = new THREE.CircleGeometry(L.w, 10);
+          const c = new THREE.CircleGeometry(L.w*1.25, 14);
           c.rotateX(-Math.PI/2); c.translate(bx, 0.02, bz);
           geos.push(c);
         }
       });
       FOREST_SIDE_PATHS.forEach(s=>{
         if(!s.clearing) return;
-        const c = new THREE.CircleGeometry(s.clearing.r*0.8, 14);
+        const c = new THREE.CircleGeometry(s.clearing.r, 18);
         c.rotateX(-Math.PI/2); c.translate(s.clearing.x, 0.02, s.clearing.z);
         geos.push(c);
       });
       const merged = weldGeometries(geos);
       if(merged){
+        paintForestPath(merged, lines, FOREST_SIDE_PATHS.map(s=> s.clearing).filter(Boolean));
         const m = new THREE.Mesh(merged, pathMat);
         m.receiveShadow = true; m.castShadow = false;
         scene.add(m);
@@ -368,6 +368,7 @@
     /* ---- 木 ----
        道の縁の 1 列目は当たり判定つき(道の壁)、2・3 列目と背景は描画だけ。
        配置は決まった並びの乱数(core/mansion-forest.js planForestTrees): 毎回同じ森になる */
+    attachSeeThrough(forestTreeSharedAssets().leafMat, forestSeeUniforms);
     const plan = planForestTrees(isBlockedZone);
     plan.border.forEach(t=>{
       walls.push({minX:t.x-0.55, maxX:t.x+0.55, minZ:t.z-0.55, maxZ:t.z+0.55});
@@ -401,21 +402,8 @@
        全部1つのメッシュへ溶接するのでドローコールは1回で済む */
     const dress = planForestDressing(isBlockedZone);
     (()=>{
-      const tuftMat = new THREE.MeshStandardMaterial({color:0x375c2c, roughness:0.95,
-                        side:THREE.DoubleSide});
-      const geos = [];
-      const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-      const p = new THREE.Vector3(), one = new THREE.Vector3(1,1,1);
-      dress.tufts.forEach(t=>{
-        for(let b=0;b<2;b++){
-          const blade = new THREE.PlaneGeometry(t.w, t.h);
-          q.setFromEuler(e.set(0, t.a + b*Math.PI/2, t.tilt));
-          m.compose(p.set(t.x + t.jx, t.h*0.5, t.z + t.jz), q, one);
-          blade.applyMatrix4(m);
-          geos.push(blade);
-        }
-      });
-      const merged = weldGeometries(geos);
+      const tuftMat = forestTuftMaterial();
+      const merged = makeForestTufts(dress.tufts);
       if(merged){
         const tufts = new THREE.Mesh(merged, tuftMat);
         tufts.castShadow = false; tufts.receiveShadow = true;
@@ -3652,6 +3640,7 @@
   }
   /* 透過(render/see-through.js)の uniform。洋館の壁・天井の材質が共有する。13-update-loop.js が毎フレーム書く */
   const manorSeeUniforms = createSeeThroughUniforms();
+  const forestSeeUniforms = createSeeThroughUniforms();   // 森の木(同じ仕組み。屋外でだけ効かせる)
   /* 境の壁を 1 回だけ建てる部品の割り振り(core/manor-architecture.js manorLayoutPieces。表は固定なので 1 回だけ計算) */
   let manorLayout = null;
   function manorLayoutFor(id){
@@ -3691,11 +3680,107 @@
     return c;
   }
 
+  /* 床の板・石の大きさを部屋の広さに関わらず揃える(以前は 1 部屋に同じ枚数を引き伸ばし、広間の板が幅 1m を超えていた)。
+     tileM = 模様 1 枚ぶんの実寸 [x, z](m)。材質の userData に持つ */
+  function manorFloorGeometry(r, mat){
+    const w = r.x1 - r.x0, l = r.z1 - r.z0, g = new THREE.PlaneGeometry(w, l), t = mat.userData.tileM;
+    if(t && mat.map){
+      const uv = g.attributes.uv, ku = w / t[0] / mat.map.repeat.x, kv = l / t[1] / mat.map.repeat.y;
+      for(let i=0;i<uv.count;i++) uv.setXY(i, uv.getX(i)*ku, uv.getY(i)*kv);
+    }
+    return g;
+  }
+  const MANOR_PLANK_M = [3.6, 1.7], MANOR_COBBLE_M = [2.6, 2.6], MANOR_SLAB_M = [3.3, 2.8];
+  /* 影の中でも床・壁・家具の形が読める下限(GXR-005-1)。0.10 を超えると夜の館に見えなくなる */
+  const MANOR_SHADOW_LIFT = 0.085;
+  /* 部屋に固有の飾り(core/manor-decor.js の表に無い物)。どれも既にある家具の上・面に載せるだけで、当たり判定は足さない。
+     S = 塗り分けの部品、G = 床と壁の明暗 */
+  const MANOR_ROOM_EXTRA = {
+    // 食堂: 食事の途中で止まった卓。布の垂れ、燭台、使いかけの食器
+    mDining(S, G, rnd, K){
+      S.box(-23.5, 0.955, -57, 6.7, 0.03, 2.36, K.rgb(0x9a8a72));
+      [-1.19, 1.19].forEach(z=> S.box(-23.5, 0.80, -57 + z, 6.7, 0.32, 0.03, K.rgb(0x86775f)));
+      [-3.36, 3.36].forEach(x=> S.box(-23.5 + x, 0.80, -57, 0.03, 0.32, 2.36, K.rgb(0x7c6e58)));
+      S.box(-23.5, 0.975, -57, 5.6, 0.012, 0.5, K.rgb(0x5e2a30));
+      [-1.4, 1.4].forEach(x=>{
+        S.box(-23.5 + x, 1.0, -57, 0.34, 0.05, 0.22, K.rgb(0x9a7a3e));
+        [-0.18, 0, 0.18].forEach((u, i)=>{ const h = 0.18 + (i === 1 ? 0.14 : 0) - rnd()*0.08; S.box(-23.5 + x + u, 1.02 + h/2, -57, 0.06, h, 0.06, K.rgb(0xe8dcc0, 0.85)); });
+      });
+      for(let i=0;i<5;i++){ const s = i%2 ? 0.6 : -0.6, x = -26 + i*1.25;
+        S.box(x + 0.4, 0.985, -57 + s, 0.04, 0.02, 0.34, K.rgb(0xb8b4a8)); S.box(x - 0.42, 1.06, -57 + s*0.75, 0.12, 0.2, 0.12, K.rgb(0x8a8f98)); }
+    },
+    // 厨房: 吊り鍋の竿、調理台の野菜屑と鉢、竈の口
+    mKitchen(S, G, rnd, K){
+      S.box(19.4, 2.16, -59.8, 0.07, 0.07, 6.2, K.rgb(0x55555c));
+      [0,1,2,3].forEach(i=> S.box(19.4, 2.08, -62 + i*1.5, 0.03, 0.2, 0.03, K.rgb(0x55555c)));
+      S.box(23.5, 0.965, -57, 3.7, 0.05, 1.7, K.rgb(0x8a6c48));
+      [[22.4,-57.3,0x8d8474,.34,.18],[24.6,-56.6,0x7a5236,.42,.22],[22.9,-56.5,0x6f7a4a,.16,.12],[23.2,-56.4,0x9a5a34,.13,.1]].forEach(([x,z,c,w,h])=> S.box(x, 0.99 + h/2, z, w, h, w, K.rgb(c)));
+      S.box(28.2, 0.62, -62.42, 1.3, 0.8, 0.06, K.rgb(0x0c0a0a)); S.box(28.2, 1.56, -63, 2.8, 0.12, 1.25, K.rgb(0x6a645a));
+      S.box(28.2, 2.5, -63.4, 1.5, 1.9, 0.7, K.rgb(0x57524a));
+    },
+    // 客室: 寝台の頭板と掛け布。一つは皺のまま、一つは手つかず
+    uGuest(S, G, rnd, K){
+      [[86,-79],[86,-71]].forEach(([x,z],i)=>{
+        S.box(x, 0.75, z - 1.72, 2.1, 1.3, 0.12, K.rgb(0x5a4029)); S.box(x, 0.8, z + 0.55, 2.02, 0.08, 2.1, K.rgb(i ? 0x4a5670 : 0x6a3a40));
+        if(!i) for(let k=0;k<4;k++) S.box(x - 0.7 + k*0.45, 0.86, z + rnd()*1.2, 0.3, 0.06, 0.9, K.rgb(0x7a464c));
+      });
+    },
+    // 書斎: 本で埋まった棚と、使いかけの机
+    uStudy(S, G, rnd, K){
+      [-70,-66,-58,-54].forEach(z=> booksOnShelf(S, rnd, {x:51.75, z, nx:1, nz:0}, 2.6, [0.25, 0.85, 1.45, 2.05], 0.14));
+      S.box(58, 0.92, -62, 2.95, 0.07, 1.42, K.rgb(0x7a5a38)); S.box(58, 0.965, -62, 1.5, 0.02, 0.9, K.rgb(0x3c4a3c));
+      [[57.8,-62,.42,.3],[58.3,-61.8,.4,.3],[57.2,-62.3,.36,.28]].forEach(([x,z,a,b],i)=> S.box(x, 0.985 + i*0.008, z, a, 0.01, b, K.rgb(0xcfc09a)));
+      S.box(59.0, 1.03, -62.35, 0.13, 0.14, 0.13, K.rgb(0x22262e)); S.box(56.9, 1.07, -61.6, 0.4, 0.24, 0.3, K.rgb(0x6a3432));
+    },
+    uArch(S, G, rnd){
+      booksOnShelf(S, rnd, {x:51.75, z:-48, nx:1, nz:0}, 6, [0.25, 0.85, 1.45, 2.05], 0.2);
+      [[66,6],[71,4]].forEach(([x,w])=>{ booksOnShelf(S, rnd, {x, z:-45.75, nx:0, nz:1}, w, [0.25, 0.85, 1.45, 2.05], 0.2); booksOnShelf(S, rnd, {x, z:-46.25, nx:0, nz:-1}, w, [0.25, 0.85, 1.45, 2.05], 0.2); });
+    },
+    // 作業室: 台の上の工具と、炉の口
+    uWork(S, G, rnd, K){
+      S.box(70, 0.93, -30, 4.35, 0.07, 1.55, K.rgb(0x7a5c3c));
+      for(let i=0;i<7;i++) S.box(68.3 + i*0.55, 0.99, -30 + (rnd()-0.5)*0.8, 0.07 + rnd()*0.1, 0.06, 0.35 + rnd()*0.3, K.rgb(i%2 ? 0x77777e : 0x6a4a2c));
+      K.glow(G, 88, 1.03, -30, 0.9, 0.05, 0.9, 0xc8501c);
+    },
+    // 使用人区画: 物干しの綱と、乾いたままの布
+    sQuart(S, G, rnd, K){
+      S.box(58.2, 2.55, 76, 0.03, 0.03, 9, K.rgb(0x8d8474));
+      for(let i=0;i<5;i++){ const h = 0.7 + rnd()*0.5; S.box(58.2, 2.53 - h/2, 72.6 + i*1.6, 0.04, h, 0.9, K.rgb([0x8e8577,0x7a7468,0x9a9284][i%3])); }
+      S.box(58, 0.71, 84, 2.0, 0.04, 0.9, K.rgb(0x2c3a40));
+    },
+    // 保管庫: 床に降ろされ、間隔まで揃えて並べ直された品々
+    bStore(S, G, rnd, K){
+      for(let i=0;i<6;i++) for(let j=0;j<3;j++) S.box(127.5 + i*0.85, 0.2, 81.2 + j*0.85, 0.34, 0.24, 0.34, K.rgb([0x6a5a48,0x55555c,0x5a4a3a][(i + j)%3]));
+    },
+    // 主の間: 奥の壁の大きな紋と、椅子の背。左右は寸分違わない
+    bLord(S, G, rnd, K){
+      S.frame({x:80, z:179.65, nx:0, nz:-1});
+      S.box(0, 1.9, 0.06, 3.4, 3.8, 0.12, K.rgb(0x35283c)); S.box(0, 2.0, 0.1, 2.5, 3.3, 0.14, K.rgb(0x5a1a2a));
+      S.box(0, 2.6, 0.18, 1.0, 1.0, 0.06, K.rgb(0xb08c4c), Math.PI/4); S.box(0, 2.6, 0.2, 0.66, 0.66, 0.06, K.rgb(0x3a1420), Math.PI/4);
+      [-1.62, 1.62].forEach(u=>{ S.box(u, 1.95, 0.15, 0.24, 3.9, 0.3, K.rgb(0x7a6036)); });
+      S.frame(null);
+    },
+  };
+  /* 部屋ごとの飾りを足す(配置の表は core/manor-decor.js)。壁の部品と同じく、キャラの手前に来たら透かす */
+  function buildManorDecor(){
+    const M = manorDecorMaterials();
+    attachSeeThrough(M.solid, manorSeeUniforms); attachSeeThrough(M.glaze, manorSeeUniforms);
+    const furniture = walls.filter(w=> !w.see);     // 壁ぎわの棚・什器の前には掛けない
+    MANSION_ROOMS.forEach(r=>{
+      const near = furniture.filter(w=> w.maxX > r.x0 - 1 && w.minX < r.x1 + 1 && w.maxZ > r.z0 - 1 && w.minZ < r.z1 + 1);
+      makeManorRoomDecor(r, near, MANOR_ROOM_EXTRA[r.id]).forEach(m=>{
+        if(isAnomalyRoom(r.id)){ if(manorAnomalyGroup) manorAnomalyGroup.add(m); return; }
+        m.userData.rcCell = r.id;                   // 隣の部屋の区画へ入らない
+        scene.add(m);
+      });
+    });
+  }
+
   /* 床を1枚張る。surface は足元の材質(足音)。床そのものと同じ1行で
      宣言しておけば、間取りを動かしたときに音だけ取り残されることがない */
   function mansionFloor(r, mat, y, surface){
     if(surface) addRoomSurface(r, surface);
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(r.x1-r.x0, r.z1-r.z0), mat);
+    const floor = new THREE.Mesh(manorFloorGeometry(r, mat), mat);
     floor.rotation.x = -Math.PI/2;
     floor.position.set((r.x0+r.x1)/2, y===undefined ? 0.08 : y, (r.z0+r.z1)/2);
     floor.receiveShadow = true;
@@ -3759,6 +3844,7 @@
     const wallMat  = new THREE.MeshStandardMaterial({map:paperTex, roughness:0.85});
     const floorTex = makePlankTexture('#5a4028', 5, 6, 9);
     const floorMat = new THREE.MeshStandardMaterial({map:floorTex, roughness:0.9});
+    floorMat.userData.tileM = MANOR_PLANK_M;
     const woodMat  = new THREE.MeshStandardMaterial({color:0x3a2818, roughness:0.8});
 
     // 下地は外殻(x -31..31 / z -99..-40)のすぐ外まで。ここを広く取ると、
@@ -4031,6 +4117,7 @@
     const wallMat  = new THREE.MeshStandardMaterial({map:paperTex, roughness:0.85});
     const floorTex = makePlankTexture('#5c4630', 5, 6, 6);
     const floorMat = new THREE.MeshStandardMaterial({map:floorTex, roughness:0.9});
+    floorMat.userData.tileM = MANOR_PLANK_M;
     const woodMat  = new THREE.MeshStandardMaterial({color:0x33241a, roughness:0.8});
 
     mansionUnderlay(42, 114, -104, -16);
@@ -4602,6 +4689,7 @@
     const wallMat  = new THREE.MeshStandardMaterial({color:0x2a2231, roughness:0.9});
     const floorTex = makePlankTexture('#3f3128', 4, 5, 4);
     const floorMat = new THREE.MeshStandardMaterial({map:floorTex, roughness:0.92});
+    floorMat.userData.tileM = MANOR_PLANK_M;
     const woodMat  = new THREE.MeshStandardMaterial({color:0x33241a, roughness:0.85});
 
     mansionUnderlay(46, 106, 32, 106);
@@ -4870,6 +4958,7 @@
     const wallMat  = new THREE.MeshStandardMaterial({map:paperTex, roughness:0.85});
     const floorTex = makePlankTexture('#5a4028', 5, 6, 9);
     const floorMat = new THREE.MeshStandardMaterial({map:floorTex, roughness:0.9});
+    floorMat.userData.tileM = MANOR_PLANK_M;
     const woodMat  = new THREE.MeshStandardMaterial({color:0x3a2818, roughness:0.8});
 
     const fill = new THREE.Mesh(new THREE.PlaneGeometry(50, 54),
@@ -4882,7 +4971,7 @@
     ['xFoyer','xCor','xHall'].forEach(id=>{
       const r = mansionRoomById(id);
       addRoomSurface(r, 'wood');
-      const floor = new THREE.Mesh(new THREE.PlaneGeometry(r.x1-r.x0, r.z1-r.z0), floorMat);
+      const floor = new THREE.Mesh(manorFloorGeometry(r, floorMat), floorMat);
       floor.rotation.x = -Math.PI/2;
       floor.position.set((r.x0+r.x1)/2, 0.08, (r.z0+r.z1)/2);
       floor.receiveShadow = true;
@@ -5024,6 +5113,7 @@
     const wallMat  = new THREE.MeshStandardMaterial({color:0x241820, roughness:0.9});
     const floorTex = makeCobbleTexture('#3a2f28', '#171210', 4, 5, 5);
     const floorMat = new THREE.MeshStandardMaterial({map:floorTex, roughness:0.95});
+    floorMat.userData.tileM = MANOR_COBBLE_M;
 
     mansionUnderlay(104, 170, 32, 126);   // 西の酒蔵(x 108〜)・東の小礼拝室(〜x 168)まで
     /* 地下は玉石敷き。奥へ行くほど湿るので、保管庫から先だけ材質を変える
@@ -5203,6 +5293,7 @@
     const wallMat = new THREE.MeshStandardMaterial({color:0x1c1418, roughness:0.9});
     const floorTex = makeMasonryTexture('#1c1418', '#0a0608', 3, 4, 5, 4, {crack:true});
     const floorMat = new THREE.MeshStandardMaterial({map:floorTex, roughness:0.95});
+    floorMat.userData.tileM = MANOR_SLAB_M;
 
     mansionUnderlay(cx-16, cx+16, cz-16, cz+16);
     const r = {x0:cx-10, x1:cx+10, z0:cz-10, z1:cz+10};
@@ -5241,6 +5332,7 @@
     const wallMat  = new THREE.MeshStandardMaterial({color:0x241a26, roughness:0.9});
     const floorTex = makeMasonryTexture('#2e2333', '#140e18', 3, 4, 5, 4, {crack:true});
     const floorMat = new THREE.MeshStandardMaterial({map:floorTex, roughness:0.92});
+    floorMat.userData.tileM = MANOR_SLAB_M;
 
     mansionUnderlay(50, 110, 124, 188);
     ['bAnte','bLord'].forEach(id=>{
@@ -5352,6 +5444,7 @@
     const wallMat = new THREE.MeshStandardMaterial({color:0x2a2436, roughness:0.85});
     const floorTex = makePlankTexture('#4a3c50', 4, 5, 4);
     const floorMat = new THREE.MeshStandardMaterial({map:floorTex, roughness:0.9});
+    floorMat.userData.tileM = MANOR_PLANK_M;
 
     mansionUnderlay(cx-16, cx+16, cz-16, cz+16);
     addSurface(cx-10, cx+10, cz-10, cz+10, 'wood');   // 屋根裏も板張り
@@ -5429,6 +5522,7 @@
     panel(X0+0.4, (Z0+Z1)/2, 0.5, (Z1-Z0));      // 西面
     panel(X1-0.4, (Z0+Z1)/2, 0.5, (Z1-Z0));      // 東面
 
+    scene.add(makeManorFacade(X0, X1, Z1 - 0.15, h));   // 正面の窓・付け柱・蔦(GXR-005-1。当たり判定は無い)
     // 窓。どれも灯りは点いていない ―― 前庭から見たとき「暗い家」に見せる
     const windowMat = new THREE.MeshStandardMaterial({color:0x2b2a33, roughness:0.4,
                         emissive:0x14161f, emissiveIntensity:0.6});

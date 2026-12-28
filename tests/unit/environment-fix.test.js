@@ -151,7 +151,7 @@ test('森: 減らした物 ―― 世界の縁の円筒を外し、木・岩は�
   const wall = manor.slice(manor.indexOf('  function buildMansionForestWall(){'), manor.indexOf('const MANSION_1F_INNER'));
   assert.doesNotMatch(wall, /new THREE\.Mesh\(/);
   assert.match(wall, /addForestDraw\(makeForestTrees\(ring, \{name:'mansionRing'\}\)\);/);
-  assert.match(world, /const ft = forestTreeSharedAssets\(\); keep\.add\(ft\.trunk\); keep\.add\(ft\.leaf\); keep\.add\(ft\.rock\);/);
+  assert.match(world, /const ft = forestTreeSharedAssets\(\); keep\.add\(ft\.leaf\); keep\.add\(ft\.bare\); keep\.add\(ft\.rock\);/);
   assert.match(world, /disposeMansionForestDraw\(\);/);
   // 光源は足さない
   assert.doesNotMatch(forest, /Light\(/);

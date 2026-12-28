@@ -114,7 +114,7 @@ test.describe('森の洋館の森(ENVIRONMENT-FIX-001)', () => {
     const P = await page.evaluate(() => window.__fr.paths());
     const lightsBefore = await page.evaluate(() => window.__fr.lights());
     const visit = async (b, wait = 1500) => { await page.evaluate(p => window.__fr.go(p.x, p.z), b); await page.waitForTimeout(wait); };
-    const expectLog = async (text) => expect.poll(() => page.evaluate(() => window.__fr.log()), { timeout: 15_000 }).toContain(text);
+    const expectLog = async (text, timeout = 15_000) => expect.poll(() => page.evaluate(() => window.__fr.log()), { timeout }).toContain(text);
 
     await visit(P.beats.entry); await expectLog('森へ入った');
     await visit(P.beats.cart); await expectLog('荷車が一台');
@@ -125,7 +125,8 @@ test.describe('森の洋館の森(ENVIRONMENT-FIX-001)', () => {
 
     await page.evaluate(p => window.__fr.go(p.x, p.z), P.beats.sighting);
     await expect.poll(() => page.evaluate(() => window.__fr.busy().shot), { timeout: 15_000 }).toBe(true);
-    await expectLog('洋館の影が見えた');
+    // 一文は演出の 0.95 秒目(ゲームの時間)。1 フレームは 50ms までしか進まないので、描画に 0.8 秒かかる CI では 15 秒を超える
+    await expectLog('洋館の影が見えた', 60_000);
     await expect.poll(() => page.evaluate(() => { const b = window.__fr.busy(); return b.cutscene || b.dialogue || b.shot; }), { timeout: 40_000 }).toBe(false);
     // 演出の後: 入力しなければ動かない(演出中の入力・移動が後から出ない)。入力すれば動く(操作が戻っている)。
     // 距離はシミュレーションの時間で数える(自動操作の速さ・描画の重さで実時間あたりの進みが変わるため)
