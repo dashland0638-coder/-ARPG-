@@ -100,13 +100,15 @@
   const road2CalmU = {w:{value:0}, pos:{value:new THREE.Vector2(0, 0)}};
   /* 風に揺れる草(頂点の高さに比例して横へ揺らす) */
   function road2SwayMaterial(color, amp){
-    const mat = new THREE.MeshStandardMaterial({color, roughness:0.9, side:THREE.DoubleSide});
+    const mat = new THREE.MeshStandardMaterial({color, roughness:0.9, side:THREE.DoubleSide, vertexColors:true});   // 根元は暗く、葉先は明るい(render/road-land.js)
     mat.onBeforeCompile = sh=>{
       sh.uniforms.uRoad2Time = {value:0};
       // 突風(最終戦の段階 1「風」の予兆): 中心 uRoad2GustPos から半径 14 の草だけ、uRoad2GustDir の向きへ強くなびく
       sh.uniforms.uRoad2Gust = road2GustU.gust; sh.uniforms.uRoad2GustDir = road2GustU.dir; sh.uniforms.uRoad2GustPos = road2GustU.pos;
       sh.uniforms.uRoad2Calm = road2CalmU.w; sh.uniforms.uRoad2CalmPos = road2CalmU.pos;
       mat.userData.shader = sh;
+      // 葉の裏も表と同じ明るさ(両面の材質は裏で法線を反転し、葉が黒く沈む)
+      sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize( vNormal );');
       sh.vertexShader = 'uniform float uRoad2Time;\nuniform float uRoad2Gust;\nuniform vec2 uRoad2GustDir;\nuniform vec2 uRoad2GustPos;\nuniform float uRoad2Calm;\nuniform vec2 uRoad2CalmPos;\n' + sh.vertexShader.replace('#include <begin_vertex>',
         '#include <begin_vertex>\n' +
         '#ifdef USE_INSTANCING\n float road2Ph = instanceMatrix[3].x * 0.21 + instanceMatrix[3].z * 0.13;\n vec2 road2Ip = instanceMatrix[3].xz;\n#else\n float road2Ph = 0.0;\n vec2 road2Ip = vec2(1e5);\n#endif\n' +
@@ -122,7 +124,7 @@
         ' vec3 road2Gd = vec3(dot(instanceMatrix[0].xyz, road2Gw), dot(instanceMatrix[1].xyz, road2Gw), dot(instanceMatrix[2].xyz, road2Gw)) / road2S2;\n#else\n vec3 road2Gd = road2Gw;\n#endif\n' +
         ' transformed += road2Gd * road2G * 0.55;\n');
     };
-    mat.customProgramCacheKey = ()=> 'road2-sway-gust-calm-' + amp;
+    mat.customProgramCacheKey = ()=> 'road2-sway-gust-calm-2-' + amp;
     road2SwayMats.push(mat);
     return mat;
   }
@@ -139,7 +141,6 @@
       bell:   new THREE.MeshStandardMaterial({color:0xb08a4a, roughness:0.42, metalness:0.55}),
       bellTag:new THREE.MeshStandardMaterial({color:0xa8483a, roughness:0.95, side:THREE.DoubleSide}),
       plaster:new THREE.MeshStandardMaterial({color:0xffffff, roughness:0.9}),
-      roof:   new THREE.MeshStandardMaterial({color:0xffffff, roughness:0.85}),
       wood:   new THREE.MeshStandardMaterial({color:0x6a4e32, roughness:0.85}),
       stone:  new THREE.MeshStandardMaterial({color:0x8a8478, roughness:0.95}),
       rock:   new THREE.MeshStandardMaterial({color:0xffffff, roughness:1}),
@@ -148,6 +149,8 @@
       water:  new THREE.MeshStandardMaterial({color:0x4f86a8, roughness:0.15, metalness:0.2}),
       falls:  new THREE.MeshStandardMaterial({color:0xffffff, roughness:0.4, emissive:0x30404a, map:road2FallsTexture()}),
       glow:   new THREE.MeshBasicMaterial({color:0xffb050}),
+      land:   new THREE.MeshStandardMaterial({color:0xffffff, roughness:0.95, vertexColors:true, flatShading:true}),   // 頂点の色を持つ形(樹冠・樅・岩・屋根)
+      ribbon: roadRibbonMaterial(),
       far:    new THREE.MeshStandardMaterial({color:0x6a7a98, roughness:1}),
       low:    new THREE.MeshStandardMaterial({color:0x6c8a5a, roughness:1}),
       cloth:  new THREE.MeshStandardMaterial({color:0xffffff, roughness:0.9}),
@@ -324,39 +327,28 @@
     if(rampMesh) rampMesh.receiveShadow = true;
   }
 
-  /* 通り道。床の高さに沿って板を並べる(坂では傾ける)。メインと寄り道だけ。
-     エリアごとに作りを変える: 宿場 = 敷石(継ぎ目あり)、原野 = 土の街道、谷 = 砂利、山道 = 踏み石、高原 = かすかな踏み跡 */
+  /* 通り道。道の折れ線に沿った布を地面に掛け、縁を草へ溶かす(render/road-land.js)。隠し道は描かない。
+     エリアごとに作りを変える: 宿場 = 敷石、原野 = 轍のある土の街道、谷 = 欠けた石畳、山道 = 古い石畳、高原 = かすかな踏み跡 */
   const ROAD2_PATH_STYLE = {
-    1:{step:2.0, len:1.8,  wf:1.0,  c:0xb8ae96},
-    2:{step:3.0, len:0,    wf:1.0,  c:0xa08e66},
-    3:{step:2.2, len:1.7,  wf:0.85, c:0x8e8a80},
-    4:{step:1.7, len:1.05, wf:0.6,  c:0x7a766c},
-    5:{step:3.0, len:0,    wf:0.55, c:0xa89e6e},
+    1:{wf:1.0,  pave:1, c:0xb8ae96},
+    2:{wf:1.0,  pave:0, c:0xa88f64},
+    3:{wf:0.85, pave:1, c:0x969084},
+    4:{wf:0.7,  pave:1, c:0x7c786c},
+    5:{wf:0.55, pave:0, c:0xa28f5c},
   };
+  const road2OnBridge = (x, z)=> x > 1095 && x < 1105 && z > 372 && z < 380;   // 川の橋(ROAD2_TERRAIN[3] の bridge)
   function road2BuildPaths(M){
-    const tiles = [];
-    ROAD2_ROUTES.forEach(r=>{
-      if(r.kind === 'hidden') return;
-      const st = ROAD2_PATH_STYLE[r.area];
-      for(let i=0;i<r.pts.length-1;i++){
-        const [x0, z0] = r.pts[i], [x1, z1] = r.pts[i+1];
-        const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / st.step));
-        const ux = (x1 - x0) / L, uz = (z1 - z0) / L, ry = Math.atan2(x1 - x0, z1 - z0);
-        for(let k=0;k<n;k++){
-          const t = (k + 0.5) / n, x = x0 + (x1 - x0)*t, z = z0 + (z1 - z0)*t;
-          const g = road2GroundAt(x, z);
-          if(g === null) continue;
-          const ga = road2GroundAt(x - ux*1.5, z - uz*1.5), gb = road2GroundAt(x + ux*1.5, z + uz*1.5);
-          const pitch = (ga !== null && gb !== null) ? -Math.atan2(gb - ga, 3) : 0;
-          const w = (r.kind === 'main' ? r.width : r.width*0.8) * st.wf;
-          const jitter = r.area === 4 ? ((k*37 + i*11) % 5 - 2) * 0.12 : 0;   // 踏み石は少し不揃い
-          tiles.push({x: x + jitter*uz, y:g - 0.02, z: z - jitter*ux, ry: ry + jitter*0.2, rx:pitch, w, L: st.len || (L/n + 0.6),
-            c: r.kind === 'main' ? st.c : (st.c - 0x0c0c0c)});
-        }
-      }
+    const T = ROAD2_STAIR;
+    [1, 2, 3, 4, 5].forEach(area=>{
+      const st = ROAD2_PATH_STYLE[area];
+      const list = ROAD2_ROUTES.filter(r=> r.area === area && r.kind !== 'hidden').map(r=> ({pts:r.pts, width:r.kind === 'main' ? r.width : r.width*0.8, wf:st.wf, pave:st.pave,
+        color: r.kind === 'main' ? st.c : st.c - 0x0c0c0c}));
+      if(!list.length) return;
+      // 石段と橋の上は、段と板そのものが道なので掛けない
+      const m = new THREE.Mesh(roadRibbonGeometry(list, road2GroundAt, (x, z)=> x > T.x0 && x < T.x1 && z > T.z0 - 0.6 && z < T.z1 + 0.6 || road2OnBridge(x, z)), M.ribbon);
+      m.receiveShadow = true; m.userData.road2Path = area;
+      scene.add(m);   // 次のエリアの道も遠くから見えるよう、いつも描く(以前の道と同じ)
     });
-    const pathMesh = road2InstQ(new THREE.BoxGeometry(1, 1, 1), M.path, tiles, t=> ({x:t.x, y:t.y, z:t.z, rx:t.rx, ry:t.ry, sx:t.w, sy:0.06, sz:t.L}), scene, t=> t.c);
-    if(pathMesh) pathMesh.receiveShadow = true;   // 敷石の上にも足元の影
   }
 
   /* 当たりのある物の見た目(エリアの Group へ)。建物は壁と屋根、岩は重ねた不揃いの箱 */
@@ -372,17 +364,26 @@
       const wallMesh = road2InstQ(new THREE.BoxGeometry(1, 1, 1), M.plaster, walled, o=> ({x:(o.x0 + o.x1)/2, y:gyOf(o) + o.h/2, z:(o.z0 + o.z1)/2, sx:o.x1 - o.x0, sy:o.h, sz:o.z1 - o.z0}),
         grp, o=> [0xd8ccb0, 0xc8b898, 0xbfae8e, 0xd0c0a0][Math.floor(o.colorZ != null ? o.colorZ : o.z0) % 4]);
       if(wallMesh) wallMesh.receiveShadow = true;   // 家の壁も影を受ける(壁際では影が床から壁へ上る。A-1 の白壁)
-      road2InstQ(new THREE.ConeGeometry(0.72, 1, 4), M.roof, houses, o=> ({x:(o.x0 + o.x1)/2, y:gyOf(o) + o.h + 1.6, z:(o.z0 + o.z1)/2, ry:Math.PI/4, sx:(o.x1 - o.x0)*1.05, sy:3.2, sz:(o.z1 - o.z0)*1.05}),
+      road2InstQ(gableGeometry(), M.land, houses, o=> ({x:(o.x0 + o.x1)/2, y:gyOf(o) + o.h, z:(o.z0 + o.z1)/2, sx:(o.x1 - o.x0) + 1.3, sy:3.2, sz:(o.z1 - o.z0) + 0.9}),
         grp, o=> [0x7a4a32, 0x6a3e2c, 0x5a4a3e][Math.floor(o.z0) % 3]);
       const woods = list.filter(o=> o.kind === 'fence' || o.kind === 'cart' || o.kind === 'post');
       road2InstQ(new THREE.BoxGeometry(1, 1, 1), M.wood, woods, o=> ({x:(o.x0 + o.x1)/2, y:gyOf(o) + o.h/2, z:(o.z0 + o.z1)/2, sx:o.x1 - o.x0, sy:o.h, sz:o.z1 - o.z0}), grp);
-      const stones = list.filter(o=> ['townwall', 'well', 'ruinstone', 'ruinwall', 'pillar', 'menhir'].indexOf(o.kind) >= 0);
+      const stones = list.filter(o=> ['townwall', 'well', 'ruinwall'].indexOf(o.kind) >= 0);
       const bushes = list.filter(o=> o.kind === 'thicket');
-      road2InstQ(new THREE.SphereGeometry(1, 8, 6), M.leaf, bushes, o=> ({x:(o.x0 + o.x1)/2, y:gyOf(o) + o.h*0.45, z:(o.z0 + o.z1)/2, sx:(o.x1 - o.x0)*0.75, sy:o.h*0.6, sz:(o.z1 - o.z0)*0.6}), grp, ()=> 0x2e4a26);
+      road2InstQ(crownGeometry(), M.land, bushes, o=> ({x:(o.x0 + o.x1)/2, y:gyOf(o) + o.h*0.45, z:(o.z0 + o.z1)/2, sx:(o.x1 - o.x0)*0.75, sy:o.h*0.6, sz:(o.z1 - o.z0)*0.6}), grp, ()=> 0x2e4a26);
       road2InstQ(new THREE.BoxGeometry(1, 1, 1), M.stone, stones, o=> ({x:(o.x0 + o.x1)/2, y:gyOf(o) + o.h/2, z:(o.z0 + o.z1)/2, sx:o.x1 - o.x0, sy:o.h, sz:o.z1 - o.z0}), grp);
       // 岩: 足元の箱＋上に小さめの箱を二つ(不揃い)。色はエリアで変える
       const rockCol = {2:0x8a8a7e, 3:0x6e6a62, 4:0x5e5a50}[id] || 0x80786a;
-      const rocks = [];
+      // 立つ石・柱・崩れた石は、角の崩れた岩として岩と一緒に描く
+      const rocks = list.filter(o=> ['ruinstone', 'pillar', 'menhir'].indexOf(o.kind) >= 0).map(o=> ({x:(o.x0 + o.x1)/2, y:gyOf(o) + o.h/2, z:(o.z0 + o.z1)/2, sx:(o.x1 - o.x0)*1.05, sy:o.h, sz:(o.z1 - o.z0)*1.05, ry:0, c:0x8a8478}));
+      if(id === '4'){   // 遺構の床に残った敷石の欠け(厚さ 6 cm。踏んでも引っかからない)
+        const rs = road2Rand(6150);
+        for(let i=0, k=0;i<700 && k<150;i++){
+          const x = 1064 + rs()*84, z = 557 + rs()*56;
+          if(road2OnPath(x, z, 0.8) || road2GroundAt(x, z) !== 5) continue;
+          rocks.push({x, y:5.02, z, sx:0.8 + rs()*1.3, sy:0.1, sz:0.7 + rs()*0.9, ry:rs()*3, c:[0x8a8270, 0x7c7464, 0x968e7c][k % 3]}); k++;
+        }
+      }
       list.filter(o=> ['monolith', 'ridge', 'boulder', 'rock', 'outcrop', 'bank'].indexOf(o.kind) >= 0).forEach(o=>{
         const cx = (o.x0 + o.x1)/2, cz = (o.z0 + o.z1)/2, w = o.x1 - o.x0, d = o.z1 - o.z0, g = gyOf(o);
         if(o.kind === 'monolith'){ rocks.push({x:cx, y:g + o.h/2, z:cz, sx:w*0.9, sy:o.h, sz:d*0.7, ry:0.3, c:0x9a968a}); return; }
@@ -394,17 +395,14 @@
             sx: (long ? w/n : w) * 0.8, sy:o.h*0.55, sz:(long ? d : d/n) * 0.8, ry:((k*13) % 7 - 3) * 0.08, c:rockCol + 0x080808});
         }
       });
-      road2InstQ(new THREE.BoxGeometry(1, 1, 1), M.rock, rocks, r=> ({x:r.x, y:r.y, z:r.z, ry:r.ry, sx:r.sx, sy:r.sy, sz:r.sz}), grp, r=> r.c);
+      road2InstQ(craggyGeometry(id === '4' || id === '2' ? [0.62, 0.86, 0.46] : [0.9, 0.98, 0.72]), M.land, rocks, r=> ({x:r.x, y:r.y, z:r.z, ry:r.ry, sx:r.sx, sy:r.sy, sz:r.sz}), grp, r=> r.c);
       // 森の木の幹と葉(山道)・古木
       const trees = list.filter(o=> o.kind === 'trunk' || o.kind === 'oldtree');
-      road2InstQ(new THREE.CylinderGeometry(0.22, 0.34, 1, 6), M.trunk, trees, o=>{
-        const s = o.kind === 'oldtree' ? 5 : 1;
-        return {x:(o.x0 + o.x1)/2, y:gyOf(o) + o.h/2, z:(o.z0 + o.z1)/2, sx:s, sy:o.h, sz:s};
-      }, grp);
-      road2InstQ(new THREE.ConeGeometry(1, 1, 7), M.leaf, trees, o=>{
-        const s = o.kind === 'oldtree' ? 3.2 : 1;
-        return {x:(o.x0 + o.x1)/2, y:gyOf(o) + o.h*0.72, z:(o.z0 + o.z1)/2, sx:2.4*s, sy:o.h*0.75, sz:2.4*s};
-      }, grp, o=> o.kind === 'oldtree' ? 0x3a4e2a : [0x2c4626, 0x34502a, 0x2a3e22][Math.floor(o.x0 * 3) % 3]);
+      // 樅(幹と葉で 1 つの形。森の洋館と同じ形の写し)
+      road2InstQ(forestTreeSharedAssets().leaf.clone(), M.land, trees, o=>{
+        const old = o.kind === 'oldtree', H = o.h * (old ? 1.5 : 1.25), w = old ? 7.0 : 2.7;
+        return {x:(o.x0 + o.x1)/2, y:gyOf(o) + H*0.62, z:(o.z0 + o.z1)/2, ry:o.x0, sx:w, sy:H*0.86, sz:w};
+      }, grp, o=> o.kind === 'oldtree' ? 0x46603a : [0x36552e, 0x3f6034, 0x314a2a][Math.floor(o.x0 * 3) % 3]);
     });
   }
 
@@ -436,7 +434,7 @@
     const trees = [];
     for(let z = 0; z < 100; z += 8){ [-1, 1].forEach(side=>{ const k = Math.floor(z*3 + side*5); trees.push({x: side < 0 ? 1052 - (k % 6) : 1148 + (k % 6), z: z + (k % 4), h: 5 + (k % 4), c:[0x3f6a34, 0x4a7a3a, 0x568640][k % 3]}); }); }
     road2InstQ(new THREE.CylinderGeometry(0.2, 0.3, 1, 6), M.trunk, trees, t=> ({x:t.x, y:t.h/2, z:t.z, sx:1, sy:t.h, sz:1}), grp);
-    road2InstQ(new THREE.SphereGeometry(1, 8, 6), M.leaf, trees, t=> ({x:t.x, y:t.h + 0.8, z:t.z, sx:2.2, sy:1.9, sz:2.2}), grp, t=> t.c);
+    road2InstQ(crownGeometry(), M.land, trees, t=> ({x:t.x, y:t.h + 0.8, z:t.z, sx:2.2, sy:1.9, sz:2.2}), grp, t=> t.c);
   }
 
   /* 風渡る原野: 揺れる草・野の花・ひとり立つ木・東西の遠い起伏・境の低い石 */
@@ -463,14 +461,21 @@
       const g = road2GroundAt(x, z); if(g === null) continue;
       grass.push({x, y:g, z, s: 1.3 + rnd()*1.1, ry: rnd()*Math.PI});
     }
+    // 足元の短い草(道の縁から 14 m まで。近いほど濃く、道の縁は草へ溶ける)
+    for(let i=0;i<5200 && grass.length<2500;i++){
+      const x = 1076 + rnd()*48, z = area.z0 + 3 + rnd()*(area.z1 - area.z0 - 6), near = road2OnPath(x, z, 4);
+      if(road2OnPath(x, z, 0.1) || (!near && (rnd() < 0.55 || !road2OnPath(x, z, 14)))) continue;
+      const g = road2GroundAt(x, z); if(g === null) continue;
+      grass.push({x, y:g, z, s: 0.42 + rnd()*0.34, ry: rnd()*Math.PI});
+    }
     // 岩場の割れ目(z 150〜154)は背の高い草で隠す
     for(let k=0;k<14;k++) grass.push({x:1141 + (k % 4)*1.6, y:1, z:147 + Math.floor(k/4)*2.2, s:1.9, ry:k});
-    road2InstQ(road2GrassGeo(), M.grassMoor, grass, g=> ({x:g.x, y:g.y, z:g.z, ry:g.ry, sx:g.s, sy:g.s, sz:g.s}), grp);
+    road2InstQ(tuftGeometry('moor'), M.grassMoor, grass, g=> ({x:g.x, y:g.y, z:g.z, ry:g.ry, sx:g.s*1.25, sy:g.s, sz:g.s*1.25}), grp, g=> [0xffffff, 0xf2f0c8, 0xdcecc0, 0xfff6d0][Math.floor(g.ry*7) % 4]);
     road2InstQ(new THREE.SphereGeometry(0.16, 5, 4), M.flower, flowers, f=> ({x:f.x, y:f.y + 0.32, z:f.z, sx:1, sy:1, sz:1}), grp, f=> f.c);
     // ひとり立つ木(風で片側に傾く)
     const lone = [[1130, 178], [1036, 236], [1176, 132], [1018, 128]].map(([x, z])=> ({x, z, y:road2GroundAt(x, z) || 1}));
     road2InstQ(new THREE.CylinderGeometry(0.22, 0.34, 1, 6), M.trunk, lone, t=> ({x:t.x, y:t.y + 2.6, z:t.z, rz:0.12, sx:1, sy:5.2, sz:1}), grp);
-    road2InstQ(new THREE.SphereGeometry(1, 8, 6), M.leaf, lone, t=> ({x:t.x + 0.7, y:t.y + 5.6, z:t.z, sx:3.2, sy:2.2, sz:2.8}), grp, ()=> 0x5a8a3e);
+    road2InstQ(crownGeometry(), M.land, lone, t=> ({x:t.x + 0.7, y:t.y + 5.6, z:t.z, sx:3.2, sy:2.2, sz:2.8}), grp, ()=> 0x5a8a3e);
     // 東西の遠い起伏(歩ける範囲の外。原野の広がり)
     const swells = [];
     for(let z = 120; z < 300; z += 30){ [-1, 1].forEach(side=> swells.push({x: ROAD2_CX + side*(118 + (z % 60)/3), z: z + 10, sx: 34, sy: 7 + (z % 45)/9, sz: 26})); }
@@ -489,7 +494,7 @@
         cliffs.push({x: side < 0 ? a.x0 - 5 : a.x1 + 5, z: z + 5, h: z < 320 ? 4 + (k % 3) : 14 + (k % 5)*2.2});
       });
     }
-    road2InstQ(new THREE.BoxGeometry(1, 1, 1), M.rock, cliffs, c=> ({x:c.x, y:ROAD2_FLOOR_BOTTOM + (c.h - ROAD2_FLOOR_BOTTOM)/2, z:c.z, ry:((c.z*7) % 5 - 2)*0.03, sx:10, sy:c.h - ROAD2_FLOOR_BOTTOM, sz:10.6}), grp, ()=> 0x6a665c);
+    road2InstQ(craggyGeometry([0.8, 1.0, 0.6]), M.land, cliffs, c=> ({x:c.x, y:ROAD2_FLOOR_BOTTOM + (c.h - ROAD2_FLOOR_BOTTOM)/2, z:c.z, ry:((c.z*7) % 5 - 2)*0.03, sx:10, sy:c.h - ROAD2_FLOOR_BOTTOM, sz:10.6}), grp, ()=> 0x6a665c);
     // 水(川・滝つぼ・谷の外へ続く流れ)
     // 水面は ROAD2_WATER の高さ(外の地面より上・谷底より下)。箱の上の面が水面(R3-N-FIX-03)
     road2InstQ(new THREE.BoxGeometry(1, 1, 1), M.water, ROAD2_WATER.slice(), w=> ({x:(w.x0 + w.x1)/2, y:w.top - 0.15, z:(w.z0 + w.z1)/2, sx:w.x1 - w.x0, sy:0.3, sz:w.z1 - w.z0}), grp);
@@ -511,7 +516,19 @@
       pebbles.push({x, z, y:g, s: 0.25 + rndV()*(road2OnPath(x, z, 4) ? 0.9 : 0.55), ry: rndV()*3});
     }
     road2InstQ(new THREE.DodecahedronGeometry(1, 0), M.rock, pebbles, p=> ({x:p.x, y:p.y + p.s*0.3, z:p.z, ry:p.ry, sx:p.s*1.3, sy:p.s*0.6, sz:p.s}), grp, ()=> 0x8a867a);
-    road2InstQ(road2GrassGeo(), M.reed, reeds, r=> ({x:r.x, y:-2, z:r.z, sx:r.s*0.7, sy:r.s*1.6, sz:r.s*0.7}), grp);
+    // 谷底の草: 石の間に生える(道の縁から 10 m まで。川の近くほど濃い)
+    for(let i=0, k=0;i<4200 && k<720;i++){
+      const x = a.x0 + 4 + rndV()*(a.x1 - a.x0 - 8), z = a.z0 + 3 + rndV()*(a.z1 - a.z0 - 6);
+      if(road2OnPath(x, z, 0.3) || !road2OnPath(x, z, 10) || (Math.abs(z - 376) > 18 && rndV() < 0.45)) continue;
+      const g = road2GroundAt(x, z); if(g === null || g < ROAD2_WATER[0].top + 0.05) continue;
+      reeds.push({x, z, y:g, s:0.42 + rndV()*0.4, low:true, ry:rndV()*3}); k++;
+    }
+    road2InstQ(tuftGeometry('reed'), M.reed, reeds, r=> r.low ? ({x:r.x, y:r.y, z:r.z, ry:r.ry, sx:r.s*2.0, sy:r.s, sz:r.s*2.0}) : ({x:r.x, y:-2, z:r.z, sx:r.s*0.7, sy:r.s*1.6, sz:r.s*0.7}), grp, r=> r.low ? 0xe6f0c0 : 0xffffff);
+    // 石橋へ渡した板と、両側の低い欄干(見た目だけ。当たりは今までどおり)
+    const planks = [];
+    for(let k=0;k<17;k++) planks.push({x:1100, z:372.3 + k*0.47, y:-1.8 + (k*7 % 3)*0.006, w:9.7 + (k*5 % 4)*0.12, h:0.05, d:0.42, c:[0x7a5c3e, 0x6c5034, 0x86684a, 0x735637][k*3 % 4]});
+    [1095.2, 1104.8].forEach(px=>{ planks.push({x:px, z:376, y:-1.35, w:0.16, h:0.14, d:8, c:0x5e452e}); for(let k=0;k<5;k++) planks.push({x:px, z:372.3 + k*1.85, y:-1.55, w:0.2, h:0.62, d:0.2, c:0x5e452e}); });
+    road2InstQ(new THREE.BoxGeometry(1, 1, 1), M.cloth, planks, q=> ({x:q.x, y:q.y, z:q.z, sx:q.w, sy:q.h, sz:q.d}), grp, q=> q.c);
   }
 
   /* 忘れられた山道: 斜面の針葉樹(歩けない所)・狭間の岩壁・石段の段・遺構の崩れた柱 */
@@ -526,7 +543,7 @@
       const y = Math.min(8, 1 + (z - 530) / 110 * 9);
       slopeTrees.push({x, z, y, h: 5 + rnd()*4, c:[0x2c4626, 0x34502a, 0x2a3e22][Math.floor(rnd()*3)]});
     }
-    road2InstQ(new THREE.ConeGeometry(1, 1, 7), M.leaf, slopeTrees, t=> ({x:t.x, y:t.y + t.h*0.6, z:t.z, sx:2.6, sy:t.h, sz:2.6}), grp, t=> t.c);
+    road2InstQ(forestTreeSharedAssets().leaf.clone(), M.land, slopeTrees, t=> ({x:t.x, y:t.y + t.h*0.6, z:t.z, ry:t.x, sx:2.6, sy:t.h, sz:2.6}), grp, t=> t.c);
     // 斜面そのもの(遺構の台・峠より低い所を埋める岩肌)
     const slopes = [{x0:a.x0 - 20, x1:1034, z0:530, z1:640}, {x0:1044, x1:1062, z0:530, z1:600}, {x0:1078, x1:a.x1 + 20, z0:530, z1:555},
                     {x0:1150, x1:a.x1 + 20, z0:555, z1:640}, {x0:1062, x1:1136, z0:615, z1:632}, {x0:1034, x1:1062, z0:608, z1:640}];
@@ -537,17 +554,23 @@
     // 狭間の両側の高い岩壁
     const gorgeWalls = [];
     for(let z = 530; z < 600; z += 8){ gorgeWalls.push({x:1031.5, z: z + 4, h: 9 + (z % 3)}); gorgeWalls.push({x:1046.5, z: z + 4, h: 8 + (z % 4)}); }
-    road2InstQ(new THREE.BoxGeometry(1, 1, 1), M.rock, gorgeWalls, w=> ({x:w.x, y:w.h/2, z:w.z, ry:((w.z*3) % 5 - 2)*0.05, sx:5, sy:w.h, sz:8.4}), grp, ()=> 0x4e4a42);
+    road2InstQ(craggyGeometry([0.7, 0.95, 0.55]), M.land, gorgeWalls, w=> ({x:w.x, y:w.h/2, z:w.z, ry:((w.z*3) % 5 - 2)*0.05, sx:5, sy:w.h, sz:8.4}), grp, ()=> 0x4e4a42);
     // 道の脇のシダ(森の床。道から 1.5〜6)
     const ferns = [];
     const rndF = road2Rand(5521);
-    for(let i=0;i<1600 && ferns.length<360;i++){
+    for(let i=0;i<1600 && ferns.length<620;i++){
       const x = a.x0 + rndF()*(a.x1 - a.x0), z = a.z0 + rndF()*(530 - a.z0);
       if(road2OnPath(x, z, 0.8) || !road2OnPath(x, z, 6)) continue;
       const g = road2GroundAt(x, z); if(g === null) continue;
       ferns.push({x, z, y:g, s: 0.8 + rndF()*0.9, ry: rndF()*3});
     }
-    road2InstQ(road2GrassGeo(), M.fern, ferns, f=> ({x:f.x, y:f.y, z:f.z, ry:f.ry, sx:f.s*1.4, sy:f.s, sz:f.s*1.4}), grp);
+    // 遺構の床の割れ目から生えた草
+    for(let i=0, k=0;i<900 && k<230;i++){
+      const x = 1063 + rndF()*86, z = 556 + rndF()*58;
+      if(road2OnPath(x, z, 0.4) || road2GroundAt(x, z) !== 5 || Math.sin(x*0.7) + Math.sin(z*0.9) < rndF()*1.2 - 0.3) continue;
+      ferns.push({x, z, y:5, s:0.32 + rndF()*0.4, ry:rndF()*3}); k++;
+    }
+    road2InstQ(tuftGeometry('fern'), M.fern, ferns, f=> ({x:f.x, y:f.y, z:f.z, ry:f.ry, sx:f.s*1.4, sy:f.s, sz:f.s*1.4}), grp);
     // 石段の段
     const steps = [];
     const T = ROAD2_STAIR;
@@ -574,7 +597,14 @@
       if(road2OnPath(x, z, 1) || !road2OnPath(x, z, 7) || Math.hypot(x - ROAD2_RING.x, z - ROAD2_RING.z) < 16) continue;
       grass.push({x, z, s: 0.8 + rnd()*0.6, ry: rnd()*Math.PI});
     }
-    road2InstQ(road2GrassGeo(), M.grassHigh, grass, g=> ({x:g.x, y:8, z:g.z, ry:g.ry, sx:g.s, sy:g.s, sz:g.s}), grp);
+    // 風の筋に沿った草の波(疎と密の帯)。戦う場所の足元が見えるよう、丈は膝まで
+    for(let i=0;i<5200 && grass.length<1700;i++){
+      const x = 1062 + rnd()*76, z = a.z0 + 3 + rnd()*(753 - a.z0);
+      if(road2OnPath(x, z, 0.4) || Math.hypot(x - ROAD2_RING.x, z - ROAD2_RING.z) < 14.5) continue;
+      if(Math.sin(x*0.32 + z*0.13) + Math.sin(z*0.21 - x*0.09)*0.6 < rnd()*1.6 - 0.9) continue;
+      grass.push({x, z, s: 0.4 + rnd()*0.45, ry: rnd()*Math.PI});
+    }
+    road2InstQ(tuftGeometry('high'), M.grassHigh, grass, g=> ({x:g.x, y:8, z:g.z, ry:g.ry, sx:g.s*1.25, sy:g.s, sz:g.s*1.25}), grp, g=> [0xffffff, 0xffe6b0, 0xe8ddb0][Math.floor(g.ry*7) % 3]);
     const cairns = [[1040, 680], [1160, 700], [1070, 740], [1138, 744]].flatMap(([x, z])=> [0, 1, 2].map(k=> ({x, z, k})));
     road2InstQ(new THREE.BoxGeometry(1, 1, 1), M.stone, cairns, c=> ({x:c.x, y:8.2 + c.k*0.42, z:c.z, ry:c.k*0.7, sx:0.9 - c.k*0.2, sy:0.4, sz:0.8 - c.k*0.2}), grp);
     // はるか下の平野と、地平線へ続く道
@@ -597,21 +627,6 @@
     road2InstQ(new THREE.BoxGeometry(1, 1, 1), M.stone, stones, s=> ({x:s.x, y:s.y + 0.3*s.s, z:s.z, ry:(s.z % 3)*0.2, sx:1.3*s.s, sy:0.6*s.s, sz:1.5*s.s}), grp);
   }
 
-  /* 草の形(交差した二枚の板。根元が y=0) */
-  function road2GrassGeo(){
-    const g = new THREE.PlaneGeometry(0.9, 0.9);
-    g.translate(0, 0.45, 0);
-    const g2 = g.clone(); g2.rotateY(Math.PI/2);
-    const pos = [...g.attributes.position.array, ...g2.attributes.position.array];
-    const nor = [...g.attributes.normal.array, ...g2.attributes.normal.array];
-    const idx = [...g.index.array, ...Array.from(g2.index.array).map(i=> i + 4)];
-    const out = new THREE.BufferGeometry();
-    out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-    out.setIndex(idx);
-    g.dispose(); g2.dispose();
-    return out;
-  }
   function road2Rand(seed){ let s = seed >>> 0; return ()=> (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
   function road2OnPath(x, z, d){
     for(const r of ROAD2_ROUTES){
@@ -708,6 +723,15 @@
       if(i % 2 === 0) upper.push({x: fx + dir*0.5, y: o.h - 1.1, z: cz, w: 1.2, h: 2.2, d: (o.z1 - o.z0)*0.8});    // 通りへ張り出した二階
       if(i % 3 === 1 && !o.hollow) holes.push({x: fx + dir*0.02, y: 1.6, z: cz - 2.5, w: 0.1, h: 1.8, d: 2.2});                  // 崩れた壁の穴(暗い)
       if(i % 3 === 0 && !o.hollow) holes.push({x: fx + dir*0.02, y: 1.2, z: cz + 4, w: 0.1, h: 2.2, d: 1.3});                    // 閉じた戸
+      const L = o.z1 - o.z0, np = Math.max(2, Math.round(L / 2.6));
+      const doorway = z=> !!o.hollow && z > o.hollow.door.z0 - 0.2 && z < o.hollow.door.z1 + 0.2;   // 入れる家の戸口は塞がない
+      for(let k=0;k<=np;k++) if(!doorway(o.z0 + L*k/np)) beams.push({x: fx + dir*0.05, y: o.h/2, z: o.z0 + L*k/np, w: 0.16, h: o.h, d: 0.2});           // 表の柱
+      beams.push({x: fx + dir*0.05, y: o.h*0.52, z: cz, w: 0.16, h: 0.16, d: L});
+      if(!o.hollow) beams.push({x: fx + dir*0.05, y: 0.18, z: cz, w: 0.22, h: 0.36, d: L});   // 胴差しと土台
+      [o.z0, o.z1].forEach((z, e)=>{ const W = o.x1 - o.x0, s = e ? 0.05 : -0.05;   // 妻側の柱と梁
+        [0, 0.33, 0.67, 1].forEach(q=> beams.push({x: o.x0 + W*q, y: o.h/2, z: z + s, w: 0.2, h: o.h, d: 0.16}));
+        beams.push({x: o.x0 + W/2, y: o.h*0.52, z: z + s, w: W, h: 0.16, d: 0.16}, {x: o.x0 + W/2, y: o.h - 0.1, z: z + s, w: W, h: 0.22, d: 0.16}); });
+      if(!o.hollow) for(let k=0;k<np;k++) if((k + i) % 2) holes.push({x: fx + dir*0.03, y: o.h*0.74, z: o.z0 + L*(k + 0.5)/np, w: 0.08, h: 0.8, d: 0.9});   // 二階の窓
       beams.push({x: fx + dir*0.05, y: o.h - 0.1, z: cz, w: 0.18, h: 0.25, d: o.z1 - o.z0});                        // 軒の梁
     });
     road2InstQ(new THREE.BoxGeometry(1, 1, 1), M.plaster, upper, u=> ({x:u.x, y:u.y, z:u.z, sx:u.w, sy:u.h, sz:u.d}), inn, ()=> 0xc4b494);
@@ -726,19 +750,6 @@
     arm.position.set(1032, 6 + 6.4, 286); moor.add(arm);
     const lean = new THREE.Mesh(new THREE.BoxGeometry(3.4, 10, 2.8), M.monolith);
     lean.position.set(1116.5, 2.2 + 4.4, 219); lean.rotation.set(0.05, 0.4, -0.16); moor.add(lean);   // 一枚岩の上に傾いた頭
-    const ruts = [];
-    ROAD2_ROUTES.filter(r=> r.area === 2 && r.kind === 'main').forEach(r=>{
-      for(let i=0;i<r.pts.length-1;i++){
-        const [x0, z0] = r.pts[i], [x1, z1] = r.pts[i+1], L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / 3));
-        const ux = (x1 - x0) / L, uz = (z1 - z0) / L, ry = Math.atan2(x1 - x0, z1 - z0);
-        for(let k=0;k<n;k++){ const t = (k + 0.5)/n, x = x0 + (x1 - x0)*t, z = z0 + (z1 - z0)*t, g = road2GroundAt(x, z);
-          if(g === null) continue;
-          const ga = road2GroundAt(x - ux*1.5, z - uz*1.5), gb = road2GroundAt(x + ux*1.5, z + uz*1.5);
-          const pitch = (ga !== null && gb !== null) ? -Math.atan2(gb - ga, 3) : 0;
-          [-1, 1].forEach(s=> ruts.push({x: x + uz*s*1.1, z: z - ux*s*1.1, y: g, ry, rx: pitch, L: L/n + 0.4})); }
-      }
-    });
-    road2InstQ(new THREE.BoxGeometry(1, 1, 1), M.path, ruts, r=> ({x:r.x, y:r.y + 0.012, z:r.z, rx:r.rx, ry:r.ry, sx:0.38, sy:0.02, sz:r.L}), moor, ()=> 0x7a6a4a);
     /* 北の山並み: 歩ける範囲(x 1000〜1200)の外の両脇に置き、いつも描く(エリアの境で消えない) */
     const range = [];
     [[-190, 480, 46], [-215, 560, 58], [-180, 640, 50], [190, 500, 52], [215, 580, 62], [185, 660, 48]].forEach(([dx, z, h])=> range.push({x: ROAD2_CX + dx, z, h}));
@@ -1526,11 +1537,10 @@
     const grp = road2AreaGroups[1];
     // ---- 入れる家: 屋根(家ごとに 1 つ。中にいる間は隠す)と中の物 ----
     ROAD2_TERRAIN[1].obstacles.filter(o=> o.hollow).forEach(o=>{
-      const roofMat = M.roof.clone(); roofMat.color.setHex([0x7a4a32, 0x6a3e2c, 0x5a4a3e][Math.floor(o.z0) % 3]);
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(0.72, 1, 4), roofMat);
-      roof.position.set((o.x0 + o.x1)/2, o.h + 1.6, (o.z0 + o.z1)/2);
-      roof.rotation.y = Math.PI/4;
-      roof.scale.set((o.x1 - o.x0)*1.05, 3.2, (o.z1 - o.z0)*1.05);
+      const roofMat = M.land.clone(); roofMat.color.setHex([0x7a4a32, 0x6a3e2c, 0x5a4a3e][Math.floor(o.z0) % 3]);
+      const roof = new THREE.Mesh(gableGeometry(), roofMat);
+      roof.position.set((o.x0 + o.x1)/2, o.h, (o.z0 + o.z1)/2);
+      roof.scale.set((o.x1 - o.x0) + 1.3, 3.2, (o.z1 - o.z0) + 0.9);
       roof.userData.road2Roof = o.hollow.id;
       grp.add(roof);
       road2HollowRoofs.push({mesh: roof, rect: road2HollowInterior(o), id: o.hollow.id});
