@@ -179,7 +179,14 @@ test('R1-01 出発・掛け合い・R1-04 壁の影: 二つ目の影だけ 0.45 
   expect(r101).toEqual(['盗賊|「四人で歩くと、足音がうるさいな」', '剣士|「一人が良かったか」', '盗賊|「言ってない」', '魔法使い|「私は、このくらいのほうが眠くなりません」']);
   // 歩きながらの掛け合い(通りの帯): 会話の窓は開かず、歩き続けられる。HUD・操作ボタン・ミニマップと重ならない
   await R('go', 1100, 12, Math.PI);
-  const wb = R('walk', [['弓師「犬も、いません」', '盗賊「宿場で犬がいないのは、飯が無い時だ」']);
+  const wb = R('walk', [[1100, 22]], 60);
+  await expect.poll(() => R('banter'), { timeout: 15_000 }).not.toBeNull();
+  const b = await R('banter');
+  expect(b.text).toBe('弓師「犬も、いません」');
+  expect((await R('pos')).dlg).toBe(false);
+  const z0 = (await R('pos')).z; await page.waitForTimeout(800);
+  expect((await R('pos')).z).toBeGreaterThan(z0);   // 止まらない
+  const others = await R('rects', ['joy-base', 'btn-cam-left', 'btn-cam-right', 'btn-attack', 'btn-dodge', 'btn-jump', 'btn-charge', 'btn-skill2', 'btn-ult', 'loot-potion-btn', 'minimap-wrap', 'hud-zone-tl', 'interact-btn']);
   others.forEach(o => expect(overlap(b.rect, o), `${o.id} と重ならない`).toBe(false));
   expect(b.pe, 'タッチを受けない(スティックの操作を妨げない)').toBe('none');
   expect(b.rect.l).toBeGreaterThanOrEqual(0); expect(b.rect.r).toBeLessThanOrEqual(844);
