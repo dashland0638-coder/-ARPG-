@@ -176,18 +176,10 @@ test('R1-01 出発・掛け合い・R1-04 壁の影: 二つ目の影だけ 0.45 
   const w0 = R('walk', [[1100, 9]], 60);
   const r101 = await readTalk(page, R);
   await w0;
-  expect(r101).toEqual(['剣士|「ずいぶん遠くまで来たものだな」', '盗賊|「最初は、こんな所まで来るとは思ってなかったな」', '魔法使い|「振り返ると、不思議なことばかりでした」',
-    '剣士|「森の館も、村も」', '魔法使い|「……船も」', '盗賊|「……あの影は、何だったんだろうな」']);
+  expect(r101).toEqual(['盗賊|「四人で歩くと、足音がうるさいな」', '剣士|「一人が良かったか」', '盗賊|「言ってない」', '魔法使い|「私は、このくらいのほうが眠くなりません」']);
   // 歩きながらの掛け合い(通りの帯): 会話の窓は開かず、歩き続けられる。HUD・操作ボタン・ミニマップと重ならない
   await R('go', 1100, 12, Math.PI);
-  const wb = R('walk', [[1100, 22]], 60);
-  await expect.poll(() => R('banter'), { timeout: 15_000 }).not.toBeNull();
-  const b = await R('banter');
-  expect(b.text).toBe('弓師「……静かですね」');
-  expect((await R('pos')).dlg).toBe(false);
-  const z0 = (await R('pos')).z; await page.waitForTimeout(800);
-  expect((await R('pos')).z).toBeGreaterThan(z0);   // 止まらない
-  const others = await R('rects', ['joy-base', 'btn-cam-left', 'btn-cam-right', 'btn-attack', 'btn-dodge', 'btn-jump', 'btn-charge', 'btn-skill2', 'btn-ult', 'loot-potion-btn', 'minimap-wrap', 'hud-zone-tl', 'interact-btn']);
+  const wb = R('walk', [['弓師「犬も、いません」', '盗賊「宿場で犬がいないのは、飯が無い時だ」']);
   others.forEach(o => expect(overlap(b.rect, o), `${o.id} と重ならない`).toBe(false));
   expect(b.pe, 'タッチを受けない(スティックの操作を妨げない)').toBe('none');
   expect(b.rect.l).toBeGreaterThanOrEqual(0); expect(b.rect.r).toBeLessThanOrEqual(844);
@@ -195,7 +187,7 @@ test('R1-01 出発・掛け合い・R1-04 壁の影: 二つ目の影だけ 0.45 
   // 2 行目は歩いている途中で出ることがある(歩きの終わりを待ってから見ると、もう流れた後のことがある): 出た行を集めながら待つ
   const shown = [b.text];
   await expect.poll(async () => { const c = await R('banter'); if (c && !shown.includes(c.text)) shown.push(c.text); return shown; }, { timeout: 40_000 })
-    .toEqual(['弓師「……静かですね」', '盗賊「宿場ってのは、もっとうるさいもんだ」']);
+    .toEqual(['弓師「犬も、いません」', '盗賊「宿場で犬がいないのは、飯が無い時だ」']);
   await wb;
   await expect.poll(() => R('banter'), { timeout: 40_000 }).toBeNull();
   // A-1: 通りの中ほど(R1-04 の帯)で会話
@@ -203,7 +195,7 @@ test('R1-01 出発・掛け合い・R1-04 壁の影: 二つ目の影だけ 0.45 
   const w1 = R('walk', [[1100, 46]], 60);
   const r104 = await readTalk(page, R);
   await w1;
-  expect(r104).toEqual(['盗賊|「今の、見たか」', '弓師|「壁の影……少し、遅れていました」', '魔法使い|「光の角度かもしれません」', '剣士|「確かめようがないな」']);
+  expect(r104).toEqual(['弓師|「壁の影が、半歩遅れました」', '盗賊|「誰の」', '弓師|「あなたの、隣の」', '魔法使い|「隣には……誰も」', '剣士|「行くぞ」']);
   // A-1(E-1 = A): 足元のいつもの影＋白壁の前の通りでだけ、0.45 秒前の姿の二つ目の影
   await R('go', 1095.0, 44, Math.PI / 2);
   await expect.poll(async () => (await R('shadow')).vis, { timeout: 10_000 }).toBe(true);
@@ -293,7 +285,7 @@ test('廃宿: 旅籠・馬小屋に入れる(屋根を隠す)。R1-03 旅人の�
     for (let k = 0; k < 6 && await R('dialogue') && !(await R('running')); k++) { await page.click('#dialogue-overlay'); await page.waitForTimeout(300); }
     return readTalk(page, R);
   };
-  expect(await readLoreTalk('旅人の日記')).toEqual(['魔法使い|「……続きは、書かれていませんね」', '弓師|「書く前に、発ったのかもしれません」']);
+  expect(await readLoreTalk('旅人の日記')).toEqual(['魔法使い|「北の門へ、発つ。ここまでです」', '剣士|「なら、門は越えたんだろう」']);
   // 外へ出ると屋根が戻る
   await R('walk', [[1091, 42], [1097, 41]], 60);
   await expect.poll(async () => (await R('roofs')).find(r => r.id === 'inn').vis, { timeout: 5_000 }).toBe(true);
@@ -301,12 +293,12 @@ test('廃宿: 旅籠・馬小屋に入れる(屋根を隠す)。R1-03 旅人の�
   await R('go', 1100, 64.8, -Math.PI / 2);
   await R('walk', [[1095.5, 64.8], [1091, 65], [1089.6, 69]], 60);
   await expect.poll(async () => (await R('roofs')).find(r => r.id === 'stable').vis, { timeout: 5_000 }).toBe(false);
-  expect(await readLoreTalk('古い馬車')).toEqual(['盗賊|「昔はここも、人で溢れてたんだろうな」', '弓師|「馬の声がしないのは、少し寂しいですね」']);
+  expect(await readLoreTalk('古い馬車')).toEqual(['盗賊|「車軸はまだ使える。直せば売れるぞ」', '弓師|「直して、乗りませんか」', '盗賊|「……その手もあるな」']);
   // 道標(来たほうを指す)
   await R('go', 1105.2, 90, -Math.PI / 2);
   // 道標は広場の羅針盤の会話(N-1)の帯の中: 先にその会話が出る
   expect((await readTalk(page, R))[0]).toBe('盗賊|「……ちょっと待て」');
-  expect(await readLoreTalk('朽ちた道標')).toEqual(['弓師|「……来たほうばかり、指しています」', '剣士|「先のことは、書いていないか」', '盗賊|「書く奴が、いなかったんだろ」']);
+  expect(await readLoreTalk('朽ちた道標')).toEqual(['弓師|「矢印は、全部うしろ向きです」', '盗賊|「親切なこった。帰り道だけ教えてくれる」']);
   expect(errors).toEqual([]);
 });
 
@@ -347,7 +339,7 @@ test('段階的な伏線(DEC-031): 宿場「……ん？」→ 原野「……�
   expect((await R('pos')).dlg, '操作を止めない').toBe(false);
   const r104 = await readTalk(page, R);
   await w1;
-  expect(r104).toEqual(['盗賊|「今の、見たか」', '弓師|「壁の影……少し、遅れていました」', '魔法使い|「光の角度かもしれません」', '剣士|「確かめようがないな」']);
+  expect(r104).toEqual(['弓師|「壁の影が、半歩遅れました」', '盗賊|「誰の」', '弓師|「あなたの、隣の」', '魔法使い|「隣には……誰も」', '剣士|「行くぞ」']);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/road2-echo-a1.png` });
   // AREA 2: 原野の開けた一本道。「……また？」
   await R('go', 1100, 199, Math.PI);
@@ -393,7 +385,7 @@ test('段階的な伏線: 宿場で R1-04 が先に始まったら、主人公�
   await R('invuln');
   await R('go', 1100, 46, Math.PI);   // 帯(z 44〜50)の中に立つ → 止まったまま R1-04
   const r104 = await readTalk(page, R);
-  expect(r104[0]).toBe('盗賊|「今の、見たか」');
+  expect(r104[0]).toBe('弓師|「壁の影が、半歩遅れました」');
   const seen = [];
   const sl = R('slideTo', 1100, 56, 3);
   for (let k = 0; k < 20; k++) { const b = await R('banter'); if (b) seen.push(b.text); await page.waitForTimeout(250); }

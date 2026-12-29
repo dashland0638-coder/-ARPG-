@@ -25,8 +25,8 @@ test('譜面の書き方: 音名・休符・和音・強さ・小節線', () => 
   assert.equal(Core.midiToName(70, true), 'Bb4');
 });
 
-test('試作曲は 4 曲(探索アンビエント・通常戦闘・ボス戦・洋館の探索)。譜面の検算に問題が無い', () => {
-  assert.deepEqual(Songs.DEFS.map(d=>d.id), ['explore', 'battle', 'boss', 'manor']);
+test('試作曲は 5 曲(探索アンビエント・通常戦闘・ボス戦・洋館の探索・道の探索)。譜面の検算に問題が無い', () => {
+  assert.deepEqual(Songs.DEFS.map(d=>d.id), ['explore', 'battle', 'boss', 'manor', 'road']);
   for (const d of Songs.DEFS) {
     assert.deepEqual(Core.validateSong(d), [], d.id);
     assert.deepEqual(Core.buildSong(d).errors, [], d.id);
@@ -34,7 +34,7 @@ test('試作曲は 4 曲(探索アンビエント・通常戦闘・ボス戦・�
 });
 
 test('1 周の長さは 1/300 秒の整数倍(44.1kHz でも 48kHz でもサンプル数が整数。ゲームの継ぎ目の規則)', () => {
-  const expect = { explore:60, battle:30, boss:48, manor:66 };
+  const expect = { explore:60, battle:30, boss:48, manor:66, road:64 };
   for (const s of songs) {
     const P = Core.durationSec(s);
     assert.equal(P, expect[s.id], s.id);
@@ -60,7 +60,8 @@ test('テンポ・音楽の密度: 探索 < 通常戦闘、ボスは通常戦闘
 test('旋律は手で書いた旋法の譜面(電子的な自動生成ではない): 音は調の音だけ、跳躍は 1 オクターブ以内', () => {
   // D ドリア + エオリアの Bb(旋法の混合)/ E エオリア(B 和音の D#)/ C 和声的短音階(+ Db のフリギア的な影、Ab・Bb の長和音)
   // 洋館は G 短調(導音 F# と自然な F、Ab のフリギア的な影)
-  const scale = { explore:[2, 4, 5, 7, 9, 10, 11, 0], battle:[4, 6, 7, 9, 11, 0, 2, 3], boss:[0, 2, 3, 5, 7, 8, 10, 11, 1], manor:[7, 9, 10, 0, 2, 3, 5, 6, 8] };
+  // 道は D ミクソリディア(C# は A の長和音だけ)
+  const scale = { explore:[2, 4, 5, 7, 9, 10, 11, 0], battle:[4, 6, 7, 9, 11, 0, 2, 3], boss:[0, 2, 3, 5, 7, 8, 10, 11, 1], manor:[7, 9, 10, 0, 2, 3, 5, 6, 8], road:[2, 4, 6, 7, 9, 11, 0, 1] };
   for (const s of songs) {
     const pcs = new Set(scale[s.id]);
     for (const t of s.tracks.filter(t=>t.instrument !== 'Drums')) {
@@ -77,10 +78,18 @@ test('音色は場面に必要なものだけ(アコースティックの楽器�
   for (const s of songs) {
     for (const t of s.tracks) assert.ok(allowed.has(t.instrument), `${s.id}/${t.id}: ${t.instrument}`);
   }
-  // 戦闘は SE の高い帯域を空ける(フルート・鐘を使わない)。探索は太鼓を使わない
+  // 戦闘は SE の高い帯域を空ける(フルート・鐘を使わない)。村と洋館の探索は太鼓を使わない(道は足音のフレームドラムを小さく)
   assert.ok(!byId('battle').tracks.some(t=>['Flute', 'Bell'].includes(t.instrument)));
   for (const id of ['explore', 'manor']) assert.ok(!byId(id).tracks.some(t=>t.instrument === 'Drums'), id);
   assert.deepEqual(songs.filter(s=>s.tracks.some(t=>t.instrument === 'Piano')).map(s=>s.id), ['manor'], 'ピアノは洋館だけ');
+});
+
+test('道の曲: 影(フルート)は、旋律(ヴィオラ)と同じ節を半拍遅れて歩き、最後の節で追いつく', () => {
+  const s = byId('road'), v = s.tracks.find(t=>t.id === 'viola').notes, f = s.tracks.find(t=>t.id === 'flute').notes;
+  const late = f.filter(n=>n.t < 79.5), last = f.filter(n=>n.t >= 80);
+  assert.ok(late.length > 20 && last.length > 3);
+  for (const n of late) assert.ok(v.some(m=>m.m === n.m && Math.abs(m.t + 0.5 - n.t) < 1e-6), `${n.t} 拍: 半拍前に同じ音`);
+  for (const n of last) assert.ok(v.some(m=>m.m === n.m && Math.abs(m.t - n.t) < 1e-6), `${n.t} 拍: 同時`);
 });
 
 test('旋律・伴奏・環境音は別の層。どの曲にも旋律の層がある(旋律が画面に出る前提)', () => {

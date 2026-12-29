@@ -143,7 +143,7 @@ test('原野: R2-01 → F2-1 街道の群れ(原野の群れ ×3、必ず)。倒
   await R('invuln');
   await R('go', 1100, 108, Math.PI);
   const w1 = R('walk', [[1099, 124]], 60);
-  expect(await readTalk(page, R)).toEqual(['弓師|「……広いですね」', '盗賊|「迷いようがない広さってのも、困るな」']);
+  expect(await readTalk(page, R)).toEqual(['盗賊|「隠れる所が無い。落ち着かねえ」', '弓師|「見える所が多いのは、好きです」']);
   await w1;
   expect((await R('fight', 'F2-1')).total).toBe(0);
   await R('go', 1097, 155, Math.PI);
@@ -194,10 +194,10 @@ test('原野: 旧道の F2-2・A-2 道標の影(草と逆へ揺れる)・R2-02�
     return readTalk(page, R);
   };
   await R('go', 1044.4, 143.0, -Math.PI / 2);
-  expect(await readLoreTalk('古い道標')).toEqual(['弓師|「……道標の影、草と違う向きに揺れていませんか」', '盗賊|「風のいたずらだろ」']);
+  expect(await readLoreTalk('古い道標')).toEqual(['弓師|「草は西へ、道標の影は東へ揺れています」', '盗賊|「……言うなよ。気になるだろ」']);
   // 街道の脇の足跡(途中で終わる)
   await R('go', 1104.4, 265.4, Math.PI);
-  expect(await readLoreTalk('足跡')).toEqual(['盗賊|「……ここで終わってる」', '剣士|「先は、草が深いだけだ」']);
+  expect(await readLoreTalk('足跡')).toEqual(['盗賊|「あいつの足だ。歩幅が、ずっと同じ」', '剣士|「途切れているな」', '盗賊|「走ってもいない。……どうやって消えた」']);
   expect(errors).toEqual([]);
 });
 

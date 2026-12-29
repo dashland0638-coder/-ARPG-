@@ -154,7 +154,7 @@ test('古き守り手: 石像が動き出す。正面が硬い。支援の攻撃
   await R('walk', [[1096, 581]], 60);
   const intro = await readTalk(page, R);
   console.log('F4-B', JSON.stringify(intro));
-  expect(intro).toEqual(['弓師|「……石が、動きました」', '剣士|「来るぞ」']);
+  expect(intro).toEqual(['弓師|「像の足元の苔が、剥がれています」', '剣士|「下がれ。来るぞ」']);
   g = await R('guardian');
   expect(g.state).toBe('active');
   expect(g.statue).toBe(false);
@@ -195,7 +195,7 @@ test('古き守り手: 石像が動き出す。正面が硬い。支援の攻撃
   await R('kill', 'F4-B');
   const after = await readTalk(page, R);
   console.log('R4-05', JSON.stringify(after));
-  expect(after).toEqual(['魔法使い|「……何を、守っていたんでしょう」', '剣士|「さあな。……先へ行こう」']);
+  expect(after).toEqual(['魔法使い|「最後まで、背中の門を見せませんでした」', '剣士|「いい番人だった」']);
   g = await R('guardian');
   expect(g.state).toBe('defeated');
   expect(await R('resultShown')).toBe(false);
@@ -222,7 +222,7 @@ test('遺構の会話と怪異: 鐘(2 回目で R4-02)・影の模様を調べ�
   const w1 = R('walk', [[1092, 474]], 60);
   const r401 = await readTalk(page, R);
   await w1;
-  expect(r401).toEqual(['弓師|「……暗くなってきました」', '影の旅人|「はい」']);
+  expect(r401).toEqual(['弓師|「足元、見えますか」', '影の旅人|「影が無いと、少し歩きにくいです」']);
   await R('invuln');
   // 鐘 1(森の縁)
   await R('go', 1066, 485.2, 0);   // N-3 の帯(478〜484)の北・鐘 1 の帯(486〜492)の南
@@ -234,7 +234,7 @@ test('遺構の会話と怪異: 鐘(2 回目で R4-02)・影の模様を調べ�
   const w = R('walk', [[1070, 567]], 120);
   const r402 = await readTalk(page, R);
   await w;
-  expect(r402).toEqual(['魔法使い|「時計塔の鐘を思い出します」', '盗賊|「でも、あの時とは響きが違う」', '弓師|「どこから聞こえているんでしょう」', '剣士|「分からないな」', '魔法使い|「分からないことが、ずいぶん増えました」']);
+  expect(r402).toEqual(['盗賊|「塔のじじいの鐘じゃないな。あれは、もっと下手だ」', '弓師|「前から聞こえます。さっきは、後ろでした」', '剣士|「鳴っているうちは、道がある。進むぞ」']);
   // A-8 影の模様(東の部屋の壁)を調べる → R4-03
   await R('go', 1132, 572, Math.PI / 2);
   await expect.poll(() => R('prompt'), { timeout: 10_000 }).toBe('調べる');
@@ -242,7 +242,7 @@ test('遺構の会話と怪異: 鐘(2 回目で R4-02)・影の模様を調べ�
   await expect.poll(() => R('dialogue'), { timeout: 5_000 }).toBe(true);
   for (let k = 0; k < 4 && await R('dialogue') && !(await R('running')); k++) { await page.click('#dialogue-overlay'); await page.waitForTimeout(300); }
   const r403 = await readTalk(page, R);
-  expect(r403).toEqual(['弓師|「……人の影、ですね」', '盗賊|「彫ったのか、焼けたのか」', '魔法使い|「どちらにも、見えません」']);
+  expect(r403).toEqual(['盗賊|「趣味の悪い絵だ」', '影の旅人|「……絵では、ないと思います」', '盗賊|「知り合いか」', '影の旅人|「似ている、とだけ」']);
   // R4-04 古い記録(北の部屋)を調べる
   await R('go', 1138, 593.6, 0);
   await expect.poll(() => R('prompt'), { timeout: 10_000 }).toBe('調べる');
@@ -257,7 +257,7 @@ test('遺構の会話と怪異: 鐘(2 回目で R4-02)・影の模様を調べ�
   const r406 = await readTalk(page, R);
   await w3;
   expect((await R('talks'))['A-7c']).toBe(1);
-  expect(r406).toEqual(['影の旅人|「……まだ、続いています」']);
+  expect(r406).toEqual(['影の旅人|「私の影が、追いつきました」']);
   expect((await R('talks'))['R4-02']).toBe(1);   // R4-02 は 2 回目の鐘の後だけ(3 回目では出ない)
   expect(errors).toEqual([]);
 });

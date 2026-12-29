@@ -130,6 +130,7 @@ test('酒場の隅: 本編では話者名「？？？」。テストモードは
         slice(ui, 'function shadowGuideSpeaker(){', '}\n'),
         slice(ui, 'const SHADOW_GUIDE_FIRST_MEET = ()=>', '].filter(Boolean); };'),
         slice(ui, 'const SHADOW_GUIDE_REPEAT = [', '\n  ];'),
+        slice(ui, 'const SHADOW_GUIDE_REPEAT_CH1 = [', '\n  ];'),
         fn(ui, 'function talkToShadowGuide(){'),
         'talkToShadowGuide();',
       ].join('\n');

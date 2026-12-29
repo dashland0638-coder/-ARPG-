@@ -148,7 +148,7 @@ test('谷: R3-01 → F3-1 川沿い → R3-02 水面の景色(A-5)→ 石橋の�
   await R('invuln');
   await R('go', 1100, 299, Math.PI);
   const w1 = R('walk', [[1100, 314]], 60);
-  expect(await readTalk(page, R)).toEqual(['魔法使い|「水の音がします」', '剣士|「……船を思い出すか」', '魔法使い|「少しだけ」']);
+  expect(await readTalk(page, R)).toEqual(['剣士|「水だ。平気か」', '魔法使い|「足が着くなら、平気です」', '剣士|「着く所を歩け」']);
   await w1;
   // F3-1 川沿い(必ず)
   await R('go', 1118.5, 339.5, Math.PI);
@@ -168,8 +168,7 @@ test('谷: R3-01 → F3-1 川沿い → R3-02 水面の景色(A-5)→ 石橋の�
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/road2-vale-a5.png` });
   expect((await R('vale')).vis, 'まだ景色が見えている').toBe(true);
   // 景色が消えてから R3-02
-  expect(await readTalk(page, R)).toEqual(['弓師|「今、水面に何か映っていませんでしたか」', '盗賊|「船……に見えたな」', '魔法使い|「ここに船があるはずはありません」',
-    '剣士|「見間違いかもしれない」', '魔法使い|「そうかもしれません。でも、見えたものまで、無かったことにしなくていいと思います」']);
+  expect(await readTalk(page, R)).toEqual(['弓師|「水に、帆が映っていました」', '盗賊|「空に船は無いぞ」', '魔法使い|「前の私なら、見間違いですと言いました」', '剣士|「今は」', '魔法使い|「帆が、映っていました」']);
   expect((await R('vale')).vis, '会話の時には景色は消えている').toBe(false);
   // A-6 石橋の上: 水面に映る一行から、一人だけ 1.5 秒消える(一度だけ)
   // 橋に一人で入った時は待つ(「一行から一人」にならない)。支援も橋に乗ると、一人だけ消える
@@ -218,7 +217,7 @@ test('谷: 浅瀬の遺構(F3-S 淵を這うもの・R3-04)と、滝の裏(R3-05
     return readTalk(page, R);
   };
   await R('go', 1141.5, 352.4, -Math.PI / 2);
-  expect(await readLoreTalk('水辺の遺構')).toEqual(['魔法使い|「……何かの、土台でしょうか」', '弓師|「ずっと昔の、ですね」']);
+  expect(await readLoreTalk('水辺の遺構')).toEqual(['弓師|「同じ石が、二十四まで数えられます」', '魔法使い|「私は二十三でした。……数え直しますか」']);
   // 滝の裏の岩棚
   const seen = [];
   const watch = async (want, ms) => expect.poll(async () => { const b = await R('banter'); if (b && !seen.includes(b.text)) seen.push(b.text); return seen.includes(want); }, { timeout: ms }).toBe(true);

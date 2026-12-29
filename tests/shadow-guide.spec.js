@@ -53,7 +53,7 @@ test.describe('shadow guide NPC (5人目)', () => {
     const firstName = await page.evaluate(() => document.getElementById('dialogue-name').textContent);
     expect(firstName).toBe('？？？');
     const firstLine = await page.evaluate(() => document.getElementById('dialogue-text').textContent);
-    expect(firstLine).toBe('……こんにちは。');
+    expect(firstLine).toBe('こんにちは。');
 
     // click through the whole first-meeting exchange
     const shown = [];
@@ -64,8 +64,10 @@ test.describe('shadow guide NPC (5人目)', () => {
       await page.evaluate(() => document.getElementById('dialogue-overlay').click());
       await page.waitForTimeout(150);
     }
-    expect(shown.length).toBeGreaterThan(5);
-    expect(shown.filter(l => l.startsWith('？？？|')).length).toBeGreaterThan(3);
+    // 本編の初対面は短い(GXR-006-road-dialogue.md §10): 挨拶 → 主人公 → 足元の段 → 主人の案内
+    expect(shown.length).toBeGreaterThanOrEqual(4);
+    expect(shown.filter(l => l.startsWith('？？？|')).length).toBeGreaterThanOrEqual(3);
+    expect(shown).toContain('？？？|依頼は、カウンターのあの人に。私は、座っているだけです。');
     expect(shown.filter(l => l.includes('影の旅人'))).toEqual([]);
     active = await page.evaluate(() => document.getElementById('dialogue-overlay').classList.contains('active'));
     expect(active).toBe(false);
@@ -76,7 +78,7 @@ test.describe('shadow guide NPC (5人目)', () => {
     active = await page.evaluate(() => document.getElementById('dialogue-overlay').classList.contains('active'));
     expect(active).toBe(true);
     const secondLine = await page.evaluate(() => document.getElementById('dialogue-text').textContent);
-    expect(secondLine).not.toBe('……こんにちは。');
+    expect(secondLine).not.toBe('こんにちは。');
     expect(await page.evaluate(() => document.getElementById('dialogue-name').textContent)).toBe('？？？');
 
     for (let i = 0; i < 10; i++) {
@@ -131,7 +133,7 @@ test.describe('shadow guide NPC (5人目)', () => {
     expect(prompt).toContain('話しかける');
     await page.keyboard.press('KeyR');
     await expect(page.locator('#dialogue-overlay')).toHaveClass(/active/);
-    await expect(page.locator('#dialogue-text')).toHaveText('……こんにちは。');
+    await expect(page.locator('#dialogue-text')).toHaveText('こんにちは。');
 
     const shown = [];
     for (let i = 0; i < 20; i++) {

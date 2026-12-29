@@ -823,19 +823,17 @@
   /* N-1 宿場の広場: 盗賊が羅針盤を出す。由来は「昔持ち帰って、返しそびれている」だけ(HD-3 = A) */
   function road2TalkCompassShown(){
     road2Talk('N-1', [
-      [ROAD_THIEF, '「……ちょっと待て」'],
-      [ROAD_ARCHER, '「羅針盤、ですか」'],
-      [ROAD_THIEF, '「昔、持ち帰った物だ。返しそびれてる」'],
-      [ROAD_THIEF, '「北からは少しずれる。だいたいの向きなら分かる」'],
+      [ROAD_ARCHER, '「羅針盤、持っていたんですか」'],
+      [ROAD_THIEF, '「俺のじゃない。……返しそびれてる」'],
+      [ROAD_THIEF, '「針は少し狂ってる。まあ、だいたいで歩ける」'],
     ], ()=>{ road2CompassOn = true; });
   }
   /* N-2 原野の分かれ道: 「だいたい」で歩き出す */
   function road2TalkFork(){
     road2Talk('N-2', [
-      [ROAD_ARCHER, '「道が、分かれています」'],
-      [ROAD_THIEF, '「……だいたい、あっちだ」'],
-      [ROAD_ARCHER, '「だいたい、ですか」'],
-      [ROAD_THIEF, '「それで足りる」'],
+      [ROAD_ARCHER, '「右ですか、左ですか」'],
+      [ROAD_THIEF, '「だいたい、右」'],
+      [ROAD_ARCHER, '「……だいたい」'],
     ]);
   }
   /* N-3 森(加入の後): 影の旅人が、盗賊の言葉で読み方を覚える。羅針盤は盗賊の手にあるまま */
@@ -850,8 +848,8 @@
   /* N-4 遺構の門の先(加入の後): 影の旅人が自分で読む。説明はしない */
   function road2TalkRead(){
     road2Talk('N-4', [
-      [ROAD_TRAVELER, '「……この先は、右に指一本ですね」'],
-      [ROAD_THIEF, '「……ああ」'],
+      [ROAD_TRAVELER, '「右に、指一本です」'],
+      [ROAD_THIEF, '「先に言うな。俺の役だ」'],
     ]);
   }
 
@@ -905,40 +903,57 @@
   }
 
   /* 出会いの一幕(計画 §4)。旧道の承認済みの出会いを土台に、伏線(焚き火)・立ち上がる人物・
-     魔法使いの一言・剣士の決断・加入後の一言を足した。正体・怪異・羅針盤の由来は語らない */
+     魔法使いの問い・剣士の決断・加入後の一言を足した(台詞は GXR-006-road-dialogue.md §6)。正体・怪異・羅針盤の由来は語らない */
   function road2PlayMeeting(){
     if(road2Joined || road2MeetingActive) return;
     road2MeetingActive = true;
     road2TalkCount['R4-00'] = (road2TalkCount['R4-00'] || 0) + 1;
     const main = !legacyGrowth();   // 第一章の台詞は本編だけ(DEC-025 Agent Decision)
     const S = ROAD2_STRANGER_POS;
-    const steps = [
-      {t:0.3, run:()=> cutsceneTurnTo(Math.atan2(S.x - state.pos.x, S.z - state.pos.z), 0.6)},
-      {t:0.7, run:()=> cutsceneLine('「……焚き火が、もう点いています」', ROAD_ARCHER)},
-      {t:2.0, run:()=> cutsceneLine('「……こんにちは」', ROAD_STRANGER)},
-      {t:2.0, run:()=> cutsceneLine('「こんにちは、じゃない。朝から探してたんだぞ」', ROAD_THIEF)},
-      {t:2.2, run:()=> cutsceneLine('「そうですか」', ROAD_STRANGER)},
-    ].concat(main ? [
-      {t:1.8, run:()=> cutsceneLine('「朝の鐘で出てったんだろ」', ROAD_THIEF)},
-      {t:1.8, run:()=> cutsceneLine('「……鳴ったので」', ROAD_STRANGER)},
-    ] : []).concat([
-      {t:1.8, run:()=> cutsceneLine('「ここで、何を」', ROAD_ARCHER)},
-      {t:1.8, run:()=> cutsceneLine('「待っていました。……たぶん」', ROAD_STRANGER)},
-      {t:2.2, run:()=> cutsceneLine('「誰を」', ROAD_THIEF)},
-      {t:1.6, run:()=> cutsceneLine('「分かりません。でも、ここで待つ気がしたので」', ROAD_STRANGER)},
-      {t:2.4, run:()=>{ cutsceneHideLine(); road2StrangerStands(); }},
-    ]).concat(main ? [
-      {t:1.6, run:()=> cutsceneLine('「……見てから決めても、遅くはありません」', ROAD_MAGE)},
-    ] : []).concat([
-      {t: main ? 2.2 : 1.6, run:()=> cutsceneLine('「……どうする」', ROAD_THIEF)},
-      {t:1.8, run:()=> cutsceneLine('「……一緒に来るか」', ROAD_SWORD)},
-      {t:2.2, run:()=> cutsceneLine('「……はい」', ROAD_STRANGER)},
-      {t:1.8, run:()=>{ cutsceneHideLine(); fadeTransition(()=> road2Join()); }},
-      // 加入を表す一言: 新しい姿で焚き火の前に立つ。戦闘は二人、他は同行(E-2)
-      {t:1.2, run:()=> cutsceneLine('「前は二人で歩け。後ろは、俺たちが見る」', ROAD_SWORD)},
-      {t:2.4, run:()=> cutsceneLine('「……はい」', ROAD_TRAVELER)},
-      {t:1.8, run:()=>{ cutsceneHideLine(); state.dialogueActive = false; clearMovementInput(false); road2MeetingActive = false; }},
-    ]);
+    const turn = {t:0.3, run:()=> cutsceneTurnTo(Math.atan2(S.x - state.pos.x, S.z - state.pos.z), 0.6)};
+    const stand = {t:2.4, run:()=>{ cutsceneHideLine(); road2StrangerStands(); }};
+    const join = {t:1.8, run:()=>{ cutsceneHideLine(); fadeTransition(()=> road2Join()); }};
+    const end = {t:2.0, run:()=>{ cutsceneHideLine(); state.dialogueActive = false; clearMovementInput(false); road2MeetingActive = false; }};
+    const say = (t, name, text)=> ({t, run:()=> cutsceneLine(text, name)});
+    // 加入を表す一言(join の後): 新しい姿で焚き火の前に立つ。戦闘は二人、他は同行(E-2)
+    const steps = main ? [
+      turn,
+      say(0.7, ROAD_ARCHER, '「焚き火です。薪が、五人ぶん」'),
+      say(2.0, ROAD_STRANGER, '「こんばんは」'),
+      say(1.8, ROAD_THIEF, '「こんばんは、じゃない。朝から探してたんだぞ」'),
+      say(2.2, ROAD_STRANGER, '「朝は、こんにちはでした」'),
+      say(2.0, ROAD_THIEF, '「そういう話じゃ……飯は食ったのか」'),
+      say(2.0, ROAD_STRANGER, '「まだです。みなさんが、まだなので」'),
+      say(2.2, ROAD_MAGE, '「来ると、知っていたんですか」'),
+      say(2.0, ROAD_STRANGER, '「いいえ。薪を、多く拾いすぎました」'),
+      stand,
+      say(1.6, ROAD_THIEF, '「……どうする」'),
+      say(1.8, ROAD_SWORD, '「座れ。食ったら、五人で行く」'),
+      say(2.2, ROAD_STRANGER, '「はい」'),
+      join,
+      say(1.2, ROAD_SWORD, '「前は二人で歩け。後ろは、俺たちが見る」'),
+      say(2.4, ROAD_TRAVELER, '「後ろは、少し遅れます」'),
+      say(2.0, ROAD_THIEF, '「知ってる。待つさ」'),
+      end,
+    ] : [   // テストモード(旧成長)は前の台詞のまま
+      turn,
+      say(0.7, ROAD_ARCHER, '「……焚き火が、もう点いています」'),
+      say(2.0, ROAD_STRANGER, '「……こんにちは」'),
+      say(2.0, ROAD_THIEF, '「こんにちは、じゃない。朝から探してたんだぞ」'),
+      say(2.2, ROAD_STRANGER, '「そうですか」'),
+      say(1.8, ROAD_ARCHER, '「ここで、何を」'),
+      say(1.8, ROAD_STRANGER, '「待っていました。……たぶん」'),
+      say(2.2, ROAD_THIEF, '「誰を」'),
+      say(1.6, ROAD_STRANGER, '「分かりません。でも、ここで待つ気がしたので」'),
+      stand,
+      say(1.6, ROAD_THIEF, '「……どうする」'),
+      say(1.8, ROAD_SWORD, '「……一緒に来るか」'),
+      say(2.2, ROAD_STRANGER, '「……はい」'),
+      join,
+      say(1.2, ROAD_SWORD, '「前は二人で歩け。後ろは、俺たちが見る」'),
+      say(2.4, ROAD_TRAVELER, '「……はい」'),
+      end,
+    ];
     playCutscene(steps);
   }
 
@@ -1165,7 +1180,7 @@
     playCutscene([
       {t:0.4, run:()=> cutsceneLine('「……正面からは、ほとんど通りませんでした」', ROAD_TRAVELER)},
       {t:2.0, run:()=> cutsceneLine(ROAD2_INSIGHT_SUPPORT_LINE[sup] || ROAD2_INSIGHT_SUPPORT_LINE.rogue, supName)},
-      {t:2.2, run:()=> cutsceneLine('「……回り込むのは、私でなくてもいい」', ROAD_TRAVELER)},
+      {t:2.2, run:()=> cutsceneLine('「私が回らなくても、いいんですね」', ROAD_TRAVELER)},
       {t:2.0, run:()=>{ cutsceneHideLine(); grantChapter1Skill2(); }},
       {t:0.8, run:()=> cutsceneLine('「影なら、先に着きます」', ROAD_TRAVELER)},
       {t:2.2, run:()=>{ cutsceneHideLine(); state.dialogueActive = false; clearMovementInput(false); }},
@@ -1222,8 +1237,8 @@
     loreObjects.push(road2OldRecord);
     // A-7 鐘(3 か所の帯で 1 回ずつ。2 回目の後に R4-02)、R4-01 森、R4-06 峠
     ['A-7a', 'A-7b', 'A-7c'].forEach(id=> road2RegisterBand(id, ()=> road2RingBell(id), false));
-    road2RegisterBand('R4-01', ()=> road2Talk('R4-01', [[ROAD_ARCHER, '「……暗くなってきました」'], [ROAD_TRAVELER, '「はい」']]), true);
-    road2RegisterBand('R4-06', ()=> road2Talk('R4-06', [[ROAD_TRAVELER, '「……まだ、続いています」']]), true);
+    road2RegisterBand('R4-01', ()=> road2Talk('R4-01', [[ROAD_ARCHER, '「足元、見えますか」'], [ROAD_TRAVELER, '「影が無いと、少し歩きにくいです」']]), true);
+    road2RegisterBand('R4-06', ()=> road2Talk('R4-06', [[ROAD_TRAVELER, '「私の影が、追いつきました」']]), true);
   }
   /* 帯(ROAD2_BANDS)を道幅いっぱいで登録する。talk = 第一章の台詞(本編のルールだけで出す) */
   function road2RegisterBand(id, fn, talk, opts){
@@ -1246,11 +1261,9 @@
     sfx('distantBell');
     if(road2BellCount === 2 && !legacyGrowth()){
       road2Talk('R4-02', [
-        [ROAD_MAGE, '「時計塔の鐘を思い出します」'],
-        [ROAD_THIEF, '「でも、あの時とは響きが違う」'],
-        [ROAD_ARCHER, '「どこから聞こえているんでしょう」'],
-        [ROAD_SWORD, '「分からないな」'],
-        [ROAD_MAGE, '「分からないことが、ずいぶん増えました」'],
+        [ROAD_THIEF, '「塔のじじいの鐘じゃないな。あれは、もっと下手だ」'],
+        [ROAD_ARCHER, '「前から聞こえます。さっきは、後ろでした」'],
+        [ROAD_SWORD, '「鳴っているうちは、道がある。進むぞ」'],
       ]);
     }
   }
@@ -1368,7 +1381,7 @@
     sfx('bossWake');
     sceneCamShot(at.x, at.z, 2.2, {y: at.y, height: 10, dist: 9});
     if(!legacyGrowth()){
-      road2Talk('F4-B', [[ROAD_ARCHER, '「……石が、動きました」'], [ROAD_SWORD, '「来るぞ」']]);
+      road2Talk('F4-B', [[ROAD_ARCHER, '「像の足元の苔が、剥がれています」'], [ROAD_SWORD, '「下がれ。来るぞ」']]);
     }
   }
   /* 向き: 戦っている間は、狙う相手へ回る(回る速さは既存の上限。瞬時に振り返らない)。
@@ -1405,8 +1418,8 @@
     road2Fights[ROAD2_GUARDIAN.id] = {wave:0, cleared:true};
     if(!legacyGrowth()){
       road2PendingTalks.push(()=> road2Talk('R4-05', [
-        [ROAD_MAGE, '「……何を、守っていたんでしょう」'],
-        [ROAD_SWORD, '「さあな。……先へ行こう」'],
+        [ROAD_MAGE, '「最後まで、背中の門を見せませんでした」'],
+        [ROAD_SWORD, '「いい番人だった」'],
       ]));
     }
   }
@@ -1416,9 +1429,10 @@
     if(road2ShadowMark && road2ShadowMark.read && !road2ShadowMark.talked){
       road2ShadowMark.talked = true;
       if(!legacyGrowth()) road2PendingTalks.push(()=> road2Talk('R4-03', [
-        [ROAD_ARCHER, '「……人の影、ですね」'],
-        [ROAD_THIEF, '「彫ったのか、焼けたのか」'],
-        [ROAD_MAGE, '「どちらにも、見えません」'],
+        [ROAD_THIEF, '「趣味の悪い絵だ」'],
+        [ROAD_TRAVELER, '「……絵では、ないと思います」'],
+        [ROAD_THIEF, '「知り合いか」'],
+        [ROAD_TRAVELER, '「似ている、とだけ」'],
       ]));
     }
     if(road2PendingTalks.length && !state.dialogueActive && !cutsceneRunning()) road2PendingTalks.shift()();
@@ -1451,17 +1465,16 @@
   /* 歩きながらの掛け合いの話題(操作を止めない帯。第一章の本編のルールだけ) */
   const ROAD2_BANTER = [
     {id:'B1-1', area:1, rect:{x0:1094, x1:1106, z0:14, z1:20}, lines:[
-      [ROAD_ARCHER, '「……静かですね」'],
-      [ROAD_THIEF, '「宿場ってのは、もっとうるさいもんだ」'],
+      [ROAD_ARCHER, '「犬も、いません」'],
+      [ROAD_THIEF, '「宿場で犬がいないのは、飯が無い時だ」'],
     ]},
     {id:'B1-2', area:1, rect:{x0:1120, x1:1140, z0:66, z1:72}, lines:[
-      [ROAD_THIEF, '「干したままの布だ」'],
-      [ROAD_ARCHER, '「急いで、出ていったんでしょうか」'],
-      [ROAD_SWORD, '「……さあな」'],
+      [ROAD_ARCHER, '「裏返しに干してあります。日焼けしないように」'],
+      [ROAD_THIEF, '「すぐ取り込む気だったな」'],
     ]},
     {id:'B1-3', area:1, rect:{x0:1094, x1:1106, z0:76, z1:82}, lines:[
-      [ROAD_MAGE, '「井戸の桶が、まだ吊るしてあります」'],
-      [ROAD_SWORD, '「使う者がいたんだろう。少し前までは」'],
+      [ROAD_SWORD, '「縄が乾いてる」'],
+      [ROAD_MAGE, '「何日も、誰も汲んでいない……あ、いえ。そうですね、乾いています」'],
     ]},
   ];
 
@@ -1499,33 +1512,32 @@
       road2Area1Lore.push({lore, talkId, talk, talked:false});
     };
     addLore([1106.6, 90], '朽ちた道標', ['朽ちた大きな道標。板の文字は、ほとんど読めない。', '残っている矢印は、どれも来たほうを指している。'], 'R1-02', [
-      [ROAD_ARCHER, '「……来たほうばかり、指しています」'],
-      [ROAD_SWORD, '「先のことは、書いていないか」'],
-      [ROAD_THIEF, '「書く奴が、いなかったんだろ」'],
+      [ROAD_ARCHER, '「矢印は、全部うしろ向きです」'],
+      [ROAD_THIEF, '「親切なこった。帰り道だけ教えてくれる」'],
     ]);
     addLore([1089.2, 46], '旅人の日記', ['机の上に、古い日記が残っている。', '「朝、宿を発つ。北の門の向こうへ」', 'その先の頁は、白いままだ。'], 'R1-03', [
-      [ROAD_MAGE, '「……続きは、書かれていませんね」'],
-      [ROAD_ARCHER, '「書く前に、発ったのかもしれません」'],
+      [ROAD_MAGE, '「北の門へ、発つ。ここまでです」'],
+      [ROAD_SWORD, '「なら、門は越えたんだろう」'],
     ]);
     addLore([1089.4, 69.8], '古い馬車', ['馬小屋に、古い馬車が残っている。', '車輪には、遠くの土がこびりついている。'], 'R1-05', [
-      [ROAD_THIEF, '「昔はここも、人で溢れてたんだろうな」'],
-      [ROAD_ARCHER, '「馬の声がしないのは、少し寂しいですね」'],
+      [ROAD_THIEF, '「車軸はまだ使える。直せば売れるぞ」'],
+      [ROAD_ARCHER, '「直して、乗りませんか」'],
+      [ROAD_THIEF, '「……その手もあるな」'],
     ]);
     // ---- R1-01 出発・R1-04 壁の影(必ず。本編のルール) ----
     road2RegisterBand('R1-01', ()=> road2Talk('R1-01', [
-      [ROAD_SWORD, '「ずいぶん遠くまで来たものだな」'],
-      [ROAD_THIEF, '「最初は、こんな所まで来るとは思ってなかったな」'],
-      [ROAD_MAGE, '「振り返ると、不思議なことばかりでした」'],
-      [ROAD_SWORD, '「森の館も、村も」'],
-      [ROAD_MAGE, '「……船も」'],
-      [ROAD_THIEF, '「……あの影は、何だったんだろうな」'],
+      [ROAD_THIEF, '「四人で歩くと、足音がうるさいな」'],
+      [ROAD_SWORD, '「一人が良かったか」'],
+      [ROAD_THIEF, '「言ってない」'],
+      [ROAD_MAGE, '「私は、このくらいのほうが眠くなりません」'],
     ]), true, {beforeJoin:true});
     // 壁の影は通りから見るもの: 帯は通りの幅だけ(旅籠の中では出さない)
     road2RegisterBand('R1-04', ()=> road2Talk('R1-04', [
-      [ROAD_THIEF, '「今の、見たか」'],
-      [ROAD_ARCHER, '「壁の影……少し、遅れていました」'],
-      [ROAD_MAGE, '「光の角度かもしれません」'],
-      [ROAD_SWORD, '「確かめようがないな」'],
+      [ROAD_ARCHER, '「壁の影が、半歩遅れました」'],
+      [ROAD_THIEF, '「誰の」'],
+      [ROAD_ARCHER, '「あなたの、隣の」'],
+      [ROAD_MAGE, '「隣には……誰も」'],
+      [ROAD_SWORD, '「行くぞ」'],
     ]), true, {beforeJoin:true, x0:ROAD2_WALL_SHADOW.zone.x0, x1:ROAD2_WALL_SHADOW.zone.x1});
     // ---- 歩きながらの掛け合いの帯 ----
     ROAD2_BANTER.forEach(b=>{
@@ -1558,8 +1570,8 @@
     const grp = road2AreaGroups[2], P = ROAD2_MOOR.oldPost, py = road2GroundAt(P.x, P.z) ?? 1;
     // ---- R2-01 原野に出る(必ず) ----
     road2RegisterBand('R2-01', ()=> road2Talk('R2-01', [
-      [ROAD_ARCHER, '「……広いですね」'],
-      [ROAD_THIEF, '「迷いようがない広さってのも、困るな」'],
+      [ROAD_THIEF, '「隠れる所が無い。落ち着かねえ」'],
+      [ROAD_ARCHER, '「見える所が多いのは、好きです」'],
     ]), true, {beforeJoin:true});
     // ---- A-2 旧道の道標。見える道標は影を落とさない。影は見えない写し(画面に何も書かない)が落とす。
     //      写しだけを草と逆へ揺らす → 影だけが逆へ揺れる(DEC-030 と同じ、太陽の影の地図の影) ----
@@ -1590,12 +1602,13 @@
       road2Area1Lore.push({lore, talkId, talk, talked:false});
     };
     addLore([P.x + 0.9, P.z - 0.4], '古い道標', ['旧道の、古い道標。', '風は東から吹いている。'], 'R2-02', [
-      [ROAD_ARCHER, '「……道標の影、草と違う向きに揺れていませんか」'],
-      [ROAD_THIEF, '「風のいたずらだろ」'],
+      [ROAD_ARCHER, '「草は西へ、道標の影は東へ揺れています」'],
+      [ROAD_THIEF, '「……言うなよ。気になるだろ」'],
     ]);
     addLore([S.x, S.z1 + 0.4], '足跡', ['街道の脇に、足跡が続いている。', 'ここで、ふいに途切れている。'], 'R2-03', [
-      [ROAD_THIEF, '「……ここで終わってる」'],
-      [ROAD_SWORD, '「先は、草が深いだけだ」'],
+      [ROAD_THIEF, '「あいつの足だ。歩幅が、ずっと同じ」'],
+      [ROAD_SWORD, '「途切れているな」'],
+      [ROAD_THIEF, '「走ってもいない。……どうやって消えた」'],
     ]);
     // ---- A-4 遠くの人影(加入前の影の旅人の姿。出会いの前だけ) ----
     const F = ROAD2_MOOR.figure;
@@ -1631,7 +1644,7 @@
         R.figure.rotation.y = Math.atan2(state.pos.x - F.x, state.pos.z - F.z);
       }
       if(!legacyGrowth()){
-        queueBanter(road2Banter, 'R2-04', [[ROAD_ARCHER, '「……今、丘の向こうに」'], [ROAD_THIEF, '「……何も見えないぞ」']]);
+        queueBanter(road2Banter, 'R2-04', [[ROAD_ARCHER, '「丘の上に、一人。もう、いません」'], [ROAD_THIEF, '「待つ気が無いのか、あいつは」']]);
         road2TalkCount['R2-04'] = (road2TalkCount['R2-04'] || 0) + 1;
       }
     }
@@ -1645,7 +1658,7 @@
     if(!R.vistaTalked && onLookout && !sceneShot && !cutsceneRunning() && !state.dialogueActive){
       R.vistaTalked = true;
       if(!legacyGrowth()){
-        queueBanter(road2Banter, 'R2-05', [[ROAD_MAGE, '「谷が見えます。……橋も」'], [ROAD_SWORD, '「あそこを越えるんだな」']]);
+        queueBanter(road2Banter, 'R2-05', [[ROAD_MAGE, '「橋が……いえ、橋だったものが見えます」'], [ROAD_SWORD, '「渡れればいい」']]);
         road2TalkCount['R2-05'] = (road2TalkCount['R2-05'] || 0) + 1;
       }
     }
@@ -1660,9 +1673,9 @@
     road2Vale = {vision:null, visionT:-1, reflections:[], vanishIdx:-1, vanishT:0, a6Done:false, a6Pending:false, ledgeSeen:false, afterVision:null, talkPending:null};
     // ---- R3-01 谷の入口(必ず) ----
     road2RegisterBand('R3-01', ()=> road2Talk('R3-01', [
-      [ROAD_MAGE, '「水の音がします」'],
-      [ROAD_SWORD, '「……船を思い出すか」'],
-      [ROAD_MAGE, '「少しだけ」'],
+      [ROAD_SWORD, '「水だ。平気か」'],
+      [ROAD_MAGE, '「足が着くなら、平気です」'],
+      [ROAD_SWORD, '「着く所を歩け」'],
     ]), true, {beforeJoin:true});
     // ---- A-5 水面の別の景色: 霧の景色と船のような影の絵(光らない。霧に溶ける) ----
     const cv = document.createElement('canvas'); cv.width = 256; cv.height = 96;
@@ -1687,11 +1700,11 @@
       sceneCamShot((V.vision.x0 + V.vision.x1)/2, (V.vision.z0 + V.vision.z1)/2, 3.4, {y: river.top, height: 9, dist: 9, hold: false});
       // 会話は景色が消えてから(「今、水面に何か映っていませんでしたか」)。その間に橋へ歩けば、カメラを動かさなくても川が前に見える
       if(!legacyGrowth()) road2Vale.afterVision = ()=> road2Talk('R3-02', [
-        [ROAD_ARCHER, '「今、水面に何か映っていませんでしたか」'],
-        [ROAD_THIEF, '「船……に見えたな」'],
-        [ROAD_MAGE, '「ここに船があるはずはありません」'],
-        [ROAD_SWORD, '「見間違いかもしれない」'],
-        [ROAD_MAGE, '「そうかもしれません。でも、見えたものまで、無かったことにしなくていいと思います」'],
+        [ROAD_ARCHER, '「水に、帆が映っていました」'],
+        [ROAD_THIEF, '「空に船は無いぞ」'],
+        [ROAD_MAGE, '「前の私なら、見間違いですと言いました」'],
+        [ROAD_SWORD, '「今は」'],
+        [ROAD_MAGE, '「帆が、映っていました」'],
       ]);
     }, false, {beforeJoin:true, x0:1064, x1:1155});   // 谷底だけ(西の崖の道・滝の裏の岩棚では出さない)
     // ---- A-6 水に映る一行(橋の東の水面に、橋の上の一人ずつの姿)。帯 R3-03 で一人だけ 1.5 秒消える ----
@@ -1713,13 +1726,13 @@
     const lore = {pos:new THREE.Vector3(V.ruins.x, road2GroundAt(V.ruins.x, V.ruins.z) ?? -2.3, V.ruins.z), title:'水辺の遺構',
       lines:['浅瀬に、崩れた石組みが沈んでいる。', '水の底に、同じ形の石がいくつも並んでいる。'], radius:2.2, read:false, kind:'mark', promptText:'調べる'};
     loreObjects.push(lore);
-    road2Area1Lore.push({lore, talkId:'R3-04', talk:[[ROAD_MAGE, '「……何かの、土台でしょうか」'], [ROAD_ARCHER, '「ずっと昔の、ですね」']], talked:false});
+    road2Area1Lore.push({lore, talkId:'R3-04', talk:[[ROAD_ARCHER, '「同じ石が、二十四まで数えられます」'], [ROAD_MAGE, '「私は二十三でした。……数え直しますか」']], talked:false});
   }
 
   /* 淵の大鰻(中ボス級)を倒した時: 結果画面は出さず、一言だけ(戦闘直後の一言、設計 §5.1) */
   function road2OnRoadMidboss(id){
     if(id === 'F3-H' && !legacyGrowth()){
-      queueBanter(road2Banter, 'F3-H', [[ROAD_SWORD, '「……淵の主か」'], [ROAD_THIEF, '「もう、出てこないだろ」']]);
+      queueBanter(road2Banter, 'F3-H', [[ROAD_THIEF, '「しばらく鰻は食えねえ」'], [ROAD_SWORD, '「食うつもりだったのか」']]);
       road2TalkCount['F3-H'] = (road2TalkCount['F3-H'] || 0) + 1;
     }
   }
@@ -1768,7 +1781,7 @@
     if(!R.ledgeSeen && state.pos.x > L.x0 && state.pos.x < L.x1 && state.pos.z > L.z0 && state.pos.z < L.z1){
       R.ledgeSeen = true;
       if(!legacyGrowth()){
-        queueBanter(road2Banter, 'R3-05', [[ROAD_THIEF, '「……滝の裏に、道がある」'], [ROAD_ARCHER, '「足元に、気をつけて」']]);
+        queueBanter(road2Banter, 'R3-05', [[ROAD_THIEF, '「こういう所には、だいたい道があるんだ」'], [ROAD_ARCHER, '「だいたい、ですか」']]);
         road2TalkCount['R3-05'] = (road2TalkCount['R3-05'] || 0) + 1;
       }
     }
@@ -1904,18 +1917,18 @@
     road2CloudW = 0; road2EndW = 0;
     road2GustU.gust.value = 0;   // 前の出撃の突風を持ち越さない
     const grp = road2AreaGroups[5];
-    road2RegisterBand('R5-01', ()=> road2Talk('R5-01', [[ROAD_SWORD, '「ここで、少し休もう」']]), true);
+    road2RegisterBand('R5-01', ()=> road2Talk('R5-01', [[ROAD_SWORD, '「休むぞ。日が出るまでだ」']]), true);
     road2RegisterBand('R5-02', ()=>{
       const go = ()=> road2StartFinale();
       if(legacyGrowth()){ go(); return; }
       road2Talk('R5-02', [
-        [ROAD_MAGE, '「自然の一部なのかもしれません」'],
-        [ROAD_ARCHER, '「誰かの記憶が残っているのかも」'],
-        [ROAD_THIEF, '「分からないだけで、理由はあるんだろ」'],
-        [ROAD_SWORD, '「分からなくても、歩ける」'],
+        [ROAD_MAGE, '「影のことを、ずっと考えていたのですが」'],
+        [ROAD_THIEF, '「答えは出たか」'],
+        [ROAD_MAGE, '「いいえ。眠くなりました」'],
         [ROAD_THIEF, '「お前、何者なんだ」'],
-        [ROAD_TRAVELER, '「分かりません」'],
-        [ROAD_THIEF, '「……今度は、置いていかない」'],
+        [ROAD_TRAVELER, '「歩くのが、遅い者です」'],
+        [ROAD_THIEF, '「……昔、待たずに出てったことがある」'],
+        [ROAD_THIEF, '「今度は、置いていかない」'],
       ], go);
     }, false);
     // 予兆の印(地面に落ちる影の色。光らない): 段階 2 の着地点の影・段階 3 の長い影の線
@@ -2051,10 +2064,10 @@
       if(t > 4 && !F.talked){
         F.talked = true;
         if(!legacyGrowth()) road2PendingTalks.push(()=> road2Talk('R5-03', [
-          [ROAD_THIEF, '「結局、何だったんだろうな。今まで見てきたもの」'],
-          [ROAD_ARCHER, '「分からないまま、ですね」'],
-          [ROAD_MAGE, '「分からないことがあっても、世界は続いています」'],
-          [ROAD_SWORD, '「そういうものなのかもしれないな」'],
+          [ROAD_ARCHER, '「群れが、待っていました。丘の向こうで」'],
+          [ROAD_SWORD, '「だから、道を塞いでいたのか」'],
+          [ROAD_MAGE, '「書いておきます。ええと……大きな、羊」'],
+          [ROAD_THIEF, '「もう少し何かあるだろ」'],
         ], ()=> road2BeginEnding()));
         else road2PendingTalks.push(()=> road2BeginEnding());
       }
@@ -2101,7 +2114,7 @@
     });
   }
 
-  /* ==== R3-6: 結末(設計 §8)。R5-03 の後 → R5-04(誰かが足元を見る → A-9 → 盗「帰ろう。まだ、帰る場所がある」→ 歩き出す → 暗転)
+  /* ==== R3-6: 結末(設計 §8)。R5-03 の後 → R5-04(誰かが足元を見る → A-9 → 盗「帰ろう。椅子、引いたままなんだ」→ 歩き出す → 暗転)
      → 結果画面(クリアは一度だけ。K-14)→ 最後の酒場。到達したエリアは 0 に戻す(DEC-028 R3-6) ==== */
   const ROAD2_RESULT_BOSS = {key:'roadHighlandHorn', clearName:'高原の大角', clearFlavor:'獣は草原の奥へ去っていった。道は、まだ先へ続いている。',
     rewardLoot:{type:'gem', name:'大角の抜け毛', icon:'🪶', color:0xd8ccb0}};
@@ -2120,7 +2133,7 @@
     })});
     if(!legacyGrowth()) steps.push({t:1.6, run:()=> road2ShowA9()});   // A-9: 一人の影が、一瞬だけ太陽と違う向きへ伸びる
     steps.push({t:1.4, run:()=> road2HideA9()});
-    if(!legacyGrowth()) steps.push({t:0.6, run:()=> cutsceneLine('「帰ろう。まだ、帰る場所がある」', ROAD_THIEF)});
+    if(!legacyGrowth()) steps.push({t:0.6, run:()=> cutsceneLine('「帰ろう。椅子、引いたままなんだ」', ROAD_THIEF)});
     // 一行が歩き出す → 背中から道の先(地平線へ続く道)を見る → 暗転
     steps.push({t:2.6, run:()=>{ cutsceneHideLine(); road2EndingWalk = true; state.walkTo = {vx:0, vz:1.6};   // 演出の徒歩(足を動かして歩く)
       sceneCamShot(state.pos.x, state.pos.z - 10, 3.2, {y: state.pos.y, height: 6, dist: 10, look:{x: state.pos.x, y: state.pos.y + 2, z: state.pos.z + 60}}); }});

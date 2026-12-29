@@ -106,7 +106,7 @@ test('羅針盤: 宿場の会話で出し、次の目的地を指し(着くと�
   const lines = await readTalk(page, R);
   await w;
   console.log('N-1', JSON.stringify(lines));
-  expect(lines.join('\n')).toContain('盗賊|「昔、持ち帰った物だ。返しそびれてる」');
+  expect(lines.join('\n')).toContain('盗賊|「俺のじゃない。……返しそびれてる」');
   expect(lines.join('\n')).not.toMatch(/盗ん|盗み|友人/);   // 盗みの話とは結ばない(DEC-026 HD-3 = A)
   await expect.poll(async () => (await R('compass')).shown, { timeout: 30_000 }).toBe(true);
   c = await R('compass');
@@ -164,7 +164,7 @@ test('羅針盤: 宿場の会話で出し、次の目的地を指し(着くと�
   const lines2 = await readTalk(page, R);
   console.log('N-2', JSON.stringify(lines2), await R('running'), JSON.stringify(await R('talks')));
   await w2;
-  expect(lines2.join('\n')).toContain('盗賊|「……だいたい、あっちだ」');
+  expect(lines2.join('\n')).toContain('盗賊|「だいたい、右」');
 
   // 原野に入ったので、目的地は谷の入口の野営地へ変わっている
   expect((await R('compass')).dest).toBe('vale');
@@ -234,12 +234,12 @@ test('顔ぶれ: テストの選択で操作し、正規の支援がつく。野
   await w;
   console.log('R4-00', JSON.stringify(lines));
   // 出会いの一幕(R3-4): 焚き火の伏線 → 「？？？」 → 剣士が決める → 加入。加入の瞬間まで名前を出さない
-  expect(lines[0]).toBe('弓師|「……焚き火が、もう点いています」');
-  expect(lines[1]).toBe('？？？|「……こんにちは」');
+  expect(lines[0]).toBe('弓師|「焚き火です。薪が、五人ぶん」');
+  expect(lines[1]).toBe('？？？|「こんばんは」');
   const joinAt = lines.indexOf('剣士|「前は二人で歩け。後ろは、俺たちが見る」');
   expect(joinAt).toBeGreaterThan(0);
   expect(lines.slice(0, joinAt).join('\n')).not.toContain('影の旅人|');   // 加入前は名前を出さない
-  expect(lines[joinAt - 2]).toBe('剣士|「……一緒に来るか」');
+  expect(lines[joinAt - 2]).toBe('剣士|「座れ。食ったら、五人で行く」');
   await expect.poll(async () => (await R('cast')).joined, { timeout: 30_000 }).toBe(true);
   c = await R('cast');
   expect(c.cls).toBe('wanderer');                // 加入の後は正規の顔ぶれ: 影の旅人が主人公
@@ -292,7 +292,7 @@ test('羅針盤: 影の旅人は会話で読み方を覚える(加入の後だ�
   const w4 = R('walk', [[1094, 578]], 120);
   const l4 = await readTalk(page, R);
   await w4;
-  expect(l4.join('\n')).toContain('影の旅人|「……この先は、右に指一本ですね」');
+  expect(l4.join('\n')).toContain('影の旅人|「右に、指一本です」');
   expect(await R('talks')).toEqual({ 'N-3': 1, 'N-4': 1 });
   // 出撃し直す(世界を作り直す): 会話の記録も羅針盤も最初から(セーブしない)
   await R('rebuild');

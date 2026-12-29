@@ -1,7 +1,7 @@
 // @ts-check
 /* ROAD-VISUAL-003 R3-6: 道の宝箱(固定の報酬表、DEC-025 E-4)と結末(設計 §8)。
  *   宝箱: 宝箱の ID × 職業で決まった装備。同じ品は二度出ない(薬草に替わる)
- *   結末: R5-03 → R5-04(A-9 → 盗「帰ろう。まだ、帰る場所がある」)→ 暗転 → 結果画面(クリアは一度だけ)→ 最後の酒場(一行全員の台詞)。到達は 0 に戻る
+ *   結末: R5-03 → R5-04(A-9 → 盗「帰ろう。椅子、引いたままなんだ」)→ 暗転 → 結果画面(クリアは一度だけ)→ 最後の酒場(一行全員の台詞)。到達は 0 に戻る
  */
 import { test, expect } from '@playwright/test';
 import { openGame, watchErrors, startTestMode } from './helpers.js';
@@ -141,7 +141,7 @@ test('宝箱: 原野の岩場の武具の箱から、盗賊には「旅路の短
   expect(errors).toEqual([]);
 });
 
-test('結末: 最終戦の後 R5-03 → A-9 → 盗「帰ろう。まだ、帰る場所がある」→ 結果画面(クリアは一度)→ 到達は 0 → 最後の酒場は一行全員の台詞', async ({ page }) => {
+test('結末: 最終戦の後 R5-03 → A-9 → 盗「帰ろう。椅子、引いたままなんだ」→ 結果画面(クリアは一度)→ 到達は 0 → 最後の酒場は一行全員の台詞', async ({ page }) => {
   test.setTimeout(900_000);
   const errors = watchErrors(page);
   const R = await enter(page, { classKey: 'rogue', guestKey: 'archer', waypoint: 'joined' });
@@ -156,8 +156,7 @@ test('結末: 最終戦の後 R5-03 → A-9 → 盗「帰ろう。まだ、帰�
   await R('killFinale');
   // R5-03 の終わりから、そのまま R5-04(A-9 の後に盗賊の一言)へ続く(一続きの演出として読む)
   const lines = await readTalk(page, R);
-  expect(lines).toEqual(['盗賊|「結局、何だったんだろうな。今まで見てきたもの」', '弓師|「分からないまま、ですね」',
-    '魔法使い|「分からないことがあっても、世界は続いています」', '剣士|「そういうものなのかもしれないな」', '盗賊|「帰ろう。まだ、帰る場所がある」']);
+  expect(lines).toEqual(['弓師|「群れが、待っていました。丘の向こうで」', '剣士|「だから、道を塞いでいたのか」', '魔法使い|「書いておきます。ええと……大きな、羊」', '盗賊|「もう少し何かあるだろ」', '盗賊|「帰ろう。椅子、引いたままなんだ」']);
   expect((await R('talks'))['A-9']).toBe(1);
   expect((await R('pos')).z, '結末は石環の北の端(から北へ歩き出す)').toBeGreaterThan(729);
   // 結果画面: クリアは一度だけ。到達は 0 に戻る
@@ -172,8 +171,8 @@ test('結末: 最終戦の後 R5-03 → A-9 → 盗「帰ろう。まだ、帰�
   await expect.poll(() => R('world'), { timeout: 60_000 }).toBe('tavern');
   await expect.poll(async () => (await R('finaleLines')).kind, { timeout: 60_000 }).toBe('chapter1Finale');
   const fl = (await R('finaleLines')).lines;
-  expect(fl[0]).toBe('酒場の主人|……戻ったか。隅の席、空けたままにしてあるぞ。');
-  expect(fl).toContain('影の旅人|……ここに、座っていてもいいですか。');
+  expect(fl[0]).toBe('酒場の主人|日が落ちる前に戻れと言うのを、忘れとったな。もう朝だ。');
+  expect(fl).toContain('影の旅人|この席は、前からこの向きでしたか。');
   expect(fl.join('\n')).not.toContain('一緒に来い');   // 剣士の「連れて行く」は道の出会いへ移した
   expect(fl[fl.length - 1]).toBe('酒場の主人|さて。ここから先の行き先は、あんたたちで決めな。話だけは、集めておいてやる。');
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/road2-ending-tavern.png` });

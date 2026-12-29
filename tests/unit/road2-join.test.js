@@ -102,15 +102,14 @@ test('出会いの一幕: 加入前は「？？？」、剣士が決め、加入
   api.road2PlayMeeting();
   const names = log.lines.map(l => l[0]);
   const joinAt = log.lines.findIndex(l => l[1] === '「前は二人で歩け。後ろは、俺たちが見る」');
-  assert.deepEqual(log.lines[0], ['弓師', '「……焚き火が、もう点いています」'], '伏線: 焚き火');
-  assert.deepEqual(log.lines[1], ['？？？', '「……こんにちは」']);
+  assert.deepEqual(log.lines[0], ['弓師', '「焚き火です。薪が、五人ぶん」'], '伏線: 焚き火');
+  assert.deepEqual(log.lines[1], ['？？？', '「こんばんは」']);
   assert.ok(joinAt > 0);
   assert.ok(!names.slice(0, joinAt).includes('影の旅人'), '加入前は名前を出さない');
-  assert.deepEqual(log.lines[joinAt - 2], ['剣士', '「……一緒に来るか」']);
-  assert.deepEqual(log.lines[joinAt - 1], ['？？？', '「……はい」']);
-  assert.deepEqual(log.lines[joinAt + 1], ['影の旅人', '「……はい」']);
-  assert.ok(log.lines.some(l => l[0] === '魔法使い' && l[1] === '「……見てから決めても、遅くはありません」'));
-  assert.ok(log.lines.some(l => l[1] === '「朝の鐘で出てったんだろ」'));
+  assert.deepEqual(log.lines[joinAt - 2], ['剣士', '「座れ。食ったら、五人で行く」']);
+  assert.deepEqual(log.lines[joinAt - 1], ['？？？', '「はい」']);
+  assert.deepEqual(log.lines[joinAt + 1], ['影の旅人', '「後ろは、少し遅れます」']);
+  assert.ok(log.lines.some(l => l[0] === '魔法使い' && l[1] === '「来ると、知っていたんですか」'));
   // 正体・怪異・羅針盤の由来は語らない(DEC-026 HD-3 = A、DEC-027)
   const all = log.lines.map(l => l[1]).join('');
   for (const w of ['羅針盤', '盗', '怪異', '正体', '影の旅人']) assert.ok(!all.includes(w), w);
@@ -124,11 +123,12 @@ test('出会いの一幕: 加入前は「？？？」、剣士が決め、加入
   assert.deepEqual(log.logs, ['* 影の旅人']);
 });
 
-test('出会いの一幕(旧成長のルール): 第一章の台詞(朝の鐘・魔法使い)は出さない。加入は同じ', () => {
+test('出会いの一幕(旧成長のルール): 前の台詞のまま(魔法使いは話さない)。加入は同じ', () => {
   const { api, log } = harness({ legacy: true });
   api.road2PlayMeeting();
   const all = log.lines.map(l => l[1]);
-  assert.ok(!all.includes('「朝の鐘で出てったんだろ」'));
+  assert.equal(all[0], '「……焚き火が、もう点いています」');
+  assert.ok(!all.includes('「焚き火です。薪が、五人ぶん」'));
   assert.ok(!log.lines.some(l => l[0] === '魔法使い'));
   assert.ok(log.lines.some(l => l[0] === '剣士' && l[1] === '「……一緒に来るか」'));
   assert.equal(api.joined, true);

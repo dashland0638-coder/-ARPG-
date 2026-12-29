@@ -90,8 +90,8 @@ test('登録: 酒場はアプリの 6 段階(名前・順)をそれぞれのフ�
   assert.equal(o.loopEnd, META.loop.end);
   assert.ok(o.gain > 0 && o.gain <= 1, `gain ${o.gain}`);
   // 他のワールドは今まで通り(手続き生成)。古い 1 曲版は残っていない。
-  // 例外: 森の洋館の探索曲(DEC-087)と、宵待ちの村の探索曲(MUSIC-AUDIO-REBUILD-001 / DEC-053 で登録。ファイル・ループ点は tests/unit/studio-bgm.test.js で検証)
-  const REGISTERED_LATER = new Set(['duskvillage', 'mansion']);
+  // 例外: 森の洋館の探索曲(DEC-087)・道の探索曲(DEC-090)と、宵待ちの村の探索曲(MUSIC-AUDIO-REBUILD-001 / DEC-053 で登録。ファイル・ループ点は tests/unit/studio-bgm.test.js で検証)
+  const REGISTERED_LATER = new Set(['duskvillage', 'mansion', 'road2']);
   for (const [k, v] of Object.entries(BGM_TRACKS)) if (k !== 'tavern' && !REGISTERED_LATER.has(k)) assert.equal(v, null, k);
   assert.ok(!fs.existsSync(path.join(root, 'public/audio/bgm/tavern.mp3')));
 });

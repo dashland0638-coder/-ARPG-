@@ -32,6 +32,8 @@ export const BGM_TRACKS = {
      書き出し: tools/music-composer/scripts/render-studio.mjs、元データ: tools/music-composer/studio/songs.js、
      ループ点・音量: tools/music-composer/exports/studio-bgm.json。他の場所は手続き生成の BGM のまま */
   duskvillage: '/audio/bgm/explore-dusk.mp3',
+  /* 道(どのエリアも)の探索曲。Studio の「半拍遅れの足音」(D ミクソリディア、90 BPM、24 小節、64 秒。DEC-090、2026-12-29 に試聴で承認) */
+  road2: '/audio/bgm/explore-road.mp3',
 };
 
 /* Per-track playback options (optional; a track without an entry loops the
@@ -58,6 +60,7 @@ export const BGM_TRACK_OPTIONS = {
   // exports/studio-bgm.json の loop / gameGain(探索は環境音が主役なので、酒場より一段小さく: 目安 -24 LUFS)
   duskvillage: { loopStart: 1, loopEnd: 61, gain: 0.309 },
   mansion: { loopStart: 1, loopEnd: 67, gain: 0.363 },
+  road2: { loopStart: 1, loopEnd: 65, gain: 0.309 },
 };
 
 /* 戦闘・ボスの曲(MUSIC-AUDIO-REBUILD-001)。場所によらず共通で、ゲームの状態(core/music-state.js)が
