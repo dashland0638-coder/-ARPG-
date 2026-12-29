@@ -76,7 +76,7 @@ const PROBE = `
   invuln(){ state.maxHp = 99999; state.hp = 99999; return true; },   // デバッグ表示を出さずに倒れないようにする(スクリーンショットのため)
   pos(){ return {x: state.pos.x, z: state.pos.z, dlg: state.dialogueActive}; },
   shadow(){ const E = road2Echo; const f = E && E.frame;
-    const inst = []; scene.traverse(o=>{ if(o.isInstancedMesh && o.receiveShadow) inst.push(o.material && (Array.isArray(o.material) ? o.material[0] : o.material) === road2Mats().plaster ? 'wall' : 'floor'); });
+    const inst = []; scene.traverse(o=>{ if((o.isInstancedMesh || o.userData.road2Path) && o.receiveShadow) inst.push(o.material && (Array.isArray(o.material) ? o.material[0] : o.material) === road2Mats().plaster ? 'wall' : 'floor'); });
     let cast = false; if(player) player.traverse(o=>{ if(o.isMesh && o.castShadow) cast = true; });
     // 二つ目の影の形(頂点)の中心。止まると主人公の位置、歩くと遅れた位置
     let cx = null, cz = null;
@@ -208,7 +208,7 @@ test('R1-01 出発・掛け合い・R1-04 壁の影: 二つ目の影だけ 0.45 
   await expect.poll(async () => (await R('shadow')).vis, { timeout: 10_000 }).toBe(true);
   const s0 = await R('shadow');
   expect(s0.playerCast, '主人公は影を落とす').toBe(true);
-  expect(s0.recvFloor, '道(新)の床・坂・敷石が影を受ける').toBeGreaterThanOrEqual(3);
+  expect(s0.recvFloor, '道(新)の床・坂・5 エリアの道が影を受ける').toBeGreaterThanOrEqual(7);
   expect(s0.recvWall, '宿場の家の壁が影を受ける(壁際で影が床から壁へ上る)').toBeGreaterThanOrEqual(1);
   expect(s0.parts, '二つ目の影は主人公の体の部品から作る').toBeGreaterThan(5);
   expect(s0.colorWrite, '画面には色を書かない(光らない・姿は見えない)').toBe(false);
