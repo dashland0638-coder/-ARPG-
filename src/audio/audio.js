@@ -512,6 +512,10 @@ import { createMix, duckForTalk, duckForHit, placedInput, isHeavyCue, UI_CUES } 
     levelUp(){ [523,659,784,1047].forEach((f,i)=> tone('triangle', f, f, 0.22, 0.15, i*0.10)); },
     ultimate(){ tone('sawtooth', 90, 700, 0.42, 0.26); noise(0.5, 0.26, 400, 2600, 0.8); },
     bossWake(){ tone('sawtooth', 150, 45, 0.95, 0.30); noise(0.8, 0.18, 300, 90, 0.6); },
+    // 道の敵が、近くで振る前の合図(GXR-002-6)。獣の唸り / 石の軋み / 水の跳ね。短く、振りの音より小さく
+    snarl(){ tone('sawtooth', 118, 78, 0.24, 0.085); noise(0.20, 0.07, 620, 260, 1.1); },
+    grind(){ noise(0.34, 0.12, 260, 120, 1.4); tone('triangle', 84, 58, 0.30, 0.09); },
+    slosh(){ noise(0.26, 0.10, 900, 320, 0.8); tone('sine', 150, 90, 0.20, 0.06); },
     death(arg){ deathByMaterial(arg && arg.material); },
     ui(){ tone('square', 700, 700, 0.05, 0.07); },
     chime(){ tone('sine', 880, 880, 0.55, 0.16); tone('sine', 1320, 1320, 0.45, 0.08, 0.02); },

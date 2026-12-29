@@ -361,7 +361,7 @@
     else if(M.fdKind === 'plant') fdUpdatePlant(en, M, t, sw, moving, dt);
     else if(M.fdKind === 'stone') fdUpdateStone(en, M, t, sw, moving, dt);
   }
-  function fdTelegraph(en){ return en.chargeState === 'telegraph' ? 1 : 0; }
+  function fdTelegraph(en){ return en.chargeState === 'telegraph' || (en.nearMoves && en.servantState === 'windup') ? 1 : 0; }
   function fdRangedCharge(en){ return en.fireCharging ? Math.min(1, (en.fireChargeT || 0) / 0.7 + 0.3) : 0; }
   function fdGlowPulse(M, k, base){
     if(!M.fdGlowParts) return;

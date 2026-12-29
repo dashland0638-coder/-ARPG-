@@ -1266,7 +1266,7 @@
     f.waves[i].forEach(e=>{
       const v = ROAD2_FOES[e.kind];
       const y = road2GroundAt(e.x, e.z) ?? 0;
-      const en = buildEnemy(new THREE.Vector3(e.x, y, e.z), Object.assign({roomTag:`road2${f.id}`}, v));
+      const en = buildEnemy(new THREE.Vector3(e.x, y, e.z), Object.assign({roomTag:`road2${f.id}`, nearMoves:true, meleeKind:roadNearKind(e.kind)}, v));
       if(v.scale) en.group.scale.multiplyScalar(v.scale);
       if(v.telegraph) en.chargeTelegraphOverride = v.telegraph;
       if(v.cooldown) en.chargeCooldownOverride = v.cooldown;
@@ -1355,7 +1355,7 @@
     const at = road2GuardianStatue ? road2GuardianStatue.position.clone() : new THREE.Vector3(G.x, road2GroundAt(G.x, G.z) ?? 5, G.z);
     if(road2GuardianStatue && road2GuardianStatue.userData.figure){ disposeFoeFigure(road2GuardianStatue.userData.figure); road2GuardianStatue.userData.figure = null; }
     if(road2GuardianStatue){ if(road2GuardianStatue.parent) road2GuardianStatue.parent.remove(road2GuardianStatue); road2GuardianStatue = null; }
-    const en = buildEnemy(at, Object.assign({roomTag:`road2${G.id}`}, ROAD2_GUARDIAN_FOE));
+    const en = buildEnemy(at, Object.assign({roomTag:`road2${G.id}`, nearMoves:true, meleeKind:roadNearKind('oldGuardian')}, ROAD2_GUARDIAN_FOE));
     en.road2Fight = G.id; en.road2Wave = 0; en.road2Kind = 'guardian';
     en.turnToAlly = GUARDIAN_FOCUS_SEC;   // 支援の攻撃が当たると、その秒数だけ支援のほうへ向く(07-ai-combat.js、core/road-guardian.js)
     en.allyFocusT = 0; en.allyFocusCD = 0;
@@ -1390,7 +1390,7 @@
     const cut = cutsceneRunning();   // 演出の間は敵が止まっているので、向きも秒数も進めない
     if(!cut){ const f = stepGuardianFocus(en.allyFocusT, en.allyFocusCD, dt || 0); en.allyFocusT = f.focusT; en.allyFocusCD = f.cdT; }
     const ally = guestCompanion && guestCompanion.group;
-    const target = guardianFacingTarget({focusT: en.allyFocusT, chargeState: en.chargeState, knockedDown: en.knockedDown,
+    const target = guardianFacingTarget({focusT: en.allyFocusT, chargeState: en.servantState && en.servantState !== 'idle' ? 'telegraph' : en.chargeState, knockedDown: en.knockedDown,
       stunT: en.stunT, cutscene: cut, hasAlly: !!ally});
     if(target === 'none') return;
     const tgt = target === 'ally' ? ally.position : state.pos;

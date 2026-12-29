@@ -8,7 +8,8 @@ import { openGame, startTestMode, watchErrors } from './helpers.js';
 
 const KINDS = ['roadEater', 'moorBeast', 'beast', 'bigBeast', 'rockFang', 'spitBeast', 'spitter', 'waterMob', 'creeper', 'greatEel', 'warden', 'mossStone', 'oldGuardian', 'bigHorn'];
 const PROBE = `
-;window.__rf = {
+;const ROADK = ['roadEater', 'moorBeast', 'beast', 'bigBeast', 'rockFang', 'spitBeast', 'spitter', 'waterMob', 'creeper', 'greatEel', 'warden', 'mossStone', 'oldGuardian'];
+window.__rf = {
   put(ks){ const x = state.pos.x, z = state.pos.z - 4, V = window.__rf;
     V.list = ks.map((k, i)=>{ const e = buildEnemy(new THREE.Vector3(x + (i - 7) * 1.8, 0, z), Object.assign({}, k === 'oldGuardian' ? ROAD2_GUARDIAN_FOE : k === 'bigHorn' ? ROAD2_BIGHORN : ROAD2_FOES[k])); e.stunT = 1e6; enemies.push(e); return e; });
     return V.list.map(e=> [+e.hitRadius.toFixed(3), e.hpMax, e.atk, +(e.speed || 0).toFixed(3), e.postureMax, +e.group.scale.y.toFixed(3)]); },
@@ -24,6 +25,14 @@ const PROBE = `
   tell(){ const V = window.__rf; return V.list.map(e=>{ V.step(e, 30); const F = e.figure, head = ()=> F.rig.at('head').b.getWorldPosition(new THREE.Vector3()), q = F.rig.at('head').W.clone(), a = head(), l0 = F.lamp ? F.lamp.emissiveIntensity : 0;
     if(e.atkType === 'fire'){ e.fireCharging = true; e.fireChargeT = 0.4; V.step(e, 40); const out = [F.lamp.emissiveIntensity / l0 > 2, F.rig.at('throat').b.scale.x > 1.3]; e.fireCharging = false; V.step(e, 60); return out.every(Boolean); }
     e.chargeState = 'telegraph'; e.chargeTelegraphDur = 0.7; e.chargeT = 0.05; V.step(e, 40); const d = head().distanceTo(a) + F.rig.at('head').W.angleTo(q); e.chargeState = 'idle'; V.step(e, 60); return d > 0.12; }); },
+  // 近くで出す手(core/road-foes.js): どの手も、振りかぶりと当てた瞬間の姿が立ち姿とも互いにも違い、終われば立ち姿へ戻る
+  near(){ const V = window.__rf, bones = e=> e.figure.rig.order.map(r=> r.b.getWorldPosition(new THREE.Vector3())), far = (a, b)=> Math.max(...a.map((p, i)=> p.distanceTo(b[i]))), out = {};
+    V.list.slice(0, 13).forEach((e, i)=>{ const kind = ROADK[i]; e.nearMoves = true; e.meleeKind = roadNearKind(kind); e.servantFacing = new THREE.Vector3(0, 0, 1);
+      meleeProfile(e.meleeKind) && Object.keys(meleeProfile(e.meleeKind).attacks).forEach(k=>{ const pl = meleeAttackPlan(e.meleeKind, k);
+        V.step(e, 90); const rest = bones(e); e.servantState = 'windup'; e.servantAttack = k; e.servantT = 0.02; V.step(e, 24); const up = bones(e);
+        e.servantState = 'strike'; e.servantT = 0.1; V.step(e, 7); const hit = bones(e); e.servantState = 'recover'; V.step(e, 30); e.servantState = 'idle'; V.step(e, 120);
+        out[kind + '.' + k] = [far(rest, up) > 0.12, far(up, hit) > 0.15, Math.abs(e.figure.wind) + Math.abs(e.figure.hit) + Math.abs(e.figure.turn) < 0.01]; }); e.nearMoves = false; });
+    return out; },
   guard(){ const V = window.__rf, e = V.list[10], F = e.figure; V.step(e, 30); const w = ()=> F.rig.at('shield').W.clone(), a = w(); e.shieldGroup.rotation.x = -1.15; e.shieldMat.emissiveIntensity = 0.8; V.step(e, 5); const d = w().angleTo(a), lit = F.slab.emissiveIntensity; e.shieldGroup.rotation.x = 0; return { droop: d > 0.4, lit: lit > 0.3 }; },
 };`;
 async function enter(page, query, block = false) {
@@ -50,6 +59,9 @@ test('道の敵と高原の大角が新しい姿。当たり・数値は今ま�
   for (const d of await rf(page, 'planted')) expect(d, '止まっている間は足が滑らない').toBeLessThan(0.02);
   expect(await rf(page, 'tell')).toEqual(KINDS.map(() => true));
   expect(await rf(page, 'guard')).toEqual({ droop: true, lit: true });
+  const near = Object.entries(await rf(page, 'near'));
+  expect(near.length, '13 種の全部の手').toBeGreaterThan(20);
+  for (const [k, v] of near) expect(v, `${k}: 振りかぶり・当てた瞬間・戻り`).toEqual([true, true, true]);
   expect(await rf(page, 'finite')).toBe(true);
   await page.waitForTimeout(500);
   expect(errors, errors.join('\n')).toEqual([]);

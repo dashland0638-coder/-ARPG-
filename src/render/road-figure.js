@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { clamp, createFoeFigure, dressMaterial, makeFigure, toward, updateFoeFigure } from './foe-figure.js';
 import { glowOn } from './ship-figure.js';
 import { footAt, solveLeg } from '../core/foe-figures.js';
+import { meleeWindupProgress } from '../core/enemy-profiles.js';
 
 const TAU = Math.PI * 2;
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion();
@@ -88,15 +89,34 @@ function brace(F, en, dt){
 export function updateRoadFigure(F, en, dt, floorY){
   if(!(dt > 0)) return;
   brace(F, en, dt);
+  near(F, en, dt);
   updateFoeFigure(F, en, dt, floorY);
+  if(F.turn) F.root.quaternion.multiply(_q.setFromAxisAngle(UP, F.turn));   // 尾の一払い・一回し: 体ごと回る
   light(F, en, dt);
 }
+
+/* 近くで出す手(core/road-foes.js)の進み。wind = 振りかぶり(0〜1)、hit = 当てた勢い(当たる瞬間に 1、硬直で抜ける)、move = 手の名前 */
+const UP = new THREE.Vector3(0, 1, 0), WHIRL_SEC = 0.36;
+function near(F, en, dt){
+  const st = en.nearMoves ? en.servantState : null, down = en.knockedDown || en.dead || en.hp <= 0;
+  if(st === 'windup' && en.servantAttack && !down) F.move = en.servantAttack;
+  const w = st === 'windup' && !down ? 0.25 + 0.75 * meleeWindupProgress(en.meleeKind, en.servantAttack, en.servantT) : 0;
+  F.wind = toward(F.wind || 0, w, st === 'strike' ? 34 : 13, dt);
+  if(st === 'strike' && F.wasNear === 'windup') F.whirl = 0;
+  F.hit = toward(F.hit || 0, st === 'strike' && !down ? 1 : 0, st === 'strike' ? 40 : 5.5, dt);
+  F.wasNear = st;
+  const round = F.move === 'coil' || F.move === 'tail';
+  if(F.whirl != null){ F.whirl += dt; if(F.whirl >= WHIRL_SEC || down || !round) F.whirl = null; }
+  F.turn = !round || down ? 0 : F.whirl != null ? -0.9 + (TAU + 0.9) * (1 - Math.pow(1 - F.whirl / WHIRL_SEC, 3)) : -0.9 * F.wind * (st === 'windup' ? 1 : 0);
+}
+const NO_MOVE = Object.freeze({ w: 0, h: 0 });
+const as = (F, key) => F.move === key ? { w: F.wind || 0, h: F.hit || 0 } : NO_MOVE;
 
 /* 目・灯り・盾の明るさ */
 function light(F, en, dt){
   const down = en.knockedDown || en.dead || en.hp <= 0;
-  F.lit = toward(F.lit == null ? 1 : F.lit, down ? 0.18 : 1 + 0.7 * F.ch + 0.6 * F.fire, 8, dt);
-  if(F.eyes) F.eyes.material.color.copy(F.eyeColor).multiplyScalar(F.road === 'stone' ? F.lit * (0.62 + 0.75 * F.ch) : F.lit);   // 守衛は溜めで目と文様がはっきり明るくなる
+  F.lit = toward(F.lit == null ? 1 : F.lit, down ? 0.18 : 1 + 0.7 * Math.max(F.ch, F.wind || 0) + 0.6 * F.fire, 8, dt);
+  if(F.eyes) F.eyes.material.color.copy(F.eyeColor).multiplyScalar(F.road === 'stone' ? F.lit * (0.62 + 0.75 * Math.max(F.ch, F.wind || 0)) : F.lit);   // 守衛は溜めで目と文様がはっきり明るくなる
   const flash = F.white > 0 && F.white < 0.2;
   if(F.lamp) F.lamp.emissiveIntensity = (flash ? 1.6 : 0) + (down ? 0.05 : 0.35 + 1.5 * F.fire * (0.85 + 0.15 * Math.sin(F.time * 22)) + 0.9 * F.spit);
   if(F.slab){
@@ -140,7 +160,7 @@ function legs(F, dt, k, stride, ux, uz, phases, lift, roll){
     const L = F.legs[i], p = footAt(F.phase + phases[i]), mv = Math.abs(L.sz - L.tz) + Math.abs(L.sx - L.tx);   // 構えの踏み替え。動く間だけ足を上げる
     L.sx = toward(L.sx, L.tx, 13, dt); L.sz = toward(L.sz, L.tz, 13, dt);
     L.fx = p.f * half * ux * w + L.sx; L.fz = p.f * half * uz * w + L.sz;
-    L.up = p.up * lift * on + Math.min(0.09, mv * 0.45);
+    L.up = p.up * lift * on + Math.min(0.09, mv * 0.45) + (L.air || 0);   // air = 手で上げている足
     L.roll = p.up * on;
     L.tw = p.up > 0 && on > 0.1 ? (L.tw || 0) * Math.exp(-16 * dt) : clamp((L.tw || 0) - spin, -0.32, 0.32);
     const X = L.foot.x + L.fx, Z = L.foot.z + L.fz, c = Math.cos(L.tw), n = Math.sin(L.tw);
@@ -152,7 +172,7 @@ function legs(F, dt, k, stride, ux, uz, phases, lift, roll){
     F.legs.forEach((L, i) => {
       const h = moved(F, F.rig.at(L.hip), H[i]), z = L.foot.z + L.fz - h.z, x = L.foot.x + L.fx - h.x, rx = L.foot.x - L.h.x;
       const y = Math.sqrt(Math.max(0.01, len(L) ** 2 - z * z + rx * rx - x * x));
-      if(L.roll < 0.05) more = Math.max(more, h.y - (L.foot.y + L.up) - y);
+      if(L.roll < 0.05 && !(L.air > 0.02)) more = Math.max(more, h.y - (L.foot.y + L.up) - y);
     });
     F.at.drop = Math.min((F.at.drop || 0) + more, 0.34);
   }
@@ -183,18 +203,26 @@ function poseBeast(F, en, M, dt, v, k, stride, ux, uz){
   const bound = Math.sin(a + 0.6) * G * 0.13 * h.bound;
   // 歩きは対角、走りは前後の組へ寄せる
   const p = [0, 0.5 - 0.37 * G, 0.5 + 0.06 * G, 0.62 * G];
-  F.legs.forEach((L, i) => { const front = i < 2; L.tz = front ? 0.10 * F.ch - 0.30 * kn : -0.07 * F.ch; L.tx = L.side * 0.035 * F.ch; L.curl = front ? 0.9 * kn : 0; });
+  const bite = as(F, 'bite'), rake = as(F, 'rake'), rip = as(F, 'rip'), gore = as(F, 'gore'), stomp = as(F, 'stomp');
+  F.legs.forEach((L, i) => { const front = i < 2; L.tz = front ? 0.10 * F.ch - 0.30 * kn : -0.07 * F.ch; L.tx = L.side * 0.035 * F.ch; L.curl = front ? 0.9 * kn : 0;
+    L.air = front ? 0.62 * stomp.w + (i === 1 ? 0.46 * rake.w : 0) : 0;
+    if(i === 1) L.tz += 0.34 * rake.h - 0.12 * rake.w; });
   const lift = h.paw && cs === 'telegraph' ? paw(F, en, F.legs[1], F.ch) : 0;
   F.lift = toward(F.lift, lift, 18, dt);
   F.at.drop = h.low * F.ch * 1.6 + 0.10 * F.go + 0.30 * kn + (h.stomp || 0) * F.walk * (0.5 + 0.5 * Math.cos(a * 2)) + 0.006 * breath - 0.05 * G * Math.max(0, Math.sin(a * 1 + 2.2));
-  F.at.x = 0; F.at.z = -0.10 * F.ch + 0.05 * F.go;   // 溜めは体を引く
-  const pitch = 0.10 * F.ch + bound + 0.30 * kn - 0.05 * F.go;
+  F.at.drop += 0.10 * bite.w + 0.14 * gore.w + 0.15 * stomp.h - 0.10 * stomp.w;
+  F.at.x = 0; F.at.z = -0.10 * F.ch + 0.05 * F.go   // 溜めは体を引く
+    - 0.16 * (bite.w + gore.w) + 0.30 * (bite.h + gore.h) - 0.10 * stomp.w;
+  const pitch = 0.10 * F.ch + bound + 0.30 * kn - 0.05 * F.go - 0.42 * stomp.w + 0.16 * stomp.h + 0.10 * gore.w - 0.14 * gore.h;
+  const twist = -0.30 * rake.w + 0.46 * rake.h - 0.16 * rip.w + 0.22 * rip.h;   // 薙ぎは体をひねってから戻す
   rig.world('root', pitch * 0.55 - bound * 1.4 + 0.25 * F.hx, Math.sin(a) * 0.05 * F.walk * (1 - G), Math.sin(a) * 0.035 * F.walk * (1 - G) + 0.3 * F.hz);
-  rig.world('waist', pitch * 1.1 + 0.6 * F.hx, -Math.sin(a) * 0.05 * F.walk * (1 - G), -Math.sin(a) * 0.03 * F.walk * (1 - G) + 0.7 * F.hz);
+  rig.world('waist', pitch * 1.1 + 0.6 * F.hx, twist - Math.sin(a) * 0.05 * F.walk * (1 - G), -Math.sin(a) * 0.03 * F.walk * (1 - G) + 0.7 * F.hz);
   const shake = headShake(F);
   const nod = (n.x - (M.baseNeckX || 0)) * 0.8 + 0.05 * Math.sin(a * 2 + 0.5) * F.walk * (1 - G) - pitch * 0.45;
-  rig.world('head', nod + h.head * (F.ch + 0.75 * F.go) + 0.02 * breath + 0.42 * kn, n.y * 0.8 + shake * 0.32, shake * 0.30 + Math.sin(T * 0.6) * 0.03);
-  F.jaw = toward(F.jaw, cs === 'telegraph' ? h.jaw : cs === 'dash' ? h.jaw * 1.2 : (0.03 + 0.03 * Math.sin(T * 2.4)) * Math.min(1, h.jaw * 4) + (F.shake > 0 ? h.jaw * 0.4 : 0), 10, dt);
+  rig.world('head', nod + h.head * (F.ch + 0.75 * F.go) + 0.02 * breath + 0.42 * kn - 0.40 * bite.w + 0.34 * bite.h + 0.55 * gore.w - 0.62 * gore.h + 0.24 * stomp.h,
+    n.y * 0.8 + shake * 0.32 + twist - 0.62 * rip.w + 0.80 * rip.h, shake * 0.30 + Math.sin(T * 0.6) * 0.03 + 0.30 * rip.w - 0.36 * rip.h);
+  const bared = Math.max(bite.w, 0.5 * (rake.w + rip.w + stomp.w));   // 噛む前に口を開き、当たる瞬間に閉じる
+  F.jaw = toward(F.jaw, bared > 0.05 ? Math.max(0.12, h.jaw) * 1.5 * bared : bite.h > 0.4 ? 0 : cs === 'telegraph' ? h.jaw : cs === 'dash' ? h.jaw * 1.2 : (0.03 + 0.03 * Math.sin(T * 2.4)) * Math.min(1, h.jaw * 4) + (F.shake > 0 ? h.jaw * 0.4 : 0), bite.h > 0.4 ? 34 : 10, dt);
   rig.set('jaw', F.jaw, 0, 0);
   const wag = Math.sin(T * (F.walk > 0.5 ? 5 : 1.6));
   rig.world('tail', -0.30 * F.ch - 0.35 * G + 0.05 * wag, wag * (0.24 - 0.14 * F.ch), 0);
@@ -243,17 +271,19 @@ function poseStone(F, en, M, dt, v, k, stride, ux, uz){
   F.up = toward(F.up || 0, cs === 'telegraph' ? F.ch * slam : 0, cs === 'dash' ? 24 : 8, dt);
   // 重い踏み: 足が着くたびに体が沈み、継ぎ目が順にずれる
   const beat = (o) => { const t = ((F.phase * 2 + o) % 1 + 1) % 1; return Math.exp(-7 * t) * F.walk; };
-  F.legs.forEach((L, i) => { L.tz = i < 2 ? -0.10 * F.go : -0.02 * F.up; L.tx = 0; });
+  const bash = as(F, 'bash'), sweep = as(F, 'sweep'), stomp = as(F, 'stomp');
+  F.legs.forEach((L, i) => { L.tz = i < 2 ? -0.10 * F.go : -0.02 * F.up; L.tx = 0; L.air = i < 2 ? 0.55 * stomp.w : 0; });
   F.lift = toward(F.lift, cs === 'telegraph' ? paw(F, en, F.legs[1], F.ch * 0.7) : 0, 14, dt);
-  F.at.drop = 0.03 * beat(0) + 0.05 * F.go; F.at.z = -0.04 * F.up + 0.05 * F.go; F.at.x = Math.sin(a) * 0.025 * F.walk;
+  F.at.drop = 0.03 * beat(0) + 0.05 * F.go + 0.13 * stomp.h - 0.08 * stomp.w; F.at.z = -0.04 * F.up + 0.05 * F.go - 0.30 * bash.w + 0.52 * bash.h; F.at.x = Math.sin(a) * 0.025 * F.walk;
   const roll = Math.sin(a) * 0.045 * F.walk, g = (o) => 0.028 * beat(o) * (Math.sin(a) > 0 ? 1 : -1);
-  rig.world('root', -0.02 * F.up + 0.03 * F.go, 0, roll * 0.6);
-  rig.world('rump', 0.03 * F.up, g(0.10), roll + g(0.0));
-  rig.world('waist', -0.09 * F.up + 0.04 * F.go + 0.25 * F.hx, g(0.30), roll * 0.3 + 0.25 * F.hz);
-  rig.world('chest', -0.13 * F.up + 0.05 * F.go + 0.45 * F.hx, g(0.45), -roll * 0.4 + 0.45 * F.hz);
+  const rear = -0.36 * stomp.w + 0.12 * stomp.h, tw = -0.42 * sweep.w + 0.58 * sweep.h, push = -0.20 * bash.w + 0.30 * bash.h;
+  rig.world('root', -0.02 * F.up + 0.03 * F.go + rear * 0.6, tw * 0.2, roll * 0.6);
+  rig.world('rump', 0.03 * F.up + rear * 0.6, g(0.10) + tw * 0.2, roll + g(0.0));
+  rig.world('waist', -0.09 * F.up + 0.04 * F.go + 0.25 * F.hx + rear + push * 0.6, g(0.30) + tw * 0.6, roll * 0.3 + 0.25 * F.hz);
+  rig.world('chest', -0.13 * F.up + 0.05 * F.go + 0.45 * F.hx + rear * 1.1 + push, g(0.45) + tw, -roll * 0.4 + 0.45 * F.hz);
   const shake = headShake(F);
-  rig.world('head', (n.x - (M.baseNeckX || 0)) * 0.8 + 0.22 * F.up + 0.18 * F.go + 0.02 * Math.sin(T * 0.9), n.y * 0.7 + shake * 0.12, shake * 0.10);
-  F.jaw = toward(F.jaw, cs === 'telegraph' ? 0.26 : cs === 'dash' ? 0.32 : 0.02, 8, dt);
+  rig.world('head', (n.x - (M.baseNeckX || 0)) * 0.8 + 0.22 * F.up + 0.18 * F.go + 0.02 * Math.sin(T * 0.9) + push + 0.25 * stomp.h, n.y * 0.7 + shake * 0.12 + tw * 1.4, shake * 0.10 - 0.25 * (sweep.h - sweep.w));
+  F.jaw = toward(F.jaw, cs === 'telegraph' || F.wind > 0.2 ? 0.26 : cs === 'dash' ? 0.32 : 0.02, 8, dt);
   rig.set('jaw', F.jaw, 0, 0);
   rig.set('tail', 0, Math.sin(T * 0.7) * 0.05, 0); rig.set('tail2', 0, Math.sin(T * 0.7 - 0.8) * 0.07, 0);
   // 盾: 崩れると垂れる軸は今までの盾のまま。突進は前へ押し出す
@@ -268,7 +298,8 @@ function poseEel(F, en, M, dt, v, k){
   const rig = F.rig, T = F.time, cs = mood(F, en, dt), n = M.neck.rotation, yaw = en.group.rotation.y;
   F.slide = (F.slide || 0) + (v / k * 1.35 + 0.9) * dt;   // 進んだ分だけうねりが後ろへ流れる
   const s = F.slide, w = F.walk, amp = 0.10 + 0.24 * w - 0.05 * F.ch;
-  F.up = toward(F.up || 0, F.ch, 10, dt);
+  const bite = as(F, 'bite'), sweep = as(F, 'sweep'), coil = as(F, 'coil'), tw = -0.55 * sweep.w + 0.75 * sweep.h;
+  F.up = toward(F.up || 0, Math.max(F.ch, bite.w, 0.6 * sweep.w), 10, dt);
   // 尾は体の向きが変わっても、少し前の向きに残って後から付いてくる
   const turn = clamp(wrap(yaw - F.yaw0), -0.6, 0.6); F.yaw0 = yaw;
   for(let i = 0; i < 4; i++) F.lags[i] = clamp(toward(F.lags[i] + turn, 0, [7, 4.5, 3.2, 2.4][i], dt), -1.1 - i * 0.2, 1.1 + i * 0.2);
@@ -277,11 +308,11 @@ function poseEel(F, en, M, dt, v, k){
   rig.world('root', 0, Math.sin(s + 0.3) * amp * 0.35, 0);
   TAIL.forEach((b, i) => rig.world(b, 0, -F.lags[i] + Math.sin(s - 0.85 * (i + 1)) * amp * (1.1 + 0.35 * i), 0));
   // 鎌首: 溜めで後ろへ引いて高く、突進で前へ低く伸びる
-  const lean = -0.34 * F.up + 0.52 * F.go, shake = headShake(F);
-  rig.world('waist', lean * 0.55 + 0.02 * breath + 0.4 * F.hx, -Math.sin(s + 0.6) * amp * 0.30 + n.y * 0.15, Math.sin(s + 0.6) * 0.06 + 0.4 * F.hz);
-  rig.world('neck', lean + 0.04 * breath + 0.9 * F.hx, -Math.sin(s + 1.2) * amp * 0.45 + n.y * 0.40, Math.sin(s + 1.2) * 0.05 + 0.9 * F.hz);
-  rig.world('head', (n.x - (M.baseNeckX || 0)) * 0.7 + 0.30 * F.up + 0.06 * F.go - 0.03 * breath, n.y * 0.85 + shake * 0.30, shake * 0.22 - Math.sin(s + 1.2) * 0.04);
-  F.jaw = toward(F.jaw, cs === 'telegraph' ? 0.52 : cs === 'dash' ? 0.66 : 0.06 + 0.06 * Math.max(0, Math.sin(T * 0.9)), 10, dt);
+  const lean = -0.34 * F.up + 0.52 * F.go + 0.60 * bite.h + 0.30 * sweep.h + 0.40 * coil.w + 0.30 * coil.h, shake = headShake(F);
+  rig.world('waist', lean * 0.55 + 0.02 * breath + 0.4 * F.hx, -Math.sin(s + 0.6) * amp * 0.30 + n.y * 0.15 + tw * 0.6, Math.sin(s + 0.6) * 0.06 + 0.4 * F.hz);
+  rig.world('neck', lean + 0.04 * breath + 0.9 * F.hx, -Math.sin(s + 1.2) * amp * 0.45 + n.y * 0.40 + tw, Math.sin(s + 1.2) * 0.05 + 0.9 * F.hz);
+  rig.world('head', (n.x - (M.baseNeckX || 0)) * 0.7 + 0.30 * F.up + 0.06 * F.go - 0.03 * breath, n.y * 0.85 + shake * 0.30 + tw * 1.2, shake * 0.22 - Math.sin(s + 1.2) * 0.04);
+  F.jaw = toward(F.jaw, bite.h > 0.4 ? 0.02 : cs === 'telegraph' || bite.w > 0.1 ? 0.52 : cs === 'dash' ? 0.66 : 0.06 + 0.06 * Math.max(0, Math.sin(T * 0.9)), 10, dt);
   rig.set('jaw', F.jaw, 0, 0);
   const flap = Math.sin(T * 2.4) * 0.12 + Math.sin(s) * 0.15 * w, flare = 0.45 * F.up - 0.35 * F.go;
   rig.set('finL', 0, 0, flap + flare); rig.set('finR', 0, 0, -flap - flare);

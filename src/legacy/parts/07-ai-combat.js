@@ -1881,8 +1881,37 @@
     }
   }
 
+  /* 突進・射撃の敵が、間合いに入った時だけ出す手(core/road-foes.js、GXR-002-6)。
+     手を出している間は近接の状態機械(updateShadowServantAI)へ預ける。true = このフレームは元の AI を動かさない */
+  function updateNearMove(en, dt){
+    if(!en.nearMoves) return false;
+    const st = en.servantState;
+    if(st && st !== 'idle'){ updateShadowServantAI(en, dt); return true; }
+    if(en.chargeState !== 'idle' || en.fireCharging) return false;
+    if(en.servantAtkCD > 0) en.servantAtkCD -= dt;
+    if(en.allyFocusT > 0) return false;   // 支援のほうを向いている間は、プレイヤーへ手を出さない
+    const dx = state.pos.x - en.group.position.x, dz = state.pos.z - en.group.position.z, dist = Math.hypot(dx, dz);
+    if(dist > 6 || shouldUseGuardianBreak(en, dist, 'idle')) return false;
+    const pick = roadNearChoice(en.meleeKind, dist, en.moveHist);
+    if(!pick && !(en.servantAtkCD > 0 && en.triggered)) return false;
+    if(!hasLineOfSight(en.group.position, state.pos)) return false;
+    if(aggroOnDetect(en, true)) en.triggered = true;
+    if(en.servantAtkCD > 0){ en.wanderT = Math.max(en.wanderT || 0, 0.2); faceFoe(en, dx, dz, dt); return true; }   // 振った後のひと呼吸
+    // 背中へ回られたら、まず向き直る。振り向きざまに当てない
+    if(Math.abs(angleDiff(en.group.rotation.y, Math.atan2(dx, dz))) > 0.7){ faceFoe(en, dx, dz, dt); return true; }
+    if(!mayAttack(en)){ waitForTurn(en, dt, 4.6); return true; }
+    const plan = meleeAttackPlan(en.meleeKind, pick);
+    en.servantState = 'windup'; en.servantAttack = pick; en.servantT = plan.telegraph;
+    en.servantRecoverOverride = 0;
+    en.servantFacing = new THREE.Vector3(dx / (dist || 1), 0, dist > 0.01 ? dz / dist : 1);
+    en.moveHist = pushMove(en.moveHist, pick);
+    if(plan.tellSfx) sfx(plan.tellSfx, null, en.group.position);
+    return true;
+  }
+
   function updateChargerAI(en, dt){
     if(en.hitCD>0) en.hitCD -= dt;
+    if(updateNearMove(en, dt)) return;
     const toPlayer = new THREE.Vector3().subVectors(state.pos, en.group.position); toPlayer.y = 0;
     const distToPlayer = toPlayer.length();
 
@@ -1920,6 +1949,7 @@
           en.chargeTelegraphDur = en.chargeTelegraphOverride || 0.65;
         }
         en.chargeT = en.chargeTelegraphDur;
+        if(en.nearMoves) en.moveHist = pushMove(en.moveHist, 'far');
         en.chargeDir = toPlayer.clone().normalize();
       } else if(!chasePlayer(en, dt)){
         updateWanderAI(en, dt);
@@ -1991,6 +2021,7 @@
   }
 
   function updateFireEnemyAI(en, dt){
+    if(updateNearMove(en, dt)) return;
     if(en.fireCharging){
       en.fireChargeT -= dt;
       const pulse = 1 + Math.sin(performance.now()*0.025)*0.18;
@@ -2017,6 +2048,7 @@
       if(dist<13 && dist>1.5 && en.atkCD<=0 && sees && mayAttack(en)){
         en.fireCharging = true;
         en.fireChargeT = 0.7; // wind-up: gives the player a beat to react/dodge
+        if(en.nearMoves) en.moveHist = pushMove(en.moveHist, 'far');
       }
     } else {
       updateWanderAI(en, dt);
@@ -2379,6 +2411,9 @@
         en.servantT = plan.active;
         en.servantHit = false;
         sfx(plan.sfx || 'swing', null, en.group.position);
+        // 突進・射撃の敵の近くの手: 振り抜きの跡を、当たる範囲の内側に残す(見た目だけ)
+        if(en.nearMoves && combatVfx && en.visLevel === 'visible') combatVfx.groundSlash(en.group.position.x, en.group.position.y, en.group.position.z,
+          Math.atan2(en.servantFacing.x, en.servantFacing.z), plan.reach, plan.halfAngle, 0xffb27a, plan.halfAngle >= Math.PI ? 1.4 : 1);
       }
       return;
     }
@@ -6282,7 +6317,7 @@
       if(gb.cancel){
         en.guardBreak = false;
         if(en.body && en.bodyScale) en.body.scale.copy(en.bodyScale);  // 溜めの膨らみを戻す
-        if(en.servantState){
+        if(en.servantState && !en.nearMoves){
           /* 近接型の守護型(鍵束の番人)。突進の語彙(chargeState)ではなく
              自分の相をたたみ、起き上がりは待機から。残りの予兆は破棄する */
           servantEnterIdle(en);
