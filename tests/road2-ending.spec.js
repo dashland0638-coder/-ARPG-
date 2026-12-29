@@ -158,6 +158,7 @@ test('結末: 最終戦の後 R5-03 → A-9 → 盗「帰ろう。椅子、引�
   const lines = await readTalk(page, R);
   expect(lines).toEqual(['弓師|「群れが、待っていました。丘の向こうで」', '剣士|「だから、道を塞いでいたのか」', '魔法使い|「書いておきます。ええと……大きな、羊」', '盗賊|「もう少し何かあるだろ」', '盗賊|「帰ろう。椅子、引いたままなんだ」']);
   expect((await R('talks'))['A-9']).toBe(1);
+  expect((await R('talks')).dawn, '朝日の影は一度だけ').toBe(1);
   expect((await R('pos')).z, '結末は石環の北の端(から北へ歩き出す)').toBeGreaterThan(729);
   // 結果画面: クリアは一度だけ。到達は 0 に戻る
   await expect.poll(() => R('resultShown'), { timeout: 60_000 }).toBe(true);

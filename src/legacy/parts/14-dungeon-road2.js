@@ -96,6 +96,8 @@
   }
   /* 突風の値(全部の草の材質で共有する uniform。最終戦の段階 1 で使う) */
   const road2GustU = {gust:{value:0}, dir:{value:new THREE.Vector2(0, 1)}, pos:{value:new THREE.Vector2(0, 0)}};
+  /* 静まり(道標の鈴。core/road-bells.js): 中心 pos から半径 BELL_CALM_R の草の揺れを、w の割合だけ止める */
+  const road2CalmU = {w:{value:0}, pos:{value:new THREE.Vector2(0, 0)}};
   /* 風に揺れる草(頂点の高さに比例して横へ揺らす) */
   function road2SwayMaterial(color, amp){
     const mat = new THREE.MeshStandardMaterial({color, roughness:0.9, side:THREE.DoubleSide});
@@ -103,11 +105,13 @@
       sh.uniforms.uRoad2Time = {value:0};
       // 突風(最終戦の段階 1「風」の予兆): 中心 uRoad2GustPos から半径 14 の草だけ、uRoad2GustDir の向きへ強くなびく
       sh.uniforms.uRoad2Gust = road2GustU.gust; sh.uniforms.uRoad2GustDir = road2GustU.dir; sh.uniforms.uRoad2GustPos = road2GustU.pos;
+      sh.uniforms.uRoad2Calm = road2CalmU.w; sh.uniforms.uRoad2CalmPos = road2CalmU.pos;
       mat.userData.shader = sh;
-      sh.vertexShader = 'uniform float uRoad2Time;\nuniform float uRoad2Gust;\nuniform vec2 uRoad2GustDir;\nuniform vec2 uRoad2GustPos;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+      sh.vertexShader = 'uniform float uRoad2Time;\nuniform float uRoad2Gust;\nuniform vec2 uRoad2GustDir;\nuniform vec2 uRoad2GustPos;\nuniform float uRoad2Calm;\nuniform vec2 uRoad2CalmPos;\n' + sh.vertexShader.replace('#include <begin_vertex>',
         '#include <begin_vertex>\n' +
         '#ifdef USE_INSTANCING\n float road2Ph = instanceMatrix[3].x * 0.21 + instanceMatrix[3].z * 0.13;\n vec2 road2Ip = instanceMatrix[3].xz;\n#else\n float road2Ph = 0.0;\n vec2 road2Ip = vec2(1e5);\n#endif\n' +
         ' float road2W = sin(uRoad2Time * 1.6 + road2Ph) * 0.6 + sin(uRoad2Time * 2.7 + road2Ph * 1.7) * 0.4;\n' +
+        ` road2W *= 1.0 - uRoad2Calm * smoothstep(0.0, 0.35, 1.0 - distance(road2Ip, uRoad2CalmPos) / ${BELL_CALM_R.toFixed(1)});\n` +
         ` transformed.x += road2W * ${amp.toFixed(3)} * max(position.y + 0.5, 0.0);\n` +
         ` transformed.z += road2W * ${(amp*0.5).toFixed(3)} * max(position.y + 0.5, 0.0);\n` +
         ' float road2G = uRoad2Gust * clamp(1.0 - distance(road2Ip, uRoad2GustPos) / 14.0, 0.0, 1.0) * max(position.y + 0.5, 0.0);\n' +
@@ -118,7 +122,7 @@
         ' vec3 road2Gd = vec3(dot(instanceMatrix[0].xyz, road2Gw), dot(instanceMatrix[1].xyz, road2Gw), dot(instanceMatrix[2].xyz, road2Gw)) / road2S2;\n#else\n vec3 road2Gd = road2Gw;\n#endif\n' +
         ' transformed += road2Gd * road2G * 0.55;\n');
     };
-    mat.customProgramCacheKey = ()=> 'road2-sway-gust-' + amp;
+    mat.customProgramCacheKey = ()=> 'road2-sway-gust-calm-' + amp;
     road2SwayMats.push(mat);
     return mat;
   }
@@ -132,6 +136,8 @@
       side:   road2NoInstanceTint(new THREE.MeshStandardMaterial({color:0x7a7264, roughness:1})),
       outer:  new THREE.MeshStandardMaterial({color:0x4c6438, roughness:1}),
       path:   new THREE.MeshStandardMaterial({color:0xffffff, roughness:0.95}),
+      bell:   new THREE.MeshStandardMaterial({color:0xb08a4a, roughness:0.42, metalness:0.55}),
+      bellTag:new THREE.MeshStandardMaterial({color:0xa8483a, roughness:0.95, side:THREE.DoubleSide}),
       plaster:new THREE.MeshStandardMaterial({color:0xffffff, roughness:0.9}),
       roof:   new THREE.MeshStandardMaterial({color:0xffffff, roughness:0.85}),
       wood:   new THREE.MeshStandardMaterial({color:0x6a4e32, roughness:0.85}),
@@ -185,7 +191,7 @@
     // 時間帯: 出撃し直した時は到達したエリアから(設計 §3-1)。出来事は出撃ごとに初めから
     road2DayPos = road2DayTarget = roadDaylightStart(state.roadArea); road2DeepW = 0; road2EndW = 0;
     road2NightBegun = false; road2DawnBegun = false;
-    road2EndingStarted = false; road2A9 = null; road2EndingWalk = false;
+    road2EndingStarted = false; road2A9 = null; road2Dawn = null; road2EndingWalk = false;
     road2CompassOn = legacyGrowth();   // 旧成長・周回では会話なしで最初から(第一章の台詞は本編だけ)
     road2Joined = false;
     road2CompassPrev = null;
@@ -238,6 +244,7 @@
     road2BuildMountain(road2AreaGroups[4], M);
     road2BuildEnd(road2AreaGroups[5], M);
     road2BuildFinish(M);   // R3-T2: 景観の仕上げ(輪郭・生活感・水・岩・目印)
+    road2BuildBells(M);        // GXR-009-5: 道標の鈴
     road2BuildGuideposts(M);   // R3-N: 分かれ道の道標
     road2RegisterCompassTalks();   // R3-N: 羅針盤の会話
     road2SetupMeeting();           // R3-N-FIX-01: エリア 4 の野営地の「？？？」と、出会い・加入
@@ -796,6 +803,38 @@
       arm.position.set(x + Math.sin(b) * 0.7, y + 2.5, z + Math.cos(b) * 0.7);
       arm.rotation.y = b; grp.add(arm);
     });
+  }
+
+  /* 道標の鈴(GXR-009-5): 本道の必ずの戦いごとに、道端へ細い柱と鈴。当たりは無い(通れなくなる所を作らない) */
+  let road2Bells = [];   // {fight, hang, t}(t: 退けてからの秒数。鳴る前は負、まだなら null)
+  function road2BuildBells(M){
+    road2Bells = []; road2CalmU.w.value = 0;
+    ROAD2_BELLS.forEach(b=>{
+      const y = road2GroundAt(b.x, b.z) ?? 0, grp = road2AreaGroups[road2AreaAt(b.x, b.z).id];
+      const side = b.x > (compassMainXAt(b.z, road2AreaAt(b.x, b.z).id) ?? ROAD2_CX) ? -1 : 1;   // 腕は道のほうへ出す
+      const add = (geo, mat, x, yy, parent)=>{ const m = new THREE.Mesh(geo, mat); m.position.set(x, yy, 0); m.castShadow = true; (parent || root).add(m); return m; };
+      const root = new THREE.Group(); root.position.set(b.x, y, b.z); grp.add(root);
+      add(new THREE.CylinderGeometry(0.06, 0.09, 2.3, 6), M.wood, 0, 1.15);
+      add(new THREE.BoxGeometry(0.7, 0.08, 0.1), M.wood, side * 0.28, 2.18);
+      const hang = new THREE.Group(); hang.position.set(side * 0.52, 2.14, 0); root.add(hang);
+      add(new THREE.CylinderGeometry(0.012, 0.012, 0.2, 4), M.wood, 0, -0.1, hang);
+      add(new THREE.CylinderGeometry(0.07, 0.17, 0.26, 10), M.bell, 0, -0.32, hang);
+      add(new THREE.SphereGeometry(0.045, 8, 6), M.bell, 0, -0.47, hang);
+      add(new THREE.BoxGeometry(0.1, 0.26, 0.012), M.bellTag, 0, -0.64, hang);   // 舌に下げた布の札
+      road2Bells.push({fight:b.fight, hang, t:null, x:b.x, z:b.z, y});
+    });
+  }
+  function road2UpdateBells(dt){
+    let last = null;
+    road2Bells.forEach(b=>{
+      if(b.t === null){ const st = road2Fights[b.fight]; if(!st || !st.cleared) return; b.t = -BELL_DELAY; }
+      const was = b.t; b.t += dt || 0;
+      if(was < 0 && b.t >= 0){ sfx('wayBell', null, {x:b.x, y:b.y + 1.8, z:b.z}); road2TalkCount['bell-' + b.fight] = (road2TalkCount['bell-' + b.fight] || 0) + 1; }
+      b.hang.rotation.x = bellSwing(b.t);
+      if(b.t >= 0 && (!last || b.t < last.t)) last = b;   // 静まりは、いちばん新しく鳴った鈴のまわり
+    });
+    road2CalmU.w.value = last ? bellCalm(last.t) : 0;
+    if(last) road2CalmU.pos.value.set(last.x, last.z);
   }
 
   /* 会話の帯(ROAD2_BANDS の N-1〜N-4)。道幅いっぱいで拾い、一度だけ。地図に「!」は出さない */
@@ -1440,6 +1479,7 @@
 
   function road2UpdateArea4(dt){
     road2UpdateFights();
+    road2UpdateBells(dt);
     road2UpdateGuardian(dt);
     road2UpdateArea4Talks();
     if(road2InsightDue()) road2PlayInsight();   // 影の旅人の閃き(WANDERER-RENEWAL-001)
@@ -2131,7 +2171,11 @@
       repositionAlliesToPlayer();
       camera.position.copy(state.pos).add(getCamOffset());
     })});
-    if(!legacyGrowth()) steps.push({t:1.6, run:()=> road2ShowA9()});   // A-9: 一人の影が、一瞬だけ太陽と違う向きへ伸びる
+    if(!legacyGrowth()){   // 雲が切れて朝日が差し、影が長く伸びる。影の旅人の影だけ、少し後から(GXR-009-5)
+      steps.push({t:1.0, run:()=> road2StartDawnShadows()});
+      steps.push({t:3.6, run:()=> road2EndDawnShadows()});
+    }
+    if(!legacyGrowth()) steps.push({t:0.2, run:()=> road2ShowA9()});   // A-9: 一人の影が、一瞬だけ太陽と違う向きへ伸びる
     steps.push({t:1.4, run:()=> road2HideA9()});
     if(!legacyGrowth()) steps.push({t:0.6, run:()=> cutsceneLine('「帰ろう。椅子、引いたままなんだ」', ROAD_THIEF)});
     // 一行が歩き出す → 背中から道の先(地平線へ続く道)を見る → 暗転
@@ -2139,6 +2183,44 @@
       sceneCamShot(state.pos.x, state.pos.z - 10, 3.2, {y: state.pos.y, height: 6, dist: 10, look:{x: state.pos.x, y: state.pos.y + 2, z: state.pos.z + 60}}); }});
     steps.push({t:3.0, run:()=> fadeTransition(()=>{ road2EndingWalk = false; state.walkTo = null; road2FinishRoad(); })});
     playCutscene(steps);
+  }
+  /* 朝日の影: 本物の影をいったん消し、太陽の反対へ伸びる暗い形を足元から伸ばす(光らない)。終わると本物の影へ戻す */
+  let road2Dawn = null;
+  function road2DawnShape(){
+    const s = new THREE.Shape(), L = DAWN_LEN;   // 足元が原点、+y へ伸びる人の影
+    s.moveTo(-0.16, 0); s.lineTo(-0.34, L * 0.5); s.lineTo(-0.40, L * 0.74); s.lineTo(-0.15, L * 0.80);
+    s.absarc(0, L * 0.90, L * 0.075, Math.PI * 1.25, -Math.PI * 0.25, true);
+    s.lineTo(0.40, L * 0.74); s.lineTo(0.34, L * 0.5); s.lineTo(0.16, 0);
+    return new THREE.ShapeGeometry(s, 8);
+  }
+  function road2StartDawnShadows(){
+    road2EndDawnShadows();
+    const yaw = Math.atan2(-sunOffset[0], -sunOffset[2]), geo = road2DawnShape(), off = [], list = [];
+    [[player, selectedClass === ROAD_JOINER], [guestCompanion && guestCompanion.group, state.guestClassKey === ROAD_JOINER]].forEach(([g, late], i)=>{
+      if(!g) return;
+      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({color:0x1c1410, transparent:true, opacity:0.42, depthWrite:false, side:THREE.DoubleSide}));
+      m.rotation.set(-Math.PI/2, yaw + Math.PI, 0, 'YXZ');
+      m.scale.y = 0.001; road2AreaGroups[5].add(m);
+      g.traverse(o=>{ if(o.isMesh && o.castShadow){ o.castShadow = false; off.push(o); } });
+      list.push({m, late, g, lift:0.14 + i * 0.006});   // 道の敷石より上
+    });
+    road2Dawn = {t:0, list, off, geo};
+    road2UpdateDawnShadows(0);
+    road2TalkCount.dawn = (road2TalkCount.dawn || 0) + 1;
+  }
+  function road2UpdateDawnShadows(dt){
+    if(!road2Dawn) return;
+    road2Dawn.t += dt || 0;
+    road2Dawn.list.forEach(s=>{ const p = s.g.position;   // 仲間が立ち位置へ歩いても、影は足元から離れない
+      s.m.position.set(p.x, (road2GroundAt(p.x, p.z) ?? p.y) + s.lift, p.z);
+      s.m.scale.y = Math.max(0.001, dawnStretch(road2Dawn.t, s.late)); });
+  }
+  function road2EndDawnShadows(){
+    if(!road2Dawn) return;
+    road2Dawn.list.forEach(s=>{ if(s.m.parent) s.m.parent.remove(s.m); s.m.material.dispose(); });
+    road2Dawn.geo.dispose();
+    road2Dawn.off.forEach(o=>{ o.castShadow = shadowOn; });
+    road2Dawn = null;
   }
   /* A-9: 主人公の影を一瞬だけ消し、太陽と違う向きへ伸びる影(見えない平らな写しが落とす本物の影)を置く */
   let road2EndingWalk = false;   // 結末で一行が北へ歩き出している間
@@ -2467,6 +2549,7 @@
     road2UpdateArea2(dt);
     road2UpdateArea3(dt);
     road2UpdateArea5(dt);
+    road2UpdateDawnShadows(dt);
     road2UpdateChests(dt);
     const a = road2AreaAt(state.pos.x, state.pos.z);
     const id = a ? a.id : road2CurrentAreaId;
