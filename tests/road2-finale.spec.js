@@ -18,7 +18,7 @@ const PROBE = `
   finaleHp(r){ const en = road2Finale.en; en.hp = Math.max(1, Math.round(en.hpMax * r)); return en.hp; },
   nearBoss(d){ const en = road2Finale.en; state.pos.set(en.group.position.x, state.pos.y, en.group.position.z - d); state.vel.set(0,0,0); return true; },
   finaleAllyHit(){ const en = road2Finale.en; dealDamageToEnemy(en, 1, true); return en.allyFocusT || 0; },
-  killFinale(){ const en = road2Finale.en; dealDamageToEnemy(en, 1e7, false); return true; },
+  killFinale(){ const en = road2Finale.en; en.hornPhase = 3; /* 段階を飛ばせない(DEC-089) */ dealDamageToEnemy(en, 1e7, false); return true; },
   go(x, z, yaw){
     const g = road2GroundAt(x, z);
     state.pos.set(x, g === null ? 0 : g, z); state.yVel = 0; state.grounded = true; lastSolid = state.pos.clone(); voidT = 0;
@@ -133,7 +133,8 @@ test('最終戦: R5-01 → R5-02 → 高原の大角。三つの段階の予兆�
   await expect.poll(async () => { await R('nearBoss', 4); return (await R('finale')).gust; }, { timeout: 30_000 }).toBeGreaterThan(0.3);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/road2-finale-wind.png` });
   // 支援の攻撃が当たると支援のほうを向く
-  expect(await R('finaleAllyHit')).toBeGreaterThan(0);
+  // 弓師の矢が先に当たっていると、向き直った後の待ち(3 秒)に重なる。待ちが明けるまで当て続ける
+  await expect.poll(() => R('finaleAllyHit'), { timeout: 60_000 }).toBeGreaterThan(0);
   // 段階 2「雲」: 雲が朝日を隠す・着地点に影
   await R('finaleHp', 0.5);
   await expect.poll(async () => (await R('finale')).phase, { timeout: 10_000 }).toBe(2);

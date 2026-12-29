@@ -12,7 +12,7 @@ const SRC = f => readFileSync(new URL('../../src/' + f, import.meta.url), 'utf8'
 test('道に出る敵は、全員が近くの手を持つ', () => {
   const kinds = new Set(ROAD2_FIGHTS.flatMap(f => f.waves.flat().map(e => e.kind)));
   for (const k of kinds) assert.ok(roadNearKind(k), k);
-  assert.ok(roadNearKind('oldGuardian'));
+  for (const k of ['oldGuardian', 'bigHorn', 'bigHornCalm']) assert.ok(roadNearKind(k));
   assert.equal(roadNearKind('無い敵'), null);
 });
 

@@ -75,7 +75,7 @@ const PROBE = `
       requestAnimationFrame(tick);
     });
   },
-  killFinale(){ const en = road2Finale && road2Finale.en; if(!en) return false; dealDamageToEnemy(en, 1e7, false); return true; },
+  killFinale(){ const en = road2Finale && road2Finale.en; if(!en) return false; en.hornPhase = 3; dealDamageToEnemy(en, 1e7, false); return true; },
   // 勝利の顔の寄り(CHARACTER-REBUILD-009): 出た段を記録する
   shots: [],
 };

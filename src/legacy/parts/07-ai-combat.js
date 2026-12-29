@@ -1129,6 +1129,7 @@
       if(en.mimicVisual) updateMimicVisual(en, dt);
       keepEnemyOnFloor(en);
       updateMobAnim(en, dt);
+      if(en.hornAir) en.group.position.y += en.hornAir;   // 高原の大角の跳びかかり(見た目の高さ)
     });
     /* 投げられた網は敵とは別に進む(WORK 5)。漁師を倒しても、すでに
        飛んでいる網はそのまま落ちて発動する ―― 投げた瞬間に落ち先が
@@ -1925,6 +1926,7 @@
   function updateChargerAI(en, dt){
     if(en.hitCD>0) en.hitCD -= dt;
     if(updateNearMove(en, dt)) return;
+    if(en.hornPhase){ updateBigHornAI(en, dt); return; }   // 高原の大角(14-dungeon-road2.js)
     const toPlayer = new THREE.Vector3().subVectors(state.pos, en.group.position); toPlayer.y = 0;
     const distToPlayer = toPlayer.length();
 
@@ -4652,7 +4654,9 @@
      積み重ねの無い世界・飛ぶ敵・ボスは対象外 */
   function keepEnemyOnFloor(en){
     if(!groundSlabs.length || en.isBoss || en.flying || !en.basePos) return;
-    const p = en.group.position, fy = en.basePos.y;
+    const p = en.group.position;
+    if(en.hornPhase){ const y = road2GroundAt(p.x, p.z); if(y !== null && Math.abs(y - en.basePos.y) < 0.6) en.basePos.y = y; }   // 高原の大角は石環の低い段(0.4)を越える
+    const fy = en.basePos.y;
     const g = groundYAt(p.x, p.z, fy + 0.3);
     if(g !== null && Math.abs(g - fy) < 0.3){
       if(!en.floorSafe) en.floorSafe = new THREE.Vector2();
@@ -6118,6 +6122,13 @@
       if(amount <= 0){ if(!opts.isDot) sfx('hit', {weight:0.5, material:'ghost'}, en.group.position); return; }
       if(!isAlly && !opts.isDot) lordVeilCounter(en);
     }
+    /* 高原の大角(core/bighorn.js): 毛皮で浅く、隙には深く。段階の区切りより下へは一度に減らない */
+    if(en.hornPhase){
+      if(!executing) amount = Math.max(1, Math.round(amount * hornHideMul(en)));
+      else amount = Math.min(amount, Math.round(en.hpMax * HORN_EXECUTE_CAP));
+      amount = hornHoldDamage(en, amount, ROAD2_FINALE.phases);
+      if(amount <= 0) return;
+    }
     en.hp -= amount;
     spawnDamagePopup(en.group.position, amount, isAlly, isCrit);
     if(opts.isDot){
@@ -6260,7 +6271,8 @@
         // 大怯び/ノックダウンの閾値判定はapplyStaggerResult()に統一済み
         // (Combat Architecture Refactor Phase 1)。ここでの既定挙動
         // (大怯びでトーストを出す)は従来のまま
-        const cloakMul = en.lordState ? lordPostureMul(en, {breaker: !!opts.breaker, counter: counterOpen}) : 1;   // 館の主の影の衣
+        const cloakMul = en.lordState ? lordPostureMul(en, {breaker: !!opts.breaker, counter: counterOpen})
+          : en.hornPhase ? hornPostureMul(en, {breaker: !!opts.breaker, counter: counterOpen}) : 1;   // 館の主の影の衣
         const broke = applyStaggerResult(en, staggerGain({staggerMul, classMul, abilityMul, punishBonusMul}) * cloakMul);
         if(push && push.cancel && !(broke && broke.knockdown)) applyBigFlinchInterrupt(en, true);
       }

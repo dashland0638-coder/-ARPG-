@@ -53,6 +53,10 @@ const TABLE = {
     bash: move('bash', 0.70, 3.0, 0.80, 0.85, 0.80, { lunge: 0.6, tellSfx: 'grind', followUp: 'sweep' }),
     sweep: move('sweep', 0.60, 3.2, 1.30, 0.80, 1.00, { tellSfx: 'grind' }),   // 盾で突いた後、枝角で薙ぐ
     stomp: stomp(1.10, 4.4, 1.05, 1.60, { tellSfx: 'grind' }) } },
+  // 高原の大角: 段階 1 は角の突き上げだけ(bigHornCalm)、段階 2 から踏み鳴らしが加わる
+  bigHornCalm: { light: 'gore', heavy: 'gore', cd: 0.9, attacks: { gore: move('gore', 0.70, 3.2, 0.85, 0.80, 1.00, { lunge: 0.8, sfx: 'bossSwing' }) } },
+  bigHorn: { light: 'gore', heavy: 'stomp', cd: 0.8, attacks: {
+    gore: move('gore', 0.65, 3.2, 0.85, 0.80, 0.90, { lunge: 0.8, sfx: 'bossSwing' }), stomp: stomp(1.00, 4.4, 1.0, 1.40) } },
 };
 
 export const ROAD_NEAR_KINDS = Object.freeze(Object.keys(TABLE));

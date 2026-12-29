@@ -26,7 +26,7 @@ const PROBE = `
   finaleLines(){ return {kind: state.dialogueKind, lines: (state.dialogueLines || []).map(l=> typeof l === 'string' ? l : (l.name + '|' + l.text))}; },
   world(){ return currentWorldKey; },
   pos(){ return {x: state.pos.x, z: state.pos.z, dlg: state.dialogueActive}; },
-  killFinale(){ const en = road2Finale.en; dealDamageToEnemy(en, 1e7, false); return true; },
+  killFinale(){ const en = road2Finale.en; en.hornPhase = 3; dealDamageToEnemy(en, 1e7, false); return true; },
   go(x, z, yaw){
     const g = road2GroundAt(x, z);
     state.pos.set(x, g === null ? 0 : g, z); state.yVel = 0; state.grounded = true; lastSolid = state.pos.clone(); voidT = 0;
