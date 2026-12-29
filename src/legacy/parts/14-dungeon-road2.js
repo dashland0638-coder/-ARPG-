@@ -543,8 +543,9 @@
     road2InstQ(road2GrassGeo(), M.fern, ferns, f=> ({x:f.x, y:f.y, z:f.z, ry:f.ry, sx:f.s*1.4, sy:f.s, sz:f.s*1.4}), grp);
     // 石段の段
     const steps = [];
-    for(let z = 531; z < 555; z += 1.6){ steps.push({x:1070, z, y: 1 + (z - 530) / 25 * 4}); }
-    road2InstQ(new THREE.BoxGeometry(16, 0.25, 0.5), M.stone, steps, s=> ({x:s.x, y:s.y + 0.08, z:s.z, sx:1, sy:1, sz:1}), grp);
+    const T = ROAD2_STAIR;
+    for(let z = T.z0; z < T.z1; z += T.every){ steps.push({x:1070, z, y: 1 + (z - 530) / 25 * 4}); }
+    road2InstQ(new THREE.BoxGeometry(T.x1 - T.x0, T.h, T.depth), M.stone, steps, s=> ({x:s.x, y:s.y + T.up, z:s.z, sx:1, sy:1, sz:1}), grp);
     // 遺構の崩れた柱と壁の名残
     const broken = [[1068, 560, 2.2], [1078, 562, 3.4], [1146, 560, 2.8], [1066, 612, 3.8], [1124, 612, 1.8], [1082, 606, 2.6]].map(([x, z, h])=> ({x, z, h}));
     road2InstQ(new THREE.CylinderGeometry(0.6, 0.7, 1, 8), M.stone, broken, b=> ({x:b.x, y:5 + b.h/2, z:b.z, sx:1, sy:b.h, sz:1}), grp);
@@ -1266,7 +1267,7 @@
     f.waves[i].forEach(e=>{
       const v = ROAD2_FOES[e.kind];
       const y = road2GroundAt(e.x, e.z) ?? 0;
-      const en = buildEnemy(new THREE.Vector3(e.x, y, e.z), Object.assign({roomTag:`road2${f.id}`}, v));
+      const en = buildEnemy(new THREE.Vector3(e.x, y, e.z), Object.assign({roomTag:`road2${f.id}`, nearMoves:true, meleeKind:roadNearKind(e.kind)}, v));
       if(v.scale) en.group.scale.multiplyScalar(v.scale);
       if(v.telegraph) en.chargeTelegraphOverride = v.telegraph;
       if(v.cooldown) en.chargeCooldownOverride = v.cooldown;
@@ -1355,7 +1356,7 @@
     const at = road2GuardianStatue ? road2GuardianStatue.position.clone() : new THREE.Vector3(G.x, road2GroundAt(G.x, G.z) ?? 5, G.z);
     if(road2GuardianStatue && road2GuardianStatue.userData.figure){ disposeFoeFigure(road2GuardianStatue.userData.figure); road2GuardianStatue.userData.figure = null; }
     if(road2GuardianStatue){ if(road2GuardianStatue.parent) road2GuardianStatue.parent.remove(road2GuardianStatue); road2GuardianStatue = null; }
-    const en = buildEnemy(at, Object.assign({roomTag:`road2${G.id}`}, ROAD2_GUARDIAN_FOE));
+    const en = buildEnemy(at, Object.assign({roomTag:`road2${G.id}`, nearMoves:true, meleeKind:roadNearKind('oldGuardian')}, ROAD2_GUARDIAN_FOE));
     en.road2Fight = G.id; en.road2Wave = 0; en.road2Kind = 'guardian';
     en.turnToAlly = GUARDIAN_FOCUS_SEC;   // 支援の攻撃が当たると、その秒数だけ支援のほうへ向く(07-ai-combat.js、core/road-guardian.js)
     en.allyFocusT = 0; en.allyFocusCD = 0;
@@ -1390,7 +1391,7 @@
     const cut = cutsceneRunning();   // 演出の間は敵が止まっているので、向きも秒数も進めない
     if(!cut){ const f = stepGuardianFocus(en.allyFocusT, en.allyFocusCD, dt || 0); en.allyFocusT = f.focusT; en.allyFocusCD = f.cdT; }
     const ally = guestCompanion && guestCompanion.group;
-    const target = guardianFacingTarget({focusT: en.allyFocusT, chargeState: en.chargeState, knockedDown: en.knockedDown,
+    const target = guardianFacingTarget({focusT: en.allyFocusT, chargeState: en.servantState && en.servantState !== 'idle' ? 'telegraph' : en.chargeState, knockedDown: en.knockedDown,
       stunT: en.stunT, cutscene: cut, hasAlly: !!ally});
     if(target === 'none') return;
     const tgt = target === 'ally' ? ally.position : state.pos;

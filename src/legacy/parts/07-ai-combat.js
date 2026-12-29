@@ -1156,7 +1156,7 @@
   const FOE_MARK_LIFT = 0.15;   // 洋館の床(0.08)・敷物(0.12)より上
   // 印を置く床の高さ。feet = 敵の足元。道(新)は起伏のある地形なので、その場所の地面に合わせる
   function foeMarkFloorY(x, z, feet){
-    const g = currentWorldKey === 'road2' ? road2GroundAt(x, z) : null;
+    const g = currentWorldKey === 'road2' ? road2SurfaceAt(x, z) : null;
     return g == null ? vfxFloorAt(x, z, feet) : g;
   }
   function updateFoeMarks(){
@@ -1171,14 +1171,27 @@
       const mesh = foeMarkPool[i] || (foeMarkPool[i] = createFoeMark());
       if(!mesh.parent) scene.add(mesh);
       const y = foeMarkFloorY(m.x, m.z, m.feet);
-      let tilt = 0;
-      if(m.kind === 'lane'){   // 坂では先を床に合わせて傾ける。段差・崖(急すぎる)では平らなまま
+      let ground = currentWorldKey === 'road2' ? road2SurfaceAt : null;   // 道(新)の坂では、板ごと地面に沿わせる
+      if(!ground && m.kind === 'lane'){   // ほかの場所の斜面: 根元から先へ一直線に傾ける。段差・崖(急すぎる)では平らなまま
         const rise = foeMarkFloorY(m.x + Math.sin(m.yaw) * m.reach, m.z + Math.cos(m.yaw) * m.reach, m.feet) - y;
-        if(Math.abs(rise) < m.reach * 0.5) tilt = Math.atan2(rise, m.reach);
+        if(Math.abs(rise) > 0.01 && Math.abs(rise) < m.reach * 0.5) ground = (x, z)=> y + rise * ((x - m.x) * Math.sin(m.yaw) + (z - m.z) * Math.cos(m.yaw)) / m.reach;
       }
-      placeFoeMark(mesh, m, y + FOE_MARK_LIFT + (i % 8) * 0.004, tilt, telegraphClock);
+      placeFoeMark(mesh, m, y, FOE_MARK_LIFT + (i % 8) * 0.004, ground, telegraphClock);
     });
     for(let i=_foeMarks.length;i<foeMarkPool.length;i++) foeMarkPool[i].visible = false;
+  }
+  /* 技を出す場所の床の高さ(足場があれば足場)。道(新)は坂なので、その場所の地面 */
+  function castFloorY(x, z){
+    if(currentWorldKey === 'road2'){ const g = road2SurfaceAt(x, z); if(g != null) return g; }
+    const g = vfxFloorAt(x, z, state.pos.y), p = floorHeightAt(x, z, state.pos.y + 3);
+    return p > 0 ? Math.max(p, g) : g;
+  }
+  /* 床に寝かせた物(輪・影・焦げ跡)を、道(新)の坂の傾きに合わせる。向きを決めた後に呼ぶ */
+  const _tiltQ = new THREE.Quaternion(), _tiltN = new THREE.Vector3(), _tiltUp = new THREE.Vector3(0, 1, 0);
+  function tiltToGround(obj, x, z){
+    const n = currentWorldKey === 'road2' ? groundNormal(road2GroundAt, x, z) : null;
+    if(n) obj.quaternion.premultiply(_tiltQ.setFromUnitVectors(_tiltUp, _tiltN.set(n.x, n.y, n.z)));
+    return !!n;
   }
   function clearFoeMarks(){ if(foeMarkPool) foeMarkPool.forEach(m=> scene.remove(m)); }
 
@@ -1881,8 +1894,37 @@
     }
   }
 
+  /* 突進・射撃の敵が、間合いに入った時だけ出す手(core/road-foes.js、GXR-002-6)。
+     手を出している間は近接の状態機械(updateShadowServantAI)へ預ける。true = このフレームは元の AI を動かさない */
+  function updateNearMove(en, dt){
+    if(!en.nearMoves) return false;
+    const st = en.servantState;
+    if(st && st !== 'idle'){ updateShadowServantAI(en, dt); return true; }
+    if(en.chargeState !== 'idle' || en.fireCharging) return false;
+    if(en.servantAtkCD > 0) en.servantAtkCD -= dt;
+    if(en.allyFocusT > 0) return false;   // 支援のほうを向いている間は、プレイヤーへ手を出さない
+    const dx = state.pos.x - en.group.position.x, dz = state.pos.z - en.group.position.z, dist = Math.hypot(dx, dz);
+    if(dist > 6 || shouldUseGuardianBreak(en, dist, 'idle')) return false;
+    const pick = roadNearChoice(en.meleeKind, dist, en.moveHist);
+    if(!pick && !(en.servantAtkCD > 0 && en.triggered)) return false;
+    if(!hasLineOfSight(en.group.position, state.pos)) return false;
+    if(aggroOnDetect(en, true)) en.triggered = true;
+    if(en.servantAtkCD > 0){ en.wanderT = Math.max(en.wanderT || 0, 0.2); faceFoe(en, dx, dz, dt); return true; }   // 振った後のひと呼吸
+    // 背中へ回られたら、まず向き直る。振り向きざまに当てない
+    if(Math.abs(angleDiff(en.group.rotation.y, Math.atan2(dx, dz))) > 0.7){ faceFoe(en, dx, dz, dt); return true; }
+    if(!mayAttack(en)){ waitForTurn(en, dt, 4.6); return true; }
+    const plan = meleeAttackPlan(en.meleeKind, pick);
+    en.servantState = 'windup'; en.servantAttack = pick; en.servantT = plan.telegraph;
+    en.servantRecoverOverride = 0;
+    en.servantFacing = new THREE.Vector3(dx / (dist || 1), 0, dist > 0.01 ? dz / dist : 1);
+    en.moveHist = pushMove(en.moveHist, pick);
+    if(plan.tellSfx) sfx(plan.tellSfx, null, en.group.position);
+    return true;
+  }
+
   function updateChargerAI(en, dt){
     if(en.hitCD>0) en.hitCD -= dt;
+    if(updateNearMove(en, dt)) return;
     const toPlayer = new THREE.Vector3().subVectors(state.pos, en.group.position); toPlayer.y = 0;
     const distToPlayer = toPlayer.length();
 
@@ -1920,6 +1962,7 @@
           en.chargeTelegraphDur = en.chargeTelegraphOverride || 0.65;
         }
         en.chargeT = en.chargeTelegraphDur;
+        if(en.nearMoves) en.moveHist = pushMove(en.moveHist, 'far');
         en.chargeDir = toPlayer.clone().normalize();
       } else if(!chasePlayer(en, dt)){
         updateWanderAI(en, dt);
@@ -1991,6 +2034,7 @@
   }
 
   function updateFireEnemyAI(en, dt){
+    if(updateNearMove(en, dt)) return;
     if(en.fireCharging){
       en.fireChargeT -= dt;
       const pulse = 1 + Math.sin(performance.now()*0.025)*0.18;
@@ -2017,6 +2061,7 @@
       if(dist<13 && dist>1.5 && en.atkCD<=0 && sees && mayAttack(en)){
         en.fireCharging = true;
         en.fireChargeT = 0.7; // wind-up: gives the player a beat to react/dodge
+        if(en.nearMoves) en.moveHist = pushMove(en.moveHist, 'far');
       }
     } else {
       updateWanderAI(en, dt);
@@ -2379,6 +2424,9 @@
         en.servantT = plan.active;
         en.servantHit = false;
         sfx(plan.sfx || 'swing', null, en.group.position);
+        // 突進・射撃の敵の近くの手: 振り抜きの跡を、当たる範囲の内側に残す(見た目だけ)
+        if(en.nearMoves && combatVfx && en.visLevel === 'visible') combatVfx.groundSlash(en.group.position.x, en.group.position.y, en.group.position.z,
+          Math.atan2(en.servantFacing.x, en.servantFacing.z), plan.reach, plan.halfAngle, 0xffb27a, plan.halfAngle >= Math.PI ? 1.4 : 1);
       }
       return;
     }
@@ -6282,7 +6330,7 @@
       if(gb.cancel){
         en.guardBreak = false;
         if(en.body && en.bodyScale) en.body.scale.copy(en.bodyScale);  // 溜めの膨らみを戻す
-        if(en.servantState){
+        if(en.servantState && !en.nearMoves){
           /* 近接型の守護型(鍵束の番人)。突進の語彙(chargeState)ではなく
              自分の相をたたみ、起き上がりは待機から。残りの予兆は破棄する */
           servantEnterIdle(en);

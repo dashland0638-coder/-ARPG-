@@ -4962,6 +4962,7 @@
          未指定なら使用人。鍵束の番人だけ 'warden' を指す ―― 状態機械は
          同じで、攻撃表と間合いだけが別になる */
       meleeKind: variant.meleeKind || null,
+      nearMoves: !!variant.nearMoves, moveHist: [],   // 突進・射撃の敵が近くで出す手(core/road-foes.js)
       /* 黒衣の執事(Midboss / Phase 5-C)のフェーズと影移動。
          ボスの en.phase と同じ「HP閾値で1つ上がるだけ」の値で、
          フェーズを持たない敵では常に 1 のまま使われない */

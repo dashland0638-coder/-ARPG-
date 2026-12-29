@@ -185,7 +185,7 @@
     const root = new THREE.Group(); root.name = 'wandererShadowHand';
     const disc = new THREE.Mesh(G.disc, A.mat.disc); disc.rotation.x = -Math.PI/2; disc.position.y = 0.04; disc.renderOrder = 1;
     const rim = new THREE.Mesh(G.rim, A.mat.rim); rim.rotation.x = -Math.PI/2; rim.position.y = 0.05; rim.renderOrder = 1;
-    root.add(disc); root.add(rim);
+    const floorG = new THREE.Group(); floorG.add(disc); floorG.add(rim); root.add(floorG);   // 坂では、影の円だけを地面の傾きに合わせる
     const yawG = new THREE.Group(); root.add(yawG);
     const arm = new THREE.Group(); yawG.add(arm);
     const lean = new THREE.Group(); arm.add(lean);
@@ -204,7 +204,7 @@
     const fingers = H.fingers.map(([x, y, l, sp])=> chain(x, y, l, sp));
     const thumb = chain(H.thumb.x, H.thumb.y, H.thumb.len, H.thumb.spread);
     root.visible = false;
-    return {root, disc, rim, yawG, arm, lean, wrist, fingers, thumb, active:false, t:0};
+    return {root, floorG, disc, rim, yawG, arm, lean, wrist, fingers, thumb, active:false, t:0};
   }
   /* 指の曲げ。c 0 = 開く(指を広げる)/ 1 = 握る。関節は少し不自然に(開いた時に第 2 関節が反る) */
   function setHandCurl(h, c){
@@ -234,6 +234,7 @@
     h.gen = (h.gen || 0) + 1;   // 使い回した手を、前の持ち主の予定が消さないように(releaseShadowHandFor)
     h.mode = mode; h.o = Object.assign({}, o); h.t = 0; h.active = true; h.root.visible = true;
     h.root.position.set(o.x, o.y != null ? o.y : state.pos.y, o.z);
+    h.floorG.quaternion.identity(); tiltToGround(h.floorG, o.x, o.z); liftHandFloor(h);
     h.yawG.rotation.set(0, o.yaw || 0, 0);
     h.arm.position.set(0, 0, 0);
     h.lean.rotation.set(0, 0, 0);
@@ -243,6 +244,11 @@
     setHandCurl(h, 0.6);
     applyShadowHand(h);
     return h;
+  }
+  // 石段では、影の円を段の上の面に載せる(手の根元は坂の高さのまま)
+  function liftHandFloor(h){
+    const R = h.root.position, g = currentWorldKey === 'road2' ? road2SurfaceAt(R.x, R.z) : null;
+    h.floorG.position.y = g != null && Math.abs(g - R.y) < 0.6 ? Math.max(0, g - R.y) : 0;
   }
   function releaseShadowHand(h){ if(!h) return; h.active = false; h.root.visible = false; }
   /* 予定(待ち行列の項目)が持っている手を片づける。その手が既に別の技に使い回されていれば触らない */
@@ -311,6 +317,15 @@
     }
     h.lean.rotation.x = leanX;
     h.wrist.position.y = -1.25 * s * (1 - rise);
+    if(currentWorldKey === 'road2'){   // 坂: 手首の下の地面に立ち、倒れた指先が登り側へ潜らない
+      const R = h.root.position, yaw = h.yawG.rotation.y, sy = Math.sin(yaw), cy = Math.cos(yaw), out = h.arm.position.z, d = out + s * Math.sin(leanX);
+      if(h.mode === 'crawl'){   // 這う手は、進んだ先の地面に付いていく
+        const g = road2GroundAt(R.x, R.z), g0 = road2GroundAt(o.x, o.z);
+        if(g != null && g0 != null) R.y = (o.y != null ? o.y : g0) + g - g0;
+        h.floorG.quaternion.identity(); tiltToGround(h.floorG, R.x, R.z); liftHandFloor(h);
+      }
+      h.arm.position.y = handLift(road2GroundAt, R, {x:R.x + sy*out, z:R.z + cy*out}, {x:R.x + sy*d, z:R.z + cy*d});
+    }
     if(h.mode !== 'grab' || t <= (o.crushT || 0.45) + 0.12) h.wrist.scale.setScalar(s);
     setHandCurl(h, curl);
     discK = Math.max(0.01, Math.min(1, rise * 1.4)) * s * 0.9;
@@ -328,8 +343,8 @@
   function hideShadowHands(){ if(shadowHands) shadowHands.forEach(releaseShadowHand); }
 
   function wandererGroundY(x, z){
-    const g = (typeof floorHeightAt === 'function') ? floorHeightAt(x, z, state.pos.y + 3) : null;
-    return (g == null || !isFinite(g)) ? state.pos.y : g;
+    const g = castFloorY(x, z);
+    return Number.isFinite(g) ? g : state.pos.y;
   }
   /* 影の手の出る場所(扇の中の一番近い敵の足元。いなければ前方) */
   function wandererHandPoint(range, angle, fallback){
@@ -533,13 +548,16 @@
     f.trail.push({t:f.t, x:state.pos.x, y:state.pos.y, z:state.pos.z});
     while(f.trail.length > 1 && f.trail[1].t <= f.t - WANDERER_ECHO_LAG) f.trail.shift();
     const at = f.trail[0];
-    f.mesh.position.set(at.x, at.y + 0.035, at.z);
+    const top = currentWorldKey === 'road2' ? road2SurfaceAt(at.x, at.z) : null;
+    f.mesh.position.set(at.x, (top != null && Math.abs(top - at.y) < 0.6 ? Math.max(top, at.y) : at.y) + 0.035, at.z);
     const vx = state.vel ? state.vel.x : 0, vz = state.vel ? state.vel.z : 0;
     const sp = Math.hypot(vx, vz);
     const run = Math.min(1, sp / Math.max(1, state.classDef.spd || 5));
     const wob = 1 + 0.05*Math.sin(f.t*2.2);
     f.mesh.scale.set(wob, wob * (1 + 0.55*run), 1);
-    if(sp > 0.1) f.mesh.rotation.z = -Math.atan2(vx, vz) + Math.PI;
+    if(sp > 0.1) f.turn = -Math.atan2(vx, vz) + Math.PI;
+    f.mesh.rotation.set(-Math.PI/2, 0, f.turn || 0);
+    tiltToGround(f.mesh, at.x, at.z);
   }
   function wandererFootLagState(){
     if(!wandererFoot) return null;

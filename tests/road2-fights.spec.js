@@ -54,10 +54,12 @@ const PROBE = `
   guardian(){
     const en = road2GuardianEn;
     return {state: road2GuardianState, statue: !!road2GuardianStatue, en: !!en, dead: !!(en && en.dead), name: en && en.midbossName,
-      yaw: en ? en.group.rotation.y : null, focus: en ? (en.allyFocusT || 0) : 0, focusCD: en ? (en.allyFocusCD || 0) : 0, charge: en && en.chargeState,
+      yaw: en ? en.group.rotation.y : null, focus: en ? (en.allyFocusT || 0) : 0, focusCD: en ? (en.allyFocusCD || 0) : 0, charge: en && en.chargeState, near: en && en.servantState,
       hp: en ? en.hp : null, hpMax: en ? en.hpMax : null, x: en ? en.group.position.x : null, z: en ? en.group.position.z : null,
       ally: guestCompanion && guestCompanion.group ? [guestCompanion.group.position.x, guestCompanion.group.position.z] : null};
   },
+  // 直前までに出した手の並びを決める(次に突進を選ぶか、近くの手を選ぶかが決まる。core/road-foes.js roadNearChoice)
+  moveHist(h){ const en = road2GuardianEn; if(en) en.moveHist = h.slice(); return true; },
   // 正面と背面から同じ量を当てた時に減った HP(既存の guardian の正面の減衰を確かめる)
   guardHit(fromFront){
     const en = road2GuardianEn; if(!en || en.dead) return null;
@@ -186,8 +188,9 @@ test('古き守り手: 石像が動き出す。正面が硬い。支援の攻撃
   await expect.poll(async () => (await R('guardian')).focus, { timeout: 20_000 }).toBe(0);
   expect((await R('guardian')).focusCD).toBeGreaterThan(0);
   expect(await R('allyHit')).toBe(0);
-  await expect.poll(async () => { const s = await R('guardian'); await R('go', s.x + Math.sin(s.yaw) * 3.5, s.z + Math.cos(s.yaw) * 3.5); return (await R('guardian')).charge; },
-    { timeout: 20_000, intervals: [300] }).toMatch(/telegraph|dash/);
+  // (3.5 では、直前の手が突きなら突進でなく踏み鳴らしを選ぶ。GXR-002-6。並びを決めて、突進の番を確かめる。待ちが明けて支援の矢が先に当たれば、もう一度支援へ向くので、その分も待つ)
+  await expect.poll(async () => { const s = await R('guardian'); await R('moveHist', ['bash', 'stomp']); await R('go', s.x + Math.sin(s.yaw) * 3.5, s.z + Math.cos(s.yaw) * 3.5); return (await R('guardian')).charge; },
+    { timeout: 60_000, intervals: [300] }).toMatch(/telegraph|dash/);
   // 倒す: R4-05、結果画面は出ない、進行・顔ぶれは変わらない
   await R('kill', 'F4-B');
   const after = await readTalk(page, R);

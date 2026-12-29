@@ -137,7 +137,8 @@ test('盗賊(rogue): 通常攻撃が発生し、間隔を詰め直しながら�
     await attack(page);
     await page.waitForTimeout(150);
     return hpOf();
-  }, { timeout: 3000 }).toBeLessThan(hp1);
+    // 自動テスト中はゲームの時間が実時間の 1/4 で進む。CPU が 10 倍遅いと 2 発目は 3.5 秒で当たる(実測)ので、3 秒では足りない
+  }, { timeout: 15_000 }).toBeLessThan(hp1);
 
   expect(errors, `コンソールエラーが無いこと:\n${errors.join('\n')}`).toEqual([]);
 });

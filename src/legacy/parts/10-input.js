@@ -633,6 +633,7 @@
     paintSwing(entry);
     entry.mesh.position.set(state.pos.x, state.grounded ? Math.max(state.pos.y, vfxFloorAt(state.pos.x, state.pos.z, state.pos.y)) : state.pos.y, state.pos.z);
     entry.mesh.rotation.set(0, entry.facing, 0);
+    if(state.grounded) tiltToGround(entry.mesh, state.pos.x, state.pos.z);   // 坂では、光と床の衝撃を坂に沿わせる
     scene.add(entry.mesh);   // 体の子にしない: 攻撃の沈み・踏み込み・傾きで判定の範囲からずれる
     activeSwings.push(entry);
   }
