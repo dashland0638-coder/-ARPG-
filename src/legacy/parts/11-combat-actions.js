@@ -1741,7 +1741,7 @@
        which is exactly the "床によっては見えない" case. Sample the floor at
        the point being aimed at instead, from above so a platform underfoot
        still counts. */
-    p.y = Math.max(state.pos.y, floorHeightAt(p.x, p.z, state.pos.y + 3));
+    p.y = currentWorldKey === 'road2' ? castFloorY(p.x, p.z) : Math.max(state.pos.y, floorHeightAt(p.x, p.z, state.pos.y + 3));
     return p;
   }
   function ultAimRadius(){
@@ -1784,6 +1784,7 @@
     const m = ensureUltMarker(ult.vfxColor);
     m.position.copy(p);
     m.position.y = p.y + 0.14;   // clear of floor decals and their z-fighting
+    m.quaternion.identity(); tiltToGround(m, p.x, p.z);
     const pulse = 1 + Math.sin(performance.now()*0.006)*0.05;
     m.scale.setScalar(ultAimRadius() * pulse);
     // the marker brightens as the charge builds, so the growth is readable
@@ -2152,7 +2153,7 @@
     const center = aimTarget ? aimTarget.clone()
                              : state.pos.clone().addScaledVector(fwd, reach);
     // the aimed version already carries the floor height it was placed on
-    if(!aimTarget) center.y = floorHeightAt(center.x, center.z, state.pos.y + 3) || state.pos.y;
+    if(!aimTarget) center.y = currentWorldKey === 'road2' ? castFloorY(center.x, center.z) : floorHeightAt(center.x, center.z, state.pos.y + 3) || state.pos.y;
 
     const ultRadius = ult.radius * ultAreaMul;
     spawnScorch(center, ultRadius, 0x1a1208, 9);
@@ -2252,6 +2253,7 @@
     const ring = new THREE.Mesh(_ultRingGeo, ringMat);
     ring.rotation.x = -Math.PI/2;
     ring.position.copy(center); ring.position.y = center.y + 0.18;   // just above the room floor
+    tiltToGround(ring, center.x, center.z);
     scene.add(ring);
 
     // 修正案3: 毎回new THREE.PointLight()していたため、必殺技/ボスの

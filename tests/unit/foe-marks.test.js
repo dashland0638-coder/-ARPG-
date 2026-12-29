@@ -86,10 +86,11 @@ test('毎フレーム読み直し、いなければ隠す。場所を替える�
   assert.match(SRC('14-hud-boot.js'), /if\(state\.dialogueActive \|\| cutscene\) clearFoeMarks\(\);/);
   assert.match(SRC('02-world-common.js'), /clearFoeMarks\(\);/);
   assert.ok(+s.match(/FOE_MARK_LIFT = ([\d.]+)/)[1] > 0.12, '洋館の敷物より上');
-  assert.match(s, /currentWorldKey === 'road2' \? road2GroundAt\(x, z\)/, '道(新)は地形の高さ');
+  assert.match(s, /currentWorldKey === 'road2' \? road2SurfaceAt\(x, z\)/, '道(新)は地形の高さ');
   const a = createFoeMark(), b = createFoeMark();
-  assert.equal(a.geometry, b.geometry);
+  assert.equal(a.geometry.index, b.geometry.index);
+  assert.equal(a.geometry.attributes.position, b.geometry.attributes.position);
   const m = one({ chargeState: 'telegraph', chargeDir: F, chargeT: 0.3 });
-  placeFoeMark(a, m, 0.1, 0, 0);
+  placeFoeMark(a, m, 0.1, 0.15, null, 0);
   assert.equal(a.material.uniforms.uShape.value.x, m.reach);
 });

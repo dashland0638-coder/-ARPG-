@@ -2927,6 +2927,7 @@
     const fy = floorHeightAt(pos.x, pos.z, pos.y + 3);
     g.position.set(pos.x, Math.max(fy, pos.y) + 0.05, pos.z);
     g.rotation.y = Math.random()*Math.PI*2;
+    tiltToGround(g, pos.x, pos.z);
     g.scale.setScalar(radius*0.4);
     g.renderOrder = 2;
     scene.add(g);
@@ -2982,12 +2983,13 @@
      通常攻撃の振り(swingOnce)で消す ―― スキルの後の通常攻撃が属性を引きずらない */
   let vfxSkillElement = null, vfxSkillElementT = 0;
   function vfxFloorAt(x, z, y){
+    if(currentWorldKey === 'road2'){ const g = road2SurfaceAt(x, z); if(g != null && Math.abs(g - y) <= 2.5) return g; }
     const f = telegraphFloorY(x, z, y);
     return (f == null || !Number.isFinite(f) || Math.abs(f - y) > 2.5) ? y : f;
   }
   function initCombatVfx(){
     if(combatVfx){ if(combatVfx.root.parent !== scene) scene.add(combatVfx.root); return combatVfx; }
-    combatVfx = createCombatVfx(scene, {floorAt: vfxFloorAt});
+    combatVfx = createCombatVfx(scene, {floorAt: vfxFloorAt, tilt: tiltToGround});
     combatVfx.setQuality(typeof qualityIdx === 'number' ? qualityIdx : 1);
     ensureTrail();   // 刃の軌跡も起動時に作る(材質を事前準備に含める)
     return combatVfx;

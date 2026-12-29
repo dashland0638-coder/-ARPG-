@@ -547,6 +547,14 @@ export function road2GroundAt(x, z){
   return null;
 }
 
+/* 山道の石段の段(見た目だけ。歩く床は坂のまま)。床に置く印・影は、段の上の面に載せる ―― 坂の高さに置くと、段ごとに縞に切れる */
+export const ROAD2_STAIR = Object.freeze({ x0:1062, x1:1078, z0:531, z1:555, every:1.6, depth:0.5, h:0.25, up:0.08 });
+export function road2SurfaceAt(x, z){
+  const g = road2GroundAt(x, z), T = ROAD2_STAIR;
+  if(g == null || x < T.x0 || x > T.x1 || z < T.z0 - T.depth / 2 || z > T.z1 + T.depth / 2) return g;
+  return g + T.up + T.h / 2 + 0.05;   // 0.05: 段の手前の角は、坂がまだ低い分だけ高い
+}
+
 /* 歩いて届く所(地図の上の幅探索)。step の格子で、プレイヤーと同じ規則:
    床がある・当たり(半径 0.4 広げる)の外・一歩で +0.6 まで上がり -1.0 まで下りる・歩ける範囲の中。
    返すのは reachable(x, z) を答える関数 */

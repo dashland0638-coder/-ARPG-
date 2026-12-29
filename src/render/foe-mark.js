@@ -1,13 +1,15 @@
 /* 敵の攻撃の床の印の描画(GXR-004-1)。形と時刻は core/foe-marks.js。
-   1 つの印 = 四角い板 1 枚・描画 1 回。形は板の中で塗り分けるので、範囲が変わっても作り直さない */
+   1 つの印 = 四角い板 1 枚・描画 1 回。板は細かく割ってあり、道の坂では地面に沿って曲がる(core/ground-drape.js)。形は板の中で塗り分けるので、範囲が変わっても作り直さない */
 import * as THREE from 'three';
+import { drapeHeights } from '../core/ground-drape.js';
 
 const VS = `
 uniform vec4 uBox;      // 中心 x, 中心 z, 幅の半分, 奥行きの半分(m)
+attribute float aH;     // 中心の床からの高さ(m)
 varying vec2 vP;
 void main(){
   vP = uBox.xy + position.xz * uBox.zw;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4( vP.x, 0.0, vP.y, 1.0 );
+  gl_Position = projectionMatrix * modelViewMatrix * vec4( vP.x, aH, vP.y, 1.0 );
 }`;
 const FS = `
 uniform vec3 uColor;
@@ -45,27 +47,41 @@ void main(){
   #include <colorspace_fragment>
 }`;
 
+export const MARK_GRID = 20;
 let geo = null;
 export function createFoeMark(){
-  if(!geo){ geo = new THREE.PlaneGeometry(2, 2); geo.rotateX(-Math.PI / 2); }
+  if(!geo){ geo = new THREE.PlaneGeometry(2, 2, MARK_GRID, MARK_GRID); geo.rotateX(-Math.PI / 2); }
+  const own = new THREE.BufferGeometry();   // 点と面は共有、高さだけ印ごと
+  own.setAttribute('position', geo.attributes.position); own.setIndex(geo.index);
+  own.setAttribute('aH', new THREE.BufferAttribute(new Float32Array((MARK_GRID + 1) ** 2), 1).setUsage(THREE.DynamicDrawUsage));
   const mat = new THREE.ShaderMaterial({
     uniforms: { uBox: { value: new THREE.Vector4() }, uShape: { value: new THREE.Vector4() }, uColor: { value: new THREE.Color() }, uK: { value: 0 }, uTime: { value: 0 } },
     vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false,
   });
-  const mesh = new THREE.Mesh(geo, mat);
+  const mesh = new THREE.Mesh(own, mat);
+  mesh.userData.drape = '';
   mesh.frustumCulled = false;      // 板の大きさは頂点の中で決まる
   mesh.renderOrder = 1;            // 床の上、味方の光(3)の下
   mesh.userData.noOutline = mesh.userData.noWorldSurface = true;
   return mesh;
 }
-/* m: core/foe-marks.js の印。y = 床の高さ、tilt = 先へ向かう坂の角度(rad、上り正) */
-export function placeFoeMark(mesh, m, y, tilt, time){
+/* m: core/foe-marks.js の印。y = 中心の床の高さ、lift = 床からの浮き、ground(x, z) = 地面の高さ(null なら平ら) */
+export function placeFoeMark(mesh, m, y, lift, ground, time){
   const U = mesh.material.uniforms, line = m.kind === 'lane';
   if(line) U.uBox.value.set(0, m.reach / 2, m.halfW, m.reach / 2);
   else U.uBox.value.set(0, 0, m.reach, m.reach);
   U.uShape.value.set(m.reach, m.inner || 0, line ? m.halfW : m.half, line ? (m.round ? 2 : 1) : 0);
   U.uColor.value.setHex(m.color); U.uK.value = m.k; U.uTime.value = time;
-  mesh.position.set(m.x, y, m.z);
-  mesh.rotation.set(-tilt, m.yaw, 0, 'YXZ');
+  mesh.position.set(m.x, y + lift, m.z);
+  mesh.rotation.set(0, m.yaw, 0);
+  // 高さは、場所・向き・大きさが変わった時だけ測り直す
+  const key = ground ? `${m.x.toFixed(2)},${m.z.toFixed(2)},${m.yaw.toFixed(2)},${m.reach.toFixed(2)},${y.toFixed(2)}` : '';
+  if(key !== mesh.userData.drape){
+    mesh.userData.drape = key;
+    const a = mesh.geometry.attributes.aH, b = U.uBox.value;
+    if(ground) drapeHeights(ground, m.x, m.z, m.yaw, { cx: b.x, cz: b.y, hw: b.z, hd: b.w }, y, MARK_GRID, a.array);
+    else a.array.fill(0);
+    a.needsUpdate = true;
+  }
   mesh.visible = true;
 }

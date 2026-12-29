@@ -197,6 +197,7 @@ function makeMotePoints(cap, additive){
 ========================================================= */
 export function createCombatVfx(scene, opts){
   opts = opts || {};
+  const tilt = opts.tilt || (()=> false);            // 坂の傾きに合わせる(道)
   const floorAt = opts.floorAt || ((x, z, y)=> y);   // 床の高さ(破片の跳ね返り・輪の置き場所)
   const CAP = VFX_CAPACITY;
   let qIdx = 1;
@@ -333,6 +334,7 @@ export function createCombatVfx(scene, opts){
       r.mesh.rotateX(Math.PI / 2);
     } else {
       r.mesh.rotation.set(0, rnd() * TAU, 0);
+      tilt(r.mesh, x, z);
     }
     r.mesh.scale.setScalar(r.r0);
     r.mat.opacity = peak;
@@ -887,7 +889,7 @@ export function createCombatVfx(scene, opts){
       const e = 1 - Math.pow(1 - k, 3);
       r.mesh.scale.setScalar(r.r0 + (r.r1 - r.r0) * e);
       r.mat.opacity = r.peak * Math.pow(1 - k, 1.4);
-      if(r.spin && !r.vertical) r.mesh.rotation.y += r.spin * dt;
+      if(r.spin && !r.vertical) r.mesh.rotateY(r.spin * dt);
       if(k >= 1){ r.on = false; r.mesh.visible = false; r.mat.opacity = 0; }
     }
     // --- 閃光 ---

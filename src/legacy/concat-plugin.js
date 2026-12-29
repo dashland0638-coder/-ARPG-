@@ -200,7 +200,7 @@ import {
   ROAD2_X0, ROAD2_X1, ROAD2_CX, ROAD2_Z0, ROAD2_Z1, ROAD2_AREAS, ROAD2_ENTRY, ROAD2_CAMPS, ROAD2_ROUTES, ROAD2_FIGHTS, ROAD2_GUARDIAN, ROAD2_MOOR, ROAD2_VALE, ROAD2_FINALE, road2HollowInterior,
   ROAD2_LANDMARKS, ROAD2_RING, ROAD2_RUIN, areaById as road2AreaById, areaAt as road2AreaAt,
   visibleAreaIds as road2VisibleAreaIds, blockedRects as road2BlockedRects,
-  road2Slabs, road2Obstacles, road2GroundAt, ROAD2_TERRAIN, ROAD2_VISTAS, ROAD2_LANTERNS, ROAD2_GUIDEPOSTS, ROAD2_BANDS,
+  road2Slabs, road2Obstacles, road2GroundAt, road2SurfaceAt, ROAD2_STAIR, ROAD2_TERRAIN, ROAD2_VISTAS, ROAD2_LANTERNS, ROAD2_GUIDEPOSTS, ROAD2_BANDS,
   ROAD2_WATER, ROAD2_OUTER_Y,
 } from '../core/road-map.js';
 import { compassStep, roadDirectionAt, compassMainXAt, compassNextDestination, compassDestination, ROAD2_ANOMALIES } from '../core/road-compass.js';
@@ -342,6 +342,7 @@ import { resolveImpact, classVfx, classVfxKey, skillElement, telegraphLook, tele
 import { slashPath, slashLook, slashPower, slashAt, slashShape, slashEnd } from '../core/slash-arc.js';
 import { createSlashMaterial, createSlashGeometry } from '../render/slash-arc.js';
 import { foeMarkAt, foeMarksFor } from '../core/foe-marks.js';
+import { groundNormal, handLift } from '../core/ground-drape.js';
 import { createFoeMark, placeFoeMark } from '../render/foe-mark.js';
 import { createCombatVfx } from '../render/combat-vfx.js';
 /* VISUAL-REBUILD-001 VR-2a: 剣士の系列の体の断面(12〜14 点・6〜9 段) */

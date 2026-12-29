@@ -1156,7 +1156,7 @@
   const FOE_MARK_LIFT = 0.15;   // 洋館の床(0.08)・敷物(0.12)より上
   // 印を置く床の高さ。feet = 敵の足元。道(新)は起伏のある地形なので、その場所の地面に合わせる
   function foeMarkFloorY(x, z, feet){
-    const g = currentWorldKey === 'road2' ? road2GroundAt(x, z) : null;
+    const g = currentWorldKey === 'road2' ? road2SurfaceAt(x, z) : null;
     return g == null ? vfxFloorAt(x, z, feet) : g;
   }
   function updateFoeMarks(){
@@ -1171,14 +1171,27 @@
       const mesh = foeMarkPool[i] || (foeMarkPool[i] = createFoeMark());
       if(!mesh.parent) scene.add(mesh);
       const y = foeMarkFloorY(m.x, m.z, m.feet);
-      let tilt = 0;
-      if(m.kind === 'lane'){   // 坂では先を床に合わせて傾ける。段差・崖(急すぎる)では平らなまま
+      let ground = currentWorldKey === 'road2' ? road2SurfaceAt : null;   // 道(新)の坂では、板ごと地面に沿わせる
+      if(!ground && m.kind === 'lane'){   // ほかの場所の斜面: 根元から先へ一直線に傾ける。段差・崖(急すぎる)では平らなまま
         const rise = foeMarkFloorY(m.x + Math.sin(m.yaw) * m.reach, m.z + Math.cos(m.yaw) * m.reach, m.feet) - y;
-        if(Math.abs(rise) < m.reach * 0.5) tilt = Math.atan2(rise, m.reach);
+        if(Math.abs(rise) > 0.01 && Math.abs(rise) < m.reach * 0.5) ground = (x, z)=> y + rise * ((x - m.x) * Math.sin(m.yaw) + (z - m.z) * Math.cos(m.yaw)) / m.reach;
       }
-      placeFoeMark(mesh, m, y + FOE_MARK_LIFT + (i % 8) * 0.004, tilt, telegraphClock);
+      placeFoeMark(mesh, m, y, FOE_MARK_LIFT + (i % 8) * 0.004, ground, telegraphClock);
     });
     for(let i=_foeMarks.length;i<foeMarkPool.length;i++) foeMarkPool[i].visible = false;
+  }
+  /* 技を出す場所の床の高さ(足場があれば足場)。道(新)は坂なので、その場所の地面 */
+  function castFloorY(x, z){
+    if(currentWorldKey === 'road2'){ const g = road2SurfaceAt(x, z); if(g != null) return g; }
+    const g = vfxFloorAt(x, z, state.pos.y), p = floorHeightAt(x, z, state.pos.y + 3);
+    return p > 0 ? Math.max(p, g) : g;
+  }
+  /* 床に寝かせた物(輪・影・焦げ跡)を、道(新)の坂の傾きに合わせる。向きを決めた後に呼ぶ */
+  const _tiltQ = new THREE.Quaternion(), _tiltN = new THREE.Vector3(), _tiltUp = new THREE.Vector3(0, 1, 0);
+  function tiltToGround(obj, x, z){
+    const n = currentWorldKey === 'road2' ? groundNormal(road2GroundAt, x, z) : null;
+    if(n) obj.quaternion.premultiply(_tiltQ.setFromUnitVectors(_tiltUp, _tiltN.set(n.x, n.y, n.z)));
+    return !!n;
   }
   function clearFoeMarks(){ if(foeMarkPool) foeMarkPool.forEach(m=> scene.remove(m)); }
 
