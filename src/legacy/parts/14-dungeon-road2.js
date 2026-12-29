@@ -1781,7 +1781,124 @@
      倒すと膝をつき、立ち上がって草原の奥へ去る(殺さない)。結果画面はまだ出さない(R3-6 の結末の後) */
   const ROAD2_BIGHORN_SCALE = 2.5;   // 主人公(2.6m)より大きい獣(以前は 2.1 で背丈が下だった)
   const ROAD2_BIGHORN = {color:0x7a6450, hp:1500, atk:42, speed:2.5, atkType:'charge', xp:420, goldBonus:[90,120], theme:'beast', look:'bigHorn',
-    strongMob:true, telegraph:0.9, cooldown:1.4, midbossName:'高原の大角'};
+    strongMob:true, telegraph:0.9, cooldown:1.4, midbossName:'高原の大角', nearMoves:true, meleeKind:'road_bigHornCalm'};
+  /* 高原の大角の突進・跳びかかり(core/bighorn.js)。溜め → 踏み込み → 隙 は他の突進と同じ相(chargeState)を使うので、
+     床の印・体幹・処刑・支援へ向く所はそのまま効く。近くの手(角・踏み鳴らし)は updateNearMove が先に見る */
+  let _hornPillars = null;
+  function hornStrike(en, mul, shake){
+    if(en.hitCD > 0 || state.paralyzeInvulnT > 0) return;
+    if(state.invulnerable){ tryPerfectDodge(en); return; }
+    en.hitCD = 1;
+    if(tryConsumeOrbShield()) return;
+    const dmg = applyIncomingDamageMul(state.debugMode ? 0 : chargeDamage(en, Math.round(en.atk * mul)));
+    state.hp = Math.max(0, state.hp - dmg);
+    spawnDamagePopup(state.pos.clone(), dmg, false, false, true);
+    flashScreen(); sfx('hurt'); addShake(shake);
+    if(state.hp <= 0) triggerPlayerDown();
+  }
+  function hornRest(en, sec){
+    en.chargeState = 'cooldown'; en.chargeT = sec; en.hornLeap = null; en.hornAir = 0;
+    en.postAtkRecoveryT = POST_ATTACK_RECOVERY_SEC;
+  }
+  function hornWind(en, kind, sec){
+    const P = en.group.position;
+    en.chargeState = 'telegraph'; en.chargeTelegraphDur = en.chargeT = sec;
+    en.chargeDir = new THREE.Vector3(state.pos.x - P.x, 0, state.pos.z - P.z);
+    if(en.chargeDir.lengthSq() > 1e-6) en.chargeDir.normalize(); else en.chargeDir.set(0, 0, 1);
+    en.hornLeap = kind === 'leap' ? Object.assign(hornLanding(P, state.pos), {r: HORN_LEAP.radius, sec: HORN_LEAP.sec, fx: P.x, fz: P.z}) : null;
+    if(en.hornLeap && road2GroundAt(en.hornLeap.x, en.hornLeap.z) == null) en.hornLeap = null;   // 床の外へは跳ばない
+    en.moveHist = pushMove(en.moveHist, 'far');
+    sfx('snarl', null, P);
+  }
+  function updateBigHornAI(en, dt){
+    const P = en.group.position, dx = state.pos.x - P.x, dz = state.pos.z - P.z, dist = Math.hypot(dx, dz);
+    en.dashPlan = HORN_CHARGE;
+    if(en.hornDazeT > 0) en.hornDazeT -= dt;
+    if(en.chargeState !== 'dash') en.hornAir = 0;
+    if(en.chargeState === 'idle'){
+      en.hornChain = 0; en.hornShift = false;
+      if(en.allyFocusT > 0) return;
+      if(dist < HORN_RANGE && hasLineOfSight(P, state.pos)){
+        if(aggroOnDetect(en, true)) en.triggered = true;
+        if(!mayAttack(en)){ waitForTurn(en, dt, 4.6); return; }
+        const kind = hornNext(en.hornPhase, en.hornMoves = (en.hornMoves || 0) + 1);
+        hornWind(en, kind, kind === 'leap' ? HORN_LEAP.tell : HORN_TELL.first);
+        en.hornChain = 1;
+      } else {   // 遠い・柱の裏: 回り込んで寄る
+        const s = en.speed * dt * (en.arcaneBindT > 0 ? 0.5 : 1);
+        const ux = dx / (dist || 1), uz = dz / (dist || 1), side = dist < HORN_RANGE ? 0.9 : 0;   // 近いのに見えない = 柱が間にある。横へ回る
+        moveFoe(en, ux + uz * side, uz - ux * side, s);
+        faceFoe(en, dx, dz, dt);
+      }
+      return;
+    }
+    if(en.chargeState === 'telegraph'){
+      en.chargeT -= dt;
+      en.group.rotation.y = turnTowardAngle(en.group.rotation.y, Math.atan2(en.chargeDir.x, en.chargeDir.z), 6 * dt);
+      if(en.chargeT <= 0){
+        en.chargeState = 'dash'; en.chargeT = en.hornLeap ? HORN_LEAP.sec : HORN_CHARGE.sec; en.hitCD = 0;
+        if(en.hornLeap){ en.hornLeap.fx = P.x; en.hornLeap.fz = P.z; }
+        sfx('bossSwing', null, P);
+      }
+      return;
+    }
+    if(en.chargeState === 'dash'){
+      en.chargeT -= dt;
+      const J = en.hornLeap;
+      if(J){   // 跳びかかり: 影の落ちた所へ。当たるのは着地の瞬間だけ
+        const k = Math.max(0, Math.min(1, 1 - en.chargeT / J.sec));
+        P.x = J.fx + (J.x - J.fx) * k; P.z = J.fz + (J.z - J.fz) * k;
+        en.hornAir = Math.sin(Math.PI * k) * HORN_LEAP.height;
+        if(en.chargeT <= 0){
+          if(Math.hypot(state.pos.x - P.x, state.pos.z - P.z) <= J.r) hornStrike(en, HORN_LEAP.damageMul, 0.2);
+          sfx('groundBurst', null, P); addShake(0.14);
+          if(combatVfx) combatVfx.dust(P, 2.2, null);
+          hornRest(en, HORN_LEAP.rest);
+        }
+        return;
+      }
+      const s = HORN_CHARGE.speed * dt, nx = P.x + en.chargeDir.x * s, nz = P.z + en.chargeDir.z * s;
+      const ground = road2GroundAt(nx, nz), edge = ground == null || Math.abs(ground - en.basePos.y) > 0.6;
+      if(!edge){ P.x = nx; P.z = nz; }
+      en.group.rotation.y = Math.atan2(en.chargeDir.x, en.chargeDir.z);
+      if(!_hornPillars) _hornPillars = road2Obstacles().filter(o=> o.area === 5 && o.kind === 'pillar');
+      if(hornHitsPillar(P, en.chargeDir, _hornPillars)){ hornCrash(en); return; }
+      if(Math.hypot(state.pos.x - P.x, state.pos.z - P.z) < chargeHitRadius(en, HORN_CHARGE.hitR)) hornStrike(en, 1, 0.16);
+      if(en.chargeT <= 0 || edge){
+        // 段階 3: 続けて三つ。柱の裏へ隠れられた時は続かない
+        if(en.hornPhase === 3 && en.hornChain < HORN_CHAIN && hasLineOfSight(P, state.pos)){
+          en.hornChain++;
+          hornWind(en, 'charge', HORN_TELL.chain);
+        } else hornRest(en, en.hornPhase === 3 ? HORN_REST.chainEnd : HORN_REST.charge);
+      }
+      return;
+    }
+    en.chargeT -= dt;
+    if(en.chargeT <= 0) en.chargeState = 'idle';
+  }
+  /* 柱へぶつかった: ふらつく。一番の攻め時 */
+  function hornCrash(en){
+    const P = en.group.position;
+    hornRest(en, HORN_CRASH.daze);
+    en.hornDazeT = HORN_CRASH.daze; en.hornCrashes = (en.hornCrashes || 0) + 1;
+    en.postAtkRecoveryT = HORN_CRASH.daze;
+    sfx('groundBurst', null, P); sfx('postureBreak', {weight:2}, P); addShake(0.3); hitStop(0.1, {force:true});
+    if(combatVfx) combatVfx.dust(P, 3, null);
+    applyStaggerResult(en, HORN_CRASH.posture);
+    if(en.hornCrashes === 1) spawnLog('大角が石の柱にぶつかり、ふらついている。');
+  }
+  /* 段階が変わる: いまの手をやめ、一声あげて間を置く(攻撃はしない) */
+  function hornShiftTo(en, ph){
+    en.hornPhase = ph; en.hornMoves = 0; en.hornDazeT = 0;
+    if(en.servantState && en.servantState !== 'idle') servantEnterIdle(en);
+    if(en.body && en.bodyScale) en.body.scale.copy(en.bodyScale);
+    hornRest(en, HORN_REST.shift);
+    en.postAtkRecoveryT = 0; en.hornShift = true;
+    en.meleeKind = ph === 1 ? 'road_bigHornCalm' : 'road_bigHorn';
+    en.moveHist = hornOpening('gore'); en.servantAtkCD = 0; en.allyFocusT = 0; en.allyFocusCD = HORN_REST.shift + 2.5;   // 見せ場の手を支援が横取りしない
+    sfx('bossWake', null, en.group.position);
+    playFinish('phase', en);
+  }
   function road2SetupArea5(M){
     road2Finale = {state:'idle', en:null, phase:0, cloudT:0, second:false, lane:null, mark:null, yielder:null, yieldT:0, talked:false};
     road2CloudW = 0; road2EndW = 0;
@@ -1819,7 +1936,7 @@
     en.chargeTelegraphOverride = ROAD2_BIGHORN.telegraph; en.chargeCooldownOverride = ROAD2_BIGHORN.cooldown;
     en.road2Fight = 'F5-B'; en.road2Wave = 0; en.road2Kind = 'bigHorn';
     en.turnToAlly = GUARDIAN_FOCUS_SEC; en.allyFocusT = 0; en.allyFocusCD = 0;
-    en.triggered = true;
+    en.triggered = true; en.hornPhase = 1; en.dashPlan = HORN_CHARGE; en.moveHist = hornOpening('gore');
     en.group.rotation.y = Math.atan2(state.pos.x - P.spawn.x, state.pos.z - P.spawn.z);
     road2DressBigHorn(en);
     en.onDefeat = ()=> road2OnFinaleDefeated(en);
@@ -1851,7 +1968,7 @@
     en.group.visible = false;   // 倒れて沈む演出(撃破の既定)は見せない。代わりに膝をつく姿を置く(殺さない)
     // 倒した獣は膝をつき、しばらくして立ち上がり、草原の奥へ去っていく(殺さない)。戦闘の外の飾りの姿
     const at = en.group.position.clone();
-    const fig = buildEnemy(at.clone(), Object.assign({}, ROAD2_BIGHORN, {midbossName:null, strongMob:false}));
+    const fig = buildEnemy(at.clone(), Object.assign({}, ROAD2_BIGHORN, {midbossName:null, strongMob:false, nearMoves:false}));
     if(fig.group.parent) fig.group.parent.remove(fig.group);
     // 壁越しの輪郭(X-ray の殻)は戦闘の外の飾りには要らない(enemies に居ないので、見え方の処理が隠さない)
     const shells = []; fig.group.traverse(o=>{ if(o.isMesh && o.material && o.material.depthFunc === THREE.GreaterDepth) shells.push(o); });
@@ -1887,34 +2004,26 @@
     if(F.state === 'active' && en && !en.dead){
       road2UpdateAllyFocus(en, d);   // 支援の攻撃が当たると支援のほうを向く(古き守り手と同じ)
       const r = en.hp / en.hpMax;
-      const ph = r > P.phases[0] ? 1 : r > P.phases[1] ? 2 : 3;
-      if(ph !== F.phase){ F.phase = ph; spawnLog(ph === 2 ? '☁ 雲が、朝日を隠しはじめた' : '🌅 雲が切れた ―― 朝日'); }
+      const ph = hornPhaseFor(r, P.phases);
+      if(ph !== F.phase){ F.phase = ph; hornShiftTo(en, ph); spawnLog(ph === 2 ? '☁ 雲が、朝日を隠しはじめた' : '🌅 雲が切れた ―― 朝日'); }
       const tele = en.chargeState === 'telegraph', dir = en.chargeDir;
       const k = tele ? Math.max(0, Math.min(1, 1 - en.chargeT / (en.chargeTelegraphDur || 0.9))) : 0;
       // 段階 1「風」: 溜めの間、獣の向きへ草が強くなびく
       road2GustU.gust.value = (F.phase === 1 && tele) ? 1.6 * k : Math.max(0, road2GustU.gust.value - d * 4);
       if(tele && dir){ road2GustU.dir.value.set(dir.x, dir.z); road2GustU.pos.value.set(en.group.position.x, en.group.position.z); }
       // 段階 2「雲」: 跳びかかりの着地点(突進の終わり)に、獣の影が先に落ちる
-      const land = en.group.position.clone().addScaledVector(dir || new THREE.Vector3(0, 0, 1), 4.4);
-      F.mark.visible = F.phase === 2 && tele;
-      if(F.mark.visible){ F.mark.position.set(land.x, (road2GroundAt(land.x, land.z) ?? 8) + 0.04, land.z); F.mark.material.opacity = 0.25 + 0.4 * k; }
+      const land = tele || en.chargeState === 'dash' ? en.hornLeap : null;
+      F.mark.visible = !!land;
+      if(land){ F.mark.scale.setScalar(land.r / 1.5); F.mark.position.set(land.x, (road2GroundAt(land.x, land.z) ?? 8) + 0.04, land.z); F.mark.material.opacity = 0.25 + 0.4 * k; }
       // 段階 3「朝日」: 低い朝日で獣の影が長く伸び、突進の線を示す(影の色の帯。影を切る設定でも見える)
       F.lane.visible = F.phase === 3 && tele;
       if(F.lane.visible && dir){
-        const L = 9, mid = en.group.position.clone().addScaledVector(dir, L / 2);
+        const L = HORN_CHARGE.speed * HORN_CHARGE.sec, mid = en.group.position.clone().addScaledVector(dir, L / 2);
         F.lane.position.set(mid.x, (road2GroundAt(mid.x, mid.z) ?? 8) + 0.05, mid.z);
         F.lane.scale.set(1, L, 1); F.lane.rotation.set(-Math.PI/2, 0, Math.atan2(dir.x, dir.z));
         F.lane.material.opacity = 0.22 + 0.4 * k;
       }
-      // 段階 3: 突進は二連(一度目の突進の後、短い溜めでもう一度)
-      const fromDash = F.prevCharge === 'dash' && en.chargeState === 'cooldown';   // 突進をやり終えた時だけ(怯み・割り込みで止まった時は二連にしない)
-      F.prevCharge = en.chargeState;
-      if(F.phase === 3 && fromDash && !F.second && !(en.allyFocusT > 0) && hasLineOfSight(en.group.position, state.pos)){
-        F.second = true;
-        en.chargeState = 'telegraph'; en.chargeTelegraphDur = 0.45; en.chargeT = 0.45;
-        const to = new THREE.Vector3().subVectors(state.pos, en.group.position); to.y = 0;
-        en.chargeDir = to.lengthSq() > 1e-6 ? to.normalize() : (en.chargeDir || new THREE.Vector3(0, 0, 1));
-      } else if(en.chargeState === 'idle') F.second = false;
+      F.second = F.phase === 3 && (en.hornChain || 0) > 1;   // 続けて来る突進の二つ目から(updateBigHornAI)
     }
     // 倒した後: 膝をつく(2.5 秒)→ 立ち上がる → 草原の奥へ歩いて去る(8 秒)→ 消える。その後に R5-03
     if(F.yielder){

@@ -24,7 +24,7 @@ const PROBE = `
     dialogue: state.dialogueActive, testMode: !!state.testMode, offered: offeredScenarios(state.scenarioClears), complete: chapter1Complete(state.scenarioClears)}; },
   rawSave(){ return localStorage.getItem(SAVE_KEY); },
   finale(){ const F = road2Finale; return F ? {state: F.state} : null; },
-  killFinale(){ dealDamageToEnemy(road2Finale.en, 1e7, false); return true; },
+  killFinale(){ road2Finale.en.hornPhase = 3; dealDamageToEnemy(road2Finale.en, 1e7, false); return true; },
   invuln(){ state.maxHp = 99999; state.hp = 99999; return true; },
   go(x, z, yaw){
     const g = road2GroundAt(x, z);

@@ -18,7 +18,7 @@ const PROBE = `
   finaleHp(r){ const en = road2Finale.en; en.hp = Math.max(1, Math.round(en.hpMax * r)); return en.hp; },
   nearBoss(d){ const en = road2Finale.en; state.pos.set(en.group.position.x, state.pos.y, en.group.position.z - d); state.vel.set(0,0,0); return true; },
   finaleAllyHit(){ const en = road2Finale.en; dealDamageToEnemy(en, 1, true); return en.allyFocusT || 0; },
-  killFinale(){ const en = road2Finale.en; dealDamageToEnemy(en, 1e7, false); return true; },
+  killFinale(){ const en = road2Finale.en; en.hornPhase = 3; /* 段階を飛ばせない(DEC-089) */ dealDamageToEnemy(en, 1e7, false); return true; },
   go(x, z, yaw){
     const g = road2GroundAt(x, z);
     state.pos.set(x, g === null ? 0 : g, z); state.yVel = 0; state.grounded = true; lastSolid = state.pos.clone(); voidT = 0;

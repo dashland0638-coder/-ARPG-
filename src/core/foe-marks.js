@@ -75,8 +75,11 @@ export function foeMarksFor(en, target, out){
   if(en.visLevel && en.visLevel !== 'visible') return out;   // 壁の向こうの敵は教えない
 
   if(en.chargeState === 'telegraph' && en.chargeDir){
-    const r = chargeHitRadius(en, CHARGE_DASH.hitR);
-    out.push(lane(P.x, P.z, yawOf(en.chargeDir), CHARGE_DASH.speed * CHARGE_DASH.sec + r, r, left(en.chargeT, en.chargeTelegraphDur || 0.65), { round: true }));
+    const C = en.dashPlan || CHARGE_DASH, r = chargeHitRadius(en, C.hitR);   // dashPlan = 高原の大角の長い突進(core/bighorn.js)
+    if(en.hornLeap) out.push(disc(en.hornLeap.x, en.hornLeap.z, en.hornLeap.r, left(en.chargeT + en.hornLeap.sec, en.chargeTelegraphDur + en.hornLeap.sec)));
+    else out.push(lane(P.x, P.z, yawOf(en.chargeDir), C.speed * C.sec + r, r, left(en.chargeT, en.chargeTelegraphDur || 0.65), { round: true }));
+  } else if(en.chargeState === 'dash' && en.hornLeap){
+    out.push(disc(en.hornLeap.x, en.hornLeap.z, en.hornLeap.r, left(en.chargeT, en.chargeTelegraphDur + en.hornLeap.sec)));
   } else if(en.servantState === 'windup' && en.servantFacing){
     const p = meleeAttackPlan(en.meleeKind || 'servant', en.servantAttack, en.butlerPhase || 1);
     out.push(disc(P.x, P.z, p.telegraphReach || p.reach, left(en.servantT, en.guardBreak ? GUARD_BREAK_TELEGRAPH_SEC : p.telegraph),
