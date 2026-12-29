@@ -223,7 +223,7 @@ test('谷: 浅瀬の遺構(F3-S 淵を這うもの・R3-04)と、滝の裏(R3-05
   const watch = async (want, ms) => expect.poll(async () => { const b = await R('banter'); if (b && !seen.includes(b.text)) seen.push(b.text); return seen.includes(want); }, { timeout: ms }).toBe(true);
   await R('go', 1050, 364, Math.PI);
   await R('walk', [[1050, 372]], 30);
-  await watch('盗賊「……滝の裏に、道がある」', 15_000);
+  await watch('盗賊「こういう所には、だいたい道があるんだ」', 15_000);
   expect((await R('talks'))['R3-02'], '崖の道・滝の裏では水面の会話は出ない').toBeUndefined();
   // 隠しの淵の大鰻
   await R('go', 1050, 396, Math.PI);
@@ -236,7 +236,7 @@ test('谷: 浅瀬の遺構(F3-S 淵を這うもの・R3-04)と、滝の裏(R3-05
   await R('kill', 'F3-H');
   await expect.poll(async () => (await R('talks'))['F3-H'], { timeout: 10_000 }).toBe(1);   // 倒した直後に一言を予約
   // 一言は掛け合いの順番(滝の裏の 2 行の後)で出る: 1 行はゲームの 2.8 秒(試験の時計では約 11 秒)
-  await watch('剣士「……淵の主か」', 70_000);
+  await watch('盗賊「しばらく鰻は食えねえ」', 70_000);
   expect(await R('resultShown'), '結果画面は出さない').toBe(false);
   expect(errors).toEqual([]);
 });

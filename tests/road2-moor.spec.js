@@ -239,16 +239,16 @@ test('原野: A-4 丘の上から遠くの人影(R2-04、近づくと誰もい�
   await R('go', 1030, 190, Math.PI * 0.6);
   await expect.poll(async () => (await R('moor')).fig, { timeout: 3_000 }).toBe(false);
   expect(Date.now() - t0, 'ゲームの 5 秒(試験の時計では約 20 秒)より前に消える').toBeLessThan(10_000);
-  await watch('弓師「……今、丘の向こうに」', 15_000);
+  await watch('弓師「丘の上に、一人。もう、いません」', 15_000);
   expect((await R('pos')).dlg, '会話の窓を開かない').toBe(false);
-  await watch('盗賊「……何も見えないぞ」', 25_000);
+  await watch('盗賊「待つ気が無いのか、あいつは」', 25_000);
   // 一度だけ: 丘に戻っても、もう出ない
   await R('go', 1062, 176, Math.PI * 0.6);
   await page.waitForTimeout(1500);
   expect((await R('moor')).fig).toBe(false);
   // 展望の高台
   await R('go', 1026, 280, Math.PI);
-  await watch('魔法使い「谷が見えます。……橋も」', 20_000);
+  await watch('魔法使い「橋が……いえ、橋だったものが見えます」', 20_000);
   expect((await R('talks'))['R2-05']).toBe(1);
   expect(errors).toEqual([]);
 });

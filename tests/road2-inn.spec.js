@@ -304,7 +304,7 @@ test('廃宿: 旅籠・馬小屋に入れる(屋根を隠す)。R1-03 旅人の�
   // 道標(来たほうを指す)
   await R('go', 1105.2, 90, -Math.PI / 2);
   // 道標は広場の羅針盤の会話(N-1)の帯の中: 先にその会話が出る
-  expect((await readTalk(page, R))[0]).toBe('盗賊|「……ちょっと待て」');
+  expect((await readTalk(page, R))[0]).toBe('弓師|「羅針盤、持っていたんですか」');
   expect(await readLoreTalk('朽ちた道標')).toEqual(['弓師|「矢印は、全部うしろ向きです」', '盗賊|「親切なこった。帰り道だけ教えてくれる」']);
   expect(errors).toEqual([]);
 });
