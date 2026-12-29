@@ -471,7 +471,7 @@
   function buildForestBeats(){
     // 1. 町の門を出てすぐ。ここだけは短い一言で「これから森へ入る」と示す
     registerProximityEvent(fv(FOREST_BEATS.entry), FOREST_BEATS.entry.r, '', ()=>{
-      spawnLog('🌲 森へ入った。洋館は、この道の先だという');
+      spawnLog('🌲 森へ入った。町の音が、もう聞こえない');
       return null;   // 会話は出さない(linesがnullなら発火だけして黙る)
     });
 
@@ -479,7 +479,7 @@
     buildAbandonedCart(CART_POS);
     registerProximityEvent(CART_POS, FOREST_BEATS.cart.r, '', ()=>{
       sfx('woodCreak');   // 古い木材と、わずかに揺れる荷
-      spawnLog('🛒 荷車が一台、道の真ん中に置き去りにされている');
+      spawnLog('🛒 荷車が一台。荷は、積んだままだ');
       return null;
     });
 
@@ -494,7 +494,7 @@
     // 4. 森の奥へ。木々が暗くなり、霧が濃くなる(updateForestMood)。ここで初めて枝の折れる音がする
     registerProximityEvent(fv(FOREST_BEATS.deep), FOREST_BEATS.deep.r, '', ()=>{
       ambient('branchSnap');
-      spawnLog('🌑 木々が空を塞ぎはじめた。道の先が、暗い');
+      spawnLog('🌑 鳥の声が、やんだ');
       return null;
     }, {marker:false});
 
@@ -502,7 +502,7 @@
     buildForestHollow(FOREST_BEATS.hollow);
     registerProximityEvent(fv(FOREST_BEATS.hollow), FOREST_BEATS.hollow.r, '', ()=>{
       ambient('distantStir');
-      spawnLog('🏮 割れた角灯と、片方だけの靴。誰かがここで、灯りを落としていった');
+      spawnLog('🏮 割れた角灯と、片方だけの靴');
       return null;
     }, {marker:false});
 
@@ -528,9 +528,10 @@
     });
 
     // 9. 前庭。中に入るしかない、という空気だけ置く
-    registerProximityEvent(MANSION_YARD_POS, FOREST_BEATS.yard.r, '', [
-      '前庭は手入れをやめて久しい。踏み固められた道だけが、玄関へ真っ直ぐ続いている。',
-      '窓はどれも暗い。……呼んでも、返事は無さそうだ。'
+    registerProximityEvent(MANSION_YARD_POS, FOREST_BEATS.yard.r, '', ()=> [
+      '玄関まで、草が踏まれている。どの足跡も、館へ向かっている。',
+      {name:state.name || '', text:'「鍛冶屋。いるか。」'},
+      {name:'', text:'返事は無かった。'}
     ]);
   }
 
@@ -3345,7 +3346,7 @@
       registerProximityEvent(SMITH_POS, SMITH_GREET_RADIUS, '鍛冶士', ()=>{
         state.smithGreeted = true;
         sfx('anvil');   // 金床を叩く手を止めて、顔を上げる
-        return SMITH_GREET_LINES;
+        return smithGreetLines();
       }, {condition: ()=> !state.smithGreeted});
     }
 
@@ -3407,11 +3408,12 @@
   /* 会話が始まる距離。鑑定・強化の判定(nearbySmith、3m)の内側なので、会話が終わった位置から
      そのまま鑑定・強化に入れる(CAMERA-001 で歩かせる演出をやめ、本人が近づいた時に始める形にした) */
   const SMITH_GREET_RADIUS = 2.9;
-  const SMITH_GREET_LINES = [
-    '「よう。……ちゃんと戻ってきたな」',
-    '「店主に頼んで、この隅を貸してもらった。しばらくここに置いてもらう」',
-    '「担いで帰った鋼で炉の口金を打ち直した。あんたの得物も、これからは俺が見る」',
-    '「……あそこで何があったのかは、俺にも分からん。分からんままでいい気もする」'
+  const smithGreetLines = ()=> [
+    '「二日前の煮込み、食ったぞ。腹は壊してない」',
+    {name:'鍛冶士', text:'「この隅を借りた。家賃は、店の鍋を全部直すことで話がついた」'},
+    {name:state.name || '', text:'「廊下で、何か見たか」'},
+    {name:'鍛冶士', text:'「釘を数えてた。ほかは、見ないことにした」'},
+    {name:'鍛冶士', text:'「ほら、剣を出せ。欠けたままにするな」'}
   ];
 
 
@@ -3934,7 +3936,7 @@
     // 少し進むと、二階で床が軋む。上を見上げさせるための音だけの合図
     registerProximityEvent(new THREE.Vector3(0,0,-58), 4.2, '', ()=>{
       sfx('footstepsAbove');
-      spawnLog('👣 頭の上――二階の床が、ゆっくりと軋んだ');
+      spawnLog('👣 頭の上で、床が軋んだ');
       return null;
     });
   }
@@ -3954,11 +3956,21 @@
     walls.push({minX:-26.9, maxX:-20.1, minZ:-58.2, maxZ:-55.8});
 
     const plateMat = new THREE.MeshStandardMaterial({color:0xcfc6b0, roughness:0.5});
+    const plates = [];
     for(let i=0;i<5;i++){
       const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.26,0.05,14), plateMat);
       plate.position.set(-26 + i*1.25, 0.97, -57 + (i%2 ? 0.6 : -0.6));
-      scene.add(plate);
+      scene.add(plate); plates.push(plate);
     }
+    // 落ちて割れた一枚の欠片(出来事の後だけ見える)
+    const shards = new THREE.Group();
+    for(let i=0;i<5;i++){
+      const s = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.04, 3, 1, false, i*1.25, 0.9), plateMat);
+      s.position.set(Math.sin(i*1.25)*0.16, 0.03, Math.cos(i*1.25)*0.13); s.rotation.y = i*0.35; shards.add(s);
+    }
+    shards.position.set(-24.8, 0.12, -55.0);   // カメラの側(北東)の床。卓に隠れない
+    shards.visible = false; scene.add(shards);
+    manorOddities.plate = {mesh: plates[1], shards, state: 'whole'};
     // 椅子。4脚は卓につき、1脚だけ倒れている
     function chair(x, z, fallen){
       const c = new THREE.Group();
@@ -3981,7 +3993,8 @@
     registerRoomEvent(mansionRoomById('mDining'), 0, '', ()=>{
       sfx('crockery');
       addShake(0.05);
-      spawnLog('🍽️ 卓の上の皿が、ひとりでに滑り落ちて割れた');
+      const o = manorOddities.plate; o.mesh.visible = false; o.shards.visible = true; o.state = 'broken';
+      spawnLog('🍽️ 皿が一枚、卓から落ちた');
       return null;
     }, {show:{x:-23.5, z:-57, wait:1.2}});   // 卓を見せてから(CAMERA-001)
 
@@ -4048,8 +4061,8 @@
 
     buildLoreNote(new THREE.Vector3(22.4, 0, -62.5), '走り書きの献立', [
       '調理台の端に留められた紙片。几帳面な字で、その日の献立が並んでいる。',
-      '「旦那様、朝は変わらず。……夜の分は、今日も下げることになるだろう」',
-      '同じ献立が、日付だけを変えて何枚も重ねて留められていた。'
+      '「朝、いつもどおり。夜、手つかず。明日は、塩を控えてみる」',
+      '同じ献立が何枚も重なっている。塩の量だけが、毎日少しずつ違う。'
     ], {kind:'note'});
   }
 
@@ -4142,6 +4155,7 @@
     buildStairs(new THREE.Vector3(71,0,-94), new THREE.Vector3(-6,0,-88),
                 '大広間へ戻った……', 0x3a3448, 'down');
 
+    buildManorCorridorChair(woodMat);
     buildManorGuestRoom(woodMat);
     buildManorStudy(woodMat);
     buildManorArchive(woodMat);
@@ -4152,7 +4166,7 @@
        ―― 行き先(人の気配)は分かる。ただし、その扉は開かない */
     registerProximityEvent(new THREE.Vector3(77,0,-83), 4.0, '', ()=>{
       sfx('distantDoor');
-      spawnLog('🚪 廊下の突き当たり――扉の向こうで、何かを打ちつける音がした');
+      spawnLog('🚪 突き当たりの扉の向こうで、何かを打つ音がする');
       return null;
     });
   }
@@ -4175,6 +4189,42 @@
       plank.rotation.z = rz;
       scene.add(plank);
     });
+  }
+
+  /* 廊下の椅子。西の壁を向いて置いてある。通り過ぎて、画に映っていない間に、廊下のほうへ向き直る(GXR-006-2)。
+     壁際の飾りで、当たり判定は持たない */
+  function buildManorCorridorChair(woodMat){
+    const c = new THREE.Group(), box = (w, h, d, x, y, z)=>{ const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), woodMat); m.position.set(x, y, z); m.castShadow = true; c.add(m); };
+    box(0.6, 0.08, 0.56, 0, 0.45, 0);
+    box(0.6, 0.62, 0.07, 0, 0.8, -0.25);
+    // 座と背の、色の褪せた布(こちらを向いた時だけ、背の布が見える)
+    const cloth = new THREE.MeshStandardMaterial({color:0xa8605a, roughness:0.95});
+    [[0.52, 0.05, 0.46, 0.51, 0.02], [0.48, 0.46, 0.03, 0.83, -0.2]].forEach(([w,h,d,y,z])=>{ const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), cloth); m.position.set(0, y, z); c.add(m); });
+    [[-0.25,-0.22],[0.25,-0.22],[-0.25,0.22],[0.25,0.22]].forEach(([x,z])=> box(0.07, 0.42, 0.07, x, 0.21, z));
+    c.position.set(74.8, 0.08, -66.2);
+    c.rotation.y = -Math.PI/2;   // 座る側が西の壁
+    scene.add(c);
+    manorOddities.chair = {group: c, turned: false};
+  }
+
+  /* 見ていない間に、物だけが変わる(GXR-006-2)。どちらも一度だけ。文字も音も出さない。
+     皿: 部屋を出て、画から外れたら元どおり卓の上。椅子: 通り過ぎて、画から外れたら向き直る */
+  const manorOddities = {plate: null, chair: null};
+  const _oddFrustum = new THREE.Frustum(), _oddMat = new THREE.Matrix4(), _oddBall = new THREE.Sphere();
+  function manorSeen(obj, r){
+    obj.getWorldPosition(_oddBall.center); _oddBall.radius = r;
+    _oddFrustum.setFromProjectionMatrix(_oddMat.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    return _oddFrustum.intersectsSphere(_oddBall);
+  }
+  function updateManorOddities(){
+    if(currentWorldKey !== 'mansion') return;
+    const p = manorOddities.plate, c = manorOddities.chair;
+    if(p && plateMayReturn(p.state, state.pos.x, state.pos.z) && !manorSeen(p.shards, 1.4)){
+      p.mesh.visible = true; p.shards.visible = false; p.state = 'returned';
+    }
+    if(c && chairMayTurn(c.turned, state.pos.x, state.pos.z) && !manorSeen(c.group, 1.4)){
+      c.group.rotation.y = Math.PI/2; c.turned = true;
+    }
   }
 
   /* 客室。誰かが泊まっていた形のまま、寝台の上掛けがめくれている。 */
@@ -4247,15 +4297,14 @@
     // 判定は書斎の中の、北の出入口の手前だけ(書庫の側で鳴らない)
     registerProximityEvent(new THREE.Vector3((study.gaps.N[0]+study.gaps.N[1])/2, 0, study.z1 - 2), 1, '', ()=>{
       sfx('anvil');
-      spawnLog('🔨 書棚の向こう――奥のほうで、金属を打つ音がする');
+      spawnLog('🔨 書棚の奥から、槌の音がする');
       return null;
     }, {area:{x0:study.gaps.N[0]-3, x1:study.gaps.N[1]+3, z0:study.z1-6, z1:study.z1}});
 
     buildLoreNote(new THREE.Vector3(60.5, 0, -62), '書きかけの手紙', [
-      '「……あれが何なのかは、まだ書けない。書こうとすると、言葉のほうが逃げていく」',
-      '「見た者はそれぞれ違うことを言う。病だと言う者、死んだ者の還りだと言う者、',
-      '　ただの見間違いだと笑う者。全員が同じくらい本気だ」',
-      '「私も、まだどれとも決められずにいる」――そこで筆は止まっている。'
+      '「朝、扉の数を数えた。十一。寝る前に、もう一度数えた。十二」',
+      '「増えた一枚がどれなのか、誰に聞いても答えが違う」',
+      '「開けるのは、明日にする」――次の頁からは、白い。'
     ], {kind:'letter'});
   }
 
@@ -4292,9 +4341,9 @@
 
     buildLoreNote(new THREE.Vector3(57, 0, -42), '修繕の覚え書き', [
       '館の修繕を任されていた者の帳面。几帳面な字で、直した箇所と日付が並ぶ。',
-      '「作業室は書庫の奥。廊下側の扉は蝶番が駄目で、職人は皆こちらから出入りする」',
-      '「旦那様の言いつけにより、地下の酒蔵と礼拝室の鍵はここに掛ける」',
-      '鍵掛けの釘は二本とも、空いていた。'
+      '「作業室へは書庫を抜けること。廊下側の蝶番は、もう直らん」',
+      '「地下の酒蔵と礼拝室の鍵は、ここに掛ける。持ち出す者は名前を書け」',
+      '釘は二本とも空いている。名前は、無い。'
     ], {kind:'book'});
   }
 
@@ -4335,7 +4384,7 @@
     const cor = mansionRoomById('uCor');
     registerProximityEvent(new THREE.Vector3(77,0,-42), 1, '', ()=>{
       sfx('anvil');
-      spawnLog('🔨 扉の向こうから――金属を打つ音。この屋敷で、初めて聞く生きた音だ');
+      spawnLog('🔨 槌の音だ。扉の向こうに、人がいる');
       spawnToast('🚪 扉は向こう側から塞がれていて、開かない');
       return null;
     }, {area:{x0:cor.x0, x1:cor.x1, z0:cor.z1-5, z1:cor.z1},
@@ -4347,13 +4396,12 @@
        洋館に来た理由(工具と素材の回収)をここで明示する ―― 「AI仲間が
        必要だから居る」のではなく、この男にはこの館へ来た用事がある
        (シナリオ設計上の原則2)。戦えないことは重く説明せず、軽口で済ませる。 */
-    registerRoomEvent(mansionRoomById('uWork'), 0, '鍛冶士', [
-      '「……人か。生きてるやつは久しぶりだ」',
-      '「鍛冶場を構えるのに要る工具と鋼を取りに来た。館主はもう居ないと聞いてな」',
-      '「で、降りられなくなった。何度やっても階段の先が違う。……理屈は知らん」',
-      '「廊下の扉は塞いだ。妙なのに入られたくないんでな。……書庫から回ってきたか」',
-      '「付いてっていいか。荷は俺が持つ」',
-      '「言っとくが戦うのは無しだ。手が塞がってるんでな」'
+    registerRoomEvent(mansionRoomById('uWork'), 0, '鍛冶士', ()=> [
+      '「足音が二本。なら、人だな」',
+      {name:state.name || '', text:'「酒場の親父が、あんたの飯を残してる」'},
+      {name:'鍛冶士', text:'「二日前のをか。……まあ、食うが」'},
+      {name:'鍛冶士', text:'「帰る気はあるんだ。階段を降りるたびに、違う所へ出る。三度で数えるのをやめた」'},
+      {name:'鍛冶士', text:'「工具と鋼は俺が担ぐ。剣はあんたが振れ。手が塞がってるんでな」'}
     ], {inset:1.2, kind:'mansionEscortJoin',
         show:{x:77, z:-33, wait:1.2, height:8, dist:6}});   // 鍛冶屋を見せてから話す(CAMERA-001)
 
@@ -4637,11 +4685,12 @@
     state.dialogueBoss = null;
     state.dialogueKind = 'mansionFarewell';
     state.dialogueLines = [
-      '「おう。……生きてるな」',
-      {name:'鍛冶士', text:'「いやあ、随分と変な館だったな。気づいたら廊下に一人だった」'},
-      {name:'鍛冶士', text:'「まあ、今はただの古い家だ。さっきまでのあれは何だったんだか」'},
-      {name:'鍛冶士', text:'「工具は全部拾った。鋼も、炉の口金も。……担ぐの手伝え、重いんだこれが」'},
-      {name:state.name || '', text:'二人で荷を分けて持ち、玄関の扉を押した。外は、来た時と同じ森だった。'}
+      '「遅いぞ」',
+      {name:state.name || '', text:'「消えたのは、あんただ」'},
+      {name:'鍛冶士', text:'「俺はずっと廊下にいた。消えたのは、そっちだろう」'},
+      {name:'', text:'二人とも、その話はそこでやめた。'},
+      {name:'鍛冶士', text:'「口金を持ってくれ。いちばん重いやつだ」'},
+      {name:'', text:'荷を分けて、玄関の扉を押した。森で、鳥が鳴いていた。'}
     ];
     state.dialogueIndex = 0;
     document.getElementById('dialogue-name').textContent = '鍛冶士';
@@ -4727,9 +4776,9 @@
     }
 
     buildLoreNote(new THREE.Vector3(60, 0, 70), '使用人の書き置き', [
-      '「先に発ちます。旦那様には申し訳ないが、もう無理です」',
-      '「夜番のたび、廊下の突き当たりに誰か立っている。声をかけると、いない」',
-      '「一人ならまだしも、みんなが同じものを見ています」'
+      '「先に発ちます。今月の給金は要りません」',
+      '「夜番の廊下に、誰か立っています。声をかけると、いません」',
+      '「旦那様の夕食だけ、頼みます。扉の前に置けば、いいので」'
     ], {kind:'note'});
 
     buildManorRubble(woodMat);
@@ -4752,8 +4801,8 @@
        condition で「まだ倒し終えていない間は判定そのものを見送る」 ――
        lines を null で返すと、その場で fired 扱いになって二度と出ない */
     registerProximityEvent(new THREE.Vector3(76,0,86), 4.4, '鍛冶士', [
-      '「……ほう」',
-      '「工具はあらかた拾った。出るぞ。この館、そろそろ本気で気味が悪い」'
+      '「その剣、欠けてるぞ。帰ったら見せろ」',
+      '「工具は揃った。出よう。ここは釘の打ち方まで気味が悪い」'
     ], {condition:()=> isRoomCleared('servantAmbush') && escortFollows(state.smithEscort)});
 
     /* 分離(D-02)。使用人区画の出口の扉。
@@ -4838,10 +4887,9 @@
       ()=> hasSkill2(state)
         ? ['「またここか。……下がってろ、同じ手で外す」']
         : [
-            '「……上から落ちてきたな。これは」',
             {name:state.name || '', text:'押せば動く。そう思って、肩を入れた。'},
             {name:'鍛冶士', text:'「そこは押すな。下のを噛んでる」'},
-            {name:'鍛冶士', text:'「……この一つだ。下がってろ」'},
+            {name:'鍛冶士', text:'「この一つだ。下がってろ」'},
           ],
       /* condition で待つ ―― lines を null で返すと、その場で fired 扱いに
          なって二度と出なくなる(既存の作法。sDown の分離イベント参照)。
@@ -4901,10 +4949,9 @@
     state.dialogueBoss = null;
     state.dialogueKind = 'mansionInsight';
     state.dialogueLines = [
-      '山のどこにも、あの男は力を入れなかった。',
-      '効いている一つだけを探して、そこへ梃子を噛ませた。',
-      '――崩れるものには、崩れる順番がある。',
-      '「……立っているものが相手でも、同じことだ」',
+      'あの男は、ほとんど力を入れなかった。',
+      '効いている一つを探して、そこへ梃子を噛ませただけだ。',
+      '「……立ってる相手でも、同じか」',
       '構えが、少しだけ変わった。'
     ];
     state.dialogueIndex = 0;
@@ -5056,7 +5103,7 @@
        playMansionSplitScene が終えているので、ここは気づきの一言だけ */
     registerRoomEvent(mansionRoomById('xFoyer'), 0, '', ()=>{
       sfx('windGust');
-      spawnLog('🕯️ ……この部屋は、知っている');
+      spawnLog('🕯️ この部屋は、さっき通った');
       return null;
     }, {show:{x:135, z:-5, wait:1.4, height:14, dist:9}});   // 玄関ホールと同じ部屋だと見せてから(CAMERA-001)
 
@@ -5072,15 +5119,16 @@
        違う」を説明文ではなく戦って気づかせる位置。 */
     registerRoomEvent(mansionRoomById('xHall'), 0, '', ()=>{
       sfx('bossWake');
-      spawnToast('🗝️ 鍵束の音。……部屋の奥で、何かが立ち上がった');
+      spawnToast('🗝️ 鍵束が鳴った。部屋の奥で、何かが立ち上がる');
       spawnManorWarden();
       return null;
     });
 
     buildLoreNote(new THREE.Vector3(144, 0, -11), '見覚えのある記帳簿', [
-      '玄関ホールで読んだはずの来客名簿が、同じ場所に同じように置かれている。',
-      '最後の一行まで一字一句同じ ――「本日、来客なし。誰も来ない」',
-      'ただし今度は、その下にもう一行だけ増えていた。「本日、来客あり」'
+      'さっき読んだ名簿が、同じ場所に開いてある。',
+      '「本日、来客なし。誰も来ない」――その下に、一行増えている。',
+      '「本日、来客一名。剣を提げた方」',
+      '墨は、まだ乾いていない。'
     ], {kind:'book'});
 
     /* 大広間……? の北から地下室へ。ここから先は元のままの洋館で、

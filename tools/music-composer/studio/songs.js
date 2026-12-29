@@ -161,7 +161,57 @@
     ambience:[ { kind:'rumble', volume:0.45 } ]
   };
 
-  const DEFS = [explore, battle, boss];
+
+  /* ---- 森の洋館の探索曲(試作)。3 + 3 + 3 + 2 拍 = 11 拍を 1 つの節にしたワルツ。4 つ目の小節だけ 1 拍足りない */
+  const MANOR_BARS = [3, 3, 3, 2];
+  // [根音(低音), 上の 2 音]
+  const manorChords = [
+    ['G1','D3','Bb3'],['G1','D3','Bb3'],['Eb2','G3','Bb3'],['D2','F#3','A3'],
+    ['G1','D3','Bb3'],['C2','Eb3','G3'],['D2','F#3','C4'],['G1','D3','Bb3'],
+    ['G1','D3','Bb3'],['Eb2','G3','Bb3'],['C2','Eb3','G3'],['D2','F#3','A3'],
+    ['G1','D3','Bb3'],['Ab1','Eb3','C4'],['Ab1','Eb3','C4'],['D2','F#3','A3'],
+    ['Bb1','D3','F3'],['G1','D3','Bb3'],['Eb2','G3','Bb3'],['F1','C3','A3'],
+    ['Bb1','D3','F3'],['Eb2','G3','Bb3'],['Ab1','Eb3','C4'],['D2','F#3','C4'],
+    ['G1','D3','Bb3'],['C2','Eb3','G3'],['D2','F#3','C4'],['G1','D3','Bb3'],
+    ['G1','D3','Bb3'],['Ab1','Eb3','C4'],['G1','D3','Bb3'],['D2','F#3','A3']];
+  const manorEach = fn=>{ const o = []; let t = 0; manorChords.forEach((c, i)=>{ const d = MANOR_BARS[i % 4]; o.push(...fn(c, t, d, i)); t += d; }); return o; };
+  const manor = {
+    id:'manor', title:'一拍足りない円舞曲', subtitle:'森の洋館・探索', scene:'探索',
+    key:'G 短調(Ab の影)', bpm:80, beatsPerBar:11, bars:8,
+    mood:'整いすぎた館のワルツ。4 小節目だけ 1 拍足りず、後半は遠い鐘が旋律を 1 拍遅れて追う',
+    sections:[{ bar:1, label:'誰もいない広間' }, { bar:2, label:'円舞' }, { bar:4, label:'影' }, { bar:5, label:'暮らしの記憶' }, { bar:7, label:'遅れる影' }, { bar:8, label:'間' }],
+    game:{ name:'explore-manor', worlds:['mansion'] },
+    tracks:[
+      { id:'viola', name:'ヴィオラ(主題)', instrument:'Viola', role:'melody', volume:0.95, pan:0.08, reverb:0.38, score:[
+        'r:11 |',
+        'D5:2@0.76 Bb4:1@0.62 Eb5:2@0.8 D5:1@0.66 C5:1@0.7 Bb4:1@0.64 A4:1@0.62 G4:2@0.6 |',
+        'D5:2@0.76 Bb4:1@0.62 G5:2@0.86 F5:1@0.7 Eb5:1@0.74 D5:1@0.68 C5:1@0.64 D5:2@0.62 |',
+        'r:11 |',
+        'r:11 |',
+        'D5:2@0.76 Eb5:1@0.7 G5:2@0.84 Eb5:1@0.7 C5:1@0.72 Eb5:1@0.72 Ab4:1@0.64 F#4:2@0.6 |',
+        'D5:2@0.76 Bb4:1@0.62 Eb5:2@0.8 D5:1@0.66 C5:1@0.68 Bb4:1@0.62 A4:1@0.58 G4:2@0.56 |',
+        'r:11' ] },
+      { id:'piano', name:'ピアノ(答え)', instrument:'Piano', role:'melody', volume:1.0, pan:-0.22, reverb:0.5, score:[
+        'r:6 D5:1@0.60 Bb4:1@0.54 r:1 A4:2@0.54 |', 'r:11 |', 'r:11 |',
+        'r:1 G5:1@0.93 D5:1@0.81 Eb5:2@0.95 C5:1@0.81 Ab4:2@0.90 C5:1@0.78 A4:2@0.75 |',
+        'r:11 |', 'r:11 |', 'r:11 |',
+        'r:3 C5:1@0.66 Eb5:1@0.69 Ab4:1@0.60 G4:3@0.66 r:2' ] },
+      { id:'cellomel', name:'チェロ(暮らしの記憶)', instrument:'Cello', role:'melody', volume:0.9, pan:-0.1, reverb:0.35, score:[
+        'r:44', 'Bb3:2@0.74 C4:1@0.64 D4:2@0.78 G3:1@0.62 Bb3:2@0.72 G3:1@0.6 A3:2@0.64', 'r:33' ] },
+      { id:'echo', name:'遠い鐘(1 拍遅れる影)', instrument:'Bell', role:'accomp', volume:0.4, pan:0.42, reverb:0.7, score:[],
+        notes:[[1,'D5'],[3,'Bb4'],[4,'Eb5'],[6,'D5'],[7,'C5'],[8,'Bb4'],[9,'A4']].map(([b, n], i)=>({ t:66 + b, d:2, m:N(n), v:0.42 - i * 0.02 }))
+          .concat([{ t:66 + 11.5, d:3, m:N('G4'), v:0.34 }, { t:0, d:4, m:N('D5'), v:0.3 }]) },
+      { id:'harp', name:'ハープ(ワルツの 2・3 拍)', instrument:'Harp', role:'accomp', volume:0.36, pan:0.28, reverb:0.4, score:[],
+        notes:manorEach(([, a, b], t, d, i)=>{ const o = []; for(let k = 1; k < d; k++) for(const n of [a, b]) o.push({ t:t + k, d:1, m:N(n), v:(k === 1 ? 0.5 : 0.4) - (i < 4 || i > 27 ? 0.08 : 0) }); return o; }) },
+      { id:'bass', name:'コントラバス(1 拍目)', instrument:'Bass', role:'accomp', volume:0.62, pan:0, reverb:0.16, score:[],
+        notes:manorEach(([r], t, d)=>[{ t, d:d === 2 ? 1.6 : 2.2, m:Math.max(28, N(r)), v:0.66 }]) },
+      { id:'cello', name:'チェロ(低い持続)', instrument:'Cello', role:'accomp', volume:0.3, pan:-0.18, reverb:0.35, score:[],
+        notes:manorEach(([r], t, d, i)=>(i >= 16 && i < 20 ? [] : [{ t, d, m:N(r) + 12, v:0.5 }])) }
+    ],
+    ambience:[ { kind:'wind', volume:0.7 }, { kind:'rumble', volume:0.4 } ]
+  };
+
+  const DEFS = [explore, battle, boss, manor];
   // 書き出しの drums トラックは score:[] と notes の両方を持つ(validateSong の長さの検算は score だけを見るので除く)
   return { DEFS, byId:id=>DEFS.find(d=>d.id === id) || null };
 });

@@ -967,6 +967,7 @@
   function updateAmbience(dt){
     if(!state.started || state.paused) return;
     updateMansionLamps();   // 区画が変わった時だけランプを割り当て直す
+    updateManorOddities();
     const zone = currentAmbienceZone();
     if(zone !== ambienceZone){
       ambienceZone = zone;
@@ -2127,7 +2128,7 @@
       const spec = SEAL_DEVICES[id], room = spec && mansionRoomById(spec.room);
       if(!room) return;
       const dev = createSealDevice(spec); scene.add(dev.group);
-      sealDevices.push({id, dev, room, enterT:0, gainT:99, wasIn:false});
+      sealDevices.push({id, dev, room, enterT:0, gainT:99, wasIn:false, told:false, note:spec.note, noteNeedsMaster:!!spec.noteNeedsMaster});
     });
   }
   function resetMapObjectives(){ mapObjectives.reset(); sealDevices.forEach(d=>{ d.dev.reset(); d.enterT = 0; d.gainT = 99; d.wasIn = false; }); objectiveFoes.forEach(t=>{ t.retried = false; }); }
@@ -2160,6 +2161,8 @@
       const n = d.dev.update(dt, {inRoom, sinceEnter:d.enterT, fighting:foes.some(t=> !t.foe.dead && t.foe.triggered),
         master:mp ? [mp.x, mp.y + 2.55, mp.z] : null, cam:camera.position});
       if(n){ d.gainT = 0; const lit = d.dev.lit(); if(lit >= mapObjectives.progress(d.id).need) sfx('sealRelease'); else sfx('sealFlame', lit); }
+      // 初めて見た時だけ、気づきを一言(GXR-006-2)。印の要る装置は、必須の敵が見えてから
+      if(!d.told && d.note && d.enterT > 1.2 && (!d.noteNeedsMaster || mp) && !state.dialogueActive){ d.told = true; spawnLog(d.note); }
       const c = chipState({inRoom, need:mapObjectives.progress(d.id).need, lit:d.dev.lit(), sinceGain:d.gainT});
       if(c.show) chip = c;
     });
@@ -2518,7 +2521,8 @@
     state.dialogueLines = lines;
     state.dialogueIndex = 0;
     document.getElementById('dialogue-name').textContent = ev.speakerName;
-    document.getElementById('dialogue-text').textContent = lines[0];
+    if(typeof lines[0] === 'string') document.getElementById('dialogue-text').textContent = lines[0];
+    else renderDialogueLine(lines[0]);   // 最初の行から話者を替えてよい
     document.getElementById('dialogue-overlay').classList.add('active');
     return true;
   }

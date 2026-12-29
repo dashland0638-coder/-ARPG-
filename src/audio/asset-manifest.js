@@ -19,7 +19,9 @@ export const BGM_TRACKS = {
   // 第一章の間は BGM_VARIANTS.tavern の加入段階の版を鳴らす(core/tavern-bgm.js が段階を決める)。
   // 書き出し: tools/music-composer/scripts/render-bgm.mjs、元データとループ点: tools/music-composer/exports/tavern-stages.json
   tavern: '/audio/bgm/tavern-6-complete.mp3',
-  mansion: null,
+  /* 森の洋館(森・洋館・地下)の探索曲。Studio の「一拍足りない円舞曲」(G 短調、80 BPM、11 拍 × 8、66 秒。
+     DEC-087、2026-12-28 に試聴で承認)。書き出しの手順は duskvillage と同じ */
+  mansion: '/audio/bgm/explore-manor.mp3',
   clocktower: null,
   conservatory: null,
   temple: null,
@@ -55,6 +57,7 @@ export const BGM_TRACK_OPTIONS = {
   tavern: { loopStart: 1, loopEnd: 48.766667, gain: 0.5 },
   // exports/studio-bgm.json の loop / gameGain(探索は環境音が主役なので、酒場より一段小さく: 目安 -24 LUFS)
   duskvillage: { loopStart: 1, loopEnd: 61, gain: 0.309 },
+  mansion: { loopStart: 1, loopEnd: 67, gain: 0.363 },
 };
 
 /* 戦闘・ボスの曲(MUSIC-AUDIO-REBUILD-001)。場所によらず共通で、ゲームの状態(core/music-state.js)が

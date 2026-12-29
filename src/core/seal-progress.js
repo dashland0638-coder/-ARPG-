@@ -7,9 +7,9 @@ export const ARCH_ENTER_SEC = 1.5;
 /* 装置の表。at は部屋の中の位置、face は正面の向き(z)。bowls は受け皿(master は「封の主」用) */
 /* 地下奥の装置は階段の左の壁。封の主(黒衣の執事)の真後ろに置くと、アーチが短くて読めない */
 export const SEAL_DEVICES = {
-  manorHall: { room: 'mHall', at: [12, 2.62, -91.5], face: 1,
+  manorHall: { room: 'mHall', at: [12, 2.62, -91.5], face: 1, note: '🕯️ 扉の上に、火の消えた皿が四つある',
     bowls: [{ u: -1.8, v: 0 }, { u: -0.6, v: 0 }, { u: 0.6, v: 0 }, { u: 1.8, v: 0 }] },
-  manorDeep: { room: 'bDeep', at: [136, 2.45, 115.3], face: -1,
+  manorDeep: { room: 'bDeep', at: [136, 2.45, 115.3], face: -1, note: '🩸 赤い筋が、あの執事から伸びている', noteNeedsMaster: true,
     bowls: [{ u: -1.5, v: 0 }, { u: 0, v: 0.55, master: true }, { u: 1.5, v: 0 }, { u: 0, v: -0.35 }] },
 };
 

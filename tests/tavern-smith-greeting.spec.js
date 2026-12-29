@@ -111,9 +111,9 @@ test.describe('洋館から帰った夜、鍛冶士との再会', () => {
     await walkToSmith(page, async () => /鍛冶/.test((await dialogueName(page).textContent()) || ''));
     await expect(dialogueName(page)).toHaveText(/鍛冶/);
     await expect(overlay(page)).toHaveClass(/active/);
-    await expect(page.locator('#dialogue-text')).toContainText('戻ってきたな');
+    await expect(page.locator('#dialogue-text')).toContainText('二日前の煮込み');
 
-    // 会話を最後まで送る(4行)
+    // 会話を最後まで送る
     for (let i = 0; i < 6; i++) {
       const active = await page.evaluate(() =>
         document.getElementById('dialogue-overlay').classList.contains('active'));
