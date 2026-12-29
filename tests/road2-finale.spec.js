@@ -133,7 +133,8 @@ test('最終戦: R5-01 → R5-02 → 高原の大角。三つの段階の予兆�
   await expect.poll(async () => { await R('nearBoss', 4); return (await R('finale')).gust; }, { timeout: 30_000 }).toBeGreaterThan(0.3);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/road2-finale-wind.png` });
   // 支援の攻撃が当たると支援のほうを向く
-  expect(await R('finaleAllyHit')).toBeGreaterThan(0);
+  // 弓師の矢が先に当たっていると、向き直った後の待ち(3 秒)に重なる。待ちが明けるまで当て続ける
+  await expect.poll(() => R('finaleAllyHit'), { timeout: 60_000 }).toBeGreaterThan(0);
   // 段階 2「雲」: 雲が朝日を隠す・着地点に影
   await R('finaleHp', 0.5);
   await expect.poll(async () => (await R('finale')).phase, { timeout: 10_000 }).toBe(2);
