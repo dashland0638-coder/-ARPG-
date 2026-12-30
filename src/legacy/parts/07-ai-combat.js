@@ -2099,7 +2099,7 @@
     scene.add(mesh);
     // 敵ごとの発射音(既存のSEキーを割り当てるだけ。未指定なら今までどおり無音)
     if(en.shotSfx) sfx(en.shotSfx, null, en.group.position);
-    projectiles.push({mesh, light: glow, dir, speed:10, life:3, dmg:en.atk, hostile:true, isElectric:!!en.isElectric});
+    projectiles.push({mesh, light: glow, dir, speed:10, life:3, dmg:en.atk, hostile:true, from:en, isElectric:!!en.isElectric});
   }
 
   /* =========================================================
@@ -3136,7 +3136,7 @@
     scene.add(mesh);
     sfx('cast', null, en.group.position);
     projectiles.push({mesh, light: glow, dir: new THREE.Vector3(plan.dirX, 0, plan.dirZ),
-                      speed: 11, life: 2.4, dmg: plan.power, hostile: true});
+                      speed: 11, life: 2.4, dmg: plan.power, hostile: true, from: en});
   }
 
   /* =========================================================
@@ -4452,7 +4452,7 @@
           glow.position.copy(mesh.position);
           scene.add(mesh);
           projectiles.push({mesh, light: glow, dir:d2, speed:13, life:3, dmg:Math.round(en.atk*0.8),
-                            hostile:true, isElectric:true});
+                            hostile:true, from:en, isElectric:true});
         });
         spawnToast('🌊 水を吐いた!');
         en.specialCD = 6 + Math.random()*2;
@@ -4571,7 +4571,7 @@
           const from = en.group.position.clone(); from.y += 1.1;
           mesh.position.copy(from);
           scene.add(mesh);
-          projectiles.push({mesh, dir:dv, speed:9.5, life:2.4, dmg:Math.round(en.atk*0.75), hostile:true, spin:9});
+          projectiles.push({mesh, dir:dv, speed:9.5, life:2.4, dmg:Math.round(en.atk*0.75), hostile:true, from:en, spin:9});
         }
         spawnToast('⚙️ 歯車が飛んできた!');
         sfx('slashSpin', null, en.group.position);
@@ -4600,7 +4600,7 @@
         mesh.position.copy(from);
         scene.add(mesh);
         projectiles.push({mesh, dir:dir.clone(), speed:15, life:2.6,
-                          dmg:Math.round(en.atk*0.85), hostile:true, spin:14,
+                          dmg:Math.round(en.atk*0.85), hostile:true, from:en, spin:14,
                           boomerang:{base:15, dur:1.9}});
         spawnToast('🕰️ 止刻の残響が針を投げた!');
         sfx('slashSpin', null, en.group.position);   // a thrown clock hand, not a sword stroke
@@ -5895,7 +5895,8 @@
 
   // attacker: 素通りした攻撃の発射元の敵(分かる場合のみ、07-ai-combat.js内の
   // 各被ダメ判定から渡す)。
-  function tryPerfectDodge(attacker){
+  // shooter: 弾を撃った敵。受け流し(attacker)の対象にはしないが、弓師にはその急所が見える
+  function tryPerfectDodge(attacker, shooter){
     // バリアとドッジは「同時に成立しない排他状態」と想定していたが、実際には
     // バリア展開中にドッジを入力できてしまうため、1回の被弾で両方の分岐が
     // 走り得た(戦騎士なら体幹を2回、トースト/SEも2回)。この呼び出しで
@@ -5937,6 +5938,7 @@
       JOB_TRAITS[state.job].onPerfectDodge(attacker, 1.8);
     } else {
       state.perfectDodgeWindowT = 1.4;   // この間に当てた次の一撃が強化される
+      openArcherEye(attacker || shooter);   // 弓師・鷹の目: 急所が見える(26-archer-eye.js)
       hasteMageCast();   // 魔法使い・魔導士: 次の詠唱がすぐ満ちる(25-mage-cast.js)
       sfx('perfectDodge');
       paySkillReward('dodge', state.pos, attacker);

@@ -961,6 +961,7 @@
         if(bentDir.lengthSq() > 0.0001){ dir.copy(bentDir.normalize()); predictiveTarget = aim.target; }
       }
     }
+    const eyeTarget = cls==='archer' && !angleOffset ? aimArcherEye(dir) : null;   // 見切った敵の急所へ(26-archer-eye.js)
     if(state.classDef.key==='archer'){
       mesh.rotation.y = Math.atan2(dir.x, dir.z); // 予測で狙い筋が曲がった分も反映する
     }
@@ -998,6 +999,7 @@
     // shortened a bit per feedback that arrows/bolts carried too far
     const proj = {mesh, light: glow, dir, speed:20*st.speedMul, life:1.6, hitR, dmg, staggerMul: opts.staggerMul, ultGauge: opts.ultGauge, isFinish: !!opts.isFinish, predictiveTarget,
                   vfxTrail: cls==='mage' ? 'mote' : (state.job==='hawkEye' ? 'precise' : 'streak'), vfxColor: classVfx(cls, state.job).trail.color};
+    if(eyeTarget){ proj.eyeTarget = eyeTarget; EYE.shot = proj; }
     if(predictiveTarget) emitArenaFeedback('PREDICTIVE AIM', '狙い筋を未来位置へ補正');
     if(distanceMul > 1) emitArenaFeedback('DISTANCE BONUS', `×${distanceMul.toFixed(2)}`);
     // 魔法使いのフィニッシュ: 貫通弾(roadmap「杖: 魔弾→貫通弾」)
