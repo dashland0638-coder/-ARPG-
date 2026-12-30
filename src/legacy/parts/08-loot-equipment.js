@@ -1098,7 +1098,9 @@
   }
 
   /* 毎フレーム(updateGuestCompanion の後)。位置と向きは AI が決めたもの。ここは見た目だけ */
+  const GUEST_KNEEL_DROP = 0.42;
   function guestFigureAnimate(dt){
+    updateGuestRing();
     const gc = guestCompanion;
     if(!gc || !gc.fig || !gc.group.visible) return;
     const A = gc.anim, P = gc.fig.parts, g = gc.group;
@@ -1127,6 +1129,8 @@
     A.lastCD = gc.attackCD;
     A.swing = Math.max(0, A.swing - d * 3.2);
 
+    A.kneel = (A.kneel || 0) + ((gc.life && allyKneeling(gc.life) ? 1 : 0) - (A.kneel || 0)) * Math.min(1, d * 7);
+    A.hurt = Math.max(0, (A.hurt || 0) - d * 4);
     const relaxed = activeRelaxedStance(gc.fig.rigKey, false, null);
     const combat = activeStance(gc.fig.rigKey, false, null);
     const pose = guestMixPose(relaxed, combat, A.combat);
@@ -1151,6 +1155,13 @@
         const arc = k > 0.6 ? (1 - k) / 0.4 : k / 0.6;
         P.armR.rotation.x -= 1.5 * arc;
         P.waist.rotation.y += 0.35 * (k > 0.6 ? -1 : 1) * arc;
+      }
+      if(A.hurt > 0) P.waist.rotation.x -= 0.28 * A.hurt;
+      if(A.kneel > 0.01){   // 膝をつく(GXR-002-8)。前の足は床、後ろの膝が床につく
+        const w = A.kneel, to = (o, v)=>{ o.rotation.x += (v - o.rotation.x) * w; };
+        to(P.legL, -1.45); to(P.kneeL, 1.45); to(P.legR, 0.05); to(P.kneeR, 1.5);
+        P.waist.rotation.x += 0.3 * w; P.head.rotation.x += 0.35 * w;
+        g.position.y -= GUEST_KNEEL_DROP * w;
       }
       // 呼吸(止まっている時)と、歩きの上下
       const breath = moving ? 0 : Math.sin(A.t * 1.6) * 0.012;
@@ -1262,7 +1273,72 @@
     guestCompanion.target = null;
   }
 
+  /* 支援の役割(GXR-002-8、判断は core/ally-role.js) */
+  let allyClock = 0, guestPlayerHitAt = -Infinity;   // 主人公の攻撃が最後に当たった時刻
+  const GUEST_STRIKE_SEC = 0.2;
+  function guestStepStrike(dt){
+    const s = guestCompanion.strike;
+    if(!s) return;
+    s.t -= dt;
+    if(s.t > 0) return;
+    guestCompanion.strike = null;
+    if(!s.target.dead && enemies.includes(s.target)) dealDamageToEnemy(s.target, s.dmg, true);
+  }
+  /* 壁の中・主人公から見えない所へは下がらない。床の無い所は stepAllyOnFloor が戻す */
+  const _guestStep = new THREE.Vector3();
+  function guestTryStep(dx, dz, len){
+    _guestStep.copy(guestCompanion.pos); _guestStep.x += dx*len; _guestStep.z += dz*len;
+    if(insideAnyWall(_guestStep) || !hasLineOfSight(state.pos, _guestStep)) return false;
+    guestCompanion.pos.x = _guestStep.x; guestCompanion.pos.z = _guestStep.z;
+    return true;
+  }
+  /* 敵の床の印(updateFoeMarks)を読む。満ちて消えた瞬間に中にいたら受ける。戻り値は、今から出るべき印。
+     村の残響は印の代わりに専用の輪を持つので、同じ半径の円として読む */
+  let guestArmed = new Set();
+  function guestUnderFire(L, joined){
+    const P = guestCompanion.pos, armed = new Set(), hot = new Set(), at = allyDodgeAt(joined);
+    let danger = null;
+    const read = (m, en)=>{
+      if(!en || m.color === MARK_HOLD_COLOR || !onSameFloor(enemyFloorY(en), P.y)) return;
+      const inside = foeMarkAt(m, P.x, P.z) >= 0;
+      if(m.k >= 0.8){ hot.add(en); if(inside) armed.add(en); }
+      if(inside && m.k >= at && (!danger || m.k > danger.k)) danger = m;
+    };
+    _foeMarks.forEach(m=> read(m, m.en));
+    enemies.forEach(en=>{
+      if(en.key === 'duskEcho' && en.atkWindup && en.atkWindupDur && !en.dead)
+        read({kind:'fan', x:en.group.position.x, z:en.group.position.z, yaw:0, reach:bossMeleeHitRadius(en.atkReach), inner:0, half:Math.PI, k:1 - en.atkWindupT/en.atkWindupDur}, en);
+    });
+    guestArmed.forEach(en=>{
+      if(hot.has(en) || en.dead || en.knockedDown || en.bigFlinched || en.stunT > 0 || !enemies.includes(en)) return;   // まだ満ちている途中・外へ出た・潰れた
+      const r = hurtAlly(L, Math.min(0.5, (en.atk || 0) / Math.max(1, state.maxHp)), joined);
+      if(!r) return;
+      if(guestCompanion.anim) guestCompanion.anim.hurt = 1;
+      spawnHitSpark(P.clone().setY(P.y + 1.1), 0xffc9a0, 0.6, null);
+      sfx('hit', {weight:0.5}, P);
+    });
+    guestArmed = armed;
+    return danger;
+  }
+  /* 膝をついている間だけ、頭上に起き上がるまでの輪 */
+  let guestRing = null;
+  function updateGuestRing(){
+    const L = guestCompanion && guestCompanion.group.visible && guestCompanion.life, on = !!L && allyKneeling(L);
+    if(!on){ if(guestRing) guestRing.visible = false; return; }
+    if(!guestRing){
+      guestRing = new THREE.Mesh(new THREE.RingGeometry(0.15, 0.21, 40, 1), new THREE.MeshBasicMaterial({color:0xcfeaff, transparent:true, opacity:0.95, depthTest:false, depthWrite:false, side:THREE.DoubleSide}));
+      guestRing.renderOrder = 30;
+    }
+    if(guestRing.parent !== scene) scene.add(guestRing);
+    guestRing.visible = true;
+    guestRing.geometry.setDrawRange(0, 6 * Math.max(1, Math.round(40 * (1 - L.kneelT / KNEEL_SEC))));
+    const g = guestCompanion.group.position;
+    guestRing.position.set(g.x, g.y + 2.0, g.z);
+    guestRing.quaternion.copy(camera.quaternion);
+  }
+
   function updateGuestCompanion(dt){
+    allyClock += dt;
     if(!guestCompanion) return;
     /* 合流待ち(WORK 12.1)。シナリオの途中から同行する支援AIは、その地点で
        待っている。プレイヤーが近づくか、その先へ進んだら同行を始める ――
@@ -1293,58 +1369,63 @@
     }
     const cdef = CLASSES[guestCompanion.classKey] || CLASSES.warrior;
     const ATK_RANGE=cdef.meleeRange||1.8, ATK_CD=(cdef.atkCooldown||0.6)*1.6, DMG_MUL=0.55;
+    const shooter = cdef.range === 'ranged', P = guestCompanion.pos;
     // 積み重ねた階(時計塔)の射手は、矢の届く距離まで狙う(縦穴の向こう岸。CLOCKTOWER-002)
-    const AGGRO = (groundSlabs.length && cdef.range === 'ranged') ? GUEST_TOWER_SHOT_RANGE : 8.5;
+    const towerShot = !!groundSlabs.length && shooter;
+    const AGGRO = towerShot ? GUEST_TOWER_SHOT_RANGE : shooter ? 10 : 8.5;
+    const sinceHit = allyClock - guestPlayerHitAt, joined = allyJoined(sinceHit);
     if(guestCompanion.attackCD>0) guestCompanion.attackCD -= dt;
 
-    if(guestCompanion.target && guestCompanion.target.dead) guestCompanion.target = null;
     /* テストモードの「支援AI: 休止」(PR #100 の実機確認用、14-training-ground.js)。付いて歩くだけにする。
        通常プレイでは guestMayFight は常に true(state.testMode が false) */
     const mayFight = guestMayFight({testMode: state.testMode, guestPaused: testGuestPaused});
-    if(!mayFight) guestCompanion.target = null;
-    if(!mayFight){
-      // 休止中は狙わない(下の「付いて歩く」へ)
-    } else if(!guestCompanion.target){
-      let best=null, bestDist=AGGRO;
-      enemies.forEach(en=>{
-        if(en.dead || en.dormant) return;
-        if(!isBossAccessible(en)) return;
-        if(!isPartyHostile(en)) return;   // 敵対済みの敵だけ(core/enemy-aggro.js)
-        if(en.offFloor || !onSameFloor(enemyFloorY(en), guestCompanion.pos.y)) return;   // 別の階の敵は狙わない(CLOCKTOWER-002)
-        /* 支援AIは斜め後ろ(約2.4m)を歩く(WORK 12.1)。自分の位置だけで
-           索敵すると、プレイヤーが敵の手前で止まったときに支援だけ射程の外に
-           なる ―― 「プレイヤーの近くの敵」も同じ距離で拾う */
-        const d = Math.min(guestCompanion.pos.distanceTo(en.group.position),
-                           state.pos.distanceTo(en.group.position));
-        if(d<bestDist){ bestDist=d; best=en; }
-      });
-      guestCompanion.target = best;
-    } else if(guestCompanion.pos.distanceTo(guestCompanion.target.group.position) > AGGRO*1.4){
-      guestCompanion.target = null;
-    }
+    const foes = []; let fighting = false;
+    if(mayFight) enemies.forEach(en=>{
+      if(en.dead || en.dormant) return;
+      if(!isBossAccessible(en)) return;
+      if(!isPartyHostile(en)) return;   // 敵対済みの敵だけ(core/enemy-aggro.js)
+      if(en.offFloor || !onSameFloor(enemyFloorY(en), P.y)) return;   // 別の階の敵は狙わない(CLOCKTOWER-002)
+      /* 支援AIは斜め後ろ(約2.4m)を歩く(WORK 12.1)。自分の位置だけで
+         索敵すると、プレイヤーが敵の手前で止まったときに支援だけ射程の外に
+         なる ―― 「プレイヤーの近くの敵」も同じ距離で拾う */
+      const own = P.distanceTo(en.group.position), d = Math.min(own, state.pos.distanceTo(en.group.position));
+      if(d < 14) fighting = true;
+      if(d < AGGRO || (en === guestCompanion.target && own < AGGRO*1.4))
+        foes.push({en, dist:d, down:!!en.knockedDown, sinceHit: en.playerHitAt === undefined ? Infinity : allyClock - en.playerHitAt, hpK: en.hp / Math.max(1, en.hpMax), boss:!!en.isBoss || !!en.hornPhase});
+    });
+    guestCompanion.target = pickAllyTarget(foes, guestCompanion.target, joined);
 
-    // 戦っていた相手が別の階へ行った(プレイヤーが階を移った)ら、追わない
-    if(guestCompanion.target && (guestCompanion.target.offFloor || !onSameFloor(enemyFloorY(guestCompanion.target), guestCompanion.pos.y))) guestCompanion.target = null;
-    const gPrevX = guestCompanion.pos.x, gPrevZ = guestCompanion.pos.z;
-    if(guestCompanion.target){
-      const targetPos = guestCompanion.target.group.position;
-      const dist = Math.hypot(targetPos.x - guestCompanion.pos.x, targetPos.z - guestCompanion.pos.z);
-      const dir = new THREE.Vector3().subVectors(targetPos, guestCompanion.pos); dir.y=0;
+    const L = guestCompanion.life || (guestCompanion.life = createAllyLife());
+    if(stepAllyLife(L, dt, {near: P.distanceTo(state.pos) < KNEEL_NEAR, fighting}) === 'rise') spawnHitSpark(P.clone().setY(P.y + 1), 0xbfe6ff, 0.6, null);
+    const danger = mayFight ? guestUnderFire(L, joined) : null;
+    guestStepStrike(dt);
+    if(allyKneeling(L)){
+      guestCompanion.target = null; guestCompanion.strike = null;
+      guestCompanion.group.position.set(P.x, allyFloorY(P), P.z);
+      return;
+    }
+    const gPrevX = P.x, gPrevZ = P.z;
+    if(danger){   // 床の印から出る。攻撃はその後
+      const d = markExit(danger, P.x, P.z);
+      guestTryStep(d.x, d.z, (cdef.spd||5)*dt);
+    } else if(guestCompanion.target){
+      const target = guestCompanion.target, targetPos = target.group.position;
+      const dist = Math.hypot(targetPos.x - P.x, targetPos.z - P.z);
+      const dir = new THREE.Vector3().subVectors(targetPos, P); dir.y=0;
       if(dir.lengthSq()>0.0001) guestCompanion.group.rotation.y = Math.atan2(dir.x, dir.z);
-      /* 積み重ねた階(時計塔)では、射手の支援は届く所から矢で射る ―― 縦穴の向こう岸など、
-         歩いては行けない相手にも(CLOCKTOWER-002。他のダンジョンの支援の戦い方は変えない) */
-      const shootRange = (groundSlabs.length && cdef.range === 'ranged') ? GUEST_TOWER_SHOT_RANGE : 0;
-      if(shootRange && dist <= shootRange && hasLineOfSight(guestCompanion.pos, targetPos)){
-        if(guestCompanion.attackCD<=0){
-          const dmg = Math.max(4, Math.round(state.classDef.atk*DMG_MUL + (Math.random()*4-2)));
-          guestShootArrow(guestCompanion.target, dmg);
-          guestCompanion.attackCD = ATK_CD * 1.25;
-        }
-      } else if(dist > ATK_RANGE){
-        if(dir.lengthSq()>0.0001){ dir.normalize(); guestCompanion.pos.addScaledVector(dir, (cdef.spd||5)*dt); }
-      } else if(guestCompanion.attackCD<=0){
-        const dmg = Math.max(4, Math.round(state.classDef.atk*DMG_MUL + (Math.random()*4-2)));
-        dealDamageToEnemy(guestCompanion.target, dmg, true);
+      const dmg = ()=> Math.max(joined ? 4 : 1, Math.round((state.classDef.atk*DMG_MUL + (Math.random()*4-2)) * allyDamageMul(sinceHit)));
+      const advance = ()=>{ if(dir.lengthSq()>0.0001){ dir.normalize(); P.addScaledVector(dir, (cdef.spd||5)*dt); } };
+      if(shooter){
+        /* 弓師・魔法使いは離れて撃つ。積み重ねた階(時計塔)では、歩いて行けない縦穴の向こう岸の相手も射る(CLOCKTOWER-002) */
+        const sees = hasLineOfSight(P, targetPos);
+        let move = allyShotMove(dist, sees, guestCompanion.backing);
+        if(move === 'in' && sees && towerShot && dist <= GUEST_TOWER_SHOT_RANGE) move = 'hold';
+        guestCompanion.backing = move === 'out' && dir.lengthSq()>0.0001 && guestTryStep(-dir.x/dist, -dir.z/dist, (cdef.spd||5)*0.7*dt);
+        if(move === 'in') advance();
+        else if(guestCompanion.attackCD<=0){ guestShootArrow(target, dmg()); guestCompanion.attackCD = ATK_CD * 1.25; }
+      } else if(dist > ATK_RANGE) advance();
+      else if(guestCompanion.attackCD<=0){
+        guestCompanion.strike = {t:GUEST_STRIKE_SEC, target, dmg:dmg()};   // 振り下ろした時に当てる
         guestCompanion.attackCD = ATK_CD;
       }
     } else {
@@ -1369,22 +1450,27 @@
     guestCompanion.group.position.set(guestCompanion.pos.x, allyFloorY(guestCompanion.pos) + Math.sin(guestCompanion.bobT*8)*0.015, guestCompanion.pos.z);
   }
 
-  /* 支援の矢(積み重ねた階だけ。上の updateGuestCompanion)。見た目は短い光の線が相手まで飛び、
+  /* 支援の矢・光の玉(弓師・魔法使い。上の updateGuestCompanion)。見た目は短い光の線が相手まで飛び、
      着いた時にダメージ。矢の当たりは相手に直接入れる(壁の判定は撃つ前の視線で済ませている) */
   const GUEST_TOWER_SHOT_RANGE = 22;
   const guestArrows = [];
-  let guestArrowGeo = null, guestArrowMat = null;
+  let guestArrowGeo = null, guestArrowMat = null, guestBoltGeo = null, guestBoltMat = null;
   function guestShootArrow(target, dmg){
     if(!guestArrowGeo){
       guestArrowGeo = new THREE.BoxGeometry(0.06, 0.06, 0.9);
       guestArrowMat = new THREE.MeshBasicMaterial({color:0xf2e2a8});
     }
-    const m = new THREE.Mesh(guestArrowGeo, guestArrowMat);
+    const bolt = guestCompanion.classKey === 'mage';
+    if(bolt && !guestBoltGeo){
+      guestBoltGeo = new THREE.SphereGeometry(0.13, 10, 8);
+      guestBoltMat = new THREE.MeshBasicMaterial({color:0xa8dcff});
+    }
+    const m = new THREE.Mesh(bolt ? guestBoltGeo : guestArrowGeo, bolt ? guestBoltMat : guestArrowMat);
     const from = guestCompanion.group.position;
     m.position.set(from.x, from.y + 1.2, from.z);
     scene.add(m);
     guestArrows.push({mesh:m, target, dmg, t:0});
-    sfx('bowRelease', null, from);
+    sfx(bolt ? 'cast' : 'bowRelease', null, from);
   }
   function updateGuestArrows(dt){
     for(let i=guestArrows.length-1;i>=0;i--){
@@ -1419,6 +1505,7 @@
     }
     // 合流待ちの支援AIは、その場で待たせたまま(WORK 12.1)
     if(guestCompanion && !guestCompanion.waitAt){
+      guestCompanion.life = createAllyLife(); guestCompanion.strike = null; guestArmed.clear();   // 場所が変われば元気な状態から(GXR-002-8)
       placeGuestNearPlayer();   // 床の高さ・壁を見て置く(積み重ねた階で、別の階や壁の中に置かない)
       guestApartT = 0;
     }

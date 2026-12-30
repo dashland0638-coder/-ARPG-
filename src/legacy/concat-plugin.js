@@ -214,6 +214,7 @@ import { newBanterState, queueBanter, stepBanter, walkTalkBlock, walkTalkPartyOk
 import { WALK_TALK_CH1 } from '../core/walk-talk-ch1.js';
 import { HORN_CHARGE, HORN_LEAP, HORN_TELL, HORN_REST, HORN_CRASH, HORN_CHAIN, HORN_RANGE, HORN_EXECUTE_CAP, hornHideMul, hornPostureMul, hornHoldDamage, hornPhaseFor, hornNext, hornOpening, hornLanding, hornHitsPillar } from '../core/bighorn.js';   // 高原の大角
 import { roadNearKind, roadNearChoice, pushMove } from '../core/road-foes.js';   // 道の敵が近くで出す手(GXR-002-6)
+import { allyJoined, allyDamageMul, pickAllyTarget, allyShotMove, markExit, allyDodgeAt, createAllyLife, allyKneeling, hurtAlly, stepAllyLife, KNEEL_SEC, KNEEL_NEAR } from '../core/ally-role.js';   // 支援の役割(GXR-002-8)
 import { GUARDIAN_FOCUS_SEC, canFocusAlly, stepGuardianFocus, guardianFacingTarget, guardianMayWake, foesFit, GUARDIAN_MAX_FOES } from '../core/road-guardian.js';
 import {
   WANDERER_KEY, WANDERER_ECHO, WANDERER_COMBAT, WANDERER_COMBO_LENGTH, WANDERER_COMBO_CLIPS, WANDERER_LUNGE,
@@ -344,7 +345,7 @@ import { makeParticleField, makeGroundMist, makeContactShadows, setContactShadow
 import { resolveImpact, classVfx, classVfxKey, skillElement, telegraphLook, telegraphReleased, telegraphTierFor, villageRingTier, vfxQuality } from '../core/vfx-profiles.js';
 import { slashPath, slashLook, slashPower, slashAt, slashShape, slashEnd } from '../core/slash-arc.js';
 import { createSlashMaterial, createSlashGeometry } from '../render/slash-arc.js';
-import { foeMarkAt, foeMarksFor } from '../core/foe-marks.js';
+import { foeMarkAt, foeMarksFor, MARK_HOLD_COLOR } from '../core/foe-marks.js';
 import { groundNormal, handLift } from '../core/ground-drape.js';
 import { createFoeMark, placeFoeMark } from '../render/foe-mark.js';
 import { createCombatVfx } from '../render/combat-vfx.js';
