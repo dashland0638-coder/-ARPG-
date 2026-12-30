@@ -45,6 +45,7 @@ import { pickWeighted, equipmentStatBonus, equipmentSellPrice } from '../core/lo
 import { timeLimitForStars } from '../core/scenario-timer.js';
 import { groupMansionLamps, pickMansionLampZone } from '../core/mansion-lamp-zones.js';
 import { FOREST_PATH, FOREST_HALF_WIDTH, FOREST_SIDE_PATHS, FOREST_BEATS, FOREST_OMEN_POS, MANSION_TOWER, distToForestPath, forestClearance, forestDepthAt, forestMood, planForestTrees, planForestDressing, makeForestRng } from '../core/mansion-forest.js';   // 森の洋館の森(ENVIRONMENT-FIX-001)
+import { tuftGeometry, crownGeometry, craggyGeometry, gableGeometry, roadRibbonGeometry, roadRibbonMaterial } from '../render/road-land.js';
 import { makeForestTrees, makeForestRocks, forestTreeSharedAssets, forestPathMaterial, paintForestPath, forestTuftMaterial, makeForestTufts } from '../render/forest-trees.js';
 import { turnTowardAngle, turnBudget, resolveTurnRate, angleDiff } from '../core/enemy-facing.js';
 import {
