@@ -13,13 +13,19 @@ export const CAST_CHAIN = 0.50;                // 次の詠唱が打てるよう
 export const CAST_CANCEL_CD = 0.25;             // 詠唱を回避で中断した時の、次の攻撃までの残り(上限、秒)
 
 export function isCastClip(n){ return /^basicCast/.test(n || ''); }
-/** 段と、今の攻撃の間隔(秒。スフィア・性格の倍率を含む)→ この詠唱の値 */
-export function castPlan(stage, cd){
-  const C = MAGE_CAST[stage] || MAGE_CAST[1], gap = cd * C.k, dur = gap * CAST_SWING;
-  return Object.assign({}, C, { cd: gap, dur, at: dur * C.release });
+/* 見切った後の詠唱(GXR-004-7)。ジャストドッジをすると、次の詠唱は半分の時間で満ちる。詠唱の途中で見切ったなら、転がった先でそのまま続ける */
+export const CAST_HASTE = 0.5, CAST_HASTE_SEC = 1.4;
+/** 段と、今の攻撃の間隔(秒。スフィア・性格の倍率を含む)→ この詠唱の値。quick = 見切った後 */
+export function castPlan(stage, cd, quick = false){
+  const C = MAGE_CAST[stage] || MAGE_CAST[1], gap = cd * C.k * (quick ? CAST_HASTE : 1), dur = gap * CAST_SWING;
+  return Object.assign({}, C, { cd: gap, dur, at: dur * C.release, quick });
 }
 /** 詠唱の溜まり具合(0..1)。初めは速く育ち、終わりは静かに満ちる */
 export function castGrow(t, at){ const u = Math.max(0, Math.min(1, at > 0 ? t / at : 1)); return 1 - (1 - u) * (1 - u); }
+
+/* 敵が集まった所ほど強い(GXR-004-7)。others = 一緒に巻き込んだ・先に貫いた数。1 体だけなら今までと同じ */
+export const CAST_CROWD = Object.freeze({ radius: 1.7, each: 0.2, max: 0.6 });
+export function castCrowdMul(others){ return 1 + Math.min(CAST_CROWD.max, Math.max(0, others | 0) * CAST_CROWD.each); }
 
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 /** 追う相手を選ぶ。list = [{x, z}]、yaw = 放つ向き(null = 向きを問わない)→ 添字か -1。近さが先、正面に近いほど少し得 */

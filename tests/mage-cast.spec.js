@@ -8,7 +8,7 @@ async function start(page, job, q = '/?dev=1') {
   test.setTimeout(150_000);
   await page.route('**/__legacy-core-concatenated.js*', async route => {
     const r = await route.fetch({ maxRetries: 3 });
-    await route.fulfill({ response: r, body: `${await r.text()}\n;window.__g = { state, get enemies(){ return enemies; }, get shots(){ return projectiles; }, armWeaponNow, tryAttack, doDodge: typeof tryDodge === 'function' ? tryDodge : null, orb: () => MCAST.orb && MCAST.orb.parent ? MCAST.orb.scale.x : 0 };` });
+    await route.fulfill({ response: r, body: `${await r.text()}\n;window.__g = { state, get enemies(){ return enemies; }, get shots(){ return projectiles; }, armWeaponNow, tryAttack, doDodge: typeof tryDodge === 'function' ? tryDodge : null, perfect: en => tryPerfectDodge(en), foeHp: i => 1e6 - window.__g.E[i].hp, orb: () => MCAST.orb && MCAST.orb.parent ? MCAST.orb.scale.x : 0 };` });
   });
   await openGame(page, { dev: false, base: q });
   await page.click('#open-testmode-btn');
@@ -68,5 +68,44 @@ test('魔法使い: 詠唱を回避で中断すると弾は出ず、長い間隔
   await page.waitForTimeout(1200);
   const log = await page.evaluate(() => window.__g.log);
   expect(log.some(f => f.p)).toBe(false); expect(log.at(-1).orb).toBe(0); expect(log.at(-1).dmg).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+for (const [job, name] of [[null, '魔法使い'], ['archmage', '魔導士']]) {
+  test(`${name}: 詠唱中に見切ると、転がった先で同じ段の詠唱が続き、半分の時間で放たれる(GXR-004-7)`, async ({ page }) => {
+    const errors = watchErrors(page);
+    await start(page, job);
+    const a = await attack(page);
+    await page.waitForFunction(() => window.__g.orb() > 0.05);
+    const s = await page.evaluate(() => { const g = window.__g, at = g.state.pendingSwing.cast.at; g.state.dodgeCD = 0; g.doDodge(); g.perfect(g.E[0]); return { at, p: g.state.pendingSwing, d: g.state.dodging }; });
+    expect(s.d).toBe(true); expect(s.p).toBeNull();
+    // 押し直していないのに、詠唱が戻る
+    await page.waitForFunction(() => { const q = window.__g.state.pendingSwing; if (q && q.cast) window.__q = { at: q.cast.at, quick: q.cast.quick, clip: q.cast.clip }; return !!window.__q; }, null, { timeout: 20_000 });
+    const q = await page.evaluate(() => window.__q);
+    expect(q.quick).toBe(true); expect(q.clip).toBe(a.clip); expect(q.at).toBeLessThan(s.at * 0.6);
+    await expect.poll(() => page.evaluate(() => window.__g.foeHp(0)), { timeout: 30_000 }).toBeGreaterThan(0);
+    // 次の詠唱は、いつもの長さ
+    const n = await page.evaluate(() => { const g = window.__g; g.state.attackCD = 0; g.state.dodgeAttackWindowT = 0; g.tryAttack(); return g.state.pendingSwing.cast.quick; });
+    expect(n).toBe(false);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('魔法使い: 敵が集まった所へ当てると強く、周りも巻き込む', async ({ page }) => {
+  const errors = watchErrors(page);
+  await start(page, null);
+  const shot = async crowd => {
+    await page.evaluate(crowd => { const g = window.__g, S = g.state; S.comboWindowT = 0; S.comboStage = 0; S.perfectDodgeWindowT = 0; Math.random = () => 0.5; g.at = [0, 4];
+      g.E.forEach((e, i) => { e.hp = 1e6; if (i === 1 || i === 2) { e.dormant = !crowd; e.stunT = 99; e.speed = 0; e.group.position.set(S.pos.x + (i === 1 ? 1.1 : -1.1), 0, S.pos.z - 4.3); } }); }, crowd);
+    await page.waitForTimeout(300); await attack(page);
+    await expect.poll(() => page.evaluate(() => window.__g.foeHp(0)), { timeout: 30_000 }).toBeGreaterThan(0);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/burst${crowd}.png` });
+    await page.waitForTimeout(600);
+    return page.evaluate(() => [0, 1, 2].map(i => window.__g.foeHp(i)));
+  };
+  const one = await shot(0), many = await shot(1);
+  console.log('crowd', one, many);
+  expect(one[1]).toBe(0); expect(many[1]).toBeGreaterThan(0); expect(many[2]).toBeGreaterThan(0);
+  expect(many[0]).toBeGreaterThan(one[0] * 1.1);
   expect(errors).toEqual([]);
 });

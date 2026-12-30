@@ -450,7 +450,7 @@
       if(lockYaw != null) state.facing = lockYaw;
     }
 
-    const cast = mageCasts() ? castPlan(state.comboStage, state.classDef.atkCooldown * attackCooldownMul()) : null;   // 魔法使い・魔導士: 詠唱弾(25-mage-cast.js)
+    const cast = mageCasts() ? castPlan(state.comboStage, state.classDef.atkCooldown * attackCooldownMul(), takeCastHaste()) : null;   // 魔法使い・魔導士: 詠唱弾(25-mage-cast.js)
     const swingCD = cast ? cast.cd : state.classDef.atkCooldown * attackCooldownMul();
     state.attackCD = swingCD;
     state.comboWindowT = swingCD + (cast ? CAST_CHAIN : 0.15);   // 詠唱弾は core/mage-cast.js。ほかは クールダウンが明けてから確実に猶予が残る程度に引き締めた(前回+0.5は緩すぎた)

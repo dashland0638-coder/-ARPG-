@@ -5937,6 +5937,7 @@
       JOB_TRAITS[state.job].onPerfectDodge(attacker, 1.8);
     } else {
       state.perfectDodgeWindowT = 1.4;   // この間に当てた次の一撃が強化される
+      hasteMageCast();   // 魔法使い・魔導士: 次の詠唱がすぐ満ちる(25-mage-cast.js)
       sfx('perfectDodge');
       paySkillReward('dodge', state.pos, attacker);
     }

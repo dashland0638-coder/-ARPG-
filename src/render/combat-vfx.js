@@ -737,6 +737,19 @@ export function createCombatVfx(scene, opts){
       addMote(false, x, floorY + 0.12, z, dir.z * s * sp, 0.4 + rnd() * 0.5, -dir.x * s * sp, 0.45 + rnd() * 0.25, 0.45 + rnd() * 0.35, -0.2, 0.6, MOTION.billow, DUST_LAYERS, 0.42);
     }
   }
+  /* 詠唱弾の着弾(GXR-004-7)。床の輪は巻き込む範囲そのもの。others = 巻き込んだ数。多いほど濃く、光の柱が立つ */
+  function castBurst(pos, floorY, color, radius, others){
+    const m = Math.min(3, others | 0), fy = floorY + 0.07;
+    addRing(pos.x, fy, pos.z, radius * 0.25, radius, 0.34 + m * 0.06, color, 0.7 + m * 0.1, 'plain');
+    if(!m) return;
+    addRing(pos.x, fy + 0.02, pos.z, radius * 0.1, radius * 0.75, 0.42, color, 0.9, 'ripple');
+    addFlash(pos.x, pos.y, pos.z, 1.8 + m * 0.5, 0.16, color, 0.9);
+    const n = Math.max(4, Math.round((5 + m * 4) * Q.particleMul));
+    for(let i = 0; i < n; i++){
+      const a = (i + rnd()) / n * TAU;
+      addStreak(pos.x + Math.cos(a) * radius * 0.5, fy + 0.1, pos.z + Math.sin(a) * radius * 0.5, Math.cos(a) * 1.5, 5 + rnd() * 3 + m, Math.sin(a) * 1.5, 0.3 + rnd() * 0.14, 0.8, 0.06, 6, 2, i % 3 ? color : 0xffffff, 0);
+    }
+  }
   function pierce(pos, dir, color, power){
     const w = Math.max(0.6, Math.min(1.4, power || 1));
     addFlash(pos.x, pos.y, pos.z, 1.5 * w, 0.12, 0xffffff, 1);
@@ -949,7 +962,7 @@ export function createCombatVfx(scene, opts){
   /* 共有の形・材質(05b の事前準備・破棄しない一覧) */
   function geometries(){ return [stGeo, shGeo, crGeo, ringGeos.plain, ringGeos.ragged, ringGeos.rune, ringGeos.ripple].concat(motes.map(m=> m.geometry)); }
 
-  return { root, objects, impact, elementBurst, cast, groundSlash, boltLine, incoming, death, dust, sparkle, reward, perfectDodge, rewardReady, slashEnd, drawFull, greatShot, pierce, telegraphRelease, rimSparks, trail,
+  return { root, objects, impact, elementBurst, cast, groundSlash, boltLine, incoming, death, dust, sparkle, reward, perfectDodge, rewardReady, slashEnd, drawFull, greatShot, pierce, castBurst, telegraphRelease, rimSparks, trail,
            update, clear, setQuality, setPixelRatio, stats, geometries,
            get quality(){ return qIdx; } };
 }
