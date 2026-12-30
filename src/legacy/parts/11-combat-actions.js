@@ -161,7 +161,7 @@
          このズレを直すのが目的の機能なので、ここで取り違えては本末転倒 */
       const cur = state.facing;
       state.facing = ps.facing;
-      try { ps.brk ? breakStrike() : swingOnce(ps.stage, ps.len, ps.cast); }
+      try { ps.turn ? dodgeStrike() : ps.brk ? breakStrike() : swingOnce(ps.stage, ps.len, ps.cast); }
       finally { state.facing = cur; }
     }
   }
@@ -424,12 +424,20 @@
        しまう(=攻撃が出ないのに勝手に振り向く)ため、判定自体は先に行う。 */
     const action = resolveGroundAttackAction();
     if(action === 'blocked') return;
+    /* 見切った後の最初の攻撃は、通り過ぎた敵へ振り向く(28-turn-strike.js) */
+    const turn = takeTurnStrike();
+    if(turn && isWandererStyle() && !state.usingAltWeapon){   // 影の旅人: 体は背を向けたまま、影の手が後ろの敵を打つ
+      const cur = state.facing; state.facing = turn.yaw;
+      try { tryAttack(pressed); } finally { state.facing = state.swingLockFacing = cur; state.attackLunge = null; }
+      return;
+    }
+    if(turn) beginTurnStrike(turn);
     noteLessonUse('attack');
 
     // 向きを決めてから以降の判定/発射方向を作る(鷹の目のみ、JOB_TRAITS経由)
-    if(JOB_TRAITS[state.job] && JOB_TRAITS[state.job].onAttackInput) JOB_TRAITS[state.job].onAttackInput();
+    if(!turn && JOB_TRAITS[state.job] && JOB_TRAITS[state.job].onAttackInput) JOB_TRAITS[state.job].onAttackInput();
 
-    if(action === 'dodgeAttack'){ tryDodgeAttack(); return; }
+    if(action === 'dodgeAttack'){ tryDodgeAttack(turn); return; }
     if(pressed && breakOpen(state.breakT)){ tryBreakAttack(); return; }
 
     /* 段数・クリップ・踏み込みはモーションの鍵で引く(影の旅人は 3 段の自分の型。
@@ -610,14 +618,22 @@
      通常より大きく踏み込み、ダメージ+50%・体幹削り+150%(通常の2.5倍)の
      一撃が出る。既存の「ダッシュ斬り」系クリップ(dash)をそのまま流用し、
      踏み込みモーションとして違和感がないようにしている。 */
-  function tryDodgeAttack(){
+  function tryDodgeAttack(turn){
     state.dodgeAttackWindowT = 0;
     state.castSlack = 0; state.attackCD = state.classDef.atkCooldown * attackCooldownMul();
     state.comboWindowT = 0; state.comboStage = 0; // 回避攻撃はコンボと独立
-    state.swinging = true; beginMove('dash');
+    state.swinging = true; beginMove(turn && state.job === 'battleKnight' ? 'basic2' : 'dash');   // 戦騎士の振り向きは、振り下ろしでなく横薙ぎ
     state.breakT = breakTimer(state.attackCD);   // 回避攻撃からも、一拍置いて崩しへつながる
     state.swingLockFacing = state.facing;
     if(sequenceLocks.length) tryStrikeBell(state.pos);
+    if(turn){   // 体が回り切る頃に当てる。近接は、離れていれば少し詰める
+      if(turn.step > 0) state.attackLunge = {t:0, duration:TURN_STRIKE.at, dist:turn.step, fwd:new THREE.Vector3(Math.sin(turn.yaw), 0, Math.cos(turn.yaw))};
+      state.pendingSwing = {t:TURN_STRIKE.at, facing:state.facing, turn:true};
+      return;
+    }
+    dodgeStrike();
+  }
+  function dodgeStrike(){
 
     if(state.classDef.range==='melee'){
       const range = (state.classDef.meleeRange || 2.6) * attackRangeMul();
@@ -941,6 +957,7 @@
     const mat = projectileMaterial(state.classDef.atkColorHex);
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.copy(projectileOrigin());
+    mesh.position.y = Math.min(mesh.position.y, state.pos.y + 1.55);   // 掲げた杖の先から水平に飛ぶと、同じ床の敵の頭上(当たりは 1.8 m まで)を抜ける
     mesh.scale.setScalar(st.scale);
     const facing = state.facing + (angleOffset||0);
     const dir = new THREE.Vector3(Math.sin(facing),0,Math.cos(facing));

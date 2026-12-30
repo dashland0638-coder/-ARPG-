@@ -90,6 +90,7 @@ import { castFoeFigure, createFoeFigure, disposeFoeFigure, foeSetState, loadFoeS
 import { createVillageFigure } from '../render/village-figure.js';
 import { createEchoFigure, disposeEchoFigure, updateEchoFigure } from '../render/echo-figure.js';
 import { castLordFigure, createLordFigure, disposeLordFigure, updateLordFigure } from '../render/lord-figure.js';
+import { TURN_STRIKE, spinOffset, stickUnchanged, turnStrikeAim } from '../core/turn-strike.js';
 import { ROGUE_SLIP, slipClear, slipPath } from '../core/rogue-slip.js';
 import { ARCHER_EYE, eyeAimYaw, eyeMarkLook } from '../core/archer-eye.js';
 import { CAST_CROWD, CAST_HASTE_SEC, castCrowdMul, MAGE_CAST, CAST_CANCEL_CD, CAST_CHAIN, CAST_CYCLE_K, isCastClip, CAST_SEEK, castGrow, castPlan, castSink, castSteer, castTarget } from '../core/mage-cast.js';

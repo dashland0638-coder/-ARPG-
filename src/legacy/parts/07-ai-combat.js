@@ -5924,6 +5924,7 @@
     // 上のバリア分岐で既に受け流しが成立している場合、同じ被弾で
     // もう一度報酬を出さない(体幹・トースト・SEの二重発火防止)
     if(bracedThisCall) return;
+    openTurnStrike(attacker || shooter);   // 次の攻撃は、この敵へ振り向いて出る(28-turn-strike.js)
     hitStop(0.05);
     addShake(0.06);
     /* 戦騎士のデフォルト戦闘体験(監査#4): スキル選択(バリア)を一切

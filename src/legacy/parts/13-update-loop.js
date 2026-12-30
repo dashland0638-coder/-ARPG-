@@ -82,7 +82,7 @@
     else if(camAutoResumeT > 0) camAutoResumeT -= dt;
     const moveMag = Math.sqrt(ix*ix + iy*iy);
     // 幽霊船も含め、全ての場所で同じように進行方向へ回る(GXR-003-2、DEC-081)
-    if(camAutoOn && !manualCamInput && camAutoResumeT<=0 && moveMag>0.35 && !findLockOnBoss() && !frameTurn){
+    if(camAutoOn && !manualCamInput && camAutoResumeT<=0 && moveMag>0.35 && !TURN.hold && !findLockOnBoss() && !frameTurn){
       const combatAutoRotateFactor = shouldDampenAutoCameraRotationInCombat() ? COMBAT_AUTO_CAMERA_ROTATION_FACTOR : 1;
       const desiredYaw = state.facing + Math.PI;
       // 修正案3: 進む/下がる方向への小さな向き直しは違和感が出やすいので
@@ -543,7 +543,7 @@
     if(state.perfectDodgeCD>0) state.perfectDodgeCD = Math.max(0, state.perfectDodgeCD - dt);
     if(state.perfectDodgeWindowT>0) state.perfectDodgeWindowT = Math.max(0, state.perfectDodgeWindowT - dt);
     if(state.braceCounterT>0) state.braceCounterT = Math.max(0, state.braceCounterT - dt);   // 戦騎士Perfect Braceの反撃猶予
-    updateRogueSlip(dt);
+    updateRogueSlip(dt); updateTurnStrike(dt);
     updateArcherEye(dt);      // 弓師の見切り: 急所の印(26-archer-eye.js)
     updateSkillReward(dt);    // 上達の見返りの光(07-ai-combat.js)
     updatePendingSwing(dt);   // 戦騎士のHitタイミング同期(11-combat-actions.js)
@@ -621,7 +621,7 @@
       anim.t += dt;
       if(anim.t >= anim.duration){ state.skillAnim = null; }
     } else {
-      const {x,y} = state.moveInput;
+      const {x,y} = TURN.hold && state.classDef.meleeRange ? {x:0, y:0} : state.moveInput;   // 振り向き攻撃: 近接は踏みとどまる(28-turn-strike.js)
       const inputMag = Math.sqrt(x*x+y*y);
       let targetVel = new THREE.Vector3();
       if(inputMag>0.02){
@@ -633,7 +633,7 @@
         while(diff<-Math.PI) diff+=Math.PI*2;
         // コンボ中は旋回もにぶらせる(踏み込み動作なので急な向き直しができない)
         const turnRate = state.swinging ? 5 : bowDrawing() ? 7 : 13;
-        state.facing += diff * Math.min(1, dt*turnRate);
+        if(!TURN.hold) state.facing += diff * Math.min(1, dt*turnRate);
       }
       // acceleration / deceleration smoothing: snappier start, soft stop
       const accelRate = inputMag>0.02 ? 14 : 20;
@@ -836,7 +836,7 @@
         const spinT = Math.min(1, state.skillAnim.t/state.skillAnim.duration);
         player.rotation.y = state.swingLockFacing + spinT*Math.PI*2;
       } else if(state.swinging){
-        player.rotation.y = state.swingLockFacing;
+        player.rotation.y = state.swingLockFacing + turnStrikeOffset();
         visualFacing = originFacing = state.swingLockFacing;
       } else {
         // Turn at a limited rate rather than snapping. Aiming still uses
