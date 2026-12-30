@@ -543,6 +543,7 @@
     if(state.perfectDodgeCD>0) state.perfectDodgeCD = Math.max(0, state.perfectDodgeCD - dt);
     if(state.perfectDodgeWindowT>0) state.perfectDodgeWindowT = Math.max(0, state.perfectDodgeWindowT - dt);
     if(state.braceCounterT>0) state.braceCounterT = Math.max(0, state.braceCounterT - dt);   // 戦騎士Perfect Braceの反撃猶予
+    updateArcherEye(dt);      // 弓師の見切り: 急所の印(26-archer-eye.js)
     updateSkillReward(dt);    // 上達の見返りの光(07-ai-combat.js)
     updatePendingSwing(dt);   // 戦騎士のHitタイミング同期(11-combat-actions.js)
     updatePendingMoveSfx(dt); // 攻撃SEを刃の通過へ同期させる(05-rendering-rig.js)
@@ -2508,7 +2509,7 @@
           }
           continue;
         } else if(d < 0.75 && Math.abs(p.mesh.position.y - state.pos.y) < 1.8 && state.paralyzeInvulnT<=0){
-          tryPerfectDodge(null);   // 弾に発射元の敵を保持していないため、受け流し対象は無し
+          tryPerfectDodge(null, p.from);   // 弾に発射元の敵を保持していないため、受け流し対象は無し
         }
       } else if(p.isChargeOrb){
         /* The orb was tested with a raw 3D distance against en.group.position,
@@ -2553,7 +2554,9 @@
             if(p.seek) burstMageCast(p);
             const predictHit = p.predictiveTarget===en && isTelegraphing(en);
             const crowd = p.castK ? castCrowdHit(p, en) : 1;   // 魔法使い: 敵が集まった所ほど強い(25-mage-cast.js)
-            dealDamageToEnemy(en, Math.round(p.dmg * crowd), false, {staggerMul: (p.staggerMul||1) * (predictHit?3.0:1), ultGauge: p.ultGauge, isFinish: p.isFinish, castK: p.castK});
+            const eye = p.eyeTarget === en;
+            if(eye){ p.eyeTarget = null; hitArcherEye(p, en); }   // 急所に刺さった
+            dealDamageToEnemy(en, Math.round(p.dmg * crowd * (eye ? ARCHER_EYE.mul : 1)), false, {staggerMul: (p.staggerMul||1) * (predictHit?3.0:1) * (eye ? ARCHER_EYE.stagger : 1), ultGauge: p.ultGauge, isFinish: p.isFinish, castK: p.castK});
             impactTarget = en;
             if(predictHit){
               spawnToast('🎯 未来を射抜いた!', '#6adfc0');
