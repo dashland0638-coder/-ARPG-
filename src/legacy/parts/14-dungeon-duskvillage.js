@@ -2889,6 +2889,7 @@
     const bm = en.body && en.body.material;
     if(bm && !en.special && bm.emissiveIntensity < ECHO_BOSS_LOOK.bodyEmissive) bm.emissiveIntensity = ECHO_BOSS_LOOK.bodyEmissive;
     const slam = (en.postAtkRecoveryT || 0) > 0 && k == null ? en.postAtkRecoveryT / POST_ATTACK_RECOVERY_SEC : 0;
+    if(k == null) k = echoMoveWind(en);
     poseDuskEchoBody(P, t, dt, en.knockedDown ? null : k, en.knockedDown ? 0 : slam, en, en.phase);
   }
   // ボスの分身(updateMobAnim から)。分身は水鏡の影と同じ AI なので、その溜めと一撃を読む

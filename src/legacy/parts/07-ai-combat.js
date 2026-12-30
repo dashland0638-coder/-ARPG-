@@ -1028,6 +1028,7 @@
                「読んで避ける」約束を裏切るため(森の洋館の使用人) */
             if(en.servantState) servantEnterIdle(en);
             if(en.lordState){ lordEnterIdle(en); en.lordEchoT = 0; }
+            if(en.echoMove) dropEchoMove(en);
             if(en.capState) shipCaptainEnterIdle(en);   // 幽霊船の船長(GHOSTSHIP-REBUILD-002)も同じ
             en.postureGraceT = 1.5;  // 復帰直後は少しの間だけ体幹が削れない(Recovery Delayとは別用途)
             en.postureRecoveryDelayT = 0;
@@ -2788,6 +2789,7 @@
     if(en.mirrorState === undefined){
       en.mirrorState = 'chase'; en.mirrorT = 0; en.mirrorRippleT = Math.random()*0.8;
     }
+    if(isClone && real.key === 'duskEcho' && holdEchoClone(en, real)) return;
     const observing = mirrorObserving(en);
     /* 向かう先。幻影歩法の幻影があればそちらへ寄る(WORK 4)。
        命中判定は下の strike で state.pos を見るので、幻影に釣られた影は
@@ -3603,7 +3605,7 @@
   function updateVillageTelegraphs(){
     for(const en of enemies){
       if(en.atkType === 'mirror'){
-        placeVillageRing(en, mirrorRingProgress(en), MIRROR_STRIKE_RADIUS, RING_COLORS.mirror, RING_STYLE.mirror, 'mirror');
+        placeVillageRing(en, en.echoHeld ? null : mirrorRingProgress(en), MIRROR_STRIKE_RADIUS, RING_COLORS.mirror, RING_STYLE.mirror, 'mirror');
       } else if(en.atkType === 'foam'){
         placeVillageRing(en, foamRingVisible(en) ? 1 : null, FOAM_CONTACT_RADIUS, RING_COLORS.foam, RING_STYLE.foam, 'foam');
       } else if(en.isBoss && en.key === 'duskEcho'){
@@ -3875,14 +3877,13 @@
   /* =========================================================
      村の残響(duskEcho) ―― 宵待ちの村のボス(WORK 7)
 
-     **新しい戦闘システムを1つも足していない。** ボスそのものの動き
-     (追尾・振りかぶり・薙ぎ・特殊行動・体幹・Break・Execution・報酬)は
-     既存のボス処理のまま。ここが足すのは、村で覚えた4つを場に出すことだけ:
+     追尾・振りかぶり・薙ぎ・体幹・Break・Execution・報酬は既存のボス処理のまま。
+     大きい手(映る・流れる・重なる)は 29-village-echo.js(DEC-097)。ここは村で覚えたものを場に出すだけ:
 
        水鏡の影   … 本体が自分と同じ姿の分身を出す(見分ける)
        泡沫の群れ … 小さいものが増える(散らす)
        写し身     … 直前の一撃が返ってくる(読み合い)
-       残響       … 過去の行動が時間差で同じ場所になぞられる(離れていれば安全)
+       残響       … 段階 3 で叩いた 3 か所が、同じ順になぞられる(29-village-echo.js)
 
      どれも元の実装をそのまま呼んでいる。段階が進んでも性質は変わらず、
      変わるのは組み合わせだけ(core/village-echo.js)。 ========================================================= */
@@ -3992,36 +3993,6 @@
       shade.triggered = true;
       enemies.push(shade);
       if(currentWorldKey === 'duskvillage') spawnDuskRipple(p.x, p.z, 1.1);
-    }
-
-    // ---- 過去の行動を置く(第3段階だけ) ----
-    const ec = villageShouldEcho(phase, boss.duskEchoT || 0, dt);
-    boss.duskEchoT = ec.timer;
-    if(ec.leave){
-      /* 水門守と同じ残響(core/warden-echo.js)。いま本体がいる場所を控え、
-         遅れて同じ場所で同じ動作がなぞられる。追ってこないので、
-         離れていれば当たらない ―― 「今そこにいれば危険」だけ */
-      const rec = recordAction('operate', boss.group.position.x, boss.group.position.z,
-                               boss.group.rotation.y, foeTime);
-      if(rec){
-        boss.duskEchoRecords = boss.duskEchoRecords || [];
-        boss.duskEchoPlayed = boss.duskEchoPlayed || [];
-        boss.duskEchoRecords.push(rec);
-      }
-    }
-    if(boss.duskEchoRecords && boss.duskEchoRecords.length){
-      const observing = state.observeLightT > 0 &&
-                        observeReaches(state.pos.distanceTo(boss.group.position));
-      const due = dueEchoes(boss.duskEchoRecords, foeTime, echoDelay(observing),
-                            boss.duskEchoPlayed);
-      const cap = villageEchoPlan(phase).echoes;
-      due.forEach(rec=>{
-        boss.duskEchoPlayed.push(rec);
-        /* 印を付けて、判定と同じ半径(2.4 × 1.5 = 3.6)の輪を出す(CH1-COMP W3 / DEC-008 §3。
-           W2-MB2 では水門守だけだった)。大きさ・時刻・ダメージは今のまま */
-        if(keeperEchoes.length < cap) spawnKeeperEcho(boss, rec, {scale: DUSK_BOSS_ECHO_SCALE, source: BOSS_ECHO_SOURCE});
-      });
-      pruneRecords(boss.duskEchoRecords, foeTime);
     }
   }
 
@@ -5379,7 +5350,7 @@
     if(wasInPostAtkRecovery) en.postAtkRecoveryT -= dt;
 
     // boss-specific specials take priority over the basic chase/strike
-    if(updateBossSpecial(en, dt)) return;
+    if(en.key === 'duskEcho' ? updateDuskEchoMoves(en, dt) : updateBossSpecial(en, dt)) return;   // 村の残響の手は 29-village-echo.js
 
     if(wasInPostAtkRecovery){
       en.group.position.addScaledVector(en.postAtkDriftDir, 1.6*dt);
@@ -6143,6 +6114,13 @@
       if(amount <= 0){ if(!opts.isDot) sfx('hit', {weight:0.5, material:'ghost'}, en.group.position); return; }
       if(!isAlly && !opts.isDot) lordVeilCounter(en);
     }
+    /* 村の残響(core/echo-rhythm.js): 隙には深く、沈んでいる間は通らない。段階の区切りより下へは一度に減らない */
+    if(en.key === 'duskEcho'){
+      if(!executing) amount = Math.round(amount * echoHideMul(en));
+      amount = echoHoldDamage(en, amount, [VILLAGE_PHASE_2_HP, VILLAGE_PHASE_3_HP]);
+      if(amount <= 0){ if(!opts.isDot) sfx('hit', {weight:0.5, material:'ghost'}, en.group.position); return; }
+      if(!isAlly && !opts.isDot) echoCounter(en);
+    }
     /* 高原の大角(core/bighorn.js): 毛皮で浅く、隙には深く。段階の区切りより下へは一度に減らない */
     if(en.hornPhase){
       if(!executing) amount = Math.max(1, Math.round(amount * hornHideMul(en)));
@@ -6294,6 +6272,7 @@
         // (Combat Architecture Refactor Phase 1)。ここでの既定挙動
         // (大怯びでトーストを出す)は従来のまま
         const cloakMul = en.lordState ? lordPostureMul(en, {breaker: !!opts.breaker, counter: counterOpen})
+          : en.key === 'duskEcho' ? echoPostureMul(en, {breaker: !!opts.breaker, counter: counterOpen})
           : en.hornPhase ? hornPostureMul(en, {breaker: !!opts.breaker, counter: counterOpen}) : 1;   // 館の主の影の衣
         const broke = applyStaggerResult(en, staggerGain({staggerMul, classMul, abilityMul, punishBonusMul}) * cloakMul);
         if(push && push.cancel && !(broke && broke.knockdown)) applyBigFlinchInterrupt(en, true);
@@ -6347,6 +6326,7 @@
       if(en.bodyScale && en.body) en.body.scale.copy(en.bodyScale);
       // 館の主(Phase 5-D)も、崩された時点で攻撃相と影の追撃予約を畳む
       if(en.lordState){ lordEnterIdle(en); en.lordEchoT = 0; }
+      if(en.echoMove) dropEchoMove(en);
       if(en.capState) shipCaptainEnterIdle(en);   // 幽霊船の船長: 予兆・引き寄せ・鎖の見た目を畳む
       clearBossVfx(en);
     } else {

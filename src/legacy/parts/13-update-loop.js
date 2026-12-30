@@ -3426,6 +3426,7 @@
         add(boss.lordAnchor, 0);
         V.fakes.forEach((f, i)=> add(lordFakeAt(V, p, f.turn), i + 1));
       }
+      if(boss.echoMove && boss.echoMove.look) echoClones(boss).forEach((c, i)=>{ if(c.echoHeld) addFrameFoe(c, 0.02 + i * 0.01, false); });   // 村の残響の分身も同じ重さで
       return;
     }
     for(let i=0;i<enemies.length;i++){
@@ -3462,7 +3463,7 @@
     const v = gameView(), tanHalf = Math.tan(camera.fov * Math.PI / 360);
     safeFrame(v.h, frameTopPx, _frame);
     _frameRig.dist = state.camDist; _frameRig.height = state.camHeight; _frameRig.lookY = camLookY;
-    const want = inFight ? neededZoom(_foes, frameN, state.camYaw + camSwing, _frameRig, tanHalf, camera.aspect, _frame, boss ? (boss.lordVeil && boss.lordVeil.up ? LORD_VEIL.camMax : BOSS_ZOOM_MAX) : FIELD_ZOOM_MAX) : 1;
+    const want = inFight ? neededZoom(_foes, frameN, state.camYaw + camSwing, _frameRig, tanHalf, camera.aspect, _frame, boss ? ((boss.lordVeil && boss.lordVeil.up) || (boss.echoMove && boss.echoMove.look) ? LORD_VEIL.camMax : BOSS_ZOOM_MAX) : FIELD_ZOOM_MAX) : 1;
     stepZoom(camZoom, want, dt);
     const z = 1 + (camZoom.zoom - 1) * frameW;
     state.camDist *= z; state.camHeight *= z;
@@ -3603,7 +3604,8 @@
       if(!lockBoss) return false;
       // 影が 3 つの間は、主(影を指している)を画の中心に置く。影を追うと、画の向きで本物が分かってしまう
       const veil = lockBoss.lordVeil && lockBoss.lordAnchor;
-      const bp = veil ? {x:lockBoss.lordAnchor.x, y:lockBoss.group.position.y, z:lockBoss.lordAnchor.z} : lockBoss.group.position, P = state.pos;
+      const bp = veil ? {x:lockBoss.lordAnchor.x, y:lockBoss.group.position.y, z:lockBoss.lordAnchor.z}
+        : lockBoss.echoMove && lockBoss.echoMove.look && lockBoss.echoMove.step === 'tell' ? {x:lockBoss.echoMove.look.x, y:baseYOf(lockBoss), z:lockBoss.echoMove.look.z} : lockBoss.group.position, P = state.pos;
       const dirX = P.x - bp.x, dirZ = P.z - bp.z;
       // プレイヤーとボスがほぼ重なる一瞬(ゼロベクトル)だけ向き変更を
       // 飛ばす。それ以外は毎フレーム、ボスの反対側へcamYawを寄せる
