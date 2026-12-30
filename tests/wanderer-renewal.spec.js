@@ -184,7 +184,7 @@ test('閃き: 道のエリア 4「遺構の門」の後、影の旅人が影渡�
   }
   expect(await R('ev', 'state.learnedSkill2')).toBe(true);
   expect(await R('ev', "activeSkill2Def(rigKeyOf(state.classDef)).key")).toBe('shadowPass');
-  expect(lines.join('\n')).toContain('影の旅人|「……回り込むのは、私でなくてもいい」');
+  expect(lines.join('\n')).toContain('影の旅人|「私が回らなくても、いいんですね」');
   expect(lines.join('\n')).not.toContain('？？？');   // 加入後の場面(名前は出ている)
   // 二度は起きない
   expect(await R('ev', 'road2PlayInsight()')).toBe(false);

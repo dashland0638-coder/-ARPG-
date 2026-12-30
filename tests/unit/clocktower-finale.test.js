@@ -188,15 +188,15 @@ function roadIntro(testMode){
   const D = new Function('state', 'legacyGrowth', tbl + '\nreturn SCENARIO_TAVERN_DIALOGUE;')({ name: '盗賊' }, () => testMode);
   return D.road();
 }
-test('翌朝の酒場: 本編では 朝の鐘の一行 / 盗賊が懐中時計を返す / 管理人は自分の足で降りてきた(名前を出さない)', () => {
+test('翌朝の酒場: 本編では 鐘の後に席が空いた / 盗賊が預かり物を返す / 管理人は自分の足で降りてきた(名前を出さない)', () => {
   const lines = roadIntro(false);
   const text = lines.map(l => l.text).join('\n');
-  assert.match(text, /朝の鐘で目を覚ましたら、もういなかった/);
+  assert.match(text, /鐘が鳴って、目を開けたら席が空いとった/);
   assert.deepEqual(lines.find(l => /返しといてくれ/.test(l.text)).name, '盗賊');
-  assert.match(text, /管理人は、朝になって自分の足で塔から降りてきたそうだ/, '管理人は生還(N-3)。時間を動かし、鐘を鳴らしてから');
+  assert.match(text, /今朝、自分の足で降りてきたぞ/, '管理人は生還(N-3)。時間を動かし、鐘を鳴らしてから');
   assert.match(text, /鐘を鳴らしたのは自分だ/);
   assert.doesNotMatch(text, NO_NAME);
-  assert.equal(lines.at(-1).text, '街道は一本だ。迷いはせん。……明るいうちに戻れよ。', '締めは既存のまま');
+  assert.equal(lines.at(-1).text, '知らん。椅子は、引いたままにしてある。', '最後の酒場で返ってくる椅子');
 });
 test('翌朝の酒場: テストモードは既存の5行のまま', () => {
   const lines = roadIntro(true);

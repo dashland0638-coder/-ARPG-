@@ -11,7 +11,7 @@ npm run dev   # → http://localhost:5173/tools/music-composer/studio/index.html
 | `studio/index.html` | 画面（淡いパステル、iPhone 縦でも使える。再生 / 一時停止 / 停止は画面下に固定） |
 | `studio/studio-app.js` | 画面の動き: 曲・音源・ボスのフェーズの切り替え、タイムライン（旋律は音の高さの線つきの太い段、伴奏は細い段、環境音は帯）、音符のタップで選択・試聴・編集、層と楽器のミキサー、JSON の書き出し / 読み込み |
 | `studio/studio-core.js` | 記譜（`D5:2 r:1 [D3,A3]:4 @0.8 \|`）、曲の検証（小節・音域）、層（旋律 / 伴奏 / 環境音）のバス音量とバランスガード（環境音 ≤ 旋律 −6 dB・伴奏 ≤ 旋律）、楽器の音量の揃え（`INSTRUMENT_TRIM`）、編集の操作、環境音のイベント（固定シード） |
-| `studio/songs.js` | 試作曲: 探索「黄昏の小径」「一拍足りない円舞曲」（森の洋館）/ 通常戦闘「剣戟の律動」/ ボス「黒鐘の主」（2 フェーズ） |
+| `studio/songs.js` | 試作曲: 探索「黄昏の小径」「一拍足りない円舞曲」（森の洋館）「半拍遅れの足音」（道）/ 通常戦闘「剣戟の律動」/ ボス「黒鐘の主」（2 フェーズ） |
 | `studio/studio-player.js` | 再生: 合成音（撥弦は Karplus-Strong、弦・笛はゆるい立ち上がりと遅れて掛かるビブラート、鐘は倍音）/ サンプル（読めない音は合成音）、層のバスと残響、環境音（風・地鳴りの帯と、鳥・木の葉・水の粒） |
 | `scripts/render-studio.mjs` | 3 曲をゲーム用に書き出す（Chromium の OfflineAudioContext・サンプル音源・固定シード）。層・楽器別のステムで旋律 / 伴奏 / 環境音の差を測り、`exports/studio-bgm.json` に記録する |
 
@@ -22,7 +22,7 @@ npm run dev   # → http://localhost:5173/tools/music-composer/studio/index.html
 
 ```sh
 CHROMIUM_PATH=/opt/pw-browsers/chromium node tools/music-composer/scripts/render-studio.mjs --stems 1
-#   → public/audio/bgm/{explore-dusk,explore-manor,battle,boss-p1,boss-p2}.mp3 と exports/studio-bgm.json
+#   → public/audio/bgm/{explore-dusk,explore-manor,explore-road,battle,boss-p1,boss-p2}.mp3 と exports/studio-bgm.json
 ```
 
 ---

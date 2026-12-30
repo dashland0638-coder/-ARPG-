@@ -77,11 +77,11 @@ test.describe('時計塔 → 道 → 第一章の終わり（CR-03）', () => {
       await page.evaluate(() => document.getElementById('dialogue-overlay').click());
       await page.waitForTimeout(400);
     }
-    expect(intro[0]).toBe('酒場の主人|……隅の席のあいつ、朝から戻っとらん。');
-    expect(intro).toContain('酒場の主人|朝の鐘で目を覚ましたら、もういなかった。');
-    expect(intro).toContain('盗賊|……それと、これ。塔の管理人に、返しといてくれ。');
+    expect(intro[0]).toBe('盗賊|これ、塔の管理人に返しといてくれ。預かり物だ。');
+    expect(intro).toContain('酒場の主人|鐘が鳴って、目を開けたら席が空いとった。街道を北へ歩いていくのを見た者がいる。');
+    expect(intro).toContain('酒場の主人|知らん。椅子は、引いたままにしてある。');
     // CLOCKTOWER-001: 管理人は時間を動かし、鐘を鳴らしてから自分の足で降りてきた(生還、N-3)
-    expect(intro.some(l => l.includes('自分の足で塔から降りてきたそうだ'))).toBe(true);
+    expect(intro.some(l => l.includes('自分の足で降りてきたぞ'))).toBe(true);
     expect(intro.filter(l => l.includes('影の旅人'))).toEqual([]);
 
     await expect(page.locator('#minimap-area')).toHaveText('道 — その先へ', { timeout: 120_000 });

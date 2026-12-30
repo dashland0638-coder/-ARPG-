@@ -143,7 +143,7 @@ test('原野: R2-01 → F2-1 街道の群れ(原野の群れ ×3、必ず)。倒
   await R('invuln');
   await R('go', 1100, 108, Math.PI);
   const w1 = R('walk', [[1099, 124]], 60);
-  expect(await readTalk(page, R)).toEqual(['弓師|「……広いですね」', '盗賊|「迷いようがない広さってのも、困るな」']);
+  expect(await readTalk(page, R)).toEqual(['盗賊|「隠れる所が無い。落ち着かねえ」', '弓師|「見える所が多いのは、好きです」']);
   await w1;
   expect((await R('fight', 'F2-1')).total).toBe(0);
   await R('go', 1097, 155, Math.PI);
@@ -194,10 +194,10 @@ test('原野: 旧道の F2-2・A-2 道標の影(草と逆へ揺れる)・R2-02�
     return readTalk(page, R);
   };
   await R('go', 1044.4, 143.0, -Math.PI / 2);
-  expect(await readLoreTalk('古い道標')).toEqual(['弓師|「……道標の影、草と違う向きに揺れていませんか」', '盗賊|「風のいたずらだろ」']);
+  expect(await readLoreTalk('古い道標')).toEqual(['弓師|「草は西へ、道標の影は東へ揺れています」', '盗賊|「……言うなよ。気になるだろ」']);
   // 街道の脇の足跡(途中で終わる)
   await R('go', 1104.4, 265.4, Math.PI);
-  expect(await readLoreTalk('足跡')).toEqual(['盗賊|「……ここで終わってる」', '剣士|「先は、草が深いだけだ」']);
+  expect(await readLoreTalk('足跡')).toEqual(['盗賊|「あいつの足だ。歩幅が、ずっと同じ」', '剣士|「途切れているな」', '盗賊|「走ってもいない。……どうやって消えた」']);
   expect(errors).toEqual([]);
 });
 
@@ -239,16 +239,16 @@ test('原野: A-4 丘の上から遠くの人影(R2-04、近づくと誰もい�
   await R('go', 1030, 190, Math.PI * 0.6);
   await expect.poll(async () => (await R('moor')).fig, { timeout: 3_000 }).toBe(false);
   expect(Date.now() - t0, 'ゲームの 5 秒(試験の時計では約 20 秒)より前に消える').toBeLessThan(10_000);
-  await watch('弓師「……今、丘の向こうに」', 15_000);
+  await watch('弓師「丘の上に、一人。もう、いません」', 15_000);
   expect((await R('pos')).dlg, '会話の窓を開かない').toBe(false);
-  await watch('盗賊「……何も見えないぞ」', 25_000);
+  await watch('盗賊「待つ気が無いのか、あいつは」', 25_000);
   // 一度だけ: 丘に戻っても、もう出ない
   await R('go', 1062, 176, Math.PI * 0.6);
   await page.waitForTimeout(1500);
   expect((await R('moor')).fig).toBe(false);
   // 展望の高台
   await R('go', 1026, 280, Math.PI);
-  await watch('魔法使い「谷が見えます。……橋も」', 20_000);
+  await watch('魔法使い「橋が……いえ、橋だったものが見えます」', 20_000);
   expect((await R('talks'))['R2-05']).toBe(1);
   expect(errors).toEqual([]);
 });

@@ -175,6 +175,44 @@
     ['G1','D3','Bb3'],['C2','Eb3','G3'],['D2','F#3','C4'],['G1','D3','Bb3'],
     ['G1','D3','Bb3'],['Ab1','Eb3','C4'],['G1','D3','Bb3'],['D2','F#3','A3']];
   const manorEach = fn=>{ const o = []; let t = 0; manorChords.forEach((c, i)=>{ const d = MANOR_BARS[i % 4]; o.push(...fn(c, t, d, i)); t += d; }); return o; };
+  /* ---- 道の探索曲(試作)。歩く速さの低音の上を旋律が行き、後半は影が半拍遅れて同じ節を歩く。最後の節で追いつく */
+  const roadChords = [['D3','A3','F#4'],['D3','A3','F#4'],
+    ['D3','A3','F#4'],['C3','G3','E4'],['G2','D3','B3'],['D3','A3','F#4'],['D3','A3','F#4'],['B2','F#3','D4'],['C3','G3','E4'],['A2','E3','C#4'],
+    ['G2','D3','B3'],['D3','A3','F#4'],['E3','B3','G4'],['B2','F#3','D4'],['G2','D3','B3'],['C3','G3','E4'],['E3','B3','G4'],['A2','E3','C#4'],
+    ['D3','A3','F#4'],['C3','G3','E4'],['G2','D3','B3'],['D3','A3','F#4'],['D3','A3','F#4'],['D3','A3','F#4']];
+  const roadLow = m=>{ let n = N(m) - 12; if(n < 28) n += 12; return n; };
+  const roadA = 'A4:1@0.68 D5:1.5@0.78 E5:.5@0.68 F#5:1@0.8 | E5:2@0.78 D5:1@0.68 C5:1@0.66';
+  const roadB = 'B4:1@0.7 D5:1@0.76 G5:2@0.86 | F#5:1.5@0.82 E5:.5@0.7 D5:2@0.74 | E5:1@0.74 F#5:1@0.78 G5:1@0.84 E5:1@0.74 | F#5:3@0.8 r:1 | G5:1.5@0.84 F#5:.5@0.72 D5:1@0.72 B4:1@0.68 | C5:1@0.7 E5:1@0.76 G5:2@0.84 | F#5:1@0.78 E5:1@0.74 B4:1@0.68 D5:1@0.72 | E5:3@0.76 r:1';
+  const roadEnd = 'B4:1@0.7 D5:1@0.76 E5:1@0.78 D5:1@0.72 | D5:4@0.7';
+  const road = {
+    id:'road', title:'半拍遅れの足音', subtitle:'道・探索', scene:'探索',
+    key:'D ミクソリディア', bpm:90, beatsPerBar:4, bars:24,
+    mood:'歩く速さの低音。後半は影が半拍遅れて同じ節を歩き、最後の節で追いつく',
+    sections:[{ bar:1, label:'歩き出し' }, { bar:3, label:'道の歌' }, { bar:11, label:'遅れる影' }, { bar:21, label:'追いつく' }, { bar:23, label:'間' }],
+    game:{ name:'explore-road', worlds:['road2'] },
+    tracks:[
+      { id:'viola', name:'ヴィオラ(道の歌)', instrument:'Viola', role:'melody', volume:0.95, pan:0.08, reverb:0.3, score:[
+        'r:4 | r:4 |', roadA + ' |', 'B4:1.5@0.72 C5:.5@0.66 D5:1@0.74 B4:1@0.68 | A4:3@0.68 r:1 |', 'A4:1@0.68 D5:1.5@0.78 E5:.5@0.68 F#5:1@0.8 | F#5:1@0.78 E5:1@0.72 D5:2@0.72 | E5:1.5@0.76 D5:.5@0.68 C5:1@0.68 G4:1@0.62 | A4:3@0.68 r:1 |',
+        roadB + ' |', roadA + ' |', roadEnd + ' |', 'r:4 | r:4'
+      ] },
+      { id:'flute', name:'フルート(遅れる影)', instrument:'Flute', role:'melody', volume:0.5, pan:-0.3, reverb:0.5, score:[
+        'r:40 r:.5 ' + roadB.replace(/\|/g, ' ') + ' ' + roadA.replace(/\|/g, ' ').replace(/C5:1@0\.66$/, 'C5:.5@0.6'), roadEnd.replace(/\|/g, ' '), 'r:8'
+      ] },
+      { id:'guitar', name:'リュート(歩み)', instrument:'Guitar', role:'accomp', volume:0.62, pan:0.25, reverb:0.2, score:[
+        roadChords.map(([r, f, t], i)=>`${r}:.5@0.62 ${f}:.5@0.46 ${t}:.5@0.52 ${f}:.5@0.42 ${name(N(r) + 12)}:.5@0.56 ${f}:.5@0.42 ${t}:.5@0.5 ${f}:.5@0.42`).join(' | ')
+      ] },
+      { id:'bass', name:'コントラバス(足取り)', instrument:'Bass', role:'accomp', volume:0.62, pan:0, reverb:0.1, score:[
+        roadChords.map(([r])=>{ const m = roadLow(r); return `${name(m)}:2@0.72 ${name(m + 7)}:1.5@0.6 ${name(m)}:.5@0.5`; }).join(' | ')
+      ] },
+      { id:'cello', name:'チェロ(持続)', instrument:'Cello', role:'accomp', volume:0.42, pan:-0.15, reverb:0.35, score:[
+        'r:40 ' + roadChords.slice(10, 22).map(([, f])=>`${f}:4@0.5`).join(' ') + ' r:8'
+      ] },
+      { id:'drums', name:'フレームドラム(足音)', instrument:'Drums', role:'accomp', volume:0.4, pan:0, reverb:0.15,
+        notes:drums(24, [[0,'K',0.6],[2,'K',0.42]], Object.fromEntries(Array.from({ length:10 }, (_, k)=>[k + 11, [[0.5,'S',0.2],[2.5,'S',0.18]]]))), score:[] }
+    ],
+    ambience:[ { kind:'wind', volume:0.5 } ]
+  };
+
   const manor = {
     id:'manor', title:'一拍足りない円舞曲', subtitle:'森の洋館・探索', scene:'探索',
     key:'G 短調(Ab の影)', bpm:80, beatsPerBar:11, bars:8,
@@ -211,7 +249,7 @@
     ambience:[ { kind:'wind', volume:0.7 }, { kind:'rumble', volume:0.4 } ]
   };
 
-  const DEFS = [explore, battle, boss, manor];
+  const DEFS = [explore, battle, boss, manor, road];
   // 書き出しの drums トラックは score:[] と notes の両方を持つ(validateSong の長さの検算は score だけを見るので除く)
   return { DEFS, byId:id=>DEFS.find(d=>d.id === id) || null };
 });

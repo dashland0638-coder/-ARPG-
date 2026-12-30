@@ -227,8 +227,8 @@ test.describe('第一章（本編）: 本物の戦闘不能', () => {
     await continueFrom(page, saveWith({ clears, selectedClass: 'rogue', guestClassKey: 'archer', playerName: '盗賊', gold: 100 }));
     await expect(page.locator('#hud-name')).toHaveText('盗賊 ｜ 支援: 弓師');
     const talk = await sortie(page, 'road', '道 — その先へ');
-    // 出撃の会話の終わり: 「探してくる。」→ 主人 → 盗賊の締め(行方不明の人を探す場面の一言。DEC-016)
-    expect(talk.slice(-3)).toEqual(['盗賊|探してくる。', '酒場の主人|街道は一本だ。迷いはせん。……明るいうちに戻れよ。', '盗賊|ああ。日が落ちる前にな。']);
+    // 出撃の会話の終わり: 盗賊の心配 → 主人の「椅子」→ 盗賊の締め(DEC-090)
+    expect(talk.slice(-3)).toEqual(['盗賊|あいつ、金は持ってるのか。飯は。', '酒場の主人|知らん。椅子は、引いたままにしてある。', '盗賊|戻しとくなよ。すぐ連れて帰る。']);
     await disableCameraAutoFollow(page);
 
     /* 道(道 — その先へ、R3-7)を入口から北へ進み、宿場の通りの戦闘(F1-1)の敵の近くで立ち止まる

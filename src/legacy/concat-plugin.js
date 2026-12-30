@@ -203,6 +203,7 @@ import {
   road2Slabs, road2Obstacles, road2GroundAt, road2SurfaceAt, ROAD2_STAIR, ROAD2_TERRAIN, ROAD2_VISTAS, ROAD2_LANTERNS, ROAD2_GUIDEPOSTS, ROAD2_BANDS,
   ROAD2_WATER, ROAD2_OUTER_Y,
 } from '../core/road-map.js';
+import { ROAD2_BELLS, BELL_DELAY, BELL_CALM_R, bellSwing, bellCalm, dawnStretch, DAWN_LEN } from '../core/road-bells.js';
 import { compassStep, roadDirectionAt, compassMainXAt, compassNextDestination, compassDestination, ROAD2_ANOMALIES } from '../core/road-compass.js';
 import { roadDaylight, roadDaylightTarget, roadDaylightStart, advanceRoadDaylight, stepRoadDaylight, stepRoadWeight } from '../core/road-daylight.js';
 import { ROAD2_CHESTS, roadChestReward } from '../core/road-rewards.js';

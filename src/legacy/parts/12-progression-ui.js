@@ -34,7 +34,7 @@
     duskvillage: '……確かめてきます。',
     ghostship:   'では、行ってきます。',
     clocktower:  '登るさ。降りるのは、そのとき考える。',
-    road:        'ああ。日が落ちる前にな。',
+    road:        '戻しとくなよ。すぐ連れて帰る。',
   };
 
   // scenario-specific tavern gossip, shown once a scenario is picked, before the sortie begins
@@ -109,16 +109,18 @@
        原案の「行方不明者の捜索」を起点にした導入。主人は理由を知らない */
     /* 第一章の本編(§4-5「酒場(翌朝)」): 朝の鐘の一行、盗賊が預かった懐中時計を
        返す、管理人は生還した(N-3)。隅の席の人物の名前は出さない(N-4) */
-    road: ()=>{ const M='酒場の主人', Y=state.name||'あなた'; const ch1 = !legacyGrowth(); return [
+    road: ()=>{ const M='酒場の主人', Y=state.name||'あなた'; return !legacyGrowth() ? [
+      {name:Y, text:'これ、塔の管理人に返しといてくれ。預かり物だ。'},
+      /* 管理人は生還した(N-3)。CLOCKTOWER-001: 時間を動かし、鐘を鳴らしてから自分の足で降りてきた */
+      {name:M, text:'自分で渡せばいい。今朝、自分の足で降りてきたぞ。鐘を鳴らしたのは自分だ、とだけ言ってな。'},
+      {name:Y, text:'そういうのは苦手なんだよ。……おい、隅の奴は。'},
+      {name:M, text:'鐘が鳴って、目を開けたら席が空いとった。街道を北へ歩いていくのを見た者がいる。'},
+      {name:Y, text:'あいつ、金は持ってるのか。飯は。'},
+      {name:M, text:'知らん。椅子は、引いたままにしてある。'}   // 最後の酒場(14-dungeon-road.js playChapter1Finale)で返ってくる
+    ] : [
       {name:M, text:'……隅の席のあいつ、朝から戻っとらん。'},
-      ...(ch1 ? [{name:M, text:'朝の鐘で目を覚ましたら、もういなかった。'}] : []),
       {name:Y, text:'いつもあそこに座ってた奴か。'},
       {name:M, text:'ああ。街道のほうへ歩いていくのを見た者がいる。……あいつが外へ出るのは、初めて見た。'},
-      ...(ch1 ? [
-        {name:Y, text:'……それと、これ。塔の管理人に、返しといてくれ。'},
-        /* 管理人は生還した(N-3)。CLOCKTOWER-001: 時間を動かし、鐘を鳴らしてから自分の足で降りてきた */
-        {name:M, text:'懐中時計か。……管理人は、朝になって自分の足で塔から降りてきたそうだ。鐘を鳴らしたのは自分だ、とだけ言ってな。'}
-      ] : []),
       {name:Y, text:'探してくる。'},
       {name:M, text:'街道は一本だ。迷いはせん。……明るいうちに戻れよ。'}
     ]; },
@@ -259,14 +261,21 @@
   // 一言で案内する ―― プレイヤーが「ああ、この子は案内役か」と自然に
   // 誤解する下地を作るための会話
   const SHADOW_GUIDE_FIRST_MEET = ()=>{ const S=shadowGuideSpeaker(), Y=state.name||'あなた'; return [
-    {name:S, text:'……こんにちは。'},
-    {name:Y, text:'……こんにちは。'},
-    {name:S, text:'ここは、初めてですか?'},
-    {name:Y, text:'そうだ。'},
-    {name:S, text:'そうでしょうね。'},
-    {name:Y, text:'分かるのか?'},
-    {name:S, text:'見れば。'},
-    {name:S, text:'あちらが、この酒場の主人です。依頼や出撃の相談は、あの人に。'},
+    ...(legacyGrowth() ? [
+      {name:S, text:'……こんにちは。'},
+      {name:Y, text:'……こんにちは。'},
+      {name:S, text:'ここは、初めてですか?'},
+      {name:Y, text:'そうだ。'},
+      {name:S, text:'そうでしょうね。'},
+      {name:Y, text:'分かるのか?'},
+      {name:S, text:'見れば。'},
+      {name:S, text:'あちらが、この酒場の主人です。依頼や出撃の相談は、あの人に。'},
+    ] : [
+      {name:S, text:'こんにちは。'},
+      {name:Y, text:'ああ。'},
+      {name:S, text:'入る時に、足元を見ました。初めての人は、みんなそうします。段があるので。'},
+      {name:S, text:'依頼は、カウンターのあの人に。私は、座っているだけです。'},
+    ]),
     /* 鍛冶士は洋館から連れ帰るまで酒場に居ない(state.smithJoined)。
        ここで「奥にいるのが鍛冶士」と言ってしまうと、居ない人物を指す
        ことになるので、加入の前後で指す先を変える ―― 加入前は同じ場所に
@@ -281,8 +290,8 @@
       : smithFacilityAvailable(state)
         ? {name:S, text:'奥の隅に、間に合わせの作業台があります。鑑定や研ぎは、あそこで自分で。'}
         : null),
-    {name:S, text:'依頼を受けて、外の廃墟や遺跡へ向かう……それが、この街での仕事のようです。'},
-    {name:S, text:'……私も、詳しいわけではありませんが。見ていれば、分かることもあります。'}
+    legacyGrowth() ? {name:S, text:'依頼を受けて、外の廃墟や遺跡へ向かう……それが、この街での仕事のようです。'} : null,
+    legacyGrowth() ? {name:S, text:'……私も、詳しいわけではありませんが。見ていれば、分かることもあります。'} : null
   ].filter(Boolean); };
 
   // 二回目以降: インフォグラフィックの「酒場での役割」「他のNPCとの
@@ -318,6 +327,18 @@
     ]; },
   ];
 
+  // 第一章の本編(GXR-006-road-dialogue.md §10)
+  const SHADOW_GUIDE_REPEAT_CH1 = [
+    ()=>{ const S=shadowGuideSpeaker(), Y=state.name||'あなた'; return [
+      {name:S, text:'椅子が、ひとつ増えました。'}, {name:Y, text:'誰か来るのか。'}, {name:S, text:'椅子が増えたので。'} ]; },
+    ()=>{ const S=shadowGuideSpeaker(), Y=state.name||'あなた'; return [
+      {name:S, text:'主人が、同じ杯をさっきから拭いています。'}, {name:Y, text:'聞いてみる。'} ]; },
+    ()=>{ const S=shadowGuideSpeaker(), Y=state.name||'あなた'; return [
+      {name:Y, text:'いつからここにいる。'}, {name:S, text:'この傷が、もう少し浅かった頃から。'}, {name:S, text:'（卓の傷を、指でなぞった）'} ]; },
+    ()=>{ const S=shadowGuideSpeaker(), Y=state.name||'あなた'; return [
+      {name:S, text:'うるさい日のほうが、落ち着きます。'}, {name:Y, text:'変わってるな。'}, {name:S, text:'静かだと、遅れて聞こえるので。'} ]; },
+  ];
+
   function talkToShadowGuide(){
     if(state.dialogueActive) return;
     state.dialogueActive = true;
@@ -328,7 +349,8 @@
       state.dialogueLines = SHADOW_GUIDE_FIRST_MEET();
       state.shadowGuideMet = true;
     } else {
-      const variant = SHADOW_GUIDE_REPEAT[state.shadowGuideTalks % SHADOW_GUIDE_REPEAT.length];
+      const list = legacyGrowth() ? SHADOW_GUIDE_REPEAT : SHADOW_GUIDE_REPEAT_CH1;
+      const variant = list[state.shadowGuideTalks % list.length];
       state.dialogueLines = variant();
       state.shadowGuideTalks++;
     }

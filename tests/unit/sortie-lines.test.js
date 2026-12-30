@@ -88,9 +88,9 @@ test('本編: 主人公の受け答え 7 行だけが承認済みの文言にな
   assert.ok(tl.includes('M|それが先月から、毎晩七時十三分きっかりに止まるようになってな。様子を見に入った管理人が、まだ降りてこん。'));
   assert.equal(tc.length, tl.length + 2);
   assert.equal(tc[0], tl[0]); assert.equal(tc.at(-1), tl.at(-1));
-  // 洋館・道は受け答えを変えない
+  // 洋館は受け答えを変えない。道は対照表(GXR-006-road-dialogue.md §1、2026-12-29 承認)で本編だけ書き直した
   assert.deepEqual(dialogue(true)('mansion'), dialogue(false)('mansion'));
-  for (const l of ['Y|いつもあそこに座ってた奴か。', 'Y|探してくる。', 'Y|……それと、これ。塔の管理人に、返しといてくれ。'])
+  for (const l of ['Y|これ、塔の管理人に返しといてくれ。預かり物だ。', 'Y|あいつ、金は持ってるのか。飯は。', 'M|知らん。椅子は、引いたままにしてある。'])
     assert.ok(dialogue(true)('road').includes(l), l);
 });
 
@@ -100,7 +100,7 @@ test('締めの一言: 本編はシナリオごとの承認済みの 5 つ。旧
     duskvillage: '……確かめてきます。',
     ghostship:   'では、行ってきます。',
     clocktower:  '登るさ。降りるのは、そのとき考える。',
-    road:        'ああ。日が落ちる前にな。',
+    road:        '戻しとくなよ。すぐ連れて帰る。',
   });
   // 性格の決まり文句は消さない(旧成長・第二章以降で使う)
   assert.equal(Object.keys(PERSONALITY).length, 4);

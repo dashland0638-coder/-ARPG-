@@ -132,15 +132,15 @@ test('出会いと正式加入: 野営地で「？？？」と出会い、剣士
   const lines = await readTalk(page, R);
   await w;
   console.log('R4-00', JSON.stringify(lines));
-  expect(lines[0]).toBe('弓師|「……焚き火が、もう点いています」');
-  expect(lines[1]).toBe('？？？|「……こんにちは」');
+  expect(lines[0]).toBe('弓師|「焚き火です。薪が、五人ぶん」');
+  expect(lines[1]).toBe('？？？|「こんばんは」');
   const joinAt = lines.indexOf('剣士|「前は二人で歩け。後ろは、俺たちが見る」');
   expect(joinAt).toBeGreaterThan(0);
   expect(lines.slice(0, joinAt).some(l => l.startsWith('影の旅人|'))).toBe(false);   // 加入前は名前を出さない
-  expect(lines[joinAt - 2]).toBe('剣士|「……一緒に来るか」');
-  expect(lines[joinAt - 1]).toBe('？？？|「……はい」');
-  expect(lines[joinAt + 1]).toBe('影の旅人|「……はい」');
-  expect(lines).toContain('魔法使い|「……見てから決めても、遅くはありません」');
+  expect(lines[joinAt - 2]).toBe('剣士|「座れ。食ったら、五人で行く」');
+  expect(lines[joinAt - 1]).toBe('？？？|「はい」');
+  expect(lines[joinAt + 1]).toBe('影の旅人|「後ろは、少し遅れます」');
+  expect(lines).toContain('魔法使い|「来ると、知っていたんですか」');
   expect(lines.join('')).not.toMatch(/羅針盤|怪異|正体/);
   await expect.poll(async () => (await R('cast')).joined, { timeout: 30_000 }).toBe(true);
   c = await R('cast');

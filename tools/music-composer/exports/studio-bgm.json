@@ -6,7 +6,7 @@
     "encoder": "ffmpeg libmp3lame 128k CBR",
     "studioSha256": {
       "studio/studio-core.js": "9b632454647bf9bcc3727b8ef68277a3c110326cdb88212e595af80d1a82d78c",
-      "studio/songs.js": "2e60aa93c270956c59afc721e8fead5041f7bf62a04e16c5be84da3ff9065c4a",
+      "studio/songs.js": "dee9a41daffaae0ac81ac089e3f905dc4e17f1d2003e1be23dfa9bcfc352dd6f",
       "studio/studio-player.js": "60990688d77398d76ccd9518ce90f47f3420aa351c120e5dd9dd4f3477c77b22"
     }
   },
@@ -411,6 +411,99 @@
         },
         "melodyOverAccompDb": 3.22,
         "melodyOverAmbienceDb": 9.94
+      }
+    },
+    {
+      "id": "road",
+      "title": "半拍遅れの足音",
+      "bpm": 90,
+      "bars": 24,
+      "game": {
+        "name": "explore-road",
+        "worlds": [
+          "road2"
+        ]
+      },
+      "loop": {
+        "start": 1,
+        "end": 65,
+        "period": 64,
+        "periodSamples": 2822400,
+        "rate": 44100
+      },
+      "gainDb": 14.7,
+      "targetLufs": -23,
+      "gameGain": 0.309,
+      "files": [
+        {
+          "phase": 1,
+          "file": "explore-road.mp3",
+          "bytes": 1057037,
+          "sha256": "b274b6732fdad490856279cfd1449eda44bf80270a0594d479fe0da7050bd772",
+          "duration": 66,
+          "lufs": -12.8,
+          "check": {
+            "peak": 0.8912509083747864,
+            "rms": 0.16596710094161995,
+            "periodicityMaxDiff": 0,
+            "seamStep": 0,
+            "windowMedianDb": -15.46,
+            "dropouts": 0,
+            "tailEnd": 0,
+            "sample": 438,
+            "synth": 0
+          }
+        }
+      ],
+      "stems": {
+        "layers": {
+          "melody": {
+            "rmsDb": -36.44,
+            "inMelodyDb": -35.21
+          },
+          "accomp": {
+            "rmsDb": -38.6,
+            "inMelodyDb": -38.64
+          },
+          "ambience": {
+            "rmsDb": -52.76,
+            "inMelodyDb": -53.04
+          }
+        },
+        "tracks": {
+          "viola": {
+            "instrument": "Viola",
+            "role": "melody",
+            "activeRmsDb": -36.9
+          },
+          "flute": {
+            "instrument": "Flute",
+            "role": "melody",
+            "activeRmsDb": -40.07
+          },
+          "guitar": {
+            "instrument": "Guitar",
+            "role": "accomp",
+            "activeRmsDb": -38.34
+          },
+          "bass": {
+            "instrument": "Bass",
+            "role": "accomp",
+            "activeRmsDb": -39.73
+          },
+          "cello": {
+            "instrument": "Cello",
+            "role": "accomp",
+            "activeRmsDb": -45.02
+          },
+          "drums": {
+            "instrument": "Drums",
+            "role": "accomp",
+            "activeRmsDb": -53.74
+          }
+        },
+        "melodyOverAccompDb": 3.43,
+        "melodyOverAmbienceDb": 17.83
       }
     }
   ]

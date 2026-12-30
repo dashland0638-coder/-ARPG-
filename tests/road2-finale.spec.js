@@ -113,14 +113,13 @@ test('最終戦: R5-01 → R5-02 → 高原の大角。三つの段階の予兆�
   // R5-01 高原
   await R('go', 1100, 644, Math.PI);
   const w1 = R('walk', [[1100, 652]], 60);
-  expect(await readTalk(page, R)).toEqual(['剣士|「ここで、少し休もう」']);
+  expect(await readTalk(page, R)).toEqual(['剣士|「休むぞ。日が出るまでだ」']);
   await w1;
   // R5-02 石環の語らい → 最終戦
   expect((await R('finale')).state).toBe('idle');
   await R('go', 1100, 700, Math.PI);
   const w2 = R('walk', [[1100, 707]], 60);
-  expect(await readTalk(page, R)).toEqual(['魔法使い|「自然の一部なのかもしれません」', '弓師|「誰かの記憶が残っているのかも」', '盗賊|「分からないだけで、理由はあるんだろ」',
-    '剣士|「分からなくても、歩ける」', '盗賊|「お前、何者なんだ」', '影の旅人|「分かりません」', '盗賊|「……今度は、置いていかない」']);
+  expect(await readTalk(page, R)).toEqual(['魔法使い|「影のことを、ずっと考えていたのですが」', '盗賊|「答えは出たか」', '魔法使い|「いいえ。眠くなりました」', '盗賊|「お前、何者なんだ」', '影の旅人|「歩くのが、遅い者です」', '盗賊|「……昔、待たずに出てったことがある」', '盗賊|「今度は、置いていかない」']);
   await w2;
   await expect.poll(async () => (await R('finale')).state, { timeout: 15_000 }).toBe('active');
   let f = await R('finale');
@@ -159,8 +158,7 @@ test('最終戦: R5-01 → R5-02 → 高原の大角。三つの段階の予兆�
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/road2-finale-yield.png` });
   // R5-03(この後、結末 R5-04 へ続く。結末・結果画面は road2-ending.spec)
   const lines = await readTalk(page, R);
-  expect(lines.slice(0, 4)).toEqual(['盗賊|「結局、何だったんだろうな。今まで見てきたもの」', '弓師|「分からないまま、ですね」',
-    '魔法使い|「分からないことがあっても、世界は続いています」', '剣士|「そういうものなのかもしれないな」']);
+  expect(lines.slice(0, 4)).toEqual(['弓師|「群れが、待っていました。丘の向こうで」', '剣士|「だから、道を塞いでいたのか」', '魔法使い|「書いておきます。ええと……大きな、羊」', '盗賊|「もう少し何かあるだろ」']);
   // 倒した後は太陽が少し上がる(結末の重み)
   await expect.poll(async () => (await R('finale')).endW, { timeout: 120_000 }).toBeGreaterThan(0.5);
   expect(errors).toEqual([]);
