@@ -8,8 +8,8 @@ import { watchErrors, openGame } from './helpers.js';
 
 const PROBE = `
 ;window.__ft = (function(){
-  let run = null, act = 'jump';
-  const tick = () => { requestAnimationFrame(tick); if(!run || run.done) return;
+  let run = null, act = 'jump', slow = 0;
+  const tick = () => { requestAnimationFrame(tick); if(slow && run && !run.done){ const e = performance.now() + slow; while(performance.now() < e); } if(!run || run.done) return;
     const x = state.pos.x; run.minY = Math.min(run.minY, state.pos.y); run.hp = Math.min(run.hp, state.hp);
     if(run.minY < -0.02 && state.grounded && state.pos.y === 0){ run.falls++; run.minY = 0; } run.last = x;
     const dir = Math.sign(run.goal - run.from);
@@ -21,7 +21,7 @@ const PROBE = `
   requestAnimationFrame(tick);
   return {
     get world(){ return currentWorldKey; },
-    use(v){ act = v; },
+    use(v, ms){ act = v; slow = ms || 0; },
     busy(){ return !!(state.dialogueActive || cutscene || sceneShot); },
     go(x, z){ state.pos.set(x, 0, z); state.yVel = 0; touchMove.x = touchMove.y = 0; },
     walk(x, z, goal, jumps, stopFalls){ this.go(x, z); run = { from: x, goal, jumps: jumps.slice(), stopFalls, falls: 0, last: x, minY: 0, hp: state.hp, hp0: state.hp, done: false }; },
@@ -68,10 +68,10 @@ test('橋は跳ばないと渡れない。落ちても傷つかない。案内�
   await expect.poll(hint, { timeout: 15_000 }).toContain('飛び越える');
   const fell = await walk(-49, -10, -58, [], 1);
   expect(fell.falls).toBe(1); expect(fell.x).toBeGreaterThan(-51); expect(fell.hp).toBe(fell.hp0);
-  // 回避で滑り抜けても渡れない
-  await page.evaluate(() => window.__ft.use('dodge'));
+  // 回避で滑り抜けても渡れない。1 コマが重くても、戻った先へ回避の勢いを持ち越さない
+  await page.evaluate(() => window.__ft.use('dodge', 450));
   const slid = await walk(-49, -10, -58.5, [-52.4], 1);
-  expect(slid.falls).toBe(1); expect(slid.x).toBeGreaterThan(-51); expect(slid.hp).toBe(slid.hp0);
+  expect(slid.falls).toBe(1); expect(slid.x).toBeGreaterThan(-49.8); expect(slid.hp).toBe(slid.hp0);
   await page.evaluate(() => window.__ft.use('jump'));
   // 切れ目の手前で跳べば渡れる
   const over = await walk(-49, -10, -58.5, [-52.3], 1);
