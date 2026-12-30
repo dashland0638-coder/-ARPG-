@@ -90,7 +90,7 @@ import { castFoeFigure, createFoeFigure, disposeFoeFigure, foeSetState, loadFoeS
 import { createVillageFigure } from '../render/village-figure.js';
 import { createEchoFigure, disposeEchoFigure, updateEchoFigure } from '../render/echo-figure.js';
 import { castLordFigure, createLordFigure, disposeLordFigure, updateLordFigure } from '../render/lord-figure.js';
-import { MAGE_CAST, CAST_CANCEL_CD, CAST_CHAIN, CAST_CYCLE_K, isCastClip, CAST_SEEK, castGrow, castPlan, castSink, castSteer, castTarget } from '../core/mage-cast.js';
+import { CAST_CROWD, CAST_HASTE_SEC, castCrowdMul, MAGE_CAST, CAST_CANCEL_CD, CAST_CHAIN, CAST_CYCLE_K, isCastClip, CAST_SEEK, castGrow, castPlan, castSink, castSteer, castTarget } from '../core/mage-cast.js';
 import { BOW_ULT, ASSIST, drawRatio, drawPose, assistYaw, shotReach } from '../core/bow-ult.js';
 import { MAGE_IMPACT_AOE_RADIUS, mageImpactAoeDamage } from '../core/mage-impact-aoe.js';
 import { DUSK_ENTRY, DUSK_ROOMS, duskRoomById, duskRoomAt, duskAmbienceZoneFor, DUSK_SLUICE_Z, DUSK_SLUICE_BLOCKS, DUSK_FLOOR_Y, duskFloorYAt } from '../core/dusk-village-map.js';

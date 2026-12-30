@@ -50,6 +50,7 @@
 
   function beginMageCast(cast, stage, len){
     state.pendingSwing = {t: cast.at, stage, len, facing: state.facing, cast};
+    CKEEP.stage = CKEEP.resume = 0;
     MCAST.moteT = 0; state.castSlack = cast.cd * (1 - 1/cast.k);
     sfx(stage === len ? 'castGatherBig' : 'castGather');   // 押した手応え。放つ音は、弾が出る時
     if(state.job === 'archmage') spawnMagicCircleVFX(state.classDef.trim);   // 魔導士の足元の魔法陣は、詠唱の始まりに
@@ -64,14 +65,43 @@
   /* 切り上げが待つのは、以前の間隔(0.6 秒)まで */
   function mageCastAirSlack(){ return mageCasts() ? (state.castSlack || 0) : 0; }
 
+  /* ---- 見切った後の詠唱(GXR-004-7) ----
+     回避は今までどおり詠唱を止める。その回避がジャストドッジになったら、次の詠唱は半分の時間で満ち、
+     詠唱の途中だったなら、転がった先で同じ段をそのまま続ける(押し直さなくてよい)。回避攻撃を選んだ時は、そちらが先 */
+  const CKEEP = { stage: 0, hasteT: 0, resume: 0 };
+  function keepCastForDodge(){ const ps = state.pendingSwing; CKEEP.stage = ps && ps.cast ? ps.stage : 0; CKEEP.resume = 0; }
+  function hasteMageCast(){ if(!mageCasts()) return; CKEEP.hasteT = CAST_HASTE_SEC; if(CKEEP.stage){ CKEEP.resume = CKEEP.stage; CKEEP.stage = 0; } }
+  function takeCastHaste(){ const q = CKEEP.hasteT > 0; CKEEP.hasteT = 0; return q; }
+  function stepCastKeep(dt){
+    if(CKEEP.hasteT > 0) CKEEP.hasteT = Math.max(0, CKEEP.hasteT - dt);
+    if(!CKEEP.resume || state.dodging) return;
+    const stage = CKEEP.resume; CKEEP.resume = 0;
+    if(state.dodgeAttackQueued || state.pendingSwing || (state.swinging && !isCastClip(state.moveClip)) || !state.grounded || state.skillAnim || state.skillCharging || !mageCasts() || !(CKEEP.hasteT > 0)) return;
+    state.comboStage = stage - 1; state.comboWindowT = stage > 1 ? 1 : 0;
+    state.dodgeAttackWindowT = 0; state.attackCD = 0;
+    tryAttack(false);
+  }
+  /* 弾が当たった時の倍率。巻き込む弾は着弾の周りの数、貫く弾は先に貫いた数で決まる。範囲を床の輪で見せる */
+  function castCrowdHit(p, hit){
+    const at = p.mesh.position;
+    const others = p.pierce ? (p.pierceHitSet ? p.pierceHitSet.size : 0)
+      : enemies.filter(en => en !== hit && !en.dead && !en.dormant && isBossAccessible(en) && Math.abs(at.y - en.group.position.y) < 1.8
+          && Math.hypot(en.group.position.x - at.x, en.group.position.z - at.z) <= (p.impactAoeRadius || 0)).length;
+    p.castCrowd = castCrowdMul(others);
+    if(combatVfx) combatVfx.castBurst(at, hit.group.position.y, p.vfxColor, p.impactAoeRadius || 1.0, others);
+    if(others > 0) addShake(0.05 + 0.03 * Math.min(3, others));
+    return p.castCrowd;
+  }
+
   function hideCastOrb(){ if(MCAST.orb && MCAST.orb.parent) MCAST.orb.parent.remove(MCAST.orb); }
   /* 毎フレーム、体の姿勢が決まった後に呼ぶ: 育つ弾を手元へ置く */
   function updateMageCast(dt){
-    const ps = state.pendingSwing;
+    let ps = state.pendingSwing;
     if(!(state.attackCD > 0)) state.castSlack = 0;
+    stepCastKeep(dt); ps = state.pendingSwing;
     if(!ps || !ps.cast){ hideCastOrb(); return; }
     if(state.dialogueActive || !state.started){ cancelMageCast(); state.pendingSwing = null; state.pendingMoveSfx = null; hideCastOrb(); return; }   // 閉じた後に、弾も音も出ない
-    const fin = ps.stage === ps.len, color = classVfx('mage', state.job).trail.color, t = ps.cast.at - ps.t, r = ps.cast.r * castGrow(t, ps.cast.at);
+    const fin = ps.stage === ps.len, color = classVfx('mage', state.job).trail.color, t = ps.cast.at - ps.t, r = ps.cast.r * castGrow(ps.cast.quick ? ps.cast.at*0.35 + t*0.65 : t, ps.cast.at);   // 見切った後は、もう育っている所から
     if(!MCAST.orb || MCAST.orbFin !== fin || MCAST.orbColor !== color){ hideCastOrb(); MCAST.orb = buildCastOrb(color, fin); MCAST.orbFin = fin; MCAST.orbColor = color; }
     if(MCAST.orb.parent !== scene) scene.add(MCAST.orb);
     spinCastOrb(MCAST.orb, dt, r, t); MCAST.orb.position.copy(mageCastPoint(r));
@@ -95,7 +125,7 @@
     const p = {mesh, light, dir, speed: cast.speed, life: cast.life, hitR: cast.hitR, dmg, staggerMul: o.staggerMul * cast.k, ultGauge: Math.round(o.ultGauge * cast.k), isFinish: o.isFinish, castK: cast.k,
                vfxTrail: 'mote', vfxColor: color, seek: {yaw, turn: cast.turn, r: cast.r, y: state.pos.y + CAST_SEEK.aimY, t: 0, prey: mageCastPrey(from, yaw), retryT: 0.2}};
     if(o.pierce){ p.pierce = true; p.pierceLeft = 3; p.pierceHitSet = new Set(); }
-    else if(state.job !== 'archmage') p.impactAoeRadius = MAGE_IMPACT_AOE_RADIUS;   // 基本の魔法使いの巻き込み(貫通弾には付けない)
+    else if(state.job !== 'archmage') p.impactAoeRadius = CAST_CROWD.radius;   // 基本の魔法使いの巻き込み(貫通弾には付けない)
     projectiles.push(p);
     hideCastOrb();
     recordAttackSnapshot('magicBolt', dir, Math.round(dmg / cast.k));   // 写し身が返す一撃の強さは、今までの魔弾のまま

@@ -3,7 +3,8 @@
  *
  *   塔の中(1〜4層と坂)を登っている間は、外壁の内側の面(towerVeil)が塔の外を隠す。屋外の鐘楼(5層)に
  *   出た瞬間に外壁の内側の面が消え、胸壁越しに街が開ける(Human Decision 2026-11-14: 鐘楼から開く)。
- *   測り方: 街(userData.towerTown)だけを不透明のマゼンタで描いた一枚を小さな描画先へ描き、色で数える。
+ *   測り方: 街(userData.towerTown)だけを不透明の一色で塗って小さな描画先へ描き、色で数える。同じ瞬間をマゼンタと緑で
+ *   2 枚描き、両方で色が変わった画素だけを街とする(1 枚だと、場面にある赤紫の光や粒まで街と数えてしまう)。
  *   深度・裏面の省略・描画の層(別の階を描かない)は本番の描画と同じ。位置・カメラの向き・高さ・自動追従を変える。
  *   塔の中の状態を読む口は clocktower-rogue-skill2.spec.js と同じ作法(連結した本体の末尾に足す)
  */
@@ -34,17 +35,25 @@ const PROBE = `
       if(town){ swapped.push([n, n.material]); n.material = mag; }
     });
     const prev = renderer.getRenderTarget();
-    renderer.setRenderTarget(rt);
-    renderer.render(scene, camera);
-    const px = new Uint8Array(W * H * 4);
-    renderer.readRenderTargetPixels(rt, 0, 0, W, H, px);
+    const shoot = hex=>{
+      mag.color.setHex(hex);
+      renderer.setRenderTarget(rt); renderer.render(scene, camera);
+      const px = new Uint8Array(W * H * 4);
+      renderer.readRenderTargetPixels(rt, 0, 0, W, H, px);
+      return px;
+    };
+    const A = shoot(0xff00ff), B = shoot(0x00ff00);
     renderer.setRenderTarget(prev);
     swapped.forEach(([n, m])=> n.material = m);
     rt.dispose(); mag.dispose();
-    let town = 0;
-    for(let i=0;i<px.length;i+=4) if(px[i] > 200 && px[i+1] < 60 && px[i+2] > 200) town++;
+    let town = 0, other = 0; const at = [];   // other = 街ではない赤紫、at = 見つけた画素(失敗した時の手がかり)
+    for(let i=0;i<A.length;i+=4){
+      if(!(A[i] > 200 && A[i+1] < 60 && A[i+2] > 200)) continue;
+      if(B[i] < 60 && B[i+1] > 200 && B[i+2] < 60) town++; else other++;
+      if(at.length < 3) at.push([(i/4) % W, Math.floor(i/4/W), ...A.slice(i, i+3), ...B.slice(i, i+3)]);
+    }
     const ox = camera.position.x - state.pos.x, oz = camera.position.z - state.pos.z;
-    return {town, cam:[camera.position.x, camera.position.y, camera.position.z].map(v=> +v.toFixed(1)), tier:towerTierAt(state.pos.y), y:+state.pos.y.toFixed(2),
+    return {town, other, at, cam:[camera.position.x, camera.position.y, camera.position.z].map(v=> +v.toFixed(1)), tier:towerTierAt(state.pos.y), y:+state.pos.y.toFixed(2),
       veil:towerVeilOn, camDist:+Math.hypot(ox, oz).toFixed(2), camSide:+(ox * Math.sin(state.camYaw) + oz * Math.cos(state.camYaw)).toFixed(2)};
   },
 };`;
@@ -104,13 +113,13 @@ test.describe('CLOCKTOWER-MAP-001: 時計塔の視界', () => {
     // 壁際: カメラは向き(camYaw)の側に留まり、プレイヤーの真上・反対側へ回り込まない(画面が反転しない)
     for (const [name, x, y, z, yaw] of [['1層 南の壁際', -250, 0, 57.2, 0], ['2層 北の壁際', -270, 8, 22.8, Math.PI], ['4層 東の壁際', -244.8, 26, 40, Math.PI / 2], ['坂 r3 の西の壁際', -279.2, 30, 42, -Math.PI / 2]]) {
       const m = await sample(name, x, y, z, { auto: false, yaw, hIdx: 2 });
-      expect(m.town, `${name}: 街が映らない`).toBe(0);
+      expect(m.town, `${name}: 街が映らない(${JSON.stringify(m)})`).toBe(0);
       expect(m.camSide, `${name}: カメラは向きの側(${JSON.stringify(m)})`).toBeGreaterThan(0.25);
     }
     // 1層の門の口: 前庭へ出入りする所。カメラは前庭側へ出てよい(見えるのは街と反対の前庭)。街は映らない
     for (const yaw of [0, Math.PI / 4, -Math.PI / 4]) {
       const m = await sample('1層 門の口', -262, 0, 57.5, { auto: false, yaw, hIdx: 2 });
-      expect(m.town, '門の口から街が映らない').toBe(0);
+      expect(m.town, `門の口から街が映らない(${JSON.stringify(m)})`).toBe(0);
       expect(m.camSide, `門の口: カメラは前庭側(${JSON.stringify(m)})`).toBeGreaterThan(3);
     }
     // 隠し歯車庫(塔の外の別の床。テストモードの周回★3): 外壁の内側の面もカメラの留めも効かない

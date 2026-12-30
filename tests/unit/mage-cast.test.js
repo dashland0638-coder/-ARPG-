@@ -1,7 +1,7 @@
 // MAGE-CAST-001: 魔法使い・魔導士の通常攻撃(詠唱して、大きな追尾弾をゆっくり放つ)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CAST_SEEK, CAST_SWING, MAGE_CAST, castGrow, castPlan, castSink, castSteer, castTarget, isCastClip } from '../../src/core/mage-cast.js';
+import { CAST_CROWD, CAST_HASTE, castCrowdMul, CAST_SEEK, CAST_SWING, MAGE_CAST, castGrow, castPlan, castSink, castSteer, castTarget, isCastClip } from '../../src/core/mage-cast.js';
 import { isBasicComboClip, moveOutReady } from '../../src/core/swing-timing.js';
 
 test('時間あたりの威力は以前の魔弾と同じ(1 段 1.00・フィニッシュ 1.28 を 0.6 秒ごと)', () => {
@@ -38,4 +38,18 @@ test('弾を放った後は、押し続けていても歩き出せる(ほかの�
   const at = o => moveOutReady(Object.assign({ job: null, clip: 'basicCast', t: 0.75, moving: true, attackHeld: true }, o));
   assert.equal(at({}), true); assert.equal(at({ t: 0.6 }), false); assert.equal(at({ moving: false }), false);
   assert.equal(at({ job: 'battleKnight', clip: 'basic', t: 0.9 }), false); assert.equal(at({ job: 'battleKnight', clip: 'basic', t: 0.9, attackHeld: false }), true);
+});
+
+test('見切った後の詠唱は半分の時間で満ちる。大きさ・追い方・1 発の重さは同じ(GXR-004-7)', () => {
+  for (const s of [1, 2]) {
+    const a = castPlan(s, 0.6), q = castPlan(s, 0.6, true);
+    assert.ok(Math.abs(q.at / a.at - CAST_HASTE) < 1e-9 && Math.abs(q.cd / a.cd - CAST_HASTE) < 1e-9);
+    assert.ok(q.quick && !a.quick);
+    for (const k of ['r', 'hitR', 'speed', 'k', 'clip']) assert.equal(q[k], a[k]);
+  }
+});
+test('敵が集まった所ほど強い。1 体だけなら今までと同じで、上限がある', () => {
+  assert.equal(castCrowdMul(0), 1); assert.equal(castCrowdMul(undefined), 1); assert.equal(castCrowdMul(-2), 1);
+  assert.ok(castCrowdMul(1) > 1 && castCrowdMul(2) > castCrowdMul(1));
+  assert.ok(Math.abs(castCrowdMul(9) - (1 + CAST_CROWD.max)) < 1e-9);
 });

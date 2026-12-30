@@ -2552,7 +2552,8 @@
             // 当たった」証拠になる
             if(p.seek) burstMageCast(p);
             const predictHit = p.predictiveTarget===en && isTelegraphing(en);
-            dealDamageToEnemy(en, p.dmg, false, {staggerMul: (p.staggerMul||1) * (predictHit?3.0:1), ultGauge: p.ultGauge, isFinish: p.isFinish, castK: p.castK});
+            const crowd = p.castK ? castCrowdHit(p, en) : 1;   // 魔法使い: 敵が集まった所ほど強い(25-mage-cast.js)
+            dealDamageToEnemy(en, Math.round(p.dmg * crowd), false, {staggerMul: (p.staggerMul||1) * (predictHit?3.0:1), ultGauge: p.ultGauge, isFinish: p.isFinish, castK: p.castK});
             impactTarget = en;
             if(predictHit){
               spawnToast('🎯 未来を射抜いた!', '#6adfc0');
@@ -2584,7 +2585,7 @@
             if(!isBossAccessible(en)) return;
             const flat = Math.hypot(en.group.position.x - p.mesh.position.x, en.group.position.z - p.mesh.position.z);
             if(Math.abs(p.mesh.position.y - en.group.position.y) >= 1.8) return;
-            const splashDmg = mageImpactAoeDamage(flat, p.dmg, p.impactAoeRadius);
+            const splashDmg = mageImpactAoeDamage(flat, p.dmg * (p.castCrowd || 1), p.impactAoeRadius);
             if(splashDmg > 0) dealDamageToEnemy(en, splashDmg, false, p.castK ? {staggerMul: p.castK, ultGauge: Math.round(3*p.castK), castK: p.castK} : undefined);
           });
         }
