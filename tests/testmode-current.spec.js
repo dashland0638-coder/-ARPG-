@@ -215,6 +215,17 @@ const growthOf = async page => {
 };
 
 /* 宵待ちの村のボス戦を始めから終わりまで(支援AIは休止、強さ ×2 で早く倒す)。結果画面が出たら返す */
+/* ボスは流れ抜けて背後へ回る(DEC-097)。見たいのは撃破の後の報酬なので、斬る前にボスの前へ立って向く。倒すのは本物の攻撃 */
+const exposeAim = page => page.route('**/__legacy-core-concatenated.js*', async route => {
+  const r = await route.fetch({ maxRetries: 3 });
+  await route.fulfill({ response: r, body: `${await r.text()}
+;window.__aim = () => {
+  const b = enemies.find(e => e && e.isBoss && !e.dead); if(!b) return;
+  const p = b.group.position, d = Math.hypot(state.pos.x - p.x, state.pos.z - p.z) || 1;
+  if(d > 2.6){ state.pos.x = p.x + (state.pos.x - p.x) / d * 2.4; state.pos.z = p.z + (state.pos.z - p.z) / d * 2.4; }
+  state.facing = Math.atan2(p.x - state.pos.x, p.z - state.pos.z);
+};` });
+});
 async function defeatVillageBoss(page, opts) {
   await startTestMode(page, { classKey: 'warrior', scenario: 'duskvillage', waypoint: 'boss', ...opts });
   await expect(page.locator('#minimap-room')).toHaveText('水鏡の跡', { timeout: 60_000 });
@@ -248,13 +259,15 @@ async function defeatVillageBoss(page, opts) {
   await page.click('#arena-strength-btn');
   await page.click('#arena-strength-btn');   // ×0.5 → ×2
   await expect(page.locator('#arena-strength-btn')).toHaveText('💪 強さ ×2');
+  /* 見たいのは撃破の後の報酬。遅い機械では 3 段階を斬り通すのに 15 分近くかかる(PR #216 の CI)ので、最後の段階から倒す */
+  await page.click('#arena-boss-phase-btn');
+  await page.click('#arena-boss-phase-btn');
   await page.click('#arena-toggle-btn');
   const before = await growthOf(page);
   const deadline = Date.now() + 600_000;
-  /* ボスは流れ抜けて背後へ回る(DEC-097)。立ったまま同じ向きへ振り続けると当たらないので、向きを変えながら斬る */
-  for (let n = 0; Date.now() < deadline; n++) {
+  while (Date.now() < deadline) {
     if (await dlg()) await send();
-    if (n % 5 === 0) await page.keyboard.press(['KeyW', 'KeyD', 'KeyS', 'KeyA'][(n / 5) % 4], { delay: 80 });
+    await page.evaluate(() => window.__aim());
     await page.keyboard.down('KeyJ'); await page.waitForTimeout(150); await page.keyboard.up('KeyJ');
     if (await page.evaluate(() => document.getElementById('clear-overlay').classList.contains('active'))) break;
   }
@@ -266,6 +279,7 @@ test.describe('テストモード: 第一章ルールでは旧成長の報酬が
   test('第一章ルール: ボスを倒しても、内部のレベル・経験値・スフィアのポイント・習得の証は増えない', async ({ page }) => {
     test.setTimeout(900_000);
     const errors = watchErrors(page);
+    await exposeAim(page);
     await openGame(page);
     const r = await defeatVillageBoss(page, {});
     expect(r.before).toEqual({ lv: 1, xp: 0, sp: 0, ranks: 0, dice: 12, alloc: 0 });
@@ -278,6 +292,7 @@ test.describe('テストモード: 第一章ルールでは旧成長の報酬が
   test('旧成長ルール: 同じボスを倒すと、従来どおり経験値が入りレベルが上がる', async ({ page }) => {
     test.setTimeout(900_000);
     const errors = watchErrors(page);
+    await exposeAim(page);
     await openGame(page);
     const r = await defeatVillageBoss(page, { rules: 'legacy', level: 1 });
     expect(r.before.lv).toBe(1);
