@@ -82,7 +82,10 @@ export const OVERVIEW_ZONES = Object.freeze([
   // 洋館の森: 墓所への分かれ道 ―― 本道と脇道の形を一度読ませる
   {world: 'mansion', minX: -32, maxX: -23, minZ: -14, maxZ: -7, why: 'forest-branch-graves'},
   // 洋館の森: 窪地への分かれ道(館が初めて見える曲がり角 (-55.5,-26.5) より手前で抜ける)
-  {world: 'mansion', minX: -62, maxX: -52, minZ: -21.5, maxZ: -15, why: 'forest-branch-hollow'},
+  {world: 'mansion', minX: -109, maxX: -101, minZ: -25, maxZ: -17, why: 'forest-branch-hollow'},
+  // 洋館の森: 落ちた橋と崩れた石橋(切れ目の幅と降りる所を見せる)
+  {world: 'mansion', minX: -59, maxX: -47, minZ: -15, maxZ: -5, why: 'forest-bridge-height'},
+  {world: 'mansion', minX: -85, maxX: -69, minZ: -36, maxZ: -26, why: 'forest-stone-height'},
   // 洋館の森: 崖棚(高低差。段差の上り口と棚の広さを見せる)
   {world: 'mansion', minX: 19, maxX: 29, minZ: -9, maxZ: 1, why: 'forest-ledge-height'},
   // 宵待ちの村: 中央広場(四方に口があり、北の表通りは閂の門で閉ざされている ―― 回り道を読ませる)

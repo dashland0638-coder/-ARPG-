@@ -424,6 +424,7 @@
        しまう(=攻撃が出ないのに勝手に振り向く)ため、判定自体は先に行う。 */
     const action = resolveGroundAttackAction();
     if(action === 'blocked') return;
+    noteLessonUse('attack');
 
     // 向きを決めてから以降の判定/発射方向を作る(鷹の目のみ、JOB_TRAITS経由)
     if(JOB_TRAITS[state.job] && JOB_TRAITS[state.job].onAttackInput) JOB_TRAITS[state.job].onAttackInput();

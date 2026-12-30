@@ -240,6 +240,7 @@
        skillInputUp → releaseSkill の1経路のみ)。 */
     if(!hasRes('skill')){ warnNoRes(); return; }
     spendRes('skill');
+    noteLessonUse('skill');
     skillHeldStart = performance.now();
     state.skillCharging = true;
     state.skillChargeT = 0;
@@ -774,7 +775,10 @@
     if(pits.length){
       const q = pitAt(state.pos.x, state.pos.z);
       if(q && Math.abs(floorY - (q.baseY||0)) < 0.5){
-        if(state.pos.y <= (q.baseY||0) - 2.5){ handlePitFall(q); }
+        // soft(森の谷)は浅いうちに落ちたと見なす。2.5 まで待つと、走ったまま落ちて向こう岸へ持ち上がり、跳ばずに渡れてしまう。
+        // 回避・突進は速くて沈む前に渡れるので、地面から滑り出た時点で落ちたとする(跳んでからの空中の回避はよい)
+        const slid = q.soft && (state.dodging || state.skillAnim) && state.pos.y < (q.baseY||0);
+        if(slid || state.pos.y <= (q.baseY||0) - (q.soft ? 0.5 : 2.5)){ handlePitFall(q); }
         else { state.grounded = false; }   // nothing to stand on - keep falling
         floorY = -999;
       }

@@ -478,6 +478,7 @@
       spawnToast('❤️ HPは満タンだ');
       return;
     }
+    noteLessonUse('potion');
     state.inventory.potion--;
     const chip = document.getElementById('loot-potion');
     if(chip) chip.textContent = state.inventory.potion;
@@ -1225,7 +1226,7 @@
      (pos.y から一段ぶんまでの、いちばん高い床)に立つ。以前は高さ 0 に描いていたので、
      二階より上では支援が地面の高さに取り残され、階段の後で付いてこないように見えていた */
   function allyFloorY(pos){
-    if(!groundSlabs.length) return 0;
+    if(!groundSlabs.length) return forestHopY(pos);
     const g = groundYAt(pos.x, pos.z, pos.y + 0.6);
     return g === null ? pos.y : g;
   }

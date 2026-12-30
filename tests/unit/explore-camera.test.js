@@ -84,9 +84,10 @@ test('特殊俯瞰の区画: 分かれ道・高低差・仕掛けだけ。森の
   assert.ok(OVERVIEW_ZONES.length <= 8, '常時俯瞰にしない');
   for (const z of OVERVIEW_ZONES) assert.match(z.why, /branch|height|crossroads|mechanism|plates/);
   const beat = id => FOREST_BEATS[id];
-  // 分かれ道の口は区画の中
+  // 分かれ道の口と、跳んで渡る橋は区画の中
+  assert.ok(overviewZoneAt('mansion', -54, -10) && overviewZoneAt('mansion', -76, -31));
   assert.ok(overviewZoneAt('mansion', -27, -10));
-  assert.ok(overviewZoneAt('mansion', -57, -19));
+  assert.ok(overviewZoneAt('mansion', -105, -20));
   // 館が初めて見える地点・森の待ち伏せ・前庭は区画の外(その場の画は場面カメラと戦闘カメラが持つ)
   for (const id of ['sighting', 'fight', 'yard', 'entry']) {
     const b = beat(id); assert.ok(b, id);
