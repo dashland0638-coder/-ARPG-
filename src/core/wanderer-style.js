@@ -53,6 +53,8 @@ export const WANDERER_ECHO = Object.freeze({
   // 3 段目の握砕: 足元から出た手が指を閉じて握り潰す(手の場所の円。DEC-034 §4)
   finish: {shape: 'circle', dmgMul: 0.6, staggerMul: 1.0, ultGauge: 2, radius: 1.6},
   skill1: {shape: 'circle', dmgMul: 0.8, staggerMul: 1.4, ultGauge: 2, radius: 2.4},
+  // 見切った場所に残る手(GXR-004-9): 握り潰し、ボス以外は hold 秒だけ足を止める
+  dodge:  {shape: 'circle', dmgMul: 0.8, staggerMul: 1.8, ultGauge: 2, radius: 2.0, hold: 0.7},
   skill2: {shape: 'back',   dmgMul: 1.5, staggerMul: 1.6, ultGauge: 3, range: 3.4, angle: Math.PI * 70 / 180},
 });
 

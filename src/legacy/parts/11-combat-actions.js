@@ -639,7 +639,9 @@
         findMeleeTargetsInArc(range, angle).forEach(t=> dealDamageToEnemy(t, dmg, false, staggerOpts));
       } else {
         const target = findMeleeTarget(range, angle);
-        if(target) dealDamageToEnemy(target, dmg, false, staggerOpts);
+        // 盗賊は回避攻撃でも、背後からなら強い(通常攻撃と同じ core/rogue-back-attack.js)
+        const back = target && state.classDef.key==='rogue' && state.job!=='berserker' ? rogueBackAttackDamageMul(target.group.rotation.y, target.group.position, state.pos) : 1;
+        if(target) dealDamageToEnemy(target, Math.round(dmg * back), false, staggerOpts);
       }
       checkMimicRevealInRange(range, angle, dmg);
     } else {

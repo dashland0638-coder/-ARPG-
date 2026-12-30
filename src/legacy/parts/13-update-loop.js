@@ -543,6 +543,7 @@
     if(state.perfectDodgeCD>0) state.perfectDodgeCD = Math.max(0, state.perfectDodgeCD - dt);
     if(state.perfectDodgeWindowT>0) state.perfectDodgeWindowT = Math.max(0, state.perfectDodgeWindowT - dt);
     if(state.braceCounterT>0) state.braceCounterT = Math.max(0, state.braceCounterT - dt);   // 戦騎士Perfect Braceの反撃猶予
+    updateRogueSlip(dt);
     updateArcherEye(dt);      // 弓師の見切り: 急所の印(26-archer-eye.js)
     updateSkillReward(dt);    // 上達の見返りの光(07-ai-combat.js)
     updatePendingSwing(dt);   // 戦騎士のHitタイミング同期(11-combat-actions.js)
@@ -599,6 +600,7 @@
       // 常に職業ごとの基準速度(baseSpd)だけを使って距離を固定する
       const dashSpeed = (state.classDef.baseSpd || speed)*3.6;
       moveVec.copy(state.dodgeDir).multiplyScalar(dashSpeed*dt);
+      stepRogueSlip(dt, moveVec);   // 盗賊の見切り: 敵の脇を抜けて背後へ(27-rogue-slip.js)
       state.vel.set(0,0,0);
       if(state.dodgeT<=0){
         state.dodging=false;
