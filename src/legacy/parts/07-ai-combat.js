@@ -1166,7 +1166,7 @@
       if(en.group.position.distanceToSquared(state.pos) > 3600) continue;
       const from = _foeMarks.length;
       foeMarksFor(en, state.pos, _foeMarks);
-      for(let i=from;i<_foeMarks.length;i++) _foeMarks[i].feet = enemyFloorY(en);
+      for(let i=from;i<_foeMarks.length;i++){ _foeMarks[i].feet = enemyFloorY(en); _foeMarks[i].en = en; }
     }
     _foeMarks.forEach((m, i)=>{
       const mesh = foeMarkPool[i] || (foeMarkPool[i] = createFoeMark());
@@ -6130,6 +6130,7 @@
       if(amount <= 0) return;
     }
     en.hp -= amount;
+    if(!isAlly && !opts.isDot) en.playerHitAt = guestPlayerHitAt = allyClock;   // 支援が「一緒に戦っている」と見る(core/ally-role.js)
     spawnDamagePopup(en.group.position, amount, isAlly, isCrit);
     if(opts.isDot){
       // 燃焼ティックは静かに数字だけ出す。派手な被弾演出を毎秒繰り返すと煩わしいので割愛

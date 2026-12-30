@@ -58,8 +58,10 @@ test('組み込み: テストモードだけ・数値を変えない・セーブ
 
   await t.test('支援AIは state.testMode と休止の両方で決める(通常プレイは従来どおり敵を探す)', () => {
     assert.match(guest, /guestMayFight\(\{testMode: state\.testMode, guestPaused: testGuestPaused\}\)/);
-    // 休止中は狙いを探さず、狙いの距離の確かめ(target.group を読む)にも進まない
-    assert.match(guest, /if\(!mayFight\)\{[^}]*\} else if\(!guestCompanion\.target\)\{/);
+    // 休止中は候補が空のままなので、狙いも空になり、床の印も読まない(GXR-002-8)
+    assert.match(guest, /const foes = \[\]; let fighting = false;\s*if\(mayFight\) enemies\.forEach/);
+    assert.match(guest, /guestCompanion\.target = pickAllyTarget\(foes,/);
+    assert.match(guest, /const danger = mayFight \? guestUnderFire/);
   });
   await t.test('散った分身は倒れた扱い(支援AI・ソフトロックが消えた場所を狙い続けない)', () => {
     assert.match(fnBody(ai, 'dispelMirrorClone'), /clone\.dead = true;/);
