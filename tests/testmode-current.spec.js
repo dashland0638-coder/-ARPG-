@@ -251,8 +251,10 @@ async function defeatVillageBoss(page, opts) {
   await page.click('#arena-toggle-btn');
   const before = await growthOf(page);
   const deadline = Date.now() + 600_000;
-  while (Date.now() < deadline) {
+  /* ボスは流れ抜けて背後へ回る(DEC-097)。立ったまま同じ向きへ振り続けると当たらないので、向きを変えながら斬る */
+  for (let n = 0; Date.now() < deadline; n++) {
     if (await dlg()) await send();
+    if (n % 5 === 0) await page.keyboard.press(['KeyW', 'KeyD', 'KeyS', 'KeyA'][(n / 5) % 4], { delay: 80 });
     await page.keyboard.down('KeyJ'); await page.waitForTimeout(150); await page.keyboard.up('KeyJ');
     if (await page.evaluate(() => document.getElementById('clear-overlay').classList.contains('active'))) break;
   }
