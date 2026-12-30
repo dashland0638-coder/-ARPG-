@@ -90,6 +90,8 @@ import { castFoeFigure, createFoeFigure, disposeFoeFigure, foeSetState, loadFoeS
 import { createVillageFigure } from '../render/village-figure.js';
 import { createEchoFigure, disposeEchoFigure, updateEchoFigure } from '../render/echo-figure.js';
 import { castLordFigure, createLordFigure, disposeLordFigure, updateLordFigure } from '../render/lord-figure.js';
+import { TURN_STRIKE, spinOffset, stickUnchanged, turnStrikeAim } from '../core/turn-strike.js';
+import { ROGUE_SLIP, slipClear, slipPath } from '../core/rogue-slip.js';
 import { ARCHER_EYE, eyeAimYaw, eyeMarkLook } from '../core/archer-eye.js';
 import { CAST_CROWD, CAST_HASTE_SEC, castCrowdMul, MAGE_CAST, CAST_CANCEL_CD, CAST_CHAIN, CAST_CYCLE_K, isCastClip, CAST_SEEK, castGrow, castPlan, castSink, castSteer, castTarget } from '../core/mage-cast.js';
 import { BOW_ULT, ASSIST, drawRatio, drawPose, assistYaw, shotReach } from '../core/bow-ult.js';
@@ -226,7 +228,7 @@ import {
   wandererRigKey, buildWandererClips, planEcho, planStrike, handTargetPoint, pushEcho, stepEchoes, echoArcHit, echoCircleHit, lineHit, shadowPassEnd,
 } from '../core/wanderer-style.js';   // 影の旅人の戦い方(WANDERER-RENEWAL-001、17-wanderer-style.js)
 import { ROAD_JOINER, ROAD_JOIN_AREA, roadSupportOptions, roadCompanions, recordRoadArea, roadJoinedFromArea, roadStartCamp, sanitizeRoadArea } from '../core/road-party.js';
-import { rogueBackAttackDamageMul } from '../core/rogue-back-attack.js';
+import { isBackAttack, rogueBackAttackDamageMul } from '../core/rogue-back-attack.js';
 import { attackLungeDistance, walkFor, lungeFor, lungeSeconds, lungeStep, lungeFinished, lungeProgress } from '../core/attack-lunge.js';
 import {
   airAttackKind, isRising, enemyWeightClass, isFlying, upliftFor, upliftOffset,

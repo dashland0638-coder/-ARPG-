@@ -366,6 +366,16 @@
     spawnShadowHand('flick', {x:state.pos.x, z:state.pos.z, y:state.pos.y, yaw:state.facing + Math.PI, scale:WANDERER_HAND_SCALE.dodge});
   }
 
+  /* 見切った場所に残る影の手(GXR-004-9。07 の tryPerfectDodge から)。0.45 秒後に、踏み込んできた敵を握り潰す。
+     手は、見切った場所から敵の方へ最大 1.2 m 寄せて出す */
+  function spawnWandererSnare(en){
+    if(!isWandererStyle() || !en || en.dead || !en.group) return;
+    const dx = en.group.position.x - state.pos.x, dz = en.group.position.z - state.pos.z, d = Math.hypot(dx, dz) || 1, m = Math.min(1.2, d);
+    const x = state.pos.x + dx/d*m, z = state.pos.z + dz/d*m, yaw = Math.atan2(dx, dz);
+    const hand = spawnShadowHand('grab', {x, z, y:wandererGroundY(x, z), yaw, scale:WANDERER_HAND_SCALE.basic, hitT:0.18, crushT:WANDERER_ECHO_LAG});
+    queueWandererEcho('dodge', {x, z, yaw}, state.classDef.atk, hand);
+  }
+
   /* =========================================================
      影の手の一撃(通常攻撃 3 段)と影の追撃の待ち行列
      会話・演出・遷移・主人公の交代で落とす(pendingSwing / pendingSkill2 と同じ作法。
@@ -456,6 +466,8 @@
        影の追撃(握砕・影残し・影渡りの薙ぎ戻し)は影の手の側から(WR-6) */
     const fromPos = e.strike ? new THREE.Vector3(e.ox, state.pos.y, e.oz) : new THREE.Vector3(e.x, state.pos.y, e.z);
     let hits = 0, first = null;
+    // 見切りの手は、本人の次の一撃の強化(perfectDodgeWindowT)を使わない
+    const keepWindow = state.perfectDodgeWindowT; if(spec.hold) state.perfectDodgeWindowT = 0;
     enemies.forEach(en=>{
       if(en.dead || en.dormant) return;
       if(!isBossAccessible(en)) return;
@@ -467,7 +479,9 @@
       if(!hit) return;
       hits++; if(!first) first = en;
       dealDamageToEnemy(en, e.dmg, false, {staggerMul:e.staggerMul, ultGauge:e.ultGauge, fromPos, isFinish:!!e.isFinish});
+      if(spec.hold && !en.isBoss && !en.dead) en.stunT = Math.max(en.stunT || 0, spec.hold);
     });
+    if(spec.hold) state.perfectDodgeWindowT = keepWindow;
     if(e.strike){
       checkMimicRevealInRange(range, angle, e.dmg);
       if(e.isFinish && first){

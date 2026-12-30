@@ -1,3 +1,4 @@
+import { ROGUE_SLIP } from './rogue-slip.js';
 // Pure angle/turn-rate math for enemy & boss facing.
 //
 // Extracted so the "does not spin instantly to face the player" rule (see
@@ -66,5 +67,6 @@ export function resolveTurnRate(en) {
   const base = en && en.turnRate != null ? en.turnRate
     : (en && en.isBoss) ? DEFAULT_BOSS_TURN_RATE : DEFAULT_MOB_TURN_RATE;
   const slowMul = en && en.turnRateMul != null ? en.turnRateMul : 1;
-  return Math.max(0, base * slowMul);
+  const slipMul = en && en.slipT > 0 ? ROGUE_SLIP.turnMul : 1;   // 盗賊に背後を取られた直後(core/rogue-slip.js)
+  return Math.max(0, base * slowMul * slipMul);
 }

@@ -5924,6 +5924,7 @@
     // 上のバリア分岐で既に受け流しが成立している場合、同じ被弾で
     // もう一度報酬を出さない(体幹・トースト・SEの二重発火防止)
     if(bracedThisCall) return;
+    openTurnStrike(attacker || shooter);   // 次の攻撃は、この敵へ振り向いて出る(28-turn-strike.js)
     hitStop(0.05);
     addShake(0.06);
     /* 戦騎士のデフォルト戦闘体験(監査#4): スキル選択(バリア)を一切
@@ -5938,6 +5939,8 @@
       JOB_TRAITS[state.job].onPerfectDodge(attacker, 1.8);
     } else {
       state.perfectDodgeWindowT = 1.4;   // この間に当てた次の一撃が強化される
+      startRogueSlip(attacker);              // 盗賊・バーサーカー: 背後へ抜ける(27-rogue-slip.js)
+      spawnWandererSnare(attacker);          // 影の旅人: 見切った場所に影の手(17-wanderer-style.js)
       openArcherEye(attacker || shooter);   // 弓師・鷹の目: 急所が見える(26-archer-eye.js)
       hasteMageCast();   // 魔法使い・魔導士: 次の詠唱がすぐ満ちる(25-mage-cast.js)
       sfx('perfectDodge');
@@ -6059,6 +6062,7 @@
     let isCrit = false, counterOpen = false;
     if(!opts.isDot && !isAlly){
       counterOpen = state.perfectDodgeWindowT > 0 || (state.braceCounterT||0) > 0;   // 直後の applyOutgoingDamageMods が使い切る
+      const slip = rogueSlipStagger(en); if(slip > 1) opts = Object.assign({}, opts, {staggerMul: (opts.staggerMul || 1) * slip});   // 盗賊(27-rogue-slip.js)
       if(en.hawkMarkT > 0) amount = Math.round(amount * hawkMarkMul(en, opts));   // 鷹の印(24-hawk.js)
       const mods = applyOutgoingDamageMods(amount, en, opts.castK);
       amount = mods.dmg; isCrit = mods.isCrit;
