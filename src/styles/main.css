@@ -2165,3 +2165,17 @@ body.portrait-play #dialogue-overlay .dialogue-text{ flex:1; font-size:16px; }
 body.portrait-play .arena-toggle-btn{ position:fixed; left:128px; bottom:calc(var(--pad-h) + 8px); }
 body.portrait-play #dev-bgm-count{ left:10px !important; bottom:calc(var(--pad-h) + 64px) !important; }   /* 音の診断(?dev=1): 回避ボタンに重ねない */
 body.portrait-play #menu-overlay button{ min-height:44px; }
+
+/* 森で操作を覚える案内(GXR-005-6)。画面の下寄りの中央に 1 行。該当のボタンも光る */
+#lesson-hint{
+  position:absolute; left:50%; bottom:calc(58px + env(safe-area-inset-bottom)); transform:translate(-50%, 6px);
+  max-width:min(46vw, 420px); padding:9px 18px; border-radius:22px; text-align:center;
+  font-size:15px; line-height:1.4; color:#fff4dc; background:rgba(14,11,18,0.82); border:1px solid rgba(255,196,110,0.65);
+  opacity:0; visibility:hidden; transition:opacity .25s, transform .25s, visibility .25s; pointer-events:none;
+}
+#lesson-hint.show{ opacity:1; visibility:visible; transform:translate(-50%, 0); }
+body.portrait-play #lesson-hint{ bottom:58px; max-width:calc(100vw - 32px); width:max-content; }
+body.portrait-play:has(#dev-audio-diag) #lesson-hint{ margin-bottom:52px; }   /* テストモードの音の情報に重ねない */
+.lesson-glow{ animation:lessonGlow 1.1s ease-in-out infinite; }
+@keyframes lessonGlow{ 0%,100%{ box-shadow:0 0 0 2px rgba(255,196,110,0.55); } 50%{ box-shadow:0 0 0 6px rgba(255,196,110,0.9), 0 0 22px rgba(255,170,70,0.8); } }
+@media (prefers-reduced-motion: reduce){ .lesson-glow{ animation:none; box-shadow:0 0 0 4px rgba(255,196,110,0.9); } }

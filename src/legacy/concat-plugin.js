@@ -44,7 +44,7 @@ import { NOTICE_KINDS, NOTICE_TOP_MAX, NOTICE_QUEUE_MAX, NOTICE_QUEUE_STALE_MS, 
 import { pickWeighted, equipmentStatBonus, equipmentSellPrice } from '../core/loot-math.js';
 import { timeLimitForStars } from '../core/scenario-timer.js';
 import { groupMansionLamps, pickMansionLampZone } from '../core/mansion-lamp-zones.js';
-import { FOREST_PATH, FOREST_HALF_WIDTH, FOREST_SIDE_PATHS, FOREST_BEATS, FOREST_OMEN_POS, MANSION_TOWER, distToForestPath, forestClearance, forestDepthAt, forestMood, planForestTrees, planForestDressing, makeForestRng } from '../core/mansion-forest.js';   // 森の洋館の森(ENVIRONMENT-FIX-001)
+import { FOREST_PATH, FOREST_HALF_WIDTH, FOREST_SIDE_PATHS, FOREST_BEATS, FOREST_OMEN_POS, MANSION_TOWER, distToForestPath, forestClearance, forestDepthAt, forestMood, planForestTrees, planForestDressing, makeForestRng, FOREST_CHASMS, forestPits, forestChasmRails, forestPathPieces } from '../core/mansion-forest.js';   // 森の洋館の森(ENVIRONMENT-FIX-001)
 import { tuftGeometry, crownGeometry, craggyGeometry, gableGeometry, roadRibbonGeometry, roadRibbonMaterial } from '../render/road-land.js';
 import { makeForestTrees, makeForestRocks, forestTreeSharedAssets, forestPathMaterial, paintForestPath, forestTuftMaterial, makeForestTufts } from '../render/forest-trees.js';
 import { turnTowardAngle, turnBudget, resolveTurnRate, angleDiff } from '../core/enemy-facing.js';
@@ -215,6 +215,8 @@ import { WALK_TALK_CH1 } from '../core/walk-talk-ch1.js';
 import { HORN_CHARGE, HORN_LEAP, HORN_TELL, HORN_REST, HORN_CRASH, HORN_CHAIN, HORN_RANGE, HORN_EXECUTE_CAP, hornHideMul, hornPostureMul, hornHoldDamage, hornPhaseFor, hornNext, hornOpening, hornLanding, hornHitsPillar } from '../core/bighorn.js';   // 高原の大角
 import { roadNearKind, roadNearChoice, pushMove } from '../core/road-foes.js';   // 道の敵が近くで出す手(GXR-002-6)
 import { allyJoined, allyDamageMul, pickAllyTarget, allyShotMove, markExit, allyDodgeAt, createAllyLife, allyKneeling, hurtAlly, stepAllyLife, KNEEL_SEC, KNEEL_NEAR } from '../core/ally-role.js';   // 支援の役割(GXR-002-8)
+import { createLessons, stepLessons, lessonText } from '../core/forest-lessons.js';   // 森で操作を覚える案内(GXR-005-6)
+import { groundWithHoles, makeForestChasms, forestChasmMaterial } from '../render/forest-chasm.js';
 import { GUARDIAN_FOCUS_SEC, canFocusAlly, stepGuardianFocus, guardianFacingTarget, guardianMayWake, foesFit, GUARDIAN_MAX_FOES } from '../core/road-guardian.js';
 import {
   WANDERER_KEY, WANDERER_ECHO, WANDERER_COMBAT, WANDERER_COMBO_LENGTH, WANDERER_COMBO_CLIPS, WANDERER_LUNGE,

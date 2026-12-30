@@ -529,6 +529,7 @@
       if(!hasStamina('jump')){ spawnToast('⚠ スタミナが足りない!'); return; }
       spendStamina('jump');
       state.yVel = 8.0;
+      noteLessonUse('jump');
       sfx('jump');
       state.grounded = false;
     }
@@ -558,6 +559,7 @@
     if(!hasStamina('dodge')){ spawnToast('⚠ スタミナが足りない!'); return; }
     if(state.commitT > 0){ state.dodgeQueued = true; return; }   // 決めの一撃の直後。明けた瞬間に出す(stepAttackCommit)
     spendStamina('dodge');
+    noteLessonUse('dodge');
     let dx=state.moveInput.x, dz=state.moveInput.y;
     let dir;
     if(Math.abs(dx)<0.05 && Math.abs(dz)<0.05){

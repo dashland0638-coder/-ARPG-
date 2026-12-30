@@ -27,7 +27,7 @@ const PROBE = `
     paths(){ return { start: FOREST_PATH[0], door: FOREST_PATH[FOREST_PATH.length - 1], beats: FOREST_BEATS, sides: FOREST_SIDE_PATHS }; },
     /* 0.5 刻みの格子で、当たり判定の箱(walls、半径 0.35 だけ膨らませる)を避けて出撃地点から歩ける所を塗る */
     reach(){
-      const R = 0.35, X0 = -80, X1 = 40, Z0 = -44, Z1 = 4, S = 0.5;
+      const R = 0.35, X0 = -122, X1 = 40, Z0 = -44, Z1 = 4, S = 0.5;
       const nx = Math.round((X1 - X0) / S) + 1, nz = Math.round((Z1 - Z0) / S) + 1;
       const block = new Uint8Array(nx * nz);
       for(const w of walls){
@@ -99,11 +99,11 @@ test.describe('森の洋館の森(ENVIRONMENT-FIX-001)', () => {
     for (const k of Object.keys(P.beats)) expect(await page.evaluate(b => window.__fr.near(b.x, b.z, 2.0), P.beats[k]), k).toBe(true);
     expect(await page.evaluate(() => window.__fr.near(-23, -6.5, 1.5))).toBe(true);                  // 荷車の脇の宝箱
     expect(await page.evaluate(() => window.__fr.near(24, -4, 7.5))).toBe(true);                     // 岩棚の寄り道(以前のまま)
-    // 道の外: 以前の道の跡(門の北東)・道の輪の内側(墓標の空き地の南)・森の西の外
+    // 道の外: 以前の道の跡(門の北東)・道の輪の内側(墓標の空き地の西、谷の間の木立)
     const lk = await page.evaluate(() => window.__fr.leak(10, -22)); if(lk) console.log('CHAIN', JSON.stringify(await page.evaluate(() => window.__frChain)));
     expect(lk).toBe(null);
-    expect(await page.evaluate(() => window.__fr.leak(-42, -22))).toBe(null);
-    expect(await page.evaluate(() => window.__fr.leak(-74, -20))).toBe(null);
+    expect(await page.evaluate(() => window.__fr.leak(-42, -20))).toBe(null);
+    expect(await page.evaluate(() => window.__fr.leak(-90, -22))).toBe(null);
     expect(errors).toEqual([]);
   });
 
@@ -119,6 +119,10 @@ test.describe('森の洋館の森(ENVIRONMENT-FIX-001)', () => {
     await visit(P.beats.entry); await expectLog('森へ入った');
     await visit(P.beats.cart); await expectLog('荷車が一台');
     await visit(P.beats.graves); await expectLog('小さな墓が三つ');
+    // 戦闘 1・2(GXR-005-6): 2 体ずつ
+    const calm = await page.evaluate(() => window.__fr.enemies());
+    await visit(P.beats.first); await expect.poll(() => page.evaluate(() => window.__fr.enemies()), { timeout: 15_000 }).toBe(calm + 2);
+    await visit(P.beats.second); await expect.poll(() => page.evaluate(() => window.__fr.enemies()), { timeout: 15_000 }).toBe(calm + 4);
     await visit(P.beats.deep); await expectLog('鳥の声が、やんだ');
     const deepMood = await page.evaluate(() => window.__fr.mood());
     await visit(P.beats.hollow); await expectLog('割れた角灯');

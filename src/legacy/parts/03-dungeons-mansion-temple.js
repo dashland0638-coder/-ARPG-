@@ -313,8 +313,7 @@
     if(x>144 && x<176 && z>-58 && z<-22) return true;          // 屋根裏(周回★4)
     if(x>-21 && x<20 && z>30 && z<135) return true;            // 幽霊船(テレポート先)
     if(x>-45 && x<-19 && z>95 && z<135) return true;           // 幽霊船ボス倉(テレポート先)
-    if(x>-116 && x<-74 && z>33 && z<65) return true;           // 水路の桟橋+便所(テレポート先)
-    if(x>-123 && x<-77 && z>-65 && z<25) return true;          // 水路の地下(テレポート先)
+    // 水路の範囲は外した: 水路は別の世界で、洋館と同時に建つことはない。森は西の x -117 まで使う(GXR-005-6)
     return false;
   }
 
@@ -322,8 +321,7 @@
     // ground
     const groundTex = makeGrassTexture('#2a3a2a', ['#3a4a35','#22301f','#354a2e','#1f2b1c','#465a38'], groundSize/5, groundSize/5);
     const groundMat = new THREE.MeshStandardMaterial({map:groundTex, roughness:0.95});
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(groundSize,groundSize,1,1), groundMat);
-    ground.rotation.x = -Math.PI/2;
+    const ground = new THREE.Mesh(groundWithHoles(groundSize, FOREST_CHASMS), groundMat);   // 谷の所は抜いてある
     ground.receiveShadow = true;
     scene.add(ground);
     /* 以前はここに世界の縁の円筒(半径 240・高さ 6)を立てていた。霧(最も薄い所でも 0.0145)の中で
@@ -336,15 +334,17 @@
       const geos = [];
       const lines = [{pts:FOREST_PATH, w:FOREST_HALF_WIDTH*0.62}]
         .concat(FOREST_SIDE_PATHS.map(s=> ({pts:s.pts, w:s.half*0.55})));
-      lines.forEach(L=>{
-        for(let i=0;i<L.pts.length-1;i++){
-          const [ax,az] = L.pts[i], [bx,bz] = L.pts[i+1];
+      const strips = [{w:FOREST_HALF_WIDTH*0.62, pieces:forestPathPieces()}]   // 本道は谷の所で切れる
+        .concat(FOREST_SIDE_PATHS.map(s=> ({w:s.half*0.55, pieces:s.pts.slice(1).map((p,i)=> [s.pts[i], p, true])})));
+      strips.forEach(L=>{
+        for(const [[ax,az], [bx,bz], round] of L.pieces){
           const len = Math.hypot(bx-ax, bz-az);
           const g = new THREE.PlaneGeometry(L.w*2.5, len, 1, 1);
           g.rotateX(-Math.PI/2);
           g.rotateY(Math.atan2(bx-ax, bz-az));
           g.translate((ax+bx)/2, 0.02, (az+bz)/2);
           geos.push(g);
+          if(!round) continue;
           const c = new THREE.CircleGeometry(L.w*1.25, 14);
           c.rotateX(-Math.PI/2); c.translate(bx, 0.02, bz);
           geos.push(c);
@@ -364,6 +364,13 @@
         scene.add(m);
       }
     })();
+
+    /* 谷と落ちた橋(GXR-005-6)。跳ばないと渡れない。落ちたら手前からやり直し(ダメージ無し) */
+    makeForestChasms().forEach(m=> scene.add(m));
+    forestPits().forEach(q=> pits.push({minX:q.minX, maxX:q.maxX, minZ:q.minZ, maxZ:q.maxZ, baseY:0, soft:true, hop:!q.side,
+                                         respawn:new THREE.Vector3(q.respawn[0], 0, q.respawn[1])}));
+    forestChasmRails().forEach(w=> walls.push(w));
+    forestLessons = createLessons(); forestLessonUsed = {}; forestWalked = 0; forestLessonLast = null;
 
     /* ---- 木 ----
        道の縁の 1 列目は当たり判定つき(道の壁)、2・3 列目と背景は描画だけ。
@@ -491,6 +498,10 @@
       return null;
     }, {marker:false});
 
+    // 戦闘 1・2(GXR-005-6)。攻撃と回避を 1 つずつ使う場所。文言は出さない
+    registerProximityEvent(fv(FOREST_BEATS.first), FOREST_BEATS.first.r, '', ()=>{ spawnForestFirst(); return null; });
+    registerProximityEvent(fv(FOREST_BEATS.second), FOREST_BEATS.second.r, '', ()=>{ spawnForestSecond(); return null; });
+
     // 4. 森の奥へ。木々が暗くなり、霧が濃くなる(updateForestMood)。ここで初めて枝の折れる音がする
     registerProximityEvent(fv(FOREST_BEATS.deep), FOREST_BEATS.deep.r, '', ()=>{
       ambient('branchSnap');
@@ -533,6 +544,60 @@
       {name:state.name || '', text:'「鍛冶屋。いるか。」'},
       {name:'', text:'返事は無かった。'}
     ]);
+  }
+
+  /* ---- 操作の案内(GXR-005-6)。判断は core/forest-lessons.js。いま要る 1 つだけを出し、使ったら消える ---- */
+  let forestLessons = null, forestLessonUsed = {}, forestLessonLast = null, forestWalked = 0, forestLessonBtn = null;
+  const _forestWalkAt = new THREE.Vector3();
+  function noteLessonUse(id){ if(forestLessons) forestLessonUsed[id] = true; }
+  function updateForestLessons(){
+    const el = document.getElementById('lesson-hint');
+    if(!el) return;
+    let want = null, device = 'key';
+    if(currentWorldKey === 'mansion' && forestLessons){
+      const step = _forestWalkAt.distanceTo(state.pos);
+      if(step < 2) forestWalked += step;
+      _forestWalkAt.copy(state.pos);
+      const x = state.pos.x, z = state.pos.z, left = tag=> enemies.some(e=> e.roomTag === tag && !e.dead);
+      const near = id=>{ const b = FOREST_BEATS[id], c = FOREST_CHASMS.find(q=> q.id === id);
+        return Math.abs(z - b.z) < 7 && (Math.hypot(x - b.x, z - b.z) < 7 || (x > c.x0 && x < c.x1)); };
+      device = gpIndex !== null ? 'pad' : isTouchDevice ? 'touch' : 'key';
+      const outside = !mansionRoomAt(x, z) && !mansionOutdoorHidden;
+      want = stepLessons(forestLessons, {
+        enabled: outside && !isRepeatRun('mansion') && !state.dialogueActive && !state.paused && !cutscene,
+        walked: forestWalked, near:{bridge:near('bridge'), stone:near('stone')},
+        fights:{first:left('forestFirst'), second:left('forestSecond'), third:left('forestAmbush')},
+        hpK: state.hp / Math.max(1, state.maxHp), potions: state.inventory.potion || 0,
+        skillReady: !(state.skillCD > 0) && hasRes('skill'), used: forestLessonUsed,
+      });
+      forestLessonUsed = {};
+    }
+    const key = want ? want.id + device : null;
+    if(key === forestLessonLast) return;
+    forestLessonLast = key;
+    el.textContent = lessonText(want, device);
+    el.classList.toggle('show', !!want);
+    if(forestLessonBtn) forestLessonBtn.classList.remove('lesson-glow');
+    forestLessonBtn = want && want.button && device === 'touch' ? document.getElementById(want.button) : null;
+    if(forestLessonBtn) forestLessonBtn.classList.add('lesson-glow');
+  }
+  /* 敵は谷を渡らない(岸で止まる) */
+  function keepFoesOffChasm(){
+    if(currentWorldKey !== 'mansion' || mansionOutdoorHidden) return;
+    for(const en of enemies){
+      if(en.dead) continue;
+      const p = en.group.position;
+      for(const c of FOREST_CHASMS){
+        if(p.x <= c.x0 - 0.6 || p.x >= c.x1 + 0.6 || p.z < c.z0 || p.z > c.z1) continue;
+        p.x = p.x - c.x0 < c.x1 - p.x ? c.x0 - 0.6 : c.x1 + 0.6;
+      }
+    }
+  }
+  /* 支援の仲間が切れ目を渡る時の、跳ぶ高さ */
+  function forestHopY(pos){
+    if(currentWorldKey !== 'mansion' || !pits.length) return 0;
+    const q = pitAt(pos.x, pos.z);
+    return q && q.hop ? Math.sin(Math.PI * (pos.x - q.minX) / (q.maxX - q.minX)) * 0.9 : 0;
   }
 
   /* 洋館の初見。木々の切れ間の低い位置から、屋根の上の塔を見上げる(約 2.4 秒)。
@@ -609,7 +674,7 @@
     const base = WORLD_MOOD.mansion;
     let fog = base.fog, hemi = base.hemi, sun = base.sunI;
     const x = state.pos.x, z = state.pos.z;
-    const outdoor = !mansionRoomAt(x, z) && !mansionOutdoorHidden && x > -80 && x < 40 && z > -42 && z < 6;
+    const outdoor = !mansionRoomAt(x, z) && !mansionOutdoorHidden && x > -122 && x < 40 && z > -42 && z < 6;
     if(outdoor){
       const m = forestMood(forestDepthAt(x, z), _forestMoodOut);
       fog = m.fog; hemi = base.hemi * m.hemiMul; sun = base.sunI * m.sunMul;

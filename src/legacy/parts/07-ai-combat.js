@@ -97,6 +97,20 @@
      取らない(Chapter 1 の最初のダンジョンなので特に)。
      初戦はまず近接の読み合いから。侍女を1体だけ後ろに置いて、
      「前を捌きながら遠距離を潰す」形を最初に一度だけ見せる。 */
+  /* 戦闘 1・2(GXR-005-6): 操作を覚えるための、弱い組。位置は core/mansion-forest.js FOREST_FIRST / FOREST_SECOND と同じ数字。
+     報酬は増やさない(金は 0)。1 = 斬る相手だけ、2 = 床の直線で突進を見せる猟犬と、その間を詰める使用人 */
+  function spawnForestFirst(){
+    spawnTaggedGroup('forestFirst', [
+      {pos:new THREE.Vector3(-41,0,-8.6),   variant:mansionEnemyVariant('servant', {hp:44, atk:8, xp:8, goldBonus:[0,0]})},
+      {pos:new THREE.Vector3(-42.5,0,-11.6), variant:mansionEnemyVariant('servant', {hp:44, atk:8, xp:8, goldBonus:[0,0]})},
+    ]);
+  }
+  function spawnForestSecond(){
+    spawnTaggedGroup('forestSecond', [
+      {pos:new THREE.Vector3(-80.5,0,-11.4), variant:mansionEnemyVariant('hound',   {hp:56, atk:10, xp:10, goldBonus:[0,0]})},
+      {pos:new THREE.Vector3(-78,0,-13.6),   variant:mansionEnemyVariant('servant', {hp:48, atk:10, xp:8, goldBonus:[0,0]})},
+    ]);
+  }
   function spawnForestAmbush(){
     spawnTaggedGroup('forestAmbush', [
       /* 位置は森の道の表(core/mansion-forest.js FOREST_AMBUSH)と同じ数字(unit テストが突き合わせる。

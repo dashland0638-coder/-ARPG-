@@ -52,14 +52,14 @@ test('移動床: 運ばれた分の受け渡しは 1 フレームで空になる
 test('森: 出撃地点と玄関は以前のまま、道は玄関へ届き、洋館の各階・離れ島を通らない', () => {
   assert.deepEqual([...F.FOREST_PATH[0]], [0, 2]);
   const strict = (x, z) => (x > -42 && x < 40 && z < -38 && z > -110) || (x > -10 && x < 10 && z > 4 && z < 26) ||
-    (x > 40 && x < 116 && z < -14 && z > -106) || (x > -123 && x < -77 && z > -65 && z < 25);
+    (x > 40 && x < 116 && z < -14 && z > -106);
   assert.deepEqual(F.validateForest(strict), []);
   assert.deepEqual(F.validateForest(), []);
 });
 
-test('森: 道は引き延ばしではなく出来事で埋まる(道のり 120〜160m、出来事は 15m 以上空かない)', () => {
+test('森: 道は引き延ばしではなく出来事で埋まる(道のり 210〜250m、出来事の間は 30m 未満。GXR-005-6)', () => {
   const L = F.forestPathLength();
-  assert.ok(L > 120 && L < 160, `道のり ${L}`);
+  assert.ok(L > 210 && L < 250, `道のり ${L}`);
   const beats = Object.values(F.FOREST_BEATS).sort((a, b) => a.order - b.order);
   // 本道の上の進み(脇道の出来事は付け根の進み)
   const side = id => F.FOREST_SIDE_PATHS.find(s => s.id === id).pts[0];
@@ -78,7 +78,7 @@ test('森: 入口は穏やかで、奥ほど暗く、前庭で少し戻る。霧
   assert.ok(d('entry') < 0.1 && d('cart') < 0.4);
   assert.ok(d('deep') > 0.85 && d('sighting') > 0.85);
   assert.ok(d('yard') < d('sighting') && d('yard') > 0.4);
-  for(let x = -70; x <= 12; x += 2) for(let z = -40; z <= 4; z += 2){
+  for(let x = -118; x <= 12; x += 2) for(let z = -40; z <= 4; z += 2){
     const m = F.forestMood(F.forestDepthAt(x, z));
     assert.ok(m.fog >= F.FOREST_MOOD_LIMITS.fogMin && m.fog <= F.FOREST_MOOD_LIMITS.fogMax);
     assert.ok(m.hemiMul > 0.7 && m.hemiMul <= 1.15 && m.sunMul > 0.7 && m.sunMul <= 1.05);
@@ -115,11 +115,12 @@ test('森: 通れる所の縁は当たり判定つきの木で閉じている(�
   const handTree = (x, z) => xs.push({ minX: x - 0.55, maxX: x + 0.55, minZ: z - 0.55, maxZ: z + 0.55 });
   const handWalls = [];
   new Function('handTree', 'walls', hand.slice(hand.indexOf('// 門の開口')))(handTree, handWalls);
-  boxes.push(...xs, ...handWalls);
+  boxes.push(...xs, ...handWalls, ...F.forestChasmRails());
   const PLAYER_R = 0.35;
   let worst = 0, at = null;
-  for(let x = -75; x <= 15; x += 0.25) for(let z = -40; z <= 0.5; z += 0.25){
+  for(let x = -120; x <= 15; x += 0.25) for(let z = -40; z <= 0.5; z += 0.25){
     const c = F.forestClearance(x, z);
+    if(F.inForestChasm(x, z)) continue;   // 谷の中は立てない(forestPits)
     if(c < 0.3 || c > 0.9 || isBlockedZone(x, z)) continue;
     if(x > 0 && z > -10.5) continue;   // 岩棚の脇道への入口(わざと開けてある。囲いは手で並べた木と壁)
     if(z < -36.5 && Math.abs(x) < 12) continue;   // 前庭の奥(外周の木立 buildMansionForestWall が閉じる。E2E で歩いて確かめる)
@@ -192,12 +193,12 @@ test('森: 荷車の脇の宝箱は荷車について動き、道の上(通れ�
 });
 
 test('森: ミニマップの区画と場所の名前は森の奥(西)まで覆い、他の区画と重ならない', () => {
-  assert.match(hud, /\{minX:-72, {2}maxX:44, {3}minZ:-38, {2}maxZ:31 {2}\}/);
-  assert.match(hud, /\{x0:-72, x1:45, {2}z0:-38, {2}z1:4, {4}name:'古い森道'\}/);
+  assert.match(hud, /\{minX:-120, maxX:44, {3}minZ:-38, {2}maxZ:31 {2}\}/);
+  assert.match(hud, /\{x0:-120, x1:45, z0:-38, {2}z1:4, {4}name:'古い森道'\}/);
   let minX = Infinity;
   for(const p of F.FOREST_PATH) minX = Math.min(minX, p[0] - F.FOREST_HALF_WIDTH);
   for(const s of F.FOREST_SIDE_PATHS) if(s.clearing) minX = Math.min(minX, s.clearing.x - s.clearing.r);
-  assert.ok(minX > -72);
+  assert.ok(minX > -120);
 });
 
 test('森: 深さの空気は毎フレーム滑らかに寄せ、屋敷の中・離れ島では基準の値へ戻す。光源の数は変えない', () => {
@@ -226,4 +227,35 @@ test('森 Review R1: 道の中に当たり判定の無い岩を置かない(素�
   }
   // 指摘のあった、館の初見の地点の大岩(-53.6, -24.2)の辺りに素通りの岩が無い
   assert.ok(!rocks.some(r => !r.solid && Math.hypot(r.x + 53.6, r.z + 24.2) < 1.5));
+});
+
+test('森の谷: 跳ばないと渡れない。切れ目は一番遅い職でも一度で跳べる幅で、立てる所のほかは必ず落ちる(GXR-005-6)', () => {
+  const pits = F.forestPits(), slow = 4.4 * 2 * 8 / 22;   // 魔法使いが 1 回の跳躍で進む距離
+  for(const c of F.FOREST_CHASMS){
+    const gaps = pits.filter(p => p.chasm === c.id && !p.side);
+    assert.equal(gaps.length, c.decks.length - 1);
+    for(const g of gaps){ const w = g.maxX - g.minX; assert.ok(w > 1.5 && w < slow - 0.7, `${c.id} ${w}`); }
+    for(let x = c.x0 + 0.05; x < c.x1; x += 0.1) for(let z = c.z0 + 0.05; z < c.z1; z += 0.35){
+      const deck = c.decks.some(d => x >= d.x0 && x <= d.x1) && Math.abs(z - c.z) <= F.FOREST_DECK_HALF;
+      const pit = pits.some(p => x >= p.minX && x <= p.maxX && z >= p.minZ && z <= p.maxZ);
+      if(deck) assert.ok(!pits.some(p => x > p.minX + 0.06 && x < p.maxX - 0.06 && z > p.minZ + 0.06 && z < p.maxZ - 0.06), `橋の上に穴 ${x},${z}`);
+      else assert.ok(pit, `穴でも橋でもない ${x.toFixed(2)},${z.toFixed(2)}`);
+    }
+    // 落ちた時の戻り先は立てる所で、その切れ目より手前
+    for(const p of pits.filter(p => p.chasm === c.id)){
+      assert.ok(!pits.some(q => p.respawn[0] > q.minX && p.respawn[0] < q.maxX && p.respawn[1] > q.minZ && p.respawn[1] < q.maxZ));
+      if(!p.side) assert.ok(c.near === c.x1 ? p.respawn[0] > p.maxX : p.respawn[0] < p.minX);
+    }
+  }
+  const t = F.planForestTrees(() => false), d = F.planForestDressing(() => false);
+  for(const o of [...t.border, ...t.fill, ...t.background, ...d.rocks, ...d.tufts]) assert.ok(!F.inForestChasm(o.x, o.z), '谷の上に木・岩・草');
+});
+
+test('森の戦闘 1・2: 表と同じ位置で道の上。弱く、金は出さない(GXR-005-6)', () => {
+  const body = combat.slice(combat.indexOf('function spawnForestFirst(){'), combat.indexOf('function spawnForestAmbush(){'));
+  const pts = [...body.matchAll(/new THREE\.Vector3\((-?[\d.]+),0,(-?[\d.]+)\)/g)].map(m => ({ x: +m[1], z: +m[2] }));
+  assert.deepEqual(pts, [...F.FOREST_FIRST, ...F.FOREST_SECOND].map(p => ({ x: p.x, z: p.z })));
+  assert.equal((body.match(/goldBonus:\[0,0\]/g) || []).length, 4);
+  for(const hp of [...body.matchAll(/hp:(\d+), atk:(\d+)/g)]) assert.ok(+hp[1] < 58 && +hp[2] < 12);
+  for(const p of pts) assert.ok(!F.inForestChasm(p.x, p.z, 1));
 });

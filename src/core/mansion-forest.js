@@ -18,18 +18,21 @@
 
 /* ---------------- 道 ----------------
    門 (0,2) から西の森へ入り、森の奥で北へ折り返して、洋館の南を東へ進み前庭 (0,-39) へ出る。
-   以前は門から北へ短く折り返すだけ(道の長さ 86.5m)で、森を見る間も無く前庭に着いていた */
+   操作を 1 つずつ使う場所を順に置く(GXR-005-6): 攻撃 → 跳ぶ → 回避 → 続けて跳ぶ → スキル */
 export const FOREST_PATH = Object.freeze([
-  [  0,   2], [  1,  -6],     // 町の門 → 森の入口(「森へ入った」)
-  [-12, -10],                 // 穏やかな森(明るい木立)
-  [-27,  -9],                 // 荷車の分かれ道(北へ墓標の空き地の脇道)
-  [-43, -12],
-  [-56, -20],                 // 森の奥(暗い木立・枯れた木。西へ割れた角灯の窪地の脇道)
-  [-55, -30],                 // 折り返し: 木々の切れ間から洋館の塔が見える
-  [-40, -31],                 // 人影が立つ
-  [-25, -31],                 // 戦闘①
-  [-12, -32],
-  [ -2, -35], [  0, -39],     // 前庭 → 玄関
+  [   0,   2], [   1,  -6],   // 町の門 → 森の入口(「森へ入った」)
+  [ -12, -10],                // 穏やかな森(明るい木立)
+  [ -27,  -9],                // 荷車の分かれ道(北へ墓標の空き地の脇道)
+  [ -43, -10], [ -62, -10],   // 戦闘 1 → 落ちた橋(この区間は東西にまっすぐ)
+  [ -78, -12], [ -94, -14],   // 戦闘 2 → 暗い木立
+  [-105, -21],                // 森の奥。西へ割れた角灯の窪地の脇道
+  [-100, -30], [ -86, -31],   // 折り返し
+  [ -68, -31],                // 崩れた石橋(この区間も東西にまっすぐ)
+  [ -55, -30],                // 木々の切れ間から洋館の塔が見える
+  [ -40, -31],                // 人影が立つ
+  [ -25, -31],                // 戦闘①(3 度目の戦い)
+  [ -12, -32],
+  [  -2, -35], [   0, -39],   // 前庭 → 玄関
 ].map(p => Object.freeze(p)));
 export const FOREST_HALF_WIDTH = 4.2;
 
@@ -37,9 +40,64 @@ export const FOREST_HALF_WIDTH = 4.2;
 export const FOREST_SIDE_PATHS = Object.freeze([
   Object.freeze({ id: 'graves', half: 2.6, pts: Object.freeze([[-27, -9], [-29, -14], [-30, -17.5]].map(p => Object.freeze(p))),
                   clearing: Object.freeze({ x: -30, z: -19.5, r: 3.2 }) }),
-  Object.freeze({ id: 'hollow', half: 2.6, pts: Object.freeze([[-56, -20], [-62, -16]].map(p => Object.freeze(p))),
-                  clearing: Object.freeze({ x: -64, z: -14.5, r: 3.4 }) }),
+  Object.freeze({ id: 'hollow', half: 2.6, pts: Object.freeze([[-105, -21], [-111, -19]].map(p => Object.freeze(p))),
+                  clearing: Object.freeze({ x: -113, z: -18.5, r: 3.4 }) }),
 ]);
+
+/* 道を横切る谷(GXR-005-6)。橋が落ちていて、跳ばないと渡れない。x0..x1 が谷、decks が立てる所(橋の残り・橋脚)。
+   切れ目は 2.4 以下: いちばん遅い職(魔法使い、秒速 4.4)が一度に跳べる 3.2 より短い(02-world-common.js PLATFORM_Y の注)。
+   near は道を進む時の手前の岸の x。落ちたらその切れ目の手前(respawn)へ戻る */
+export const FOREST_CHASMS = Object.freeze([
+  Object.freeze({ id: 'bridge', x0: -57, x1: -51, z0: -23, z1: 9, z: -10, near: -51,
+    decks: Object.freeze([{ x0: -57, x1: -55.2, kind: 'wood' }, { x0: -52.8, x1: -51, kind: 'wood' }]),
+    respawn: Object.freeze([-49.4]) }),
+  Object.freeze({ id: 'stone', x0: -81, x1: -71, z0: -47, z1: -19.4, z: -31, near: -81,
+    decks: Object.freeze([{ x0: -81, x1: -79.6, kind: 'stone' }, { x0: -77.4, x1: -74.6, kind: 'stone' }, { x0: -72.4, x1: -71, kind: 'stone' }]),
+    respawn: Object.freeze([-82.6, -76]) }),
+]);
+export const FOREST_DECK_HALF = 1.9;   // 橋の幅の半分
+/* 谷の中か(m だけ広げて見る)。木・岩・草・道の布を置かない所 */
+export function inForestChasm(x, z, m = 0){
+  return FOREST_CHASMS.some(c => x > c.x0 - m && x < c.x1 + m && z > c.z0 - m && z < c.z1 + m);
+}
+/* 立てない所の矩形。橋の切れ目(谷の幅いっぱい)と、橋の両脇 */
+export function forestPits(){
+  const out = [];
+  for(const c of FOREST_CHASMS){
+    const back = c.respawn, order = c.near === c.x1 ? -1 : 1;
+    const decks = [...c.decks].sort((a, b) => (a.x0 - b.x0) * order);
+    decks.forEach((d, i) => {
+      const spot = back[Math.min(i, back.length - 1)];
+      const side = back[Math.min(Math.max(0, i - (i === decks.length - 1 ? 1 : 0)), back.length - 1)];
+      out.push({ chasm: c.id, side: true, minX: d.x0, maxX: d.x1, minZ: c.z0, maxZ: c.z - FOREST_DECK_HALF, respawn: [side, c.z] });
+      out.push({ chasm: c.id, side: true, minX: d.x0, maxX: d.x1, minZ: c.z + FOREST_DECK_HALF, maxZ: c.z1, respawn: [side, c.z] });
+      const n = decks[i + 1];
+      if(n) out.push({ chasm: c.id, side: false, minX: Math.min(d.x1, n.x1), maxX: Math.max(d.x0, n.x0), minZ: c.z0, maxZ: c.z1, respawn: [spot, c.z] });
+    });
+  }
+  return out;
+}
+/* 谷の上の、道の縁の見えない壁。斜めに跳んで木立の裏へ出られないようにする */
+export function forestChasmRails(){
+  const out = [];
+  for(const c of FOREST_CHASMS) for(const s of [-1, 1]){
+    const z = c.z + s * (FOREST_HALF_WIDTH + 0.55);
+    out.push({ minX: c.x0 - 1.4, maxX: c.x1 + 1.4, minZ: z - 0.5, maxZ: z + 0.5 });
+  }
+  return out;
+}
+/* 道の布を敷く区間。谷の所で切る */
+export function forestPathPieces(){
+  const out = [];
+  for(let i = 0; i < FOREST_PATH.length - 1; i++){
+    const a = FOREST_PATH[i], b = FOREST_PATH[i + 1];
+    const c = FOREST_CHASMS.find(q => Math.min(a[0], b[0]) < q.x0 && Math.max(a[0], b[0]) > q.x1 && a[1] === b[1] && a[1] === q.z);
+    if(!c){ out.push([a, b, true]); continue; }
+    const lead = a[0] > b[0] ? [c.x1, c.x0] : [c.x0, c.x1];
+    out.push([a, [lead[0], c.z], false], [[lead[1], c.z], b, true]);
+  }
+  return out;
+}
 
 export const FOREST_START = FOREST_PATH[0];
 export const MANSION_DOOR = Object.freeze([0, -40]);
@@ -49,21 +107,29 @@ export const MANSION_TOWER = Object.freeze({ x: -22, z: -48, w: 5, d: 5, h: 15 }
 
 /* 出来事の位置。order は道を進む順 */
 export const FOREST_BEATS = Object.freeze({
-  entry:    Object.freeze({ x: 0,   z: -6,    r: 3.5, order: 0 }),   // 森へ入った(既存の位置のまま)
-  cart:     Object.freeze({ x: -20, z: -10.6, r: 5.2, order: 1 }),   // 放置された荷車
-  graves:   Object.freeze({ x: -30, z: -19.5, r: 3.0, order: 2 }),   // 名の削られた墓標(脇道)
-  deep:     Object.freeze({ x: -49, z: -15.5, r: 4.0, order: 3 }),   // 森の奥へ(光が届かなくなる)
-  hollow:   Object.freeze({ x: -64, z: -14.5, r: 3.2, order: 4 }),   // 割れた角灯の窪地(脇道)
-  sighting: Object.freeze({ x: -55.5, z: -26.5, r: 4.2, order: 5 }), // 木々の切れ間に洋館の塔
-  omenTrig: Object.freeze({ x: -50, z: -30.6, r: 5.0, order: 6 }),   // 人影に気づく
-  fight:    Object.freeze({ x: -27, z: -31,   r: 5.6, order: 7 }),   // 戦闘①
-  yard:     Object.freeze({ x: 0,   z: -36,   r: 4.6, order: 8 }),   // 前庭
+  entry:    Object.freeze({ x: 0,     z: -6,    r: 3.5, order: 0 }),   // 森へ入った(既存の位置のまま)
+  cart:     Object.freeze({ x: -20,   z: -10.6, r: 5.2, order: 1 }),   // 放置された荷車
+  graves:   Object.freeze({ x: -30,   z: -19.5, r: 3.0, order: 2 }),   // 名の削られた墓標(脇道)
+  first:    Object.freeze({ x: -34.5, z: -9.5,  r: 4.8, order: 3 }),   // 戦闘 1(攻撃)
+  bridge:   Object.freeze({ x: -49,   z: -10,   r: 4.4, order: 4 }),   // 落ちた橋(跳ぶ)
+  second:   Object.freeze({ x: -69,   z: -11,   r: 5.0, order: 5 }),   // 戦闘 2(回避)
+  deep:     Object.freeze({ x: -92,   z: -13.8, r: 4.0, order: 6 }),   // 森の奥へ(光が届かなくなる)
+  hollow:   Object.freeze({ x: -113,  z: -18.5, r: 3.2, order: 7 }),   // 割れた角灯の窪地(脇道)
+  stone:    Object.freeze({ x: -83.5, z: -31,   r: 4.4, order: 8 }),   // 崩れた石橋(続けて跳ぶ)
+  sighting: Object.freeze({ x: -56,   z: -28,   r: 4.2, order: 9 }),   // 木々の切れ間に洋館の塔
+  omenTrig: Object.freeze({ x: -49,   z: -30.6, r: 5.0, order: 10 }),  // 人影に気づく
+  fight:    Object.freeze({ x: -27,   z: -31,   r: 5.6, order: 11 }),  // 戦闘①(3 度目の戦い。スキル)
+  yard:     Object.freeze({ x: 0,     z: -36,   r: 4.6, order: 12 }),  // 前庭
 });
 export const FOREST_OMEN_POS = Object.freeze({ x: -38.5, z: -31 });   // 道の先に立つ人影
 /* 戦闘①の敵の位置(07-ai-combat.js spawnForestAmbush)。道の先(東)に使用人 2、少し奥に侍女 1 ―― 以前と同じ並び */
 export const FOREST_AMBUSH = Object.freeze([
   Object.freeze({ x: -22.5, z: -32.2 }), Object.freeze({ x: -21, z: -29.8 }), Object.freeze({ x: -16.5, z: -32.4 }),
 ]);
+
+/* 戦闘 1・2 の敵の位置(07-ai-combat.js spawnForestFirst / spawnForestSecond と同じ数字) */
+export const FOREST_FIRST = Object.freeze([Object.freeze({ x: -41, z: -8.6 }), Object.freeze({ x: -42.5, z: -11.6 })]);
+export const FOREST_SECOND = Object.freeze([Object.freeze({ x: -80.5, z: -11.4 }), Object.freeze({ x: -78, z: -13.6 })]);
 
 /* ---------------- 距離 ---------------- */
 function segDist(x, z, ax, az, bx, bz){
@@ -106,10 +172,10 @@ export function forestProgress(x, z){
 }
 
 /* ---------------- 森の深さと空気 ----------------
-   深さ 0..1: 門の近くは穏やか(0)、森の奥(道の 35〜62%)で最も深く(1)、洋館の前で少し戻る(0.6)。
+   深さ 0..1: 門の近くは穏やか(0)、森の奥(道の 50〜76%)で最も深く(1)、洋館の前で少し戻る(0.6)。
    空気は WORLD_MOOD.mansion(霧 0.018・空の光 0.26・月の光 0.60)に掛ける倍率と、霧の濃さそのもの。
    霧の上限は予兆の輪が読める濃さ(0.024)。洋館の中(部屋)は呼び出し側が基準の値に戻す */
-const DEPTH_KEYS = [ [0, 0], [0.16, 0.05], [0.36, 0.85], [0.47, 1], [0.6, 1], [0.78, 0.7], [1, 0.6] ];
+const DEPTH_KEYS = [ [0, 0], [0.13, 0.05], [0.27, 0.3], [0.41, 0.88], [0.5, 1], [0.76, 1], [0.87, 0.7], [1, 0.6] ];
 /* 進みの割合。脇道・空き地の中は、その脇道の付け根の進みで数える(本道の別の区間が近くても、そこの深さにしない) */
 function progressWithSides(x, z){
   const dMain = distToForestPath(x, z) - FOREST_HALF_WIDTH;
@@ -155,8 +221,9 @@ function treeAt(rnd, x, z, depth, solid){
   return { x, z, h, r: kind === 'dead' ? 0.55 + rnd() * 0.25 : 1.1 + rnd() * 0.5, ch: kind === 'dead' ? 3.2 + rnd() * 1.4 : 2.4 + rnd() * 1.2,
            rot: rnd() * Math.PI * 2, tone: Math.floor(rnd() * 3), kind, solid: !!solid };
 }
-export function planForestTrees(blocked, opts){
+export function planForestTrees(blocked0, opts){
   opts = opts || {};
+  const blocked = (x, z) => blocked0(x, z) || inForestChasm(x, z, 0.75);
   const rnd = makeForestRng(opts.seed || 20261208);
   const border = [], fill = [], background = [];
   const inside = (x, z) => forestClearance(x, z) < -0.2;
@@ -207,6 +274,14 @@ export function planForestTrees(blocked, opts){
       border.push(treeAt(rnd, tx, tz, forestDepthAt(tx, tz), true));
     }
   }
+  /* 折れ目の内側と、弧と列の継ぎ目に残る隙間を埋める(GXR-005-6 で延ばした西側だけ。東側の並びは変えない)。
+     縁の帯の点から最寄りの当たり(半径 0.55 の四角)までが 0.3 を超えたら、そこへ 1 本立てる */
+  for(let x = -118; x <= -50; x += 0.25) for(let z = -40; z <= 0; z += 0.25){
+    const c = forestClearance(x, z);
+    if(c < 0.35 || c > 0.9 || blocked(x, z)) continue;
+    if(border.some(b => Math.max(Math.abs(b.x - x), Math.abs(b.z - z)) < 0.85)) continue;
+    border.push(treeAt(rnd, x, z, forestDepthAt(x, z), true));
+  }
   /* 木々の切れ間: 初見の場所から塔への視線にかかる道の縁の木は、見た目だけ低い枯れ木にする
      (当たり判定はそのまま ―― 通れる所は変わらない) */
   const S0 = FOREST_BEATS.sighting, T0 = MANSION_TOWER;
@@ -218,7 +293,7 @@ export function planForestTrees(blocked, opts){
      視線の通り道(初見の場所 → 塔)は低い木だけにして、塔の上半分を隠さない */
   const G = opts.grid || 3.4;
   const S = FOREST_BEATS.sighting, T = MANSION_TOWER;
-  for(let gx = -80; gx <= 40; gx += G){
+  for(let gx = -128; gx <= 40; gx += G){
     for(let gz = -46; gz <= 6; gz += G){
       const x = gx + (rnd() - 0.5) * G * 0.8, z = gz + (rnd() - 0.5) * G * 0.8;
       const c = forestClearance(x, z);
@@ -240,8 +315,9 @@ export function inSightline(x, z, S = FOREST_BEATS.sighting, T = MANSION_TOWER){
 
 /* 道端の岩と下草(決まった並び)。
    岩: 道の縁に寄せる(縁から内へ 1.2 まで入るものは当たり判定を持つ)。下草: 道の縁の帯(-1..+5)だけ ―― 映らない所に撒かない */
-export function planForestDressing(blocked, opts){
+export function planForestDressing(blocked0, opts){
   opts = opts || {};
+  const blocked = (x, z) => blocked0(x, z) || inForestChasm(x, z, 1.2);
   const rnd = makeForestRng((opts.seed || 20261208) ^ 0x5bd1e995);
   const rocks = [], tufts = [];
   const total = forestPathLength();
@@ -255,7 +331,7 @@ export function planForestDressing(blocked, opts){
       return { x: g.ax + (g.bx - g.ax) * t, z: g.az + (g.bz - g.az) * t, nx, nz }; } }
     const g = segs[segs.length - 1]; return { x: g.bx, z: g.bz, nx: 0, nz: 1 };
   };
-  const nRocks = opts.rocks || 20;
+  const nRocks = opts.rocks || 34;
   for(let i = 0; i < nRocks; i++){
     const p = at((i + 0.3 + rnd() * 0.4) / nRocks * total), side = rnd() < 0.5 ? -1 : 1;
     const off = FOREST_HALF_WIDTH - 0.6 + rnd() * 2.6;
@@ -268,7 +344,7 @@ export function planForestDressing(blocked, opts){
     if(c <= -1.2 - s * 0.55) continue;
     rocks.push({ x, z, s, rx, ry, rz, solid: c < s * 0.6 });
   }
-  const nTufts = opts.tufts || 210;
+  const nTufts = opts.tufts || 350;
   for(let i = 0; i < nTufts; i++){
     const p = at(rnd() * total), side = rnd() < 0.5 ? -1 : 1;
     const off = FOREST_HALF_WIDTH - 1 + rnd() * 6;
@@ -288,7 +364,7 @@ export function validateForest(blocked){
   const entries = Object.entries(FOREST_BEATS).sort((a, b) => a[1].order - b[1].order);
   for(const [k, b] of entries){ if(forestClearance(b.x, b.z) > 0.01) bad.push(`beat ${k} off the walkable area`); }
   for(const s of FOREST_SIDE_PATHS){ if(distToForestPath(s.pts[0][0], s.pts[0][1]) > FOREST_HALF_WIDTH) bad.push(`side ${s.id} detached`); }
-  for(const p of FOREST_AMBUSH){ if(forestClearance(p.x, p.z) > -0.3) bad.push('ambush off path'); }
+  for(const p of [...FOREST_AMBUSH, ...FOREST_FIRST, ...FOREST_SECOND]){ if(forestClearance(p.x, p.z) > -0.3) bad.push('ambush off path'); }
   if(blocked){
     for(let i = 0; i < FOREST_PATH.length - 1; i++){
       const [ax, az] = FOREST_PATH[i], [bx, bz] = FOREST_PATH[i + 1];

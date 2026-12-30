@@ -1681,14 +1681,19 @@
 
   function handlePitFall(pit){
     markPerfEvent('FALL');
-    const dmg = applyIncomingDamageMul(Math.max(4, Math.round(state.maxHp*0.08)));
-    state.hp = Math.max(1, state.hp - dmg);
-    spawnDamagePopup(state.pos.clone(), dmg, false, false, true);
+    if(!pit.soft){   // soft: 操作を覚える場所(森の谷)。やり直しだけで、傷つかない
+      const dmg = applyIncomingDamageMul(Math.max(4, Math.round(state.maxHp*0.08)));
+      state.hp = Math.max(1, state.hp - dmg);
+      spawnDamagePopup(state.pos.clone(), dmg, false, false, true);
+    }
     flashScreen();
     fadeTransition(()=>{
       state.pos.copy(pit.respawn);
       state.yVel = 0; state.grounded = true;
       state.vel.set(0,0,0);
+      // 落ちる前の回避・突進の勢いを、戻った先へ持ち越さない(残すと、また谷へ滑り込む)。終わらせる処理は今までの所に任せる
+      if(state.dodging){ state.dodgeT = 0; state.dodgeDir = new THREE.Vector3(); }
+      if(state.skillAnim && state.skillAnim.fwd) state.skillAnim.fwd = new THREE.Vector3();
       camera.position.copy(state.pos).add(getCamOffset());
       spawnToast('🕳️ 落下した……手前の足場からやり直しだ');
     });
