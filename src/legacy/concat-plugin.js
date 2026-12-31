@@ -306,6 +306,7 @@ import {
 import { manorLayoutPieces, manorRoomHeight, manorCeilingAt } from '../core/manor-architecture.js';
 import { makeManorFacade, makeManorRoomDecor, manorDecorMaterials, booksOnShelf, liftManorShadows } from '../render/manor-decor.js';   // 洋館の飾り(GXR-005-1)
 import { decorRng } from '../core/manor-decor.js';
+import { makeShipDecor, swingLamps } from '../render/ship-decor.js';   // 幽霊船の飾り(GXR-005-3)
 import { shoreTrees, shoreTufts } from '../core/village-decor.js';   // 宵待ちの村の飾り(GXR-005-2)
 import { makeVillageDecor, villageDecorMaterials, villageRoofGeometry, villageShapes, roofPlace } from '../render/village-decor.js';
 import { PLAZA_PUDDLE, newPuddleState, stepPuddle, dawnPuddles } from '../core/village-puddle.js';   // 水たまりに映るもの(GXR-006-village)
