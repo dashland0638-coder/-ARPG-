@@ -90,8 +90,8 @@ test('登録: 酒場はアプリの 6 段階(名前・順)をそれぞれのフ�
   assert.equal(o.loopEnd, META.loop.end);
   assert.ok(o.gain > 0 && o.gain <= 1, `gain ${o.gain}`);
   // 他のワールドは今まで通り(手続き生成)。古い 1 曲版は残っていない。
-  // 例外: 森の洋館の探索曲(DEC-087)・道の探索曲(DEC-090)と、宵待ちの村の探索曲(MUSIC-AUDIO-REBUILD-001 / DEC-053 で登録。ファイル・ループ点は tests/unit/studio-bgm.test.js で検証)
-  const REGISTERED_LATER = new Set(['duskvillage', 'mansion', 'road2']);
+  // 例外: 森の洋館の探索曲(DEC-087)・道の探索曲(DEC-090)・幽霊船の探索曲(DEC-101)と、宵待ちの村の探索曲(MUSIC-AUDIO-REBUILD-001 / DEC-053 で登録。ファイル・ループ点は tests/unit/studio-bgm.test.js で検証)
+  const REGISTERED_LATER = new Set(['duskvillage', 'mansion', 'road2', 'ghostship']);
   for (const [k, v] of Object.entries(BGM_TRACKS)) if (k !== 'tavern' && !REGISTERED_LATER.has(k)) assert.equal(v, null, k);
   assert.ok(!fs.existsSync(path.join(root, 'public/audio/bgm/tavern.mp3')));
 });
@@ -389,18 +389,18 @@ test('再生: 他のワールドへ移ると止まる。酒場へ戻ると今の
   await flush();
   const [a] = songs(log);
   const osc = log.oscillators;
-  audio.playBgm('ghostship', undefined);
+  audio.playBgm('clocktower', undefined);
   assert.notEqual(a.stopped, null, '酒場の曲を止める');
-  assert.ok(log.oscillators > osc, '幽霊船は手続き生成の BGM');
+  assert.ok(log.oscillators > osc, '時計塔は手続き生成の BGM');
   audio.playBgm('tavern', 'thief');
   await flush();
   assert.equal(log.fetches.length, 1, '同じ段階は読み直さない');
   assert.equal(live(log).length, 1);
   assert.equal(live(log)[0].started.offset, 0);
   // 読み込み中に別のワールドへ
-  audio.playBgm('ghostship', undefined);
+  audio.playBgm('clocktower', undefined);
   audio.playBgm('tavern', 'shadow');
-  audio.playBgm('ghostship', undefined);
+  audio.playBgm('clocktower', undefined);
   await flush();
   assert.equal(live(log).length, 0, '遅れて届いた酒場の曲は鳴らさない');
   audio.stopBgm();

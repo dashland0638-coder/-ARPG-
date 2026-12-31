@@ -213,6 +213,40 @@
     ambience:[ { kind:'wind', volume:0.5 } ]
   };
 
+  /* ---- 幽霊船の探索「数の合わない舟歌」。8 分の 6(1 拍 = 8 分音符)。
+     1 回目は一人で最後まで歌い、2 回目はところどころ声が抜けて、抜けた音だけを反対側の笛が同じ時に埋める */
+  const shipChords = [['A2','E3','C4'],['A2','E3','C4'],
+    ['A2','E3','C4'],['F2','C3','A3'],['G2','D3','B3'],['A2','E3','C4'],['F2','C3','A3'],['C3','G3','E4'],['Bb2','F3','D4'],['E2','B2','G#3'],
+    ['A2','E3','C4'],['F2','C3','A3'],['G2','D3','B3'],['A2','E3','C4'],['F2','C3','A3'],['C3','G3','E4'],['Bb2','F3','D4'],['E2','B2','G#3'],
+    ['A2','E3','C4'],['Bb2','F3','D4'],['F2','C3','A3'],['E2','B2','G#3'],['A2','E3','C4'],['A2','E3','C4']];
+  const shipSong = ['A4:2@0.74 C5:1@0.66 E5:2@0.8 D5:1@0.7','C5:3@0.74 A4:3@0.64','B4:2@0.72 D5:1@0.68 G5:2@0.86 F5:1@0.74','E5:5@0.76 r:1',
+    'F5:2@0.84 E5:1@0.74 C5:2@0.74 A4:1@0.64','G4:2@0.66 C5:1@0.68 E5:3@0.78','D5:2@0.74 Bb4:1@0.66 F5:2@0.82 D5:1@0.7','E5:2@0.76 D5:1@0.68 B4:3@0.66'];
+  const shipGone = ['A4:2@0.74 C5:1@0.66 r:3','C5:3@0.72 A4:3@0.62','B4:2@0.72 D5:1@0.68 r:3','E5:3@0.72 r:3','r:3 C5:2@0.7 A4:1@0.62','G4:2@0.64 C5:1@0.66 r:3','r:6','E5:2@0.72 D5:1@0.64 r:3'];
+  const shipOther = ['r:3 E5:2@0.62 D5:1@0.54','r:6','r:3 G5:2@0.66 F5:1@0.58','r:3 E5:3@0.52','F5:2@0.64 E5:1@0.56 r:3','r:3 E5:3@0.6','D5:2@0.58 Bb4:1@0.52 F5:2@0.64 E5:1@0.56','r:3 C5:3@0.52'];
+  const ship = {
+    id:'ship', title:'数の合わない舟歌', subtitle:'幽霊船・探索', scene:'探索',
+    key:'A 短調(Bb の影)', bpm:144, beatsPerBar:6, bars:24,
+    mood:'揺れる船の舟歌。2 回目は声が抜け、抜けた音だけを反対側の誰かが歌う',
+    sections:[{ bar:1, label:'揺れ' }, { bar:3, label:'一人の歌' }, { bar:11, label:'反対側の声' }, { bar:19, label:'点呼' }, { bar:23, label:'間' }],
+    game:{ name:'explore-ship', worlds:['ghostship'] },
+    tracks:[
+      { id:'viola', name:'ヴィオラ(舟歌)', instrument:'Viola', role:'melody', volume:0.95, pan:0.3, reverb:0.34, score:['r:6 | r:6 |', shipSong.join(' | ') + ' |', shipGone.join(' | ') + ' |', 'r:6 | r:6 | r:6 | r:6 | r:6 | r:6'] },
+      { id:'flute', name:'笛(反対側の誰か)', instrument:'Flute', role:'melody', volume:0.62, pan:-0.62, reverb:0.6, score:['r:60', shipOther.join(' '), 'r:36'] },
+      { id:'piano', name:'ピアノ(点呼)', instrument:'Piano', role:'melody', volume:0.9, pan:0, reverb:0.55, score:['r:108', 'E5:2@0.78 C5:1@0.7 A4:3@0.7 | F5:2@0.78 D5:1@0.7 Bb4:3@0.7 | A4:2@0.7 C5:1@0.68 E5:3@0.76 | B4:5@0.68 r:1 |', 'r:12'] },
+      { id:'harp', name:'ハープ(波)', instrument:'Harp', role:'accomp', volume:0.375, pan:0.2, reverb:0.4, score:[],
+        notes:shipChords.flatMap(([r, f, t], b)=>[r, f, t, name(N(f) + 12), t, f].map((n, i)=>({ t:b * 6 + i, d:1, m:N(n) < 45 ? N(n) + 12 : N(n), v:[0.6, 0.42, 0.5, 0.46, 0.46, 0.4][i] - (b < 2 || b > 21 ? 0.06 : 0) }))) },
+      { id:'bass', name:'コントラバス(船底)', instrument:'Bass', role:'accomp', volume:0.555, pan:0, reverb:0.14, score:[],
+        notes:shipChords.flatMap(([r], b)=>{ const m = N(r) >= 40 ? N(r) - 12 : N(r); return [{ t:b * 6, d:2.8, m, v:0.7 }, { t:b * 6 + 3, d:2.6, m:m + 7, v:0.54 }]; }) },
+      { id:'cello', name:'チェロ(低い持続)', instrument:'Cello', role:'accomp', volume:0.32, pan:-0.15, reverb:0.35, score:[],
+        notes:shipChords.map(([r], b)=>({ t:b * 6, d:6, m:N(r) < 36 ? N(r) + 12 : N(r), v:b < 2 || b > 21 ? 0.4 : 0.5 })) },
+      { id:'bell', name:'船鐘', instrument:'Bell', role:'accomp', volume:0.32, pan:0.45, reverb:0.75, score:[],
+        notes:[[0, 0.44], [54, 0.34], [102, 0.38], [120, 0.4], [126, 0.32]].map(([t, v])=>({ t, d:4, m:N('A4'), v })) },
+      { id:'drums', name:'槌(船のどこか)', instrument:'Drums', role:'accomp', volume:0.305, pan:-0.35, reverb:0.5, score:[],
+        notes:shipChords.flatMap((c, b)=>b < 2 || b > 21 ? [] : [{ t:b * 6, d:0.5, m:36, v:0.5 }, { t:b * 6 + 3, d:0.5, m:36, v:0.3 }]) }
+    ],
+    ambience:[ { kind:'water', volume:0.5 }, { kind:'wind', volume:0.35 } ]
+  };
+
   const manor = {
     id:'manor', title:'一拍足りない円舞曲', subtitle:'森の洋館・探索', scene:'探索',
     key:'G 短調(Ab の影)', bpm:80, beatsPerBar:11, bars:8,
@@ -249,7 +283,7 @@
     ambience:[ { kind:'wind', volume:0.7 }, { kind:'rumble', volume:0.4 } ]
   };
 
-  const DEFS = [explore, battle, boss, manor, road];
+  const DEFS = [explore, battle, boss, manor, road, ship];
   // 書き出しの drums トラックは score:[] と notes の両方を持つ(validateSong の長さの検算は score だけを見るので除く)
   return { DEFS, byId:id=>DEFS.find(d=>d.id === id) || null };
 });

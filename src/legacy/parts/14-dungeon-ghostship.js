@@ -1304,12 +1304,12 @@
         }},
         gsShow(-38.6, 164, 1.6, {height:12, dist:7}),
         gsWait(1.0),
-        gsLine('「……灯が、点いています」', Mg),
-        gsLine('「手すりに、誰か。……海のほうを見ていました」', A),
+        gsLine('「もう、点いていますね」', Mg),
+        gsLine('「手すりに一人。海を見ています」', A),
+        gsLine('「……どこに?」', Mg),
+        gsLine('「今、いなくなりました」', A),
         {t:0.2, run:()=>{ if(figure) gsFadeApparition(figure); }},
-        gsLine('「縄梯子が、ありませんね」', Mg),
-        gsLine('「下に、穴があります。……あそこから」', A),
-        gsLine('「舟は、ここに。……帰りに、すぐ乗れるように」', A),
+        gsLine('「下の穴から入れます。舟は、ほどきやすく結んでおきます」', A),
         gsEnd(()=> gsGoal('船底の穴から、船の中へ')),
       ], GS_TEMPO);
     }, ()=> gsSinceBuild > 0.9);
@@ -1318,8 +1318,9 @@
       playCutscene([
         gsShow(-38.9, 161.5, 1.3, {height:8, dist:4}),
         gsWait(0.7),
-        gsLine('「板が、外に向かって折れています」', Mg),
-        gsLine('「中から、破ったんですね」', A),
+        gsLine('「折れ口が、外を向いています」', A),
+        gsLine('「では、ぶつけた穴では……」', Mg),
+        gsLine('「出ようとした穴です」', A),
         gsEnd(),
       ], GS_TEMPO);
     }, ()=> ev.intro.fired);
@@ -1329,9 +1330,10 @@
         {t:0.3, run:()=>{ if(gsCarveMark('mark1')) spawnLog('🏹 弓師が矢じりで柱に印を刻み、魔力を込めた。青白い矢が、帰り道(穴)を指している'); }},
         gsShow(-35.6, 163.6, 1.6),
         gsWait(1.0),
-        gsLine('「念のため、帰り道に印を」', A),
-        gsLine('「……几帳面ですね」', Mg),
-        gsLine('「迷うのは、得意じゃないので」', A),
+        gsLine('「その矢印は?」', Mg),
+        gsLine('「帰り道です。森でも、必ず付けます」', A),
+        gsLine('「迷ったことが、あるんですか」', Mg),
+        gsLine('「付けなかった時に、一度だけ」', A),
         gsEnd(()=> gsGoal('船の中を調べる(上の階へ)')),
       ], GS_TEMPO);
     }, pre);
@@ -1344,8 +1346,8 @@
         }},
         gsShow(-28, 112, 1.4),
         gsWait(0.8),
-        gsLine('「……人、でしょうか」', A),
-        gsLine('「人の、形をしたものです。持ち場から、離れません」', Mg),
+        gsLine('「足音がしません」', A),
+        gsLine('「見回りの道だけを、歩いています。……まだ、仕事中なんです」', Mg),
         gsEnd(),
       ], GS_TEMPO);
     }, pre);
@@ -1358,8 +1360,8 @@
         }},
         gsShow(-29, 51, 1.4),
         gsWait(0.8),
-        gsLine('「ハンモックが、揺れています。……風は、無いのに」', Mg),
-        gsLine('「さっきまで、誰か寝ていたみたいに」', A),
+        gsLine('「ハンモックが一つ、揺れています」', A),
+        gsLine('「一つだけ?」', Mg),
         gsEnd(),
       ], GS_TEMPO);
     }, pre);
@@ -1369,8 +1371,9 @@
         gsShow(-35.2, 57.2, 1.2, {height:7, dist:3.6}),
         gsWait(0.6),
         gsNarr('点呼板。札を掛ける穴が二十。名前の札が十五本、すべて「在船」の側に掛かっている。札の無い穴が、五つ。'),
-        gsLine('「十五人、乗っていることになっています。……誰も、いないのに」', A),
-        gsLine('「空いている五つは、降りた人の分でしょうか」', Mg),
+        gsLine('「穴が二十。札が十五」', A),
+        gsLine('「五人は、降りられたんですね」', Mg),
+        gsLine('「札を持ったまま、です。戻るつもりだったのかも」', A),
         gsEnd(),
       ], GS_TEMPO);
     }, pre);
@@ -1401,13 +1404,13 @@
       if(hasSkill2(state)) return;
       playCutscene([
         ...(showTable ? [gsShow(GS_MESS_TABLE.x, GS_MESS_TABLE.z, 1.4), gsWait(0.8)] : [gsWait(0.3)]),
-        gsLine('「……さっき、どこを見ていたんですか」', A),
-        gsLine('「卓の間を。狭いので、みんな同じ所を通ります」', Mg),
-        gsLine('「同じ所を」', A),
+        gsLine('「さっき、人影を見ていませんでしたね」', A),
+        gsLine('「卓の間を見ていました。狭いので、みんな同じ所を通ります」', Mg),
+        gsLine('「……通る前に、ですか」', A),
         {t:0.3, run:()=>{ cutsceneHideLine(); grantChapter1Skill2(); }},
-        gsLine('「私は、今いる人を、一人ずつ射ていました」', A),
+        gsLine('「私は、来た順に射ていました」', A),
         gsNarr('腰の袋の、火薬玉に指が触れた。'),
-        gsLine('「……なら、集まる所へ。まとめて」', A),
+        gsLine('「次は、集まった所へ」', A),
         gsEnd(),
       ], GS_TEMPO);
     };
@@ -1417,17 +1420,17 @@
       ()=> pre() && !gsFlags.insightDone);
     ev.home = gsEvent(gsRoomArea('gsMess', 0.6), ()=>{
       playCutscene([
-        gsLine('「この船の人たちは、帰る場所があったんですね」', Mg),
-        gsLine('「ええ。だから、降りられないんだと思います」', A),
-        gsLine('「……あなたは?」', Mg),
-        gsLine('「私は、どこにも。……だから、少しだけ羨ましい」', A),
+        gsLine('「皿の裏に、名前が彫ってあります。家の皿みたいに」', Mg),
+        gsLine('「いいですね」', A),
+        gsLine('「皿が、ですか」', Mg),
+        gsLine('「自分の皿があるのが、です。……行きましょう」', A),
         gsEnd(),
       ], GS_TEMPO);
     }, ()=> pre() && ev.mess.fired && gsRoomCleared('gsMess') && !!gsFlags.insightDone);   // 閃きの後に「帰る場所」の会話
     /* ⑥ 船長室。航海日誌、頭上の足音。「今日はここまで」―― プレイヤー自身が帰ろうとする */
     ev.cabin = gsEvent({x0:-37, x1:-21, z0:85.2, z1:95}, ()=>{
       playCutscene([
-        gsLine('「……誰も、いませんね」', A),
+        gsLine('「誰もいません。机の上だけ、途中です」', A),
         gsShow(-32, 90.4, 1.2, {height:8, dist:4}),
         gsWait(0.6),
         gsNarr('机の上に、航海日誌が開いたまま置かれている。'),
@@ -1437,9 +1440,10 @@
         {t:0.4, run:()=>{ cutsceneHideLine(); ambient('floorTick'); }},
         {t:0.5, keep:true, run:()=> ambient('floorTick')},
         {t:0.5, keep:true, run:()=> ambient('floorTick')},
-        gsLine('「……今、上で」', Mg),
-        gsLine('「今日は、ここまでにしましょう。見るだけ、の約束でした」', Mg),
-        gsLine('「ええ。舟に戻りましょう。印は、付けてあります」', A),
+        gsLine('「……上に、いますね」', Mg),
+        gsLine('「三歩で、止まりました」', A),
+        gsLine('「見るだけ、でした。帰りましょう」', Mg),
+        gsLine('「ええ。舟に戻りましょう。印をたどれば、すぐです」', A),
         gsEnd(()=>{
           // 帰還不能: ここから、外へ向かう道は船の奥へ繋がる(本人たちはまだ知らない)
           if(gsFlags.phase !== 'pre') return;
@@ -1463,9 +1467,9 @@
       playCutscene([
         gsShow(-29, 66, 1.6),
         gsWait(1.1),
-        gsLine('「……ここ、船員室でしたか?」', A),
-        gsLine('「食堂の、はずです。……柱も、樽も、同じなのに」', Mg),
-        gsLine('「……来た道を、間違えたのかもしれません」', A),
+        gsLine('「食堂の扉でした」', A),
+        gsLine('「ええ。私も、そう思って開けました」', Mg),
+        gsLine('「……下りましょう。船倉は、この下です」', A),
         gsEnd(()=> gsGoal('梯子で、船倉へ下りる')),
       ], GS_TEMPO);
     }, post);
@@ -1478,9 +1482,10 @@
         {t:0.1, keep:true, run:()=> sfx('plateClink')},
         gsWait(0.5),
         gsNarr('長い食卓。……皿が、十七人分ある。新しい二つの杯が、満ちている。'),
-        gsLine('「……席が、増えています」', A),
-        gsLine('「二つ」', Mg),
-        gsLine('「……私たちの分、でしょうか」', A),
+        gsLine('「さっきは、十五でしたよね」', Mg),
+        gsLine('「十五でした」', A),
+        gsLine('「……座らないでくださいね」', Mg),
+        gsLine('「座りません」', A),
         gsEnd(()=> gsSpawnRoom('xMess')),
       ], GS_TEMPO);
     }, ()=> post() && ev.wrongA.fired);
@@ -1489,9 +1494,10 @@
       playCutscene([
         gsShow(-4.6, 71.6, 1.6, {height:8, dist:4}),
         gsWait(1.0),
-        gsLine('「この印……船倉の柱に、私が付けたものです」', A),
-        gsLine('「帰り道を指していたはずなのに。……奥を」', Mg),
-        gsLine('「私たちが迷ったんじゃない。……船のほうが、動いたんです」', Mg),
+        gsLine('「私の印です。船倉の柱に付けました」', A),
+        gsLine('「ここは、食堂です」', Mg),
+        gsLine('「刻みの癖も、同じです。……向きだけが、違う」', A),
+        gsLine('「では、迷ったのは私たちじゃありません。船のほうです」', Mg),
         gsEnd(()=> gsGoal('通路の先へ')),
       ], GS_TEMPO);
     }, ()=> post() && ev.wrongB.fired);
@@ -1505,8 +1511,8 @@
         gsWait(1.6),
         gsNarr('一つ目の印が、入ってきた穴を指している。……そこに、穴が無い。'),
         gsNarr('新しい板が、内側から打ち付けてある。釘は、まだ光っている。板の隙間から、結んだままの小舟が見える。'),
-        gsLine('「舟は、まだあります」', A),
-        gsLine('「……でも、塞いだのは、中からです」', Mg),
+        gsLine('「舟は見えます。結び目も、あのままです」', A),
+        gsLine('「釘は、こちら側から打ってあります。……私たちが、中にいる間に」', Mg),
         gsEnd(()=> gsSpawnRoom('xBilge')),
       ], GS_TEMPO);
     }, ()=> post() && ev.wrongC.fired);
@@ -1537,7 +1543,7 @@
         gsWait(1.0),
         {t:0.2, keep:true, run:()=> sfx('bosunWhistle')},
         gsLine('「……点呼。……二名、持ち場に、つけ」', '甲板長'),
-        gsLine('「私たちは、この船の者ではありません」', A),
+        gsLine('「乗った覚えは、ありません」', A),
         gsLine('「船長の、ご命令だ。……誰も、降ろすな」', '甲板長'),
         gsEnd(),
       ], GS_TEMPO);
@@ -1547,8 +1553,8 @@
         gsShow(-9.2, 182.2, 1.2, {height:7, dist:3.6}),
         gsWait(0.6),
         gsNarr('点呼板。空いていた五つの穴のうち二つに、名前の無い札が掛かっている。空きは、三つ。'),
-        gsLine('「名前の無い札が、二つ」', Mg),
-        gsLine('「……数えられて、いるんですね。私たちも」', A),
+        gsLine('「十七。あと三人です」', A),
+        gsLine('「数えないでください。……数えられている側です、私たち」', Mg),
         gsEnd(),
       ], GS_TEMPO);
     }, ()=> post() && ev.roll.fired && isGateEnemyDead('gsBoatswain'));
@@ -1562,9 +1568,10 @@
         gsNarr('「全員で帰る」'),
         gsLine('「陸を探しに、五人が小舟で出た。戻らない。……もう誰も、降ろさない。全員で帰る」', '航海日誌'),
         gsLine('「今夜も灯を点け、点呼をとる。数が、合わない。合うまで、この船は港へ向かわない」', '航海日誌'),
-        gsLine('「……全員で、帰りたかったんですね」', A),
-        gsLine('「分かっているつもりで、決めてしまったんですね。……少し、覚えがあります」', Mg),
-        gsLine('「灯を点けていたのは、戻ってこない人たちのため。……私たちは、その灯に呼ばれた」', A),
+        gsLine('「灯は、この五人に見せるためでした」', A),
+        gsLine('「戻ると決めて、待って。……違うかもしれないとは、誰も言えなかった」', Mg),
+        gsLine('「言える人が、舟で出たのかも」', A),
+        gsLine('「……私も、一人なら、間違えたまま待ちます」', Mg),
         gsEnd(()=> gsGoal('鎖に沿って、下へ')),
       ], GS_TEMPO);
     }, post);
@@ -1577,8 +1584,8 @@
         gsWait(0.8),
         gsNarr('扉の向こうに、船長帽の輪郭が見えた。身じろぎもしない。'),
         {t:0.1, run:()=> gsFadeApparition(shade)},
-        gsLine('「この先です。鎖が、全部ここへ」', Mg),
-        gsLine('「……行きます。帰るために」', A),
+        gsLine('「鎖は、全部この先です」', Mg),
+        gsLine('「小舟を、返す約束です」', A),
         gsEnd(()=> gsSpawnRoom('xAnte')),
       ], GS_TEMPO);
     }, post);
@@ -1602,8 +1609,8 @@
         gsNarr('霧が、薄れていく。手すりに並んだ影が、ひとりずつ陸のほうを向いた。'),
         {t:0.3, run:()=> cutsceneHideLine()},
         fadeOne(0), fadeOne(1), fadeOne(2), fadeOne(3), fadeOne(4), fadeOne(5),
-        gsLine('「……陸が、見えます」', Mg),
-        gsLine('「あの人たちにも、見えているといいんですが」', A),
+        gsLine('「陸って、あんなに近かったんですね」', Mg),
+        gsLine('「……ずっと、見えていたのかもしれません」', A),
         gsEnd(()=> gsGoal('船尾の角灯へ')),
       ], GS_TEMPO);
     });
@@ -1621,8 +1628,8 @@
         if(gsZones.end) gsZones.end.traverse(o=>{ if(o.userData && o.userData.gsDeckLantern) o.visible = false; });
         sfx('pickup');
       }},
-      gsLine('「……もう、点けなくていいですね」', A),
-      gsLine('「持って帰りましょう。……誰かが、待っていた灯ですから」', Mg),
+      gsLine('「まだ、温かい」', A),
+      gsLine('「持って帰りましょう。海に置いていくのは、あんまりです」', Mg),
       gsEnd(()=> gsGoal('縄梯子で、小舟へ')),
     ], GS_TEMPO);
   }
@@ -1677,14 +1684,14 @@
     const A = gsA(), Mg = gsM();
     playCutscene([
       {t:0.5, run:()=> ambienceHold(5)},
-      gsLine('「……戻ってきました。同じ場所に」', A),
-      gsLine('「外に向かうと、内側へ戻されます。……たぶん、何度やっても」', Mg),
-      gsLine('「なら、奥へ」', A),
+      gsLine('「上ったのに、船底です」', A),
+      gsLine('「外へ向かうと、内側へ戻される。……もう一度、試しますか」', Mg),
+      gsLine('「いえ。鎖だけ、一度も動いていません」', A),
       {t:0.2, run:()=>{
         cutsceneHideLine();
         gsShowChainDoor();
       }},
-      {t:1.0, keep:true, run:()=> cutsceneLine('「鎖を辿りましょう。あれだけは、ずっと同じところを通っています」', Mg)},
+      {t:1.0, keep:true, run:()=> cutsceneLine('「では、鎖のある方へ。……奥ですね」', Mg)},
       gsEnd(()=> gsGoal('錨の鎖を辿って、船の奥へ')),
     ], GS_TEMPO);
   }
@@ -2061,7 +2068,8 @@
       dialogueLines:[
         GS_CAPTAIN_LINES[0],
         GS_CAPTAIN_LINES[1],
-        {name:A, text:'「……帰る場所は、まだありません。でも、ここではありません」'},
+        {name:A, text:'「……自分の皿、ですか。いい話ですね」'},
+        {name:A, text:'「でも、二人で返しに行くと言ってあります」'},
         {name:'帰港を望む船長', text:'ならば、持ち場につくまで、引き留めるまでだ。'},
       ],
       ambushDialogueLines:[
@@ -2372,7 +2380,7 @@
         gsAnchorShadows.forEach(g=> gsFadeApparition(g));
       }},
       {t:2.4, keep:true, run:()=>{}},   // 完全な無音
-      gsLine('「……軋みが、変わりました」', Mg),
+      gsLine('「鎖の音が、しません」', Mg),
       {t:0.3, run:()=>{
         cutsceneHideLine();
         fadeTransition(()=>{
@@ -2391,7 +2399,7 @@
         });
       }},
       {t:0.9, keep:true, run:()=> ambient('seaSwell')},
-      gsLine('「上が、開いています」', A),
+      gsLine('「風が来ます。上が、開いています」', A),
       gsEnd(()=>{ if(onDone) onDone(); }),
     ], GS_TEMPO);
   }

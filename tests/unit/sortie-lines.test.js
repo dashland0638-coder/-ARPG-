@@ -28,28 +28,18 @@ const PERSONALITY = new Function(`return ${block('PERSONALITY_LINES')};`)();
 
 // 承認された変更(DEC-016)。[シナリオ, 旧い文言, 新しい文言]
 const CHANGED = [
-  ['ghostship', '眉唾だとは思うが、話だけでも聞かせてくれ。', '……詳しく、聞かせてください。'],
-  ['ghostship', 'ただの錨ひとつで、あそこまで朽ちるものか?', '錨ひとつで、そこまで朽ちるものでしょうか。'],
-  ['ghostship', '亡霊は、まだ船を降りていない……ということか。', '……まだ、船に乗っているんでしょうか。'],
   ['clocktower', '娘の行方と、鐘に何か関係が?', '娘と鐘が、関係あるのか?'],
-];
-// 主人の台詞で承認された変更(GHOSTSHIP-REBUILD-002: 船は沖に浮かび、小舟で近づく)。本編だけ
-const MASTER_CHANGED = [
-  ['ghostship', '霧の港に、朽ちた帆船が打ち上げられたそうだ。沈没船から引き上げた"錨"を積んでいたらしくてな。',
-                '霧の港の沖に、朽ちた帆船が流れ着いたそうだ。沈没船から引き上げた"錨"を積んでいたらしくてな。'],
-  ['ghostship', '……さあな。海の男でさえ近寄らん場所さ。よほどの事情がなきゃ勧めんが……それでも行くかい?',
-                '……さあな。海の男でさえ近寄らん場所さ。それでも行くなら、小舟を貸してやる。帰りに沈めるなよ。'],
 ];
 const SCENARIOS = ['mansion', 'duskvillage', 'ghostship', 'clocktower', 'road'];
 
-test('本編: 主人公の受け答え 4 行だけが承認済みの文言になる。順序・行数・主人の台詞・他の行は旧成長と同じ', () => {
+test('本編: 主人公の受け答えと、対照表で承認した場所だけが承認済みの文言になる。順序・行数・主人の台詞・他の行は旧成長と同じ', () => {
   const ch1 = dialogue(true), legacy = dialogue(false);
   let changed = 0;
   for (const key of SCENARIOS) {
     const a = ch1(key), b = legacy(key);
     // 道は本編だけの行(朝の鐘・懐中時計)が既存で入っているので、旧成長より長い。時計塔も CLOCKTOWER-001 で
-    // 本編だけの行(七時十三分に時が止まる)を足した。行数・話者の順は他の 3 つで比べる
-    const ch1Extra = key === 'road' || key === 'clocktower' || key === 'duskvillage';
+    // 本編だけの行(七時十三分に時が止まる)を足した。行数・話者の順は、本編だけの文言を持たない洋館で比べる
+    const ch1Extra = key === 'road' || key === 'clocktower' || key === 'duskvillage' || key === 'ghostship';
     if (!ch1Extra) {
       assert.equal(a.length, b.length, `${key}: 行数`);
       assert.deepEqual(a.map(l=>l[0]), b.map(l=>l[0]), `${key}: 話者の順`);
@@ -64,19 +54,13 @@ test('本編: 主人公の受け答え 4 行だけが承認済みの文言にな
       changed++;
     }
     // 変更した行以外は、本編と旧成長で同じ(主人の台詞を含む)。
-    // 例外は幽霊船の主人の 2 行(GHOSTSHIP-REBUILD-002 で承認: 船は沖に浮かび、小舟で近づく)
     if (!ch1Extra) {
-      const masterChanged = MASTER_CHANGED.filter(c=>c[0] === key);
       const diff = a.filter((l, i)=>l !== b[i]);
-      assert.equal(diff.length, CHANGED.filter(c=>c[0] === key).length + masterChanged.length, `${key}: 変わったのは承認した行だけ`);
-      assert.ok(diff.every(l=>l.startsWith('Y|') || masterChanged.some(c=> l === `M|${c[2]}`)), `${key}: 主人の台詞は承認した行の他は変わらない`);
-      for (const [, before, after] of masterChanged){
-        assert.ok(a.includes(`M|${after}`), `本編の主人: ${after}`);
-        assert.ok(b.includes(`M|${before}`), `旧成長の主人は旧い文言のまま: ${before}`);
-      }
+      assert.equal(diff.length, CHANGED.filter(c=>c[0] === key).length, `${key}: 変わったのは承認した行だけ`);
+      assert.ok(diff.every(l=>l.startsWith('Y|')), `${key}: 主人の台詞は変わらない`);
     }
   }
-  assert.equal(changed, 4, '受け答えは 4 行');
+  assert.equal(changed, 1, '受け答えは時計塔の 1 行');
   // 時計塔(CLOCKTOWER-001、Human の依頼による再設計): 本編だけ、七時十三分に時が止まり昔の景色が見える導入。
   // 旧成長は従来の行のまま。前後の主人の台詞(鐘で起きて鐘で眠る・娘が家を出た時刻)は同じ
   const tc = dialogue(true)('clocktower'), tl = dialogue(false)('clocktower');
@@ -90,6 +74,9 @@ test('本編: 主人公の受け答え 4 行だけが承認済みの文言にな
   // 宵待ちの村も対照表(GXR-006-village-dialogue.md §2、2026-12-31 承認)で本編だけ書き直した
   assert.deepEqual(dialogue(true)('duskvillage').at(-1), 'M|書いてある。読めるのに、読んだそばから忘れる。気味が悪くてな、閉じた。');
   assert.ok(dialogue(false)('duskvillage').includes('Y|人だけがいない、と。'));
+  // 幽霊船も対照表(GXR-006-ghostship-dialogue.md)で本編だけ書き直した。旧成長は旧い行のまま
+  assert.equal(dialogue(true)('ghostship').at(-1), 'M|小舟は貸してやる。二人で乗って、二人で返しに来い。');
+  assert.ok(dialogue(false)('ghostship').includes('Y|眉唾だとは思うが、話だけでも聞かせてくれ。'));
   for (const l of ['Y|これ、塔の管理人に返しといてくれ。預かり物だ。', 'Y|あいつ、金は持ってるのか。飯は。', 'M|知らん。椅子は、引いたままにしてある。'])
     assert.ok(dialogue(true)('road').includes(l), l);
 });
@@ -98,7 +85,7 @@ test('締めの一言: 本編はシナリオごとの承認済みの 5 つ。旧
   assert.deepEqual(CLOSING, {
     mansion:     '飯は、残しておいてくれ。二人分だ。',
     duskvillage: 'では、忘れないうちに行ってきます。',
-    ghostship:   'では、行ってきます。',
+    ghostship:   '行ってきます。灯が点く前に着きたいので。',
     clocktower:  '登るさ。降りるのは、そのとき考える。',
     road:        '戻しとくなよ。すぐ連れて帰る。',
   });
