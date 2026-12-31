@@ -1117,6 +1117,14 @@
       M.bellSwing = Math.max(0, M.bellSwing - dt);
       if(M.bell) M.bell.rotation.z = Math.sin(M.t * 9) * 0.18 * (M.bellSwing / 2.2);
     }
+    // 工房の時計(長針の橋が架かると、いくつかが動き出す)と、鐘楼の布。見えている階だけ動かす
+    if(towerDecor){
+      if(M.hand && M.hand.min >= TOWER_HAND.openMin){
+        const before = Math.floor(M.clockT || 0); M.clockT = (M.clockT || 0) + dt;
+        if(Math.floor(M.clockT) !== before && Math.abs(state.pos.y - TOWER_HAND.y) < 12) poseTowerHands(towerDecor.hands, M.clockT);
+      }
+      if(state.pos.y > 28) poseTowerFlags(towerDecor.flags, M.t);
+    }
     if(M.pend) M.pend.rotation.z = M.timeMoving ? Math.sin(M.t * 1.6) * 0.32 : 0.06;
     // 演出の間は、乗り物は動かさない(演出の物理と取り合わない)
     if(cutscene) return;
@@ -1394,7 +1402,9 @@
     return entry;
   }
 
+  let towerDecor = null;   // 階ごとの飾り(GXR-005-4。置き場所は core/tower-decor.js、形は render/tower-decor.js)
   function buildClocktower(){
+    const decorProps = [];
     const buildBefore = new Set(scene.children);
     towerFace = null; towerKeeper = null;
     towerTierObjs = TOWER_TIER_Y.map(()=> []);
@@ -1408,20 +1418,16 @@
     /* 高さで変わる見た目: 下は石と真鍮の機械室、工房と住まいは板張り、上へ行くほど冷えた色と
        薄紫の光(時間の歪み)。鐘楼は屋外の白い石 */
     const stoneTex = makeStoneTileTexture('#3a3630', '#232019', '#4e4636', 3, 10, 10, {bump:0.06});
-    const ironTex  = makeStoneTileTexture('#36342e', '#1c1b18', '#5a4a2a', 3, 8, 8, {bump:0.05});
-    const plankTex = makePlankTexture('#4a3626', 5, 6, 6);
-    const homeTex  = makePlankTexture('#5a4030', 5, 6, 6);
-    const coldTex  = makeStoneTileTexture('#2e2c34', '#18171c', '#4a4258', 3, 10, 10, {bump:0.05});
-    const paleTex  = makeStoneTileTexture('#8a8478', '#5a554c', '#a09888', 3, 10, 10, {bump:0.05});
     const wallTex  = makeMasonryTexture('#4a4238', '#2c2820', 4, 6, 3, 2, {crack:true, moss:'#3c5228'});
+    /* 床の模様は飾り(render/tower-decor.js)が描く。ここは地の色だけ: 石 → 木 → 鉄 → 木 → 白い石 → 冷えた石 → 白い石 */
     const FLOOR = [
-      new THREE.MeshStandardMaterial({map:stoneTex, roughness:0.9}),
-      new THREE.MeshStandardMaterial({map:plankTex, roughness:0.88}),
-      new THREE.MeshStandardMaterial({map:ironTex, roughness:0.8, metalness:0.2}),
-      new THREE.MeshStandardMaterial({map:homeTex, roughness:0.86}),
-      new THREE.MeshStandardMaterial({map:paleTex, roughness:0.9, color:0x8a8478}),   // 鐘楼(屋外。白飛びしない明るさ)
-      new THREE.MeshStandardMaterial({map:coldTex, roughness:0.85, color:0xb8b0d0}),
-      new THREE.MeshStandardMaterial({map:paleTex, roughness:0.9, color:0xd8d0c0}),
+      new THREE.MeshStandardMaterial({color:0x7d7b76, roughness:0.92}),
+      new THREE.MeshStandardMaterial({color:0x7a5636, roughness:0.88}),
+      new THREE.MeshStandardMaterial({color:0x586674, roughness:0.75, metalness:0.15}),
+      new THREE.MeshStandardMaterial({color:0x8a6444, roughness:0.86}),
+      new THREE.MeshStandardMaterial({color:0x9ca2a6, roughness:0.92}),
+      new THREE.MeshStandardMaterial({color:0x5e5a7c, roughness:0.85}),
+      new THREE.MeshStandardMaterial({color:0xb4b4b0, roughness:0.92}),
       new THREE.MeshStandardMaterial({map:stoneTex, roughness:0.95, color:0xc8b890}),
     ];
     const WALL = [
@@ -1470,8 +1476,10 @@
       seg(a, hi);
     }
     // 小物(当たりあり/なし)。バッチに入る(1 階ぶんで 1 メッシュ)
-    function prop(x, y, z, sx, sy, sz, mat, collide){
-      addStaticBox(x, y + sy/2, z, sx, sy, sz, mat, false);
+    // kind = 飾りの家具の種類(箱の上に重ねる見た目。当たりは箱のまま)
+    function prop(x, y, z, sx, sy, sz, mat, collide, kind){
+      if(kind) decorProps.push({tier:towerTierAt(y), x, y, z, sx, sy, sz, kind});
+      if(mat) addStaticBox(x, y + sy/2, z, sx, sy, sz, mat, false);   // mat 無し = 箱は描かず、飾りだけ
       if(collide) walls.push({minX:x - sx/2, maxX:x + sx/2, minZ:z - sz/2, maxZ:z + sz/2, y0:y, y1:y + 8});
     }
     function floorRect(s, tier){
@@ -1662,10 +1670,10 @@
     /* ---- T0 塔の入口 ---- */
     const y0 = 0;
     towerTierBatch(0, ()=>{
-      prop(-277, y0, 50, 1.6, 3.2, 1.0, woodMat, true);                // 止まった振り子時計(玄関)
-      prop(-250, y0, 37, 2.4, 0.9, 1.2, woodMat, true);                // 守衛の机
-      prop(-246, y0, 44, 1.2, 2.0, 1.2, woodMat, true);                // 鍵棚
-      [[-272, 56.5], [-252, 56.5]].forEach(([x, z])=> prop(x, y0, z, 1.2, 2.2, 1.2, brassMat, false));   // 門の内側の燭台
+      prop(-277, y0, 50, 1.6, 3.2, 1.0, woodMat, true, 'tallclock');                // 止まった振り子時計(玄関)
+      prop(-250, y0, 37, 2.4, 0.9, 1.2, woodMat, true, 'desk');                // 守衛の机
+      prop(-246, y0, 44, 1.2, 2.0, 1.2, woodMat, true, 'keys');                // 鍵棚
+      [[-272, 56.5], [-252, 56.5]].forEach(([x, z])=> prop(x, y0, z, 1.2, 2.2, 1.2, brassMat, false, 'candelabra'));   // 門の内側の燭台
     });
     buildLoreNote(new THREE.Vector3(-258.5, y0, 57.4), '塔の掲示板', [
       '「王立時計塔　開放中。鐘は毎正時に鳴ります」',
@@ -1677,13 +1685,13 @@
     /* ---- T1 時計工房 ---- */
     const y1 = 8;
     towerTierBatch(1, ()=>{
-      prop(-272, y1, 23.4, 9, 1.0, 1.8, woodMat, true);                // 長い作業台(北の壁際)
-      prop(-278.5, y1, 32, 1.4, 2.4, 1.2, woodMat, true);              // 柱時計の枠(中身が抜かれている)
-      prop(-272, y1, 56.6, 6, 1.0, 1.6, woodMat, true);                // 灯りの作業台(南)
-      prop(-275, y1, 44, 1.6, 2.0, 1.0, woodMat, true);                // 工具棚
-      [[-257, 56], [-251, 56], [-251, 50]].forEach(([x, z])=> prop(x, y1, z, 1.6, 1.2, 1.4, woodMat, true));   // 部品庫の木箱
+      prop(-272, y1, 23.4, 9, 1.0, 1.8, woodMat, true, 'bench');                // 長い作業台(北の壁際)
+      prop(-278.5, y1, 32, 1.4, 2.4, 1.2, woodMat, true, 'tallclock');              // 柱時計の枠(中身が抜かれている)
+      prop(-272, y1, 56.6, 6, 1.0, 1.6, woodMat, true, 'bench');                // 灯りの作業台(南)
+      prop(-275, y1, 44, 1.6, 2.0, 1.0, woodMat, true, 'shelf');                // 工具棚
+      [[-257, 56], [-251, 56], [-251, 50]].forEach(([x, z])=> prop(x, y1, z, 1.6, 1.2, 1.4, woodMat, true, 'crate'));   // 部品庫の木箱
       // 崩れた棚の上の歯車の破片
-      [[-262, 26], [-262, 31], [-262, 50], [-262, 55]].forEach(([x, z])=> prop(x, y1 + 2.0, z, 1.2, 0.3, 1.2, brassMat, false));
+      [[-262, 26], [-262, 31], [-262, 50], [-262, 55]].forEach(([x, z])=> prop(x, y1 + 2.0, z, 1.2, 0.3, 1.2, null, false, 'fallengear'));
     });
     // 作業台の上の分解された時計(溶接した小物)
     {
@@ -1728,9 +1736,9 @@
     /* ---- T2 縦穴の底 ---- */
     const y2 = 16;
     towerTierBatch(2, ()=>{
-      prop(-276, y2, 50, 1.4, 2.0, 1.4, darkMat, true);                // 吊られた錘
-      prop(-250, y2, 50, 1.4, 2.0, 1.4, darkMat, true);
-      [[-272, 30], [-252, 30]].forEach(([x, z])=> prop(x, y2, z, 1.8, 1.0, 1.0, woodMat, false));   // 向こう岸の木箱(撃ち手の陰)
+      prop(-276, y2, 50, 1.4, 2.0, 1.4, darkMat, true, 'weight');                // 吊られた錘
+      prop(-250, y2, 50, 1.4, 2.0, 1.4, darkMat, true, 'weight');
+      [[-272, 30], [-252, 30]].forEach(([x, z])=> prop(x, y2, z, 1.8, 1.0, 1.0, woodMat, false, 'crate'));   // 向こう岸の木箱(撃ち手の陰)
     });
     const clutchG = new THREE.Group();
     const clutchPost = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.2, 0.5), ironMat); clutchPost.position.y = 0.6; clutchG.add(clutchPost);
@@ -1758,18 +1766,18 @@
     /* ---- T3 縦穴の上(管理人の住まい) ---- */
     const y3 = 26;
     towerTierBatch(3, ()=>{
-      prop(-258, y3, 52, 4.0, 0.9, 2.2, woodMat, true);                // 二人分の食卓
-      [[-261, 52], [-255, 52]].forEach(([x, z])=> prop(x, y3, z, 0.8, 0.9, 0.8, woodMat, false));
-      prop(-246, y3, 50, 1.0, 1.8, 2.0, woodMat, true);                // 食器棚
-      prop(-273, y3, 55.8, 3.0, 0.6, 2.0, clothMat, true);             // 娘の寝台
-      prop(-266, y3, 56.4, 1.2, 1.0, 1.0, woodMat, true);              // 娘の机
-      prop(-266, y3 + 2.0, 28, 1.6, 0.4, 1.6, brassMat, false);        // 崩れた梁の歯車
+      prop(-258, y3, 52, 4.0, 0.9, 2.2, woodMat, true, 'table');                // 二人分の食卓
+      [[-261, 52], [-255, 52]].forEach(([x, z])=> prop(x, y3, z, 0.8, 0.9, 0.8, woodMat, false, 'chair'));
+      prop(-246, y3, 50, 1.0, 1.8, 2.0, woodMat, true, 'shelf');                // 食器棚
+      prop(-273, y3, 55.8, 3.0, 0.6, 2.0, clothMat, true, 'bed');             // 娘の寝台
+      prop(-266, y3, 56.4, 1.2, 1.0, 1.0, woodMat, true, 'desk');              // 娘の机
+      prop(-266, y3 + 2.0, 28, 1.6, 0.4, 1.6, null, false, 'fallengear');        // 崩れた梁の歯車
     });
     {
       const plates = [[-259.2, 52], [-256.8, 52]].map(([x, z])=> ({geo:new THREE.CylinderGeometry(0.32, 0.28, 0.05, 12), x, y:y3 + 0.93, z}));
       const m = weldParts(plates, new THREE.MeshStandardMaterial({color:0xd8d4c8, roughness:0.5})); m.castShadow = false; scene.add(m);
       m.userData.towerTier = 3; towerTierObjs[3].push(m);
-      const rug = new THREE.Mesh(new THREE.PlaneGeometry(9, 5), clothMat);
+      const rug = new THREE.Mesh(new THREE.PlaneGeometry(9, 5), clothMat);   // 床の肌は、この下だけ描かない(core/tower-decor.js の RUG)
       rug.rotation.x = -Math.PI/2; rug.position.set(-258, y3 + 0.1, 52); scene.add(rug);
       rug.userData.towerTier = 3; towerTierObjs[3].push(rug);
     }
@@ -1887,7 +1895,7 @@
       [back, ring2].forEach(o=>{ o.userData.towerTier = 5; towerTierObjs[5].push(o); });
     }
     towerTierBatch(5, ()=>{
-      [[-278, 30, 2.2], [-278, 52, 1.8], [-246, 52, 2.0]].forEach(([x, z, r])=> prop(x, y5, z, 0.5, r * 2, r * 2, brassMat, true));   // 止まった歯車の壁
+      [[-278, 30, 2.2], [-278, 52, 1.8], [-246, 52, 2.0]].forEach(([x, z, r])=> prop(x, y5, z, 0.5, r * 2, r * 2, null, true, 'standgear'));   // 止まった歯車の壁
     });
     const bossDoor = buildDoor('towerBossDoor', -256, 28, 4, 0xb08a3a, 'NS', y5);
     bossDoor.entry.y0 = y5; bossDoor.entry.y1 = y5 + 8;
@@ -2052,6 +2060,16 @@
     if(scenarioStars('clocktower') >= TOWER_HOUSE1_DEPTHS_STARS){
       buildStairs(new THREE.Vector3(-247, y0, 37), new THREE.Vector3(-346, 9, 120), '止まった時計の裏側へ', 0x6a5a3a, 'down');
       buildClocktowerDepths();
+    }
+    /* 階ごとの飾り(GXR-005-4)。手記・扉・家具・屋上への口の前には壁の飾りを置かない */
+    {
+      const tierOfFl = {}; TOWER_FLOORS.forEach(f=> tierOfFl[f.fl] = f.tier);
+      const slabs = TOWER_SLABS.filter(s=> tierOfFl[s.fl] !== undefined && tierOfFl[s.fl] < 7).map(s=>({...s, tier:tierOfFl[s.fl]}));
+      const blockers = decorProps.map(p=>({tier:p.tier, x:p.x, z:p.z, r:Math.hypot(p.sx, p.sz) / 2}))
+        .concat(loreObjects.filter(l=> l.pos).map(l=>({tier:towerTierAt(l.pos.y || 0), x:l.pos.x, z:l.pos.z, r:1.0})))
+        .concat([{tier:5, x:-270, z:24.5, r:2.4}, {tier:5, x:-256, z:28, r:2.4}, {tier:3, x:TOWER_KEY_HOOK.x, z:TOWER_KEY_HOOK.z, r:1.6}]);
+      towerDecor = makeTowerDecor({walls:TOWER_WALLS, slabs, props:decorProps, blockers, rnd:decorRng(713)});
+      towerDecor.meshes.forEach(([t, m])=>{ m.userData.towerTier = t; scene.add(m); towerTierObjs[t].push(m); });
     }
     /* 階の表に載っていない物(手記・扉・階段・宝箱以外の小物)を、置いた高さの階へ載せる。
        隠し歯車庫(独立した床)と、いつも描く物(towerTier -1 / -2)は対象外 */

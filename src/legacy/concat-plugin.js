@@ -311,6 +311,7 @@ import {
   shipEchoScene, echoMirror, echoTrack, echoScenery, echoNooks, trailingSteps,
   ECHO_LAG, ECHO_PLACE, ECHO_SELF_SEC, ECHO_STEP_GAP, ECHO_LAMPS_MAX, OMEN_ROOMS,
 } from '../core/ship-echo.js';   // 幽霊船のループの幻影(GXR-009-1)
+import { makeTowerDecor, poseTowerHands, poseTowerFlags } from '../render/tower-decor.js';   // 時計塔の飾り(GXR-005-4)
 import { makeShipDecor, swingLamps } from '../render/ship-decor.js';   // 幽霊船の飾り(GXR-005-3)
 import { shoreTrees, shoreTufts } from '../core/village-decor.js';   // 宵待ちの村の飾り(GXR-005-2)
 import { makeVillageDecor, villageDecorMaterials, villageRoofGeometry, villageShapes, roofPlace } from '../render/village-decor.js';
