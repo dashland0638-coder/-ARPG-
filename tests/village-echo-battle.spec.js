@@ -37,6 +37,8 @@ const PROBE = `
     return { reach: THREE.ShaderChunk.lights_fragment_begin.includes('reachV'), ripples: seen.size }; },
   hit(n){ dealDamageToEnemy(this.en, n, false, {}); return this.st(); },
   lamp(){ state.observeLightT = 5; },
+  door(z){ const at = state.pos.z; state.pos.z = z; return at; },
+  get talk(){ return state.dialogueActive; },
   st(){ const e = this.en, m = e.echoMove; return { hp: e.hp, phase: e.phase || 1, kind: m && m.kind, step: m && m.step, clones: echoClones(e).length, down: !!e.knockedDown, posture: e.posture || 0, dead: !!e.dead }; },
 };
 `;
@@ -62,6 +64,10 @@ test('村の残響: 段階を飛ばさず、映る・流れる・重なるの順
   const until = fn => page.waitForFunction(fn, null, { timeout: 180_000, polling: 30 });
   const shot = async n => { if (process.env.VB_SHOT) await page.screenshot({ path: `${process.env.VB_SHOT}-${n}.png` }); };
 
+  // 戦いの最中に入口まで下がっても、ボスの手前の会話は始まらない(始まると戦いが止まる)
+  const back = await page.evaluate(() => window.__vb.door(500.5));
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(z => { const t = window.__vb.talk; window.__vb.door(z); return t; }, back)).toBe(false);
   const cheap = await page.evaluate(() => window.__vb.cheap());
   expect(cheap.reach).toBe(true); expect(cheap.ripples).toBeLessThanOrEqual(10);
   // 映る(1 回目は見送る)

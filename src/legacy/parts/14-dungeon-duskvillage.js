@@ -1088,7 +1088,8 @@
     /* ---- 村の奥の終点:ボスの手前(WORK 6) ----
        水面がひとつに集まるだけ。戦闘は WORK 7 で始まる */
     registerProximityEvent(new THREE.Vector3(0, 0, 496), 6.0, '', null, {
-      onEnter: ()=> playDuskBossPrelude(),
+      /* 戦いの前の会話なので、始まった後は流さない(テストモードで水鏡の跡から始めると、入口まで押された時に戦いが止まった) */
+      onEnter: ()=>{ if(!(duskBossRef && duskBossRef.triggered)) playDuskBossPrelude(); },
     });
 
     buildTownReturnPortal(new THREE.Vector3(0, 0, 288));
