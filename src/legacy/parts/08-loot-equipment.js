@@ -1102,7 +1102,10 @@
   const GUEST_KNEEL_DROP = 0.42;
   function guestFigureAnimate(dt){
     updateGuestRing();
-    const gc = guestCompanion;
+    allyFigureAnimate(guestCompanion, dt);
+  }
+  // 支援と同じ組み立ての姿を動かす(幽霊船の幻影 = 30-ship-echo.js も使う)
+  function allyFigureAnimate(gc, dt){
     if(!gc || !gc.fig || !gc.group.visible) return;
     const A = gc.anim, P = gc.fig.parts, g = gc.group;
     const d = Math.max(1e-4, dt || 0.016);

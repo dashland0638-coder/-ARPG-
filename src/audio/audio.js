@@ -558,6 +558,11 @@ import { createMix, duckForTalk, duckForHit, placedInput, isHeavyCue, UI_CUES } 
       noise(0.28, 0.025, 900, 500, 1.0, 0.22);               // 荷がわずかに揺れる
     },
     /* ---- 第一章の幽霊船(GHOSTSHIP-REBUILD-002)。録音は無く、ここで合成する ---- */
+    plankStep(vol){                                          // 船の床板を踏む一歩(幽霊船の兆し。GXR-009-1)
+      const v = vol == null ? 1 : vol;
+      noise(0.07, 0.09 * v, 420, 170, 0.8);
+      tone('sine', 128, 84, 0.09, 0.07 * v);
+    },
     plateClink(){                                            // 誰もいない食卓で、食器が触れ合う
       tone('sine', 2650, 2600, 0.20, 0.05);
       tone('sine', 3400, 3350, 0.16, 0.03, 0.06);
