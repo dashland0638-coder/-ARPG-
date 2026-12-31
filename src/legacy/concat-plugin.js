@@ -89,6 +89,7 @@ import { FOE_SIZE, foeBarHeight, foeSizeKind, foeSizeScale } from '../core/foe-s
 import { castFoeFigure, createFoeFigure, disposeFoeFigure, foeSetState, loadFoeSet, updateFoeFigure } from '../render/foe-figure.js';
 import { createVillageFigure } from '../render/village-figure.js';
 import { createEchoFigure, disposeEchoFigure, updateEchoFigure } from '../render/echo-figure.js';
+import { installLightRange } from '../render/light-range.js';
 import { castLordFigure, createLordFigure, disposeLordFigure, updateLordFigure } from '../render/lord-figure.js';
 import { ECHO_MIRROR, ECHO_FLOW, ECHO_CHAIN, ECHO_WAIT, ECHO_HOME, echoNextMove, echoInRoom, echoHideMul, echoPostureMul, echoHoldDamage, echoFlowLine, echoOnLine } from '../core/echo-rhythm.js';
 import { TURN_STRIKE, spinOffset, stickUnchanged, turnStrikeAim } from '../core/turn-strike.js';

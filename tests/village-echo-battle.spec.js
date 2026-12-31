@@ -31,6 +31,9 @@ const PROBE = `
       requestAnimationFrame(tick);
     }; tick();
   },
+  /* fps(PR #216): 点光源の届く距離の条件が入り、波紋は作り置きを使い回す(同時に出る 10 個より多くは作らない) */
+  cheap(){ const seen = new Set(); for(let i = 0; i < 40; i++){ duskRipples.splice(0).forEach(r => { scene.remove(r.mesh); duskRipplePool.push(r.mesh); }); spawnDuskRipple(0, 520, 1); seen.add(duskRipples[0].mesh); }
+    return { reach: THREE.ShaderChunk.lights_fragment_begin.includes('reachV'), ripples: seen.size }; },
   hit(n){ dealDamageToEnemy(this.en, n, false, {}); return this.st(); },
   lamp(){ state.observeLightT = 5; },
   st(){ const e = this.en, m = e.echoMove; return { hp: e.hp, phase: e.phase || 1, kind: m && m.kind, step: m && m.step, clones: echoClones(e).length, down: !!e.knockedDown, posture: e.posture || 0, dead: !!e.dead }; },
@@ -57,6 +60,8 @@ test('村の残響: 段階を飛ばさず、映る・流れる・重なるの順
   const until = fn => page.waitForFunction(fn, null, { timeout: 180_000, polling: 30 });
   const shot = async n => { if (process.env.VB_SHOT) await page.screenshot({ path: `${process.env.VB_SHOT}-${n}.png` }); };
 
+  const cheap = await page.evaluate(() => window.__vb.cheap());
+  expect(cheap.reach).toBe(true); expect(cheap.ripples).toBeLessThanOrEqual(10);
   // 映る(1 回目は見送る)
   await until(() => window.__vb.log.mirror.length > 6); await shot('mirror1');
   await until(() => { const l = window.__vb.log.mirror; return l.length && l[l.length - 1].t < 0.4; }); await shot('mirror2');

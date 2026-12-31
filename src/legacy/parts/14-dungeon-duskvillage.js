@@ -2904,19 +2904,27 @@
   /* 波紋。プレイヤーが水際を歩いた時と、小舟に近づいた時に出る。
      数を絞って使い捨てにしてあるので、専用のプールは作っていない ――
      同時に出るのはせいぜい数枚で、寿命も1秒前後。 */
+  /* 波紋は作り置きを使い回す(PR #216 の fps 低下)。ボス戦では 0.3 秒ごとに出るので、毎回作って捨てると GPU の中に溜まり続ける */
+  const duskRipplePool = [];
   function spawnDuskRipple(x, z, r0, observed, y){
     if(duskRipples.length >= 10) return;
+    let mesh = duskRipplePool.pop();
+    if(!mesh){
+      mesh = new THREE.Mesh(duskRippleGeo(), new THREE.MeshBasicMaterial({transparent:true, side:THREE.DoubleSide, depthWrite:false}));
+      mesh.rotation.x = -Math.PI/2;
+    }
+    const mat = mesh.material;
     // observed: 観測の灯の下で怪異が立てた波紋(灯りの色で少し濃く。CH1-DUSK-IMMERSION C)
-    const mat = new THREE.MeshBasicMaterial({color:observed ? OBSERVE_CUE.color : 0x8fc8d8, transparent:true,
-      opacity:observed ? OBSERVE_CUE.rippleOpacity : 0.32,
-      side:THREE.DoubleSide, depthWrite:false});
-    const mesh = new THREE.Mesh(new THREE.RingGeometry(0.35, 0.5, 16), mat);
-    mesh.rotation.x = -Math.PI/2;
+    mat.color.setHex(observed ? OBSERVE_CUE.color : 0x8fc8d8);
+    mat.opacity = observed ? OBSERVE_CUE.rippleOpacity : 0.32;
+    mat.blending = THREE.NormalBlending;
     mesh.position.set(x, y != null ? y : -0.28, z);   // y: 床の上の怪異の波紋(既定は水面)
     mesh.scale.setScalar(r0 || 1);
     scene.add(mesh);
     duskRipples.push({mesh, mat, t:0, life:1.3 + Math.random()*0.5, base:mat.opacity});
   }
+  let _duskRippleGeo = null;
+  function duskRippleGeo(){ return _duskRippleGeo || (_duskRippleGeo = new THREE.RingGeometry(0.35, 0.5, 16)); }
 
   function updateDuskVillage(dt){
     if(currentWorldKey !== 'duskvillage') return;
@@ -3059,7 +3067,7 @@
       const kk = r.t / r.life;
       r.mesh.scale.setScalar(1 + kk*3.2);
       r.mat.opacity = (r.base || 0.32) * (1 - kk);
-      if(kk >= 1){ scene.remove(r.mesh); duskRipples.splice(i,1); }
+      if(kk >= 1){ scene.remove(r.mesh); duskRipplePool.push(r.mesh); duskRipples.splice(i,1); }
     }
 
     /* ---- 船小屋の環境異常(WORK 4) ----
