@@ -20,6 +20,7 @@ const PROBE = `
     const log = this.log = { steps: [], mirror: [], flow: [], y: [], echoes: [] }; let last = '', seen = 0;
     const tick = () => {
       const m = e.echoMove; state.hp = state.maxHp;
+      if(!m && e.echoWaitT > 0.3) e.echoWaitT = 0.3;   // 手と手の間(近づいて薙ぐ時間)はここでは見ない。遅い CI で待ち時間が 3 分を超えないように縮める
       const k = m ? m.kind + ':' + m.step + ':' + m.n : '';
       if(k !== last){ if(k) log.steps.push(e.phase + ' ' + k); last = k; }
       if(m && m.kind === 'mirror' && m.step === 'tell') log.mirror.push({ t: m.t, y: P.y - baseYOf(e), clones: echoClones(e).length, held: echoClones(e).every(c => c.echoHeld), marks: _foeMarks.length,
@@ -55,6 +56,7 @@ test('村の残響: 段階を飛ばさず、映る・流れる・重なるの順
   if (await page.evaluate(() => document.getElementById('testmode-start-btn').disabled)) await page.click('.class-card[data-key="warrior"]');
   await page.click('#testmode-start-btn');
   await page.waitForFunction(() => !!(window.__vb && window.__vb.ready), null, { timeout: 60_000 });
+  await page.setViewportSize({ width: 480, height: 270 });   // 決まりの順序だけを見る。GPU の無い CI の塗りを減らす
   await page.waitForTimeout(800);
   await page.evaluate(() => window.__vb.start());
   const until = fn => page.waitForFunction(fn, null, { timeout: 180_000, polling: 30 });
