@@ -54,23 +54,23 @@ export const WALK_TALK_CH1 = Object.freeze({
   ghostship: Object.freeze([
     {id: 'G-1', lead: 'archer', guest: 'mage', when: 'gsOutbound',
       rect: {x0: -26.6, x1: -20.4, z0: 74.6, z1: 83.4},   // 航海士の私室(往路。通路の脇)
-      lines: [['archer', '「……海図が、広げたままです」'], ['mage', '「港に、印がついていますね」'], ['archer', '「帰るつもりだったんでしょう」']],
-      retryLines: [['archer', '「……さっきと、同じ海図です」'], ['mage', '「印も、同じ港のままです」']]},
+      lines: [['archer', '「海図の、折り目が新しい」'], ['mage', '「何度も、開いたんですね」'], ['archer', '「港の所だけ、紙が薄いです」']],
+      retryLines: [['archer', '「さっきと、同じ海図です」'], ['mage', '「折り目も、ですか」']]},
     {id: 'G-2', lead: 'archer', guest: 'mage', when: 'gsHoldCleared',
       rect: {x0: -37.6, x1: -20.4, z0: 128, z1: 134.4},   // 船倉の北(往路。戦いの後、梯子の手前)
-      lines: [['mage', '「……樽に、日付が書いてあります」'], ['archer', '「ずいぶん、前の日付ですね」']]},
+      lines: [['mage', '「樽の日付、何年も前です」'], ['archer', '「水は、昨日汲んだみたいです」']]},
     {id: 'G-3', lead: 'archer', guest: 'mage', when: 'gsReturnBlocked',
       rect: {x0: -8.6, x1: -5.4, z0: 75, z1: 83},   // 帰還不能の後の通路
-      lines: [['archer', '「……床が、少し傾いています」'], ['mage', '「波は、静かなのに」']]},
+      lines: [['archer', '「足音、三人分ありませんか」'], ['mage', '「……止まってみましょう」']]},
     {id: 'G-4', lead: 'archer', guest: 'mage', when: 'gsDeepHoldCleared',
       rect: {x0: -15.6, x1: 1.6, z0: 136.4, z1: 149.6},   // 深部の船員室(船倉の戦いの後)
-      lines: [['archer', '「……さっきより、狭く感じます」'], ['mage', '「同じ部屋の、はずなのに」']]},
+      lines: [['archer', '「寝台が、二つ空けてあります」'], ['mage', '「見なかったことにしましょう」']]},
     {id: 'G-5', lead: 'archer', guest: 'mage', when: 'gsReturnBlocked',
       rect: {x0: 2.4, x1: 8.6, z0: 138.4, z1: 147.6},   // 深部の航海士の私室(脇の部屋)
-      lines: [['archer', '「……この部屋にも、海図が」'], ['mage', '「印だけが、少しずれています」']]},
+      lines: [['archer', '「また海図です」'], ['mage', '「港の印が、沖へ動いています」']]},
     {id: 'G-6', lead: 'archer', guest: 'mage', when: 'gsReleased',
       rect: {x0: -37, x1: -21, z0: 85, z1: 95},   // 錨が落ちた後の船長室(甲板へ向かう前)
-      lines: [['archer', '「……揺れが、止まりました」'], ['mage', '「帰りましょう。今度は、外へ」'], ['archer', '「はい」']]},
+      lines: [['archer', '「矢印、もう要りませんね」'], ['mage', '「帰ったら、消し方を考えましょう」'], ['archer', '「船ごと、消えそうです」']]},
   ].map(freezeTopic)),
 
   /* ④ 狂いの時計塔: 盗賊(主人公)＋弓師。盗賊はくだけて短く、弓師は丁寧で短い */

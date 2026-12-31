@@ -25,7 +25,8 @@ export const BGM_TRACKS = {
   clocktower: null,
   conservatory: null,
   temple: null,
-  ghostship: null,
+  /* 幽霊船(甲板・船内のどこも)の探索曲。Studio の「数の合わない舟歌」(A 短調、8 分の 6、24 小節、60 秒。DEC-101) */
+  ghostship: '/audio/bgm/explore-ship.mp3',
   waterway: null,
   /* 宵待ちの村(第一章 ②)の探索曲。BGM Composer Studio の試作「黄昏の小径」(D ドリア、64 BPM、60 秒)。
      環境音(風・木の葉・遠くの鳥)と低いドローンが主体で、旋律は時々だけ(MUSIC-AUDIO-REBUILD-001)。
@@ -61,6 +62,7 @@ export const BGM_TRACK_OPTIONS = {
   duskvillage: { loopStart: 1, loopEnd: 61, gain: 0.309 },
   mansion: { loopStart: 1, loopEnd: 67, gain: 0.363 },
   road2: { loopStart: 1, loopEnd: 65, gain: 0.309 },
+  ghostship: { loopStart: 1, loopEnd: 61, gain: 0.398 },
 };
 
 /* 戦闘・ボスの曲(MUSIC-AUDIO-REBUILD-001)。場所によらず共通で、ゲームの状態(core/music-state.js)が

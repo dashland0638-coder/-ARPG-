@@ -81,9 +81,9 @@ test.describe('第一章③ 幽霊船「帰れない」', () => {
     await expect(page.locator('#minimap-room')).toHaveText('係留した小舟', { timeout: 60_000 });
     const lines = await readDialogue(page);
     const all = lines.join('\n');
-    expect(all).toContain('灯が、点いています');
-    expect(all).toContain('手すりに、誰か');
-    expect(all).toContain('帰りに、すぐ乗れるように');
+    expect(all).toContain('もう、点いていますね');
+    expect(all).toContain('手すりに一人');
+    expect(all).toContain('ほどきやすく結んでおきます');
     // 時計塔の要素は無い
     expect(all).not.toMatch(/鐘|七時十三分|塔/);
     await backToTitle(page);
@@ -99,7 +99,7 @@ test.describe('第一章③ 幽霊船「帰れない」', () => {
     await expect(page.locator('#minimap-room')).toHaveText('居住区・船長室', { timeout: 60_000 });
     const lines = await readDialogue(page);
     const all = lines.join('\n');
-    expect(all).toContain('今日は、ここまでにしましょう');
+    expect(all).toContain('見るだけ、でした。帰りましょう');
     expect(all).toContain('舟に戻りましょう');
     expect(all).not.toMatch(/鐘|七時十三分|塔/);
     // 歩いて帰ろうとする: 船長室の扉 → 通路 → 「食堂」の扉 → 同じ場所が船員室……?
@@ -116,8 +116,8 @@ test.describe('第一章③ 幽霊船「帰れない」', () => {
     await expect.poll(() => dialogueOpen(page), { timeout: 150_000, intervals: [100] }).toBe(true);
     await page.keyboard.up('s');
     const wrong = (await readDialogue(page)).join('\n');
-    expect(wrong).toContain('ここ、船員室でしたか');
-    expect(wrong).toContain('来た道を、間違えたのかもしれません');
+    expect(wrong).toContain('食堂の扉でした');
+    expect(wrong).toContain('船倉は、この下です');
     await backToTitle(page);
     expect(errors).toEqual([]);
   });
@@ -132,14 +132,14 @@ test.describe('第一章③ 幽霊船「帰れない」', () => {
     const lines = await readDialogue(page);
     const all = lines.join('\n');
     expect(all).toContain('十七人分');
-    expect(all).toContain('席が、増えています');
+    expect(all).toContain('十五でした');
     await backToTitle(page);
 
     await startTestMode(page, { classKey: 'archer', guestKey: 'mage', scenario: 'ghostship', waypoint: 'bosshold' });
     await waitArea(page, '幽霊船');
     await expect(page.locator('#minimap-room')).toHaveText('最深部・錨鎖庫の前室', { timeout: 60_000 });
     const pre = (await readDialogue(page)).join('\n');
-    expect(pre).toContain('帰るために');
+    expect(pre).toContain('小舟を、返す約束です');
     // 扉を開けるまで、ボス戦は始まらない
     await expect(page.locator('#boss-bar-wrap')).not.toHaveClass(/show/);
     await backToTitle(page);
@@ -158,7 +158,7 @@ test.describe('第一章③ 幽霊船「帰れない」', () => {
     await expect(page.locator('#minimap-room')).toHaveText('甲板', { timeout: 60_000 });
     const deck = (await readDialogue(page, 200)).join('\n');
     expect(deck).toContain('陸のほうを向いた');
-    expect(deck).toContain('陸が、見えます');
+    expect(deck).toContain('あんなに近かったんですね');
     expect(await walkUntil(page, ['w', 'd'], async () => (await prompt(page)).includes('縄梯子'), 420_000)).toBe(true);
     await useInteract(page);
     const down = (await readDialogue(page)).join('\n');
@@ -168,7 +168,7 @@ test.describe('第一章③ 幽霊船「帰れない」', () => {
     const home = [down];
     if (!down.includes('ただいま')) home.push(...await readDialogue(page));
     expect(home.join('\n')).toContain('ただいま、戻りました');
-    expect(home.join('\n')).toContain('おかえり');
+    expect(home.join('\n')).toContain('お前さんの皿');
     await page.waitForTimeout(2_000);
     expect(await dialogueOpen(page)).toBe(false);
     expect(errors).toEqual([]);

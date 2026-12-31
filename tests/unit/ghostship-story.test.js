@@ -38,8 +38,8 @@ test('酒場: 出発は「沖の霧に灯が点る」。帰還は弓師「……
   const join = new Function(hud.slice(a, hud.indexOf('\n  };\n', a) + 5) + '\nreturn CHAPTER1_JOIN_LINES;')();
   const archer = join.archer('魔法使い');
   assert.equal(archer.length, 7, '交代の4行 + 3行(行数は変えない)');
-  assert.deepEqual(archer[4], { name: '弓師', text: '沖の霧の中に、毎晩、灯が点るんです。乗っている人は、いないのに。' });
-  assert.equal(archer[5].text, '……確かめに行きます。今度は、最初から見ておきたいので。');
+  assert.deepEqual(archer[1], { name: '弓師', text: '灯は点きます。三晩見て、三晩とも、同じ頃に。' });
+  assert.equal(archer[4].text, '私も行きます。見るだけ、ですよね。');
   const r = hud.indexOf('const CHAPTER1_RETURN_LINES = {');
   const h = hud.indexOf('const GHOSTSHIP_HOMECOMING_LINES =');
   const home = new Function(hud.slice(h, hud.indexOf('\n  ];\n', h) + 5) + '\nreturn GHOSTSHIP_HOMECOMING_LINES;')();
@@ -48,8 +48,8 @@ test('酒場: 出発は「沖の霧に灯が点る」。帰還は弓師「……
   assert.ok(back.length >= 4 && back.length <= 7, '短い');
   assert.deepEqual(back[1], { name: '弓師', text: '……ただいま、戻りました。' });
   assert.ok(back.some(l => l.name === '魔法使い'), '魔法使いも振り返る');
-  assert.ok(back.some(l => l.name === '酒場の主人' && /おかえり/.test(l.text)), '主人が迎える');
-  assert.ok(back.some(l => l.name === '弓師' && /帰ってくる場所/.test(l.text)), '帰る場所について少しだけ');
+  assert.ok(back.some(l => l.name === '酒場の主人' && /お前さんの皿/.test(l.text)), '主人が、皿を取っておいて迎える');
+  assert.ok(back.some(l => l.name === '弓師' && l.text === '私の?'), '自分の皿だと、すぐには分からない');
   const rogue = join.rogue('弓師');
   assert.match(rogue[0].text, /管理人が、七日戻らない/);
   assert.ok(!rogue.concat(back).some(l => /船長|頼まれ|船も/.test(l.text)));
@@ -65,8 +65,8 @@ test('本編の幽霊船だけが「帰れない」船。テストモードの�
 
 test('導入: 小舟から見上げる → 穴(外へ折れた板)→ 船底で弓師が帰り道の矢印を刻む', () => {
   const body = fnBody(ship, 'function gsRegisterEvents(){');
-  const order = ['灯が、点いています', '帰りに、すぐ乗れるように', '板が、外に向かって折れています', '中から、破ったんですね',
-                 "gsCarveMark('mark1')", '念のため、帰り道に印を'];
+  const order = ['もう、点いていますね', 'ほどきやすく結んでおきます', '折れ口が、外を向いています', '出ようとした穴です',
+                 "gsCarveMark('mark1')", 'その矢印は?'];
   let at = -1;
   for (const s of order) { const i = body.indexOf(s); assert.ok(i > at, s); at = i; }
 });
@@ -74,7 +74,7 @@ test('導入: 小舟から見上げる → 穴(外へ折れた板)→ 船底で�
 test('帰還の決断は船長室で、プレイヤーが自分で「今日はここまで」。決めた時点で帰還不能の段階へ(本人たちはまだ知らない)', () => {
   const body = fnBody(ship, 'function gsRegisterEvents(){');
   const cabin = body.slice(body.indexOf('ev.cabin = gsEvent('), body.indexOf('// 7-a'));
-  assert.match(cabin, /今日は、ここまでにしましょう/);
+  assert.match(cabin, /見るだけ、でした。帰りましょう/);
   assert.match(cabin, /舟に戻りましょう/);
   assert.match(cabin, /gsFlags\.phase = 'post';/);
   assert.match(cabin, /小舟へ戻る/);
@@ -87,34 +87,34 @@ test('帰還不能の異常は、違和感 → 確信 → 恐怖 → 理解の�
   const B = seg('ev.wrongB = gsEvent(', 'ev.wrongC = gsEvent(');
   const C = seg('ev.wrongC = gsEvent(', 'ev.wrongD = gsEvent(');
   const D = seg('ev.wrongD = gsEvent(', 'ev.afterCarpenter = gsEvent(');
-  assert.match(A, /gsRoomArea\('xQuarters'/); assert.match(A, /ここ、船員室でしたか/);
-  assert.match(B, /gsRoomArea\('xMess'/); assert.match(B, /十七人分/); assert.match(B, /席が、増えています/);
+  assert.match(A, /gsRoomArea\('xQuarters'/); assert.match(A, /食堂の扉でした/);
+  assert.match(B, /gsRoomArea\('xMess'/); assert.match(B, /十七人分/); assert.match(B, /十五でした/);
   assert.match(B, /ambienceHold/, '確信の場面で環境音が止まる');
   assert.match(B, /\(\)=> post\(\) && ev\.wrongA\.fired\)/);
-  assert.match(C, /船倉の柱に、私が付けたもの/); assert.match(C, /\(\)=> post\(\) && ev\.wrongB\.fired\)/);
-  assert.match(D, /gsRoomArea\('xBilge'/); assert.match(D, /新しい板が、内側から打ち付けてある/); assert.match(D, /塞いだのは、中から/);
+  assert.match(C, /船倉の柱に付けました/); assert.match(C, /\(\)=> post\(\) && ev\.wrongB\.fired\)/);
+  assert.match(D, /gsRoomArea\('xBilge'/); assert.match(D, /新しい板が、内側から打ち付けてある/); assert.match(D, /釘は、こちら側から打ってあります/);
   assert.match(D, /入ってきた穴を指している。……そこに、穴が無い/, '印が、穴のあった所を思い出させる');
   assert.match(D, /\(\)=> post\(\) && ev\.wrongC\.fired\)/);
   // 往路の食堂は十五人分
   assert.match(body, /十五人分の皿/);
   // ループと規則(魔法使いが言葉にし、鎖を目印に渡す)
   const loop = fnBody(ship, 'function gsOnLoop(){');
-  assert.match(loop, /外に向かうと、内側へ戻されます/);
-  assert.match(loop, /鎖を辿りましょう/);
+  assert.match(loop, /外へ向かうと、内側へ戻される/);
+  assert.match(loop, /では、鎖のある方へ/);
   assert.match(loop, /gsShowChainDoor\(\)/);
 });
 
 test('因果は物で見せる: 点呼板(名前の無い札が二本)、船長室……? の誓いと日誌、撃破で鎖を手放す → 錨が落ちる → 構造が戻る', () => {
   const body = fnBody(ship, 'function gsRegisterEvents(){');
   assert.match(body, /名前の無い札が掛かっている。空きは、三つ/);
-  assert.match(body, /数えられて、いるんですね。私たちも/);
+  assert.match(body, /数えられている側です、私たち/);
   assert.match(body, /「全員で帰る」/);
   assert.match(body, /陸を探しに、五人が小舟で出た。戻らない/);
-  assert.match(body, /分かっているつもりで、決めてしまったんですね。……少し、覚えがあります/, '魔法使いの既存の行');
-  assert.match(body, /この船の人たちは、帰る場所があったんですね/, '「帰る場所」の会話は残す');
+  assert.match(body, /戻ると決めて、待って。……違うかもしれないとは、誰も言えなかった/, '魔法使いが船長の決め方を受ける');
+  assert.match(body, /自分の皿があるのが、です/, '「帰る場所」は、皿で話す');
   const rel = fnBody(ship, 'function gsPlayRelease(boss, onDone){');
   const order = ['数が、合わんな', '降りて、いい', "sfx('chainRun')", "sfx('anchorSplash')", '錨が、海の底へ落ちていった',
-                 '軋みが、変わりました', "gsFlags.phase = 'released'", 'gsSyncPassages()', '上が、開いています'];
+                 '鎖の音が、しません', "gsFlags.phase = 'released'", 'gsSyncPassages()', '風が来ます。上が、開いています'];
   let at = -1;
   for (const s of order) { const i = rel.indexOf(s); assert.ok(i > at, s); at = i; }
 });
@@ -126,9 +126,9 @@ test('撃破後: 結果画面の前に解放の演出(宵待ちの村と同じ�
   const cfg = fnBody(ship, 'function gsCaptainBossConfig(){');
   assert.match(cfg, /endsRun:false, afterDefeat:'ghostshipEscape'/);
   const body = fnBody(ship, 'function gsRegisterEvents(){');
-  assert.match(body, /陸が、見えます/);
+  assert.match(body, /陸って、あんなに近かったんですね/);
   const lantern = fnBody(ship, 'function gsTakeLantern(){');
-  assert.match(lantern, /誰かが、待っていた灯ですから/);
+  assert.match(lantern, /海に置いていくのは、あんまりです/);
   const esc = fnBody(ship, 'function gsEscapeDown(){');
   assert.match(esc, /returnToTown\(false\)/);
 });
@@ -143,7 +143,7 @@ test('ボスの数値は既存のまま(HP 820 / 攻撃力 40 / 速さ 1.95)。�
   // 船長の台詞: 帰る場所が無いならここにいればいい ―― 弓師が断る
   assert.match(ship, /const GS_CAPTAIN_LINES = \[[\s\S]*帰る場所が無いのなら、ここにいればいい/);
   assert.match(cfg, /GS_CAPTAIN_LINES\[1\]/);
-  assert.match(cfg, /帰る場所は、まだありません。でも、ここではありません/);
+  assert.match(cfg, /でも、二人で返しに行くと言ってあります/);
 });
 
 test('引き寄せは当たった時だけ。回避中・無敵中は外れ、ジャストドッジは既存の判定のまま', () => {

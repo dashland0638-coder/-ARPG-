@@ -115,25 +115,25 @@ test('幽霊船: 往路の航海士の私室で弓師と魔法使い。もう一
   expect((await R('st')).phase).toBe('pre');
   await R('go', -23.5, 79, GS_CREW_Y);
   await closeTalks(page, R, 15_000);
-  await collect(page, R, ['弓師「……海図が、広げたままです」', '魔法使い「港に、印がついていますね」', '弓師「帰るつもりだったんでしょう」']);
+  await collect(page, R, ['弓師「海図の、折り目が新しい」', '魔法使い「何度も、開いたんですね」', '弓師「港の所だけ、紙が薄いです」']);
   // もう一度出る(撤退・全滅の後と同じ経路)
   await R('relaunch', 'ghostship');
   await expect.poll(async () => { const s = await R('st'); return s.world === 'ghostship' && s.seen.length === 0; }, { timeout: 120_000 }).toBe(true);
   await closeTalks(page, R, 15_000);
   await R('go', -23.5, 79, GS_CREW_Y);
   await closeTalks(page, R, 15_000);
-  await collect(page, R, ['弓師「……さっきと、同じ海図です」', '魔法使い「印も、同じ港のままです」']);
+  await collect(page, R, ['弓師「さっきと、同じ海図です」', '魔法使い「折り目も、ですか」']);
   expect(errors).toEqual([]);
 });
 
-test('幽霊船: 撃破後の船長室で「……揺れが、止まりました」', async ({ page }) => {
+test('幽霊船: 撃破後の船長室で「矢印、もう要りませんね」', async ({ page }) => {
   test.setTimeout(300_000);
   const errors = watchErrors(page);
   const R = await enter(page, { classKey: 'archer', guestKey: 'mage', scenario: 'ghostship', waypoint: 'released' });
   await expect.poll(async () => (await R('st')).phase, { timeout: 120_000 }).toBe('released');
   await closeTalks(page, R, 15_000);
   await R('go', -27, 90);
-  await collect(page, R, ['弓師「……揺れが、止まりました」', '魔法使い「帰りましょう。今度は、外へ」']);
+  await collect(page, R, ['弓師「矢印、もう要りませんね」', '魔法使い「帰ったら、消し方を考えましょう」']);
   expect(errors).toEqual([]);
 });
 

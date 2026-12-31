@@ -135,9 +135,9 @@ test('ループ: 船底……? の梯子で同じ船底へ。着くと一度だ�
   assert.equal(h.api.flags().loopDone, true);
   h.runCutscene();
   const text = h.log.lines.map(l => l[1]).join('\n');
-  assert.match(text, /戻ってきました。同じ場所に/);
-  assert.match(text, /外に向かうと、内側へ戻されます/);
-  assert.match(text, /鎖を辿りましょう/);
+  assert.match(text, /上ったのに、船底です/);
+  assert.match(text, /外へ向かうと、内側へ戻される/);
+  assert.match(text, /では、鎖のある方へ/);
   assert.ok(h.log.logs.some(l => /さっきまで、そこは壁だった/.test(l)));
   assert.ok(h.api.resolve(MAP.gsPassageById('xbUp')).blocked, '二度目は開かない');
   const door = h.api.resolve(MAP.gsPassageById('xbChain'));

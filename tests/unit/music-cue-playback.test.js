@@ -113,7 +113,7 @@ test('探索 → 戦闘 → 探索: 場所の曲は下がって、戦闘の後�
 test('ボス: フェーズ 2 で同じ位置から 2 秒のクロスフェード。戦闘 → ボスは別の曲として頭から', async () => {
   const log = harness();
   const audio = await import('../../src/audio/audio.js?case=cue2');
-  audio.playBgm('ghostship');
+  audio.playBgm('clocktower');
   log.at(3);
   audio.setMusicCue('battle');
   await flush();
@@ -143,7 +143,7 @@ test('ボス: フェーズ 2 で同じ位置から 2 秒のクロスフェード
 test('手続き生成の場所: 戦闘の間は止めずに音量を 0 へ。戻るときに頭から鳴り直さない', async () => {
   const log = harness();
   const audio = await import('../../src/audio/audio.js?case=cue3');
-  audio.playBgm('ghostship');
+  audio.playBgm('clocktower');
   const osc = log.oscillators;
   assert.ok(osc > 0);
   // 手続き生成の出力: BGM の系統(2 段)を通って出力へつながり、playBgm の音量(0.4)で始まる GainNode
@@ -269,9 +269,9 @@ test('R-4: 戦闘の始まりの直後に場所を移っても、同時に鳴り
 test('R-7: タイトル(stopBgm)では、場所の移動で下がっている途中の手続き生成の BGM も 0.08 秒で止める', async () => {
   const log = harness();
   const audio = await import('../../src/audio/audio.js?case=r7');
-  audio.playBgm('ghostship');
+  audio.playBgm('clocktower');
   const osc = log.osc.slice();
-  log.at(3); audio.playBgm('ghostship');
+  log.at(3); audio.playBgm('clocktower');
   log.at(3.1); audio.stopBgm();
   await new Promise(r=>setTimeout(r, 150));
   assert.ok(osc.every(o=>o.stops > 0), '前の場所の手続き生成も止まっている');
@@ -283,11 +283,11 @@ test('R-5: 場所を移っても、全ての場所で共通の戦闘の曲は読
   audio.playBgm('duskvillage');
   audio.releaseMusicCues(); audio.preloadMusicCue('battle'); audio.preloadMusicCue('boss', 'p1');
   await flush();
-  audio.playBgm('ghostship');
+  audio.playBgm('clocktower');
   audio.releaseMusicCues(); audio.preloadMusicCue('battle');
   await flush();
   assert.equal(log.fetches.filter(u=>u.endsWith('/battle.mp3')).length, 1, '戦闘の曲は 1 回だけ読む');
-  audio.playBgm('ghostship');
+  audio.playBgm('clocktower');
   audio.releaseMusicCues(); audio.preloadMusicCue('battle'); audio.preloadMusicCue('boss', 'p1');
   await flush();
   assert.equal(log.fetches.filter(u=>u.endsWith('/boss-p1.mp3')).length, 2, 'ボスのいない場所を挟むとボスの曲は手放している');
