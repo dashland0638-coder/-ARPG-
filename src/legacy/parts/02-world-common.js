@@ -2173,7 +2173,7 @@
       const c = chipState({inRoom, need:mapObjectives.progress(d.id).need, lit:d.dev.lit(), sinceGain:d.gainT});
       if(c.show) chip = c;
     });
-    updateObjectiveChip(chip);
+    updateObjectiveChip(chip || updateTowerTrain(dt));   // 時計塔は欠けた歯車(03)
   }
   // 地図の下の進行数。灯った火の数(装置と同じ数)を、塗りつぶしと抜きの菱形と数字で出す
   let _chipKey = '';
