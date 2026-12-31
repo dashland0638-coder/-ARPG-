@@ -305,6 +305,9 @@ import {
 /* CAMERA-VISUAL-REBUILD-001: 洋館の壁の部品(見た目だけ)と、背面カメラの前の壁を透かすシェーダの差し込み */
 import { manorLayoutPieces, manorRoomHeight, manorCeilingAt } from '../core/manor-architecture.js';
 import { makeManorFacade, makeManorRoomDecor, manorDecorMaterials, booksOnShelf, liftManorShadows } from '../render/manor-decor.js';   // 洋館の飾り(GXR-005-1)
+import { decorRng } from '../core/manor-decor.js';
+import { shoreTrees, shoreTufts } from '../core/village-decor.js';   // 宵待ちの村の飾り(GXR-005-2)
+import { makeVillageDecor, villageDecorMaterials, villageRoofGeometry, villageShapes, roofPlace } from '../render/village-decor.js';
 import { createSeeThroughUniforms, attachSeeThrough, setSeeThrough } from '../render/see-through.js';
 import {
   stepVisibility, minimapVisible, threatHighlight, bearingLabel,

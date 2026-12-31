@@ -84,9 +84,10 @@ test('描く量: 同じ部品は InstancedMesh にまとめ、電線は 1 つの
   assert.match(f, /m\.castShadow = false;/);
   assert.match(f, /wm\.castShadow = false;/);
   assert.match(fn('streetLamp'), /p\.castShadow = false;/);
-  assert.match(f, /duskNightInstanced\.forEach\(m=> m\.dispose\(\)\);/, '前回の村の InstancedMesh を捨てる');
+  // 村の InstancedMesh(灯具・木・屋根)は、次の村を建て始める時にまとめて捨てる(GXR-005-2)
+  assert.match(fn('buildDuskVillage').slice(0, 400), /duskNightInstanced\.forEach\(m=> m\.dispose\(\)\);[^\n]*\n\s*duskNightInstanced = \[\];/, '前回の村の InstancedMesh を捨てる');
   assert.match(fn('duskNightLightMaterials'), /if\(duskNightMats\) return duskNightMats;/);
-  assert.match(village, /DUSK_NIGHT_LAMP_PLAN\.wires\.forEach\([^\n]*\);\s*nlFlush\(\);/);
+  assert.match(village, /DUSK_NIGHT_LAMP_PLAN\.wires\.forEach\([^\n]*\);[\s\S]*?\n    nlFlush\(\);/);
 });
 
 test('電線: 最も低い所は人の頭より上。端はランプの軒か街灯の柱(電柱を立てない)', () => {

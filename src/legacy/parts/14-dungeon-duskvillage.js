@@ -224,6 +224,8 @@
   }
 
   function buildDuskVillage(){
+    duskNightInstanced.forEach(m=> m.dispose());   // 前回の村の分(世界の破棄は geometry しか捨てない)
+    duskNightInstanced = [];
     duskProps = [];
     duskRipples = [];
     duskWater = null; duskWaterBase = null;
@@ -248,23 +250,22 @@
     duskGateOpenT = 0; duskGateOpening = false;
     duskLagProp = null; duskLagT = 0; duskLagCD = 12;
 
+    const beforeVillage = new Set(scene.children);
     const plankTex  = makePlankTexture('#463d34', 4, 6, 3);   // 赤みを抑えた灰褐色(GAME-VISUAL-REBUILD-001 P-3: 西日の橙と重なって画面が赤茶一色になっていた)
     const plankMat  = new THREE.MeshStandardMaterial({map:plankTex, roughness:0.85});
     const stoneTex  = makeStoneTileTexture('#57544e', '#2e2c28', '#6e6a62', 4, 8, 6, {bump:0.05});
     const stoneMat  = new THREE.MeshStandardMaterial({map:stoneTex, roughness:0.8});
     const dirtMat   = new THREE.MeshStandardMaterial({
       map: makeGrassTexture('#33302a', ['#3c3830','#2a2722','#443c30','#262320'], 7, 5), roughness:0.95});
-    const railMat   = new THREE.MeshStandardMaterial({color:0x2a2018, roughness:0.9});
     const wallMat   = new THREE.MeshStandardMaterial({map:makePlankTexture('#2b221a', 3, 5, 2), roughness:0.9});
-    const roofMat   = new THREE.MeshStandardMaterial({color:0x1d1712, roughness:0.85});
     const clothMat  = new THREE.MeshStandardMaterial({color:0x9a9384, roughness:0.95, side:THREE.DoubleSide});
     const ropeMat   = new THREE.MeshStandardMaterial({color:0x6a5c42, roughness:1.0});
     const ironMat   = new THREE.MeshStandardMaterial({color:0x3c3a38, roughness:0.6, metalness:0.5});
     const woodMat   = new THREE.MeshStandardMaterial({color:0x4a3a28, roughness:0.85});
     const darkWood  = new THREE.MeshStandardMaterial({color:0x33281c, roughness:0.9});
     const potMat    = new THREE.MeshStandardMaterial({color:0x6b6157, roughness:0.85});
-    const waterMat  = new THREE.MeshStandardMaterial({color:0x0b1c26, roughness:0.28, metalness:0.25,
-      transparent:true, opacity:0.86, emissive:0x0a2a32, emissiveIntensity:0.12});
+    const waterMat  = new THREE.MeshStandardMaterial({color:0x16303f, roughness:0.28, metalness:0.25,
+      transparent:true, opacity:0.9, emissive:0x1c4258, emissiveIntensity:0.42});
     attachWaterSurface(waterMat, {strength:0.8, scale:0.3, fres:0.55});   // 水面の揺れと空の映り込み(GAME-VISUAL-REBUILD-001、render/world-surface.js)
 
     /* ---- 水面 ----
@@ -287,8 +288,9 @@
         const parts = gap ? [[lo,gap[0]],[gap[1],hi]] : [[lo,hi]];
         parts.forEach(([a,b])=>{
           if(b-a <= 0.01) return;
-          if(vertical) addLowRailBox(fixed, (a+b)/2, 0.6, b-a, railMat);
-          else         addLowRailBox((a+b)/2, fixed, b-a, 0.6, railMat);
+          // 当たりだけ(以前の addLowRailBox と同じ形)。見た目の柵は render/village-decor.js がまとめて描く(GXR-005-2)
+          const w = vertical ? 0.6 : b-a, d = vertical ? b-a : 0.6, cx = vertical ? fixed : (a+b)/2, cz = vertical ? (a+b)/2 : fixed;
+          walls.push({minX:cx-w/2, maxX:cx+w/2, minZ:cz-d/2, maxZ:cz+d/2, rail:true});
         });
       }
       run(r.z1, r.x0, r.x1, r.gaps.N, false);
@@ -306,7 +308,8 @@
       const beforeFloor = new Set(scene.children);
       addFloorWithHoles(r.x0, r.x1, r.z0, r.z1, [], mat, DUSK_FLOOR_Y);
       // 床は建物の中からも外からも描く(建物の床でもある。CAMERA-001 の区画の外)
-      scene.children.forEach(o=>{ if(!beforeFloor.has(o)) o.userData.rcAlways = true; });
+      // 不透明な物の最後に描く: 人・建物・柵に隠れる床の画素を塗らずに済む(GXR-005-2)
+      scene.children.forEach(o=>{ if(!beforeFloor.has(o)){ o.userData.rcAlways = true; o.renderOrder = 1; } });
       addRoomSurface(r, surf);
       buildWalls(r);
     });
@@ -315,10 +318,10 @@
        全部の内部は作らない。「入れる」のは魚屋・住宅・船小屋・商店の店・
        水門の管理小屋の5棟で、そこだけ壁に出入口を開けてある。残りは
        シルエットとして village の密度を作るためのもの。 */
-    function roof(x, z, w, d, h, ry, mat){
-      const m = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*0.74, h*0.5, 4), mat || roofMat);
-      m.position.set(x, h + h*0.22, z);
-      m.rotation.y = (ry || 0) + Math.PI/4;
+    const roofGeo = villageRoofGeometry(), villageBuildings = [];
+    function roof(b, mat){   // 切妻(瓦の段)。入れない建物の分は最後に 1 回の描画へまとめる
+      const m = new THREE.Mesh(roofGeo, mat), p = roofPlace(b);
+      m.position.set(p.x, p.y, p.z); m.rotation.y = p.ry; m.scale.set(p.sx, p.sy, p.sz);
       m.castShadow = true;
       scene.add(m);
       return m;
@@ -341,7 +344,7 @@
     // 入れない建物(シルエット)
     function hut(x, z, w, d, h){
       addStaticBox(x, h/2, z, w, h, d, wallMat, true);
-      roof(x, z, w, d, h);
+      villageBuildings.push({x, z, w, d, h});
     }
     // 入れる建物。door は出入口の向き('S'|'N'|'E'|'W')
     function house(x, z, w, d, h, door){
@@ -353,9 +356,10 @@
       wallRun(x + w/2, z, t, d, h, door === 'E' ? 2.2 : 0);
       /* 入れる建物の屋根だけは、透かせるように専用の材質を持たせる
          (roofMat のままだと、透かした瞬間に村中の屋根が消える) */
-      const rmat = new THREE.MeshStandardMaterial({color:0x1d1712, roughness:0.85,
-                                                   transparent:true, opacity:1});
-      const rmesh = roof(x, z, w, d, h, 0, rmat);
+      const rmat = villageDecorMaterials().roof.clone();
+      rmat.transparent = true; rmat.opacity = 1;
+      const rmesh = roof({x, z, w, d, h}, rmat);
+      villageBuildings.push({x, z, w, d, h, door, shell:duskInteriors.length});
       // 壁と屋根(建物の外形)は、その建物の中か屋外にいる時に描く(CAMERA-001)
       const idx = duskInteriors.length;
       scene.children.forEach(o=>{ if(!beforeHouse.has(o)) o.userData.duskShell = idx; });
@@ -515,8 +519,6 @@
     }
     // 置いた部品をまとめて描く。電線は 1 つの geometry に結合する
     function nlFlush(){
-      duskNightInstanced.forEach(m=> m.dispose());   // 前回の村の分(世界の破棄は geometry しか捨てない)
-      duskNightInstanced = [];
       nlBatch.forEach(b=>{
         const m = new THREE.InstancedMesh(b.geo, b.mat, b.list.length);
         duskNightInstanced.push(m);
@@ -566,15 +568,8 @@
       return duskProp(m, 'float', {amp:0.07, freq:0.6 + Math.random()*0.3});
     }
     function reeds(x, z, n){   // 水際の草。まとめて1回だけ登録する
-      const g = new THREE.Group();
-      for(let i=0;i<(n||5);i++){
-        const h = 0.6 + Math.random()*0.5;
-        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.05, h, 0.05),
-          new THREE.MeshStandardMaterial({color:0x3f4a32, roughness:1}));
-        blade.position.set((Math.random()-0.5)*0.9, h/2, (Math.random()-0.5)*0.9);
-        blade.rotation.z = (Math.random()-0.5)*0.25;
-        g.add(blade);
-      }
+      const g = new THREE.Mesh(villageShapes().reed, villageDecorMaterials().reed), s = 0.85 + (n||5)*0.09;   // 1 株 1 回の描画(以前は葉 1 枚ごと)
+      g.scale.set(s*2.1, s*1.15, s*2.1); g.rotation.y = Math.random()*6; g.userData.noOutline = true;
       g.position.set(x, -0.25, z);
       scene.add(g);
       return duskProp(g, 'reeds', {amp:0.09, freq:0.8 + Math.random()*0.5});
@@ -586,15 +581,15 @@
     /* 木立は歩ける床の外側(|x| >= 16)に立てる。見下ろしカメラは
        プレイヤーの 8m 上にいるので、道の上に高い樹冠を置くと画面を塞いで
        しまう ―― 道を縁取って村を隠すのが狙いなので、外から挟む */
-    const treeMat = new THREE.MeshStandardMaterial({color:0x2a2a20, roughness:1});
-    [[-17,288],[-21,297],[-16,303],[18,286],[22,294],[17,302],[-25,292],[26,300],
-     [-19,308],[20,309]].forEach(([tx,tz])=>{
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.4, 4.2, 6), treeMat);
-      trunk.position.set(tx, 2.1, tz); trunk.castShadow = true; scene.add(trunk);
-      const crown = new THREE.Mesh(new THREE.ConeGeometry(1.7, 3.0, 6),
-        new THREE.MeshStandardMaterial({color:0x1e2a1e, roughness:1}));
-      crown.position.set(tx, 4.6, tz); scene.add(crown);
-      duskProp(crown, 'sway', {amp:0.02, freq:0.3 + Math.random()*0.2});
+    const shore = makeForestTrees(shoreTrees(decorRng(20261231)), {name:'villageShore'});
+    shore.objects.forEach(o=>{ o.userData.rcAlways = true; duskNightInstanced.push(o); scene.add(o); });
+    const tufts = new THREE.Mesh(makeForestTufts(shoreTufts(decorRng(77))), villageDecorMaterials().tuft);
+    tufts.position.y = DUSK_FLOOR_Y; tufts.receiveShadow = true; tufts.userData.noOutline = true; tufts.userData.rcAlways = true; scene.add(tufts);
+    // 木の立つ岸の土。歩ける床(±14)の外側
+    [[-25.5, 283, 23, 30], [25.5, 283, 23, 30], [-20.5, 305.5, 13, 15], [20.5, 305.5, 13, 15]].forEach(([bx, bz, bw, bd])=>{
+      const bank = new THREE.Mesh(new THREE.PlaneGeometry(bw, bd), dirtMat);
+      bank.rotation.x = -Math.PI/2; bank.position.set(bx, -0.06, bz); bank.receiveShadow = true; bank.userData.rcAlways = true;
+      scene.add(bank);
     });
     reeds(-9, 305, 6); reeds(9, 304, 5);
 
@@ -937,7 +932,22 @@
     DUSK_NIGHT_LAMP_PLAN.wall.forEach(l=> wallLamp(l.x, l.y, l.z, l.nx, l.nz));
     DUSK_NIGHT_LAMP_PLAN.street.forEach(l=> streetLamp(l.x, l.z, l.dx, l.dz));
     DUSK_NIGHT_LAMP_PLAN.wires.forEach(w=> wireLine(lampAnchor(w.a), lampAnchor(w.b), w.sag));
+    // ⑭ 柵・窓・市の跡・轍・干した網(GXR-005-2)。置き場所は core/village-decor.js、形は render/village-decor.js
+    const decor = makeVillageDecor(villageBuildings, decorRng(1231));
+    decor.meshes.forEach(m=> scene.add(m));
+    decor.lit.forEach(w=> nlPut('glass', 'glass', w.x, w.y, w.z, w.ry, w.w/0.175, w.h/0.2, 0.12));
+    const hutList = villageBuildings.filter(b=> b.shell === undefined);
+    const hutRoofs = new THREE.InstancedMesh(roofGeo, villageDecorMaterials().roof, hutList.length);
+    hutList.forEach((b, i)=>{
+      const p = roofPlace(b);
+      _nlQ.setFromEuler(_nlE.set(0, p.ry, 0));
+      hutRoofs.setMatrixAt(i, new THREE.Matrix4().compose(_nlP.set(p.x, p.y, p.z), _nlQ, _nlS.set(p.sx, p.sy, p.sz)));
+    });
+    hutRoofs.castShadow = true; hutRoofs.frustumCulled = false; hutRoofs.userData.rcAlways = true;
+    duskNightInstanced.push(hutRoofs);
+    scene.add(hutRoofs);
     nlFlush();
+    liftManorShadows(scene.children.filter(o=> !beforeVillage.has(o) && o !== duskWater), 0.10);   // 影の中でも形が読める下限(灯りは足さない)
 
     // ⑫ ボスエリア ―― WORK 7 で「村の残響」を置く。今は何もいない静かな水面
     reeds(-16, 508, 6); reeds(16, 510, 6);

@@ -9,10 +9,10 @@ import * as THREE from 'three';
 import { MANOR_DECOR, MANOR_FLOOR_Y, MANOR_OVERLAY_Y, manorWallDecor, wallSpans, decorRng } from '../core/manor-decor.js';
 
 const _c = new THREE.Color();
-function rgb(hex, k){ _c.setHex(hex); return [_c.r * (k === undefined ? 1 : k), _c.g * (k === undefined ? 1 : k), _c.b * (k === undefined ? 1 : k)]; }
+export function rgb(hex, k){ _c.setHex(hex); return [_c.r * (k === undefined ? 1 : k), _c.g * (k === undefined ? 1 : k), _c.b * (k === undefined ? 1 : k)]; }
 
 /* 頂点を積む入れ物。frame = {x, z, nx, nz}: 局所の u(壁に沿う)・v(上)・n(部屋の内側)を世界へ写す */
-class Pile {
+export class Pile {
   constructor(alpha){ this.p = []; this.n = []; this.c = []; this.alpha = alpha; this.f = null; }
   frame(f){ this.f = f; return this; }
   pt(u, v, n){ const f = this.f; return f ? [f.x + f.nz * u + f.nx * n, v, f.z - f.nx * u + f.nz * n] : [u, v, n]; }
