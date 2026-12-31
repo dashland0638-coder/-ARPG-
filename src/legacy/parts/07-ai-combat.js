@@ -6121,6 +6121,14 @@
       if(amount <= 0){ if(!opts.isDot) sfx('hit', {weight:0.5, material:'ghost'}, en.group.position); return; }
       if(!isAlly && !opts.isDot) echoCounter(en);
     }
+    /* 帰港を望む船長(core/ghostship-captain.js): 隙には深く、段の移行の間は通らない。段階の区切りより下へは一度に減らない */
+    if(en.capState){
+      if(!executing) amount = Math.round(amount * captainGuardMul(en));
+      const kept = captainHoldDamage(en, amount);
+      if(kept < amount && en.capState === 'windup') shipCaptainEnterIdle(en);   // 区切りに届いたら、溜めをやめて次の段へ移る
+      amount = kept;
+      if(amount <= 0){ if(!opts.isDot) sfx('hit', {weight:0.5, material:'ghost'}, en.group.position); return; }
+    }
     /* 高原の大角(core/bighorn.js): 毛皮で浅く、隙には深く。段階の区切りより下へは一度に減らない */
     if(en.hornPhase){
       if(!executing) amount = Math.max(1, Math.round(amount * hornHideMul(en)));
@@ -6273,6 +6281,7 @@
         // (大怯びでトーストを出す)は従来のまま
         const cloakMul = en.lordState ? lordPostureMul(en, {breaker: !!opts.breaker, counter: counterOpen})
           : en.key === 'duskEcho' ? echoPostureMul(en, {breaker: !!opts.breaker, counter: counterOpen})
+          : en.capState ? captainPostureMul(en, {breaker: !!opts.breaker, counter: counterOpen})
           : en.hornPhase ? hornPostureMul(en, {breaker: !!opts.breaker, counter: counterOpen}) : 1;   // 館の主の影の衣
         const broke = applyStaggerResult(en, staggerGain({staggerMul, classMul, abilityMul, punishBonusMul}) * cloakMul);
         if(push && push.cancel && !(broke && broke.knockdown)) applyBigFlinchInterrupt(en, true);

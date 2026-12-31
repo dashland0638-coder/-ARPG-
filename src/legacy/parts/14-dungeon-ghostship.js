@@ -2102,6 +2102,8 @@
     en.capT = 0;
     en.capAttack = null;
     en.capPull = null;
+    en.capRest = 0;
+    if(en.figure && en.figure.captain) en.figure.whipT = 0;   // 刺さっていた鎖は戻る
     en.atkWindup = false;
     en.capAtkCD = Math.max(en.capAtkCD || 0, CAPTAIN_BREATH_SEC + 0.3);
     if(P.sweep) P.sweep.visible = false;
@@ -2175,6 +2177,7 @@
       if(plan.key === 'rollcall' && P.lantern) P.lantern.position.y = P.lanternY + 0.5;
       if(en.capT <= 0){
         en.atkWindup = false;
+        en.capLanded = false;
         gsCaptainStrike(en, plan);
         en.capState = 'strike';
         en.capT = plan.active;
@@ -2193,10 +2196,20 @@
       if(en.capT <= 0){
         if(P.sweep) P.sweep.visible = false;
         if(P.chainArm) P.chainArm.rotation.x = 0;
-        en.capState = 'recover';
-        en.capT = plan.recovery;
-        en.postAtkRecoveryT = POST_ATTACK_RECOVERY_SEC;
         en.capCds[plan.key] = captainAttackCooldown(plan.key, en.phase);
+        // 段3: 薙ぎ払いの後は、間を置かずに手繰る(懐へ入った人は、離れる番)
+        if(plan.next && en.phase === captainPhaseFor(en.hp / en.hpMax)){
+          en.capState = 'windup'; en.capAttack = plan.next; en.capT = captainAttackPlan(plan.next).telegraph;
+          sfx('chainRattle', null, en.group.position);
+          return;
+        }
+        en.capState = 'recover';
+        en.capT = en.capRest = captainRecovery(plan, en.capLanded);
+        if(plan.key === 'chainPull' && !en.capLanded){   // 鎖が床板に刺さって抜けない
+          if(en.figure && en.figure.captain) throwCaptainChain(en.figure, plan.length, CAPTAIN_STUCK_SEC - 0.5);
+          sfx('hit', {weight:2, material:'metal'}, en.group.position);
+        }
+        en.postAtkRecoveryT = POST_ATTACK_RECOVERY_SEC;
       }
       return;
     }
@@ -2233,8 +2246,8 @@
     const ox = en.group.position.x, oz = en.group.position.z;
     const facing = Math.atan2(en.capFacing.x, en.capFacing.z);
     // 振り抜きの軌跡(EFFECT-REBUILD-001): 予兆と同じ扇の内側に、床を薙ぐ三日月(見た目だけ。判定は下のまま)
-    if(combatVfx && (plan.key === 'cutlass' || plan.key === 'chainSweep')){
-      combatVfx.groundSlash(ox, enemyFloorY(en) + 0.2, oz, facing, plan.reach || plan.outerR, plan.halfAngle, plan.key === 'chainSweep' ? 0xff7a50 : 0xf0c890, 1.3);
+    if(combatVfx && (plan.key === 'cutlass' || plan.key === 'chainSweep' || plan.key === 'chainHaul')){
+      combatVfx.groundSlash(ox, enemyFloorY(en) + 0.2, oz, facing, plan.reach || plan.outerR, plan.halfAngle, plan.key !== 'cutlass' ? 0xff7a50 : 0xf0c890, 1.3);
     }
     if(plan.key === 'cutlass'){
       sfx('slashHeavy', null, en.group.position);
@@ -2245,15 +2258,26 @@
       addShake(0.12);
       if(captainFanHit(ox, oz, facing, state.pos.x, state.pos.z, plan.outerR, plan.halfAngle, plan.innerR))
         lordHitPlayer(en, Math.round(en.atk * plan.damageMul), plan.shake);
+    } else if(plan.key === 'chainHaul'){
+      sfx('chainRun', null, en.group.position);
+      addShake(0.16);
+      if(captainFanHit(ox, oz, facing, state.pos.x, state.pos.z, plan.reach, plan.halfAngle, 0))
+        lordHitPlayer(en, Math.round(en.atk * plan.damageMul), plan.shake);
     } else if(plan.key === 'chainPull'){
       sfx('chainRun', null, en.group.position);
       gsChainWhip(en, plan);
+      // 線の上にいた水夫の残影は、鎖に薙がれて消える(段2: 水夫を線へ誘う)
+      enemies.forEach(o=>{
+        if(o.summonedBy === en && !o.dead && chainLineHit(ox, oz, en.capFacing.x, en.capFacing.z, plan.length, plan.halfWidth + 0.5, o.group.position.x, o.group.position.z))
+          dealDamageToEnemy(o, o.hpMax * 2, true, {});
+      });
       if(chainLineHit(ox, oz, en.capFacing.x, en.capFacing.z, plan.length, plan.halfWidth, state.pos.x, state.pos.z)){
         // 回避中・無敵中は外れる(ジャストドッジの判定は既存のまま)。当たった時だけ引き寄せる
         if(state.paralyzeInvulnT > 0) return;
         if(state.invulnerable){ tryPerfectDodge(en); return; }
         // 盾で止めた時も引き寄せない(体に当たった時だけ)
         if(!lordHitPlayer(en, Math.round(en.atk * plan.damageMul), plan.shake)) return;
+        en.capLanded = true;
         const d = chainPullDest(ox, oz, state.pos.x, state.pos.z, plan.pull, plan.keepDist);
         if(d.moved > 0.05) en.capPull = {sx:state.pos.x, sz:state.pos.z, tx:d.x, tz:d.z, t:0, dur:plan.pullSec};
       }

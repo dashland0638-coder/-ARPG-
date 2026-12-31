@@ -428,9 +428,9 @@ export function updateCaptainFigure(F, en, dt){
   if(!(dt > 0)) return;
   const P = en.parts, rig = F.rig, s = F.s, T = (F.time += dt), g = en.group;
   track(F, g, dt);
-  const st = en.capState || 'idle', plan = en.capAttack ? captainAttackPlan(en.capAttack) : null, key = plan && st !== 'idle' && st !== 'shift' ? plan.key : null, ph = en.phase || 1;
+  const st = en.capState || 'idle', plan = en.capAttack ? captainAttackPlan(en.capAttack) : null, key = plan && st !== 'idle' && st !== 'shift' ? plan.pose || plan.key : null, ph = en.phase || 1;
   const wind = st === 'windup', hit = st === 'strike', rec = st === 'recover';
-  const k = !key ? 0 : wind ? 1 - clamp(en.capT / plan.telegraph, 0, 1) : hit ? 1 - clamp(en.capT / Math.max(0.01, plan.active), 0, 1) : 1 - clamp(en.capT / plan.recovery, 0, 1);
+  const k = !key ? 0 : wind ? 1 - clamp(en.capT / plan.telegraph, 0, 1) : hit ? 1 - clamp(en.capT / Math.max(0.01, plan.active), 0, 1) : 1 - clamp(en.capT / (en.capRest || plan.recovery), 0, 1);
   const br = wave(T, 1.2), both = ph >= 3;
   // 目標。x = 肩の前後(-で前)、y = 肩の向き(+で右へ)、z = 開き、b = 肘
   const w = { xR: -0.10 + 0.03 * br, yR: 0, zR: 0.14, bR: 0.24, xL: -0.34 + 0.03 * br, yL: 0, zL: -0.16, bL: 0.72, tw: 0.04 * wave(T, 0.5), lean: 0.05 + 0.015 * br, dip: 0, nod: 0.04, turn: 0.05 * wave(T, 0.37), flare: 0 };
