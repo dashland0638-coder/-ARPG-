@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { Pile, rgb } from './manor-decor.js';
 import { gableGeometry, tuftGeometry } from './road-land.js';
 import { DUSK_FLOOR_Y, DUSK_ROOMS } from '../core/dusk-village-map.js';
+import { PLAZA_PUDDLE } from '../core/village-puddle.js';
 import { visibleRails, facesWater, buildingWindows, dreadAt, MARKET_TRACES, FOOT_PATHS, CART_TRACK, puddles, NET_RACKS, netPlace } from '../core/village-decor.js';
 
 export const MARK_LIFT = 0.014;
@@ -184,6 +185,7 @@ export function makeVillageDecor(buildings, rnd){
   });
   MARKET_TRACES.forEach(m => { const { S, G } = pileOf('plaza'); marketTrace(S, G, m, rnd); });
   puddles(rnd).forEach(p => { const G = pileOf(roomOf(p.x, p.z)).G; blob(G, p.x, p.z, p.r * 1.25, p.squash, p.a, 0x04060c, 0.45, Y + MARK_LIFT + 0.003, rnd); blob(G, p.x, p.z, p.r, p.squash, p.a, 0x33405f, 0.55, Y + MARK_LIFT + 0.006, rnd); blob(G, p.x + p.r * 0.2, p.z - p.r * 0.12, p.r * 0.5, p.squash * 0.45, 0.1, 0x8c6a80, 0.3, Y + MARK_LIFT + 0.008, rnd); });
+  { const p = PLAZA_PUDDLE, G = pileOf('plaza').G, r = (() => { let i = 0; return () => 0.5 + 0.34 * Math.sin(++i * 1.9); })(); blob(G, p.x, p.z, p.r * 1.14, p.squash, 0, 0x04060c, 0.5, Y + MARK_LIFT + 0.007, r); blob(G, p.x, p.z, p.r, p.squash, 0, 0x26324c, 0.8, Y + MARK_LIFT + 0.009, r); }   // 昔の村人が映る水たまり(GXR-006-village)
   NET_RACKS.forEach(n => net(pileOf(n.room).S, n, rnd));
   buildings.forEach(b => {
     if(b.shell === undefined){ const { S, G } = pileOf(roomOf(b.x, b.z)); building(S, G, b, rnd, lit); return; }

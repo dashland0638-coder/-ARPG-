@@ -28,9 +28,6 @@ const PERSONALITY = new Function(`return ${block('PERSONALITY_LINES')};`)();
 
 // 承認された変更(DEC-016)。[シナリオ, 旧い文言, 新しい文言]
 const CHANGED = [
-  ['duskvillage', '何か知っているのか?', '何か、ご存じなんですか?'],
-  ['duskvillage', '……忘れられた、ということか。', '……忘れられた、ということですか。'],
-  ['duskvillage', '人だけがいない、と。', '人だけが、いないんですね。'],
   ['ghostship', '眉唾だとは思うが、話だけでも聞かせてくれ。', '……詳しく、聞かせてください。'],
   ['ghostship', 'ただの錨ひとつで、あそこまで朽ちるものか?', '錨ひとつで、そこまで朽ちるものでしょうか。'],
   ['ghostship', '亡霊は、まだ船を降りていない……ということか。', '……まだ、船に乗っているんでしょうか。'],
@@ -45,14 +42,14 @@ const MASTER_CHANGED = [
 ];
 const SCENARIOS = ['mansion', 'duskvillage', 'ghostship', 'clocktower', 'road'];
 
-test('本編: 主人公の受け答え 7 行だけが承認済みの文言になる。順序・行数・主人の台詞・他の行は旧成長と同じ', () => {
+test('本編: 主人公の受け答え 4 行だけが承認済みの文言になる。順序・行数・主人の台詞・他の行は旧成長と同じ', () => {
   const ch1 = dialogue(true), legacy = dialogue(false);
   let changed = 0;
   for (const key of SCENARIOS) {
     const a = ch1(key), b = legacy(key);
     // 道は本編だけの行(朝の鐘・懐中時計)が既存で入っているので、旧成長より長い。時計塔も CLOCKTOWER-001 で
     // 本編だけの行(七時十三分に時が止まる)を足した。行数・話者の順は他の 3 つで比べる
-    const ch1Extra = key === 'road' || key === 'clocktower';
+    const ch1Extra = key === 'road' || key === 'clocktower' || key === 'duskvillage';
     if (!ch1Extra) {
       assert.equal(a.length, b.length, `${key}: 行数`);
       assert.deepEqual(a.map(l=>l[0]), b.map(l=>l[0]), `${key}: 話者の順`);
@@ -79,7 +76,7 @@ test('本編: 主人公の受け答え 7 行だけが承認済みの文言にな
       }
     }
   }
-  assert.equal(changed, 7, '受け答えは 7 行');
+  assert.equal(changed, 4, '受け答えは 4 行');
   // 時計塔(CLOCKTOWER-001、Human の依頼による再設計): 本編だけ、七時十三分に時が止まり昔の景色が見える導入。
   // 旧成長は従来の行のまま。前後の主人の台詞(鐘で起きて鐘で眠る・娘が家を出た時刻)は同じ
   const tc = dialogue(true)('clocktower'), tl = dialogue(false)('clocktower');
@@ -90,6 +87,9 @@ test('本編: 主人公の受け答え 7 行だけが承認済みの文言にな
   assert.equal(tc[0], tl[0]); assert.equal(tc.at(-1), tl.at(-1));
   // 洋館は受け答えを変えない。道は対照表(GXR-006-road-dialogue.md §1、2026-12-29 承認)で本編だけ書き直した
   assert.deepEqual(dialogue(true)('mansion'), dialogue(false)('mansion'));
+  // 宵待ちの村も対照表(GXR-006-village-dialogue.md §2、2026-12-31 承認)で本編だけ書き直した
+  assert.deepEqual(dialogue(true)('duskvillage').at(-1), 'M|書いてある。読めるのに、読んだそばから忘れる。気味が悪くてな、閉じた。');
+  assert.ok(dialogue(false)('duskvillage').includes('Y|人だけがいない、と。'));
   for (const l of ['Y|これ、塔の管理人に返しといてくれ。預かり物だ。', 'Y|あいつ、金は持ってるのか。飯は。', 'M|知らん。椅子は、引いたままにしてある。'])
     assert.ok(dialogue(true)('road').includes(l), l);
 });
@@ -97,7 +97,7 @@ test('本編: 主人公の受け答え 7 行だけが承認済みの文言にな
 test('締めの一言: 本編はシナリオごとの承認済みの 5 つ。旧成長・第二章以降は性格の決まり文句', () => {
   assert.deepEqual(CLOSING, {
     mansion:     '飯は、残しておいてくれ。二人分だ。',
-    duskvillage: '……確かめてきます。',
+    duskvillage: 'では、忘れないうちに行ってきます。',
     ghostship:   'では、行ってきます。',
     clocktower:  '登るさ。降りるのは、そのとき考える。',
     road:        '戻しとくなよ。すぐ連れて帰る。',

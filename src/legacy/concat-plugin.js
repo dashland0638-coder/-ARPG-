@@ -308,6 +308,8 @@ import { makeManorFacade, makeManorRoomDecor, manorDecorMaterials, booksOnShelf,
 import { decorRng } from '../core/manor-decor.js';
 import { shoreTrees, shoreTufts } from '../core/village-decor.js';   // 宵待ちの村の飾り(GXR-005-2)
 import { makeVillageDecor, villageDecorMaterials, villageRoofGeometry, villageShapes, roofPlace } from '../render/village-decor.js';
+import { PLAZA_PUDDLE, newPuddleState, stepPuddle, dawnPuddles } from '../core/village-puddle.js';   // 水たまりに映るもの(GXR-006-village)
+import { makePuddleFolk, makeDawnPuddles, setPuddle } from '../render/village-puddle.js';
 import { createSeeThroughUniforms, attachSeeThrough, setSeeThrough } from '../render/see-through.js';
 import {
   stepVisibility, minimapVisible, threatHighlight, bearingLabel,

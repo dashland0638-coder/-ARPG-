@@ -209,8 +209,8 @@ test('村の後: 帰還の会話(主人と魔法使い)→ 弓師が歩み寄る
   openScene(h);
   assert.equal(h.state.dialogueKind, 'chapter1Return');
   assert.deepEqual(h.state.dialogueLines.map(l => l.text), [
-    '戻ったか。湖の村は、どうだった。',
-    '誰もいませんでした。……でも、消えたわけでは、ありませんでした。',
+    '戻ったか。湖の、ええと……どこだったかな。',
+    '宵待ちの村です。木札を拾いました。字は消えていたので、裏に書いておきます。',
   ]);
   assert.deepEqual(h.state.dialogueLines.map(l => l.name), ['酒場の主人', '魔法使い']);
   assert.ok(!h.log.includes('figure:archer'), '帰還の会話の間は、まだ現れない');

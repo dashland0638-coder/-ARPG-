@@ -82,7 +82,7 @@ test.describe('Chapter 1 基盤(宵待ちの村)', () => {
     // 商店街の戦いを抜けてきた想定で、水門前から入る(閃いていなければ、ここで閃く)
     await openTestMode(page, 'duskvillage', 'yard');
     await startSelected(page);
-    await expect(page.locator('#dialogue-text')).toHaveText('「……さっき、斬る前に一度止まりましたね」', { timeout: 180_000 });
+    await expect(page.locator('#dialogue-text')).toHaveText('「さっき、振りかけて止めましたね」', { timeout: 180_000 });
     const lines = [];
     let flashed = false;
     for (let i = 0; i < 40; i++) {
@@ -97,7 +97,7 @@ test.describe('Chapter 1 基盤(宵待ちの村)', () => {
       await page.waitForTimeout(700);
     }
     expect(flashed, '「✴️ 閃いた ―― 🔍 観測の灯」が出る').toBe(true);
-    expect(lines.join('')).toContain('見てから、決める');
+    expect(lines.join('')).toContain('見てから決めた');
     await expect(page.locator('#btn-skill2-icon')).toHaveText('🔍');
     expect(errors).toEqual([]);
   });

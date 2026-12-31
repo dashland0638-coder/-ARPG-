@@ -200,18 +200,29 @@ test.describe('ボスの分身の実機確認(テストモードの手段)', () 
     await page.click('#arena-guest-pause-btn');
     await expect(page.locator('#arena-guest-pause-btn')).toHaveText('🤝 支援AI: 戦う');
     await page.click('#arena-toggle-btn');
-    /* 支援AIは近い敵から狙う。分身が近ければ分身を散らす(記録 by ally)、本体ならバーが減る ――
-       どちらかが起これば、今までどおり攻撃している */
+    /* 支援AIは近い敵から狙う。分身が近ければ分身を散らす(記録 by ally)、本体ならバーが減る、
+       ボスの呼ぶ泡沫なら泡沫の HP が減る(プレイヤーは攻撃しない)―― どれかが起これば、今までどおり攻撃している。
+       泡沫は増えるので、泡沫の相手だけで 3 分を過ぎることがある(2026-12-31 の CI) */
+    const foamHurt = since => page.evaluate(t => {
+      // 「戦う」に戻す前に見えた泡沫の最小の HP より減ったか(戻す前の傷は数えない)
+      let before = Infinity, after = Infinity;
+      for (const i of window.__pb.info) {
+        const hp = /Village Kind:\s*foam/.test(i.html) && /HP:\s*([0-9]+) \/ ([0-9]+)/.exec(i.html);
+        if (!hp) continue;
+        if (i.at < t) before = Math.min(before, +hp[1]); else { after = Math.min(after, +hp[1]); before = Math.min(before, +hp[2]); }
+      }
+      return after < before;
+    }, since);
     let attacked = false;
     const t1 = Date.now();
     while (Date.now() - t1 < 180_000 && !attacked) {
       if (await dialogueOpen(page)) await sendDialogues(page);
       const h = await hpNow();
       const allyDispel = (await events(page)).some(e => e.text.startsWith('CLONE — DISPELLED (boss) by ally'));
-      if ((h != null && h < start) || allyDispel) attacked = true;
+      if ((h != null && h < start) || allyDispel || await foamHurt(t1)) attacked = true;
       await page.waitForTimeout(500);
     }
-    expect(attacked, '支援AIが敵を攻撃する(ボスが減る、または分身を散らす)').toBe(true);
+    expect(attacked, '支援AIが敵を攻撃する(ボスか泡沫が減る、または分身を散らす)').toBe(true);
     const texts = (await events(page)).map(e => e.text);
     expect(texts).toContain('TEST — GUEST PAUSED');
     expect(texts).toContain('TEST — GUEST FIGHTING');

@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   newBanterState, queueBanter, stepBanter, dropCurrentBanter, walkTalkBlock, walkTalkPartyOk, walkTalkLines,
-  BANTER_LINE_SEC, BANTER_GAP_SEC, WALK_TALK_STALE_SEC, WALK_TALK_COMBAT_BLOCK,
+  BANTER_LINE_SEC, banterLineSec, BANTER_GAP_SEC, WALK_TALK_STALE_SEC, WALK_TALK_COMBAT_BLOCK,
 } from '../../src/core/walk-talk.js';
 import { WALK_TALK_CH1, WALK_TALK_CH1_WORLDS } from '../../src/core/walk-talk-ch1.js';
 import { CHAPTER1_ORDER } from '../../src/core/chapter1-progress.js';
@@ -91,6 +91,10 @@ test('対象は第一章の村・幽霊船・時計塔(洋館は主人公ひと�
   WALK_TALK_CH1_WORLDS.forEach(w => assert.ok(CHAPTER1_ORDER.includes(w), w));
 });
 
+test('長い行は、読み切れるだけ長く出す(短い行の長さは変えない)', () => {
+  assert.equal(banterLineSec('「俺もだ」'), BANTER_LINE_SEC);
+  assert.ok(banterLineSec('「' + 'あ'.repeat(28) + '」') >= 3.4);
+});
 test('話題のデータ: 顔ぶれは第一章のその段のもの・話すのは二人だけ・2〜3 行・一行は短く・id は重ならない', () => {
   const ids = new Set();
   for (const w of WALK_TALK_CH1_WORLDS) {
@@ -108,7 +112,7 @@ test('話題のデータ: 顔ぶれは第一章のその段のもの・話すの
           assert.ok(who === t.lead || who === t.guest, `${t.id}: 話すのは二人だけ`);
           assert.match(text, /^「.+」$/, `${t.id}: 台詞の形`);
           const name = { mage: '魔法使い', warrior: '剣士', archer: '弓師', rogue: '盗賊' }[who];
-          assert.ok((name + text).length <= 22, `${t.id}: 一行は名前を含めて短く(${(name + text).length})`);
+          assert.ok((name + text).length <= 34, `${t.id}: 一行は名前を含めて短く(${(name + text).length})`);
         }
       }
       if (t.when) assert.match(walk, new RegExp(`\\b${t.when}:\\s*\\(\\)=>`), `${t.id}: 条件 ${t.when} が legacy にある`);

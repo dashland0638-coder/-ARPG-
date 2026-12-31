@@ -31,23 +31,23 @@ export const WALK_TALK_CH1 = Object.freeze({
   duskvillage: Object.freeze([
     {id: 'D-1', lead: 'mage', guest: 'warrior', when: 'duskEntered',
       rect: {x0: -20, x1: 20, z0: 333, z1: 344},   // 中央広場の南(入口の会話の後。戦いは広場の北西)
-      lines: [['mage', '「……どの家も、灯りがついています」'], ['warrior', '「灯りだけだ。人の声がしない」']],
-      retryLines: [['mage', '「……さっきと、同じ灯りです」'], ['warrior', '「なら、さっきより速く歩ける」']]},
+      lines: [['warrior', '「灯りの油は、誰が足してる」'], ['mage', '「数えないでおきます。今は」']],
+      retryLines: [['mage', '「灯りの数、さっきと同じです」'], ['warrior', '「数えたのか」']]},
     {id: 'D-2', lead: 'mage', guest: 'warrior', when: 'duskBeforeFish',
       rect: {x0: -34, x1: -26, z0: 344.5, z1: 351.5},   // 魚屋への小道(魚屋の記憶の手前)
-      lines: [['warrior', '「……魚の匂いがしないな」'], ['mage', '「網も、乾ききっています」']]},
+      lines: [['warrior', '「魚屋なのに、猫がいない」'], ['mage', '「網に、鱗が一枚も残っていません」']]},
     {id: 'D-3', lead: 'mage', guest: 'warrior', when: 'duskBeforeBoat',
       rect: {x0: -32, x1: -28, z0: 323, z1: 343},   // 船着き場への小道(船小屋の記憶の手前)
-      lines: [['mage', '「水の音が、近くなりました」'], ['warrior', '「板が浮いてる。足元を見ろ」']]},
+      lines: [['warrior', '「三枚目の板は、腐ってる」'], ['mage', '「三枚目って、どちらから数えて」'], ['warrior', '「お前の足の下だ」']]},
     {id: 'D-4', lead: 'mage', guest: 'warrior', when: 'duskAfterChild',
       rect: {x0: 38.5, x1: 51.5, z0: 362, z1: 380},   // 裏通り(住宅の記憶の後)
-      lines: [['warrior', '「狭い通りだな」'], ['mage', '「……子どもが走るには、いい幅です」'], ['warrior', '「……そうか」']]},
+      lines: [['warrior', '「剣が振りにくい」'], ['mage', '「壁の低い所だけ、擦れて光っています。子どもの手の高さです」'], ['warrior', '「端を歩くか」']]},
     {id: 'D-5', lead: 'mage', guest: 'warrior', when: 'duskAfterInsight',
       rect: {x0: -45, x1: -31, z0: 413, z1: 427},   // 見張り小屋(行き止まり。観測の灯の後)
-      lines: [['mage', '「……ここだけ、灯りがありません」'], ['warrior', '「見張りは、暗いほうが遠くまで見える」']]},
+      lines: [['mage', '「灯りを忘れたんでしょうか、ここだけ」'], ['warrior', '「見張りは点けない。暗いほうが、遠くが見える」']]},
     {id: 'D-6', lead: 'mage', guest: 'warrior', when: 'duskGateOpening',
       rect: {x0: -11, x1: 11, z0: 440, z1: 447.5},   // 水門の手前(水門守を倒した後。門が開くのを待つ間に流れる。村の奥より前)
-      lines: [['mage', '「……水の匂いが、変わりました」'], ['warrior', '「ここから先は、離れるな」'], ['mage', '「はい」']]},
+      lines: [['warrior', '「開いたら、俺が先に入る」'], ['mage', '「右の水際は、私が見ます」'], ['warrior', '「頼む」']]},
   ].map(freezeTopic)),
 
   /* ③ 幽霊船: 弓師(主人公)＋魔法使い。どちらも丁寧で短い。弓師は変化に先に気づき、魔法使いは決めつけない */

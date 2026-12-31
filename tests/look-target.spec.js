@@ -70,6 +70,11 @@ test.describe('Look Rig の見る相手(CH1-COMP W1-1)', () => {
     await expect(page.locator('#debug-badge')).toBeVisible();
     await expect(panel(page)).toContainText('MOTION PREVIEW', { timeout: 5_000 });
 
+    /* 支援は付いて歩くだけにする。戦わせると、倒れないカカシを撃ち続けて主人公から離れたままになり、
+       止まっても 7m 以内に仲間が居ない(描画の速い CI ほど遠くまで歩くので起きる。2026-12-31) */
+    await page.evaluate(() => document.getElementById('arena-guest-pause-btn').click());
+    await expect(page.locator('#arena-guest-pause-btn')).toHaveText('🤝 支援AI: 休止');
+
     /* 1. 止まっている探索中 → 仲間を見る(従来どおり)。
        開始地点(455,-14)の北 10m にカカシが居るので、まず南(S = -Z)へ
        離れて戦闘態勢が立たない場所へ移り、止まって支援が追いつくのを待つ */
@@ -80,8 +85,9 @@ test.describe('Look Rig の見る相手(CH1-COMP W1-1)', () => {
     await page.screenshot({ path: 'test-results/look-1-standing-ally.png' });
 
     /* 2. 歩いている間 → 仲間を見ない。支援は斜め後ろを付いてくるので、
-       以前はここで頭が上限(38°)まで後ろへ振り向いたままだった */
-    const walk = await sampleTargetsWhile(page, 'KeyA', 18000, 7000);
+       以前はここで頭が上限(38°)まで後ろへ振り向いたままだった。
+       長く歩くとカカシのそばへ出て戦闘態勢になるので、読むのに要る 5 秒だけにする */
+    const walk = await sampleTargetsWhile(page, 'KeyA', 12000, 7000);
     expect(walk.seen.length, '歩いている間に TARGET を読めていること').toBeGreaterThan(4);
     for (const v of walk.seen) expect(['scan', 'linger'], `歩行中の TARGET: ${walk.seen.join(',')}`).toContain(v);
     // linger(0.45 秒)が切れた後は、見回し(目の可動域の内側)なので頭はほぼ正面

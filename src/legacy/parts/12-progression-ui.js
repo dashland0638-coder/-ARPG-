@@ -31,7 +31,7 @@
      性格では引けない)。テストモードの旧成長・第二章以降は PERSONALITY_LINES のまま */
   const CHAPTER1_SORTIE_CLOSING = {
     mansion:     '飯は、残しておいてくれ。二人分だ。',
-    duskvillage: '……確かめてきます。',
+    duskvillage: 'では、忘れないうちに行ってきます。',
     ghostship:   'では、行ってきます。',
     clocktower:  '登るさ。降りるのは、そのとき考える。',
     road:        '戻しとくなよ。すぐ連れて帰る。',
@@ -128,15 +128,25 @@
        「灯りを消して暮らす村」「桟橋伝いにしか進めない」は仕様ごと
        差し替わったので、主人の話す内容もそれに合わせてある */
     // 第一章の本編では、魔法使いの丁寧語に合わせる。問いの形で断定しない(W0-6 / DEC-016)
-    duskvillage: ()=>{ const M='酒場の主人', Y=state.name||'あなた'; const ch1 = !legacyGrowth(); return [
+    duskvillage: ()=>{ const M='酒場の主人', Y=state.name||'あなた'; return !legacyGrowth() ? [
+      // 本編(GXR-006-village-dialogue.md §2): 主人自身が思い出せないことで「忘れられた」を見せる
+      {name:M, text:'宵待ちの村、か。その名前を、人の口から聞くのは久しぶりだ。'},
+      {name:Y, text:'古い地図に、小さく載っていました。新しい地図には、湖だけです。'},
+      {name:M, text:'昔は、うちにも魚を卸しに来ていたはずなんだ。帳面に、払いが残っている。'},
+      {name:Y, text:'どんな人でしたか。'},
+      {name:M, text:'それが、出てこん。毎週会っていたはずの顔だぞ。'},
+      {name:M, text:'網も舟も、干したままだそうだ。人だけがいない。'},
+      {name:Y, text:'その帳面、相手の名前は。'},
+      {name:M, text:'書いてある。読めるのに、読んだそばから忘れる。気味が悪くてな、閉じた。'}
+    ] : [
       {name:M, text:'……宵待ちの村、か。よくその名前が出てきたな。'},
-      {name:Y, text: ch1 ? '何か、ご存じなんですか?' : '何か知っているのか?'},
+      {name:Y, text: '何か知っているのか?'},
       {name:M, text:'湖のほとりの村でな。魚を獲って、舟を出して、それで暮らしていた。'},
       {name:Y, text:'いまは?'},
       {name:M, text:'誰もいない。いつからいないのかも、誰が住んでいたのかも、もう誰も言えん。'},
-      {name:Y, text: ch1 ? '……忘れられた、ということですか。' : '……忘れられた、ということか。'},
+      {name:Y, text: '……忘れられた、ということか。'},
       {name:M, text:'ああ。ただな、物は残っているらしい。網も、舟も、干したままだと。'},
-      {name:Y, text: ch1 ? '人だけが、いないんですね。' : '人だけがいない、と。'},
+      {name:Y, text: '人だけがいない、と。'},
       {name:M, text:'そういうことだ。……忘れられたままそこに居るものがいる、という話もある。それでも行くかい?'}
     ]; },
     waterway: [] // unused placeholder - waterway builds its own lines per personality/gender, see WATERWAY_VACATION_LINES below
