@@ -935,6 +935,8 @@
     // ⑭ 柵・窓・市の跡・轍・干した網(GXR-005-2)。置き場所は core/village-decor.js、形は render/village-decor.js
     const decor = makeVillageDecor(villageBuildings, decorRng(1231));
     decor.meshes.forEach(m=> scene.add(m));
+    duskPuddle = newPuddleState(); duskDawnMesh = null;
+    duskPuddleMesh = makePuddleFolk(PLAZA_PUDDLE); scene.add(duskPuddleMesh);   // 水の中にだけ映る昔の村人(GXR-006-village)
     decor.lit.forEach(w=> nlPut('glass', 'glass', w.x, w.y, w.z, w.ry, w.w/0.175, w.h/0.2, 0.12));
     const hutList = villageBuildings.filter(b=> b.shell === undefined);
     const hutRoofs = new THREE.InstancedMesh(roofGeo, villageDecorMaterials().roof, hutList.length);
@@ -1190,9 +1192,9 @@
         spawnDuskRipple(shadePos.x, shadePos.z, 1.2);
       }},
       // 人影が見えてから声をかけるまでの一拍は残す(人影のフェードとそろえる)
-      {t:1.2, keep:true, run:()=> cutsceneLine('「……止まってください」', DUSK_MAGE)},
+      {t:1.2, keep:true, run:()=> cutsceneLine('「そこ、踏まないでください」', DUSK_MAGE)},
       {t:1.7, run:()=>{
-        cutsceneLine('「どうした」', DUSK_KNIGHT);
+        cutsceneLine('「水たまりだろ」', DUSK_KNIGHT);
         // 剣士が振り返る
         if(typeof guestCompanion !== 'undefined' && guestCompanion){
           duskGuestWalk = {x: state.pos.x - 0.8, z: state.pos.z + 2.0, speed: 3.4};
@@ -1200,21 +1202,17 @@
       }},
       /* 台詞は状況・目的・次の行動を具体的に(CH1-DUSK-IMMERSION、DEC-010)。
          何が映ったのか(怪異の正体)は断定しない */
-      {t:1.8, run:()=> cutsceneLine('「水面に、人が映っていました。岸の上には誰もいないのに」', DUSK_MAGE)},
-      {t:2.0, run:()=> cutsceneLine('「……今は」', DUSK_KNIGHT)},
-      {t:1.8, run:()=> cutsceneLine('「消えました。映っていた人だけが」', DUSK_MAGE)},
-      {t:2.0, run:()=> cutsceneLine('「村の者か」', DUSK_KNIGHT)},
-      {t:1.8, run:()=> cutsceneLine('「たぶん。でも、この村にはもう誰も住んでいないはずです」', DUSK_MAGE)},
-      {t:2.0, run:()=> cutsceneLine('「なら、何が映った」', DUSK_KNIGHT)},
-      {t:1.8, run:()=> cutsceneLine('「それを確かめに来ました。人がいなくなった理由も、きっと同じところにあります」', DUSK_MAGE)},
+      {t:1.8, run:()=> cutsceneLine('「人が映っていました。岸には、誰も立っていないのに」', DUSK_MAGE)},
+      {t:2.0, run:()=> cutsceneLine('「……回るか」', DUSK_KNIGHT)},
+      {t:2.0, run:()=> cutsceneLine('「空き家が並んでいるだけだと、思っていたんです。いなくなった理由は、水のそばにありそうです」', DUSK_MAGE)},
       // 剣士も観察して、自分で決める ―― 説明を待つ側にしない
       {t:2.0, run:()=>{
-        cutsceneLine('「……足元を見ておけ、濡れてる。家を一軒ずつ当たるぞ」', DUSK_KNIGHT);
+        cutsceneLine('「家を順に当たる。水は踏むな」', DUSK_KNIGHT);
         if(typeof guestCompanion !== 'undefined' && guestCompanion){
           duskGuestWalk = {x: state.pos.x + 1.0, z: state.pos.z + 4.0, speed: 2.6};
         }
       }},
-      {t:2.0, run:()=> cutsceneLine('「はい。残っている物から順に見ていきます」', DUSK_MAGE)},
+      {t:2.0, run:()=> cutsceneLine('「それ、私が先に言いました」', DUSK_MAGE)},
       // 向き直って操作を返す(カメラは強制で戻さない。向きを変えていないので、追従へ戻るだけ)
       {t:1.6, run:()=>{
         cutsceneHideLine();
@@ -1258,10 +1256,10 @@
         cutsceneHideLine();
         spawnDuskRipple(-46.0, 346.0, 0.9);
       }},
-      {t:1.0, run:()=> cutsceneLine('「……聞こえたか」', DUSK_KNIGHT)},
-      {t:2.2, run:()=> cutsceneLine('「はい。ここで交わされた会話です。人はいないのに、声だけが同じ場所で繰り返しています」', DUSK_MAGE)},
-      {t:2.4, run:()=> cutsceneLine('「入口の水面の人影も、それか」', DUSK_KNIGHT)},
-      {t:2.0, run:()=> cutsceneLine('「同じものだと思います。……帳場に帳簿があります。いつ止まったのか、見ておきます」', DUSK_MAGE)},
+      {t:1.0, run:()=> cutsceneLine('「今のは、客か」', DUSK_KNIGHT)},
+      {t:2.0, run:()=> cutsceneLine('「客と、店の人。私たちには、気づいていませんでした」', DUSK_MAGE)},
+      {t:2.0, run:()=> cutsceneLine('「入口の水たまりの奴もか」', DUSK_KNIGHT)},
+      {t:2.0, run:()=> cutsceneLine('「ええ。昔の一日が、ここで繰り返しているみたいで。あ、帳場に帳簿が。いつの話か、分かるかもしれません」', DUSK_MAGE)},
       {t:2.4, run:()=>{
         cutsceneHideLine();
         state.dialogueActive = false;
@@ -1293,11 +1291,11 @@
       {t:2.2, run:()=> cutsceneLine('「……約束だよ」', '')},
       {t:2.4, run:()=> cutsceneHideLine()},
       /* 魔法使いは怪異の説明をしない。目に入ったものから推測するだけ */
-      {t:0.8, run:()=> cutsceneLine('「……子どもの部屋ですね。玩具の舟が転がっています」', DUSK_MAGE)},
-      {t:2.0, run:()=> cutsceneLine('「舟に乗せる約束か。……約束した側は、どこへ行った」', DUSK_KNIGHT)},
-      {t:1.9, run:()=> cutsceneLine('「分かりません。ただ、食器は四人分あるのに、椅子は三つです。一人分だけ、先に片付けられています」', DUSK_MAGE)},
-      {t:2.4, run:()=> cutsceneLine('「……一度に消えたわけじゃない、ということか」', DUSK_KNIGHT)},
-      {t:2.0, run:()=> cutsceneLine('「はい。少しずつ、いなくなったんだと思います。約束の舟なら、西の水際の船小屋にあるはずです」', DUSK_MAGE)},
+      {t:0.8, run:()=> cutsceneLine('「皿が四枚。椅子は三つだ」', DUSK_KNIGHT)},
+      {t:2.0, run:()=> cutsceneLine('「一人分だけ、先に片付けて、残りの三人は、そのまま食事を続けていた」', DUSK_MAGE)},
+      {t:2.0, run:()=> cutsceneLine('「一度に消えたんじゃないな」', DUSK_KNIGHT)},
+      {t:2.0, run:()=> cutsceneLine('「一人ずつです。気づかなかったんでしょうか。隣の席なのに」', DUSK_MAGE)},
+      {t:2.0, run:()=> cutsceneLine('「約束の舟を見に行く。船小屋なら、西の水際だ」', DUSK_KNIGHT)},
       {t:2.2, run:()=>{
         cutsceneHideLine();
         state.dialogueActive = false;
@@ -1328,11 +1326,11 @@
         cutsceneHideLine();
         spawnDuskRipple(-41.0, 305.0, 0.9);
       }},
-      {t:1.2, run:()=> cutsceneLine('「……舟だ。直しかけのまま置いてある」', DUSK_KNIGHT)},
-      {t:2.0, run:()=> cutsceneLine('「誰かを乗せるつもりで、直していたんでしょう」', DUSK_MAGE)},
-      {t:2.2, run:()=> cutsceneLine('「でも、釘も箱に戻されていません。ある日を境に、舟を出すのをやめています」', DUSK_MAGE)},
-      {t:2.4, run:()=> cutsceneLine('「水に、何かあったのか」', DUSK_KNIGHT)},
-      {t:2.2, run:()=> cutsceneLine('「たぶん。水のことなら、北の水門を調べれば分かると思います」', DUSK_MAGE)},
+      {t:1.2, run:()=> cutsceneLine('「いい腕だ。継ぎ目に、紙一枚入らん」', DUSK_KNIGHT)},
+      {t:2.0, run:()=> cutsceneLine('「そこまで直して、最後の板を張っていません」', DUSK_MAGE)},
+      {t:2.0, run:()=> cutsceneLine('「張れば、舟を出すことになる」', DUSK_KNIGHT)},
+      {t:2.0, run:()=> cutsceneLine('「出したくなかった……水に、近づきたくなかったんですね」', DUSK_MAGE)},
+      {t:2.0, run:()=> cutsceneLine('「北に水門がある。水を見張るなら、そこだ」', DUSK_KNIGHT)},
       {t:2.4, run:()=>{
         cutsceneHideLine();
         state.dialogueActive = false;
@@ -1371,12 +1369,10 @@
       /* 剣士が先に口を開く。WORK 3 では魔法使いが観察して剣士が聞き返す
          側だったが、ここでは剣士のほうが「何の話だ」と拾いにいく ――
          観察する役が入れ替わる、それだけの変化にとどめる */
-      {t:0.9, run:()=> cutsceneLine('「……何の話を、やめたんだ」', DUSK_KNIGHT)},
-      {t:2.2, run:()=> cutsceneLine('「水のことだと思います。魚屋の帳簿の最後の行も『水門の件について』で切れていました」', DUSK_MAGE)},
-      {t:2.6, run:()=> cutsceneLine('「子どもには言うな、と」', DUSK_KNIGHT)},
-      {t:2.2, run:()=> cutsceneLine('「ええ。水に映るものを見た人たちが、話さないことにして、忘れようとした。……そう読めます」', DUSK_MAGE)},
-      {t:2.4, run:()=> cutsceneLine('「忘れたら、どうなる」', DUSK_KNIGHT)},
-      {t:2.0, run:()=> cutsceneLine('「……誰も覚えていない村になります。今の、この村のように」', DUSK_MAGE)},
+      {t:0.9, run:()=> cutsceneLine('「子どもに聞かせたくない話か」', DUSK_KNIGHT)},
+      {t:2.0, run:()=> cutsceneLine('「水に映るもののことです、きっと。怖がらせまいとして、話すのをやめた」', DUSK_MAGE)},
+      {t:2.0, run:()=> cutsceneLine('「悪いことじゃない」', DUSK_KNIGHT)},
+      {t:2.0, run:()=> cutsceneLine('「はい。みんな、優しかったんです。それで、いなくなった人の名前も、言わなくなった」', DUSK_MAGE)},
       {t:2.2, run:()=>{
         cutsceneHideLine();
         state.dialogueActive = false;
@@ -1470,17 +1466,17 @@
     duskInsightDone = true;
     playCutscene([
       {t:0.2, run:()=> ambienceHold(6)},
-      {t:0.4, run:()=> cutsceneLine('「……さっき、斬る前に一度止まりましたね」', DUSK_MAGE)},
-      {t:0.1, run:()=> cutsceneLine('「どれが本物か分からんうちは、振らん。見てから決めた」', DUSK_KNIGHT)},
-      {t:0.1, run:()=> cutsceneLine('「見てから、決める」', DUSK_MAGE)},
+      {t:0.4, run:()=> cutsceneLine('「さっき、振りかけて止めましたね」', DUSK_MAGE)},
+      {t:2.0, run:()=> cutsceneLine('「本物か分からんうちは、振らん。見てから決めた」', DUSK_KNIGHT)},
+      {t:2.0, run:()=> cutsceneLine('「私は、決めてから見ていました」', DUSK_MAGE)},
       {t:0.1, run:()=>{
         cutsceneHideLine();
         grantChapter1Skill2();
         spawnDuskRipple(state.pos.x, state.pos.z, 1.4);
       }},
-      {t:0.6, run:()=> cutsceneLine('「……なら、見えるようにすればいいんですね」', DUSK_MAGE)},
-      {t:0.1, run:()=> cutsceneLine('「何をする気だ」', DUSK_KNIGHT)},
-      {t:0.1, run:()=> cutsceneLine('「灯りを。どれが本物かは教えてくれません。でも、波紋や振り向き方の違いは、大きく見えます」', DUSK_MAGE)},
+      {t:0.6, run:()=> cutsceneLine('「灯りを足します。足元の波も、振り向く癖も、今より大きく見えるはずです」', DUSK_MAGE)},
+      {t:2.0, run:()=> cutsceneLine('「どれが本物かは」', DUSK_KNIGHT)},
+      {t:2.0, run:()=> cutsceneLine('「そこは、見て決めてください」', DUSK_MAGE)},
       {t:0.1, run:()=>{
         cutsceneHideLine();
         state.dialogueActive = false;
@@ -1523,11 +1519,10 @@
       // 見せてから話す(CAMERA-001): 閉じた水門を先に画面に入れる。演出の間は見せたまま
       {t:0.05, run:()=> sceneCamShot(0, 437, 1.6, {height:11, dist:9})},
       {t:0.2, run:()=> ambienceHold(5)},
-      {t:1.0, run:()=> cutsceneLine('「この水門、閉じたままですね。広場の閂の門と同じです」', DUSK_MAGE)},
-      {t:2.2, run:()=> cutsceneLine('「村の連中が、自分で閉めたのか」', DUSK_KNIGHT)},
-      {t:2.0, run:()=> cutsceneLine('「はい。水のほうへの道を、村の側から閉ざしています。村の奥へは、ここを抜けるしかありません」', DUSK_MAGE)},
-      {t:1.9, run:()=> cutsceneLine('「開け方は」', DUSK_KNIGHT)},
-      {t:1.8, run:()=> cutsceneLine('「水門の前に、操作のレバーと管理小屋があるはずです。開け方も、閉めた理由も、そこで分かると思います」', DUSK_MAGE)},
+      {t:1.0, run:()=> cutsceneLine('「また、村の側から閉めてある」', DUSK_KNIGHT)},
+      {t:2.0, run:()=> cutsceneLine('「水のほうへ、誰も行かせないように。奥へは、ここしかありません」', DUSK_MAGE)},
+      {t:2.0, run:()=> cutsceneLine('「レバーは門の前だ。脇に小屋もある」', DUSK_KNIGHT)},
+      {t:2.0, run:()=> cutsceneLine('「先に小屋を。閉めた理由を知らずに開けるのは、少し怖いので」', DUSK_MAGE)},
       {t:2.0, run:()=>{
         cutsceneHideLine();
         state.dialogueActive = false;
@@ -1700,10 +1695,10 @@
       {t:2.6, run:()=>{ cutsceneHideLine(); duskDawnStart(); }},
       // 夜が明けていく(既存の時間帯システムをそのまま進めるだけ)
       {t:3.0, keep:true, run:()=> sfx('chime')},
-      {t:2.4, keep:true, run:()=> cutsceneLine('「……残ったんですね」', DUSK_MAGE)},
-      {t:2.2, run:()=> cutsceneLine('「何が」', DUSK_KNIGHT)},
-      {t:2.0, run:()=> cutsceneLine('「この村が、ここにあったことです。誰も覚えていなくても、消えたわけじゃありませんでした」', DUSK_MAGE)},
-      {t:2.4, run:()=> cutsceneLine('「……残るなら、それでいい」', DUSK_KNIGHT)},
+      {t:2.4, keep:true, run:()=> cutsceneLine('「水、踏んでるぞ」', DUSK_KNIGHT)},
+      {t:2.0, run:()=> cutsceneLine('「……本当ですね。何も、映りません」', DUSK_MAGE)},
+      {t:2.0, run:()=> cutsceneLine('「帰るか」', DUSK_KNIGHT)},
+      {t:2.0, run:()=> cutsceneLine('「もう少しだけ。道順を、覚えておきたいんです」', DUSK_MAGE)},
       {t:2.6, run:()=>{
         cutsceneHideLine();
         state.dialogueActive = false;
@@ -1714,7 +1709,23 @@
   }
 
   // 夜明けを始める。進行そのものは stepDuskDawn が毎フレーム進める
-  function duskDawnStart(){ duskDawnRising = true; }
+  function duskDawnStart(){
+    duskDawnRising = true;
+    // 人影の消えた水たまりに、明けていく空の色だけが映る(GXR-006-village §16)
+    duskDawnMesh = makeDawnPuddles(dawnPuddles(state.pos.x, state.pos.z));
+    scene.add(duskDawnMesh);
+  }
+  var duskPuddle = null, duskPuddleMesh = null, duskDawnMesh = null;
+  function stepDuskPuddles(dt){
+    if(duskPuddleMesh && duskPuddle && duskPuddle.phase !== 'gone'){
+      const d = Math.hypot(state.pos.x - PLAZA_PUDDLE.x, state.pos.z - PLAZA_PUDDLE.z);
+      if(stepPuddle(duskPuddle, dt, d, !walkTalkBlockNow()) === 'step'){
+        for(const r of [0.8, 1.7, 2.6]) spawnDuskRipple(PLAZA_PUDDLE.x, PLAZA_PUDDLE.z, r, false, DUSK_FLOOR_Y + 0.03);
+      }
+      setPuddle(duskPuddleMesh, duskPuddle.k, mechTime, duskPuddle.phase === 'out' ? 1 - duskPuddle.k : 0);
+    }
+    if(duskDawnMesh) setPuddle(duskDawnMesh, duskDawnT, mechTime, 0);
+  }
   let duskDawnRising = false;
   function stepDuskDawn(dt){
     if(!duskDawnRising || duskDawnT >= 1) return;
@@ -1761,12 +1772,10 @@
     openDuskWaterGate();
     playCutscene([
       // 撃破の直後、門が動き出すのを見せる間(撃破の演出として残す)
-      {t:2.0, keep:true, run:()=> cutsceneLine('「……閉めようと、していましたね」', DUSK_MAGE)},
-      {t:2.4, run:()=> cutsceneLine('「最後まで、か」', DUSK_KNIGHT)},
-      {t:2.0, run:()=> cutsceneLine('「ええ。水に映るものから村を遠ざけるために、何度も、同じところで」', DUSK_MAGE)},
-      {t:2.0, run:()=> cutsceneLine('「……もう閉める人はいません。奥へ行けます」', DUSK_MAGE)},
-      {t:2.4, run:()=> cutsceneLine('「奥に何がある」', DUSK_KNIGHT)},
-      {t:2.0, run:()=> cutsceneLine('「この村の記憶が、たぶん全部」', DUSK_MAGE)},
+      {t:2.0, keep:true, run:()=> cutsceneLine('「いい見張りだった」', DUSK_KNIGHT)},
+      {t:2.0, run:()=> cutsceneLine('「交代の人が、来なかったんですね。ずっと」', DUSK_MAGE)},
+      {t:2.0, run:()=> cutsceneLine('「開けるぞ」', DUSK_KNIGHT)},
+      {t:2.0, run:()=> cutsceneLine('「はい。……お疲れさまでした」', DUSK_MAGE)},
       {t:2.4, run:()=>{
         cutsceneHideLine();
         state.dialogueActive = false;
@@ -1804,10 +1813,10 @@
         spawnApparition(new THREE.Vector3(2.6, 0, 445.4), {color:0x7fb0c4, fadeIn:1.2,
                          fadeOut:1.0, maxOpacity:0.36, vanishDist:200});
       }},
-      {t:0.9, run:()=> cutsceneLine('「……誰も、いませんね。レバーだけが動いています」', DUSK_MAGE)},
-      {t:2.0, run:()=> cutsceneLine('「いるさ。水の上に、門番の形がある」', DUSK_KNIGHT)},
-      {t:2.2, run:()=> cutsceneLine('「見張りの人が、門を閉めたときの動きです。それだけが、ここに残って繰り返しています」', DUSK_MAGE)},
-      {t:2.2, run:()=> cutsceneLine('「止めなきゃ、門は開かんな」', DUSK_KNIGHT)},
+      {t:0.9, run:()=> cutsceneLine('「レバーが、ひとりで」', DUSK_MAGE)},
+      {t:2.0, run:()=> cutsceneLine('「ひとりじゃない。水の上を見ろ」', DUSK_KNIGHT)},
+      {t:2.0, run:()=> cutsceneLine('「門を閉める手つきです。当番が、まだ終わっていない」', DUSK_MAGE)},
+      {t:2.0, run:()=> cutsceneLine('「代わってやる。下がってろ」', DUSK_KNIGHT)},
       {t:2.2, run:()=>{
         cutsceneHideLine();
         // ここで初めて本体が起き上がる
@@ -1892,12 +1901,10 @@
       /* DEC-010: ここで何が起きているか(水面の人影が集まる = 村の記憶)を言わせる。
          ただし推測として(「たぶん」「〜と思います」)。寄り道の記憶(魚屋・住宅)は
          見ていないこともあるので、必ず見ている入口の人影と水門守だけを挙げる */
-      {t:1.0, run:()=> cutsceneLine('「……水面の人影が、ひとつに集まっていきます」', DUSK_MAGE)},
-      {t:2.4, run:()=> cutsceneLine('「あれも、村の連中か」', DUSK_KNIGHT)},
-      {t:2.2, run:()=> cutsceneLine('「たぶん。入口の水面の人影も、門を閉め続けていた見張りの人も」', DUSK_MAGE)},
-      {t:2.2, run:()=> cutsceneLine('「忘れられた村の記憶が、ここにまとまって溜まっているんだと思います」', DUSK_MAGE)},
-      {t:2.4, run:()=> cutsceneLine('「なら、ここで終わらせる」', DUSK_KNIGHT)},
-      {t:2.2, run:()=> cutsceneLine('「ええ。……放してあげましょう」', DUSK_MAGE)},
+      {t:1.0, run:()=> cutsceneLine('「入口にいた奴だ。門番も混じってる」', DUSK_KNIGHT)},
+      {t:2.0, run:()=> cutsceneLine('「村じゅうの記憶が、行き場がなくて、ここに溜まっていたんです」', DUSK_MAGE)},
+      {t:2.0, run:()=> cutsceneLine('「斬っていいのか」', DUSK_KNIGHT)},
+      {t:2.0, run:()=> cutsceneLine('「ほどいてください。私が、よく見ています」', DUSK_MAGE)},
       {t:2.4, run:()=>{
         cutsceneHideLine();
         state.dialogueActive = false;
@@ -2950,6 +2957,7 @@
     // 水門の開放(WORK 6)。撃破後、歩けるまま門が上がっていく
     stepDuskWaterGate(dt);
     stepDuskDawn(dt);        // 夜明け(WORK 7)
+    stepDuskPuddles(dt);
     // 村の奥の記憶(WORK 6)
     stepDuskDeepMemories(dt);
 

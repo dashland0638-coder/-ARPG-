@@ -74,8 +74,8 @@ test('宵待ちの村: 剣士の合流前は出ない。合流後、魚屋への
   expect(s0.seen).toEqual([]);
   await R('go', -30, 348, 0.08);
   await R('clearFoes');
-  const seen = await collect(page, R, ['剣士「……魚の匂いがしないな」', '魔法使い「網も、乾ききっています」']);
-  expect(seen.indexOf('剣士「……魚の匂いがしないな」')).toBeLessThan(seen.indexOf('魔法使い「網も、乾ききっています」'));
+  const seen = await collect(page, R, ['剣士「魚屋なのに、猫がいない」', '魔法使い「網に、鱗が一枚も残っていません」']);
+  expect(seen.indexOf('剣士「魚屋なのに、猫がいない」')).toBeLessThan(seen.indexOf('魔法使い「網に、鱗が一枚も残っていません」'));
   await expect.poll(() => R('line'), { timeout: 90_000 }).toBeNull();   // 行の長さはゲームの時計で数える。描画の遅い CI では 30 秒の中で終わらなかった(PR #174)
   expect((await R('st')).count['D-2']).toBe(1);
   // 帯を出て入り直しても、同じ話題は出ない
@@ -95,13 +95,13 @@ test('宵待ちの村: 会話の窓が長く開くと、流していた話題の
   await R('invuln');
   await R('go', -30, 336, 0.08);   // 船着き場への小道(D-3)。広場の側から
   await R('clearFoes');
-  await expect.poll(() => R('line'), { timeout: 60_000 }).toBe('魔法使い「水の音が、近くなりました」');
+  await expect.poll(() => R('line'), { timeout: 60_000 }).toBe('剣士「三枚目の板は、腐ってる」');
   await R('dialogue', true);
   await expect.poll(() => R('line'), { timeout: 10_000 }).toBeNull();
   // 会話の窓のあいだ 3 秒(ゲームの時計)を超えると、D-3 の残りは捨てられる
   await expect.poll(async () => { const s = await R('st'); return s.cur === null && !s.queue.includes('D-3'); }, { timeout: 60_000 }).toBe(true);
   await R('dialogue', false);
-  for (let k = 0; k < 12; k++) { expect(await R('line')).not.toBe('剣士「板が浮いてる。足元を見ろ」'); await page.waitForTimeout(500); }
+  for (let k = 0; k < 12; k++) { expect(['魔法使い「三枚目って、どちらから数えて」', '剣士「お前の足の下だ」']).not.toContain(await R('line')); await page.waitForTimeout(500); }
   expect(errors).toEqual([]);
 });
 

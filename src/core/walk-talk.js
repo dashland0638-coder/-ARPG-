@@ -8,6 +8,8 @@
    state・THREE・scene に依存しない(ARCHITECTURE.md の core/ の作法)。 */
 
 export const BANTER_LINE_SEC = 2.8;   // 一行を出しておく秒数(ゲーム内)
+/* 23 字を超える行は、読み切れるように 1 字 0.09 秒ずつ延ばす */
+export function banterLineSec(text){ return BANTER_LINE_SEC + 0.09 * Math.max(0, String(text || '').length - 23); }
 export const BANTER_GAP_SEC = 0.35;   // 行と行のあいだ
 export const WALK_TALK_COMBAT_BLOCK = 0.35;   // 戦闘の緊張(combatIntensity)がこれ以上の間は止める
 /* 会話の窓・演出(重要な出来事)でこれだけ止められた話題は、続きを流さずに捨てる(横展開のシナリオだけ。道は従来どおり続きから)。
@@ -58,7 +60,7 @@ export function stepBanter(st, dt, blocked, hard){
     return st.cur;
   }
   st.t += d;
-  if(st.t >= BANTER_LINE_SEC){ st.cur = null; st.t = 0; return null; }
+  if(st.t >= banterLineSec(st.cur.text)){ st.cur = null; st.t = 0; return null; }
   return st.cur;
 }
 
