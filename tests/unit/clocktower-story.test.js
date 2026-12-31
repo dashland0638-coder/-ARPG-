@@ -136,10 +136,10 @@ test('盗賊の閃き: T2 で向こう岸の撃ち手が二体とも倒れた後
   s.enemies.forEach(e => e.dead = true);
   const r = s.at(-262, 52, 16);
   assert.ok(r);
-  assert.deepEqual(names(r), ['盗賊', '弓師', '盗賊', '盗賊', '盗賊']);
-  assert.match(text(r), /縦穴の向こうにいたのに/);
-  assert.match(text(r), /飛び込めない隙間/);
-  assert.match(text(r), /一本で足りなきゃ、三本だ/);
+  assert.deepEqual(names(r), ['盗賊', '弓師', '盗賊', '弓師', '盗賊', '盗賊']);
+  assert.match(text(r), /どこを通した/);
+  assert.match(text(r), /俺でも入れない/);
+  assert.match(text(r), /三本いっぺんだ/);
   const seq = s.log.seq.filter(v => v !== 'cutscene');
   assert.equal(seq[0], 'shot');
   assert.ok(seq.indexOf('grant') > seq.indexOf('line') && seq.indexOf('grant') < seq.lastIndexOf('line'));
@@ -165,7 +165,7 @@ test('T3 七時十三分の繰り返し: 父「出ていくなら、二度と戻
   assert.ok(r);
   assert.ok(r.all.some(l => l[0] === '管理人' && /二度と戻るな/.test(l[1])));
   assert.match(text(r), /扉の横の鉤に、鍵を掛けた/);
-  assert.match(text(r), /戻ってくる気だったんだ/);
+  assert.match(text(r), /落ちないように、二度直した/);
   assert.equal(s.api.repeatSeen(), true);
 });
 
@@ -175,7 +175,7 @@ test('記憶の断片は読んだらその場で一言(日記・外套)。読ま
   s.at(-250, 52, 26);
   assert.equal(s.at(-250, 40, 26), null, '日記を読む前');
   s.read('管理人の日記');
-  assert.match(text(s.at(-250, 40, 26)), /時間を止めたんですね/);
+  assert.match(text(s.at(-250, 40, 26)), /違う言葉、というのは……書いていませんね/);
   assert.equal(s.at(-250, 30, 44), null, '外套を読む前');
   s.read('管理人の外套');
   assert.match(text(s.at(-250, 30, 44)), /預かっとく/);
@@ -186,13 +186,13 @@ test('盗賊の過去: 止刻の残響を倒して塔が崩れ始めた後、大
   assert.equal(s.at(-270, 44, 44), null);
   s.api.collapse();
   const r = s.at(-270, 44, 44);
-  assert.match(text(r), /持ってっちゃいけない物を持って/);
+  assert.match(text(r), /鍵を持ったまま出てきた/);
   assert.equal(s.at(-270, 44, 44), null);
 });
 
 test('プレイヤーの行動で塔が変わる: 長針を進めると工房の時計が動き出す / 鐘で街の灯りが揺れる / 撃破後は振り子・輪・街が動き出す', () => {
   assert.match(tower, /function towerAfterBridge\(\)\{[\s\S]*?工房の壁の時計が、いくつか、思い出したように刻み始める/);
-  assert.match(tower, /function towerAfterClutch\(\)\{[\s\S]*?上がってくるな。ここは、止まっていなきゃならんのだ/);
+  assert.match(tower, /function towerAfterClutch\(\)\{[\s\S]*?上がってくるな。いま動かすと、あの子が/);
   assert.match(tower, /function towerAfterFirstRing\(\)\{[\s\S]*?止まっていた窓の灯りが、ひとつ、ふたつ、揺れた/);
   assert.match(tower, /function towerTimeResumes\(\)\{[\s\S]*?M\.timeMoving = true;/);
   assert.match(ui, /setTowerClock\(7, 14\);[^\n]*\n\s*towerTimeResumes\(\);/);

@@ -77,17 +77,17 @@ export const WALK_TALK_CH1 = Object.freeze({
   clocktower: Object.freeze([
     {id: 'T-1', lead: 'rogue', guest: 'archer',
       rect: floor({x0: -269, x1: -255, z0: 59, z1: 71}, 0),   // 前庭(着いてすぐ。1 層の鐘の出来事の手前)
-      lines: [['rogue', '「正面から入るのは、性に合わない」'], ['archer', '「窓は、全部閉まっています」'], ['rogue', '「……今日は、扉からだ」']],
+      lines: [['archer', '「三つとも、閉まっています」'], ['rogue', '「……先月は開いてたんだ」'], ['archer', '「扉は、開いていますよ」']],
       retryLines: [['rogue', '「また、正面からか」'], ['archer', '「はい。……今度は、上まで」']]},
     {id: 'T-2', lead: 'rogue', guest: 'archer', when: 'towerStopped',
       rect: Object.assign({}, {x0: -280, x1: -276, z0: 44, z1: 55}, {y0: -0.6, y1: 5}),   // 1 層の西の坂の下(鐘が鳴り時が止まった後)
-      lines: [['archer', '「……あの人たち、瞬きひとつしません」'], ['rogue', '「見るな。見ても、止まったままだ」']]},
+      lines: [['archer', '「この人、財布を落としたところです」'], ['rogue', '「……見るなよ。拾ってない」'], ['archer', '「戻しましたね、今」']]},
     {id: 'T-3', lead: 'rogue', guest: 'archer', when: 'towerBridged',
       rect: floor({x0: -255, x1: -246, z0: 36, z1: 52}, 8),   // 2 層の東の帯(部品庫の側。東の坂の手前。橋が架かった後)
-      lines: [['archer', '「……部品が、全部磨いてあります」'], ['rogue', '「使う気だったんだろ。いつかな」']]},
+      lines: [['rogue', '「ここの部品、売れば家が建つ」'], ['archer', '「磨いてあります。最近まで」'], ['rogue', '「……売らないって」']]},
     {id: 'T-4', lead: 'rogue', guest: 'archer', when: 'towerRung',
       rect: floor({x0: -255.5, x1: -244.5, z0: 28, z1: 33.5}, 44),   // 6 層の前室(鐘を鳴らして昇降台で上がった後。崩壊の前)
-      lines: [['rogue', '「……針の音が、うるさいな」'], ['archer', '「大時計の、裏側ですから」'], ['rogue', '「表から見るほうが、よっぽどいい」']]},
+      lines: [['rogue', '「弁当の包みだ。……空だな」'], ['archer', '「きれいに畳んであります」'], ['rogue', '「七日前のだぞ」']]},
   ].map(freezeTopic)),
 });
 
