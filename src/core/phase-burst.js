@@ -17,8 +17,8 @@
 // 予兆の長さ(秒)。設計 §5.1「体が光る 0.8 秒の予兆＋足元の円」
 export const PHASE_BURST_TELEGRAPH_SEC = 0.8;
 
-// 予兆を出すボス。ほかのボスの段階移行は今までどおり即時(一括で広げない)
-export const PHASE_BURST_TELEGRAPH_BOSSES = ['duskEcho'];
+// 予兆を出すボス(止刻の残響は DEC-106)。ほかのボスの段階移行は今までどおり即時(一括で広げない)
+export const PHASE_BURST_TELEGRAPH_BOSSES = ['duskEcho', 'towerWarden'];
 
 /** このボスの段階移行の爆発に予兆を出すか */
 export function phaseBurstTelegraphed(bossKey) {

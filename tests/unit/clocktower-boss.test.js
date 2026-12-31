@@ -42,6 +42,7 @@ function clockHarness(){
     fn(combat, 'function towerBossEcho(en, from){'),
     fn(combat, 'function clearTowerBossFx(en){'),
     fn(combat, 'function updateTowerBossClock(en, dt){'),
+    'function dropWardenMove(en){ en.wardenMove = null; }',
     'return { echo: towerBossEcho, tick: updateTowerBossClock, clear: clearTowerBossFx };',
   ].join('\n');
   const V3 = class { constructor(x=0,y=0,z=0){ this.x=x; this.y=y; this.z=z; } };
@@ -109,7 +110,7 @@ test('倒れた時: 止刻の輪・残像の輪と残像を残さない(12 onBos
 /* 止刻: updateBossSpecial の 'stopTime' の分岐を取り出して動かす */
 const stopBranch = (() => {
   const a = combat.indexOf("      if(s === 'stopTime'){");
-  const b = combat.indexOf("      if(s === 'rewind'){", a);
+  const b = combat.indexOf("      if(s === 'shock'){", a);
   return combat.slice(a, b);
 })();
 function stop(en, st, dt){
@@ -138,14 +139,14 @@ test('止刻: 輪が満ちた時に中にいると 0.7 秒だけ動けない(ダ
   }
 });
 
-test('技の並び: 針を投げる・床を掃く針・歯車・止刻、体力が半分を切ると巻き戻り(残像)。七時十三分は歯車が三つ', () => {
+test('技の並び: 針を投げる・床を掃く針・歯車・止刻、巻き戻り(残像)は段階 2 から。七時十三分は歯車が三つ', () => {
   const block = combat.slice(combat.indexOf("    if(en.key==='towerWarden'){\n      // Clockwork"), combat.indexOf("    en.specialCD = 5;\n    return false;\n  }", combat.indexOf("if(en.key==='towerWarden'){\n      // Clockwork")));
-  assert.match(block, /en\.specialIdx = \(\(en\.specialIdx\|\|0\) \+ 1\) % 5;/);
+  assert.match(block, /en\.specialIdx = \(\(en\.specialIdx\|\|0\) \+ 1\) % 4;/);
   assert.match(block, /const late = towerBossMinute\(hpRatio\) >= 13;/);
   assert.match(block, /const n = late \? 3 : 1;/);
   assert.match(block, /en\.special = 'stopTime'; en\.specialT = 1\.1;/);
-  assert.match(block, /hpRatio <= 0\.55 && en\.rewindHistory/);
-  assert.match(block, /towerBossEcho\(en, en\.rewindFrom\);/);
+  // 巻き戻り(残像)は大きい手へ移した(DEC-106)
+  assert.match(fs.readFileSync(path.join(root, 'src/legacy/parts/30-tower-warden.js'), 'utf8'), /towerBossEcho\(en, m\.from\);/);
   assert.match(combat, /if\(en\.stopRing\)\{ scene\.remove\(en\.stopRing\); en\.stopRing = null; \}/, '倒れた時・片付けの時に止刻の輪も外す');
   assert.match(combat, /if\(en\.key==='towerWarden'\)\{\s*updateTowerBossClock\(en, dt\);/);
 });

@@ -27,11 +27,12 @@ function run(queue, dt, sec) {
 }
 
 test('予兆を出すボス', async (t) => {
-  await t.test('村の残響だけ', () => {
+  await t.test('村の残響と止刻の残響だけ', () => {
     assert.equal(phaseBurstTelegraphed('duskEcho'), true);
+    assert.equal(phaseBurstTelegraphed('towerWarden'), true);
   });
   await t.test('ほかのボスと道中の敵は出さない', () => {
-    ['mansionBoss', 'ghostCaptain', 'waterwayTurtle', 'duskWarden', 'towerWarden', '', undefined, null]
+    ['mansionBoss', 'ghostCaptain', 'waterwayTurtle', 'duskWarden', '', undefined, null]
       .forEach(k => assert.equal(phaseBurstTelegraphed(k), false, String(k)));
   });
   await t.test('予兆は 0.8 秒(設計 §5.1)', () => {

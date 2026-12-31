@@ -1030,6 +1030,7 @@
             if(en.servantState) servantEnterIdle(en);
             if(en.lordState){ lordEnterIdle(en); en.lordEchoT = 0; }
             if(en.echoMove) dropEchoMove(en);
+            if(en.wardenMove) dropWardenMove(en);
             if(en.capState) shipCaptainEnterIdle(en);   // 幽霊船の船長(GHOSTSHIP-REBUILD-002)も同じ
             en.postureGraceT = 1.5;  // 復帰直後は少しの間だけ体幹が削れない(Recovery Delayとは別用途)
             en.postureRecoveryDelayT = 0;
@@ -4061,6 +4062,7 @@
   /* 倒れた時(12 onBossDefeated)に、止刻の輪・残像の輪と残像を残さない */
   function clearTowerBossFx(en){
     if(!en) return;
+    dropWardenMove(en);
     if(en.stopRing){ scene.remove(en.stopRing); en.stopRing = null; }
     const e = en.towerEcho;
     if(e){
@@ -4330,23 +4332,6 @@
         return true;
       }
 
-      if(s === 'rewind'){
-        // the warden steps back through its own last few seconds
-        const k = 1 - Math.max(0, en.specialT)/en.rewindDur;
-        en.group.position.lerpVectors(en.rewindFrom, en.rewindTo, k);
-        if(en.body && en.body.material) en.body.material.emissiveIntensity = 0.25 + Math.sin(k*12)*0.5;
-        if(en.specialT <= 0){
-          if(en.body && en.body.material) en.body.material.emissiveIntensity = 0.25;
-          en.hp = Math.min(en.hpMax, en.hp + en.rewindHeal);
-          spawnToast('🕰️ 止刻の残響が時を巻き戻した');
-          sfx('chime', null, en.group.position);
-          en.special = null; en.specialCD = 14 + Math.random()*4;
-          clearBossVfx(en);
-          return false;
-        }
-        return true;
-      }
-
       if(s === 'shock'){
         // an expanding ring - damages once as the wave passes over you
         const grow = 16;
@@ -4528,9 +4513,8 @@
     }
 
     if(en.key==='towerWarden'){
-      // Clockwork: it throws a hand, sets a second hand sweeping the room,
-      // and when hurt it simply undoes the last few seconds.
-      en.specialIdx = ((en.specialIdx||0) + 1) % 5;
+      // Clockwork: it throws a hand, and sets a second hand sweeping the room.
+      en.specialIdx = ((en.specialIdx||0) + 1) % 4;   // 巻き戻りは大きい手(30-tower-warden.js)へ移した
       const late = towerBossMinute(hpRatio) >= 13;   // 七時十三分: 間合いが詰まる
       if(en.specialIdx===2){
         // 歯車を飛ばす(CLOCKTOWER-001)。回る歯車が床すれすれを飛んでくる。七時十三分は扇に三つ
@@ -4593,17 +4577,6 @@
         spawnToast('⚠️ 秒針が床を掃き始めた!');
         en.specialCD = 12 + Math.random()*3;
         return false;
-      }
-      if(hpRatio <= 0.55 && en.rewindHistory && en.rewindHistory.length){
-        const past = en.rewindHistory[0];
-        en.special='rewind'; en.rewindDur = 0.8; en.specialT = en.rewindDur;
-        en.rewindFrom = en.group.position.clone();
-        en.rewindTo = new THREE.Vector3(past.x, en.group.position.y, past.z);
-        en.rewindHeal = Math.round(en.hpMax*0.04);
-        spawnToast('⚠️ 歯車が逆回転を始めた……!');
-        /* 過去の残像(CLOCKTOWER-001): 巻き戻る前の場所に残像が残り、少し後に弾ける(輪の予兆つき) */
-        towerBossEcho(en, en.rewindFrom);
-        return true;
       }
       en.specialCD = 4;
       return false;
@@ -5351,7 +5324,7 @@
     if(wasInPostAtkRecovery) en.postAtkRecoveryT -= dt;
 
     // boss-specific specials take priority over the basic chase/strike
-    if(en.key === 'duskEcho' ? updateDuskEchoMoves(en, dt) : updateBossSpecial(en, dt)) return;   // 村の残響の手は 29-village-echo.js
+    if(en.key === 'duskEcho' ? updateDuskEchoMoves(en, dt) : en.key === 'towerWarden' ? updateWardenMoves(en, dt) : updateBossSpecial(en, dt)) return;   // 村の残響の手は 29-village-echo.js、止刻の残響の手は 30-tower-warden.js
 
     if(wasInPostAtkRecovery){
       en.group.position.addScaledVector(en.postAtkDriftDir, 1.6*dt);
@@ -6122,6 +6095,12 @@
       if(amount <= 0){ if(!opts.isDot) sfx('hit', {weight:0.5, material:'ghost'}, en.group.position); return; }
       if(!isAlly && !opts.isDot) echoCounter(en);
     }
+    /* 止刻の残響(core/tower-warden.js): 隙には深く。段階の区切りより下へは一度に減らない */
+    if(en.key === 'towerWarden'){
+      if(!executing) amount = Math.max(1, Math.round(amount * wardenGuardMul(en)));
+      amount = wardenHoldDamage(en, amount);
+      if(amount <= 0){ if(!opts.isDot) sfx('hit', {weight:0.5, material:'metal'}, en.group.position); return; }
+    }
     /* 帰港を望む船長(core/ghostship-captain.js): 隙には深く、段の移行の間は通らない。段階の区切りより下へは一度に減らない */
     if(en.capState){
       if(!executing) amount = Math.round(amount * captainGuardMul(en));
@@ -6282,6 +6261,7 @@
         // (大怯びでトーストを出す)は従来のまま
         const cloakMul = en.lordState ? lordPostureMul(en, {breaker: !!opts.breaker, counter: counterOpen})
           : en.key === 'duskEcho' ? echoPostureMul(en, {breaker: !!opts.breaker, counter: counterOpen})
+          : en.key === 'towerWarden' ? wardenPostureMul(en, {breaker: !!opts.breaker, counter: counterOpen})
           : en.capState ? captainPostureMul(en, {breaker: !!opts.breaker, counter: counterOpen})
           : en.hornPhase ? hornPostureMul(en, {breaker: !!opts.breaker, counter: counterOpen}) : 1;   // 館の主の影の衣
         const broke = applyStaggerResult(en, staggerGain({staggerMul, classMul, abilityMul, punishBonusMul}) * cloakMul);
@@ -6337,6 +6317,7 @@
       // 館の主(Phase 5-D)も、崩された時点で攻撃相と影の追撃予約を畳む
       if(en.lordState){ lordEnterIdle(en); en.lordEchoT = 0; }
       if(en.echoMove) dropEchoMove(en);
+      if(en.wardenMove) dropWardenMove(en);
       if(en.capState) shipCaptainEnterIdle(en);   // 幽霊船の船長: 予兆・引き寄せ・鎖の見た目を畳む
       clearBossVfx(en);
     } else {

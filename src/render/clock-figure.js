@@ -5,6 +5,7 @@
      ・機械の腕: 手の先は今までの所へ行き、肘がそれに合わせて曲がる
      ・振る時に腰から上だけが回る(時計仕掛けなので、一回転もできる)
      ・残響: 体が輪切りになっていて、時々ずれる。消える・現れる時は切れ目ごとに散る */
+import { wardenFill } from '../core/tower-warden.js';
 import * as THREE from 'three';
 import { clamp, createFoeFigure, dressMaterial, makeFigure, pieceOn, readTint, toward } from './foe-figure.js';
 import { fadeByHeight } from './village-figure.js';
@@ -331,9 +332,9 @@ export function createWardenFigure(entry, def, en){
 function updateWarden(F, en, dt){
   const P = en.parts, g = en.group, s = F.s, T = (F.time += dt), ph = en.phase || 1;
   F.top = g; F.stamp++; track(F, g, dt); F.G.copy(world(g));
-  const wind = !!en.atkWindup, rec = !wind && en.postAtkRecoveryT > 0, stop = en.special === 'stopTime', back = en.special === 'rewind', k = wind ? smooth(1 - en.atkWindupT / Math.max(0.01, en.atkWindupDur)) : 0;
+  const M = en.wardenMove, tell = !!M && M.kind !== 'rewind' && M.step === 'tell', wind = !!en.atkWindup || tell, rec = !wind && en.postAtkRecoveryT > 0, stop = en.special === 'stopTime', back = en.special === 'rewind', k = tell ? smooth(wardenFill(M) * 1.6) : wind ? smooth(1 - en.atkWindupT / Math.max(0.01, en.atkWindupDur)) : 0;
   if(wind && !F.was) F.side = -F.side;   // 左右の針を交互に
-  F.was = wind;
+  F.was = wind;   // 大きい手(core/tower-warden.js)の振りかぶりも同じ腕で見せる
   if((en.specialCD || 0) > F.cd + 2 && !stop && !back && !F.held) F.throwT = 0.55; F.cd = en.specialCD || 0; F.held = stop || back;   // 針・歯車・秒針を放った
   F.throwT = Math.max(0, F.throwT - dt);
   // own: 今までのゆっくりした振れから、ここで決めた針の向きへどれだけ寄せるか。y = 外へ開く、x = 負で上

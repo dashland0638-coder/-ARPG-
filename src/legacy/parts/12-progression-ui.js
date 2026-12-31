@@ -1379,6 +1379,7 @@
         en.triggered = false;
         en.phase = 1;
         if(en.echoMove) dropEchoMove(en);
+        if(en.key === 'towerWarden') clearTowerBossFx(en);
         en.atkWindup = false;
         if(en.bodyScale) en.body.scale.copy(en.bodyScale);
         en.body.material.emissiveIntensity = 0.22;
