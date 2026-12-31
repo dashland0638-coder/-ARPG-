@@ -102,7 +102,8 @@
   /* 毎フレーム(07 の updateBossAI から)。true の間は、近づいて薙ぐ処理を止める */
   function updateDuskEchoMoves(en, dt){
     const ph = en.phase || 1;
-    if(en.echoPhase !== ph){ dropEchoMove(en); en.echoPhase = ph; en.echoCount = 0; en.echoWaitT = ECHO_WAIT[ph][0]; }
+    if(en.echoPhase !== ph){ dropEchoMove(en); en.postAtkRecoveryT = 0;   // 隙は段階をまたがない(残すと、次の段階も深く入り続けて一瞬で終わる)
+      en.echoPhase = ph; en.echoCount = 0; en.echoWaitT = ECHO_WAIT[ph][0]; }
     updateBossBark(en, en.hp / en.hpMax);
     const m = en.echoMove, P = en.group.position;
     if(!m){

@@ -17,10 +17,11 @@ const PROBE = `
     const e = this.en, P = e.group.position; e.triggered = true; enemies.forEach(o => { if(o !== e) o.dormant = true; });
     if(!testGuestPaused) toggleTestGuestPause();
     state.pos.set(P.x, P.y, P.z - 5); state.facing = 0; state.camYaw = Math.PI; state.maxHp = state.hp = 1e6;
-    const log = this.log = { steps: [], mirror: [], flow: [], y: [], echoes: [] }; let last = '', seen = 0;
+    const log = this.log = { steps: [], mirror: [], flow: [], y: [], echoes: [], carry: [] }; let last = '', seen = 0;
     const tick = () => {
       const m = e.echoMove; state.hp = state.maxHp;
       if(!m && e.echoWaitT > 0.3) e.echoWaitT = 0.3;   // 手と手の間(近づいて薙ぐ時間)はここでは見ない。遅い CI で待ち時間が 3 分を超えないように縮める
+      if((e.phase || 1) !== this.ph && e.echoPhase === e.phase){ this.ph = e.phase; log.carry.push([e.phase, +(e.postAtkRecoveryT || 0).toFixed(2)]); }
       const k = m ? m.kind + ':' + m.step + ':' + m.n : '';
       if(k !== last){ if(k) log.steps.push(e.phase + ' ' + k); last = k; }
       if(m && m.kind === 'mirror' && m.step === 'tell') log.mirror.push({ t: m.t, y: P.y - baseYOf(e), clones: echoClones(e).length, held: echoClones(e).every(c => c.echoHeld), marks: _foeMarks.length,
@@ -115,5 +116,7 @@ test('村の残響: 段階を飛ばさず、映る・流れる・重なるの順
   const s3 = await page.evaluate(() => ({ e: window.__vb.log.echoes.flat().slice(0, 3), s: window.__vb.log.spots }));
   expect(s3.e, '残響は叩いた 3 か所を同じ順になぞる').toEqual(s3.s);
   expect((await page.evaluate(() => window.__vb.hit(1e6))).dead).toBe(true);
+  // 隙は次の段階へ持ち越さない(持ち越すと、段階 2・3 が 1 秒足らずで終わる)
+  expect((await page.evaluate(() => window.__vb.log.carry)).filter(c => c[0] > 1)).toEqual([[2, 0], [3, 0]]);
   expect(errors).toEqual([]);
 });

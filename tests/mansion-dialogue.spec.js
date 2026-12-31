@@ -37,7 +37,8 @@ async function enter(page) {
 const md = (page, f, ...a) => page.evaluate(([n, args]) => /** @type {any} */ (window).__md[n](...args), [f, a]);
 /* 開いた会話を最後まで送り、「話者|文」を順に集める */
 async function readTalk(page) {
-  await expect.poll(() => md(page, 'talk'), { timeout: 40_000 }).not.toBe('');
+  // 瓦礫を外す演出はゲームの時計で進む。手元で 14 秒、遅い CI では 40 秒を超える(1 本の長さが 44〜96 秒で揺れる)
+  await expect.poll(() => md(page, 'talk'), { timeout: 120_000 }).not.toBe('');
   const out = [];
   for (let i = 0; i < 12; i++) {
     const t = await md(page, 'talk'); if (!t) break;
@@ -47,7 +48,7 @@ async function readTalk(page) {
 }
 
 test('会話: 作業室・瓦礫・館の主が、承認された話者と順番で出る', async ({ page }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(420_000);
   const errors = watchErrors(page);
   await enter(page);
   const me = await md(page, 'me');
