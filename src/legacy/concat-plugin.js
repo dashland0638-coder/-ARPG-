@@ -89,7 +89,9 @@ import { FOE_SIZE, foeBarHeight, foeSizeKind, foeSizeScale } from '../core/foe-s
 import { castFoeFigure, createFoeFigure, disposeFoeFigure, foeSetState, loadFoeSet, updateFoeFigure } from '../render/foe-figure.js';
 import { createVillageFigure } from '../render/village-figure.js';
 import { createEchoFigure, disposeEchoFigure, updateEchoFigure } from '../render/echo-figure.js';
+import { installLightRange } from '../render/light-range.js';
 import { castLordFigure, createLordFigure, disposeLordFigure, updateLordFigure } from '../render/lord-figure.js';
+import { ECHO_MIRROR, ECHO_FLOW, ECHO_CHAIN, ECHO_WAIT, ECHO_HOME, echoNextMove, echoInRoom, echoHideMul, echoPostureMul, echoHoldDamage, echoFlowLine, echoOnLine } from '../core/echo-rhythm.js';
 import { TURN_STRIKE, spinOffset, stickUnchanged, turnStrikeAim } from '../core/turn-strike.js';
 import { ROGUE_SLIP, slipClear, slipPath } from '../core/rogue-slip.js';
 import { ARCHER_EYE, eyeAimYaw, eyeMarkLook } from '../core/archer-eye.js';
@@ -155,8 +157,8 @@ import { devUiEnabled, uiProtoEnabled } from '../core/dev-ui.js';
 import { isTestApp } from '../core/pwa-entry.js';
 import { uiProtoIcon, uiProtoWeaponIcon } from '../core/ui-proto-icons.js';
 import {
-  phaseFor as villageEchoPhase, planFor as villageEchoPlan,
-  nextSummon as villageNextSummon, shouldLeaveEcho as villageShouldEcho,
+  phaseFor as villageEchoPhase, 
+  nextSummon as villageNextSummon,
   defersResultScreen,
   PHASE_2_HP as VILLAGE_PHASE_2_HP, PHASE_3_HP as VILLAGE_PHASE_3_HP,
 } from '../core/village-echo.js';

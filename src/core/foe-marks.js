@@ -4,6 +4,7 @@
      lane  直線。塗りは根元から先へ閉じる。round = 先が丸い(体ごと突っ込む攻撃。体の当たる半径のぶん)
    飛んでくる弾を撃つ攻撃には出さない(弾そのものが見える)。例外は砲台・石像(動かずに撃つ)だけ
    範囲と時刻は、敵の AI が判定に使っている値と残り時間から作る。ここから AI・判定へは何も書かない */
+import { echoMark } from './echo-rhythm.js';
 import { meleeAttackPlan } from './enemy-profiles.js';
 import { chargeHitRadius, GUARD_BREAK_TELEGRAPH_SEC } from './guardian-break.js';
 import { lordAttackPlan, LORD_ECHO, LORD_ECHO_DELAY_SEC } from './mansion-enemies.js';
@@ -69,6 +70,8 @@ export function foeMarksFor(en, target, out){
   }
   // 村の残響(duskEcho)は水鏡の分身と見分けられない決まりの足元の輪を持つ(core/vfx-profiles.js villageRingTier)。別の印を足さない
   if(en.isBoss){
+    const e = echoMark(en.echoMove);   // 村の残響の手(core/echo-rhythm.js)
+    if(e) out.push(e.kind === 'lane' ? lane(e.x, e.z, e.yaw, e.reach, e.halfW, at01(e.k)) : disc(e.x, e.z, e.reach, at01(e.k)));
     if(en.atkWindup && en.atkWindupDur && en.key !== 'duskEcho') out.push(disc(P.x, P.z, bossMeleeHitRadius(en.atkReach), left(en.atkWindupT, en.atkWindupDur)));
     return out;
   }

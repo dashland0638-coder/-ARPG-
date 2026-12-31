@@ -8,9 +8,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  phaseFor, planFor, nextSummon, shouldLeaveEcho,
+  phaseFor, planFor, nextSummon,
   PHASE_2_HP, PHASE_3_HP, PROVISIONAL_PHASE_PLAN,
-  PROVISIONAL_REFILL_SEC, PROVISIONAL_ECHO_EVERY_SEC, defersResultScreen,
+  PROVISIONAL_REFILL_SEC, defersResultScreen,
 } from '../../src/core/village-echo.js';
 
 test('段階', async (t) => {
@@ -104,29 +104,6 @@ test('出し直し', async (t) => {
 
   await t.test('上限を超えていても出さない', () => {
     assert.equal(nextSummon(1, {clones: 9, foam: 9, copy: 9}, 99, 0.1).summon, null);
-  });
-});
-
-test('過去の行動', async (t) => {
-  await t.test('第3段階でしか残響を置かない', () => {
-    assert.equal(shouldLeaveEcho(1, 99, 0.1).leave, false);
-    assert.equal(shouldLeaveEcho(2, 99, 0.1).leave, false);
-    assert.equal(shouldLeaveEcho(3, 99, 0.1).leave, true);
-  });
-
-  await t.test('間隔を跨いだ時だけ置く', () => {
-    let timer = 0, n = 0;
-    for(let i = 0; i < 100; i++){
-      const r = shouldLeaveEcho(3, timer, 0.1);
-      timer = r.timer;
-      if(r.leave) n++;
-    }
-    const expected = Math.floor(10 / PROVISIONAL_ECHO_EVERY_SEC);
-    assert.ok(Math.abs(n - expected) <= 1, `${n} vs ${expected}`);
-  });
-
-  await t.test('第3段階でない間はタイマーを溜めない', () => {
-    assert.equal(shouldLeaveEcho(1, 5, 0.1).timer, 0);
   });
 });
 

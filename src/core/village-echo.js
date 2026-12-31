@@ -6,16 +6,15 @@
    忘れられた村の記憶が混ざったもの。だから「黒幕」はいないし、
    倒しても誰かが帰ってくるわけでもない。
 
-   ■ 新しいルールを持たない
-   この戦いに新しい仕掛けは1つも無い。出てくるのは、プレイヤーが
-   WORK 3〜6 で覚えた4つだけ:
+   ■ 村で覚えたことで戦う
+   出てくるのは、プレイヤーが WORK 3〜6 で覚えた4つ:
 
      水鏡の影   本体と分身を見分ける      (core/mirror-shade.js)
      泡沫の群れ 増える前に散らす          (core/foam-swarm.js)
      写し身     自分の一撃が返ってくる    (core/attack-snapshot.js)
      残響       過去の行動が時間差で重なる(core/warden-echo.js)
 
-   このモジュールが決めるのは「どの段階で、どれが、いくつ出るか」だけ。
+   このモジュールが決めるのは「どの段階で、どれが、いくつ出るか」だけ(ボス自身の手と隙は core/echo-rhythm.js)。
    それぞれの振る舞いは元のモジュールのまま ―― ここでは何も変えない。
 
    ■ 段階で難しくしない
@@ -54,8 +53,6 @@ export function planFor(phase){
 
 // 出し直すまでの間。散らされた直後に湧き直すと、見分ける時間が無くなる
 export const PROVISIONAL_REFILL_SEC = 6.0;
-// 残響(過去の行動)を残す間隔と、遅れ。遅れは水門守と同じ読み方にしてある
-export const PROVISIONAL_ECHO_EVERY_SEC = 2.6;
 
 /* いま足りないものを返す。alive は {clones, foam, copy} の現在数。
    足りないぶんを一度に全部は出さない ―― 1回につき1体だけ。 */
@@ -69,17 +66,6 @@ export function nextSummon(phase, alive, timer, dt, opts){
   if(!want) return {timer: 0, summon: null};      // 揃っている間は溜めない
   if(t < refill) return {timer: t, summon: null};
   return {timer: 0, summon: want};
-}
-
-/* 残響を残すか。過去の行動を置くのは第3段階だけ ―― それまでは、
-   「今そこにいるもの」を見分けることに集中させる。 */
-export function shouldLeaveEcho(phase, timer, dt, opts){
-  opts = opts || {};
-  const every = opts.every != null ? opts.every : PROVISIONAL_ECHO_EVERY_SEC;
-  if(planFor(phase).echoes <= 0) return {timer: 0, leave: false};
-  const t = (timer || 0) + dt;
-  if(t < every) return {timer: t, leave: false};
-  return {timer: 0, leave: true};
 }
 
 /* 撃破した瞬間に結果画面を出すかどうか。

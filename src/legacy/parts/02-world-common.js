@@ -42,6 +42,7 @@
 
     camera = new THREE.PerspectiveCamera(50, window.innerWidth/window.innerHeight, 0.1, 500);
 
+    installLightRange(THREE);   // 届かない点光源の計算を飛ばす(最初の描画の前に)
     renderer = new THREE.WebGLRenderer({antialias:true});
     renderer.setSize(window.innerWidth, window.innerHeight);
     /* 画質は QUALITY_STEPS(14-hud-boot.js)を唯一の基準にする。以前はここで

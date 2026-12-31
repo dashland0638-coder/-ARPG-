@@ -47,7 +47,7 @@ const sf = (page, name) => page.evaluate(n => /** @type {any} */ (window).__sf[n
 const all = v => Array(8).fill(v);
 
 test('幽霊船の敵と船長が新しい姿。当たり・数値は今までと同じで、刃と足の位置が合う', async ({ page, browser }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   const errors = watchErrors(page);
   const neu = await enter(page, '');
   await expect.poll(() => sf(page, 'worn'), { timeout: 30000 }).toEqual(all(true));

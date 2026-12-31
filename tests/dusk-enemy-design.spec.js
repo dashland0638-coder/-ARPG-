@@ -266,12 +266,13 @@ test.describe('宵待ちの村の敵(W3-E): 姿・足元の輪', () => {
     /* まず攻撃せずに、分身が出るのを待つ(段階が変わると呼び出しの溜めが 0 に戻るので、
        先に削ると分身が出ない)。ボスの行に並ぶ分身の様子も記録される */
     const deadline = Date.now() + 720_000;
-    const bossHp = html => { const m = /HP:\s*([0-9]+)/.exec(html || ''); return m ? +m[1] : null; };
+    /* 本体の HP は本体から直に読む。情報欄は一番近い敵だけなので、動き回るボス(DEC-097)では読めないまま戦いが終わることがある(PR #216 の CI) */
+    const bossHp = () => page.evaluate(() => { const b = window.__foes().find(e => e && e.isBoss && !e.mirrorCloneOf); return b ? Math.max(0, b.hp) : null; });
     let hpBefore = null;
     while (Date.now() < deadline) {
       if (await page.evaluate(() => document.getElementById('dialogue-overlay').classList.contains('active'))) await sendDialogues();
       const html = await infoNow(page);
-      if (/Echo Tell: real/.test(html)) hpBefore = bossHp(html);
+      hpBefore = await bossHp();
       if (/Echo Clones: [1-9]/.test(html) || /Echo Tell: clone/.test(html)) break;
       await page.waitForTimeout(400);
     }
@@ -283,7 +284,7 @@ test.describe('宵待ちの村の敵(W3-E): 姿・足元の輪', () => {
     await page.evaluate(() => {
       const boss = window.__foes().find(e => e && e.isBoss && !e.mirrorCloneOf && e.hp > 0), floor = boss && boss.hp;
       (function hold() {
-        if (!boss || window.__pb.events.some(e => e.text.startsWith('CLONE — DISPELLED (boss)'))) return;
+        if (!boss || (window.__pb.events.some(e => e.text.startsWith('CLONE — DISPELLED (boss)')) && window.__pb.info.some(f => /Echo Tell: real/.test(f.html)))) return;
         if (boss.hp < floor) boss.hp = floor;
         requestAnimationFrame(hold);
       })();
@@ -296,13 +297,12 @@ test.describe('宵待ちの村の敵(W3-E): 姿・足元の輪', () => {
       await attackDownUnlessExecutable(page);
       await page.waitForTimeout(250);
       await attackUp(page);
-      const html = await infoNow(page);
+      const hp = await bossHp();
       const ev = await page.evaluate(() => window.__pb.events);
       if (dispelAt == null && ev.some(e => e.text.startsWith('CLONE — DISPELLED (boss)'))) dispelAt = Date.now();
-      if (!/Echo Tell: real/.test(html)) continue;
-      const hp = bossHp(html);
       // 散らす前に見えた本体の HP より、散らした後に減っていれば、本体との戦闘が続いている
-      if (dispelAt == null) hpBefore = hp;
+      const realSeen = (await frames(page)).some(f => /Echo Tell: real/.test(f.html));   // 情報欄に本体が出るまで(下で影・輪・灯りを見る)
+      if (dispelAt == null || !realSeen) hpBefore = hp ?? hpBefore;
       else if (hpBefore != null && hp != null && hp < hpBefore) { hpAfter = hp; break; }
     }
     await attackUp(page);

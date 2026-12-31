@@ -133,7 +133,9 @@ test('羅針盤: 宿場の会話で出し、次の目的地を指し(着くと�
   expect(c.dest).toBe('moor');
   expect(Math.abs(((c.screenDeg - want2) + 540) % 360 - 180), `本道を外れても目的地の向き ${c.screenDeg} / ${want2}`).toBeLessThanOrEqual(25);
   await R('go', 1100, 60, Math.PI);
-  await page.waitForTimeout(1500);
+  // 針が落ち着くまで待つ。遅い CI では 1.5 秒では前の場所からの回りが残り、カメラの分と混ざる
+  let last = 1e9;
+  await expect.poll(async () => { const v = (await R('compass')).worldDeg, d = Math.abs(((v - last + 540) % 360) - 180); last = v; return d; }, { timeout: 60_000, intervals: [700] }).toBeLessThan(1);
   c = await R('compass');
   // カメラを 90° 回すと、針は逆へ約 90° 回る(遅れずに付いていく)
   const before = c;

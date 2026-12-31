@@ -79,9 +79,10 @@ test('判定の半径(今の値のまま)と、輪の半径が同じ定数', asy
     assert.match(rings, /MIRROR_STRIKE_RADIUS/);
     assert.match(rings, /FOAM_CONTACT_RADIUS/);
     assert.match(rings, /bossMeleeHitRadius\(en\.atkReach\)/);
+    const moves = read('src/legacy/parts/29-village-echo.js');
     // ボスの段階 3 の残響は印を付けて、判定と同じ大きさで出す
-    assert.match(fnBody(ai, 'stepDuskEchoLayer'), /source: BOSS_ECHO_SOURCE/);
-    assert.match(fnBody(ai, 'stepDuskEchoLayer'), /scale: DUSK_BOSS_ECHO_SCALE/);
+    assert.match(fnBody(moves, 'echoReplay'), /source: BOSS_ECHO_SOURCE/);
+    assert.match(fnBody(moves, 'echoReplay'), /scale: DUSK_BOSS_ECHO_SCALE/);
   });
 });
 

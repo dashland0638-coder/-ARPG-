@@ -47,7 +47,7 @@ const PROBE = `
   },
   smith(){ return this.place(SMITH_POS.x + 1.2, SMITH_POS.z + 1.2); },
   bartender(){ return this.place(BARTENDER_POS.x + 1.2, BARTENDER_POS.z + 1.2); },
-  killBoss(){ const b = enemies.find(e => e.isBoss && e.hp > 0); if(!b) return null; if(b.lordState) b.phase = 3; /* 館の主は段階を飛ばせない(DEC-083)。最後の段階から倒す */ dealDamageToEnemy(b, 1e7, false); return b.key; },
+  killBoss(){ const b = enemies.find(e => e.isBoss && e.hp > 0); if(!b) return null; if(b.lordState || b.key === 'duskEcho') b.phase = 3; /* 館の主と村の残響は段階を飛ばせない(DEC-083・097)。最後の段階から倒す */ dealDamageToEnemy(b, 1e7, false); return b.key; },
   prompt(){ const el = document.getElementById('interact-btn'); return el && el.classList.contains('show') ? el.textContent : null; },
   /* 道(road2): 地面の高さに合わせて運ぶ / 北へ歩かせる(road2-ending.spec.js と同じ) */
   roadGo(x, z){

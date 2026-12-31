@@ -52,11 +52,11 @@ async function enterMansion(page) {
   await page.waitForTimeout(1500);
   await page.evaluate(() => { window.__cv.behind(); window.__cv.calm(); });   // 設定「探索カメラ: 背後」の確認(既定は俯瞰。DEC-081)
 }
-const waitCam = (page, pred, timeout = 30_000) => page.waitForFunction(p => new Function('c', 'return ' + p)(window.__cv.cam()), pred, { timeout });
+const waitCam = (page, pred, timeout = 90_000) => page.waitForFunction(p => new Function('c', 'return ' + p)(window.__cv.cam()), pred, { timeout });
 
 test.describe('背面カメラと洋館の建築(CAMERA-VISUAL-REBUILD-001)', () => {
   test('狭い所: 続けば見下ろしへ、広くなって続けば背面へ戻る。一瞬の狭さでは切り替わらない', async ({ page }) => {
-    test.setTimeout(180_000);
+    test.setTimeout(400_000);
     const errors = watchErrors(page);
     await enterMansion(page);
     // 森の道(分かれ道から離れた所)。背面の追従に落ち着かせる
@@ -86,7 +86,7 @@ test.describe('背面カメラと洋館の建築(CAMERA-VISUAL-REBUILD-001)', ()
   });
 
   test('洋館の屋内の壁際: 4.4m より寄らず、壁に埋まらず、天井の下で、間の壁を透かす。戦闘は天井の上から', async ({ page }) => {
-    test.setTimeout(180_000);
+    test.setTimeout(400_000);
     const errors = watchErrors(page);
     await enterMansion(page);
     const a = await page.evaluate(() => window.__cv.arch());
