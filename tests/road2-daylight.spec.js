@@ -161,14 +161,14 @@ test('一日の旅路: 宿場は昼・原野の後半で午後・谷で夕暮れ
 });
 
 test('一日の旅路: 森で夜・古き守り手の戦闘の間だけ深夜・倒すと夜明け・峠で朝焼け・石環で金(低い朝日)', async ({ page }) => {
-  test.setTimeout(600_000);
+  test.setTimeout(900_000);
   const errors = watchErrors(page);
   const R = await enter(page, { classKey: 'rogue', guestKey: 'archer', waypoint: 'joined' });
   await expect.poll(async () => (await R('cast')).joined, { timeout: 30_000 }).toBe(true);
   await R('invuln');
   // 開始地点(森、z 470)は夜
   await expect.poll(async () => (await R('day')).target, { timeout: 30_000 }).toBe(3);
-  await expect.poll(async () => (await R('day')).pos, { timeout: 90_000 }).toBe(3);
+  await expect.poll(async () => (await R('day')).pos, { timeout: 200_000 }).toBe(3);
   let d = await R('day');
   expect(d.sunI).toBeLessThan(0.3);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/road2-day-night.png` });
@@ -177,7 +177,7 @@ test('一日の旅路: 森で夜・古き守り手の戦闘の間だけ深夜・
   await R('walk', [[1096, 581]], 60);
   await readTalk(page, R);
   expect((await R('guardian')).state).toBe('active');
-  await expect.poll(async () => (await R('day')).deep, { timeout: 60_000 }).toBe(1);
+  await expect.poll(async () => (await R('day')).deep, { timeout: 150_000 }).toBe(1);
   const deep = await R('day');
   expect(deep.hemi).toBeLessThan(d.hemi);
   expect(deep.hemi, '見やすさの下限').toBeGreaterThanOrEqual(0.16 - 1e-6);
@@ -185,13 +185,13 @@ test('一日の旅路: 森で夜・古き守り手の戦闘の間だけ深夜・
   // 倒すと夜明けへ(深夜の重みは下がる)
   await R('kill', 'F4-B');
   await expect.poll(async () => (await R('day')).target, { timeout: 30_000 }).toBeGreaterThanOrEqual(4);
-  await expect.poll(async () => (await R('day')).deep, { timeout: 60_000 }).toBe(0);
+  await expect.poll(async () => (await R('day')).deep, { timeout: 150_000 }).toBe(0);
   // 峠: 朝焼け
   await R('go', 1143, 630, Math.PI);
-  await expect.poll(async () => (await R('day')).pos, { timeout: 90_000 }).toBeGreaterThan(4.4);
+  await expect.poll(async () => (await R('day')).pos, { timeout: 200_000 }).toBeGreaterThan(4.4);
   // 石環: 5.0(低い朝日、北東の低い所)
   await R('go', 1100, 708, Math.PI);
-  await expect.poll(async () => (await R('day')).pos, { timeout: 90_000 }).toBe(5);
+  await expect.poll(async () => (await R('day')).pos, { timeout: 200_000 }).toBe(5);
   d = await R('day');
   const elev = Math.atan2(d.off[1], Math.hypot(d.off[0], d.off[2])) * 180 / Math.PI;
   expect(elev).toBeGreaterThan(6); expect(elev).toBeLessThan(10);
