@@ -90,15 +90,15 @@
   let gsMats = null;
   function gsMaterials(){
     if(gsMats) return gsMats;
-    const plank = (base, a, b, c)=> new THREE.MeshStandardMaterial({map:makePlankTexture(base, a, b, c), roughness:0.95});
+    const boards = hex=> new THREE.MeshStandardMaterial({color:hex, roughness:0.95});   // 板の継ぎ目・木目は飾り(render/ship-decor.js)が描く
     gsMats = {
       sea: new THREE.MeshStandardMaterial({map:makeNoiseTexture('#0f2a3a', ['#163a4e','#0a1e2c','#1a4258'], 24, 24), roughness:0.35, metalness:0.15}),
       dark: new THREE.MeshStandardMaterial({color:0x050506, roughness:1}),
-      floor: plank('#3a3028', 6, 4, 5),
-      floorWorn: plank('#2a2430', 6, 4, 5),
-      floorDeep: plank('#1c2430', 5, 5, 6),
-      floorHold: plank('#2e2820', 6, 5, 6),
-      floorCabin: plank('#4a3424', 6, 4, 6),
+      floor: boards(0x86715e),
+      floorWorn: boards(0x6a6478),
+      floorDeep: boards(0x5a748e),
+      floorHold: boards(0x7e6851),
+      floorCabin: boards(0x94704f),
       hullWall: new THREE.MeshStandardMaterial({color:0x3a2e24, roughness:0.88}),
       rim: new THREE.MeshStandardMaterial({color:0x5a4430, roughness:0.8}),
       window: new THREE.MeshBasicMaterial({color:0x9ab8c8, transparent:true, opacity:0.55}),
@@ -126,15 +126,16 @@
       markEdge: new THREE.MeshBasicMaterial({color:0x06121a, transparent:true, opacity:0.55, depthWrite:false}),
       markHalo: new THREE.MeshBasicMaterial({color:0x6fd0ff, transparent:true, opacity:0.3, depthWrite:false,
                                              blending:THREE.AdditiveBlending, side:THREE.DoubleSide}),
-      deck: plank('#4a3c2c', 7, 4, 8),
-      float: plank('#453c30', 5, 3, 2),
+      deck: boards(0xa08c70),
+      float: boards(0x94836a),
+      deckOut: new THREE.MeshStandardMaterial({map:makePlankTexture('#4a3c2c', 7, 4, 8), roughness:0.95}),   // 小舟から見上げる外の甲板(飾りの板が無い)
       wall: new THREE.MeshStandardMaterial({color:0x2a2228, roughness:0.9}),
       wallWrong: new THREE.MeshStandardMaterial({color:0x201c2a, roughness:0.9}),
       wallDeep: new THREE.MeshStandardMaterial({color:0x141820, roughness:0.9}),
       hull: new THREE.MeshStandardMaterial({map:makePlankTexture('#4a3e32', 8, 6, 10, {vertical:true}), roughness:0.85,
                                             emissive:0x1a2430, emissiveIntensity:0.35}),   // 霧の中で輪郭が読める程度に
-      wood: new THREE.MeshStandardMaterial({color:0x3a2c1c, roughness:0.85}),
-      woodDark: new THREE.MeshStandardMaterial({color:0x2a2018, roughness:0.8}),
+      wood: new THREE.MeshStandardMaterial({color:0x5c452c, roughness:0.85}),
+      woodDark: new THREE.MeshStandardMaterial({color:0x463524, roughness:0.8}),
       rail: new THREE.MeshStandardMaterial({color:0x2c2620, roughness:0.9}),
       cloth: new THREE.MeshStandardMaterial({color:0x8a8270, roughness:0.95, side:THREE.DoubleSide}),
       sail: new THREE.MeshStandardMaterial({color:0xc9c2b0, roughness:0.95, transparent:true, opacity:0.55, side:THREE.DoubleSide}),
@@ -180,6 +181,7 @@
     scene.add(sea);
     gsSea = sea;
 
+    gsCargo = {crates:[], barrels:[]}; gsLampSets = [];
     // 灯りは少数を使い回す(core gsLightFor)。部屋が変わったら置き直す
     for(let i=0;i<2;i++){
       const l = new THREE.PointLight(0xffb066, 0, 18);
@@ -193,6 +195,7 @@
     gsZones.end = gsZone(()=> gsBuildDeck());
     gsZones.post.visible = false;
     gsZones.end.visible = false;
+    gsAddDecor();               // 床の肌・外板・肋材・舷窓・吊り灯(GXR-005-3)
     gsBuildMessSwap();          // 食堂 ⇄ 船員室……?(同じ場所の中身だけが入れ替わる)
 
     GS_PASSAGES.forEach(p=> gsBuildPassage(p));
@@ -206,6 +209,17 @@
     gsUpdateCells();
   }
 
+  /* 飾り(GXR-005-3)。置き場所は core/ship-decor.js、形は render/ship-decor.js。部屋の区画に入れて、見える部屋だけ描く */
+  let gsCargo = {crates:[], barrels:[]}, gsLampSets = [];
+  function gsAddDecor(){
+    const d = makeShipDecor(gsCargo.crates, gsCargo.barrels, decorRng(2207));
+    d.meshes.forEach(m=>{
+      const id = m.userData.shipRoom;
+      m.userData.gsCell = id === 'gsMess' ? 'gsMess|xQuarters' : id;
+      gsZoneFor(id).add(m);
+    });
+    gsLampSets = d.lamps;
+  }
   /* 区画ひとつぶんを静的バッチで建て、出来たものを1つのグループへ入れる
      (段階ごとに見せる/隠すため。隠した区画は描画されない) */
   function gsZone(fn){
@@ -522,8 +536,8 @@
     w.rotation.x = -Math.PI/2; w.position.set((r.x0 + r.x1)/2, y, (r.z0 + r.z1)/2);
     scene.add(w);
   }
-  function gsCrates(list){ const M = gsMaterials(); list.forEach(([x, z, h])=> gsBox(x, (h || 1.1)/2, z, 1.2, h || 1.1, 1.2, M.wood, true)); }
-  function gsBarrels(list){ const M = gsMaterials(); list.forEach(([x, z])=>{ gsCyl(x, 0.5, z, 0.48, 0.48, 1.0, M.woodDark, 10); walls.push({minX:x-0.45, maxX:x+0.45, minZ:z-0.45, maxZ:z+0.45}); }); }
+  function gsCrates(list){ const M = gsMaterials(); list.forEach(([x, z, h])=> gsCargo.crates.push({x, z, h:h || 1.1})); list.forEach(([x, z, h])=> gsBox(x, (h || 1.1)/2, z, 1.2, h || 1.1, 1.2, M.wood, true)); }
+  function gsBarrels(list){ const M = gsMaterials(); list.forEach(([x, z])=>{ gsCargo.barrels.push({x, z}); gsCyl(x, 0.5, z, 0.48, 0.48, 1.0, M.woodDark, 10); walls.push({minX:x-0.45, maxX:x+0.45, minZ:z-0.45, maxZ:z+0.45}); }); }
   function gsRope(x, z){ const m = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.09, 6, 14), gsMaterials().rope); m.rotation.x = -Math.PI/2; m.position.set(x, 0.14, z); scene.add(m); }
 
   /* 錨の鎖。床を貫いて上へ消える(1本の柱＋輪) */
@@ -808,7 +822,7 @@
     const bow = box((E.x0 + E.x1)/2, yc, E.z0 - 2.6, (E.x1 - E.x0) * 0.72, h, (E.x1 - E.x0) * 0.72, M.hull);
     bow.rotation.y = Math.PI/4; bow.scale.set(1, 1, 0.55);
     // 甲板と舷縁
-    const deck = box((E.x0 + E.x1)/2, E.top, (E.z0 + E.z1)/2, E.x1 - E.x0, 0.25, E.z1 - E.z0, M.deck);
+    const deck = box((E.x0 + E.x1)/2, E.top, (E.z0 + E.z1)/2, E.x1 - E.x0, 0.25, E.z1 - E.z0, M.deckOut);
     deck.receiveShadow = true;
     box(E.x0 + 0.1, E.top + 0.45, (E.z0 + E.z1)/2, 0.25, 0.7, E.z1 - E.z0, M.rail);
     box(E.x1 - 0.1, E.top + 0.45, (E.z0 + E.z1)/2, 0.25, 0.7, E.z1 - E.z0, M.rail);
@@ -1994,6 +2008,7 @@
     // 風の無い船員室で、ハンモックが揺れる
     const t = gsSinceBuild;
     for(let i=0;i<gsHammocks.length;i++) gsHammocks[i].rotation.z = Math.sin(t * 1.1 + i) * 0.12;
+    gsLampSets.forEach(e=>{ if(e.mesh.parent && e.mesh.parent.visible) swingLamps(e, t); });
     gsStepMarks(dt);
     gsSyncGates();           // 甲板長を退けたら鉄格子が開く
     gsUpdateCells();
