@@ -2349,12 +2349,14 @@
     requestAnimationFrame(()=>{
       el.style.animation = '';
       el.classList.add('dmg-pop-run');
+      // 片づけは表示を始めてから数える。出した時から数えると、1 コマが 0.82 秒を超えた時に、表示の前に片づけられて
+      // 次の数字に使い回され、受けた数字が一度も出なかった
+      setTimeout(()=>{
+        el.classList.remove('dmg-pop-run');
+        el.style.display = 'none';
+        if(dmgPool.length < 40) dmgPool.push(el);
+      }, 820);
     });
-    setTimeout(()=>{
-      el.classList.remove('dmg-pop-run');
-      el.style.display = 'none';
-      if(dmgPool.length < 40) dmgPool.push(el);
-    }, 820);
   }
 
   function spawnPickupPopup(loot, amount){
