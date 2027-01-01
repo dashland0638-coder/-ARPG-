@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { BGM_TRACKS, BGM_TRACK_OPTIONS, BGM_CUES, BGM_CUE_OPTIONS } from '../../src/audio/asset-manifest.js';
+import { BOSS_CUES } from '../../src/core/music-state.js';
 
 const ROOT = path.resolve(import.meta.dirname, '../..');
 const meta = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/music-composer/exports/studio-bgm.json'), 'utf8'));
@@ -31,8 +32,8 @@ function mp3Header(buf){
   return null;
 }
 
-test('7 曲の音源: 44.1kHz ステレオ 128kbps、長さは前後 1 秒 + ループ 1 周', () => {
-  assert.deepEqual(meta.songs.map(s=>s.id), ['explore', 'battle', 'boss', 'manor', 'road', 'ship', 'tower']);
+test('8 曲の音源: 44.1kHz ステレオ 128kbps、長さは前後 1 秒 + ループ 1 周', () => {
+  assert.deepEqual(meta.songs.map(s=>s.id), ['explore', 'battle', 'boss', 'manor', 'road', 'ship', 'tower', 'lord']);
   assert.equal(meta.source.mode, 'sample');
   for(const s of meta.songs){
     assert.equal(Math.round(s.loop.period * 300), s.loop.period * 300, `${s.id}: 1/300 秒の倍数`);
@@ -77,6 +78,11 @@ test('ゲームのループ点と音量は書き出しの記録どおり。ボ�
   assert.deepEqual(BGM_CUES.boss.variants, { p1:'/audio/bgm/boss-p1.mp3', p2:'/audio/bgm/boss-p2.mp3' });
   assert.deepEqual(BGM_CUE_OPTIONS.boss, { loopStart:bo.loop.start, loopEnd:bo.loop.end, gain:bo.gameGain });
   assert.deepEqual(bo.files.map(f=>f.phase), [1, 2]);
+  const lo = song('lord');
+  assert.deepEqual(BGM_CUES['boss-lord'].variants, { p1:'/audio/bgm/boss-lord-p1.mp3', p2:'/audio/bgm/boss-lord-p2.mp3' });
+  assert.deepEqual(BGM_CUE_OPTIONS['boss-lord'], { loopStart:lo.loop.start, loopEnd:lo.loop.end, gain:lo.gameGain });
+  assert.equal(lo.targetLufs, bo.targetLufs, 'ボスどうしは同じ大きさ');
+  for(const c of Object.values(BOSS_CUES)) assert.ok(BGM_CUES[c] && BGM_CUE_OPTIONS[c], `${c}: 登録がある`);
   // 場面ごとの音量の目安: 探索は静かに、戦闘・ボスは前へ(目標の LUFS へ音量で合わせる)
   for(const s of meta.songs){
     const loud = Math.max(...s.files.map(f=>f.lufs)) + 20 * Math.log10(s.gameGain);

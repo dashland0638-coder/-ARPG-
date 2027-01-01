@@ -272,6 +272,7 @@ test.describe('酒場 BGM(実音源・加入段階)', () => {
   });
 
   test('設定の BGM 音量(中 → 大 → オフ → 小)が曲の音量に効く', async ({ page }) => {
+    test.setTimeout(150_000);   // 起動からメニューまでだけで、速い時でも約 20 秒。遅い機械では既定の 45 秒に収まらない
     const errors = watchErrors(page);
     await instrument(page);
     await openGame(page);

@@ -26,6 +26,18 @@ test('戦闘の終わりは CALM_HOLD 秒静かな状態が続いてから(柱�
   assert.equal(s.cue, 'explore');
 });
 
+test('専用の曲を持つボスはその曲。段階と撃破の後の扱いは共通のボス曲と同じ', () => {
+  let s = step(initialMusicState(), { target:0.9, boss:{ phase:1, key:'mansionBoss' } });
+  assert.deepEqual([s.cue, s.variant], ['boss-lord', 'p1']);
+  s = step(s, { target:0.9, boss:{ phase:2, key:'mansionBoss' } });
+  assert.deepEqual([s.cue, s.variant], ['boss-lord', 'p2']);
+  s = step(s, { target:0, boss:null });
+  assert.equal(s.cue, 'boss-lord');
+  for (let i = 0; i < CALM_HOLD * 10 + 2; i++) s = step(s, { target:0, boss:null });
+  assert.equal(s.cue, 'explore');
+  for (const key of ['capBoss', 'toString', undefined]) assert.equal(step(initialMusicState(), { target:0.9, boss:{ phase:1, key } }).cue, 'boss');
+});
+
 test('ボスが近いとボス戦。フェーズ 2 以降は変奏 p2。通常戦闘より優先', () => {
   let s = step(initialMusicState(), { target:0.9, boss:{ phase:1 } });
   assert.deepEqual([s.cue, s.variant], ['boss', 'p1']);

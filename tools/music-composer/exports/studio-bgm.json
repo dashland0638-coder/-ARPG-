@@ -745,6 +745,136 @@
         "melodyOverAccompDb": 6.38,
         "melodyOverAmbienceDb": 16.09
       }
+    },
+    {
+      "id": "lord",
+      "title": "主の円舞",
+      "bpm": 165,
+      "bars": 12,
+      "game": {
+        "name": "boss-lord",
+        "cue": "boss"
+      },
+      "loop": {
+        "start": 1,
+        "end": 49,
+        "period": 48,
+        "periodSamples": 2116800,
+        "rate": 44100
+      },
+      "gainDb": 11.82,
+      "targetLufs": -19,
+      "gameGain": 0.479,
+      "files": [
+        {
+          "phase": 1,
+          "file": "boss-lord-p1.mp3",
+          "bytes": 801246,
+          "sha256": "5c7de567ccaf7c8202310aa5700627454d44434d854837dbf4a67f3fa5ede02a",
+          "duration": 50,
+          "lufs": -13.2,
+          "check": {
+            "peak": 0.8912509083747864,
+            "rms": 0.15754104461027688,
+            "periodicityMaxDiff": 0,
+            "seamStep": 0,
+            "windowMedianDb": -16.33,
+            "dropouts": 0,
+            "tailEnd": 0,
+            "sample": 721,
+            "synth": 0
+          }
+        },
+        {
+          "phase": 2,
+          "file": "boss-lord-p2.mp3",
+          "bytes": 801246,
+          "sha256": "097e6658c70e02d4f5723fbded6c7b8ce0a0ff2a8b67e78800ee47ab8c91b615",
+          "duration": 50,
+          "lufs": -12.6,
+          "check": {
+            "peak": 0.8748340606689453,
+            "rms": 0.1698478458190892,
+            "periodicityMaxDiff": 0,
+            "seamStep": 0,
+            "windowMedianDb": -15.5,
+            "dropouts": 0,
+            "tailEnd": 0,
+            "sample": 1110,
+            "synth": 0
+          }
+        }
+      ],
+      "stems": {
+        "layers": {
+          "melody": {
+            "rmsDb": -32.63,
+            "inMelodyDb": -32.5
+          },
+          "accomp": {
+            "rmsDb": -36.91,
+            "inMelodyDb": -36.92
+          },
+          "ambience": {
+            "rmsDb": -50.94,
+            "inMelodyDb": -50.97
+          }
+        },
+        "tracks": {
+          "viola": {
+            "instrument": "Viola",
+            "role": "melody",
+            "activeRmsDb": -33.92
+          },
+          "cellomel": {
+            "instrument": "Cello",
+            "role": "melody",
+            "activeRmsDb": -32.2
+          },
+          "shadow": {
+            "instrument": "Flute",
+            "role": "melody",
+            "activeRmsDb": -39.03
+          },
+          "bass": {
+            "instrument": "Bass",
+            "role": "accomp",
+            "activeRmsDb": -38.99
+          },
+          "riff": {
+            "instrument": "Cello",
+            "role": "accomp",
+            "activeRmsDb": -40.27
+          },
+          "piano": {
+            "instrument": "Piano",
+            "role": "accomp",
+            "activeRmsDb": -43.31
+          },
+          "bell": {
+            "instrument": "Bell",
+            "role": "accomp",
+            "activeRmsDb": -45.92
+          },
+          "saw": {
+            "instrument": "Viola",
+            "role": "accomp",
+            "activeRmsDb": -44.66
+          },
+          "drums": {
+            "instrument": "Drums",
+            "role": "accomp",
+            "activeRmsDb": -42.77
+          },
+          "drums2": {
+            "instrument": "Drums",
+            "role": "accomp",
+            "activeRmsDb": -46.11
+          }
+        },
+        "melodyOverAccompDb": 4.42,
+        "melodyOverAmbienceDb": 18.47
+      }
     }
   ]
 }

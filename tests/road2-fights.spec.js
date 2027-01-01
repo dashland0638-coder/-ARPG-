@@ -68,6 +68,10 @@ const PROBE = `
     const before = en.hp; dealDamageToEnemy(en, 100, false); return before - en.hp;
   },
   allyHit(){ const en = road2GuardianEn; dealDamageToEnemy(en, 1, true); return en.allyFocusT || 0; },
+  // 手を振っている・突進している最中は向きを変えない(仕様)ので、手が空いた瞬間に当てる。空いていなければ -1。
+  // 弓師が先に自分で当てていると待ちに入っているので、待ちは空にしてから当てる
+  allyHitFree(){ const en = road2GuardianEn; if((en.servantState || 'idle') !== 'idle' || /telegraph|dash/.test(en.chargeState || '')) return -1;
+    en.allyFocusT = en.allyFocusCD = 0; return this.allyHit(); },
   placeAlly(dx, dz){ const en = road2GuardianEn; if(!guestCompanion) return false;
     guestCompanion.group.position.set(en.group.position.x + dx, en.group.position.y, en.group.position.z + dz); guestCompanion.pos.copy(guestCompanion.group.position); return true; },
   resultShown(){ const el = document.getElementById('clear-overlay'); return !!el && el.classList.contains('active'); },
@@ -167,7 +171,8 @@ test('古き守り手: 石像が動き出す。正面が硬い。支援の攻撃
   await R('placeAlly', 6, 0);   // 守り手の東
   await R('go', g.x, g.z - 3.5, 0);   // プレイヤーは南(近い)
   await page.waitForTimeout(1500);
-  const focus = await R('allyHit');
+  let focus = -1;
+  await expect.poll(async () => (focus = await R('allyHitFree')), { timeout: 60_000, intervals: [50] }).not.toBe(-1);
   expect(focus).toBeGreaterThan(2);
   const y0 = (await R('guardian')).yaw;
   await page.waitForTimeout(150);

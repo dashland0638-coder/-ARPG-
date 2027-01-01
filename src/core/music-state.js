@@ -3,7 +3,7 @@
 //   explore : その場所の曲(登録曲。無ければ手続き生成の BGM)
 //   battle  : 通常戦闘(Studio の試作「三つ足の剣」)。斬り合いの熱が上がると変奏 'p2'(刻みと裏拍)、離れて冷めると 'p1' へ戻る(DEC-109)
 //   boss    : ボス戦(Studio の試作「黒鐘の主」)。ボスのフェーズ 2 以降は変奏 'p2'(同じテンポ・同じ長さで、
-//             同じ位置からクロスフェード)
+//             同じ位置からクロスフェード)。専用の曲を持つボスは BOSS_CUES の曲(館の主 = 'boss-lord'。DEC-110)
 //
 // 判定は毎フレーム(13-update-loop.js の updateCombatMusic)。純粋関数で、時間の積み上げ(calm)だけを
 // 呼び出し側の状態として持ち回る(tests/unit/music-state.test.js)。
@@ -21,6 +21,9 @@ export const CALM_HOLD = 4.0;         // 秒
 export const BOSS_RANGE = 18;
 /* 斬り合いの熱: 当てた・受けた 1 回で 1 上がり、毎秒 HEAT_COOL 冷める。入りと戻りの値を離して、行き来を細かくしない */
 export const HEAT_MAX = 4, HEAT_COOL = 0.5, HEAT_ON = 2, HEAT_OFF = 0.3;
+/* ボスの key → 専用の曲(asset-manifest.js の BGM_CUES)。無いボスは共通の 'boss' */
+export const BOSS_CUES = { mansionBoss: 'boss-lord' };
+export const bossCue = key => (Object.hasOwn(BOSS_CUES, key) ? BOSS_CUES[key] : 'boss');
 export const NO_COMBAT_MUSIC = new Set(['tavern', 'training']);
 
 export function initialMusicState() {
@@ -30,7 +33,7 @@ export function initialMusicState() {
 /* input:
      worldKey, dt
      target       : combatIntensity の目標値(0〜1。13-update-loop.js と同じ計算)
-     boss         : 戦っているボス { phase } か null(生きていて BOSS_RANGE 以内)
+     boss         : 戦っているボス { phase, key } か null(生きていて BOSS_RANGE 以内)
      bossAlive    : この場所に倒していないボスがいるか(距離・眠りを問わない。イベントの間の終わりの判定に使う)
      clashes      : 前のフレームから、当てた・受けた回数
      inEvent      : 会話・演出の最中(state.dialogueActive)
@@ -53,7 +56,7 @@ export function nextMusicState(prev, input) {
     return { ...s, calm };
   }
   if (input.boss) {
-    return { cue: 'boss', variant: bossVariant(input.boss.phase), calm: 0 };
+    return { cue: bossCue(input.boss.key), variant: bossVariant(input.boss.phase), calm: 0 };
   }
   if (s.cue === 'explore') {
     if (target >= MUSIC_ENTER) return battleState(s, input, dt, 0);

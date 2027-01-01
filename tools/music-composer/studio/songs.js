@@ -354,7 +354,57 @@
     ambience:[ { kind:'wind', volume:0.35 }, { kind:'rumble', volume:0.3 } ]
   };
 
-  const DEFS = [explore, battle, boss, manor, road, ship, tower];
+  /* ---- 館の主の曲(DEC-110)。探索曲「一拍足りない円舞曲」の主題を、165 BPM の荒い円舞にする。11 拍の節もそのまま。
+     フェーズ 2(影が増えてから)は、影のフルートが主題を 1 拍遅れて追う */
+  const lordChords = [['G','m'],['C','m'],['D',''],['G','m'], ['G','m'],['Eb',''],['C','m'],['D',''], ['G','m'],['Ab',''],['Ab',''],['D',''], ['G','m'],['C','m'],['D',''],['G','m'],
+    ['Bb',''],['F',''],['Eb',''],['D',''], ['Bb',''],['Eb',''],['Ab',''],['D',''], ['C','m'],['G','m'],['Ab',''],['Ab',''], ['C','m'],['Eb',''],['D',''],['D',''],
+    ['G','m'],['G','m'],['Ab',''],['Ab',''], ['G','m'],['Ab',''],['D',''],['D',''], ['Eb',''],['Bb',''],['C','m'],['D',''], ['G','m'],['Ab',''],['D',''],['D','']];
+  const lordLow = n=>{ let m = N(n + '2'); while(m > 43) m -= 12; return m; };   // G2 = 43 まで(G2・Ab1・Bb1・C2…F2)
+  const lordEach = fn=>{ const o = []; let t = 0; lordChords.forEach(([r, q], i)=>{ const d = MANOR_BARS[i % 4];
+    o.push(...fn(lordLow(r), q === 'm' ? 3 : 4, d, Math.floor(i / 4) + 1, i).map(([at, len, m, v])=>({ t:t + at, d:len, m, v }))); t += d; }); return o; };
+  const lordTheme = [
+    'D5:2@0.9 Bb4:1@0.76 Eb5:2@0.92 D5:1@0.8 C5:1@0.84 Bb4:1@0.78 A4:1@0.76 G4:2@0.82',
+    'D5:2@0.9 Bb4:1@0.76 G5:2@0.96 F5:1@0.84 Eb5:1@0.88 D5:1@0.82 C5:1@0.78 D5:2@0.84',
+    'D5:2@0.9 Eb5:1@0.82 Ab5:2@0.98 G5:1@0.86 Eb5:1@0.88 C5:1@0.8 Ab4:1@0.76 F#4:2@0.8',
+    'D5:1@0.88 Bb4:1@0.76 D5:1@0.82 Eb5:2@0.92 D5:1@0.8 C5:1@0.84 A4:1@0.78 F#4:1@0.76 G4:2@0.84'];
+  const lordPeak = 'G5:2@0.96 Eb5:1@0.84 D5:2@0.9 F5:1@0.86 Eb5:1@0.9 C5:1@0.82 G5:1@0.92 F#5:2@0.96';
+  const lord = {
+    id:'lord', title:'主の円舞', subtitle:'館の主', scene:'ボス戦',
+    key:'G 短調(Ab の影)', bpm:165, beatsPerBar:11, bars:12, phases:2,
+    mood:'探索曲と同じ節が、踏み鳴らす速さで戻ってくる。影が増えると、旋律も 1 拍遅れて影を引く',
+    sections:[{ bar:1, label:'円舞' }, { bar:5, label:'暮らしの記憶' }, { bar:9, label:'床下' }, { bar:11, label:'頂点' }],
+    game:{ name:'boss-lord', cue:'boss' },
+    tracks:[
+      { id:'viola', name:'ヴィオラ(主題)', instrument:'Viola', role:'melody', volume:1.1, pan:0.06, reverb:0.26, score:[
+        lordTheme.join(' | ') + ' |',
+        'F5:2@0.92 D5:1@0.8 C5:2@0.86 A4:1@0.76 Bb4:1@0.82 G4:1@0.76 Bb4:1@0.8 A4:2@0.82 | F5:2@0.92 D5:1@0.8 G5:2@0.96 Eb5:1@0.84 C5:1@0.84 Eb5:1@0.88 Ab5:1@0.94 F#5:2@0.94 |',
+        'G5:2@0.96 Eb5:1@0.84 D5:2@0.9 Bb4:1@0.78 C5:3@0.86 Eb5:2@0.88 | Eb5:1@0.88 D5:1@0.84 C5:1@0.8 Bb4:2@0.84 G4:1@0.76 A4:3@0.84 r:2 |',
+        'r:11 | r:6 A4:1@0.8 C5:1@0.84 F#5:1@0.92 D5:2@0.88 |',
+        lordPeak + ' | G5:2@0.96 D5:1@0.84 Ab5:2@0.98 Eb5:1@0.86 F#5:1@0.94 D5:1@0.86 C5:1@0.82 A4:1@0.8 F#4:1@0.8' ] },
+      { id:'cellomel', name:'チェロ(床下の歌)', instrument:'Cello', role:'melody', volume:1.15, pan:-0.1, reverb:0.28, score:[
+        'r:88', 'G3:2@0.9 Bb3:1@0.8 D4:2@0.92 Bb3:1@0.8 C4:1@0.86 Ab3:1@0.8 Eb4:1@0.9 C4:2@0.84 | D4:2@0.9 Bb3:1@0.8 Eb4:2@0.92 C4:1@0.82 A3:3@0.86 r:2', 'r:22' ] },
+      { id:'shadow', name:'フルート(1 拍遅れる影・影の段)', instrument:'Flute', role:'melody', volume:0.72, pan:-0.45, reverb:0.5, phase:2, score:[
+        'r:1', lordTheme.join(' ').replace(/G4:2@0\.82/, 'G4:2@0.6').replace(/F#4/g, 'C5').replace(/Ab4/g, 'C5').replace(/G4:2/g, 'D5:2').replace(/A4/g, 'D5').replace(/@0\.\d+/g, '@0.66'),
+        'r:66', lordPeak.replace(/@0\.\d+/g, '@0.68'), 'r:10' ] },
+      { id:'bass', name:'コントラバス(踏み鳴らし)', instrument:'Bass', role:'accomp', volume:0.64, pan:0, reverb:0.1, score:[],
+        notes:lordEach((m, t3, d, bar)=>{ const lo = m - 12 >= 28 ? m - 12 : m; return d === 2 ? [[0, 0.8, lo, 0.92], [1, 0.8, lo, 0.86]] : bar === 9 ? [[0, 2.6, lo, 0.8]] : [[0, 1.5, lo, 0.92], [2, 0.8, lo + 7, 0.66]]; }) },
+      { id:'riff', name:'チェロ(低い円舞)', instrument:'Cello', role:'accomp', volume:0.56, pan:-0.16, reverb:0.14, score:[],
+        notes:lordEach((m, t3, d, bar)=>d === 2 ? [[0, 0.7, m, 0.84], [1, 0.7, m + 12, 0.78]] : bar === 9 ? [[0, 2.8, m, 0.56]] : [[0, 0.9, m, 0.84], [1, 0.45, m + 12, 0.56], [1.5, 0.45, m + 7, 0.5], [2, 0.8, m + 12, 0.62]]) },
+      { id:'piano', name:'ピアノ(二拍目・三拍目)', instrument:'Piano', role:'accomp', volume:0.5, pan:0.28, reverb:0.22, score:[],
+        notes:lordEach((m, t3, d, bar)=>(bar === 9 ? [] : d === 2 ? [1] : [1, 2]).flatMap(k=>[m + 24 + t3 - 12, m + 19, m + 24].map(n=>[k, 0.5, n, k === 1 ? 0.62 : 0.54]))) },
+      { id:'bell', name:'広間の鐘', instrument:'Bell', role:'accomp', volume:0.4, pan:0.35, reverb:0.6, score:[],
+        notes:[[0, 'G4', 0.6], [44, 'D5', 0.5], [88, 'G4', 0.62], [99, 'Ab4', 0.56], [110, 'G4', 0.6]].map(([t, n, v])=>({ t, d:4, m:N(n), v })) },
+      { id:'saw', name:'ヴィオラ(刻み・影の段)', instrument:'Viola', role:'accomp', volume:0.8, pan:-0.3, reverb:0.16, phase:2, score:[],
+        notes:lordEach((m, t3, d)=>Array.from({ length:d * 2 }, (_, k)=>[k / 2, 0.42, (m < 36 ? m + 12 : m) + [12, 19, 12 + t3, 19, 12, 19][k] , k === 0 ? 0.7 : 0.5])) },
+      { id:'drums', name:'太鼓(足踏み)', instrument:'Drums', role:'accomp', volume:0.8, pan:0, reverb:0.12, score:[],
+        notes:lordEach((m, t3, d, bar)=>d === 2 ? [[0, 0.4, 36, 0.95], [1, 0.4, 36, 0.9], [1.5, 0.4, 38, 0.5]] : bar === 9 ? [[0, 0.4, 36, 0.7]] : [[0, 0.4, 36, 0.95], [1, 0.4, 38, 0.36], [2, 0.4, 38, 0.48]]) },
+      { id:'drums2', name:'太鼓(裏・影の段)', instrument:'Drums', role:'accomp', volume:1.2, pan:0.14, reverb:0.12, phase:2, score:[],
+        notes:lordEach((m, t3, d)=>d === 2 ? [[0.5, 0.4, 38, 0.5]] : [[1.5, 0.4, 36, 0.6], [2.5, 0.4, 38, 0.42]]) }
+    ],
+    ambience:[ { kind:'rumble', volume:0.4 } ]
+  };
+
+  const DEFS = [explore, battle, boss, manor, road, ship, tower, lord];
   // 書き出しの drums トラックは score:[] と notes の両方を持つ(validateSong の長さの検算は score だけを見るので除く)
   return { DEFS, byId:id=>DEFS.find(d=>d.id === id) || null };
 });

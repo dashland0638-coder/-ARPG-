@@ -2708,7 +2708,7 @@
     const clashes = (guestPlayerHitAt !== musicHitAt ? 1 : 0) + (state.hp < musicHp ? 1 : 0);   // 当てた・受けた
     musicHitAt = guestPlayerHitAt; musicHp = state.hp;
     musicState = nextMusicState(musicState, {
-      worldKey: currentWorldKey, dt, target, clashes, boss: boss ? {phase: boss.phase || 1} : null, bossAlive,
+      worldKey: currentWorldKey, dt, target, clashes, boss: boss ? {phase: boss.phase || 1, key: boss.key} : null, bossAlive,
       inEvent: !!state.dialogueActive || !!cutscene,   // 会話と演出(場面カメラを含む)
     });
     setMusicCue(musicState.cue, musicState.variant);
