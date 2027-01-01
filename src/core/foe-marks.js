@@ -5,6 +5,7 @@
    飛んでくる弾を撃つ攻撃には出さない(弾そのものが見える)。例外は砲台・石像(動かずに撃つ)だけ
    範囲と時刻は、敵の AI が判定に使っている値と残り時間から作る。ここから AI・判定へは何も書かない */
 import { echoMark } from './echo-rhythm.js';
+import { wardenMarks } from './tower-warden.js';
 import { meleeAttackPlan } from './enemy-profiles.js';
 import { chargeHitRadius, GUARD_BREAK_TELEGRAPH_SEC } from './guardian-break.js';
 import { lordAttackPlan, LORD_ECHO, LORD_ECHO_DELAY_SEC } from './mansion-enemies.js';
@@ -14,6 +15,7 @@ import { bossMeleeHitRadius } from './dusk-enemies.js';
 
 export const MARK_COLOR = 0xff3a1c;       // 当たると痛い
 export const MARK_HOLD_COLOR = 0xb98aff;  // 痛くないが動けなくなる(止刻)
+export const MARK_WAIT_COLOR = 0x7fe6ff;  // 痛くない。先回りして待つ所(止刻の残響の巻き戻る先)
 
 /* 判定側(07-ai-combat.js)と同じ値。変える時は両方(tests/unit/foe-marks.test.js が突き合わせる) */
 export const CHARGE_DASH = Object.freeze({ speed: 11, sec: 0.4, hitR: 1.15 });
@@ -42,6 +44,10 @@ export function foeMarksFor(en, target, out){
   if(en.knockedDown) return out;
   const toYou = Math.atan2(target.x - P.x, target.z - P.z);
 
+  if(en.wardenMove){   // 止刻の残響の手(core/tower-warden.js)
+    for(const w of wardenMarks(en.wardenMove)) out.push(w.kind === 'lane' ? lane(w.x, w.z, w.yaw, w.reach, w.halfW, at01(w.k)) : disc(w.x, w.z, w.reach, at01(w.k), w.safe ? { color: MARK_WAIT_COLOR } : null));
+    return out;
+  }
   if(en.special){
     const s = en.special, t = en.specialT;
     if(s === 'leap' && en.leapTo) out.push(disc(en.leapTo.x, en.leapTo.z, LEAP.r, left(t, LEAP.sec)));
