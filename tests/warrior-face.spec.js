@@ -48,7 +48,7 @@ const PROBE = `
     renderDialogueLine(state.dialogueLines[0]);
     document.getElementById('dialogue-overlay').classList.add('active');
   },
-  killBoss(){ const b = enemies.find(e => e.isBoss && e.hp > 0); if(!b) return null; if(b.lordState || b.key === 'duskEcho') b.phase = 3; /* 村の残響と館の主は段階を飛ばせない(DEC-083)。最後の段階から倒す */ dealDamageToEnemy(b, 1e7, false); return b.key; },
+  killBoss(){ const b = enemies.find(e => e.isBoss && e.hp > 0); if(!b) return null; if(b.lordState || b.key === 'duskEcho' || b.key === 'towerWarden') b.phase = 3; /* 館の主・村の残響・止刻の残響は段階を飛ばせない(DEC-083・097・106)。最後の段階から倒す */ dealDamageToEnemy(b, 1e7, false); return b.key; },
 };
 window.__wf.frames = [];
 requestAnimationFrame(function tick(){ window.__wf.frames.push(performance.now()); requestAnimationFrame(tick); });
