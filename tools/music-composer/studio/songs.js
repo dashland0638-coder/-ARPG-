@@ -404,7 +404,7 @@
     ambience:[ { kind:'rumble', volume:0.4 } ]
   };
 
-  /* ---- 村の残響の曲(試作)。8 分の 12(1 拍 = 8 分音符)。村の探索曲「黄昏の小径」の節と、それを上下さかさまに映した節。
+  /* ---- 水辺のボスの曲(保留)。村の残響のために書いたが、村の哀愁には合わないとして別の曲にした(Human 2027-01-01「これはどこか別で使えるかも」)。8 分の 12(1 拍 = 8 分音符)。村の探索曲「黄昏の小径」の節と、それを上下さかさまに映した節。
      第 1 段は歌と映りが交互。写しが増えてから(フェーズ 2)は、同じ時に左右で鳴る */
   const echoChords = [['D','m'],['F',''],['A','m'],['G',''], ['A','m'],['A','m'],['F',''],['G',''], ['D','m'],['F',''],['A','m'],['C',''],
     ['Bb',''],['C',''],['D','m'],['A','m'], ['Bb',''],['C',''],['F',''],['A',''], ['A','m'],['A','m'],['F',''],['G',''], ['D','m'],['F',''],['Bb',''],['A','']];
@@ -414,12 +414,12 @@
   const echoSong = 'A4:3@0.8 D5:5@0.92 E5:1@0.8 F5:3@0.94 | F5:3@0.9 E5:3@0.86 D5:3@0.84 C5:3@0.8 | D5:3@0.86 C5:3@0.8 A4:6@0.82 | ';
   const echoMirror = 'A4:3@0.82 E4:5@0.92 D4:1@0.8 C4:3@0.9 | C4:3@0.86 D4:3@0.84 E4:3@0.86 F4:3@0.88 | E4:3@0.84 F4:3@0.86 A4:6@0.9 | B4:9@0.88 r:3';
   const up = line=>line.replace(/([A-G][#b]?)(\d):/g, (_, p, o)=>`${p}${+o + 1}:`).replace(/@0\.\d+/g, '@0.7');
-  const echo = {
-    id:'echo', title:'水に映る歌', subtitle:'村の残響(試作)', scene:'ボス戦',
+  const mirrorSong = {
+    id:'mirror', title:'水に映る歌', subtitle:'保留(使う場所は未定)', scene:'ボス戦',
     key:'D ドリア(Bb と C# を混ぜる)', bpm:400, beatsPerBar:12, bars:28, phases:2,
     mood:'村の歌と、水に映ったさかさまの歌が呼び合う。写しが増えると、同じ時に重なって、どちらが本物か分からなくなる',
     sections:[{ bar:1, label:'歌' }, { bar:5, label:'映り' }, { bar:9, label:'歌' }, { bar:13, label:'流れ' }, { bar:21, label:'水面' }, { bar:25, label:'重なり' }],
-    game:{ name:'boss-echo', cue:'boss' },
+    game:{ name:'boss-mirror', cue:'boss' },
     tracks:[
       { id:'viola', name:'ヴィオラ(歌)', instrument:'Viola', role:'melody', volume:1.12, pan:0.25, reverb:0.3, score:[
         echoSong + 'G4:9@0.84 r:3 |', 'r:12 | r:12 | r:12 | r:12 |', echoSong + 'G4:3@0.8 A4:3@0.84 C5:6@0.9 |',
@@ -451,7 +451,51 @@
     ambience:[ { kind:'rumble', volume:0.35 } ]
   };
 
-  const DEFS = [explore, battle, boss, manor, road, ship, tower, lord, echo];
+  /* ---- 村の残響の曲(試作 2)。村の探索曲と同じ歌い出しを、人のいなくなった後の懐かしさで歌う。
+     第 1 段はピアノがひとりで歌い、ヴィオラが受ける。フェーズ 2 は、いない誰かの返事(フルート)と刻みが加わる */
+  const homeChords = [['Bb',''],['C',''],['A','m'],['D','m'], ['G','m'],['C',''],['F',''],['A',''], ['Bb',''],['C',''],['A','m'],['D','m'], ['G','m'],['C',''],['D','m'],['D','m'],
+    ['Bb',''],['F',''],['G','m'],['D','m'], ['Bb',''],['C',''],['A',''],['A','']];
+  const homeEach = fn=>homeChords.flatMap(([r, q], i)=>fn(echoLow(r), q === 'm' ? 3 : 4, i + 1, r).map(([at, d, m, v])=>({ t:i * 4 + at, d, m, v })));
+  const echo = {
+    id:'echo', title:'だれもいない帰り道', subtitle:'村の残響(試作)', scene:'ボス戦',
+    key:'ヘ長調とニ短調のあいだ', bpm:96, beatsPerBar:4, bars:24, phases:2,
+    mood:'帰る人のいなくなった村の、懐かしい歌。戦いは鼓動と低い弦が運び、歌は急がない。写しが増えると、いない誰かが返事をする',
+    sections:[{ bar:1, label:'ひとりの歌' }, { bar:9, label:'受ける歌' }, { bar:17, label:'思い出' }, { bar:21, label:'帰り道' }],
+    game:{ name:'boss-echo', cue:'boss' },
+    tracks:[
+      { id:'piano', name:'ピアノ(ひとりの歌)', instrument:'Piano', role:'melody', volume:2.2, pan:0.05, reverb:0.45, score:[
+        'A4:1@0.82 D5:1.5@0.92 E5:.5@0.8 F5:1@0.94 | E5:2@0.88 D5:1@0.8 C5:1@0.78 | C5:1@0.8 A4:1@0.74 E5:2@0.88 | D5:3@0.84 r:1 |',
+        'Bb4:1@0.8 D5:1.5@0.88 E5:.5@0.8 G5:1@0.96 | F5:1@0.9 E5:1@0.84 D5:1@0.8 C5:1@0.78 | A4:1@0.76 C5:1@0.82 F5:2@0.94 | E5:2@0.88 C#5:1@0.8 r:1 |',
+        'r:4 | r:4 | r:4 | r:2 A5:1@0.76 F5:1@0.7 | r:4 | r:4 | r:2 D5:1@0.72 F5:1@0.76 | A5:2@0.84 r:2 |',
+        'r:4 | r:4 | r:4 | r:2 A5:1@0.78 D6:1@0.84 | r:4 | r:4 | r:4 | r:4' ] },
+      { id:'viola', name:'ヴィオラ(受ける歌)', instrument:'Viola', role:'melody', volume:1.1, pan:0.12, reverb:0.38, score:[
+        'r:32', 'A4:1@0.8 D5:1.5@0.9 E5:.5@0.78 F5:1@0.92 | G5:2@0.94 E5:1@0.82 C5:1@0.78 | A5:1.5@0.96 G5:.5@0.82 E5:2@0.86 | F5:1@0.88 E5:1@0.82 D5:2@0.82 |',
+        'Bb4:1@0.8 D5:1@0.84 G5:1.5@0.94 F5:.5@0.82 | E5:1@0.86 D5:1@0.8 C5:1@0.78 E5:1@0.84 | D5:4@0.84 | r:2 A4:1@0.78 C5:1@0.82 |',
+        'D5:1.5@0.86 F5:.5@0.84 Bb5:2@0.98 | A5:1.5@0.96 G5:.5@0.86 F5:1@0.86 C5:1@0.8 | Bb4:1@0.8 D5:1@0.84 G5:1@0.92 A5:1@0.96 | F5:3@0.92 E5:1@0.82 |',
+        'D5:1@0.84 F5:1@0.88 A5:2@0.96 | G5:1.5@0.94 F5:.5@0.84 E5:1@0.86 C5:1@0.8 | E5:2@0.9 A5:1@0.96 G5:1@0.9 | E5:1@0.88 C#5:2@0.84 r:1' ] },
+      { id:'flute', name:'フルート(いない誰かの返事・写しの段)', instrument:'Flute', role:'melody', volume:0.72, pan:-0.45, reverb:0.6, phase:2, score:[
+        'r:4 | r:4 | r:4 | r:2 A5:1@0.68 F5:1@0.62 | r:4 | r:4 | r:4 | r:2 A5:1@0.68 E5:1@0.62 |',
+        'r:2 D6:1@0.7 C6:1@0.66 | r:4 | r:2 C6:1@0.7 A5:1@0.66 | r:4 | r:4 | r:2 G5:1@0.66 C6:1@0.72 | A5:2@0.7 F5:1@0.66 E5:1@0.64 | D5:2@0.64 r:2 |',
+        'D6:4@0.72 | C6:3@0.7 A5:1@0.66 | Bb5:2@0.7 D6:2@0.72 | A5:4@0.68 | D6:4@0.74 | C6:2@0.7 G5:2@0.66 | C#6:4@0.74 | A5:3@0.68 r:1' ] },
+      { id:'keys', name:'ピアノ(めぐる足取り)', instrument:'Piano', role:'accomp', volume:0.5, pan:-0.18, reverb:0.35, score:[],
+        notes:homeEach((m, t3, b, r)=>[12, 19, 24, r === 'A' ? 22 : 26, 24 + t3, r === 'A' ? 22 : 26, 24, 19].map((x, k)=>[k / 2, 0.5, m + x, k % 4 ? 0.5 : 0.64])) },
+      { id:'bass', name:'コントラバス(鼓動)', instrument:'Bass', role:'accomp', volume:0.66, pan:0, reverb:0.12, score:[],
+        notes:homeEach((m, t3, b)=>{ const lo = m - 12 >= 28 ? m - 12 : m; return [[0, 1.9, lo, 0.9], [2, 0.9, lo, 0.72], [3, 0.9, lo + 7, 0.7]]; }) },
+      { id:'riff', name:'チェロ(低い弦)', instrument:'Cello', role:'accomp', volume:0.5, pan:-0.14, reverb:0.18, score:[],
+        notes:homeEach((m, t3, b)=>b <= 4 ? [[0, 3.9, m, 0.6]] : Array.from({ length:8 }, (_, k)=>[k / 2, 0.42, m + (k === 3 || k === 7 ? 12 : k === 5 ? 7 : 0), k % 4 ? 0.56 : 0.8])) },
+      { id:'bell', name:'遠いチャイム', instrument:'Bell', role:'accomp', volume:0.4, pan:0.4, reverb:0.75, score:[],
+        notes:[[0, 'F5', 0.5], [32, 'F5', 0.5], [64, 'D5', 0.5], [88, 'E5', 0.46], [89, 'C#5', 0.42], [90, 'A4', 0.44]].map(([t, n, v])=>({ t, d:4, m:N(n), v })) },
+      { id:'saw', name:'ヴィオラ(刻み・写しの段)', instrument:'Viola', role:'accomp', volume:0.6, pan:-0.3, reverb:0.2, phase:2, score:[],
+        notes:homeEach((m, t3, b)=>b <= 4 ? [] : Array.from({ length:16 }, (_, k)=>[k / 4, 0.22, (m < 36 ? m + 12 : m) + [12, 12, 19, 12, 12 + t3, 12, 19, 12][k % 8], k % 4 ? 0.48 : 0.7])) },
+      { id:'drums', name:'太鼓(鼓動)', instrument:'Drums', role:'accomp', volume:0.8, pan:0, reverb:0.2, score:[],
+        notes:drums(24, [[0,'K',0.95],[0.5,'K',0.5],[2,'S',0.42],[2.5,'K',0.66]], Object.fromEntries([8, 16, 20, 24].map(b=>[b, [[3,'S',0.44],[3.5,'S',0.56]]]))) },
+      { id:'drums2', name:'太鼓(急ぐ鼓動・写しの段)', instrument:'Drums', role:'accomp', volume:1.1, pan:0.14, reverb:0.16, phase:2, score:[],
+        notes:drums(24, [[1.5,'K',0.5],[2,'S',0.44],[3,'K',0.54],[3.5,'S',0.4]]) }
+    ],
+    ambience:[ { kind:'wind', volume:0.5 } ]
+  };
+
+  const DEFS = [explore, battle, boss, manor, road, ship, tower, lord, mirrorSong, echo];
   // 書き出しの drums トラックは score:[] と notes の両方を持つ(validateSong の長さの検算は score だけを見るので除く)
   return { DEFS, byId:id=>DEFS.find(d=>d.id === id) || null };
 });
