@@ -178,6 +178,21 @@ test.describe('宵待ちの村の敵(W3-E): 姿・足元の輪', () => {
     test.setTimeout(900_000);
     const errors = watchErrors(page);
     await installProbe(page);
+    /* Debug Info は「いちばん近い敵」だけを出す。分身がボスより近くに立つと(1.8m と 2.0m)、ボスの振りかぶりが
+       一度も読めないことがある。ボスが近づいて薙ぐ間だけ、ほかの敵を 6m の外に置く(ボスの手・輪・判定には触らない) */
+    await page.route('**/__legacy-core-concatenated.js*', async route => {
+      const r = await route.fetch({ maxRetries: 3 });
+      await route.fulfill({ response: r, body: (await r.text()) + `
+;(function clearAround(){
+  const boss = enemies.find(e => e.isBoss && e.key === 'duskEcho' && !e.dead);
+  if(boss && boss.triggered && !boss.echoMove) enemies.forEach(e => {
+    if(e === boss || e.dead) return;
+    const p = e.group.position, dx = p.x - state.pos.x, dz = p.z - state.pos.z, d = Math.hypot(dx, dz) || 1;
+    if(d < 6){ p.x = state.pos.x + dx / d * 6; p.z = state.pos.z + dz / d * 6; }
+  });
+  requestAnimationFrame(clearAround);
+})();` });
+    });
     await openGame(page);
     await startTestMode(page, { classKey: 'warrior', scenario: 'duskvillage', waypoint: 'boss', level: 30 });
     await expect(page.locator('#hud')).toHaveClass(/active/);

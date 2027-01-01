@@ -26,15 +26,10 @@ function dialogue(ch1){
 const CLOSING = new Function(`return ${block('CHAPTER1_SORTIE_CLOSING')};`)();
 const PERSONALITY = new Function(`return ${block('PERSONALITY_LINES')};`)();
 
-// 承認された変更(DEC-016)。[シナリオ, 旧い文言, 新しい文言]
-const CHANGED = [
-  ['clocktower', '娘の行方と、鐘に何か関係が?', '娘と鐘が、関係あるのか?'],
-];
 const SCENARIOS = ['mansion', 'duskvillage', 'ghostship', 'clocktower', 'road'];
 
 test('本編: 主人公の受け答えと、対照表で承認した場所だけが承認済みの文言になる。順序・行数・主人の台詞・他の行は旧成長と同じ', () => {
   const ch1 = dialogue(true), legacy = dialogue(false);
-  let changed = 0;
   for (const key of SCENARIOS) {
     const a = ch1(key), b = legacy(key);
     // 道は本編だけの行(朝の鐘・懐中時計)が既存で入っているので、旧成長より長い。時計塔も CLOCKTOWER-001 で
@@ -44,31 +39,18 @@ test('本編: 主人公の受け答えと、対照表で承認した場所だけ
       assert.equal(a.length, b.length, `${key}: 行数`);
       assert.deepEqual(a.map(l=>l[0]), b.map(l=>l[0]), `${key}: 話者の順`);
     }
-    for (const [k, before, after] of CHANGED.filter(c=>c[0] === key)) {
-      assert.ok(a.includes(`Y|${after}`), `${k} 本編: ${after}`);
-      assert.ok(!a.includes(`Y|${before}`), `${k} 本編に旧い文言が残っていない: ${before}`);
-      assert.ok(b.includes(`Y|${before}`), `${k} 旧成長は旧い文言のまま: ${before}`);
-      // 同じ位置(本編だけの行がある時計塔は、終わりから数えて同じ位置)
-      if (ch1Extra) assert.equal(a.length - a.indexOf(`Y|${after}`), b.length - b.indexOf(`Y|${before}`), `${k}: 同じ位置`);
-      else assert.equal(a.indexOf(`Y|${after}`), b.indexOf(`Y|${before}`), `${k}: 同じ位置`);
-      changed++;
-    }
     // 変更した行以外は、本編と旧成長で同じ(主人の台詞を含む)。
     if (!ch1Extra) {
-      const diff = a.filter((l, i)=>l !== b[i]);
-      assert.equal(diff.length, CHANGED.filter(c=>c[0] === key).length, `${key}: 変わったのは承認した行だけ`);
-      assert.ok(diff.every(l=>l.startsWith('Y|')), `${key}: 主人の台詞は変わらない`);
+      assert.deepEqual(a, b, `${key}: 対照表の無い出撃は同じ行`);
     }
   }
-  assert.equal(changed, 1, '受け答えは時計塔の 1 行');
-  // 時計塔(CLOCKTOWER-001、Human の依頼による再設計): 本編だけ、七時十三分に時が止まり昔の景色が見える導入。
-  // 旧成長は従来の行のまま。前後の主人の台詞(鐘で起きて鐘で眠る・娘が家を出た時刻)は同じ
+  // 時計塔も対照表(GXR-006-clocktower-dialogue.md §2)で本編だけ書き直した。手がかり(七時十三分・娘・昔の景色・降りる階段が無い)は残る。
+  // 旧成長は旧い行のまま
   const tc = dialogue(true)('clocktower'), tl = dialogue(false)('clocktower');
-  assert.ok(tc.includes('M|先月から、毎晩七時十三分になると時計が止まる。止まってる間、街のあちこちに昔の景色が見えるって話だ。'));
-  assert.ok(tc.includes('Y|昔の景色?'));
+  for (const re of [/七時十三分に塔が止まる/, /昔の景色/, /娘さんが家を出たのが、七時十三分/, /降りる階段は無い/]) assert.match(tc.join(''), re);
+  assert.ok(tc.includes('Y|見た。角の菓子屋、とっくに潰れたのに灯りがついてた。'));
+  assert.ok(tl.includes('Y|娘の行方と、鐘に何か関係が?'));
   assert.ok(tl.includes('M|それが先月から、毎晩七時十三分きっかりに止まるようになってな。様子を見に入った管理人が、まだ降りてこん。'));
-  assert.equal(tc.length, tl.length + 2);
-  assert.equal(tc[0], tl[0]); assert.equal(tc.at(-1), tl.at(-1));
   // 洋館は受け答えを変えない。道は対照表(GXR-006-road-dialogue.md §1、2026-12-29 承認)で本編だけ書き直した
   assert.deepEqual(dialogue(true)('mansion'), dialogue(false)('mansion'));
   // 宵待ちの村も対照表(GXR-006-village-dialogue.md §2、2026-12-31 承認)で本編だけ書き直した

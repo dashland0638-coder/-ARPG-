@@ -283,7 +283,49 @@
     ambience:[ { kind:'wind', volume:0.7 }, { kind:'rumble', volume:0.4 } ]
   };
 
-  const DEFS = [explore, battle, boss, manor, road, ship];
+  /* ---- 時計塔の探索「言いかけの螺旋」。低音が一段ずつ上がる階段の上で、オルゴールの節が最後の一音の手前で止まる。
+     止まっている間は秒針(軽い太鼓)も止まる。中ほどはチェロ(父)が歌い、言いかけの続きは最後に一小節遅れてチェロが弾く */
+  const towerChords = [['D2','A3','F4'],['D2','A3','F4'],
+    ['D2','A3','F4'],['E2','G3','E4'],['F2','A3','F4'],['G2','Bb3','D4'],['A2','A3','F4'],['Bb2','Bb3','F4'],['C3','G3','E4'],['C#3','A3','E4'],
+    ['F2','A3','C4'],['D2','A3','F4'],['Bb2','Bb3','D4'],['C3','G3','E4'],['A2','A3','C4'],['Bb2','Bb3','F4'],['G2','Bb3','D4'],['A2','A3','C#4'],
+    ['D2','A3','F4'],['E2','G3','E4'],['F2','A3','F4'],['A2','A3','E4'],['D2','A3','F4'],['D2','A3','F4']];
+  const towerStop = [6, 10, 22];         // 節が止まる小節(後ろ 2 拍は、秒針も鳴らない)
+  const tower = {
+    id:'tower', title:'言いかけの螺旋', subtitle:'時計塔・探索', scene:'探索',
+    key:'D 短調', bpm:96, beatsPerBar:4, bars:24,
+    mood:'階段を上がる低音と、最後の一音の手前で止まるオルゴールの節。続きは、一小節遅れてチェロが弾く',
+    sections:[{ bar:1, label:'秒針' }, { bar:3, label:'言いかけの節' }, { bar:11, label:'父の歌' }, { bar:19, label:'もう一度' }, { bar:23, label:'続き' }],
+    game:{ name:'explore-tower', worlds:['clocktower'] },
+    tracks:[
+      { id:'piano', name:'ピアノ(オルゴールの節)', instrument:'Piano', role:'melody', volume:1.0, pan:0.12, reverb:0.45, score:[
+        'r:4 | r:4 |',
+        'D5:1@0.8 F5:.5@0.72 E5:.5@0.68 D5:1@0.76 A4:1@0.68 | C5:1@0.74 E5:.5@0.72 D5:.5@0.66 C5:1@0.72 G4:1@0.64 |',
+        'A4:1@0.7 C5:.5@0.68 D5:.5@0.7 F5:1.5@0.84 E5:.5@0.7 | D5:2@0.74 r:2 |',
+        'F5:1@0.82 A5:.5@0.84 G5:.5@0.74 F5:1@0.8 D5:1@0.72 | D5:1@0.76 F5:.5@0.74 E5:.5@0.7 D5:1@0.74 Bb4:1@0.68 |',
+        'C5:1@0.74 E5:.5@0.72 D5:.5@0.68 G5:1.5@0.9 F5:.5@0.74 | E5:2@0.78 r:2 |',
+        'r:4 | r:2 A5:.5@0.6 F5:.5@0.54 D5:1@0.54 | r:4 | r:2 E5:.5@0.58 D5:.5@0.54 C5:1@0.54 | r:4 | r:4 | r:2 D5:.5@0.58 E5:.5@0.6 F5:1@0.62 | r:3 E5:1@0.62 |',
+        'D5:1@0.78 F5:.5@0.72 E5:.5@0.68 D5:1@0.74 A4:1@0.66 | C5:1@0.72 E5:.5@0.7 D5:.5@0.64 C5:1@0.7 G4:1@0.62 | A4:1@0.68 C5:.5@0.66 D5:.5@0.68 F5:1.5@0.8 E5:.5@0.66 | E5:2@0.72 r:2 |',
+        'r:4 | r:4' ] },
+      { id:'cellomel', name:'チェロ(父の歌)', instrument:'Cello', role:'melody', volume:1.0, pan:-0.2, reverb:0.35, score:[
+        'r:40', 'A3:1.5@0.76 Bb3:.5@0.68 C4:2@0.8 | A3:1@0.74 F3:1@0.68 D3:2@0.7 | D3:1@0.68 F3:1@0.7 Bb3:1.5@0.8 A3:.5@0.7 | G3:3@0.72 r:1',
+        'C4:1.5@0.8 Bb3:.5@0.7 A3:1@0.72 F3:1@0.68 | Bb3:1@0.74 D4:1@0.8 F4:1.5@0.88 D4:.5@0.74 | Bb3:1@0.76 A3:1@0.7 G3:2@0.7 | A3:2@0.72 C#4:1@0.7 r:1',
+        'r:16', 'r:1 D4:3@0.74 | r:4' ] },
+      { id:'gears', name:'ハープ(歯車)', instrument:'Harp', role:'accomp', volume:0.36, pan:0.34, reverb:0.3, score:[],
+        notes:towerChords.flatMap(([r, a, b], i)=>[a, b, name(N(a) + 12), b, a, b, name(N(a) + 12), b].map((n, k)=>({ t:i * 4 + k * 0.5, d:0.45, m:N(n), v:(k % 4 ? 0.4 : 0.52) - (i < 2 || i > 21 ? 0.06 : 0) }))
+          .filter(q=>!(towerStop.includes(i + 1) && q.t >= i * 4 + 2))) },
+      { id:'bass', name:'コントラバス(階段)', instrument:'Bass', role:'accomp', volume:0.6, pan:0, reverb:0.14, score:[],
+        notes:towerChords.flatMap(([r], i)=>[{ t:i * 4, d:1.8, m:N(r), v:0.7 }, ...(towerStop.includes(i + 1) ? [] : [{ t:i * 4 + 2, d:1.6, m:N(r), v:0.52 }])]) },
+      { id:'viola', name:'ヴィオラ(空気)', instrument:'Viola', role:'accomp', volume:0.26, pan:-0.3, reverb:0.45, score:[],
+        notes:towerChords.map(([, a], i)=>({ t:i * 4, d:4, m:N(a), v:i < 2 || i > 21 ? 0.36 : 0.46 })) },
+      { id:'bell', name:'鐘(七時十三分)', instrument:'Bell', role:'accomp', volume:0.36, pan:0.4, reverb:0.75, score:[],
+        notes:[[0, 'D5', 0.42], [22, 'A4', 0.34], [38, 'A4', 0.36], [86, 'A4', 0.36], [92, 'D5', 0.34]].map(([t, n, v])=>({ t, d:3, m:N(n), v })) },
+      { id:'drums', name:'秒針', instrument:'Drums', role:'accomp', volume:0.34, pan:0.05, reverb:0.12, score:[],
+        notes:drums(24, [[0,'S',0.24],[1,'S',0.15],[2,'S',0.2],[3,'S',0.15],[0,'K',0.34]]).filter(n=>!towerStop.some(b=>n.t >= (b - 1) * 4 + 2 && n.t < b * 4)) }
+    ],
+    ambience:[ { kind:'wind', volume:0.35 }, { kind:'rumble', volume:0.3 } ]
+  };
+
+  const DEFS = [explore, battle, boss, manor, road, ship, tower];
   // 書き出しの drums トラックは score:[] と notes の両方を持つ(validateSong の長さの検算は score だけを見るので除く)
   return { DEFS, byId:id=>DEFS.find(d=>d.id === id) || null };
 });

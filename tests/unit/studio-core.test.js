@@ -25,8 +25,8 @@ test('譜面の書き方: 音名・休符・和音・強さ・小節線', () => 
   assert.equal(Core.midiToName(70, true), 'Bb4');
 });
 
-test('試作曲は 6 曲(探索アンビエント・通常戦闘・ボス戦・洋館・道・幽霊船の探索)。譜面の検算に問題が無い', () => {
-  assert.deepEqual(Songs.DEFS.map(d=>d.id), ['explore', 'battle', 'boss', 'manor', 'road', 'ship']);
+test('試作曲は 7 曲(探索アンビエント・通常戦闘・ボス戦・洋館・道・幽霊船・時計塔の探索)。譜面の検算に問題が無い', () => {
+  assert.deepEqual(Songs.DEFS.map(d=>d.id), ['explore', 'battle', 'boss', 'manor', 'road', 'ship', 'tower']);
   for (const d of Songs.DEFS) {
     assert.deepEqual(Core.validateSong(d), [], d.id);
     assert.deepEqual(Core.buildSong(d).errors, [], d.id);
@@ -34,7 +34,7 @@ test('試作曲は 6 曲(探索アンビエント・通常戦闘・ボス戦・�
 });
 
 test('1 周の長さは 1/300 秒の整数倍(44.1kHz でも 48kHz でもサンプル数が整数。ゲームの継ぎ目の規則)', () => {
-  const expect = { explore:60, battle:30, boss:48, manor:66, road:64, ship:60 };
+  const expect = { explore:60, battle:30, boss:48, manor:66, road:64, ship:60, tower:60 };
   for (const s of songs) {
     const P = Core.durationSec(s);
     assert.equal(P, expect[s.id], s.id);
@@ -61,7 +61,7 @@ test('旋律は手で書いた旋法の譜面(電子的な自動生成ではな�
   // D ドリア + エオリアの Bb(旋法の混合)/ E エオリア(B 和音の D#)/ C 和声的短音階(+ Db のフリギア的な影、Ab・Bb の長和音)
   // 洋館は G 短調(導音 F# と自然な F、Ab のフリギア的な影)
   // 道は D ミクソリディア(C# は A の長和音だけ)。幽霊船は A 短調(導音 G# と、Bb のナポリの影)
-  const scale = { explore:[2, 4, 5, 7, 9, 10, 11, 0], battle:[4, 6, 7, 9, 11, 0, 2, 3], boss:[0, 2, 3, 5, 7, 8, 10, 11, 1], manor:[7, 9, 10, 0, 2, 3, 5, 6, 8], road:[2, 4, 6, 7, 9, 11, 0, 1], ship:[9, 11, 0, 2, 4, 5, 7, 8, 10] };
+  const scale = { explore:[2, 4, 5, 7, 9, 10, 11, 0], battle:[4, 6, 7, 9, 11, 0, 2, 3], boss:[0, 2, 3, 5, 7, 8, 10, 11, 1], manor:[7, 9, 10, 0, 2, 3, 5, 6, 8], road:[2, 4, 6, 7, 9, 11, 0, 1], ship:[9, 11, 0, 2, 4, 5, 7, 8, 10], tower:[2, 4, 5, 7, 9, 10, 0, 1] };
   for (const s of songs) {
     const pcs = new Set(scale[s.id]);
     for (const t of s.tracks.filter(t=>t.instrument !== 'Drums')) {
@@ -81,7 +81,7 @@ test('音色は場面に必要なものだけ(アコースティックの楽器�
   // 戦闘は SE の高い帯域を空ける(フルート・鐘を使わない)。村と洋館の探索は太鼓を使わない(道は足音のフレームドラムを小さく)
   assert.ok(!byId('battle').tracks.some(t=>['Flute', 'Bell'].includes(t.instrument)));
   for (const id of ['explore', 'manor']) assert.ok(!byId(id).tracks.some(t=>t.instrument === 'Drums'), id);
-  assert.deepEqual(songs.filter(s=>s.tracks.some(t=>t.instrument === 'Piano')).map(s=>s.id), ['manor', 'ship'], 'ピアノは洋館と幽霊船(点呼)だけ');
+  assert.deepEqual(songs.filter(s=>s.tracks.some(t=>t.instrument === 'Piano')).map(s=>s.id), ['manor', 'ship', 'tower'], 'ピアノは洋館・幽霊船(点呼)・時計塔(オルゴール)だけ');
 });
 
 test('幽霊船の曲: 2 回目の歌で抜けた声の所だけを、反対側の笛が埋める(同時には歌わない)', () => {
@@ -179,4 +179,11 @@ test('旧アプリ(酒場 BGM の書き出し元)は変えていない', () => {
   const tavernMeta = JSON.parse(fs.readFileSync(path.join(root, 'tools/music-composer/exports/tavern-stages.json'), 'utf8'));
   const sha = (f)=>import('node:crypto').then(c=>c.createHash('sha256').update(fs.readFileSync(f)).digest('hex'));
   return sha(path.join(root, 'tools/music-composer', tavernMeta.source.html)).then(h=>assert.equal(h, tavernMeta.source.htmlSha256));
+});
+
+test('時計塔の曲: 節が止まる小節は後ろ 2 拍の秒針も止まり、言いかけの続き(主音 D)は一小節遅れてチェロが弾く', () => {
+  const s = byId('tower'), tr = id=>s.tracks.find(t=>t.id === id).notes;
+  for (const b of [6, 10, 22]) for (const id of ['piano', 'cellomel', 'drums', 'gears', 'bass']) assert.ok(!tr(id).some(n=>n.t >= (b - 1) * 4 + 2 && n.t < b * 4), `${b} 小節 ${id}`);
+  const last = tr('piano').at(-1), ans = tr('cellomel').at(-1);
+  assert.equal(last.m % 12, 4, '二度上の E で止まる'); assert.equal(ans.m % 12, 2); assert.ok(ans.t - last.t >= 4);
 });

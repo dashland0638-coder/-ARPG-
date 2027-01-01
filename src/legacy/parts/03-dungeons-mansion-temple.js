@@ -2122,8 +2122,8 @@
         }},
         {t:0.6, keep:true, run:()=>{ sfx('chime'); addShake(0.12); }},
         {t:0.2, run:()=> cutsceneLine('頭上で、鐘がひとつ鳴った。塔じゅうの時計が、一斉に七時十三分を指して ―― 音が、消えた。', '')},
-        {t:0.1, run:()=> cutsceneLine('「……人が、止まっています」', A)},
-        {t:0.1, run:()=> cutsceneLine('「止まってるのは人じゃない。……時間のほうだ」', R)},
+        {t:0.1, run:()=> cutsceneLine('「息も、していません」', A)},
+        {t:0.1, run:()=> cutsceneLine('「こぼした茶が、落ちてこない。……時間が止まってるんだ」', R)},
         {t:0.1, run:()=>{
           figs.forEach(g=> towerFade(g, 1.2));
           // 縦穴を見上げる: 一番上に、大時計の裏が光っている
@@ -2138,8 +2138,8 @@
         }},
         {t:3.8, keep:true, run:()=>{}},   // 見上げ終わってから一文
         {t:0.1, run:()=> cutsceneLine('縦穴の遥か上に、大時計の裏側が光っている。その手前の縁から、誰かがこちらを見下ろしていた。', '')},
-        {t:0.1, run:()=>{ towerFade(keeper, 1.0); cutsceneLine('「……管理人、でしょうか」', A); }},
-        {t:0.1, run:()=> cutsceneLine('「上だな。止めたやつも、止まってる時計も」', R)},
+        {t:0.1, run:()=>{ towerFade(keeper, 1.0); cutsceneLine('「あの人だけ、動きました」', A); }},
+        {t:0.1, run:()=> cutsceneLine('「なら、あいつに聞くのが早い。上だ」', R)},
         {t:0.1, run:towerEndScene},
       ]);
     }});
@@ -2156,8 +2156,8 @@
           }},
           {t:1.2, keep:true, run:()=>{}},
           {t:0.1, run:()=> cutsceneLine('灯りの輪の中に、作業台の二人が浮かんだ。少女が懐中時計を耳に当てて、父親を見上げて笑っている。', '')},
-          {t:0.1, run:()=> cutsceneLine('「……楽しそうに、笑っていました」', A)},
-          {t:0.1, run:()=> cutsceneLine('「あの時計、仕上がらなかったんだろうな」', R)},
+          {t:0.1, run:()=> cutsceneLine('「いい時計だ。蓋の裏まで彫ってある」', R)},
+          {t:0.1, run:()=> cutsceneLine('「まだ、名前の所が空いていました」', A)},
           {t:0.1, run:()=>{ towerFade(girl); towerFade(father); towerEndScene(); }},
         ]);
       }});
@@ -2188,8 +2188,9 @@
         }},
         {t:0.1, run:()=>{ towerFade(father, 1.4); towerFade(girl, 1.4); sfx('door');
           cutsceneLine('扉の閉まる音。……人影は消えた。そしてまた、食卓のそばに父の背中が浮かぶ。', ''); }},
-        {t:0.1, run:()=> cutsceneLine('「……鍵を、置いていきました」', A)},
-        {t:0.1, run:()=> cutsceneLine('「戻ってくる気だったんだ。持っていかなかったのは、そういうことだろ」', R)},
+        {t:0.1, run:()=> cutsceneLine('「何か、言いかけていました」', A)},
+        {t:0.1, run:()=> cutsceneLine('「……鍵の掛け方を見たか。落ちないように、二度直した」', R)},
+        {t:0.1, run:()=> cutsceneLine('「捨てる人の手では、ありませんね」', A)},
         {t:0.1, run:()=>{ towerRepeatSeen = true; towerEndScene(); }},
       ]);
     }});
@@ -2199,25 +2200,25 @@
     // T3 日記(読んだら、その場で)
     const diary = loreObjects.find(l=> l.title === '管理人の日記');
     registerRoomEvent({x0:-256, x1:-244, z0:34, z1:58}, 26, A, [
-      '「戻れたら、違う言葉を言えたら。……そう願って、時間を止めたんですね」',
-      {name:R, text:'「止めても、言い直せるわけじゃない。……分かってて、止めたんだろうな」'}
+      '「違う言葉、というのは……書いていませんね」',
+      {name:R, text:'「毎晩見てて、まだ決まらないんだろ」'}
     ], {band, marker:false, inset:0, condition:()=> clocktowerChapter1() && !!diary && diary.read});
 
     /* T5 前室: 外套と懐中時計。盗賊が預かる(島で拾い上げ、翌朝の酒場で返す) */
     const coat = loreObjects.find(l=> l.title === '管理人の外套');
     registerRoomEvent({x0:-256, x1:-244, z0:22, z1:34}, 44, R, [
       '「……預かっとく。返すまでな」',
-      {name:A, text:'「……はい」'}
+      {name:A, text:'「返すまで、ですね。聞きました」'}
     ], {band, marker:false, inset:0, condition:()=> clocktowerChapter1() && !!coat && coat.read});
     /* T5 大時計の裏側: 管理人(本編だけ)。文字盤の前に座り込み、背を向けている */
     towerKeeper = buildTowerKeeperNpc(new THREE.Vector3(TOWER_KEEPER_POS.x, 44, TOWER_KEEPER_POS.z));
     towerKeeper.userData.towerTier = 5; towerTierObjs[5].push(towerKeeper);
     /* 盗賊の過去(崩壊が始まった後、一度だけ。何を・誰から盗んだかは語らない) */
     registerRoomEvent({x0:-280, x1:-256, z0:22, z1:58}, 44, R, [
-      '「……昔、出ていったことがある。持ってっちゃいけない物を持って」',
-      {name:A, text:'「戻らなかったんですか」'},
-      {name:R, text:'「戻れなかった、って言うと格好がつくな。……戻らなかった」'},
-      {name:A, text:'「なら、今度は戻りましょう。跳んだ先から、ちゃんと」'}
+      '「俺は、鍵を持ったまま出てきた。……鍵だけじゃないけどな」',
+      {name:A, text:'「今も、持っているんですか」'},
+      {name:R, text:'「捨てた。……と思ってた。さっきまで」'},
+      {name:A, text:'「返しに行く時は、言ってください。舟くらい漕ぎます」'}
     ], {band, marker:false, inset:0, condition:()=> clocktowerChapter1() && collapsing});
   }
 
@@ -2230,8 +2231,8 @@
       {t:0.1, run:()=> sceneCamShot(TOWER_C.x, TOWER_C.z, 2.0, {y:8, height:9, dist:9})},
       {t:1.0, keep:true, run:()=>{ sfx('tick'); }},
       {t:0.1, run:()=> cutsceneLine('長針が縁に噛み合った。工房の壁の時計が、いくつか、思い出したように刻み始める。', '')},
-      {t:0.1, run:()=> cutsceneLine('「……ここの時計だけ、動き出しました」', A)},
-      {t:0.1, run:()=> cutsceneLine('「針ってのは、進めりゃ進むんだな。……塔の上のやつに教えてやりたい」', R)},
+      {t:0.1, run:()=> cutsceneLine('「この部屋の時計だけ、動いています」', A)},
+      {t:0.1, run:()=> cutsceneLine('「たった二分だぞ。……上のやつは、何をやってるんだ」', R)},
       {t:0.1, run:towerEndScene},
     ]);
   }
@@ -2243,9 +2244,9 @@
     playCutscene([
       {t:0.1, run:()=> sceneCamShot(TOWER_C.x, TOWER_C.z, 2.4, {y:16, height:3, dist:6, look:{x:TOWER_C.x, y:34, z:TOWER_C.z - 2}})},
       {t:1.2, keep:true, run:()=>{}},
-      {t:0.1, run:()=> cutsceneLine('「……誰だ。上がってくるな。ここは、止まっていなきゃならんのだ」', K)},
-      {t:0.1, run:()=> cutsceneLine('「……上から」', A)},
-      {t:0.1, run:()=> cutsceneLine('「生きてたか。なら、文句は面と向かって聞く」', R)},
+      {t:0.1, run:()=> cutsceneLine('「誰だ。……上がってくるな。いま動かすと、あの子が」', K)},
+      {t:0.1, run:()=> cutsceneLine('「声が、切れました」', A)},
+      {t:0.1, run:()=> cutsceneLine('「元気じゃないか。弁当ひとつで、七日」', R)},
       {t:0.1, run:towerEndScene},
     ]);
   }
@@ -2256,8 +2257,8 @@
       {t:0.1, run:()=> sceneCamShot(-262, 16, 2.6, {y:34, height:6, dist:10, look:{x:-262, y:4, z:-30}})},
       {t:1.2, keep:true, run:()=>{}},
       {t:0.1, run:()=> cutsceneLine('鐘の音が、街まで降りていった。止まっていた窓の灯りが、ひとつ、ふたつ、揺れた。', '')},
-      {t:0.1, run:()=> cutsceneLine('「……街の灯りが、動きました」', A)},
-      {t:0.1, run:()=> cutsceneLine('「鐘の音だけは、止まってなかったんだな。……乗るぞ、台が上がる」', R)},
+      {t:0.1, run:()=> cutsceneLine('「今、灯りが揺れました。菓子屋の角も」', A)},
+      {t:0.1, run:()=> cutsceneLine('「届いてるってことだ。……乗るぞ、台が上がる」', R)},
       /* 振動で昇降台の留め金が外れる所を見せる(北東の角。台の灯りが点く)。台は下の乗り場で待つ(CLOCKTOWER-003)。
          カメラは台の南西(塔の内側)から ―― 見せる画のカメラの位置は今の向き(camYaw)で決まるので、この間だけ向きを
          塔の内側へ向け、終わったら元に戻す。前の一文は閉じて、台を隠さない */
@@ -2317,12 +2318,13 @@
       // 撃ち手のいた向こう岸を見せてから話す(自動カメラ OFF の人には見せない。sceneCamShot)
       {t:0.1, run:()=> sceneCamShot(TOWER_C.x, 30, 1.8, {y:16, height: fy > 20 ? 14 : 8, dist:10})},
       {t:1.2, keep:true, run:()=>{}},
-      {t:0.1, run:()=> cutsceneLine('「……さっきの撃ち手。縦穴の向こうにいたのに、こっちから射抜いてたな」', R)},
-      {t:0.1, run:()=> cutsceneLine('「輪の隙間が、一瞬だけ、まっすぐ通っていましたから」', A)},
-      {t:0.1, run:()=> cutsceneLine('「俺は、隙間を見つけたら飛び込む。……飛び込めない隙間も、あるんだな」', R)},
+      {t:0.1, run:()=> cutsceneLine('「今の、どこを通した」', R)},
+      {t:0.1, run:()=> cutsceneLine('「輪の隙間です。一回りに一度だけ、まっすぐになります」', A)},
+      {t:0.1, run:()=> cutsceneLine('「指二本ぶんだぞ。俺でも入れない」', R)},
+      {t:0.1, run:()=> cutsceneLine('「矢は、入れます」', A)},
       {t:0.1, run:()=>{ cutsceneHideLine(); grantChapter1Skill2(); }},
-      {t:0.6, run:()=> cutsceneLine('「飛び込まなくても、通せばいい。……隙間に、刃だけ」', R)},
-      {t:0.1, run:()=> cutsceneLine('「一本で足りなきゃ、三本だ」', R)},
+      {t:0.6, run:()=> cutsceneLine('「……なるほど。刃なら、入るな」', R)},
+      {t:0.1, run:()=> cutsceneLine('「一回りに一度なら、三本いっぺんだ」', R)},
       {t:0.1, run:towerEndScene},
     ]);
   }
@@ -2332,7 +2334,9 @@
   const CLOCKTOWER_CHAPTER1_LEAP = ()=>{ const R = CLASSES.rogue.name, A = CLASSES.archer.name; return {
     opening:[
       '見晴台に出た。眼下で、街の灯りがひとつずつ灯っていく。その向こうに、海が光っている。',
-      {name:R, text:'「出口は一つだ。……窓はどこにでもある、って言ったろ」'}
+      {name:R, text:'「言ったろ。眺めがいいって」'},
+      {name:A, text:'「四つ目の窓、ですね」'},
+      {name:R, text:'「一番でかいやつだ」'}
     ],
     atLip:[
       '足元で塔が軋む。……降りる道は、無い。',

@@ -29,10 +29,10 @@ async function open(page){
 }
 const voices = page=>page.evaluate(()=>window.__studio.app.player ? window.__studio.app.player.activeVoices() : 0);
 
-test('6 曲・下部固定の操作・既定は合成音', async ({ page }) => {
+test('7 曲・下部固定の操作・既定は合成音', async ({ page }) => {
   const errors = await open(page);
   const songs = await page.locator('#songSeg button').evaluateAll(bs=>bs.map(b=>b.dataset.song));
-  expect(songs).toEqual(['explore', 'battle', 'boss', 'manor', 'road', 'ship']);
+  expect(songs).toEqual(['explore', 'battle', 'boss', 'manor', 'road', 'ship', 'tower']);
   await expect(page.locator('#srcSeg button.on')).toHaveAttribute('data-src', 'synth');
   await expect(page.locator('#phaseSeg')).toBeHidden();
   await page.locator('#songSeg button[data-song="boss"]').click();

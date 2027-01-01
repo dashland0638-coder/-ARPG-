@@ -56,11 +56,12 @@ test('最上階: 本編では管理人との対峙(悪人にしない)→ 止ま
   assert.equal(typeof lines[0], 'string', '最初の行は文字列');
   assert.match(lines[0], /七時十三分で止まった巨大な文字盤。その前に、白髪の男が座り込んでいる/);
   const keeper = lines.filter(l => typeof l === 'object' && l.name === '管理人').map(l => l.text);
-  assert.equal(keeper.length, 2);
-  assert.match(keeper[1], /何度でも、言い直せるんだ/, '戻りたい時刻の前で動けなくなっている(悪人ではない)');
-  assert.ok(lines.some(l => typeof l === 'object' && l.name === '弓師' && /言い直せましたか/.test(l.text)));
+  assert.equal(keeper.length, 3, '二言と、答えられない沈黙');
+  assert.match(keeper[1], /まだ、いるんだ/, '戻りたい時刻の前で動けなくなっている(悪人ではない)');
+  assert.ok(lines.some(l => typeof l === 'object' && l.name === '弓師' && /何と、言うんですか/.test(l.text)));
+  assert.ok(lines.some(l => typeof l === 'object' && l.name === '管理人' && l.text === '「……」'), '一番の問いに、答えられない');
   assert.ok(lines.some(l => typeof l === 'object' && l.name === '' && /止まった時間が形を取った/.test(l.text)));
-  assert.deepEqual(lines.at(-1), { name: '盗賊', text: '「止めてりゃ、出ていかれずに済むってか。……そうはいかねえよ」' });
+  assert.deepEqual(lines.at(-1), { name: '盗賊', text: '「下がってろ、親父さん。話は、こいつを止めてからだ」' });
   assert.equal(speech(b, true), lines, '本編では周回用の短い台詞を使わない');
   assert.equal(b.dialogueName, '止刻の残響');
   assert.equal(b.clearName, '止刻の残響');
@@ -101,12 +102,12 @@ test('撃破の後(本編): 管理人が自分の手で針を進め、時間が�
   const { lines, kind, on } = collapse(true);
   assert.equal(kind, 'towerCollapse'); assert.equal(on, true);
   const text = lines.map(l => typeof l === 'string' ? l : l.text).join('\n');
-  assert.match(text, /動かせば、あの時刻は二度と戻らん/);
-  assert.match(text, /戻らなくても、なくなるわけじゃありません/, '過去を忘れるのではなく、抱えて進む');
-  assert.match(text, /鍵を置いていった。帰る気でいたんだ/);
+  assert.match(text, /動かせば、あの子が出ていく/);
+  assert.match(text, /鍵を、二度掛け直して/, '食卓の場面で見た手つきが、管理人に届く');
+  assert.match(text, /落ちないように、です/);
   assert.match(text, /震える手で長針に触れた。七時十四分/, '針を進めるのは管理人自身');
   assert.match(text, /鐘は、わしが鳴らす/);
-  assert.match(text, /裏の梯子で降りる/, '管理人は生きて降りる(翌朝の酒場、N-3)');
+  assert.match(text, /裏に梯子がある/, '管理人は生きて降りる(翌朝の酒場、N-3)');
   assert.match(text, /見晴台への口が開いていた/);
   assert.equal(typeof lines[0], 'string');
   // 閉じたら文字盤の針が七時十四分へ(12 advanceDialogue)
@@ -150,18 +151,20 @@ test('跳ぶ瞬間: 既存(関数なし・null)は従来の3行のまま', () =>
   }
 });
 
-test('跳ぶ瞬間: 本編では 盗賊「出口は一つだ」→ 縁で 弓師「鐘が鳴ります」→ 管理人が鳴らす正しい時刻の鐘 → 跳ぶ', () => {
+test('跳ぶ瞬間: 本編では 盗賊「眺めがいいって」・弓師「四つ目の窓」→ 縁で 弓師「鐘が鳴ります」→ 管理人が鳴らす正しい時刻の鐘 → 跳ぶ', () => {
   const { shown, state } = finale(T.CLOCKTOWER_CHAPTER1_LEAP);
   const texts = shown.map(l => l.text);
   assert.deepEqual(texts, [
     '見晴台に出た。眼下で、街の灯りがひとつずつ灯っていく。その向こうに、海が光っている。',
-    '「出口は一つだ。……窓はどこにでもある、って言ったろ」',
+    '「言ったろ。眺めがいいって」',
+    '「四つ目の窓、ですね」',
+    '「一番でかいやつだ」',
     '足元で塔が軋む。……降りる道は、無い。',
     '「鐘が鳴ります。……鳴ったら、跳びます」',
     '頭上で、鐘が鳴った。管理人が鳴らす、ひと月ぶりの、正しい時刻の鐘だった。',
     '――跳んだ。'
   ]);
-  assert.deepEqual(shown.map(l => l.name), [null, '盗賊', null, '弓師', '', null]);
+  assert.deepEqual(shown.map(l => l.name), [null, '盗賊', '弓師', '盗賊', null, '弓師', '', null]);
   assert.equal(state.escapeFalling, true);
   assert.ok(tower.includes("}, ()=> clocktowerChapter1() ? CLOCKTOWER_CHAPTER1_LEAP() : null);"), '時計塔の見晴台が本編で渡す');
 });
