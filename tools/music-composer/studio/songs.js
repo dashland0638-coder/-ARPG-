@@ -451,23 +451,27 @@
     ambience:[ { kind:'rumble', volume:0.35 } ]
   };
 
-  /* ---- 村の残響の曲(試作 2)。村の探索曲と同じ歌い出しを、人のいなくなった後の懐かしさで歌う。
+  /* ---- 村の残響の曲(DEC-111)。村の探索曲と同じ歌い出しを、人のいなくなった後の懐かしさで歌う。
      第 1 段はピアノがひとりで歌い、ヴィオラが受ける。フェーズ 2 は、いない誰かの返事(フルート)と刻みが加わる */
   const homeChords = [['Bb',''],['C',''],['A','m'],['D','m'], ['G','m'],['C',''],['F',''],['A',''], ['Bb',''],['C',''],['A','m'],['D','m'], ['G','m'],['C',''],['D','m'],['D','m'],
     ['Bb',''],['F',''],['G','m'],['D','m'], ['Bb',''],['C',''],['A',''],['A','']];
   const homeEach = fn=>homeChords.flatMap(([r, q], i)=>fn(echoLow(r), q === 'm' ? 3 : 4, i + 1, r).map(([at, d, m, v])=>({ t:i * 4 + at, d, m, v })));
+  const homeSong = [
+      'A4:1@0.82 D5:1.5@0.92 E5:.5@0.8 F5:1@0.94 | E5:2@0.88 D5:1@0.8 C5:1@0.78 | C5:1@0.8 A4:1@0.74 E5:2@0.88 | D5:3@0.84 r:1 |',
+      'Bb4:1@0.8 D5:1.5@0.88 E5:.5@0.8 G5:1@0.96 | F5:1@0.9 E5:1@0.84 D5:1@0.8 C5:1@0.78 | A4:1@0.76 C5:1@0.82 F5:2@0.94 | E5:2@0.88 C#5:1@0.8 r:1 |',
+      'r:4 | r:4 | r:4 | r:2 A5:1@0.76 F5:1@0.7 | r:4 | r:4 | r:2 D5:1@0.72 F5:1@0.76 | A5:2@0.84 r:2 |',
+      'r:4 | r:4 | r:4 | r:2 A5:1@0.78 D6:1@0.84 | r:4 | r:4 | r:4 | r:4' ];
+  const down = line=>line.replace(/([A-G][#b]?)(\d):/g, (_, p, o)=>`${p}${o - 1}:`);
+  const first = (b, k)=>(b <= 8 ? k : 1);   // ひとりの歌の間は伴奏を引く
   const echo = {
-    id:'echo', title:'だれもいない帰り道', subtitle:'村の残響(試作)', scene:'ボス戦',
+    id:'echo', title:'だれもいない帰り道', subtitle:'村の残響', scene:'ボス戦',
     key:'ヘ長調とニ短調のあいだ', bpm:96, beatsPerBar:4, bars:24, phases:2,
     mood:'帰る人のいなくなった村の、懐かしい歌。戦いは鼓動と低い弦が運び、歌は急がない。写しが増えると、いない誰かが返事をする',
     sections:[{ bar:1, label:'ひとりの歌' }, { bar:9, label:'受ける歌' }, { bar:17, label:'思い出' }, { bar:21, label:'帰り道' }],
     game:{ name:'boss-echo', cue:'boss' },
     tracks:[
-      { id:'piano', name:'ピアノ(ひとりの歌)', instrument:'Piano', role:'melody', volume:2.2, pan:0.05, reverb:0.45, score:[
-        'A4:1@0.82 D5:1.5@0.92 E5:.5@0.8 F5:1@0.94 | E5:2@0.88 D5:1@0.8 C5:1@0.78 | C5:1@0.8 A4:1@0.74 E5:2@0.88 | D5:3@0.84 r:1 |',
-        'Bb4:1@0.8 D5:1.5@0.88 E5:.5@0.8 G5:1@0.96 | F5:1@0.9 E5:1@0.84 D5:1@0.8 C5:1@0.78 | A4:1@0.76 C5:1@0.82 F5:2@0.94 | E5:2@0.88 C#5:1@0.8 r:1 |',
-        'r:4 | r:4 | r:4 | r:2 A5:1@0.76 F5:1@0.7 | r:4 | r:4 | r:2 D5:1@0.72 F5:1@0.76 | A5:2@0.84 r:2 |',
-        'r:4 | r:4 | r:4 | r:2 A5:1@0.78 D6:1@0.84 | r:4 | r:4 | r:4 | r:4' ] },
+      { id:'piano', name:'ピアノ(ひとりの歌)', instrument:'Piano', role:'melody', volume:1.5, pan:0.05, reverb:0.45, score:homeSong },
+      { id:'pianolow', name:'ピアノ(歌の 1 オクターブ下)', instrument:'Piano', role:'melody', volume:1.4, pan:-0.05, reverb:0.4, score:homeSong.map(down) },
       { id:'viola', name:'ヴィオラ(受ける歌)', instrument:'Viola', role:'melody', volume:1.1, pan:0.12, reverb:0.38, score:[
         'r:32', 'A4:1@0.8 D5:1.5@0.9 E5:.5@0.78 F5:1@0.92 | G5:2@0.94 E5:1@0.82 C5:1@0.78 | A5:1.5@0.96 G5:.5@0.82 E5:2@0.86 | F5:1@0.88 E5:1@0.82 D5:2@0.82 |',
         'Bb4:1@0.8 D5:1@0.84 G5:1.5@0.94 F5:.5@0.82 | E5:1@0.86 D5:1@0.8 C5:1@0.78 E5:1@0.84 | D5:4@0.84 | r:2 A4:1@0.78 C5:1@0.82 |',
@@ -480,9 +484,9 @@
       { id:'keys', name:'ピアノ(めぐる足取り)', instrument:'Piano', role:'accomp', volume:0.5, pan:-0.18, reverb:0.35, score:[],
         notes:homeEach((m, t3, b, r)=>[12, 19, 24, r === 'A' ? 22 : 26, 24 + t3, r === 'A' ? 22 : 26, 24, 19].map((x, k)=>[k / 2, 0.5, m + x, k % 4 ? 0.5 : 0.64])) },
       { id:'bass', name:'コントラバス(鼓動)', instrument:'Bass', role:'accomp', volume:0.66, pan:0, reverb:0.12, score:[],
-        notes:homeEach((m, t3, b)=>{ const lo = m - 12 >= 28 ? m - 12 : m; return [[0, 1.9, lo, 0.9], [2, 0.9, lo, 0.72], [3, 0.9, lo + 7, 0.7]]; }) },
+        notes:homeEach((m, t3, b)=>{ const lo = m - 12 >= 28 ? m - 12 : m; return [[0, 1.9, lo, 0.9 * first(b, 0.68)], [2, 0.9, lo, 0.72 * first(b, 0.68)], [3, 0.9, lo + 7, 0.7 * first(b, 0.68)]]; }) },
       { id:'riff', name:'チェロ(低い弦)', instrument:'Cello', role:'accomp', volume:0.5, pan:-0.14, reverb:0.18, score:[],
-        notes:homeEach((m, t3, b)=>b <= 4 ? [[0, 3.9, m, 0.6]] : Array.from({ length:8 }, (_, k)=>[k / 2, 0.42, m + (k === 3 || k === 7 ? 12 : k === 5 ? 7 : 0), k % 4 ? 0.56 : 0.8])) },
+        notes:homeEach((m, t3, b)=>b <= 4 ? [[0, 3.9, m, 0.6]] : Array.from({ length:8 }, (_, k)=>[k / 2, 0.42, m + (k === 3 || k === 7 ? 12 : k === 5 ? 7 : 0), (k % 4 ? 0.56 : 0.8) * first(b, 0.7)])) },
       { id:'bell', name:'遠いチャイム', instrument:'Bell', role:'accomp', volume:0.4, pan:0.4, reverb:0.75, score:[],
         notes:[[0, 'F5', 0.5], [32, 'F5', 0.5], [64, 'D5', 0.5], [88, 'E5', 0.46], [89, 'C#5', 0.42], [90, 'A4', 0.44]].map(([t, n, v])=>({ t, d:4, m:N(n), v })) },
       { id:'saw', name:'ヴィオラ(刻み・写しの段)', instrument:'Viola', role:'accomp', volume:0.6, pan:-0.3, reverb:0.2, phase:2, score:[],
