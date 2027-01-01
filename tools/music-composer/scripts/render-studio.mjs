@@ -13,7 +13,7 @@
 
    使い方:
      node tools/music-composer/scripts/render-studio.mjs --out public/audio/bgm [--songs explore,battle,boss] [--mode sample] [--stems 1]
-   出力: <out>/<game.name>.mp3(ボスはフェーズごとに <name>-p1.mp3 / <name>-p2.mp3)と
+   出力: <out>/<game.name>.mp3(フェーズのある曲(戦闘・ボス)は <name>-p1.mp3 / <name>-p2.mp3)と
         tools/music-composer/exports/studio-bgm.json(ループ点・音量・検算)
    必要: Playwright の Chromium、ffmpeg(libmp3lame) */
 import fs from 'node:fs';
@@ -151,7 +151,7 @@ async function main(){
   try{
     for(const songId of opt.songs){
       const first = await take(page, songId, 1, opt.mode, 'mix');
-      const phases = songId === 'boss' ? [1, 2] : [1];
+      const phases = first.tracks.some(t=>t.phase === 2) ? [1, 2] : [1];
       const takes = [{ phase:1, r:first }];
       for(const ph of phases.slice(1)) takes.push({ phase:ph, r:await take(page, songId, ph, opt.mode, 'mix') });
       // 全フェーズに同じ倍率(いちばん大きいフェーズのピークを -1 dBFS)。フェーズで楽器が増えるほど大きくなる聞こえ方を保つ

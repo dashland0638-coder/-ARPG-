@@ -69,11 +69,14 @@ export const BGM_TRACK_OPTIONS = {
 
 /* 戦闘・ボスの曲(MUSIC-AUDIO-REBUILD-001)。場所によらず共通で、ゲームの状態(core/music-state.js)が
    setMusicCue(cue, variant) で選ぶ。読めないときは場所の曲のまま(手続き生成なら戦闘の強弱が効く)。
-     battle: 通常戦闘「剣戟の律動」(E エオリア、128 BPM、30 秒)
+     battle: 通常戦闘「三つ足の剣」(E エオリア、128 BPM、60 秒)。variants は p1 = 間合いを計る間、p2 = 斬り合う間(DEC-109)
      boss:   ボス戦「黒鐘の主」(C 短調、120 BPM、48 秒)。variants はボスのフェーズ(p2 = フェーズ 2 以降)。
              同じテンポ・同じ長さ・同じループ点なので、フェーズが変わると同じ位置からクロスフェードする */
 export const BGM_CUES = {
-  battle: { url: '/audio/bgm/battle.mp3' },
+  battle: {
+    url: '/audio/bgm/battle-p1.mp3',
+    variants: { p1: '/audio/bgm/battle-p1.mp3', p2: '/audio/bgm/battle-p2.mp3' },
+  },
   boss: {
     url: '/audio/bgm/boss-p1.mp3',
     variants: { p1: '/audio/bgm/boss-p1.mp3', p2: '/audio/bgm/boss-p2.mp3' },
@@ -81,7 +84,7 @@ export const BGM_CUES = {
 };
 // exports/studio-bgm.json の loop / gameGain(全フェーズで共通)
 export const BGM_CUE_OPTIONS = {
-  battle: { loopStart: 1, loopEnd: 31, gain: 0.484 },
+  battle: { loopStart: 1, loopEnd: 61, gain: 0.417 },
   boss: { loopStart: 1, loopEnd: 49, gain: 0.525 },
 };
 

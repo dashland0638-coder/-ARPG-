@@ -1,7 +1,7 @@
 // ゲームの状態 → 鳴らす音楽の種類(MUSIC-AUDIO-REBUILD-001)
 //
 //   explore : その場所の曲(登録曲。無ければ手続き生成の BGM)
-//   battle  : 通常戦闘(Studio の試作「剣戟の律動」)
+//   battle  : 通常戦闘(Studio の試作「三つ足の剣」)。斬り合いの熱が上がると変奏 'p2'(刻みと裏拍)、離れて冷めると 'p1' へ戻る(DEC-109)
 //   boss    : ボス戦(Studio の試作「黒鐘の主」)。ボスのフェーズ 2 以降は変奏 'p2'(同じテンポ・同じ長さで、
 //             同じ位置からクロスフェード)
 //
@@ -19,6 +19,8 @@ export const MUSIC_ENTER = 0.35;      // 目標値(0〜1)。通常の敵は 8 �
 export const MUSIC_EXIT = 0.05;
 export const CALM_HOLD = 4.0;         // 秒
 export const BOSS_RANGE = 18;
+/* 斬り合いの熱: 当てた・受けた 1 回で 1 上がり、毎秒 HEAT_COOL 冷める。入りと戻りの値を離して、行き来を細かくしない */
+export const HEAT_MAX = 4, HEAT_COOL = 0.5, HEAT_ON = 2, HEAT_OFF = 0.3;
 export const NO_COMBAT_MUSIC = new Set(['tavern', 'training']);
 
 export function initialMusicState() {
@@ -30,8 +32,9 @@ export function initialMusicState() {
      target       : combatIntensity の目標値(0〜1。13-update-loop.js と同じ計算)
      boss         : 戦っているボス { phase } か null(生きていて BOSS_RANGE 以内)
      bossAlive    : この場所に倒していないボスがいるか(距離・眠りを問わない。イベントの間の終わりの判定に使う)
+     clashes      : 前のフレームから、当てた・受けた回数
      inEvent      : 会話・演出の最中(state.dialogueActive)
-   戻り値: 新しい状態 { cue, variant, calm }(元の状態は変えない) */
+   戻り値: 新しい状態 { cue, variant, calm }(通常戦闘の間は heat も。元の状態は変えない) */
 export function nextMusicState(prev, input) {
   const s = prev || initialMusicState();
   const dt = Math.max(0, Number(input && input.dt) || 0);
@@ -47,21 +50,28 @@ export function nextMusicState(prev, input) {
     if (s.cue === 'explore' || input.boss || input.bossAlive || target >= MUSIC_EXIT) return { ...s, calm: s.cue === 'explore' ? 0 : s.calm };
     const calm = s.calm + dt;
     if (calm >= CALM_HOLD) return { cue: 'explore', variant: null, calm: 0 };
-    return { cue: s.cue, variant: s.variant, calm };
+    return { ...s, calm };
   }
   if (input.boss) {
     return { cue: 'boss', variant: bossVariant(input.boss.phase), calm: 0 };
   }
   if (s.cue === 'explore') {
-    if (target >= MUSIC_ENTER) return { cue: 'battle', variant: null, calm: 0 };
+    if (target >= MUSIC_ENTER) return battleState(s, input, dt, 0);
     return { cue: 'explore', variant: null, calm: 0 };
   }
   // 戦闘中(battle、または倒したボスの後): 静かな時間を数える
-  if (target >= MUSIC_ENTER) return { cue: 'battle', variant: null, calm: 0 };
+  if (target >= MUSIC_ENTER) return battleState(s, input, dt, 0);
   const calm = target < MUSIC_EXIT ? s.calm + dt : 0;
   if (calm >= CALM_HOLD) return { cue: 'explore', variant: null, calm: 0 };
   // ボスを倒した直後でまだ近くに雑魚がいる場合も、ボス曲のまま静まるのを待つ(戦闘曲へ一度落とさない)
-  return { cue: s.cue, variant: s.variant, calm };
+  return s.cue === 'battle' ? battleState(s, input, dt, calm) : { cue: s.cue, variant: s.variant, calm };
+}
+
+function battleState(s, input, dt, calm) {
+  const was = s.cue === 'battle' ? s : { variant: 'p1', heat: 0 };
+  const heat = Math.max(0, Math.min(HEAT_MAX, (was.heat || 0) + Math.max(0, Number(input.clashes) || 0)) - HEAT_COOL * dt);
+  const hot = was.variant === 'p2' ? heat > HEAT_OFF : heat >= HEAT_ON;
+  return { cue: 'battle', variant: hot ? 'p2' : 'p1', calm, heat };
 }
 
 export function bossVariant(phase) {

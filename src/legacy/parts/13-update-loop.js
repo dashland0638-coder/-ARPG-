@@ -2705,13 +2705,15 @@
       const d = state.pos.distanceTo(en.group.position);
       if(d < bossD){ bossD = d; boss = en; }
     });
+    const clashes = (guestPlayerHitAt !== musicHitAt ? 1 : 0) + (state.hp < musicHp ? 1 : 0);   // 当てた・受けた
+    musicHitAt = guestPlayerHitAt; musicHp = state.hp;
     musicState = nextMusicState(musicState, {
-      worldKey: currentWorldKey, dt, target, boss: boss ? {phase: boss.phase || 1} : null, bossAlive,
+      worldKey: currentWorldKey, dt, target, clashes, boss: boss ? {phase: boss.phase || 1} : null, bossAlive,
       inEvent: !!state.dialogueActive || !!cutscene,   // 会話と演出(場面カメラを含む)
     });
     setMusicCue(musicState.cue, musicState.variant);
   }
-  let musicState = initialMusicState();
+  let musicState = initialMusicState(), musicHitAt = 0, musicHp = 0;
 
   /* A burst of shards at the point of contact, plus a one-frame light.
      Everything here is pooled. Building a BoxGeometry per shard meant every

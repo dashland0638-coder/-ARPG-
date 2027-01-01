@@ -1,7 +1,7 @@
 /* ゲームの状態 → 鳴らす音楽の種類(MUSIC-AUDIO-REBUILD-001。src/core/music-state.js) */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { initialMusicState, nextMusicState, bossVariant, MUSIC_ENTER, MUSIC_EXIT, CALM_HOLD, NO_COMBAT_MUSIC } from '../../src/core/music-state.js';
+import { initialMusicState, nextMusicState, bossVariant, MUSIC_ENTER, MUSIC_EXIT, CALM_HOLD, NO_COMBAT_MUSIC, HEAT_MAX, HEAT_COOL } from '../../src/core/music-state.js';
 
 const step = (s, o)=>nextMusicState(s, { worldKey:'mansion', dt:0.1, target:0, boss:null, inEvent:false, ...o });
 
@@ -144,4 +144,20 @@ test('B-6: 演出の間、倒していないボスがいれば(18m の外・眠�
   let o = bossFight();
   o = run(o, CALM_HOLD + 0.2, { target:0, boss:null, bossAlive:true });
   assert.equal(o.cue, 'explore');
+});
+
+test('通常戦闘: 近づいただけなら p1。斬り合いが続くと p2、離れて冷めると p1 へ戻る(DEC-109)', () => {
+  let s = step(initialMusicState(), { target:0.8 });
+  assert.deepEqual([s.cue, s.variant], ['battle', 'p1']);
+  s = step(s, { target:0.8, clashes:1 });
+  assert.equal(s.variant, 'p1', '一度当てただけでは変えない');
+  s = step(step(s, { target:0.8, clashes:1 }), { target:0.8, clashes:1 });
+  assert.equal(s.variant, 'p2');
+  for (let i = 0; i < 20; i++) s = step(s, { target:0.8, clashes:1 });
+  let t = 0;
+  while (s.variant === 'p2' && t < 30) { s = step(s, { target:0.8 }); t += 0.1; }
+  assert.ok(t > 5 && t <= HEAT_MAX / HEAT_COOL + 0.2, `${t.toFixed(1)} 秒で静まる`);
+  assert.equal(s.cue, 'battle', '敵が近い間は戦闘の曲のまま');
+  s = step(s, { target:0.8, boss:{ phase:1 }, clashes:1 });
+  assert.deepEqual([s.cue, s.variant], ['boss', 'p1']);
 });
