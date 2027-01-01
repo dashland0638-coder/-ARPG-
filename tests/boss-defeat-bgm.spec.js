@@ -21,7 +21,9 @@ async function installProbe(page) {
     const P = W.__bb = { sim: 0, starts: [], log: [] };
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (when, offset, ...rest) {
-      if (this.buffer && this.buffer.duration > 10) P.starts.push({ sim: +P.sim.toFixed(3), period: +this.buffer.duration.toFixed(3), offset: offset || 0, when: when || this.context.currentTime });
+      // mark = 曲の見分け。通常戦闘の曲も 1 周 60 秒なので、長さだけでは場所の曲と区別できない
+      const d = this.buffer && this.buffer.duration > 10 ? this.buffer.getChannelData(0) : null;
+      if (d) P.starts.push({ mark: [7, 19, 31, 43].map(k => d[Math.floor(d.length * k / 60)].toFixed(6)).join(), sim: +P.sim.toFixed(3), period: +this.buffer.duration.toFixed(3), offset: offset || 0, when: when || this.context.currentTime });
       return start.call(this, when, offset, ...rest);
     };
     let last = 0;
@@ -105,7 +107,7 @@ test('宵待ちの村: ボスを倒すと、4 秒の静けさの後にボス曲�
      以前は offset > 0.5 だけを見ていたが、遅い環境では戦闘前の開始から戻るまでの実時間が
      ちょうど 60 秒の倍数を少し過ぎることがあり(CI で 60.2 秒 → offset 0.2)、正しい動きで落ちていた
      (CHAPTER-1-FINALIZATION-002 の不安定なテストの調査)。期待する位置と ±0.25 秒で一致することを見る */
-  const before = worldStarts.filter(s => s.sim < defeatSim).pop();
+  const before = worldStarts.filter(s => s.sim < defeatSim && s.mark === resumed[0].mark).pop();
   expect(before, `戦闘前に場所の曲が鳴っていた\n${summary}`).toBeTruthy();
   const period = resumed[0].period;
   const expected = (((resumed[0].when - before.when + before.offset) % period) + period) % period;
