@@ -63,6 +63,7 @@
   let gsChainLeads = [];          // {group, flows:[{mesh, ax, az, bx, bz}]} 鎖の先(床を這う鎖と光の流れ)
   let gsChainOn = false;
   let gsRollFigs = [];            // 点呼の廊下の影
+  let shipEcho = null;            // ループの幻影(30-ship-echo.js)。世界を畳む時に先に読まれるので、ここで宣言する
   let gsBgColor = null;           // 船が塗った背景の色(明るさの設定などで作り直されたら塗り直す)
   let gsShotRoomId = null, gsShotLinger = 0;   // 見せる場面の部屋(カメラが戻る間も少し残す)
   const gsVisSet = new Set();
@@ -70,6 +71,7 @@
   /* 世界を畳むとき(02 disposeWorld)に、前の船のシーンの木への参照を手放す。
      GPU 側の解放は disposeWorld が行う。次に船を建てるときは buildGhostShipCh1 が作り直す */
   function resetGhostShipSortieState(){
+    clearShipEcho();
     gsActive = false;
     gsZones = {pre:null, post:null, end:null};
     gsPassageEntries = []; gsMarkMeshes = []; gsLights = []; gsAnchorShadows = [];
@@ -2022,6 +2024,7 @@
     gsStepChain(dt);
     gsStepRollFigs(dt);
     gsStepBoatswain();
+    updateShipEcho(dt, r);   // ループの幻影(GXR-009-1。見た目だけ)
   }
 
   /* 灯りは2つを使い回し、プレイヤーと一緒に動かす(部屋は通路で繋がっているので、
