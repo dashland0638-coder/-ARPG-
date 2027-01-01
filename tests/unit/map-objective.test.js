@@ -10,6 +10,7 @@ test('台帳の表: 種類は決めた8種、必要な数は洋館に置く敵�
   const ai = read('07-ai-combat.js');
   for(const [id, o] of Object.entries(MAP_OBJECTIVES)){
     assert.ok(OBJECTIVE_KINDS.includes(o.kind));
+    if(o.kind === 'switch') continue;   // 敵ではなく機構を数える(tests/unit/tower-train.test.js)
     assert.equal(ai.match(new RegExp(`\\{(?:hp|roomTag)[^\\n]*roomTag:'${id}'|\\{roomTag:'${id}'`, 'g')).length, o.need, id);
   }
 });

@@ -92,6 +92,8 @@ import { createEchoFigure, disposeEchoFigure, updateEchoFigure } from '../render
 import { installLightRange } from '../render/light-range.js';
 import { castLordFigure, createLordFigure, disposeLordFigure, updateLordFigure } from '../render/lord-figure.js';
 import { ECHO_MIRROR, ECHO_FLOW, ECHO_CHAIN, ECHO_WAIT, ECHO_HOME, echoNextMove, echoInRoom, echoHideMul, echoPostureMul, echoHoldDamage, echoFlowLine, echoOnLine } from '../core/echo-rhythm.js';
+import { TRAIN_ID, TRAIN_NAMES, GEAR_DROP_SEC, trainStation, trainDone } from '../core/tower-train.js';
+import { makeTowerTrain } from '../render/tower-train.js';
 import { WARDEN_HAND, WARDEN_DIAL, WARDEN_REWIND, WARDEN_WAIT, WARDEN_PHASE_HP, wardenNextMove, wardenGuardMul, wardenPostureMul, wardenHoldDamage, wardenBeat, wardenFill, wardenHeld, wardenDialYaw, wardenHandHit, wardenInRoom, wardenRewindTo } from '../core/tower-warden.js';
 import { makeWardenHands, poseWardenHands } from '../render/warden-hands.js';
 import { TURN_STRIKE, spinOffset, stickUnchanged, turnStrikeAim } from '../core/turn-strike.js';

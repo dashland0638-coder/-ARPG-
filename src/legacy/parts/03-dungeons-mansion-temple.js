@@ -1085,6 +1085,7 @@
 
   function clearTowerMech(){
     if(towerMech) towerMech.ripples.forEach(r=> scene.remove(r.mesh));
+    if(towerTrain && towerTrain.group.parent) towerTrain.group.parent.remove(towerTrain.group);
     towerMech = null; towerTierObjs = null; towerTierVisKey = ''; towerShell = null; towerVeil = null; towerVeilOn = false;
     // 昇降台を映す途中で演出が止まった(世界が変わった)時に、向けたままのカメラの向きを戻す(CLOCKTOWER-003)
     if(towerLiftShotYaw != null){ state.camYaw = towerLiftShotYaw; towerLiftShotYaw = null; }
@@ -1217,6 +1218,38 @@
       if(player) player.position.copy(state.pos);
     }
     if(moved && Math.random() < dt * 3) sfx('tick');
+  }
+  /* 欠けた歯車(MCI-5、core/tower-train.js)。機構を動かすたびに一つはまる。数は台帳(mapObjectives)だけが持つ。
+     戻り値は HUD の進行数。演出・会話の間は落ちる歯車を待たせる(見ていない間にはまらない) */
+  let towerTrain = null;
+  function updateTowerTrain(dt){
+    const M = towerMech;
+    if(!M || currentWorldKey !== 'clocktower') return null;
+    const tier = towerTierAt(state.pos.y);
+    if(tier <= 5) M.topTier = Math.max(M.topTier || 0, tier);
+    if(!mapObjectives.progress(TRAIN_ID).started){ mapObjectives.begin(TRAIN_ID, TRAIN_NAMES.slice()); }
+    if(!M.train) M.train = {age:{}, gainT:99};
+    const T = M.train, first = !T.ready;
+    trainDone({hand:!!M.hand && M.hand.min >= TOWER_HAND.openMin, wheel:!!M.wheel && M.wheel.running, bell:(M.rings || 0) > 0, top:M.topTier}).forEach(n=>{
+      mapObjectives.mark(TRAIN_ID, n);
+      if(T.age[n] == null) T.age[n] = first || trainStation(M.topTier) === null ? 99 : 0;
+    });
+    T.ready = true; T.gainT += dt;
+    T.fit = ()=> TRAIN_NAMES.filter(n=> T.age[n] >= GEAR_DROP_SEC).length;
+    if(!cutscene && !state.dialogueActive) TRAIN_NAMES.forEach(n=>{
+      const a = T.age[n]; if(a == null || a > 60) return;
+      T.age[n] = a + dt;
+      if(a < GEAR_DROP_SEC && T.age[n] >= GEAR_DROP_SEC){ T.gainT = 0; sfx('anvil'); if(T.fit() === TRAIN_NAMES.length) sfx('chainRun'); }
+    });
+    const at = trainStation(tier);
+    if(at){
+      if(!towerTrain) towerTrain = makeTowerTrain();
+      if(towerTrain.group.parent !== scene) scene.add(towerTrain.group);
+      towerTrain.place(at); towerTrain.update(dt, TRAIN_NAMES.map(n=> T.age[n] == null ? null : T.age[n]));
+    }
+    if(towerTrain) towerTrain.group.visible = !!at;
+    const c = chipState({inRoom:!!at && T.age[at.name] == null, need:TRAIN_NAMES.length, lit:T.fit(), sinceGain:T.gainT});
+    return c.show ? c : null;
   }
   function towerToggleWall(w, on){
     if(!w) return;

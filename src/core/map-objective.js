@@ -10,6 +10,7 @@ export const OBJECTIVE_KINDS = ['defeatCount', 'defeatTarget', 'guardians', 'cha
 /* tag は敵の roomTag。need は倒す数(出る敵の数と合うことを unit で確かめる)。master は「封の主」の種類 */
 export const MAP_OBJECTIVES = {
   manorHall: { world: 'mansion', kind: 'defeatCount', need: 4 },
+  towerTrain: { world: 'clocktower', kind: 'switch', need: 3 },   // 欠けた歯車(core/tower-train.js)
   manorDeep: { world: 'mansion', kind: 'guardians', need: 4, master: 'butler' },
 };
 
