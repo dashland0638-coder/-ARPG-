@@ -22,7 +22,7 @@ npm run dev   # → http://localhost:5173/tools/music-composer/studio/index.html
 
 ```sh
 CHROMIUM_PATH=/opt/pw-browsers/chromium node tools/music-composer/scripts/render-studio.mjs --stems 1
-#   → public/audio/bgm/{explore-dusk,explore-manor,explore-road,explore-ship,battle,boss-p1,boss-p2}.mp3 と exports/studio-bgm.json
+#   → public/audio/bgm/{explore-dusk,explore-manor,explore-road,explore-ship,explore-tower,battle,boss-p1,boss-p2}.mp3 と exports/studio-bgm.json
 ```
 
 ---

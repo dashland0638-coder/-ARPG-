@@ -6,7 +6,7 @@
     "encoder": "ffmpeg libmp3lame 128k CBR",
     "studioSha256": {
       "studio/studio-core.js": "9b632454647bf9bcc3727b8ef68277a3c110326cdb88212e595af80d1a82d78c",
-      "studio/songs.js": "0a3fc8cd959df71bc96e727a41a8ebbd063f0ce728d6f87a607bc3cb8b350a85",
+      "studio/songs.js": "0c6005f76eccff928d73fb100c5e776a3e4757b4bbd7355cf20aba8d11ac8899",
       "studio/studio-player.js": "60990688d77398d76ccd9518ce90f47f3420aa351c120e5dd9dd4f3477c77b22"
     }
   },
@@ -607,6 +607,104 @@
         },
         "melodyOverAccompDb": 3.29,
         "melodyOverAmbienceDb": 18.23
+      }
+    },
+    {
+      "id": "tower",
+      "title": "言いかけの螺旋",
+      "bpm": 96,
+      "bars": 24,
+      "game": {
+        "name": "explore-tower",
+        "worlds": [
+          "clocktower"
+        ]
+      },
+      "loop": {
+        "start": 1,
+        "end": 61,
+        "period": 60,
+        "periodSamples": 2646000,
+        "rate": 44100
+      },
+      "gainDb": 13.68,
+      "targetLufs": -23,
+      "gameGain": 0.457,
+      "files": [
+        {
+          "phase": 1,
+          "file": "explore-tower.mp3",
+          "bytes": 993090,
+          "sha256": "3e79d12666d6ff35e6210bdec225521994a4c59d7fc7496fdff4759bed7c87c6",
+          "duration": 62,
+          "lufs": -16.2,
+          "check": {
+            "peak": 0.8912509083747864,
+            "rms": 0.12301446119799775,
+            "periodicityMaxDiff": 0,
+            "seamStep": 0,
+            "windowMedianDb": -19.84,
+            "dropouts": 0,
+            "tailEnd": 0,
+            "sample": 451,
+            "synth": 0
+          }
+        }
+      ],
+      "stems": {
+        "layers": {
+          "melody": {
+            "rmsDb": -37.27,
+            "inMelodyDb": -36.04
+          },
+          "accomp": {
+            "rmsDb": -42.34,
+            "inMelodyDb": -42.42
+          },
+          "ambience": {
+            "rmsDb": -51.5,
+            "inMelodyDb": -52.13
+          }
+        },
+        "tracks": {
+          "piano": {
+            "instrument": "Piano",
+            "role": "melody",
+            "activeRmsDb": -41.22
+          },
+          "cellomel": {
+            "instrument": "Cello",
+            "role": "melody",
+            "activeRmsDb": -34.8
+          },
+          "gears": {
+            "instrument": "Harp",
+            "role": "accomp",
+            "activeRmsDb": -45.07
+          },
+          "bass": {
+            "instrument": "Bass",
+            "role": "accomp",
+            "activeRmsDb": -41.3
+          },
+          "viola": {
+            "instrument": "Viola",
+            "role": "accomp",
+            "activeRmsDb": -53.87
+          },
+          "bell": {
+            "instrument": "Bell",
+            "role": "accomp",
+            "activeRmsDb": -48.77
+          },
+          "drums": {
+            "instrument": "Drums",
+            "role": "accomp",
+            "activeRmsDb": -60.85
+          }
+        },
+        "melodyOverAccompDb": 6.38,
+        "melodyOverAmbienceDb": 16.09
       }
     }
   ]

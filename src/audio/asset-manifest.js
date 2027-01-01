@@ -22,7 +22,8 @@ export const BGM_TRACKS = {
   /* 森の洋館(森・洋館・地下)の探索曲。Studio の「一拍足りない円舞曲」(G 短調、80 BPM、11 拍 × 8、66 秒。
      DEC-087、2026-12-28 に試聴で承認)。書き出しの手順は duskvillage と同じ */
   mansion: '/audio/bgm/explore-manor.mp3',
-  clocktower: null,
+  /* 狂いの時計塔(どの階も)の探索曲。Studio の「言いかけの螺旋」(D 短調、96 BPM、24 小節、60 秒。DEC-108) */
+  clocktower: '/audio/bgm/explore-tower.mp3',
   conservatory: null,
   temple: null,
   /* 幽霊船(甲板・船内のどこも)の探索曲。Studio の「数の合わない舟歌」(A 短調、8 分の 6、24 小節、60 秒。DEC-101) */
@@ -63,6 +64,7 @@ export const BGM_TRACK_OPTIONS = {
   mansion: { loopStart: 1, loopEnd: 67, gain: 0.363 },
   road2: { loopStart: 1, loopEnd: 65, gain: 0.309 },
   ghostship: { loopStart: 1, loopEnd: 61, gain: 0.398 },
+  clocktower: { loopStart: 1, loopEnd: 61, gain: 0.457 },
 };
 
 /* 戦闘・ボスの曲(MUSIC-AUDIO-REBUILD-001)。場所によらず共通で、ゲームの状態(core/music-state.js)が
