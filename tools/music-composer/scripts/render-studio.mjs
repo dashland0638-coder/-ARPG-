@@ -30,7 +30,7 @@ const ORIGIN = 'http://music-composer.local/';
 const RATE = 44100, PRE = 1.0, POST = 1.0, TAIL = 6.0, PEAK_DBFS = -1.0, BITRATE = '128k';
 /* ゲーム内の大きさの目安(BGM 音量 1.0 のとき、ゲームの gain を掛けた後の積分ラウドネス)。
    酒場は -14 LUFS × gain 0.5 = 約 -20 LUFS(DEC-012)。探索は環境音が主役なので一段小さく、戦闘は酒場と同じ、ボスは少し大きく */
-const TARGET_LUFS = { explore:-24, battle:-20, boss:-19, manor:-24, road:-23, ship:-23, tower:-23 };
+const TARGET_LUFS = { explore:-24, battle:-20, boss:-19, manor:-24, road:-23, ship:-23, tower:-23, clash:-20 };
 const MIME = { '.html':'text/html', '.js':'text/javascript', '.mp3':'audio/mpeg', '.json':'application/json' };
 const sha256 = f=>crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
 
@@ -151,7 +151,7 @@ async function main(){
   try{
     for(const songId of opt.songs){
       const first = await take(page, songId, 1, opt.mode, 'mix');
-      const phases = songId === 'boss' ? [1, 2] : [1];
+      const phases = first.tracks.some(t=>t.phase === 2) ? [1, 2] : [1];
       const takes = [{ phase:1, r:first }];
       for(const ph of phases.slice(1)) takes.push({ phase:ph, r:await take(page, songId, ph, opt.mode, 'mix') });
       // 全フェーズに同じ倍率(いちばん大きいフェーズのピークを -1 dBFS)。フェーズで楽器が増えるほど大きくなる聞こえ方を保つ
