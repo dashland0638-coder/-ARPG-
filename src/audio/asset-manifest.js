@@ -71,6 +71,8 @@ export const BGM_TRACK_OPTIONS = {
    setMusicCue(cue, variant) で選ぶ。読めないときは場所の曲のまま(手続き生成なら戦闘の強弱が効く)。
      battle: 通常戦闘「三つ足の剣」(E エオリア、128 BPM、60 秒)。variants は p1 = 間合いを計る間、p2 = 斬り合う間(DEC-109)
      boss:   ボス戦「黒鐘の主」(C 短調、120 BPM、48 秒)。variants はボスのフェーズ(p2 = フェーズ 2 以降)。
+             専用の曲を持つボスは 'boss-…'(どのボスがどの曲かは core/music-state.js の BOSS_CUES。DEC-110)
+             boss-lord: 館の主「主の円舞」(G 短調、165 BPM、48 秒)。p2 = 影が増えてから
              同じテンポ・同じ長さ・同じループ点なので、フェーズが変わると同じ位置からクロスフェードする */
 export const BGM_CUES = {
   battle: {
@@ -81,11 +83,16 @@ export const BGM_CUES = {
     url: '/audio/bgm/boss-p1.mp3',
     variants: { p1: '/audio/bgm/boss-p1.mp3', p2: '/audio/bgm/boss-p2.mp3' },
   },
+  'boss-lord': {
+    url: '/audio/bgm/boss-lord-p1.mp3',
+    variants: { p1: '/audio/bgm/boss-lord-p1.mp3', p2: '/audio/bgm/boss-lord-p2.mp3' },
+  },
 };
 // exports/studio-bgm.json の loop / gameGain(全フェーズで共通)
 export const BGM_CUE_OPTIONS = {
   battle: { loopStart: 1, loopEnd: 61, gain: 0.417 },
   boss: { loopStart: 1, loopEnd: 49, gain: 0.525 },
+  'boss-lord': { loopStart: 1, loopEnd: 49, gain: 0.479 },
 };
 
 /* Alternative versions of one world's track (optional). playBgm(key, variant)

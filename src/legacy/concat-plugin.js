@@ -35,7 +35,7 @@ import {
   getMaxAnisotropy, makeLeatherTexture, makeMetalTexture, makeClothTexture, makeFurTexture, applyBump,
 } from '../textures/textures.js';
 import { setSfxEar, setSfxHere, setBgmTalkDuck, suspendAudio, bgmDebugInfo, initAudio, resumeAudio, setSfxVolume, sfx, ambient, setBgmVolume, setBgmIntensity, playBgm, setBgmVariant, stopBgm, weaponSwing, setMusicCue, preloadMusicCue, releaseMusicCues } from '../audio/audio.js';
-import { initialMusicState, nextMusicState, NO_COMBAT_MUSIC, BOSS_RANGE } from '../core/music-state.js';
+import { initialMusicState, nextMusicState, bossCue, NO_COMBAT_MUSIC, BOSS_RANGE } from '../core/music-state.js';
 // 酒場 BGM の加入段階(MUSIC-BGM-TAVERN-002)
 import { tavernBgmStage, TAVERN_BGM_STAGES } from '../core/tavern-bgm.js';
 import { groupsFromGraph, allCombos, comboKey, comboKeyFromPath, comboProgress, suggestUnseenCombo } from '../core/route-combos.js';

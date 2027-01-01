@@ -498,7 +498,7 @@
       releaseMusicCues();
       if(!NO_COMBAT_MUSIC.has(key)){
         preloadMusicCue('battle');
-        if(enemies.some(en=>en.isBoss)) preloadMusicCue('boss', 'p1');
+        enemies.forEach(en=>{ if(en.isBoss) preloadMusicCue(bossCue(en.key), 'p1'); });
       }
       requestRenderWarmup();   // 初めて見える場所・後から出る敵のシェーダを最初の描画の前にまとめて作る(05b-render-warmup.js)
     }catch(err){

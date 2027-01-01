@@ -32,6 +32,7 @@ const PROBE = `
     }; tick();
   },
   hit(n){ dealDamageToEnemy(this.en, n, false, {}); return { hp: this.en.hp, phase: this.en.phase || 1, dead: !!this.en.dead }; },
+  music(){ const i = bgmDebugInfo(); return i.cue + '/' + i.cueVariant; },
   st(){ const e = this.en; return { phase: e.phase || 1, state: e.lordState, up: !!(e.lordVeil && e.lordVeil.up), posture: e.posture, stun: e.stunT || 0, down: !!e.knockedDown }; },
   yaw(){ return state.camYaw; },
 };
@@ -57,11 +58,16 @@ test('館の主: 段階を飛ばさず、影を見分け、2 連と追撃の後�
   // 待つのは上限だけ。遅い機械では、影の次の回が来るまで実時間で 50 秒を超える(CI の不合格)
   const until = fn => page.waitForFunction(fn, null, { timeout: 180_000, polling: 30 });
 
+  // 主の曲(DEC-110)。影が増えると、笛が追う編成へ
+  await until(() => window.__lb.music() === 'boss-lord/p1');
+
   // 1 → 2: 倒しきる量を当てても、区切りで止まって影が離れる
   const a = await page.evaluate(() => { window.__lb.hit(1e6); return window.__lb.hit(1e6); });
   expect(a.dead).toBe(false);
   expect(a.hp / 620).toBeGreaterThan(0.6);
   await until(() => window.__lb.st().phase === 2 && window.__lb.st().state !== 'split');
+
+  await until(() => window.__lb.music() === 'boss-lord/p2');
 
   // 影が 3 つ。印は本物だけ
   await until(() => window.__lb.log.veil.length >= 25 || (window.__lb.log.veil.length > 4 && !window.__lb.st().up));
