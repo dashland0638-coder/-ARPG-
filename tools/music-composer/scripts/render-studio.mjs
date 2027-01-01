@@ -13,7 +13,7 @@
 
    使い方:
      node tools/music-composer/scripts/render-studio.mjs --out public/audio/bgm [--songs explore,battle,boss] [--mode sample] [--stems 1]
-   出力: <out>/<game.name>.mp3(ボスはフェーズごとに <name>-p1.mp3 / <name>-p2.mp3)と
+   出力: <out>/<game.name>.mp3(フェーズのある曲(戦闘・ボス)は <name>-p1.mp3 / <name>-p2.mp3)と
         tools/music-composer/exports/studio-bgm.json(ループ点・音量・検算)
    必要: Playwright の Chromium、ffmpeg(libmp3lame) */
 import fs from 'node:fs';
@@ -30,7 +30,7 @@ const ORIGIN = 'http://music-composer.local/';
 const RATE = 44100, PRE = 1.0, POST = 1.0, TAIL = 6.0, PEAK_DBFS = -1.0, BITRATE = '128k';
 /* ゲーム内の大きさの目安(BGM 音量 1.0 のとき、ゲームの gain を掛けた後の積分ラウドネス)。
    酒場は -14 LUFS × gain 0.5 = 約 -20 LUFS(DEC-012)。探索は環境音が主役なので一段小さく、戦闘は酒場と同じ、ボスは少し大きく */
-const TARGET_LUFS = { explore:-24, battle:-20, boss:-19, manor:-24, road:-23, ship:-23, tower:-23, clash:-20 };
+const TARGET_LUFS = { explore:-24, battle:-20, boss:-19, manor:-24, road:-23, ship:-23, tower:-23 };
 const MIME = { '.html':'text/html', '.js':'text/javascript', '.mp3':'audio/mpeg', '.json':'application/json' };
 const sha256 = f=>crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
 

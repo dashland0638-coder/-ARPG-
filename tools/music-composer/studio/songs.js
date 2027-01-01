@@ -4,15 +4,15 @@
      1. 探索アンビエント「黄昏の小径」 D ドリア(Bb の和音でエオリアを混ぜる)、64 BPM、16 小節(60 秒)
         環境音(風・木の葉・遠くの鳥)と低いドローンが主体。旋律(フルート)は 3〜6・9〜15 小節だけで、
         7〜8 小節はリュートが短く答える。1〜2 小節と 16 小節は旋律を置かない(間)
-     2. 通常戦闘「剣戟の律動」 E エオリア(B 和音で導音)、128 BPM、16 小節(30 秒)
-        チェロの 8 分音符の刻みとフレームドラムでテンポを作る。旋律はヴィオラの中音域で、
-        攻撃・回避の効果音の帯域(2〜6 kHz の高い擦過音)と重ならないようにフルート・鐘は使わない
+     2. 通常戦闘「三つ足の剣」 E エオリア(B 和音の導音、F のフリギア的な影)、128 BPM、32 小節(60 秒)
+        低音が 3・3・2 で踏み込むリフが曲の顔。小さいスピーカーでも動きが分かるように、リュートと低いチェロが重ねる。
+        フェーズ 1 = 間合いを計る間、フェーズ 2 = 斬り合う間(刻み・打ち込み・裏拍・フルートの対旋律が加わる。GXR-008-2)
      3. ボス戦「黒鐘の主」 C 和声的短音階(Db のフリギア的な影)、120 BPM、24 小節(48 秒)
         鐘の弔鐘・低弦のオクターブの刻み・重い太鼓。フェーズ 2 でフルートの対旋律・太鼓の裏拍・鐘の追加が加わる
         (同じテンポ・同じ長さなので、ゲームでは同じ位置からクロスフェードできる)
 
    1 周の長さは 1/300 秒の整数倍(44.1 kHz でも 48 kHz でもサンプル数が整数。MUSIC-BGM-TAVERN-002 と同じ規則)。
-     60 秒 = 16 小節 × 4 拍 × 60 / 64、30 秒 = 64 × 60 / 128、48 秒 = 96 × 60 / 120 */
+     60 秒 = 16 小節 × 4 拍 × 60 / 64、60 秒 = 128 × 60 / 128、48 秒 = 96 × 60 / 120 */
 (function(root, factory){
   const api = factory(root.StudioCore || (typeof require === 'function' ? require('./studio-core.js') : null));
   if(typeof module === 'object' && module.exports) module.exports = api;
@@ -83,34 +83,63 @@
     ]
   };
 
-  /* ---- 2. 通常戦闘 ---------------------------------------------------- */
-  const battleChords = [['E2','m'],['E2','m'],['C2',''],['D2',''],['E2','m'],['E2','m'],['C2',''],['B1',''],
-                        ['A2','m'],['A2','m'],['E2','m'],['E2','m'],['C2',''],['D2',''],['B1',''],['B1','']];
-  const battleBass = battleChords.map(([r])=>{
-    const m = N(r) - 12 >= 28 ? N(r) - 12 : N(r);
-    return `${name(m)}:1.5@0.78 ${name(m)}:2.5@0.66`;
-  }).join(' | ');
+  /* ---- 2. 通常戦闘 ----
+     3 + 3 + 2 の低音のリフが曲の顔。フェーズ 1 = 間合いを計る間(リフと旋律)、
+     フェーズ 2 = 斬り合う間(刻み・和音の打ち込み・裏拍・対旋律が加わる)。同じ拍・同じ長さで、同じ位置から移れる */
+  const battleChords = [
+    ['E2','m'],['E2','m'],['C2',''],['D2',''],['E2','m'],['E2','m'],['C2',''],['B1',''],
+    ['E2','m'],['G1',''],['A1','m'],['C2',''],['E2','m'],['C2',''],['D2',''],['B1',''],
+    ['G1',''],['D2',''],['E2','m'],['C2',''],['G1',''],['D2',''],['A1','m'],['B1',''],
+    ['E2','m'],['E2','m'],['F1',''],['F1',''],['E2','m'],['C2',''],['D2',''],['B1','']];
+  const battleQuiet = [25, 26, 27, 28];   // 息を継ぐ 4 小節
+  const battleStop = [8, 16, 24];         // 節の終わり: 後ろの 2 拍を空ける
+  const battleEach = fn=>battleChords.flatMap(([r, q], i)=>fn(N(r), q === 'm' ? 3 : 4, i + 1).map(([t, d, m, v])=>({ t:i * 4 + t, d, m, v })));
   const battle = {
-    id:'battle', title:'剣戟の律動', subtitle:'通常戦闘', scene:'通常戦闘',
-    key:'E エオリア', bpm:128, beatsPerBar:4, bars:16,
-    mood:'刻みと太鼓でテンポを作る。派手にせず、攻撃・回避の効果音の上を空けておく',
-    sections:[{ bar:1, label:'A' }, { bar:9, label:'B(高まり)' }, { bar:15, label:'戻り' }],
+    id:'battle', title:'三つ足の剣', subtitle:'通常戦闘', scene:'通常戦闘',
+    key:'E エオリア(F の影)', bpm:128, beatsPerBar:4, bars:32, phases:2,
+    mood:'低音が 3・3・2 で踏み込む。間合いを計る間は隙間を残し、斬り合うと刻みと裏拍が加わる',
+    sections:[{ bar:1, label:'踏み込み' }, { bar:9, label:'応え' }, { bar:17, label:'開ける' }, { bar:25, label:'息を継ぐ' }, { bar:29, label:'戻り' }],
     game:{ name:'battle', cue:'battle' },
     tracks:[
-      { id:'viola', name:'ヴィオラ(主旋律)', instrument:'Viola', role:'melody', volume:0.95, pan:0.1, reverb:0.22, score:[
-        'r:1 B3:.5@0.7 E4:.5@0.74 G4:1.5@0.82 F#4:.5@0.7 | E4:3@0.78 B3:1@0.66 | C4:.5@0.7 E4:.5@0.72 G4:1@0.78 A4:1.5@0.84 G4:.5@0.7 | F#4:2@0.8 A4:1@0.74 F#4:1@0.7 |',
-        'G4:1.5@0.82 F#4:.5@0.72 E4:1@0.74 B4:1@0.86 | B4:3@0.86 A4:.5@0.72 G4:.5@0.7 | A4:1.5@0.82 G4:.5@0.72 E4:1@0.74 C5:1@0.86 | B4:2@0.84 D#4:1@0.72 F#4:1@0.76 |',
-        'C5:1.5@0.88 B4:.5@0.76 A4:2@0.8 | E4:1@0.74 A4:1@0.78 C5:1@0.82 E5:1@0.9 | D5:1.5@0.86 B4:.5@0.76 G4:2@0.78 | E4:2@0.74 r:2 |',
-        'E4:.5@0.74 G4:.5@0.76 C5:1@0.82 E5:1.5@0.9 D5:.5@0.78 | D5:1@0.84 A4:1@0.76 F#4:1@0.74 A4:1@0.78 | B4:3@0.86 A4:1@0.74 | B4:2@0.8 D#4:1@0.72 F#4:1@0.76'
+      { id:'viola', name:'ヴィオラ(主旋律)', instrument:'Viola', role:'melody', volume:1.12, pan:0.08, reverb:0.24, score:[
+        'E4:1.5@0.8 G4:1.5@0.84 B4:1@0.88 | A4:1.5@0.84 G4:.5@0.74 F#4:1@0.78 E4:1@0.76 | G4:1.5@0.8 E4:1.5@0.78 C5:1@0.88 | B4:.5@0.78 A4:1.5@0.84 F#4:1@0.76 A4:1@0.8 |',
+        'E4:1.5@0.8 G4:1.5@0.84 B4:1@0.88 | D5:1.5@0.9 C5:.5@0.78 B4:1@0.82 G4:1@0.76 | C5:1.5@0.88 B4:.5@0.78 A4:1@0.8 G4:1@0.76 | F#4:2.5@0.84 r:1.5 |',
+        'B4:1.5@0.84 E5:1.5@0.92 D5:1@0.84 | D5:1.5@0.88 B4:.5@0.78 G4:2@0.8 | C5:1.5@0.86 A4:1.5@0.82 E5:1@0.92 | D5:.5@0.82 C5:1.5@0.86 G4:2@0.78 |',
+        'B4:1.5@0.86 G4:.5@0.74 E4:1@0.76 G4:1@0.8 | A4:1@0.82 G4:1@0.78 E4:1@0.74 G4:1@0.8 | F#4:1.5@0.82 A4:1.5@0.86 D5:1@0.9 | D#5:2.5@0.94 r:1.5 |',
+        'D5:3@0.92 B4:1@0.8 | A4:2@0.84 D5:1@0.86 F#5:1@0.94 | E5:3@0.94 D5:.5@0.82 B4:.5@0.78 | G4:2@0.8 C5:1@0.86 E5:1@0.9 |',
+        'D5:1.5@0.9 E5:.5@0.84 D5:1@0.86 B4:1@0.8 | A4:3@0.86 F#4:1@0.76 | C5:1@0.86 B4:1@0.82 A4:1@0.8 C5:1@0.86 | B4:2.5@0.88 r:1.5 |',
+        'r:4 | r:2 E4:.5@0.66 F#4:.5@0.68 G4:1@0.74 | A4:1.5@0.78 G4:.5@0.7 F4:2@0.74 | r:2 C4:.5@0.68 F4:.5@0.74 A4:1@0.8 |',
+        'B4:1.5@0.9 G4:1.5@0.84 E4:1@0.8 | C5:1.5@0.9 G4:1.5@0.84 E4:1@0.8 | D5:1.5@0.92 A4:1.5@0.86 F#4:1@0.8 | D#4:1@0.78 F#4:1@0.82 A4:1@0.86 B4:1@0.9'
       ] },
-      { id:'cello', name:'チェロ(刻み)', instrument:'Cello', role:'accomp', volume:0.7, pan:-0.15, reverb:0.15,
-        score:[ ostinato(battleChords, [0, 0, 12, 0, 7, 0, 12, 7], 0.5) ] },
-      { id:'bass', name:'コントラバス', instrument:'Bass', role:'accomp', volume:0.6, pan:0, reverb:0.1, score:[ battleBass ] },
-      { id:'viola2', name:'ヴィオラ(和声)', instrument:'Viola', role:'accomp', volume:0.42, pan:-0.3, reverb:0.3, vel:0.5,
-        score:[ 'r:32 C4:8 B3:8 C4:4 D4:4 D#4:8' ] },
-      { id:'drums', name:'フレームドラム', instrument:'Drums', role:'accomp', volume:0.62, pan:0, reverb:0.12,
-        notes:drums(16, [[0,'K',0.9],[1,'S',0.42],[1.5,'K',0.58],[2,'K',0.8],[3,'S',0.52]],
-          { 8:[[3.5,'S',0.48]], 16:[[2.5,'S',0.46],[3.5,'S',0.56]] }), score:[] }
+      { id:'flute', name:'フルート(対旋律・激)', instrument:'Flute', role:'melody', volume:0.6, pan:-0.25, reverb:0.32, phase:2, score:[
+        'r:32', 'r:28', 'r:2.5 F#5:.5@0.7 D#5:.5@0.7 B4:.5@0.7 |',
+        'B4:2@0.7 D5:2@0.74 | F#5:4@0.74 | G5:3@0.78 F#5:1@0.72 | E5:4@0.74 | G5:3@0.78 F#5:1@0.74 | D5:4@0.72 | E5:2@0.74 C5:2@0.72 | D#5:2.5@0.78 F#5:.5@0.74 D#5:.5@0.7 B4:.5@0.7 |',
+        'r:16', 'G5:3@0.78 E5:1@0.72 | E5:3@0.76 C5:1@0.7 | F#5:3@0.8 D5:1@0.72 | F#5:2@0.78 D#5:2@0.74' ] },
+      { id:'bass', name:'コントラバス(踏み込み)', instrument:'Bass', role:'accomp', volume:0.6, pan:0, reverb:0.08, score:[],
+        notes:battleEach((m, t3, bar)=>{ const r = m < 28 ? m + 12 : m, lo = r - 12 >= 28 ? r - 12 : r;
+          if(battleQuiet.includes(bar)) return [[0, 2.5, lo, 0.72], [3, 0.9, lo, 0.56]];
+          return battleStop.includes(bar) ? [[0, 1.3, lo, 0.88], [1.5, 0.9, lo, 0.8]] : [[0, 1.3, lo, 0.88], [1.5, 1.3, lo, 0.8], [3, 0.9, lo + 7, 0.74]]; }) },
+      /* 小さいスピーカーでも低音の動きが分かるように、同じリフを 1 オクターブ上のリュートと低いチェロが重ねる */
+      { id:'riff', name:'リュート(リフの輪郭)', instrument:'Guitar', role:'accomp', volume:0.4, pan:0.2, reverb:0.12, score:[],
+        notes:battleEach((m, t3, bar)=>{ const r = m < 36 ? m + 12 : m;
+          if(battleQuiet.includes(bar)) return [[0, 0.45, r, 0.6], [1.5, 0.45, r + 7, 0.52], [3, 0.45, r + 12, 0.56]];
+          const head = [[0, 0.45, r, 0.86], [0.5, 0.4, r, 0.5], [1, 0.4, r + 7, 0.6], [1.5, 0.45, r, 0.82]];
+          return battleStop.includes(bar) ? head : head.concat([[2, 0.4, r, 0.5], [2.5, 0.4, r + (t3 === 4 && r % 12 !== 11 ? 9 : 10), 0.6], [3, 0.45, r + 12, 0.8], [3.5, 0.4, r + 7, 0.6]]); }) },
+      { id:'cellolow', name:'チェロ(踏み込み)', instrument:'Cello', role:'accomp', volume:0.48, pan:-0.12, reverb:0.14, score:[],
+        notes:battleEach((m, t3, bar)=>{ const r = m < 36 ? m + 12 : m;
+          if(battleQuiet.includes(bar)) return [[0, 4, r, 0.5]];
+          return battleStop.includes(bar) ? [[0, 1.2, r, 0.76], [1.5, 1, r, 0.7]] : [[0, 1.2, r, 0.76], [1.5, 1.2, r, 0.7], [3, 0.9, r + 7, 0.66]]; }) },
+      { id:'cello', name:'チェロ(刻み・激)', instrument:'Cello', role:'accomp', volume:0.46, pan:-0.3, reverb:0.14, phase:2, score:[],
+        notes:battleEach((m, t3, bar)=>{ const r = (m < 36 ? m + 12 : m) + 12, n = battleStop.includes(bar) ? 4 : 8;
+          return [0, 7, 12, 0, 7, 12, 0, t3].slice(0, n).map((p, k)=>[k * 0.5, 0.42, r + p, [0, 3, 6].includes(k) ? 0.68 : 0.46]); }) },
+      { id:'stabs', name:'ヴィオラ(打ち込み・激)', instrument:'Viola', role:'accomp', volume:0.34, pan:-0.34, reverb:0.2, phase:2, score:[],
+        notes:battleEach((m, t3, bar)=>{ const r = (m < 36 ? m + 12 : m) + 12; if(battleQuiet.includes(bar)) return [];
+          return [[0, 0.4, 0.7], [1.5, 0.4, 0.66]].concat(battleStop.includes(bar) ? [] : [[3, 0.4, 0.62]]).flatMap(([t, d, v])=>[[t, d, r + t3, v], [t, d, r + 7, v]]); }) },
+      { id:'drums', name:'太鼓(踏み込み)', instrument:'Drums', role:'accomp', volume:0.78, pan:0, reverb:0.1, score:[],
+        notes:drums(32, [[0,'K',0.95],[1.5,'K',0.8],[3,'K',0.66],[2,'S',0.44]]).filter(n=>{ const b = Math.floor(n.t / 4) + 1, t = n.t % 4; return !(battleStop.includes(b) && t >= 2) && !(battleQuiet.includes(b) && t !== 0); })
+          .concat([[30, 0.5], [30.5, 0.4], [31, 0.6], [62.5, 0.44], [63, 0.52], [63.5, 0.62], [94.5, 0.44], [95, 0.52], [95.5, 0.62], [110, 0.36], [110.5, 0.42], [111, 0.5], [111.5, 0.6], [127, 0.5], [127.5, 0.6]].map(([t, v])=>({ t, d:0.4, m:38, v }))) },
+      { id:'drums2', name:'太鼓(裏拍・激)', instrument:'Drums', role:'accomp', volume:0.7, pan:0.12, reverb:0.1, phase:2, score:[],
+        notes:drums(32, [[1,'S',0.6],[3,'S',0.66],[0.5,'S',0.26],[2.5,'S',0.3],[3.5,'S',0.34],[2.5,'K',0.56]]).filter(n=>{ const b = Math.floor(n.t / 4) + 1, t = n.t % 4; return !(battleStop.includes(b) && t >= 2) && !(battleQuiet.includes(b) && t % 1); }) }
     ],
     ambience:[]
   };
@@ -325,67 +354,7 @@
     ambience:[ { kind:'wind', volume:0.35 }, { kind:'rumble', volume:0.3 } ]
   };
 
-  /* ---- 通常戦闘(作り直しの試作)。3 + 3 + 2 の低音のリフが曲の顔。フェーズ 1 = 間合いを計る間(リフと旋律)、
-     フェーズ 2 = 斬り合う間(刻み・和音の打ち込み・裏拍・対旋律が加わる)。同じ拍・同じ長さで、同じ位置から移れる */
-  const clashChords = [
-    ['E2','m'],['E2','m'],['C2',''],['D2',''],['E2','m'],['E2','m'],['C2',''],['B1',''],
-    ['E2','m'],['G1',''],['A1','m'],['C2',''],['E2','m'],['C2',''],['D2',''],['B1',''],
-    ['G1',''],['D2',''],['E2','m'],['C2',''],['G1',''],['D2',''],['A1','m'],['B1',''],
-    ['E2','m'],['E2','m'],['F1',''],['F1',''],['E2','m'],['C2',''],['D2',''],['B1','']];
-  const clashQuiet = [25, 26, 27, 28];   // 息を継ぐ 4 小節
-  const clashStop = [8, 16, 24];         // 節の終わり: 後ろの 2 拍を空ける
-  const clashEach = fn=>clashChords.flatMap(([r, q], i)=>fn(N(r), q === 'm' ? 3 : 4, i + 1).map(([t, d, m, v])=>({ t:i * 4 + t, d, m, v })));
-  const clash = {
-    id:'clash', title:'三つ足の剣', subtitle:'通常戦闘(作り直しの試作)', scene:'通常戦闘',
-    key:'E エオリア(F の影)', bpm:128, beatsPerBar:4, bars:32, phases:2,
-    mood:'低音が 3・3・2 で踏み込む。間合いを計る間は隙間を残し、斬り合うと刻みと裏拍が加わる',
-    sections:[{ bar:1, label:'踏み込み' }, { bar:9, label:'応え' }, { bar:17, label:'開ける' }, { bar:25, label:'息を継ぐ' }, { bar:29, label:'戻り' }],
-    game:{ name:'clash', cue:'battle' },
-    tracks:[
-      { id:'viola', name:'ヴィオラ(主旋律)', instrument:'Viola', role:'melody', volume:1.12, pan:0.08, reverb:0.24, score:[
-        'E4:1.5@0.8 G4:1.5@0.84 B4:1@0.88 | A4:1.5@0.84 G4:.5@0.74 F#4:1@0.78 E4:1@0.76 | G4:1.5@0.8 E4:1.5@0.78 C5:1@0.88 | B4:.5@0.78 A4:1.5@0.84 F#4:1@0.76 A4:1@0.8 |',
-        'E4:1.5@0.8 G4:1.5@0.84 B4:1@0.88 | D5:1.5@0.9 C5:.5@0.78 B4:1@0.82 G4:1@0.76 | C5:1.5@0.88 B4:.5@0.78 A4:1@0.8 G4:1@0.76 | F#4:2.5@0.84 r:1.5 |',
-        'B4:1.5@0.84 E5:1.5@0.92 D5:1@0.84 | D5:1.5@0.88 B4:.5@0.78 G4:2@0.8 | C5:1.5@0.86 A4:1.5@0.82 E5:1@0.92 | D5:.5@0.82 C5:1.5@0.86 G4:2@0.78 |',
-        'B4:1.5@0.86 G4:.5@0.74 E4:1@0.76 G4:1@0.8 | A4:1@0.82 G4:1@0.78 E4:1@0.74 G4:1@0.8 | F#4:1.5@0.82 A4:1.5@0.86 D5:1@0.9 | D#5:2.5@0.94 r:1.5 |',
-        'D5:3@0.92 B4:1@0.8 | A4:2@0.84 D5:1@0.86 F#5:1@0.94 | E5:3@0.94 D5:.5@0.82 B4:.5@0.78 | G4:2@0.8 C5:1@0.86 E5:1@0.9 |',
-        'D5:1.5@0.9 E5:.5@0.84 D5:1@0.86 B4:1@0.8 | A4:3@0.86 F#4:1@0.76 | C5:1@0.86 B4:1@0.82 A4:1@0.8 C5:1@0.86 | B4:2.5@0.88 r:1.5 |',
-        'r:4 | r:2 E4:.5@0.66 F#4:.5@0.68 G4:1@0.74 | A4:1.5@0.78 G4:.5@0.7 F4:2@0.74 | r:2 C4:.5@0.68 F4:.5@0.74 A4:1@0.8 |',
-        'B4:1.5@0.9 G4:1.5@0.84 E4:1@0.8 | C5:1.5@0.9 G4:1.5@0.84 E4:1@0.8 | D5:1.5@0.92 A4:1.5@0.86 F#4:1@0.8 | D#4:1@0.78 F#4:1@0.82 A4:1@0.86 B4:1@0.9'
-      ] },
-      { id:'flute', name:'フルート(対旋律・激)', instrument:'Flute', role:'melody', volume:0.6, pan:-0.25, reverb:0.32, phase:2, score:[
-        'r:32', 'r:28', 'r:2.5 F#5:.5@0.7 D#5:.5@0.7 B4:.5@0.7 |',
-        'B4:2@0.7 D5:2@0.74 | F#5:4@0.74 | G5:3@0.78 F#5:1@0.72 | E5:4@0.74 | G5:3@0.78 F#5:1@0.74 | D5:4@0.72 | E5:2@0.74 C5:2@0.72 | D#5:2.5@0.78 F#5:.5@0.74 D#5:.5@0.7 B4:.5@0.7 |',
-        'r:16', 'G5:3@0.78 E5:1@0.72 | E5:3@0.76 C5:1@0.7 | F#5:3@0.8 D5:1@0.72 | F#5:2@0.78 D#5:2@0.74' ] },
-      { id:'bass', name:'コントラバス(踏み込み)', instrument:'Bass', role:'accomp', volume:0.6, pan:0, reverb:0.08, score:[],
-        notes:clashEach((m, t3, bar)=>{ const r = m < 28 ? m + 12 : m, lo = r - 12 >= 28 ? r - 12 : r;
-          if(clashQuiet.includes(bar)) return [[0, 2.5, lo, 0.72], [3, 0.9, lo, 0.56]];
-          return clashStop.includes(bar) ? [[0, 1.3, lo, 0.88], [1.5, 0.9, lo, 0.8]] : [[0, 1.3, lo, 0.88], [1.5, 1.3, lo, 0.8], [3, 0.9, lo + 7, 0.74]]; }) },
-      /* 小さいスピーカーでも低音の動きが分かるように、同じリフを 1 オクターブ上のリュートと低いチェロが重ねる */
-      { id:'riff', name:'リュート(リフの輪郭)', instrument:'Guitar', role:'accomp', volume:0.4, pan:0.2, reverb:0.12, score:[],
-        notes:clashEach((m, t3, bar)=>{ const r = m < 36 ? m + 12 : m;
-          if(clashQuiet.includes(bar)) return [[0, 0.45, r, 0.6], [1.5, 0.45, r + 7, 0.52], [3, 0.45, r + 12, 0.56]];
-          const head = [[0, 0.45, r, 0.86], [0.5, 0.4, r, 0.5], [1, 0.4, r + 7, 0.6], [1.5, 0.45, r, 0.82]];
-          return clashStop.includes(bar) ? head : head.concat([[2, 0.4, r, 0.5], [2.5, 0.4, r + 10 - (t3 === 4 ? 1 : 0), 0.6], [3, 0.45, r + 12, 0.8], [3.5, 0.4, r + 7, 0.6]]); }) },
-      { id:'cellolow', name:'チェロ(踏み込み)', instrument:'Cello', role:'accomp', volume:0.48, pan:-0.12, reverb:0.14, score:[],
-        notes:clashEach((m, t3, bar)=>{ const r = m < 36 ? m + 12 : m;
-          if(clashQuiet.includes(bar)) return [[0, 4, r, 0.5]];
-          return clashStop.includes(bar) ? [[0, 1.2, r, 0.76], [1.5, 1, r, 0.7]] : [[0, 1.2, r, 0.76], [1.5, 1.2, r, 0.7], [3, 0.9, r + 7, 0.66]]; }) },
-      { id:'cello', name:'チェロ(刻み・激)', instrument:'Cello', role:'accomp', volume:0.46, pan:-0.3, reverb:0.14, phase:2, score:[],
-        notes:clashEach((m, t3, bar)=>{ const r = (m < 36 ? m + 12 : m) + 12, n = clashStop.includes(bar) ? 4 : 8;
-          return [0, 7, 12, 0, 7, 12, 0, t3].slice(0, n).map((p, k)=>[k * 0.5, 0.42, r + p, [0, 3, 6].includes(k) ? 0.68 : 0.46]); }) },
-      { id:'stabs', name:'ヴィオラ(打ち込み・激)', instrument:'Viola', role:'accomp', volume:0.34, pan:-0.34, reverb:0.2, phase:2, score:[],
-        notes:clashEach((m, t3, bar)=>{ const r = (m < 36 ? m + 12 : m) + 12; if(clashQuiet.includes(bar)) return [];
-          return [[0, 0.4, 0.7], [1.5, 0.4, 0.66]].concat(clashStop.includes(bar) ? [] : [[3, 0.4, 0.62]]).flatMap(([t, d, v])=>[[t, d, r + t3, v], [t, d, r + 7, v]]); }) },
-      { id:'drums', name:'太鼓(踏み込み)', instrument:'Drums', role:'accomp', volume:0.78, pan:0, reverb:0.1, score:[],
-        notes:drums(32, [[0,'K',0.95],[1.5,'K',0.8],[3,'K',0.66],[2,'S',0.44]]).filter(n=>{ const b = Math.floor(n.t / 4) + 1, t = n.t % 4; return !(clashStop.includes(b) && t >= 2) && !(clashQuiet.includes(b) && t !== 0); })
-          .concat([[30, 0.5], [30.5, 0.4], [31, 0.6], [62.5, 0.44], [63, 0.52], [63.5, 0.62], [94.5, 0.44], [95, 0.52], [95.5, 0.62], [110, 0.36], [110.5, 0.42], [111, 0.5], [111.5, 0.6], [127, 0.5], [127.5, 0.6]].map(([t, v])=>({ t, d:0.4, m:38, v }))) },
-      { id:'drums2', name:'太鼓(裏拍・激)', instrument:'Drums', role:'accomp', volume:0.7, pan:0.12, reverb:0.1, phase:2, score:[],
-        notes:drums(32, [[1,'S',0.6],[3,'S',0.66],[0.5,'S',0.26],[2.5,'S',0.3],[3.5,'S',0.34],[2.5,'K',0.56]]).filter(n=>{ const b = Math.floor(n.t / 4) + 1, t = n.t % 4; return !(clashStop.includes(b) && t >= 2) && !(clashQuiet.includes(b) && t % 1); }) }
-    ],
-    ambience:[]
-  };
-
-  const DEFS = [explore, battle, boss, manor, road, ship, tower, clash];
+  const DEFS = [explore, battle, boss, manor, road, ship, tower];
   // 書き出しの drums トラックは score:[] と notes の両方を持つ(validateSong の長さの検算は score だけを見るので除く)
   return { DEFS, byId:id=>DEFS.find(d=>d.id === id) || null };
 });

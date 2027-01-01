@@ -1,6 +1,6 @@
 /* MUSIC-AUDIO-REBUILD-001: Studio の試作曲をゲームの BGM として書き出した音源(public/audio/bgm/)。
    書き出し: tools/music-composer/scripts/render-studio.mjs、記録: tools/music-composer/exports/studio-bgm.json
-     ・7 曲(探索 explore-dusk・explore-manor・explore-road・explore-ship・explore-tower / 通常戦闘 battle / ボス boss-p1・p2)があり、44.1kHz ステレオ 128kbps の MP3
+     ・7 曲(探索 explore-dusk・explore-manor・explore-road・explore-ship・explore-tower / 通常戦闘 battle-p1・p2 / ボス boss-p1・p2)があり、44.1kHz ステレオ 128kbps の MP3
      ・長さ = 前 1 秒 + ループ 1 周 + 後 1 秒。ループの長さは 1/300 秒の倍数(44.1k / 48k のどちらでも整数サンプル)
      ・ゲームのループ点と音量(asset-manifest.js)が書き出しの記録と一致する。ボスの 2 つのフェーズは同じループ点・同じ音量
      ・旋律は伴奏より 3 dB 以上、環境音より 6 dB 以上大きい(過去の「環境音が旋律より大きい」の再発防止)
@@ -70,7 +70,9 @@ test('ゲームのループ点と音量は書き出しの記録どおり。ボ�
   assert.equal(BGM_TRACKS.clocktower, '/audio/bgm/explore-tower.mp3');
   assert.deepEqual(BGM_TRACK_OPTIONS.clocktower, { loopStart:tw.loop.start, loopEnd:tw.loop.end, gain:tw.gameGain });
   assert.ok(Math.abs(tw.targetLufs - ex.targetLufs) <= 1);
-  assert.equal(BGM_CUES.battle.url, '/audio/bgm/battle.mp3');
+  assert.equal(BGM_CUES.battle.url, '/audio/bgm/battle-p1.mp3');
+  assert.deepEqual(BGM_CUES.battle.variants, { p1:'/audio/bgm/battle-p1.mp3', p2:'/audio/bgm/battle-p2.mp3' });
+  assert.deepEqual(ba.files.map(f=>f.phase), [1, 2]);
   assert.deepEqual(BGM_CUE_OPTIONS.battle, { loopStart:ba.loop.start, loopEnd:ba.loop.end, gain:ba.gameGain });
   assert.deepEqual(BGM_CUES.boss.variants, { p1:'/audio/bgm/boss-p1.mp3', p2:'/audio/bgm/boss-p2.mp3' });
   assert.deepEqual(BGM_CUE_OPTIONS.boss, { loopStart:bo.loop.start, loopEnd:bo.loop.end, gain:bo.gameGain });

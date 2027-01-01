@@ -106,40 +106,59 @@
     },
     {
       "id": "battle",
-      "title": "剣戟の律動",
+      "title": "三つ足の剣",
       "bpm": 128,
-      "bars": 16,
+      "bars": 32,
       "game": {
         "name": "battle",
         "cue": "battle"
       },
       "loop": {
         "start": 1,
-        "end": 31,
-        "period": 30,
-        "periodSamples": 1323000,
+        "end": 61,
+        "period": 60,
+        "periodSamples": 2646000,
         "rate": 44100
       },
-      "gainDb": 14.01,
+      "gainDb": 12.68,
       "targetLufs": -20,
-      "gameGain": 0.484,
+      "gameGain": 0.417,
       "files": [
         {
           "phase": 1,
-          "file": "battle.mp3",
-          "bytes": 512854,
-          "sha256": "1af7327672f6a7f52fb6082abe1a61690fb4c5f2b6214234e6cb44bf878a94b8",
-          "duration": 32,
-          "lufs": -13.7,
+          "file": "battle-p1.mp3",
+          "bytes": 993090,
+          "sha256": "727ad38257cf0e5beb6a586f24be7739dd99e25f55adcb6b44d26a6b3e840cd3",
+          "duration": 62,
+          "lufs": -13,
           "check": {
-            "peak": 0.8912509083747864,
-            "rms": 0.15404590306276844,
+            "peak": 0.8566845059394836,
+            "rms": 0.1600504894471911,
             "periodicityMaxDiff": 0,
             "seamStep": 0,
-            "windowMedianDb": -16.08,
+            "windowMedianDb": -15.59,
             "dropouts": 0,
             "tailEnd": 0,
-            "sample": 301,
+            "sample": 617,
+            "synth": 0
+          }
+        },
+        {
+          "phase": 2,
+          "file": "battle-p2.mp3",
+          "bytes": 993090,
+          "sha256": "686701341d9e437bceb37d1fb8c4dd671697c196f9649dcafb917b6368145c53",
+          "duration": 62,
+          "lufs": -12.4,
+          "check": {
+            "peak": 0.8912509083747864,
+            "rms": 0.1731196797771349,
+            "periodicityMaxDiff": 0,
+            "seamStep": 0,
+            "windowMedianDb": -15.11,
+            "dropouts": 0,
+            "tailEnd": 0,
+            "sample": 1213,
             "synth": 0
           }
         }
@@ -147,12 +166,12 @@
       "stems": {
         "layers": {
           "melody": {
-            "rmsDb": -35.87,
-            "inMelodyDb": -35.67
+            "rmsDb": -33.57,
+            "inMelodyDb": -33.15
           },
           "accomp": {
-            "rmsDb": -39.44,
-            "inMelodyDb": -39.4
+            "rmsDb": -36.89,
+            "inMelodyDb": -36.61
           },
           "ambience": {
             "rmsDb": -180,
@@ -163,31 +182,51 @@
           "viola": {
             "instrument": "Viola",
             "role": "melody",
-            "activeRmsDb": -35.87
+            "activeRmsDb": -34.07
           },
-          "cello": {
-            "instrument": "Cello",
-            "role": "accomp",
-            "activeRmsDb": -40.81
+          "flute": {
+            "instrument": "Flute",
+            "role": "melody",
+            "activeRmsDb": -38.62
           },
           "bass": {
             "instrument": "Bass",
             "role": "accomp",
-            "activeRmsDb": -40.45
+            "activeRmsDb": -40.48
           },
-          "viola2": {
+          "riff": {
+            "instrument": "Guitar",
+            "role": "accomp",
+            "activeRmsDb": -40.25
+          },
+          "cellolow": {
+            "instrument": "Cello",
+            "role": "accomp",
+            "activeRmsDb": -41.51
+          },
+          "cello": {
+            "instrument": "Cello",
+            "role": "accomp",
+            "activeRmsDb": -44.26
+          },
+          "stabs": {
             "instrument": "Viola",
             "role": "accomp",
-            "activeRmsDb": -47.88
+            "activeRmsDb": -50.46
           },
           "drums": {
             "instrument": "Drums",
             "role": "accomp",
-            "activeRmsDb": -44.96
+            "activeRmsDb": -43.01
+          },
+          "drums2": {
+            "instrument": "Drums",
+            "role": "accomp",
+            "activeRmsDb": -47.91
           }
         },
-        "melodyOverAccompDb": 3.73,
-        "melodyOverAmbienceDb": 144.33
+        "melodyOverAccompDb": 3.46,
+        "melodyOverAmbienceDb": 146.85
       }
     },
     {
