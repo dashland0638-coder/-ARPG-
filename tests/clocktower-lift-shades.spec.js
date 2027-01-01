@@ -146,31 +146,30 @@ test.describe('CLOCKTOWER-003', () => {
       await enterTower(page, 'f2shop');
       await page.evaluate(a => window.__ct.autoCam(a), auto);
 
+      // 一文目までゲーム内で約 1.4 秒。1 コマは最大 50ms しか進まないので、遅い機械(1 コマ 0.4 秒超)では 12 秒を超える → 待ちは長めに
       // 2層: 灯りの輪の下 → 作業台の父と娘
       await page.evaluate(() => window.__ct.go(-270, 8, 53.5));
-      await expect.poll(() => page.evaluate(() => [window.__ct.inCutscene(), document.getElementById('dialogue-overlay').classList.contains('active'), document.getElementById('dialogue-text').textContent].join('|')), { timeout: 12_000 }).toContain('作業台の二人');
+      await expect.poll(() => page.evaluate(() => [window.__ct.inCutscene(), document.getElementById('dialogue-overlay').classList.contains('active'), document.getElementById('dialogue-text').textContent].join('|')), { timeout: 60_000 }).toContain('作業台の二人');
       let s = await page.evaluate(() => window.__ct.shades());
       expect(s.length, `父と娘の二人: ${JSON.stringify(s)}`).toBe(2);
       expect(Math.min(...s.map(x => x.op)), '演出の間に濃くなっている(以前は 0 のまま)').toBeGreaterThan(0.45);
       expect(s.some(x => x.color === 0xbcaee0), '娘は藤色').toBe(true);
       if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/t1-${auto}.png` });
       expect(await page.evaluate(() => window.__ct.shadePixels()), '影が画面に映っている').toBeGreaterThan(40);
-      await closeAll(page, 15_000);
-      await page.waitForTimeout(2000);
-      expect((await page.evaluate(() => window.__ct.shades())).length, '演出の後に残らない').toBe(0);
+      await closeAll(page, 60_000);
+      await expect.poll(() => page.evaluate(() => window.__ct.shades().length), { message: '演出の後に残らない', timeout: 30_000 }).toBe(0);
 
       // 4層: 七時十三分の繰り返し(食卓の父と娘)。階を移った後も前の影は残らない
       await page.evaluate(() => window.__ct.go(-276, 26, 26));
-      await closeAll(page, 12_000);
+      await closeAll(page, 60_000);
       await page.evaluate(() => window.__ct.go(-250, 26, 52));
-      await expect.poll(() => overlay(page), { timeout: 30_000 }).toBe(true);
+      await expect.poll(() => overlay(page), { timeout: 60_000 }).toBe(true);
       s = await page.evaluate(() => window.__ct.shades());
       expect(s.length, `食卓の二人: ${JSON.stringify(s)}`).toBe(2);
       expect(Math.min(...s.map(x => x.op))).toBeGreaterThan(0.45);
       expect(await page.evaluate(() => window.__ct.shadePixels()), '影が画面に映っている').toBeGreaterThan(40);
-      await closeAll(page, 20_000);
-      await page.waitForTimeout(2500);
-      expect((await page.evaluate(() => window.__ct.shades())).length, '演出の後に残らない').toBe(0);
+      await closeAll(page, 60_000);
+      await expect.poll(() => page.evaluate(() => window.__ct.shades().length), { message: '演出の後に残らない', timeout: 30_000 }).toBe(0);
       expect(errors).toEqual([]);
     });
   }
