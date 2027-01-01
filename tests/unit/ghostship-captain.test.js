@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import {
   CAPTAIN_PHASE_HP, captainPhaseFor, CAPTAIN_SHIFT_SEC, CAPTAIN_ATTACKS, captainAttackPlan, captainAttackCooldown,
   captainAttackChoice, captainFanHit, chainLineHit, chainPullDest, captainReactionWindow, CAPTAIN_BREATH_SEC,
+  captainGuardMul, captainPostureMul, captainHoldDamage, captainRecovery, CAPTAIN_STUCK_SEC,
 } from '../../src/core/ghostship-captain.js';
 
 test('段の閾値は既存のボスと同じ(65% / 30%)。移行の間は止まる', () => {
@@ -80,4 +81,39 @@ test('扇の判定(舶刀・鎖の薙ぎ払い): 正面の扇の中だけ。薙�
   assert.ok(!captainFanHit(0, 0, 0, 0, 0.8, S.outerR, S.halfAngle, S.innerR), '足元は空く');
   assert.ok(!captainFanHit(0, 0, 0, 0, -3, S.outerR, S.halfAngle, S.innerR), '背後は空く');
   assert.ok(S.halfAngle < Math.PI, '全周ではない');
+});
+
+test('段は飛ばない: どんなに大きい一撃でも、区切りを 1 だけ下回って止まる。段3 は倒しきれる', () => {
+  assert.equal(captainHoldDamage({hp:820, hpMax:820, phase:1}, 1e6), 820 - 532);
+  assert.equal(captainPhaseFor(532 / 820), 2);
+  assert.equal(captainPhaseFor((532 - captainHoldDamage({hp:532, hpMax:820, phase:2}, 1e6)) / 820), 3);
+  assert.equal(captainHoldDamage({hp:245, hpMax:820, phase:3}, 1e6), 1e6);
+});
+
+test('普段は浅く、隙(硬直・点呼・ダウン)には深く入る。段の移行の間は通らない', () => {
+  assert.ok(captainGuardMul({capState:'idle'}) < 0.5);
+  assert.ok(captainGuardMul({capState:'windup', capAttack:'cutlass'}) < 0.5);
+  for (const e of [{capState:'recover'}, {capState:'windup', capAttack:'rollcall'}, {capState:'idle', knockedDown:true}, {capState:'idle', stunT:1}]) assert.ok(captainGuardMul(e) > 1);
+  assert.equal(captainGuardMul({capState:'shift'}), 0);
+  assert.equal(captainPostureMul({capState:'idle'}, {breaker:true}), 1);
+  assert.ok(captainPostureMul({capState:'idle'}) < 1);
+});
+
+test('引き寄せを外すと、当てた時の 2 倍以上の隙', () => {
+  const P = CAPTAIN_ATTACKS.chainPull;
+  assert.equal(captainRecovery(P, true), P.recovery);
+  assert.ok(captainRecovery(P, false) >= P.recovery * 2);
+  assert.equal(captainRecovery(CAPTAIN_ATTACKS.cutlass, false), CAPTAIN_ATTACKS.cutlass.recovery);
+});
+
+test('段3 の締め: 薙ぎ払いは懐が、手繰りは外が安全。同じ場所に立ったままではどちらかに当たる', () => {
+  const S = CAPTAIN_ATTACKS.chainSweep, H = CAPTAIN_ATTACKS[S.next];
+  assert.equal(H.key, 'chainHaul');
+  const hit = (a, d) => captainFanHit(0, 0, 0, 0, d, a.reach || a.outerR, a.halfAngle, a.innerR || 0);
+  assert.ok(!hit(S, 1.8) && hit(H, 1.8), '懐');
+  assert.ok(hit(S, 5) && !hit(H, 5), '外');
+  for (let d = 0; d <= S.outerR; d += 0.1) assert.ok(hit(S, d) || hit(H, d), String(d));
+  assert.ok(H.telegraph >= 0.75, '離れる時間がある');
+  assert.ok(H.recovery > S.recovery && H.recovery > CAPTAIN_STUCK_SEC, '一番長い隙');
+  assert.notEqual(captainAttackChoice({phase:3, dist:2, cds:{}, atkCD:0}), 'chainHaul', '手繰りだけが単独で出ることはない');
 });

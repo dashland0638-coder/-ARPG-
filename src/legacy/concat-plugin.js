@@ -200,6 +200,7 @@ import {
 import {
   captainPhaseFor, CAPTAIN_SHIFT_SEC, CAPTAIN_BREATH_SEC, CAPTAIN_ATTACKS, captainAttackPlan, captainAttackCooldown,
   captainAttackChoice, captainFanHit, chainLineHit, chainPullDest,
+  captainGuardMul, captainPostureMul, captainHoldDamage, captainRecovery, CAPTAIN_STUCK_SEC,
 } from '../core/ghostship-captain.js';
 /* 新しい「道 — その先へ」(ROAD-VISUAL-003)。作業中はテストモードの「道(新)」だけ */
 import {

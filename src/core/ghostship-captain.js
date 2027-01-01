@@ -37,10 +37,30 @@ export const CAPTAIN_ATTACKS = {
   // 点呼。角灯を掲げて止まる(ここが攻撃の好機)。水夫の残影を呼ぶ
   rollcall:   {key:'rollcall',   telegraph:1.3, active:0, recovery:0.6, cd:[99, 14, 99],
                summon:2, maxAlive:4, phases:[2]},
-  // 鎖の薙ぎ払い。船長の前の大きな扇(内側は空く)。床の扇形の予兆と同じ形
-  chainSweep: {key:'chainSweep', telegraph:1.15, active:0.45, innerR:1.2, outerR:7.4, halfAngle:1.75,
-               damageMul:1.2, recovery:1.1, cd:[99, 99, 6.5], maxDist:7.0, phases:[3], shake:0.2},
+  // 鎖の薙ぎ払い。船長の前の大きな扇(内側は空く = 懐へ入れば当たらない)。床の扇形の予兆と同じ形
+  chainSweep: {key:'chainSweep', telegraph:1.15, active:0.45, innerR:2.6, outerR:7.4, halfAngle:1.75,
+               damageMul:1.2, recovery:1.1, cd:[99, 99, 6.5], maxDist:7.0, phases:[3], shake:0.2, next:'chainHaul'},
+  // 鎖の手繰り。薙ぎ払いの直後に必ず続く。今度は懐が危ない(離れれば当たらない)。撃ち終えると一番長い隙
+  chainHaul:  {key:'chainHaul',  telegraph:0.95, active:0.3, reach:3.5, halfAngle:Math.PI, pose:'chainSweep',
+               damageMul:1.1, recovery:2.6, cd:[0, 0, 0], phases:[], shake:0.2},
 };
+
+/* ---- 戦いのリズム(GXR-002-7 の船の分、DEC-103) ----
+   鎖の間合いを読む戦い:
+     段1 引き寄せを外すと、鎖が床板に刺さって抜けない(長い隙)
+     段2 引き寄せの線に水夫の残影を入れると、鎖が水夫を薙ぎ払う
+     段3 薙ぎ払い(懐へ入る)→ 手繰り(離れる)→ 一番長い隙
+   館の主・村の残響と同じく、普段は浅く、隙には深く入り、段は飛ばない */
+export const CAPTAIN_STUCK_SEC = 2.4;
+export const captainOpen = en => !!(en.knockedDown || en.stunT > 0 || en.capState === 'recover' || (en.capState === 'windup' && en.capAttack === 'rollcall'));
+export const captainGuardMul = en => en.capState === 'shift' ? 0 : captainOpen(en) ? 1.3 : 0.35;
+export const captainPostureMul = (en, {breaker = false, counter = false} = {}) => breaker || counter || captainOpen(en) ? 1 : 0.4;
+export function captainHoldDamage(en, amount){
+  const r = CAPTAIN_PHASE_HP[(en.phase || 1) - 1];
+  return r ? Math.max(0, Math.min(amount, en.hp - (Math.ceil(en.hpMax * r) - 1))) : amount;
+}
+/* 攻撃の後の硬直。引き寄せは、当たれば今までどおり、外せば鎖が刺さって長い */
+export const captainRecovery = (plan, landed) => plan.key === 'chainPull' && !landed ? CAPTAIN_STUCK_SEC : plan.recovery;
 
 export function captainAttackPlan(key){ return CAPTAIN_ATTACKS[key] || null; }
 export function captainAttackCooldown(key, phase){
