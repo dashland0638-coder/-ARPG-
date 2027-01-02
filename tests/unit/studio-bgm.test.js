@@ -32,13 +32,15 @@ function mp3Header(buf){
   return null;
 }
 
-test('10 曲の音源: 44.1kHz ステレオ 128kbps、長さは前後 1 秒 + ループ 1 周', () => {
-  assert.deepEqual(meta.songs.map(s=>s.id), ['explore', 'battle', 'boss', 'manor', 'road', 'ship', 'tower', 'lord', 'echo', 'mirror']);
+test('11 曲の音源: 44.1kHz ステレオ 128kbps、長さは前後 1 秒 + ループ 1 周', () => {
+  assert.deepEqual(meta.songs.map(s=>s.id), ['explore', 'battle', 'boss', 'manor', 'road', 'ship', 'tower', 'lord', 'echo', 'mirror', 'warden']);
   assert.equal(meta.source.mode, 'sample');
   for(const s of meta.songs){
-    assert.equal(Math.round(s.loop.period * 300), s.loop.period * 300, `${s.id}: 1/300 秒の倍数`);
+    // 秒の記録は 6 桁に丸めてある(53.333333 秒など)ので、倍数かどうかは標本の数で見る(44100 / 300 = 147)
+    assert.equal(s.loop.periodSamples % 147, 0, `${s.id}: 1/300 秒の倍数`);
+    assert.ok(Math.abs(s.loop.periodSamples / s.loop.rate - s.loop.period) < 1e-6);
     assert.equal(s.loop.start, 1);
-    assert.equal(s.loop.end, s.loop.start + s.loop.period);
+    assert.ok(Math.abs(s.loop.end - s.loop.start - s.loop.period) < 1e-9);
     for(const f of s.files){
       const file = path.join(ROOT, 'public/audio/bgm', f.file);
       const buf = fs.readFileSync(file);
@@ -90,6 +92,10 @@ test('ゲームのループ点と音量は書き出しの記録どおり。ボ�
   assert.deepEqual(BGM_CUES['boss-captain'].variants, { p1:'/audio/bgm/boss-captain-p1.mp3', p2:'/audio/bgm/boss-captain-p2.mp3' });
   assert.deepEqual(BGM_CUE_OPTIONS['boss-captain'], { loopStart:ca.loop.start, loopEnd:ca.loop.end, gain:ca.gameGain });
   assert.equal(ca.targetLufs, bo.targetLufs);
+  const wa = song('warden');
+  assert.deepEqual(BGM_CUES['boss-warden'].variants, { p1:'/audio/bgm/boss-warden-p1.mp3', p2:'/audio/bgm/boss-warden-p2.mp3' });
+  assert.deepEqual(BGM_CUE_OPTIONS['boss-warden'], { loopStart:wa.loop.start, loopEnd:wa.loop.end, gain:wa.gameGain });
+  assert.equal(wa.targetLufs, bo.targetLufs);
   for(const c of Object.values(BOSS_CUES)) assert.ok(BGM_CUES[c] && BGM_CUE_OPTIONS[c], `${c}: 登録がある`);
   // 場面ごとの音量の目安: 探索は静かに、戦闘・ボスは前へ(目標の LUFS へ音量で合わせる)
   for(const s of meta.songs){

@@ -75,6 +75,7 @@ export const BGM_TRACK_OPTIONS = {
              boss-lord: 館の主「主の円舞」(G 短調、165 BPM、48 秒)。p2 = 影が増えてから
              boss-echo: 村の残響「だれもいない帰り道」(ヘ長調とニ短調のあいだ、96 BPM、60 秒)。p2 = 第 2 段から(DEC-111)
              boss-captain: 幽霊船の船長「水に映る歌」(D ドリア、8 分の 12、50.4 秒)。p2 = 水夫が現れてから(DEC-113)
+             boss-warden: 止刻の残響「七時十三分の拍」(D 短調、144 BPM、53.3 秒)。p2 = 第 2 段から(DEC-114)
              同じテンポ・同じ長さ・同じループ点なので、フェーズが変わると同じ位置からクロスフェードする */
 export const BGM_CUES = {
   battle: {
@@ -97,6 +98,10 @@ export const BGM_CUES = {
     url: '/audio/bgm/boss-captain-p1.mp3',
     variants: { p1: '/audio/bgm/boss-captain-p1.mp3', p2: '/audio/bgm/boss-captain-p2.mp3' },
   },
+  'boss-warden': {
+    url: '/audio/bgm/boss-warden-p1.mp3',
+    variants: { p1: '/audio/bgm/boss-warden-p1.mp3', p2: '/audio/bgm/boss-warden-p2.mp3' },
+  },
 };
 // exports/studio-bgm.json の loop / gameGain(全フェーズで共通)
 export const BGM_CUE_OPTIONS = {
@@ -104,6 +109,7 @@ export const BGM_CUE_OPTIONS = {
   boss: { loopStart: 1, loopEnd: 49, gain: 0.525 },
   'boss-captain': { loopStart: 1, loopEnd: 51.4, gain: 0.484 },
   'boss-echo': { loopStart: 1, loopEnd: 61, gain: 0.495 },
+  'boss-warden': { loopStart: 1, loopEnd: 54.333333, gain: 0.589 },
   'boss-lord': { loopStart: 1, loopEnd: 49, gain: 0.479 },
 };
 
