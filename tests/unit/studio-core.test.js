@@ -102,6 +102,15 @@ test('館の主の曲: 探索曲の主題で始まり、影の段ではフルー
   for(const n of f.notes) assert.ok(v.some(m=>Math.abs(m.t + 1 - n.t) < 1e-6), `${n.t} 拍: 1 拍前に旋律の音`);
 });
 
+test('止刻の残響の曲: 探索曲と同じ言いかけの節。節が止まる所は、第 1 段ではどの伴奏も鳴らない', () => {
+  const w = byId('warden'), head = (id, track)=>byId(id).tracks.find(t=>t.id === track).notes.slice(0, 7).map(n=>n.m);
+  assert.deepEqual(head('warden', 'viola'), head('tower', 'piano'));
+  for(const bar of [4, 8, 32]) for(const t of w.tracks.filter(t=>!t.phase || t.phase < 2)){
+    if(t.id === 'bell') continue;
+    assert.ok(t.notes.every(n=>n.t + n.d <= (bar - 1) * 4 + 2 + 1e-6 || n.t >= bar * 4), `${t.id}: ${bar} 小節目の後ろ 2 拍`);
+  }
+});
+
 test('村の残響の曲: 村の探索曲と同じ歌い出し。ひとりの歌の間はピアノだけが歌う', () => {
   const head = (id, track)=>byId(id).tracks.find(t=>t.id === track).notes.slice(0, 4).map(n=>n.m);
   assert.deepEqual(head('echo', 'piano'), head('explore', 'flute'));

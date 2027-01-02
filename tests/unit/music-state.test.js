@@ -37,6 +37,7 @@ test('専用の曲を持つボスはその曲。段階と撃破の後の扱い�
   assert.equal(s.cue, 'explore');
   assert.equal(step(initialMusicState(), { target:0.9, boss:{ phase:1, key:'duskEcho' } }).cue, 'boss-echo');
   assert.equal(step(initialMusicState(), { target:0.9, boss:{ phase:1, key:'ghostCaptain' } }).cue, 'boss-captain');
+  assert.equal(step(initialMusicState(), { target:0.9, boss:{ phase:1, key:'towerWarden' } }).cue, 'boss-warden');
   for (const key of ['capBoss', 'toString', undefined]) assert.equal(step(initialMusicState(), { target:0.9, boss:{ phase:1, key } }).cue, 'boss');
 });
 

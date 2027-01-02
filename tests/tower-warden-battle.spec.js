@@ -33,6 +33,7 @@ const PROBE = `
     }; tick();
   },
   hit(n){ dealDamageToEnemy(this.en, n, false, {}); return this.st(); },
+  music(){ const i = bgmDebugInfo(); return i.cue + '/' + i.cueVariant; },
   st(){ const e = this.en, m = e.wardenMove; return { hp: e.hp, phase: e.phase || 1, kind: m && m.kind, step: m && m.step, down: !!e.knockedDown, posture: e.posture || 0, dead: !!e.dead, hands: !!(wardenHands && wardenHands.root.parent), sp: e.special || null }; },
 };
 `;
@@ -55,6 +56,7 @@ test('止刻の残響: 段階を飛ばさず、刻む・止まる・七時十三
   const shot = async n => { if (process.env.TW_SHOT) { await page.setViewportSize({ width: 844, height: 390 }); await page.screenshot({ path: `${process.env.TW_SHOT}-${n}.png` }); await page.setViewportSize({ width: 480, height: 270 }); } };
 
   // 段階 1: 刻む
+  await until(() => window.__tw.music() === 'boss-warden/p1');   // 止刻の残響の曲(DEC-114)
   await until(() => window.__tw.log.steps.includes('1 hand:tell:2')); await page.waitForTimeout(900); await shot('hand');
   await until(() => window.__tw.log.steps.includes('1 hand:rest:3')); await shot('stuck');
   const a = await log();
@@ -65,6 +67,7 @@ test('止刻の残響: 段階を飛ばさず、刻む・止まる・七時十三
   await page.evaluate(() => { window.__tw.wait = true; });
   const p2 = await page.evaluate(() => { window.__tw.hit(1e6); return window.__tw.hit(1e6); });
   expect(p2.dead).toBe(false); expect(p2.hp / 1180).toBeGreaterThan(0.6);
+  await until(() => window.__tw.music() === 'boss-warden/p2');
   await until(() => window.__tw.log.steps.includes('2 rewind:go:1')); await shot('rewind');
   expect((await log()).marks.rewind).toEqual(['fan']);
   await until(() => window.__tw.log.steps.includes('2 rewind:rest:1') || window.__tw.st().down);
