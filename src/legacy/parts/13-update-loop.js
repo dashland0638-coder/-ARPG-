@@ -3020,6 +3020,7 @@
     combatVfx.setPixelRatio(renderer ? renderer.getPixelRatio() * (dotOn() ? 0.5 : 1) : 1);
     if(vfxSkillElementT > 0){ vfxSkillElementT -= dt; if(vfxSkillElementT <= 0) vfxSkillElement = null; }
     stepTelegraphClock(dt / playPaceNow);   // 予兆の明滅の位相(07 applyTelegraphLook)。敵の側なので等倍
+    updateThreatCues(dt / playPaceNow);   // 敵の側の時計。画面の外の攻撃を音で知らせる(31-threat-cue.js)
     combatVfx.update(dt);
   }
   function clearCombatVfx(){

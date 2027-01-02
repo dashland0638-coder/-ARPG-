@@ -157,6 +157,7 @@ import {
   PHASE_BURST_TELEGRAPH_SEC, phaseBurstTelegraphed,
   createPhaseBurstQueue, enqueuePhaseBurst, advancePhaseBurst, cancelPhaseBurst,
 } from '../core/phase-burst.js';
+import { threatOf, hasOwnTell, onScreen, threatGain } from '../core/threat-cue.js';
 import { devUiEnabled, uiProtoEnabled } from '../core/dev-ui.js';
 import { isTestApp } from '../core/pwa-entry.js';
 import { uiProtoIcon, uiProtoWeaponIcon } from '../core/ui-proto-icons.js';

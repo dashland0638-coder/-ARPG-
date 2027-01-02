@@ -513,6 +513,12 @@ import { createMix, duckForTalk, duckForHit, placedInput, isHeavyCue, UI_CUES } 
     ultimate(){ tone('sawtooth', 90, 700, 0.42, 0.26); noise(0.5, 0.26, 400, 2600, 0.8); },
     bossWake(){ tone('sawtooth', 150, 45, 0.95, 0.30); noise(0.8, 0.18, 300, 90, 0.6); },
     // 道の敵が、近くで振る前の合図(GXR-002-6)。獣の唸り / 石の軋み / 水の跳ね。短く、振りの音より小さく
+    /* 敵の予兆(GXR-008-5)。k = 大きさ。iPhone のスピーカーでも型が分かるよう、どれも 400Hz より上に芯を置く。
+       突進 = 地を掻く二度 / 振り = 短く上がる刃鳴り / 大技 = 低くせり上がる / 跳びかかり = 落ちてくる風切り */
+    threatRush(k = 1){ noise(0.09, 0.20*k, 620, 1100, 1.6); noise(0.12, 0.26*k, 700, 1500, 1.6, 0.13); tone('triangle', 150, 240, 0.26, 0.13*k, 0.02); },
+    threatSwing(k = 1){ noise(0.11, 0.13*k, 1700, 3400, 2.4); tone('triangle', 620, 930, 0.13, 0.10*k); },
+    threatHeavy(k = 1){ tone('sawtooth', 78, 128, 0.46, 0.11*k); tone('triangle', 440, 622, 0.44, 0.11*k); noise(0.4, 0.07*k, 420, 1300, 1.2); },
+    threatDrop(k = 1){ tone('sine', 1180, 420, 0.34, 0.12*k); noise(0.3, 0.09*k, 2600, 900, 1.5); },
     snarl(){ tone('sawtooth', 118, 78, 0.24, 0.085); noise(0.20, 0.07, 620, 260, 1.1); },
     grind(){ noise(0.34, 0.12, 260, 120, 1.4); tone('triangle', 84, 58, 0.30, 0.09); },
     slosh(){ noise(0.26, 0.10, 900, 320, 0.8); tone('sine', 150, 90, 0.20, 0.06); },
