@@ -32,8 +32,8 @@ function mp3Header(buf){
   return null;
 }
 
-test('9 曲の音源: 44.1kHz ステレオ 128kbps、長さは前後 1 秒 + ループ 1 周', () => {
-  assert.deepEqual(meta.songs.map(s=>s.id), ['explore', 'battle', 'boss', 'manor', 'road', 'ship', 'tower', 'lord', 'echo']);
+test('10 曲の音源: 44.1kHz ステレオ 128kbps、長さは前後 1 秒 + ループ 1 周', () => {
+  assert.deepEqual(meta.songs.map(s=>s.id), ['explore', 'battle', 'boss', 'manor', 'road', 'ship', 'tower', 'lord', 'echo', 'mirror']);
   assert.equal(meta.source.mode, 'sample');
   for(const s of meta.songs){
     assert.equal(Math.round(s.loop.period * 300), s.loop.period * 300, `${s.id}: 1/300 秒の倍数`);
@@ -86,6 +86,10 @@ test('ゲームのループ点と音量は書き出しの記録どおり。ボ�
   assert.deepEqual(BGM_CUES['boss-echo'].variants, { p1:'/audio/bgm/boss-echo-p1.mp3', p2:'/audio/bgm/boss-echo-p2.mp3' });
   assert.deepEqual(BGM_CUE_OPTIONS['boss-echo'], { loopStart:ec.loop.start, loopEnd:ec.loop.end, gain:ec.gameGain });
   assert.ok(Math.abs(ec.targetLufs - bo.targetLufs) <= 1);
+  const ca = song('mirror');
+  assert.deepEqual(BGM_CUES['boss-captain'].variants, { p1:'/audio/bgm/boss-captain-p1.mp3', p2:'/audio/bgm/boss-captain-p2.mp3' });
+  assert.deepEqual(BGM_CUE_OPTIONS['boss-captain'], { loopStart:ca.loop.start, loopEnd:ca.loop.end, gain:ca.gameGain });
+  assert.equal(ca.targetLufs, bo.targetLufs);
   for(const c of Object.values(BOSS_CUES)) assert.ok(BGM_CUES[c] && BGM_CUE_OPTIONS[c], `${c}: 登録がある`);
   // 場面ごとの音量の目安: 探索は静かに、戦闘・ボスは前へ(目標の LUFS へ音量で合わせる)
   for(const s of meta.songs){

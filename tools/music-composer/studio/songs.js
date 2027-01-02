@@ -404,8 +404,8 @@
     ambience:[ { kind:'rumble', volume:0.4 } ]
   };
 
-  /* ---- 水辺のボスの曲(保留)。村の残響のために書いたが、村の哀愁には合わないとして別の曲にした(Human 2027-01-01「これはどこか別で使えるかも」)。8 分の 12(1 拍 = 8 分音符)。村の探索曲「黄昏の小径」の節と、それを上下さかさまに映した節。
-     第 1 段は歌と映りが交互。写しが増えてから(フェーズ 2)は、同じ時に左右で鳴る */
+  /* ---- 幽霊船の船長の曲(DEC-113)。8 分の 12(1 拍 = 8 分音符)。歌と、水に映ったさかさまの歌が呼び合う(村の探索曲の節から書いた。Human 2027-01-02 に船長の曲と決定)。
+     第 1 段は歌と映りが交互。水夫が現れてから(フェーズ 2)は、同じ時に左右で鳴る */
   const echoChords = [['D','m'],['F',''],['A','m'],['G',''], ['A','m'],['A','m'],['F',''],['G',''], ['D','m'],['F',''],['A','m'],['C',''],
     ['Bb',''],['C',''],['D','m'],['A','m'], ['Bb',''],['C',''],['F',''],['A',''], ['A','m'],['A','m'],['F',''],['G',''], ['D','m'],['F',''],['Bb',''],['A','']];
   const echoLow = n=>{ let m = N(n + '2'); while(m > 43) m -= 12; return m; };
@@ -415,11 +415,11 @@
   const echoMirror = 'A4:3@0.82 E4:5@0.92 D4:1@0.8 C4:3@0.9 | C4:3@0.86 D4:3@0.84 E4:3@0.86 F4:3@0.88 | E4:3@0.84 F4:3@0.86 A4:6@0.9 | B4:9@0.88 r:3';
   const up = line=>line.replace(/([A-G][#b]?)(\d):/g, (_, p, o)=>`${p}${+o + 1}:`).replace(/@0\.\d+/g, '@0.7');
   const mirrorSong = {
-    id:'mirror', title:'水に映る歌', subtitle:'保留(使う場所は未定)', scene:'ボス戦',
+    id:'mirror', title:'水に映る歌', subtitle:'幽霊船の船長', scene:'ボス戦',
     key:'D ドリア(Bb と C# を混ぜる)', bpm:400, beatsPerBar:12, bars:28, phases:2,
-    mood:'村の歌と、水に映ったさかさまの歌が呼び合う。写しが増えると、同じ時に重なって、どちらが本物か分からなくなる',
+    mood:'村の歌と、水に映ったさかさまの歌が呼び合う。水夫が現れると、同じ時に重なって、どちらが本物か分からなくなる',
     sections:[{ bar:1, label:'歌' }, { bar:5, label:'映り' }, { bar:9, label:'歌' }, { bar:13, label:'流れ' }, { bar:21, label:'水面' }, { bar:25, label:'重なり' }],
-    game:{ name:'boss-mirror', cue:'boss' },
+    game:{ name:'boss-captain', cue:'boss' },
     tracks:[
       { id:'viola', name:'ヴィオラ(歌)', instrument:'Viola', role:'melody', volume:1.12, pan:0.25, reverb:0.3, score:[
         echoSong + 'G4:9@0.84 r:3 |', 'r:12 | r:12 | r:12 | r:12 |', echoSong + 'G4:3@0.8 A4:3@0.84 C5:6@0.9 |',
@@ -429,7 +429,7 @@
         'D5:3@0.9 F5:5@0.96 G5:1@0.86 A5:3@0.98 | A5:3@0.96 G5:3@0.92 F5:3@0.9 E5:3@0.88 | D5:3@0.9 E5:3@0.9 F5:6@0.96 | E5:3@0.94 C#5:3@0.9 A4:3@0.86 r:3' ] },
       { id:'mirror', name:'チェロ(映りの歌)', instrument:'Cello', role:'melody', volume:1.15, pan:-0.25, reverb:0.38, score:[
         'r:48', echoMirror, 'r:144', echoMirror, 'r:48' ] },
-      { id:'flute', name:'フルート(重なる映り・写しの段)', instrument:'Flute', role:'melody', volume:0.7, pan:-0.5, reverb:0.5, phase:2, score:[
+      { id:'flute', name:'フルート(重なる映り・水夫の段)', instrument:'Flute', role:'melody', volume:0.7, pan:-0.5, reverb:0.5, phase:2, score:[
         up(echoMirror) + ' |', 'r:12 | r:12 | r:12 | r:12 |', up(echoMirror.replace('B4:9@0.88 r:3', 'G4:6@0.8 E4:6@0.8')) + ' |',
         'r:12 | r:12 | r:12 | r:3 A5:3@0.7 G5:3@0.66 E5:3@0.64 | r:12 | r:12 | r:12 | r:3 C#6:3@0.7 A5:3@0.68 E5:3@0.64 |',
         'r:12 | r:12 | r:12 | r:12 |', 'F5:3@0.7 D5:5@0.72 C5:1@0.64 A4:3@0.66 | C5:3@0.68 D5:3@0.68 F5:3@0.7 G5:3@0.7 | F5:3@0.7 G5:3@0.7 D5:6@0.7 | C#5:3@0.7 E5:3@0.7 A5:3@0.72 r:3' ] },
@@ -441,11 +441,11 @@
         notes:echoEach((m, t3, b)=>echoStill(b) ? [[0, 11, m, 0.5]] : [[0, 2, m, 0.84], [2, 1, m + 7, 0.6], [3, 2, m + 12, 0.74], [5, 1, m + 7, 0.6], [6, 2, m, 0.78], [8, 1, m + 7, 0.6], [9, 3, m + 12, 0.72]]) },
       { id:'bell', name:'しずく', instrument:'Bell', role:'accomp', volume:0.36, pan:-0.4, reverb:0.7, score:[],
         notes:[[0, 'D5', 0.5], [48, 'A5', 0.5], [96, 'D5', 0.5], [144, 'F5', 0.46], [240, 'A5', 0.54], [264, 'C6', 0.44], [288, 'D5', 0.56]].map(([t, n, v])=>({ t, d:9, m:N(n), v })) },
-      { id:'saw', name:'ヴィオラ(刻み・写しの段)', instrument:'Viola', role:'accomp', volume:0.62, pan:-0.3, reverb:0.16, phase:2, score:[],
+      { id:'saw', name:'ヴィオラ(刻み・水夫の段)', instrument:'Viola', role:'accomp', volume:0.62, pan:-0.3, reverb:0.16, phase:2, score:[],
         notes:echoEach((m, t3)=>Array.from({ length:12 }, (_, k)=>[k, 0.8, (m < 36 ? m + 12 : m) + [12, 19, 12 + t3][k % 3], k % 3 ? 0.5 : 0.7])) },
       { id:'drums', name:'太鼓(脈)', instrument:'Drums', role:'accomp', volume:0.8, pan:0, reverb:0.14, score:[],
         notes:echoEach((m, t3, b)=>echoStill(b) ? [[0, 0.8, 36, 0.6]] : [[0, 0.8, 36, 0.95], [5, 0.8, 36, 0.56], [6, 0.8, 36, 0.8], [3, 0.8, 38, 0.4], [9, 0.8, 38, 0.6]].concat(b % 4 ? [] : [[10, 0.8, 38, 0.44], [11, 0.8, 38, 0.54]])) },
-      { id:'drums2', name:'太鼓(追い立て・写しの段)', instrument:'Drums', role:'accomp', volume:1.1, pan:0.16, reverb:0.14, phase:2, score:[],
+      { id:'drums2', name:'太鼓(追い立て・水夫の段)', instrument:'Drums', role:'accomp', volume:1.1, pan:0.16, reverb:0.14, phase:2, score:[],
         notes:echoEach((m, t3, b)=>echoStill(b) ? [[0, 0.8, 36, 0.5], [6, 0.8, 36, 0.5]] : [[2, 0.8, 36, 0.46], [8, 0.8, 36, 0.5], [11, 0.8, 38, 0.46]]) }
     ],
     ambience:[ { kind:'rumble', volume:0.35 } ]

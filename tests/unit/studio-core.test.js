@@ -25,7 +25,7 @@ test('譜面の書き方: 音名・休符・和音・強さ・小節線', () => 
   assert.equal(Core.midiToName(70, true), 'Bb4');
 });
 
-test('試作曲は 10 曲(館の主・保留の水辺・村の残響・探索アンビエント・通常戦闘・ボス戦・洋館・道・幽霊船・時計塔の探索)。譜面の検算に問題が無い', () => {
+test('試作曲は 10 曲(館の主・船長・村の残響・探索アンビエント・通常戦闘・ボス戦・洋館・道・幽霊船・時計塔の探索)。譜面の検算に問題が無い', () => {
   assert.deepEqual(Songs.DEFS.map(d=>d.id), ['explore', 'battle', 'boss', 'manor', 'road', 'ship', 'tower', 'lord', 'mirror', 'echo']);
   for (const d of Songs.DEFS) {
     assert.deepEqual(Core.validateSong(d), [], d.id);
