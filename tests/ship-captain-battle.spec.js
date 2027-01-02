@@ -38,6 +38,7 @@ const PROBE = `
   lure(){ const e = this.en; if(e.capState !== 'windup' || e.capAttack !== 'chainPull') return 0; const c = enemies.filter(o => o.summonedBy === e && !o.dead);
     c.forEach((o, i) => { o.dormant = true; o.group.position.set(e.group.position.x + e.capFacing.x * (3 + i * 2), o.group.position.y, e.group.position.z + e.capFacing.z * (3 + i * 2)); }); return c.length; },
   soon(k){ this.en.capCds = { chainPull: k === 'chainPull' ? 0 : 9, rollcall: 9, chainSweep: k === 'chainSweep' ? 0 : 9, cutlass: k === 'cutlass' ? 0 : 9 }; },
+  music(){ const i = bgmDebugInfo(); return i.cue + '/' + i.cueVariant; },
   st(){ const e = this.en; return { hp: e.hp, phase: e.phase || 1, state: e.capState, atk: e.capAttack, dead: !!e.dead, down: !!e.knockedDown }; },
 };
 `;
@@ -62,6 +63,7 @@ test('船長: 段を飛ばさず、引き寄せを外せば鎖が刺さり、水
   // 段1: 引き寄せを外す
   await until(() => window.__cb.st().state === 'idle');
   await page.evaluate(() => window.__cb.soon('chainPull'));
+  await until(() => window.__cb.music() === 'boss-captain/p1');   // 船長の曲(DEC-113)
   await until(() => window.__cb.log.rest.chainPull);
   await page.waitForTimeout(400); await shot('stuck');
   const a = await log();
@@ -73,6 +75,7 @@ test('船長: 段を飛ばさず、引き寄せを外せば鎖が刺さり、水
   const p1 = await page.evaluate(() => { window.__cb.hit(1e6); return window.__cb.hit(1e6); });
   expect(p1.dead).toBe(false); expect(p1.hp / 820).toBeGreaterThan(0.6);
   await until(() => window.__cb.crew() >= 2);
+  await until(() => window.__cb.music() === 'boss-captain/p2');   // 水夫が現れた後の編成
   await until(() => window.__cb.st().state === 'idle');
   await page.evaluate(() => window.__cb.soon('chainPull'));
   await until(() => window.__cb.lure() >= 2);
