@@ -499,7 +499,59 @@
     ambience:[ { kind:'wind', volume:0.5 } ]
   };
 
-  const DEFS = [explore, battle, boss, manor, road, ship, tower, lord, mirrorSong, echo];
+  /* ---- 止刻の残響の曲(試作)。時計塔の探索曲「言いかけの螺旋」の節を、144 BPM の戦いにする。太鼓は針と同じで、三度刻んで一拍あける。
+     節が最後の一音の手前で止まると、戦いの音も半小節止まる。フェーズ 2 は、止まった所で続きをフルート(娘)が歌い、秒針が倍に刻む。
+     最後の一音は、次の一周の頭でだけ鳴る(終わりの小節は言いかけのまま) */
+  const wardChords = [['D2','A3','F4'],['E2','G3','E4'],['F2','A3','F4'],['G2','Bb3','D4'],['A2','A3','F4'],['Bb2','Bb3','F4'],['C3','G3','E4'],['C#3','A3','E4'],
+    ['F2','A3','C4'],['D2','A3','F4'],['Bb2','Bb3','D4'],['C3','G3','E4'],['A2','A3','C4'],['Bb2','Bb3','F4'],['G2','Bb3','D4'],['A2','A3','C#4'],
+    ['Bb2','Bb3','D4'],['C3','G3','E4'],['D3','A3','F4'],['D3','A3','F4'],['G2','Bb3','D4'],['A2','A3','C#4'],['Bb2','Bb3','D4'],['A2','A3','C#4'],
+    ['D2','A3','F4'],['E2','G3','E4'],['F2','A3','F4'],['G2','Bb3','D4'],['Bb2','Bb3','D4'],['C3','G3','E4'],['G2','Bb3','D4'],['A2','A3','C#4']];
+  const wardStop = [4, 8, 32];           // 節が止まる小節(後ろ 2 拍は、どの伴奏も鳴らない)
+  const wardEach = fn=>wardChords.flatMap(([r, a, b], i)=>fn(N(r), N(a), N(b), i + 1).filter(q=>!(wardStop.includes(i + 1) && q[0] >= 2))
+    .map(([at, d, m, v])=>({ t:i * 4 + at, d:wardStop.includes(i + 1) ? Math.min(d, 2 - at) : d, m, v })));
+  const wardHead = 'D5:1@0.9 F5:.5@0.84 E5:.5@0.8 D5:1@0.88 A4:1@0.8 | C5:1@0.86 E5:.5@0.84 D5:.5@0.78 C5:1@0.84 G4:1@0.78 | A4:1@0.82 C5:.5@0.8 D5:.5@0.82 F5:1.5@0.96 E5:.5@0.82 | D5:2@0.9 r:2 |';
+  const wardHead2 = 'F5:1@0.94 A5:.5@0.96 G5:.5@0.86 F5:1@0.92 D5:1@0.84 | D5:1@0.88 F5:.5@0.86 E5:.5@0.82 D5:1@0.86 Bb4:1@0.8 | C5:1@0.86 E5:.5@0.84 D5:.5@0.8 G5:1.5@0.98 F5:.5@0.86 | E5:2@0.94 r:2 |';
+  const wardSong = [wardHead, wardHead2, 'r:32',
+    'F5:1.5@0.92 D5:.5@0.82 F5:1@0.88 Bb5:1@0.96 | G5:1.5@0.94 E5:.5@0.84 G5:1@0.9 C6:1@0.98 | A5:3@1.0 G5:.5@0.86 F5:.5@0.84 | A5:1@0.94 F5:1@0.86 D5:2@0.86 |',
+    'Bb5:1.5@0.98 A5:.5@0.86 G5:1@0.9 D5:1@0.84 | A5:1.5@0.96 G5:.5@0.86 E5:1@0.88 C#5:1@0.84 | D5:1@0.86 F5:1@0.9 Bb5:2@0.98 | A5:3@0.96 r:1 |',
+    'D5:1@0.92 F5:.5@0.86 E5:.5@0.82 D5:1@0.9 A4:1@0.82 | C5:1@0.88 E5:.5@0.86 D5:.5@0.8 C5:1@0.86 G4:1@0.8 | A4:1@0.84 C5:.5@0.82 D5:.5@0.84 F5:1.5@0.98 A5:.5@0.92 | G5:2@0.94 F5:1@0.86 D5:1@0.84 |',
+    'F5:1@0.9 Bb5:1.5@0.98 A5:.5@0.88 G5:1@0.9 | G5:1@0.92 E5:1@0.86 C5:1@0.84 E5:1@0.88 | D5:1@0.86 G5:1@0.92 F5:1@0.88 D5:1@0.84 | E5:2@0.96 r:2' ];
+  const warden = {
+    id:'warden', title:'七時十三分の拍', subtitle:'止刻の残響(試作)', scene:'ボス戦',
+    key:'D 短調', bpm:144, beatsPerBar:4, bars:32, phases:2,
+    mood:'三度刻んで、一拍あける。言いかけの節は戦いの中でも最後の一音の手前で止まり、止まるたびに時も止まる',
+    sections:[{ bar:1, label:'言いかけ' }, { bar:9, label:'父の歌' }, { bar:17, label:'階段' }, { bar:25, label:'もう一度' }],
+    game:{ name:'boss-warden', cue:'boss' },
+    tracks:[
+      { id:'viola', name:'ヴィオラ(言いかけの節)', instrument:'Viola', role:'melody', volume:1.2, pan:0.16, reverb:0.26, score:wardSong },
+      { id:'piano', name:'ピアノ(オルゴールの影)', instrument:'Piano', role:'melody', volume:0.95, pan:-0.1, reverb:0.4, score:wardSong },
+      { id:'cellomel', name:'チェロ(父の歌)', instrument:'Cello', role:'melody', volume:1.3, pan:-0.2, reverb:0.3, score:[
+        'r:32', 'A3:1.5@0.92 Bb3:.5@0.82 C4:2@0.96 | A3:1@0.88 F3:1@0.82 D3:2@0.86 | D3:1@0.84 F3:1@0.86 Bb3:1.5@0.96 A3:.5@0.84 | G3:3@0.88 r:1',
+        'C4:1.5@0.96 Bb3:.5@0.84 A3:1@0.88 F3:1@0.82 | Bb3:1@0.88 D4:1@0.94 F4:1.5@1.0 D4:.5@0.88 | Bb3:1@0.9 A3:1@0.84 G3:2@0.86 | A3:2@0.88 C#4:1@0.88 r:1', 'r:64' ] },
+      { id:'flute', name:'フルート(続きを言う娘・後の段)', instrument:'Flute', role:'melody', volume:0.85, pan:-0.45, reverb:0.5, phase:2, score:[
+        'r:4 | r:4 | r:4 | r:2 F5:1@0.84 A5:1@0.88 | r:4 | r:4 | r:4 | r:2 G5:.5@0.82 F5:.5@0.82 E5:1@0.86 |',
+        'r:2 F5:1@0.7 A5:1@0.74 | D6:3@0.76 r:1 | r:2 D5:1@0.68 F5:1@0.72 | G5:3@0.74 r:1 | r:2 E5:1@0.7 A5:1@0.74 | F5:3@0.74 r:1 | r:2 G5:1@0.7 Bb5:1@0.74 | C#6:2@0.76 A5:1@0.7 r:1 |',
+        'D6:4@0.74 | E6:4@0.76 | F6:3@0.78 E6:1@0.7 | D6:4@0.74 | D6:4@0.74 | C#6:4@0.74 | D6:2@0.74 F6:2@0.78 | E6:3@0.76 r:1 |',
+        'r:4 | r:4 | r:4 | r:2 Bb5:1@0.72 D6:1@0.76 | r:4 | r:4 | r:4 | r:2 E5:.5@0.84 D5:.5@0.82 C#5:1@0.86' ] },
+      { id:'gears', name:'ハープ(歯車)', instrument:'Harp', role:'accomp', volume:0.4, pan:0.36, reverb:0.28, score:[],
+        notes:wardEach((r, a, b)=>[a, b, a + 12, b, a, b, a + 12, b].map((m, k)=>[k / 2, 0.45, m, k % 4 ? 0.46 : 0.62])) },
+      { id:'bass', name:'コントラバス(階段)', instrument:'Bass', role:'accomp', volume:0.68, pan:0, reverb:0.1, score:[],
+        notes:wardEach(r=>{ const lo = r - 12 >= 28 ? r - 12 : r; return [[0, 0.9, lo, 0.95], [1, 0.9, lo, 0.84], [2, 1.4, lo, 0.92], [3.5, 0.45, lo, 0.66]]; }) },
+      { id:'riff', name:'チェロ(三度刻む針)', instrument:'Cello', role:'accomp', volume:0.52, pan:-0.14, reverb:0.14, score:[],
+        notes:wardEach(r=>{ const m = r < 36 ? r + 12 : r; return [[0, 0.42, m, 0.9], [0.5, 0.42, m + 12, 0.56], [1, 0.42, m, 0.84], [1.5, 0.42, m + 12, 0.56], [2, 0.9, m, 0.94], [3.5, 0.42, m + 12, 0.6]]; }) },
+      { id:'bell', name:'鐘(七時十三分)', instrument:'Bell', role:'accomp', volume:0.42, pan:0.4, reverb:0.7, score:[],
+        notes:[[0, 'D5', 0.6], [14, 'A4', 0.46], [30, 'A4', 0.46], [32, 'D5', 0.5], [64, 'D5', 0.56], [96, 'D5', 0.58], [126, 'A4', 0.5]].map(([t, n, v])=>({ t, d:t === 126 ? 2 : 3, m:N(n), v })) },
+      { id:'saw', name:'ヴィオラ(刻み・後の段)', instrument:'Viola', role:'accomp', volume:0.62, pan:-0.3, reverb:0.16, phase:2, score:[],
+        notes:wardEach((r, a, b)=>Array.from({ length:16 }, (_, k)=>[k / 4, 0.22, [a, a, b, a][k % 4], k % 4 ? 0.48 : 0.7])) },
+      { id:'drums', name:'太鼓(三度刻んで、あける)', instrument:'Drums', role:'accomp', volume:0.8, pan:0, reverb:0.12, score:[],
+        notes:wardEach(()=>[[0, 0.4, 36, 0.95], [1, 0.4, 36, 0.84], [2, 0.4, 36, 0.98], [2, 0.4, 38, 0.6], [0.5, 0.4, 38, 0.2], [1.5, 0.4, 38, 0.2], [2.5, 0.4, 38, 0.2], [3.5, 0.4, 38, 0.3]]) },
+      { id:'drums2', name:'太鼓(倍の秒針・後の段)', instrument:'Drums', role:'accomp', volume:1.1, pan:0.16, reverb:0.12, phase:2, score:[],
+        notes:wardEach((r, a, b, bar)=>[[0.75, 0.2, 38, 0.3], [1.75, 0.2, 38, 0.3], [3, 0.3, 36, 0.5], [3.25, 0.2, 38, 0.34], [3.75, 0.2, 38, bar % 4 ? 0.36 : 0.56]]) }
+    ],
+    ambience:[ { kind:'wind', volume:0.3 }, { kind:'rumble', volume:0.3 } ]
+  };
+
+  const DEFS = [explore, battle, boss, manor, road, ship, tower, lord, mirrorSong, echo, warden];
   // 書き出しの drums トラックは score:[] と notes の両方を持つ(validateSong の長さの検算は score だけを見るので除く)
   return { DEFS, byId:id=>DEFS.find(d=>d.id === id) || null };
 });
