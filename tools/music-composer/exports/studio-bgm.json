@@ -875,6 +875,141 @@
         "melodyOverAccompDb": 4.42,
         "melodyOverAmbienceDb": 18.47
       }
+    },
+    {
+      "id": "echo",
+      "title": "だれもいない帰り道",
+      "bpm": 96,
+      "bars": 24,
+      "game": {
+        "name": "boss-echo",
+        "cue": "boss"
+      },
+      "loop": {
+        "start": 1,
+        "end": 61,
+        "period": 60,
+        "periodSamples": 2646000,
+        "rate": 44100
+      },
+      "gainDb": 10.53,
+      "targetLufs": -20,
+      "gameGain": 0.495,
+      "files": [
+        {
+          "phase": 1,
+          "file": "boss-echo-p1.mp3",
+          "bytes": 993090,
+          "sha256": "7c02729c607e7da02364ee5566d6c84ce45dcb7d508be8ed6da492ebcc6c3b0d",
+          "duration": 62,
+          "lufs": -14.7,
+          "check": {
+            "peak": 0.8756380081176758,
+            "rms": 0.1316945380884387,
+            "periodicityMaxDiff": 0,
+            "seamStep": 0,
+            "windowMedianDb": -17.83,
+            "dropouts": 0,
+            "tailEnd": 0,
+            "sample": 649,
+            "synth": 0
+          }
+        },
+        {
+          "phase": 2,
+          "file": "boss-echo-p2.mp3",
+          "bytes": 993090,
+          "sha256": "1242d9ac08526a04e76acfca3e3535283e1f1f28dc497a7e0151d63c5fcf7b9a",
+          "duration": 62,
+          "lufs": -13.9,
+          "check": {
+            "peak": 0.8912509083747864,
+            "rms": 0.14643979827853004,
+            "periodicityMaxDiff": 0,
+            "seamStep": 0,
+            "windowMedianDb": -16.63,
+            "dropouts": 0,
+            "tailEnd": 0,
+            "sample": 1090,
+            "synth": 0
+          }
+        }
+      ],
+      "stems": {
+        "layers": {
+          "melody": {
+            "rmsDb": -32.18,
+            "inMelodyDb": -31.97
+          },
+          "accomp": {
+            "rmsDb": -38.48,
+            "inMelodyDb": -38.64
+          },
+          "ambience": {
+            "rmsDb": -52.77,
+            "inMelodyDb": -52.85
+          }
+        },
+        "tracks": {
+          "piano": {
+            "instrument": "Piano",
+            "role": "melody",
+            "activeRmsDb": -37.79
+          },
+          "pianolow": {
+            "instrument": "Piano",
+            "role": "melody",
+            "activeRmsDb": -36.45
+          },
+          "viola": {
+            "instrument": "Viola",
+            "role": "melody",
+            "activeRmsDb": -34.2
+          },
+          "flute": {
+            "instrument": "Flute",
+            "role": "melody",
+            "activeRmsDb": -37.31
+          },
+          "keys": {
+            "instrument": "Piano",
+            "role": "accomp",
+            "activeRmsDb": -44.31
+          },
+          "bass": {
+            "instrument": "Bass",
+            "role": "accomp",
+            "activeRmsDb": -39.04
+          },
+          "riff": {
+            "instrument": "Cello",
+            "role": "accomp",
+            "activeRmsDb": -43.71
+          },
+          "bell": {
+            "instrument": "Bell",
+            "role": "accomp",
+            "activeRmsDb": -45.78
+          },
+          "saw": {
+            "instrument": "Viola",
+            "role": "accomp",
+            "activeRmsDb": -47.52
+          },
+          "drums": {
+            "instrument": "Drums",
+            "role": "accomp",
+            "activeRmsDb": -44.6
+          },
+          "drums2": {
+            "instrument": "Drums",
+            "role": "accomp",
+            "activeRmsDb": -45.72
+          }
+        },
+        "melodyOverAccompDb": 6.67,
+        "melodyOverAmbienceDb": 20.88
+      }
     }
   ]
 }

@@ -73,6 +73,7 @@ export const BGM_TRACK_OPTIONS = {
      boss:   ボス戦「黒鐘の主」(C 短調、120 BPM、48 秒)。variants はボスのフェーズ(p2 = フェーズ 2 以降)。
              専用の曲を持つボスは 'boss-…'(どのボスがどの曲かは core/music-state.js の BOSS_CUES。DEC-110)
              boss-lord: 館の主「主の円舞」(G 短調、165 BPM、48 秒)。p2 = 影が増えてから
+             boss-echo: 村の残響「だれもいない帰り道」(ヘ長調とニ短調のあいだ、96 BPM、60 秒)。p2 = 第 2 段から(DEC-111)
              同じテンポ・同じ長さ・同じループ点なので、フェーズが変わると同じ位置からクロスフェードする */
 export const BGM_CUES = {
   battle: {
@@ -87,11 +88,16 @@ export const BGM_CUES = {
     url: '/audio/bgm/boss-lord-p1.mp3',
     variants: { p1: '/audio/bgm/boss-lord-p1.mp3', p2: '/audio/bgm/boss-lord-p2.mp3' },
   },
+  'boss-echo': {
+    url: '/audio/bgm/boss-echo-p1.mp3',
+    variants: { p1: '/audio/bgm/boss-echo-p1.mp3', p2: '/audio/bgm/boss-echo-p2.mp3' },
+  },
 };
 // exports/studio-bgm.json の loop / gameGain(全フェーズで共通)
 export const BGM_CUE_OPTIONS = {
   battle: { loopStart: 1, loopEnd: 61, gain: 0.417 },
   boss: { loopStart: 1, loopEnd: 49, gain: 0.525 },
+  'boss-echo': { loopStart: 1, loopEnd: 61, gain: 0.495 },
   'boss-lord': { loopStart: 1, loopEnd: 49, gain: 0.479 },
 };
 

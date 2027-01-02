@@ -40,6 +40,7 @@ const PROBE = `
   lamp(){ state.observeLightT = 5; },
   door(z){ const at = state.pos.z; state.pos.z = z; return at; },
   get talk(){ return state.dialogueActive; },
+  music(){ const i = bgmDebugInfo(); return i.cue + '/' + i.cueVariant; },
   st(){ const e = this.en, m = e.echoMove; return { hp: e.hp, phase: e.phase || 1, kind: m && m.kind, step: m && m.step, clones: echoClones(e).length, down: !!e.knockedDown, posture: e.posture || 0, dead: !!e.dead }; },
 };
 `;
@@ -72,6 +73,7 @@ test('村の残響: 段階を飛ばさず、映る・流れる・重なるの順
   const cheap = await page.evaluate(() => window.__vb.cheap());
   expect(cheap.reach).toBe(true); expect(cheap.ripples).toBeLessThanOrEqual(10);
   // 映る(1 回目は見送る)
+  await until(() => window.__vb.music() === 'boss-echo/p1');
   await until(() => window.__vb.log.mirror.length > 6); await shot('mirror1');
   await until(() => { const l = window.__vb.log.mirror; return l.length && l[l.length - 1].t < 0.4; }); await shot('mirror2');
   await until(() => window.__vb.log.steps.includes('1 mirror:rest:1')); await shot('rest1');
@@ -94,6 +96,7 @@ test('村の残響: 段階を飛ばさず、映る・流れる・重なるの順
   // 1 → 2: 倒しきる量でも区切りで止まる。最初の手は流れる
   const p2 = await page.evaluate(() => { window.__vb.hit(1e6); return window.__vb.hit(1e6); });
   expect(p2.dead).toBe(false); expect(p2.hp / 760).toBeGreaterThan(0.6);
+  await until(() => window.__vb.music() === 'boss-echo/p2');   // 第 2 段の編成(DEC-111)
   await until(() => window.__vb.log.flow.length > 3); await shot('flow');
   await until(() => window.__vb.log.steps.includes('2 flow:rest:2'));
   const s2 = await page.evaluate(() => ({ s: window.__vb.log.steps.filter(k => k.startsWith('2 ')), f: window.__vb.log.flow }));
